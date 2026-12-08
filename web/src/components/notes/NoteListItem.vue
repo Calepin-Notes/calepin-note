@@ -37,30 +37,31 @@ function onDragStart(event: DragEvent) {
 
 <template>
   <li
-    class="flex gap-1 rounded-control border-2 p-1 transition-colors"
+    class="relative flex gap-1 rounded-control border-2 p-1 transition-colors"
     :class="props.active ? 'border-coral bg-white' : 'border-transparent hover:bg-white'"
     draggable="true"
     data-testid="note-item"
     @dragstart="onDragStart"
   >
     <BaseCheckbox
+      class="relative z-10"
       :model-value="props.checked"
       :label="t('notes.list.select', { title })"
       @update:model-value="emit('toggleCheck')"
     />
-    <div class="flex min-w-0 flex-1 flex-col gap-1 py-2 pr-2">
+    <div class="flex min-w-0 flex-1 flex-col gap-1 pr-2 pb-2">
+      <!-- The open button's ::after stretches over the whole card: the full
+           card opens the note; the checkbox and path button sit above it. -->
       <button
         type="button"
-        class="flex min-w-0 items-center gap-2 text-left font-semibold"
+        class="flex min-h-11 min-w-0 items-center gap-2 text-left after:absolute after:inset-0 after:rounded-control"
+        :class="props.active ? 'font-extrabold' : 'font-medium'"
         :aria-current="props.active ? 'true' : undefined"
         @click="emit('open')"
       >
-        <Pin
-          v-if="props.note.pinned"
-          class="size-3.5 shrink-0 text-coral-deep"
-          :aria-label="t('notes.list.pinned')"
-        />
+        <Pin v-if="props.note.pinned" class="size-3.5 shrink-0 text-coral-deep" aria-hidden="true" />
         <span class="truncate">{{ title }}</span>
+        <span v-if="props.note.pinned" class="sr-only">{{ t('notes.list.pinned') }}</span>
       </button>
       <p v-if="excerpt" class="truncate text-sm text-cocoa-soft">{{ excerpt }}</p>
       <div class="flex flex-wrap items-center gap-1.5">
@@ -72,11 +73,11 @@ function onDragStart(event: DragEvent) {
         <button
           v-if="props.path"
           type="button"
-          class="truncate font-mono text-xs text-cocoa-soft underline-offset-2 hover:text-cocoa hover:underline"
+          class="relative z-10 flex max-w-full min-w-0 font-mono text-xs text-cocoa-soft underline-offset-2 before:absolute before:-inset-x-1 before:-inset-y-3.5 hover:text-cocoa hover:underline"
           :aria-label="t('notes.list.openPath', { path: props.path })"
           @click="emit('openPath')"
         >
-          {{ props.path }}
+          <span class="truncate">{{ props.path }}</span>
         </button>
       </div>
     </div>

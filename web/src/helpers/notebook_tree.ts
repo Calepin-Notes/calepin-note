@@ -19,27 +19,49 @@ export function buildTree(notebooks: readonly Notebook[], rootId: string | null 
   const parentOf = (notebook: Notebook) =>
     notebook.parent_id && ids.has(notebook.parent_id) ? notebook.parent_id : null
   const byParent = Map.groupBy(notebooks, (notebook) => parentOf(notebook))
-  const grow = (parentId: string | null, depth: number): NotebookNode[] =>
+  // `path` holds the ancestors being expanded: a parent cycle (possible
+  // after concurrent moves on two devices) stops instead of recursing forever.
+  const grow = (
+    parentId: string | null,
+    depth: number,
+    path: ReadonlySet<string> = new Set()
+  ): NotebookNode[] =>
     (byParent.get(parentId) ?? [])
+      .filter((notebook) => !path.has(notebook.id))
       .toSorted(bySiblingOrder)
-      .map((notebook) => ({ notebook, depth, children: grow(notebook.id, depth + 1) }))
+      .map((notebook) => ({
+        notebook,
+        depth,
+        children: grow(notebook.id, depth + 1, new Set([...path, notebook.id])),
+      }))
   if (rootId === null) {
     return grow(null, 0)
   }
   const root = notebooks.find((notebook) => notebook.id === rootId)
-  return root ? [{ notebook: root, depth: 0, children: grow(root.id, 1) }] : []
+  return root ? [{ notebook: root, depth: 0, children: grow(root.id, 1, new Set([root.id])) }] : []
 }
 
 /**
- * Ids of a notebook and all its descendants.
+ * Ids of a notebook and all its descendants. Stops on a parent cycle.
  */
 export function descendantIds(notebooks: readonly Notebook[], rootId: string): Set<string> {
   const byParent = Map.groupBy(notebooks, (notebook) => notebook.parent_id)
-  const collect = (id: string): string[] => [
-    id,
-    ...(byParent.get(id) ?? []).flatMap((child) => collect(child.id)),
-  ]
+  const seen = new Set<string>()
+  const collect = (id: string): string[] => {
+    if (seen.has(id)) return []
+    seen.add(id)
+    return [id, ...(byParent.get(id) ?? []).flatMap((child) => collect(child.id))]
+  }
   return new Set(collect(rootId))
+}
+
+/**
+ * Whether a notebook or one of its descendants is the default notebook
+ * (such a notebook cannot be deleted).
+ */
+export function subtreeHasDefault(notebooks: readonly Notebook[], id: string): boolean {
+  const ids = descendantIds(notebooks, id)
+  return notebooks.some((notebook) => notebook.is_default && ids.has(notebook.id))
 }
 
 /**
@@ -66,14 +88,38 @@ export function notebookPathLabel(notebooks: readonly Notebook[], id: string): s
 }
 
 /**
- * A notebook can move under any notebook except itself or its descendants.
+ * Path labels of every notebook in one pass (each label reuses its
+ * parent's), instead of one full walk per notebook.
+ */
+export function notebookPathLabels(notebooks: readonly Notebook[]): Map<string, string> {
+  const byId = new Map(notebooks.map((notebook) => [notebook.id, notebook]))
+  const labels = new Map<string, string>()
+  const labelOf = (notebook: Notebook, seen: ReadonlySet<string>): string => {
+    const known = labels.get(notebook.id)
+    if (known !== undefined) return known
+    const parent = notebook.parent_id ? byId.get(notebook.parent_id) : undefined
+    const label =
+      parent && !seen.has(parent.id)
+        ? `${labelOf(parent, new Set([...seen, notebook.id]))} / ${notebook.name}`
+        : notebook.name
+    labels.set(notebook.id, label)
+    return label
+  }
+  return new Map(notebooks.map((notebook) => [notebook.id, labelOf(notebook, new Set([notebook.id]))]))
+}
+
+/**
+ * A notebook can move to the top level, or under any notebook of the list
+ * (the live ones) except itself or its descendants.
  */
 export function canMoveNotebook(
   notebooks: readonly Notebook[],
   id: string,
   newParentId: string | null
 ): boolean {
-  return newParentId === null || !descendantIds(notebooks, id).has(newParentId)
+  if (newParentId === null) return true
+  const parentExists = notebooks.some((notebook) => notebook.id === newParentId)
+  return parentExists && !descendantIds(notebooks, id).has(newParentId)
 }
 
 /**
@@ -112,7 +158,15 @@ export function dropZone(offsetY: number, height: number): DropZone {
 export interface NotebookPlacement {
   parentId: string | null
   position: number
+  /**
+   * New positions of the siblings, when the gap between two neighbours got
+   * too small to split again (after many drops in the same place).
+   */
+  renumbered?: { id: string; position: number }[]
 }
+
+/** Below this gap, halving again would soon give two equal positions. */
+const MIN_POSITION_GAP = 1e-6
 
 function siblingsOf(notebooks: readonly Notebook[], parentId: string | null, excludedId: string): Notebook[] {
   return notebooks
@@ -144,9 +198,26 @@ export function planNotebookDrop(
   }
   const siblings = siblingsOf(notebooks, parentId, draggedId)
   const index = siblings.findIndex((notebook) => notebook.id === target.id)
-  const [before, after] =
-    target.zone === 'before' ? [siblings[index - 1], siblings[index]] : [siblings[index], siblings[index + 1]]
+  const insertAt = target.zone === 'before' ? index : index + 1
+  const [before, after] = [siblings[insertAt - 1], siblings[insertAt]]
+  const tooClose = before && after && after.position - before.position < MIN_POSITION_GAP
+  if (tooClose) return renumberedPlacement(parentId, siblings, insertAt)
   return { parentId, position: positionBetween(before?.position ?? null, after?.position ?? null) }
+}
+
+/**
+ * Placement at `insertAt` with every sibling renumbered 1, 2, 3…
+ */
+function renumberedPlacement(
+  parentId: string | null,
+  siblings: readonly Notebook[],
+  insertAt: number
+): NotebookPlacement {
+  const renumbered = siblings.map((notebook, index) => ({
+    id: notebook.id,
+    position: index < insertAt ? index + 1 : index + 2,
+  }))
+  return { parentId, position: insertAt + 1, renumbered }
 }
 
 export interface NotebookOption {
@@ -164,12 +235,13 @@ export function notebookOptions(
   excludedId: string | null = null
 ): NotebookOption[] {
   const excluded = excludedId ? descendantIds(notebooks, excludedId) : new Set<string>()
+  const labels = notebookPathLabels(notebooks)
   const flatten = (nodes: NotebookNode[]): Notebook[] =>
     nodes.flatMap((node) => [node.notebook, ...flatten(node.children)])
   return flatten(buildTree(notebooks))
     .filter((notebook) => !excluded.has(notebook.id))
     .map((notebook) => ({
       value: notebook.id,
-      label: notebookPathLabel(notebooks, notebook.id),
+      label: labels.get(notebook.id) ?? notebook.name,
     }))
 }

@@ -96,3 +96,18 @@ test('saves at once when the page is hidden', async () => {
 
   expect(save).toHaveBeenCalledExactlyOnceWith('a', { body: 'Last words' })
 })
+
+test('never merges the previous note edits into the next one', async () => {
+  const save = vi.fn().mockResolvedValue(undefined)
+  const current = ref<Note | null>(note('a'))
+  const draft = useNoteDraft(current, save, 100)
+
+  draft.edit({ title: 'For a' })
+  current.value = note('b')
+  draft.edit({ body: 'For b' })
+  await vi.advanceTimersByTimeAsync(100)
+
+  expect(save).toHaveBeenCalledWith('a', { title: 'For a' })
+  expect(save).toHaveBeenCalledWith('b', { body: 'For b' })
+  expect(save).toHaveBeenCalledTimes(2)
+})

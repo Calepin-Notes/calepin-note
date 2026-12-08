@@ -1,16 +1,46 @@
 import { expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { testI18n } from '@/test/i18n'
 import SidebarItem from './SidebarItem.vue'
 
+function mountItem(props: { label: string; count?: number | null; active?: boolean }) {
+  return mount(SidebarItem, { props, global: { plugins: [testI18n()] } })
+}
+
 test('shows label and count, marks the active entry', () => {
-  const wrapper = mount(SidebarItem, { props: { label: 'All notes', count: 3, active: true } })
+  const wrapper = mountItem({ label: 'All notes', count: 3, active: true })
   expect(wrapper.text()).toContain('All notes')
-  expect(wrapper.text()).toContain('3')
+  expect(wrapper.get('[aria-hidden="true"]').text()).toBe('3')
   expect(wrapper.get('button').attributes('aria-current')).toBe('page')
 })
 
+test('gives the count its context for screen readers', () => {
+  const wrapper = mountItem({ label: 'Work', count: 3 })
+
+  expect(wrapper.get('.sr-only').text()).toBe('3 notes')
+})
+
+test('says "1 note" for a single note', () => {
+  const wrapper = mountItem({ label: 'Work', count: 1 })
+
+  expect(wrapper.get('.sr-only').text()).toBe('1 note')
+})
+
+test('says "No notes" for an empty entry', () => {
+  const wrapper = mountItem({ label: 'Work', count: 0 })
+
+  expect(wrapper.get('.sr-only').text()).toBe('No notes')
+})
+
+test('shows no count without one', () => {
+  const wrapper = mountItem({ label: 'Trash' })
+
+  expect(wrapper.find('.sr-only').exists()).toBe(false)
+  expect(wrapper.find('.font-mono').exists()).toBe(false)
+})
+
 test('emits select on click', async () => {
-  const wrapper = mount(SidebarItem, { props: { label: 'Trash' } })
+  const wrapper = mountItem({ label: 'Trash' })
   await wrapper.get('button').trigger('click')
   expect(wrapper.emitted('select')).toHaveLength(1)
   expect(wrapper.get('button').attributes('aria-current')).toBeUndefined()

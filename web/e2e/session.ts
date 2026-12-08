@@ -35,7 +35,12 @@ export async function signIn(page: Page, email: string, { goto = false } = {}): 
 export async function signOut(page: Page, { wipe = false } = {}): Promise<void> {
   await page.getByRole('button', { name: 'Sign out' }).click()
   const dialog = page.getByRole('dialog', { name: 'Sign out' })
-  const choice = wipe ? /erase this device/ : /^Sign out$/
-  await dialog.getByRole('button', { name: choice }).click()
+  if (wipe) {
+    await dialog.getByRole('button', { name: /erase this device/ }).click()
+    await expect(dialog.getByRole('alert')).toContainText('lost for good')
+    await dialog.getByRole('button', { name: 'Erase for good' }).click()
+  } else {
+    await dialog.getByRole('button', { name: /^Sign out$/ }).click()
+  }
   await expect(page).toHaveURL(/\/login/)
 }

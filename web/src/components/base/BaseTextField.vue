@@ -23,7 +23,7 @@ const id = useId()
 </script>
 
 <template>
-  <div class="flex flex-col gap-1.5">
+  <div class="flex min-w-0 flex-col gap-1.5">
     <label :for="id" class="text-sm font-semibold">{{ props.label }}</label>
     <input
       :id="id"
@@ -33,7 +33,7 @@ const id = useId()
       :required="props.required"
       :aria-invalid="props.error ? 'true' : undefined"
       :aria-describedby="props.error || props.hint ? `${id}-help` : undefined"
-      class="min-h-11 min-w-0 rounded-control border-2 border-outline bg-white px-4 text-base text-cocoa outline-none focus:border-coral aria-[invalid=true]:border-coral-deep"
+      class="min-h-11 w-full min-w-0 rounded-control border-2 border-outline bg-white px-4 text-base text-cocoa outline-none focus:border-coral aria-[invalid=true]:border-coral-deep"
     />
     <p
       v-if="props.error || props.hint"

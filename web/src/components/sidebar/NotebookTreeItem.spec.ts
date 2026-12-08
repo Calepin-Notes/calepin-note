@@ -84,7 +84,7 @@ test('selecting the row shows the notebook', async () => {
 
   await wrapper
     .findAll('button')
-    .find((button) => button.text() === 'Work3')
+    .find((button) => button.text().startsWith('Work3'))
     ?.trigger('click')
 
   expect(useNavigationStore().view).toEqual({ kind: 'notebook', id: workId })
@@ -96,6 +96,18 @@ test('hides Set as default and Delete for the default notebook', async () => {
   const items = await openMenu(wrapper, 'Inbox')
 
   expect(items.map((item) => item.text())).toEqual(['New subnotebook', 'Edit', 'Open as workspace'])
+})
+
+test('hides Delete for a notebook whose subnotebook is the default', async () => {
+  const notebooks = useNotebooksStore()
+  const subId = notebooks.all.find((item) => item.name === 'Sub')?.id ?? ''
+  await notebooks.makeDefault(subId)
+  await eventually(() => expect(notebooks.defaultNotebook?.id).toBe(subId))
+  const wrapper = mountItem(workId)
+
+  const items = await openMenu(wrapper, 'Work')
+
+  expect(items.map((item) => item.text())).not.toContain('Delete')
 })
 
 test('offers every action for another notebook', async () => {
@@ -133,4 +145,35 @@ test('forwards actions chosen on a child', async () => {
 
   const subId = useNotebooksStore().all.find((notebook) => notebook.name === 'Sub')?.id
   expect(wrapper.emitted('action')).toEqual([['delete', subId]])
+})
+
+test('marks the default notebook with a labelled icon', () => {
+  const wrapper = mountItem(inboxId)
+
+  const button = wrapper.findAll('button').find((candidate) => candidate.text().startsWith('Inbox'))
+  expect(button?.get('.sr-only').text()).toBe('Default notebook')
+  expect(button?.find('[title="Default notebook"]').exists()).toBe(true)
+})
+
+test('does not mark another notebook as default', () => {
+  const wrapper = mountItem(workId)
+
+  expect(wrapper.text()).not.toContain('Default notebook')
+})
+
+test('gives the expand button a 44px hit area', () => {
+  const wrapper = mountItem(workId)
+
+  expect(wrapper.get('button[aria-label="Expand Work"]').classes()).toEqual(
+    expect.arrayContaining(['relative', 'size-8', 'before:absolute', 'before:-inset-1.5'])
+  )
+})
+
+test('keeps the drop hint off the whole row', () => {
+  const wrapper = mountItem(workId)
+
+  expect(wrapper.get('[data-testid="notebook-row"]').attributes('title')).toBeUndefined()
+  expect(wrapper.get('[data-testid="pastel-tile"]').attributes('title')).toBe(
+    'Drag to reorder or move into another notebook'
+  )
 })

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
 import { eventually } from '@/test/library'
+import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
@@ -93,6 +94,18 @@ test('duplicateNote titles the copy of an untitled note "Untitled (copy)"', asyn
   await result.duplicateNote(source.id)
 
   await eventually(() => expect(openedNote()?.title).toBe('Untitled (copy)'))
+})
+
+test('duplicateNote saves the pending draft first, so the copy has the last edits', async () => {
+  const notes = useNotesStore()
+  const source = await notes.create(inboxId)
+  await eventually(() => expect(notes.byId.has(source.id)).toBe(true))
+  useLibraryStore().onBeforeStop(() => notes.update(source.id, { body: 'last words' }))
+  const { result } = withSetup(useNoteActions)
+
+  await result.duplicateNote(source.id)
+
+  await eventually(() => expect(openedNote()?.body).toBe('last words'))
 })
 
 test('duplicateNote ignores a trashed note', async () => {

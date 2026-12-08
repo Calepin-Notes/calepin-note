@@ -1,4 +1,5 @@
 import { useI18n } from 'vue-i18n'
+import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import { useTagsStore } from '@/stores/tags'
@@ -8,6 +9,7 @@ import { useTagsStore } from '@/stores/tags'
  */
 export function useNoteActions() {
   const { t } = useI18n()
+  const library = useLibraryStore()
   const navigation = useNavigationStore()
   const notes = useNotesStore()
   const tags = useTagsStore()
@@ -30,11 +32,15 @@ export function useNoteActions() {
     navigation.openNoteId = note.id
   }
 
+  /**
+   * Copies a note and opens the copy. The open draft is saved first, so the
+   * copy carries the last edits (and the title typed just before).
+   */
   async function duplicateNote(id: string): Promise<void> {
-    const source = notes.byId.get(id)
-    if (!source || source.trashed_at) return
-    const title = t('notes.editor.copyTitle', { title: source.title.trim() || t('notes.list.untitled') })
-    const copy = await notes.duplicate(id, title)
+    await library.flushPending()
+    const copy = await notes.duplicate(id, (title) =>
+      t('notes.editor.copyTitle', { title: title.trim() || t('notes.list.untitled') })
+    )
     if (copy) navigation.openNoteId = copy.id
   }
 

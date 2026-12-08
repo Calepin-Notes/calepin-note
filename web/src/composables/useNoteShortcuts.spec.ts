@@ -88,3 +88,34 @@ test('stops listening once unmounted', async () => {
 
   expect(useNotesStore().all).toHaveLength(1)
 })
+
+test('is ignored while a dialog is open', async () => {
+  useNavigationStore().openNoteId = noteId
+  withSetup(useNoteShortcuts)
+  const dialog = document.createElement('dialog')
+  dialog.setAttribute('open', '')
+  document.body.append(dialog)
+
+  const event = pressCtrlD()
+  await settle()
+
+  expect(event.defaultPrevented).toBe(false)
+  expect(useNotesStore().all).toHaveLength(1)
+  dialog.remove()
+})
+
+test('is ignored when pressed inside a dialog', async () => {
+  useNavigationStore().openNoteId = noteId
+  withSetup(useNoteShortcuts)
+  const dialog = document.createElement('dialog')
+  const button = document.createElement('button')
+  dialog.append(button)
+  document.body.append(dialog)
+
+  const event = pressCtrlD(button)
+  await settle()
+
+  expect(event.defaultPrevented).toBe(false)
+  expect(useNotesStore().all).toHaveLength(1)
+  dialog.remove()
+})

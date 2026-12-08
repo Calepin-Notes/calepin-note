@@ -43,10 +43,10 @@ export const useTagsStore = defineStore('tags', () => {
     return library.transact(async (tx) => {
       const existing = findTagByName(await tx.all('tags'), name)
       const tag = existing ?? { ...fresh, color: pastelForId(fresh.id) }
-      const linked = new Set(
-        (await tx.all('note_tags')).filter((link) => link.tag_id === tag.id).map((link) => link.note_id)
-      )
-      const links = noteIds
+      const linked = new Set((await tx.linksBy('tag_id', [tag.id])).map((link) => link.note_id))
+      // Notes deleted meanwhile (another tab) get no link.
+      const liveNoteIds = (await tx.getMany('notes', noteIds)).map((note) => note.id)
+      const links = liveNoteIds
         .filter((noteId) => !linked.has(noteId))
         .map((noteId) => buildNoteTag(library.newContext(), noteId, tag.id))
       await tx.put([
@@ -60,9 +60,7 @@ export const useTagsStore = defineStore('tags', () => {
   async function removeFromNote(noteId: string, tagId: string): Promise<void> {
     await library.transact(async (tx) => {
       const now = nowIso()
-      const links = (await tx.all('note_tags')).filter(
-        (link) => link.note_id === noteId && link.tag_id === tagId
-      )
+      const links = (await tx.linksBy('note_id', [noteId])).filter((link) => link.tag_id === tagId)
       await tx.put(
         links.map((link) => ({ entity: 'note_tags' as const, record: touch(link, { deleted_at: now }, now) }))
       )
@@ -87,7 +85,7 @@ export const useTagsStore = defineStore('tags', () => {
     await library.transact(async (tx) => {
       const tag = await tx.get('tags', id)
       if (!tag) return
-      const removal = removeTag(tag, await tx.all('note_tags'), nowIso())
+      const removal = removeTag(tag, await tx.linksBy('tag_id', [id]), nowIso())
       await tx.put([
         { entity: 'tags', record: removal.tag },
         ...removal.noteTags.map((record) => ({ entity: 'note_tags' as const, record })),

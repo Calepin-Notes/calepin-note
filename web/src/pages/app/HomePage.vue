@@ -14,8 +14,8 @@ import { useEditorShortcuts } from '@/composables/useEditorShortcuts'
 import { useEditorStore } from '@/stores/editor'
 import AppShell from '@/components/app/AppShell.vue'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
+import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
-import AuthFormError from '@/components/auth/AuthFormError.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
@@ -32,15 +32,42 @@ useNoteShortcuts()
 useEditorShortcuts()
 const editor = useEditorStore()
 
+const loadFailed = ref(false)
+const retrying = ref(false)
+
 /**
  * Opens the local database of the signed-in user; a fresh one gets its
- * default notebook.
+ * default notebook. A failure shows an error with a retry button instead of
+ * loading forever.
  */
-onMounted(async () => {
+async function openLibrary(): Promise<void> {
   if (!auth.user) return
-  await library.start(auth.user.id)
-  await notebooks.ensureDefault(t('notes.notebook.defaultName'))
-})
+  loadFailed.value = false
+  try {
+    await library.start(auth.user.id)
+    await notebooks.ensureDefault(t('notes.notebook.defaultName'))
+  } catch {
+    loadFailed.value = true
+  }
+}
+
+/** Closes what is left of the failed database, then opens it again. */
+async function retry(): Promise<void> {
+  retrying.value = true
+  try {
+    await library.stop().catch(() => undefined)
+    await openLibrary()
+  } finally {
+    retrying.value = false
+  }
+}
+
+onMounted(openLibrary)
+
+function openLogout() {
+  errorKey.value = null
+  logoutOpen.value = true
+}
 
 /**
  * Signs out (offline too: the server session is closed later), saves the
@@ -69,16 +96,16 @@ async function logout(wipe: boolean) {
           t('app.shell.signedInAs', { email: auth.user.email })
         }}</span>
         <LocaleSwitcher />
-        <BaseButton variant="secondary" @click="logoutOpen = true">
+        <BaseButton variant="secondary" @click="openLogout">
           <LogOut class="size-4" aria-hidden="true" />
           {{ t('auth.logout') }}
         </BaseButton>
       </div>
     </header>
-    <AuthFormError :message-key="errorKey" />
     <EmailVerificationBanner v-if="!auth.user.emailVerified" :email="auth.user.email" />
-    <p v-if="!library.ready" class="text-sm text-cocoa-soft">{{ t('common.loading') }}</p>
+    <LibraryLoadError v-if="loadFailed || library.failed" :pending="retrying" @retry="retry" />
+    <p v-else-if="!library.ready" class="text-sm text-cocoa-soft">{{ t('common.loading') }}</p>
     <AppShell v-else />
-    <LogoutDialog v-model:open="logoutOpen" :pending="pending" @logout="logout" />
+    <LogoutDialog v-model:open="logoutOpen" :pending="pending" :error-key="errorKey" @logout="logout" />
   </div>
 </template>

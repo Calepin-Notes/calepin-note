@@ -17,6 +17,11 @@ import type { EntityContext } from '@/helpers/entities'
 export const useLibraryStore = defineStore('library', () => {
   const userId = ref<string | null>(null)
   const ready = ref(false)
+  /**
+   * Set when the open database stops working (a live query failed, or
+   * another tab deleted or upgraded it): the shown data is no longer live.
+   */
+  const failed = ref(false)
   const notebooks = shallowRef<Notebook[]>([])
   /** Notebooks including soft-deleted ones (to place trashed notes). */
   const notebookRows = shallowRef<Notebook[]>([])
@@ -46,7 +51,11 @@ export const useLibraryStore = defineStore('library', () => {
             if (rows) rows.value = all
             resolve()
           },
-          error: reject,
+          error: (error: unknown) => {
+            // After the first emission, rejecting is a no-op: flag it.
+            failed.value = true
+            reject(error)
+          },
         })
       )
     })
@@ -57,19 +66,33 @@ export const useLibraryStore = defineStore('library', () => {
     return lifecycle
   }
 
+  /**
+   * Opens the user's database and waits for the first emission of every
+   * mirror. On failure everything is closed again, so `start` can be retried.
+   */
   async function open(id: string): Promise<void> {
-    if (userId.value === id && db) return
+    if (userId.value === id && db && ready.value && !failed.value) return
     await close()
-    const opened = await openLocalDatabase(id)
-    db = opened
-    userId.value = id
-    await Promise.all([
-      mirror(notebooks, () => opened.notebooks.toArray(), notebookRows),
-      mirror(notes, () => opened.notes.toArray()),
-      mirror(tags, () => opened.tags.toArray()),
-      mirror(noteTags, () => opened.note_tags.toArray()),
-    ])
-    ready.value = true
+    try {
+      const opened = await openLocalDatabase(id)
+      db = opened
+      userId.value = id
+      // Another tab deleting (wipe at sign-out) or upgrading the database
+      // closes it here: the data on screen is no longer live.
+      opened.on('versionchange', () => {
+        failed.value = true
+      })
+      await Promise.all([
+        mirror(notebooks, () => opened.notebooks.toArray(), notebookRows),
+        mirror(notes, () => opened.notes.toArray()),
+        mirror(tags, () => opened.tags.toArray()),
+        mirror(noteTags, () => opened.note_tags.toArray()),
+      ])
+      ready.value = true
+    } catch (error) {
+      await close()
+      throw error
+    }
   }
 
   /**
@@ -87,6 +110,7 @@ export const useLibraryStore = defineStore('library', () => {
     db = null
     userId.value = null
     ready.value = false
+    failed.value = false
     notebooks.value = []
     notebookRows.value = []
     notes.value = []
@@ -133,6 +157,7 @@ export const useLibraryStore = defineStore('library', () => {
   return {
     userId,
     ready,
+    failed,
     notebooks,
     notebookRows,
     notes,

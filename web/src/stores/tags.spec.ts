@@ -72,3 +72,15 @@ test('deletes a tag and its links', async () => {
   await eventually(() => expect(tags.all).toEqual([]))
   expect(useLibraryStore().noteTags).toEqual([])
 })
+
+test('never links a tag to a note deleted meanwhile', async () => {
+  const tags = useTagsStore()
+  await useNotesStore().trash([noteIds[0] ?? ''])
+  await useNotesStore().deleteForever([noteIds[0] ?? ''])
+
+  await tags.addToNotes(noteIds, 'late')
+
+  await eventually(() => expect(tags.tagsOf(noteIds[1] ?? '').map((tag) => tag.name)).toEqual(['late']))
+  const links = await useLibraryStore().transact((tx) => tx.all('note_tags'))
+  expect(links.map((link) => link.note_id)).toEqual([noteIds[1]])
+})

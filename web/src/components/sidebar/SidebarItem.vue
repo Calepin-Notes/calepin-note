@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
+
 interface Props {
   label: string
   active?: boolean
@@ -7,6 +9,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), { active: false, count: null })
 const emit = defineEmits<{ select: [] }>()
+const { t } = useI18n()
 </script>
 
 <template>
@@ -24,9 +27,11 @@ const emit = defineEmits<{ select: [] }>()
     >
       <slot name="icon" />
       <span class="truncate">{{ props.label }}</span>
-      <span v-if="props.count !== null" class="ml-auto font-mono text-xs text-cocoa-soft">{{
-        props.count
-      }}</span>
+      <slot name="badge" />
+      <template v-if="props.count !== null">
+        <span class="ml-auto font-mono text-xs text-cocoa-soft" aria-hidden="true">{{ props.count }}</span>
+        <span class="sr-only">{{ t('notes.list.count', props.count) }}</span>
+      </template>
     </button>
     <slot name="after" />
   </div>
