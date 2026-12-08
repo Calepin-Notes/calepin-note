@@ -1,0 +1,115 @@
+{
+  "editor": {
+    "content": "Contenu de la note",
+    "modes": {
+      "label": "Mode d’affichage",
+      "editor": "Éditeur seul",
+      "preview": "Aperçu seul (Ctrl/Cmd+E)",
+      "split": "Côte à côte (Ctrl/Cmd+P)"
+    },
+    "header": {
+      "back": "Note précédente",
+      "forward": "Note suivante",
+      "focusMode": "Mode sans distraction (Ctrl/Cmd+Maj+D)",
+      "actions": "Actions de la note (Ctrl/Cmd+J)",
+      "pin": "Épingler en haut",
+      "unpin": "Désépingler",
+      "duplicate": "Dupliquer",
+      "trash": "Mettre à la corbeille"
+    },
+    "options": {
+      "label": "Options d’affichage",
+      "lineNumbers": "Numéros de ligne",
+      "readingWidth": "Largeur de lecture",
+      "wrap": "Retour à la ligne",
+      "widths": {
+        "narrow": "Étroite",
+        "medium": "Moyenne",
+        "full": "Pleine largeur"
+      },
+      "wraps": {
+        "smart": "Tout sauf le tableau ou le code sous le curseur",
+        "all": "Toutes les lignes",
+        "prose": "Prose seule"
+      }
+    },
+    "toolbar": {
+      "label": "Mise en forme (Alt+F10)",
+      "bold": "Gras (Ctrl/Cmd+B)",
+      "italic": "Italique (Ctrl/Cmd+I)",
+      "code": "Code",
+      "link": "Lien",
+      "highlight": "Surligner",
+      "h1": "Titre 1",
+      "h2": "Titre 2",
+      "h3": "Titre 3",
+      "bullet": "Liste à puces",
+      "ordered": "Liste numérotée",
+      "task": "Tâche",
+      "alert": "Alerte"
+    },
+    "table": {
+      "label": "Tableau (Alt+F10)",
+      "alignNone": "Alignement par défaut",
+      "alignLeft": "Aligner à gauche",
+      "alignCenter": "Centrer",
+      "alignRight": "Aligner à droite",
+      "insertRowAfter": "Ajouter une ligne dessous",
+      "deleteRow": "Supprimer la ligne",
+      "moveRowUp": "Monter la ligne",
+      "moveRowDown": "Descendre la ligne",
+      "insertColumnAfter": "Ajouter une colonne à droite",
+      "deleteColumn": "Supprimer la colonne",
+      "moveColumnLeft": "Déplacer la colonne à gauche",
+      "moveColumnRight": "Déplacer la colonne à droite",
+      "format": "Remettre le tableau en forme"
+    },
+    "slash": {
+      "h1": "Titre 1",
+      "h2": "Titre 2",
+      "h3": "Titre 3",
+      "bullet": "Liste à puces",
+      "ordered": "Liste numérotée",
+      "task": "Tâche",
+      "code": "Bloc de code",
+      "quote": "Citation",
+      "divider": "Séparateur",
+      "image": "Image",
+      "alert-note": "Alerte : note",
+      "alert-tip": "Alerte : astuce",
+      "alert-important": "Alerte : important",
+      "alert-warning": "Alerte : avertissement",
+      "alert-caution": "Alerte : attention",
+      "note-link": "Lien vers une note"
+    },
+    "alerts": {
+      "note": "Note",
+      "tip": "Astuce",
+      "important": "Important",
+      "warning": "Avertissement",
+      "caution": "Attention"
+    },
+    "links": {
+      "createNote": "Créer la note « {title} »",
+      "copyCode": "Copier le code",
+      "codeCopied": "Copié"
+    },
+    "preview": {
+      "label": "Aperçu",
+      "empty": "Rien à afficher pour l’instant.",
+      "copy": "Copier le code",
+      "copied": "Copié",
+      "zoomIn": "Zoomer",
+      "zoomOut": "Dézoomer",
+      "resetZoom": "Réinitialiser le zoom",
+      "fullscreen": "Plein écran",
+      "diagramError": "Ce diagramme n’a pas pu être dessiné : {message}",
+      "search": "Rechercher dans l’aperçu",
+      "searchPrevious": "Résultat précédent",
+      "searchNext": "Résultat suivant",
+      "searchClose": "Fermer la recherche",
+      "matches": "{current} sur {total}",
+      "noMatches": "Aucun résultat"
+    }
+  }
+}

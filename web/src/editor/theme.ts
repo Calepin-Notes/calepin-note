@@ -1,0 +1,63 @@
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
+import { EditorView } from '@codemirror/view'
+import { tags } from '@lezer/highlight'
+import type { Extension } from '@codemirror/state'
+
+/**
+ * Editor look, from the design tokens (CSS variables), so a future theme
+ * only redefines variables (SPEC §8 bis).
+ */
+const editorTheme = EditorView.theme({
+  '&': { height: '100%', fontSize: '0.95rem', color: 'var(--color-cocoa)', backgroundColor: 'transparent' },
+  '&.cm-focused': { outline: 'none' },
+  '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.7' },
+  '.cm-content': { padding: '0.5rem 0', caretColor: 'var(--color-coral)', maxWidth: 'var(--reading-width, none)', margin: '0 auto' },
+  '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: 'var(--color-cocoa-soft)' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--color-cocoa)' },
+  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
+    backgroundColor: 'color-mix(in srgb, var(--color-sun) 45%, transparent)',
+  },
+  '.cm-cursor': { borderLeftColor: 'var(--color-coral)' },
+  '.cm-nowrap': { whiteSpace: 'pre' },
+  '.cm-task-done': { textDecoration: 'line-through', color: 'var(--color-cocoa-soft)' },
+  '.cm-alert': { borderLeft: '4px solid var(--alert-color)', paddingLeft: '0.75rem' },
+  '.cm-alert-note': { '--alert-color': 'var(--color-lavender)' },
+  '.cm-alert-tip': { '--alert-color': 'var(--color-mint)' },
+  '.cm-alert-important': { '--alert-color': 'var(--color-lavender)' },
+  '.cm-alert-warning': { '--alert-color': 'var(--color-sun)' },
+  '.cm-alert-caution': { '--alert-color': 'var(--color-coral)' },
+  '.cm-code-copy': {
+    marginLeft: '0.5rem',
+    padding: '0.125rem',
+    borderRadius: '6px',
+    color: 'var(--color-cocoa-soft)',
+    verticalAlign: 'middle',
+    cursor: 'pointer',
+  },
+  '.cm-code-copy:hover': { color: 'var(--color-cocoa)', backgroundColor: 'var(--color-butter)' },
+  '.cm-tooltip': { border: '2px solid var(--color-outline)', borderRadius: '12px', backgroundColor: 'white' },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--color-butter)', color: 'var(--color-cocoa)' },
+  '.cm-note-preview': { whiteSpace: 'pre-wrap', maxWidth: '22rem', maxHeight: '12rem', overflow: 'hidden', fontSize: '0.8rem' },
+  '.cm-searchMatch': { backgroundColor: 'color-mix(in srgb, var(--color-sun) 50%, transparent)' },
+})
+
+const markdownHighlight = HighlightStyle.define([
+  { tag: tags.heading1, fontWeight: '800', fontSize: '1.4em' },
+  { tag: tags.heading2, fontWeight: '800', fontSize: '1.2em' },
+  { tag: [tags.heading3, tags.heading4, tags.heading5, tags.heading6], fontWeight: '700' },
+  { tag: tags.strong, fontWeight: '700' },
+  { tag: tags.emphasis, fontStyle: 'italic' },
+  { tag: tags.strikethrough, textDecoration: 'line-through' },
+  { tag: [tags.link, tags.url], color: 'var(--color-coral-deep)' },
+  { tag: [tags.processingInstruction, tags.meta, tags.contentSeparator], color: 'var(--color-cocoa-soft)' },
+  { tag: tags.monospace, backgroundColor: 'var(--color-butter)', borderRadius: '4px' },
+  { tag: tags.quote, color: 'var(--color-cocoa-soft)' },
+  { tag: [tags.keyword, tags.operatorKeyword], color: 'var(--color-coral-deep)' },
+  { tag: [tags.string, tags.special(tags.string)], color: 'color-mix(in srgb, var(--color-mint) 35%, var(--color-cocoa))' },
+  { tag: tags.comment, color: 'var(--color-cocoa-soft)', fontStyle: 'italic' },
+  { tag: [tags.number, tags.bool, tags.atom], color: 'color-mix(in srgb, var(--color-lavender) 40%, var(--color-cocoa))' },
+])
+
+export function editorLook(): Extension {
+  return [editorTheme, syntaxHighlighting(markdownHighlight)]
+}

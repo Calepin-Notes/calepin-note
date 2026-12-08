@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
 import { Ellipsis } from 'lucide-vue-next'
+import { useRovingFocus } from '@/composables/useRovingFocus'
 
 export interface MenuItem {
   key: string
@@ -18,15 +19,25 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ select: [key: string] }>()
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
+const trigger = ref<HTMLButtonElement | null>(null)
 const menuId = useId()
+const onArrows = useRovingFocus(root, '[role="menuitem"]', 'vertical')
 
 function onDocumentPointer(event: PointerEvent) {
   if (!root.value?.contains(event.target as Node)) close()
 }
 
-function close() {
+/** Closes the menu; `restoreFocus` gives the focus back to the trigger (Escape, a choice). */
+function close(restoreFocus = false) {
   open.value = false
   document.removeEventListener('pointerdown', onDocumentPointer)
+  if (restoreFocus) trigger.value?.focus()
+}
+
+/** Tabbing out closes the menu (a click outside is handled on pointerdown). */
+function onFocusOut(event: FocusEvent) {
+  const next = event.relatedTarget as Node | null
+  if (next && !root.value?.contains(next)) close()
 }
 
 async function toggle() {
@@ -38,16 +49,24 @@ async function toggle() {
 }
 
 function choose(key: string) {
-  close()
+  close(true)
   emit('select', key)
 }
 
-onBeforeUnmount(close)
+onBeforeUnmount(() => close())
+
+/** Opens the menu from outside (a keyboard shortcut) and focuses its first item. */
+async function show() {
+  if (!open.value) await toggle()
+}
+
+defineExpose({ show })
 </script>
 
 <template>
-  <div ref="root" class="relative" @keydown.escape.stop="close">
+  <div ref="root" class="relative" @keydown.escape.stop="close(true)" @keydown="onArrows" @focusout="onFocusOut">
     <button
+      ref="trigger"
       type="button"
       :aria-label="props.label"
       :title="props.label"

@@ -1,0 +1,115 @@
+{
+  "editor": {
+    "content": "Note content",
+    "modes": {
+      "label": "Display mode",
+      "editor": "Editor only",
+      "preview": "Preview only (Ctrl/Cmd+E)",
+      "split": "Side by side (Ctrl/Cmd+P)"
+    },
+    "header": {
+      "back": "Previous note",
+      "forward": "Next note",
+      "focusMode": "Distraction-free mode (Ctrl/Cmd+Shift+D)",
+      "actions": "Note actions (Ctrl/Cmd+J)",
+      "pin": "Pin to the top",
+      "unpin": "Unpin",
+      "duplicate": "Duplicate",
+      "trash": "Move to trash"
+    },
+    "options": {
+      "label": "Display options",
+      "lineNumbers": "Line numbers",
+      "readingWidth": "Reading width",
+      "wrap": "Line wrapping",
+      "widths": {
+        "narrow": "Narrow",
+        "medium": "Medium",
+        "full": "Full width"
+      },
+      "wraps": {
+        "smart": "All but the table or code under the cursor",
+        "all": "All lines",
+        "prose": "Prose only"
+      }
+    },
+    "toolbar": {
+      "label": "Formatting (Alt+F10)",
+      "bold": "Bold (Ctrl/Cmd+B)",
+      "italic": "Italic (Ctrl/Cmd+I)",
+      "code": "Code",
+      "link": "Link",
+      "highlight": "Highlight",
+      "h1": "Heading 1",
+      "h2": "Heading 2",
+      "h3": "Heading 3",
+      "bullet": "Bulleted list",
+      "ordered": "Numbered list",
+      "task": "Task",
+      "alert": "Alert"
+    },
+    "table": {
+      "label": "Table (Alt+F10)",
+      "alignNone": "Default alignment",
+      "alignLeft": "Align left",
+      "alignCenter": "Center",
+      "alignRight": "Align right",
+      "insertRowAfter": "Add a row below",
+      "deleteRow": "Delete the row",
+      "moveRowUp": "Move the row up",
+      "moveRowDown": "Move the row down",
+      "insertColumnAfter": "Add a column to the right",
+      "deleteColumn": "Delete the column",
+      "moveColumnLeft": "Move the column left",
+      "moveColumnRight": "Move the column right",
+      "format": "Tidy the table"
+    },
+    "slash": {
+      "h1": "Heading 1",
+      "h2": "Heading 2",
+      "h3": "Heading 3",
+      "bullet": "Bulleted list",
+      "ordered": "Numbered list",
+      "task": "Task",
+      "code": "Code block",
+      "quote": "Quote",
+      "divider": "Divider",
+      "image": "Image",
+      "alert-note": "Alert: note",
+      "alert-tip": "Alert: tip",
+      "alert-important": "Alert: important",
+      "alert-warning": "Alert: warning",
+      "alert-caution": "Alert: caution",
+      "note-link": "Link to a note"
+    },
+    "alerts": {
+      "note": "Note",
+      "tip": "Tip",
+      "important": "Important",
+      "warning": "Warning",
+      "caution": "Caution"
+    },
+    "links": {
+      "createNote": "Create the note “{title}”",
+      "copyCode": "Copy the code",
+      "codeCopied": "Copied"
+    },
+    "preview": {
+      "label": "Preview",
+      "empty": "Nothing to preview yet.",
+      "copy": "Copy the code",
+      "copied": "Copied",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "resetZoom": "Reset zoom",
+      "fullscreen": "Full screen",
+      "diagramError": "This diagram could not be drawn: {message}",
+      "search": "Find in preview",
+      "searchPrevious": "Previous match",
+      "searchNext": "Next match",
+      "searchClose": "Close the search",
+      "matches": "{current} of {total}",
+      "noMatches": "No matches"
+    }
+  }
+}

@@ -31,6 +31,12 @@ async function createNote(page: Page, title: string, body = ''): Promise<void> {
   await expect(noteList(page).getByRole('button', { name: title })).toBeVisible()
 }
 
+/** Runs an entry of the open note's actions menu. */
+async function noteAction(page: Page, name: string): Promise<void> {
+  await panel(page).getByRole('button', { name: 'Note actions' }).click()
+  await page.getByRole('menuitem', { name }).click()
+}
+
 async function createNotebook(page: Page, name: string, parent?: string): Promise<void> {
   if (parent) {
     await sidebar(page)
@@ -89,7 +95,7 @@ test('organize notes in nested notebooks, with tags, and keep them after a reloa
   await sidebar(page).getByRole('button', { name: 'All notes' }).click()
   await expect(page.getByTestId('list-count')).toHaveText('2 notes')
   await noteList(page).getByRole('button', { name: 'Groceries' }).click()
-  await expect(panel(page).getByRole('textbox', { name: 'Content' })).toHaveValue('# List\n- bread')
+  await expect(panel(page).getByRole('textbox', { name: 'Content' })).toHaveText('# List- bread')
   await expect(panel(page).getByTestId('note-tags')).toContainText('#home')
   await expect(notebookEntry(page, 'Projects')).toBeVisible()
 })
@@ -107,7 +113,7 @@ test('statuses, pinning, sorting and duplication', async ({ page }) => {
   await page.getByRole('combobox', { name: 'Sort by' }).selectOption({ label: 'Title' })
   await expect(page.getByTestId('note-item').first()).toContainText('Alpha')
   await noteList(page).getByRole('button', { name: 'Beta' }).click()
-  await panel(page).getByRole('button', { name: 'Pin to the top' }).click()
+  await noteAction(page, 'Pin to the top')
   await expect(page.getByTestId('note-item').first()).toContainText('Beta')
 
   await noteList(page).getByRole('button', { name: 'Beta' }).focus()
@@ -123,15 +129,15 @@ test('trash, restore and delete forever', async ({ page }) => {
   await createNote(page, 'Old idea')
   await createNote(page, 'Draft')
 
-  await panel(page).getByRole('button', { name: 'Move to trash' }).click()
+  await noteAction(page, 'Move to trash')
   await noteList(page).getByRole('button', { name: 'Old idea' }).click()
-  await panel(page).getByRole('button', { name: 'Move to trash' }).click()
+  await noteAction(page, 'Move to trash')
   await expect(page.getByTestId('list-count')).toHaveText('No notes')
 
   await sidebar(page).getByRole('button', { name: 'Trash' }).click()
   await expect(page.getByTestId('list-count')).toHaveText('2 notes')
   await noteList(page).getByRole('button', { name: 'Draft' }).click()
-  await panel(page).getByRole('button', { name: 'Restore' }).click()
+  await noteAction(page, 'Restore')
   await expect(page.getByTestId('list-count')).toHaveText('1 note')
 
   await page.getByRole('button', { name: 'Empty trash' }).click()

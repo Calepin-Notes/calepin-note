@@ -10,6 +10,8 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useNoteShortcuts } from '@/composables/useNoteShortcuts'
+import { useEditorShortcuts } from '@/composables/useEditorShortcuts'
+import { useEditorStore } from '@/stores/editor'
 import AppShell from '@/components/app/AppShell.vue'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
@@ -27,6 +29,8 @@ const navigation = useNavigationStore()
 const { pending, errorKey, submit } = useFormSubmit()
 const logoutOpen = ref(false)
 useNoteShortcuts()
+useEditorShortcuts()
+const editor = useEditorStore()
 
 const loadFailed = ref(false)
 const retrying = ref(false)
@@ -76,6 +80,7 @@ async function logout(wipe: boolean) {
   if (!(await submit(() => auth.logout()))) return
   await library.stop()
   navigation.reset()
+  editor.reset()
   if (wipe && userId) await deleteLocalDatabase(userId)
   logoutOpen.value = false
   await router.push({ name: 'login' })
@@ -84,7 +89,7 @@ async function logout(wipe: boolean) {
 
 <template>
   <div v-if="auth.user" class="flex h-dvh flex-col gap-4 p-4">
-    <header class="flex flex-wrap items-center justify-between gap-4">
+    <header v-if="!editor.focusMode" class="flex flex-wrap items-center justify-between gap-4">
       <BrandLogo />
       <div class="flex flex-wrap items-center gap-4">
         <span class="text-sm text-cocoa-soft">{{

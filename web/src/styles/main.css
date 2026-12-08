@@ -20,3 +20,265 @@
     outline-offset: 2px;
   }
 }
+
+/*
+ * Rendered Markdown (SPEC §8.3) and the editor's reading widths. Colors come
+ * from the design tokens only, so a theme just redefines variables.
+ */
+@layer components {
+  .reading-narrow {
+    --reading-width: 42rem;
+  }
+  .reading-medium {
+    --reading-width: 56rem;
+  }
+  .reading-full {
+    --reading-width: none;
+  }
+
+  .markdown-preview {
+    max-width: var(--reading-width, none);
+    margin-inline: auto;
+    padding-block: 0.5rem 2rem;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    /* Nothing in a note may be positioned or stacked over the app. */
+    contain: layout;
+    isolation: isolate;
+
+    & > * + * {
+      margin-top: 0.9em;
+    }
+    & h1,
+    & h2,
+    & h3,
+    & h4 {
+      font-family: var(--font-display);
+      font-weight: 800;
+      line-height: 1.25;
+      margin-top: 1.4em;
+    }
+    & h1 {
+      font-size: 1.9em;
+    }
+    & h2 {
+      font-size: 1.5em;
+    }
+    & h3 {
+      font-size: 1.2em;
+    }
+    & a {
+      color: var(--color-coral-deep);
+      text-decoration: underline;
+    }
+    & ul {
+      list-style: disc;
+      padding-left: 1.5em;
+    }
+    & ol {
+      list-style: decimal;
+      padding-left: 1.5em;
+    }
+    & li + li {
+      margin-top: 0.25em;
+    }
+    & .task-list-item {
+      list-style: none;
+      margin-left: -1.25em;
+    }
+    & .task-list-item-checkbox {
+      accent-color: var(--color-coral-deep);
+      margin-right: 0.5em;
+    }
+    & .task-list-item:has(> .task-list-item-checkbox:checked) > label,
+    & .task-list-item:has(> label > .task-list-item-checkbox:checked) {
+      text-decoration: line-through;
+      color: var(--color-cocoa-soft);
+    }
+    & blockquote {
+      border-left: 4px solid var(--color-outline);
+      padding-left: 1em;
+      color: var(--color-cocoa-soft);
+    }
+    & hr {
+      border-color: var(--color-outline);
+    }
+    & mark {
+      background: color-mix(in srgb, var(--color-sun) 55%, transparent);
+      color: inherit;
+      border-radius: 3px;
+      padding-inline: 0.1em;
+    }
+    & table {
+      border-collapse: collapse;
+      display: block;
+      overflow-x: auto;
+    }
+    & th,
+    & td {
+      border: 1px solid var(--color-outline);
+      padding: 0.35em 0.75em;
+    }
+    & th {
+      background: var(--color-butter);
+    }
+    & img {
+      max-width: 100%;
+    }
+    & .inline-code {
+      font-family: var(--font-mono);
+      font-size: 0.9em;
+      background: var(--color-butter);
+      border-radius: 6px;
+      padding: 0.1em 0.35em;
+    }
+    & .color-swatch {
+      display: inline-block;
+      width: 0.8em;
+      height: 0.8em;
+      margin-right: 0.3em;
+      border: 1px solid var(--color-cocoa-soft);
+      border-radius: 3px;
+      vertical-align: -0.05em;
+    }
+    & .footnotes {
+      font-size: 0.9em;
+      color: var(--color-cocoa-soft);
+    }
+  }
+
+  .markdown-alert {
+    border-left: 4px solid var(--alert-color);
+    background: color-mix(in srgb, var(--alert-color) 18%, transparent);
+    border-radius: 0 12px 12px 0;
+    padding: 0.6em 1em;
+
+    & > * + * {
+      margin-top: 0.5em;
+    }
+  }
+  .markdown-alert-title {
+    font-weight: 700;
+  }
+  .markdown-alert-note,
+  .markdown-alert-important {
+    --alert-color: var(--color-lavender);
+  }
+  .markdown-alert-tip {
+    --alert-color: var(--color-mint);
+  }
+  .markdown-alert-warning {
+    --alert-color: var(--color-sun);
+  }
+  .markdown-alert-caution {
+    --alert-color: var(--color-coral);
+  }
+
+  .code-block {
+    border: 2px solid var(--color-outline);
+    border-radius: var(--radius-code, 12px);
+    overflow: hidden;
+
+    & pre {
+      overflow-x: auto;
+      padding: 0.75em 0;
+      font-family: var(--font-mono);
+      font-size: 0.85em;
+      line-height: 1.6;
+      counter-reset: code-line;
+    }
+    & .line {
+      display: inline-block;
+      width: 100%;
+      padding-right: 1em;
+    }
+    & .line::before {
+      counter-increment: code-line;
+      content: counter(code-line);
+      display: inline-block;
+      width: 3em;
+      padding-right: 1em;
+      text-align: right;
+      color: var(--color-cocoa-soft);
+      user-select: none;
+    }
+  }
+  .code-block-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    background: var(--color-butter);
+    padding: 0.2em 0.5em 0.2em 1em;
+    font-family: var(--font-mono);
+    font-size: 0.8em;
+  }
+  .code-block-title {
+    flex: 1;
+    font-weight: 600;
+  }
+  .code-block-lang {
+    color: var(--color-cocoa-soft);
+  }
+  .preview-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    border-radius: 999px;
+    color: var(--color-cocoa-soft);
+
+    &:hover {
+      color: var(--color-cocoa);
+      background: var(--color-cream);
+    }
+  }
+
+  .diagram {
+    position: relative;
+    border: 2px solid var(--color-outline);
+    border-radius: 12px;
+    background: var(--color-cream);
+  }
+  .diagram:fullscreen {
+    display: flex;
+    flex-direction: column;
+  }
+  .diagram-toolbar {
+    position: absolute;
+    top: 0.25em;
+    right: 0.25em;
+    z-index: 1;
+    display: flex;
+  }
+  .diagram-viewport {
+    overflow: hidden;
+    min-height: 8rem;
+    flex: 1;
+    cursor: grab;
+    touch-action: none;
+    padding: 2.5rem 1rem 1rem;
+  }
+  .diagram-canvas {
+    transform-origin: 0 0;
+    display: flex;
+    justify-content: center;
+  }
+  .diagram-source {
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+    white-space: pre-wrap;
+  }
+  .diagram-error {
+    color: var(--color-coral-deep);
+    font-size: 0.9em;
+  }
+}
+
+::highlight(preview-search) {
+  background-color: color-mix(in srgb, var(--color-sun) 60%, transparent);
+}
+::highlight(preview-search-current) {
+  background-color: var(--color-coral-deep);
+  color: var(--color-cream);
+}

@@ -2,7 +2,7 @@
 
 Index des règles, agents et skills de `.claude/`, issus de la fusion des instructions de trois projets antérieurs (promotionnal-sourcing, career-transition-ai, boat-management), adaptés à la stack de Calepin Notes. En cas de contradiction, `SPEC.md` fait foi, puis `CLAUDE.md`, puis ces fichiers.
 
-Les chemins sous `web/src/` (`pages/`, `components/base/`, `stores/`, `api/`, `locales/`, `router/`) existent depuis la phase 1 ; `db/` (Dexie) arrive en phase 2.
+Les chemins sous `web/src/` (`pages/`, `components/base/`, `stores/`, `api/`, `locales/`, `router/`) existent depuis la phase 1 ; `db/` (Dexie) arrive en phase 2 ; `editor/` (extensions CodeMirror) et `markdown/` (rendu de l'aperçu) en phase 3.
 
 ## Règles (`.claude/rules/`)
 

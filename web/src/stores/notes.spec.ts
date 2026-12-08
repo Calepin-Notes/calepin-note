@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { eventually, startTestLibrary } from '@/test/library'
+import { useLocalDatabase } from '@/db/session'
 import { useLibraryStore } from './library'
 import { useNotebooksStore } from './notebooks'
 import { useNotesStore } from './notes'
@@ -26,6 +27,17 @@ test('creates and edits a note', async () => {
   await eventually(() =>
     expect(notes.byId.get(note.id)).toMatchObject({ title: 'Hello', body: 'World', pinned: true })
   )
+})
+
+test('creates a note under a given id and title in one write', async () => {
+  const notes = useNotesStore()
+  const outboxBefore = await useLocalDatabase().outbox.count()
+
+  const note = await notes.create(inboxId, { id: 'chosen-id', title: 'Shopping' })
+
+  expect(note).toMatchObject({ id: 'chosen-id', title: 'Shopping' })
+  await eventually(() => expect(notes.byId.get('chosen-id')?.title).toBe('Shopping'))
+  expect(await useLocalDatabase().outbox.count()).toBe(outboxBefore + 1)
 })
 
 test('applies bulk status and move', async () => {
