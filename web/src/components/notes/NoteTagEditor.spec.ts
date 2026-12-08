@@ -113,3 +113,37 @@ test('is read-only when disabled', async () => {
   expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
   expect(wrapper.find('button').exists()).toBe(false)
 })
+
+test('closes the suggestion list when the field loses focus', async () => {
+  const wrapper = mountWithStores(NoteTagEditor, { noteId })
+  const input = wrapper.get('[role="combobox"]')
+  await input.setValue('pro')
+
+  await input.trigger('blur')
+
+  expect(input.attributes('aria-expanded')).toBe('false')
+  expect(wrapper.get('[role="listbox"]').isVisible()).toBe(false)
+})
+
+test('opens the suggestion list again on focus', async () => {
+  const wrapper = mountWithStores(NoteTagEditor, { noteId })
+  const input = wrapper.get('[role="combobox"]')
+  await input.setValue('pro')
+  await input.trigger('blur')
+
+  await input.trigger('focus')
+
+  expect(input.attributes('aria-expanded')).toBe('true')
+})
+
+test('Enter after a blur adds the typed text, not a stale highlight', async () => {
+  const wrapper = mountWithStores(NoteTagEditor, { noteId })
+  const input = wrapper.get('[role="combobox"]')
+  await input.setValue('p')
+  await input.trigger('keydown', { key: 'ArrowDown' })
+  await input.trigger('blur')
+
+  await input.trigger('keydown', { key: 'Enter' })
+
+  await eventually(() => expect(appliedNames()).toEqual(['p']))
+})

@@ -1,4 +1,4 @@
-import { noteErrorCodes, userRevisionAuthor, type NoteRevision } from '@calepin/shared'
+import { noteErrorCodes, userRevisionAuthor, type NoteRevisionSummary } from '@calepin/shared'
 import { ApiError } from '@/api/errors'
 
 /** Why the history cannot be shown. */
@@ -15,7 +15,7 @@ export function historyProblemOf(error: unknown): HistoryProblem {
 }
 
 /** A revision written from the apps (not by an MCP token). */
-export function isOwnRevision(revision: Pick<NoteRevision, 'author'>): boolean {
+export function isOwnRevision(revision: Pick<NoteRevisionSummary, 'author'>): boolean {
   return revision.author === userRevisionAuthor
 }
 
@@ -30,18 +30,29 @@ export function matchesNote(revision: NoteContent, note: NoteContent): boolean {
 }
 
 /**
+ * Whether a revision summary (no body) looks like the note: same title and
+ * same body length in code points (as the server counts it).
+ */
+export function summaryMatchesNote(
+  summary: Pick<NoteRevisionSummary, 'title' | 'body_length'>,
+  note: NoteContent
+): boolean {
+  return summary.title === note.title && summary.body_length === [...note.body].length
+}
+
+/**
  * Revision selected when the history opens: the newest one that differs
  * from the note (the newest is usually the note itself), else the newest.
  */
-export function defaultRevisionId(revisions: readonly NoteRevision[], note: NoteContent): string | null {
-  return (revisions.find((revision) => !matchesNote(revision, note)) ?? revisions[0])?.id ?? null
+export function defaultRevisionId(revisions: readonly NoteRevisionSummary[], note: NoteContent): string | null {
+  return (revisions.find((revision) => !summaryMatchesNote(revision, note)) ?? revisions[0])?.id ?? null
 }
 
 /**
  * Revision to restore to undo a restore: the newest one before it, which
  * holds the note as it was (null when there is none, or it is the target).
  */
-export function undoTargetOf(revisions: readonly NoteRevision[], restoredId: string): string | null {
+export function undoTargetOf(revisions: readonly Pick<NoteRevisionSummary, 'id'>[], restoredId: string): string | null {
   const latest = revisions[0]
   return latest && latest.id !== restoredId ? latest.id : null
 }

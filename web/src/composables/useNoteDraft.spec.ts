@@ -192,3 +192,18 @@ test('a refused save keeps the edits and rebases them once the server version sh
   expect(draft.body.value).toBe('theirs')
   expect(stored.body).toBe('theirs')
 })
+
+test('never merges the previous note edits into the next one', async () => {
+  const save = vi.fn().mockResolvedValue(undefined)
+  const current = ref<Note | null>(note('a'))
+  const draft = useNoteDraft(current, save, 100)
+
+  draft.edit({ title: 'For a' })
+  current.value = note('b')
+  draft.edit({ body: 'For b' })
+  await vi.advanceTimersByTimeAsync(100)
+
+  expect(save).toHaveBeenCalledWith('a', { title: 'For a' }, expect.anything())
+  expect(save).toHaveBeenCalledWith('b', { body: 'For b' }, expect.anything())
+  expect(save).toHaveBeenCalledTimes(2)
+})

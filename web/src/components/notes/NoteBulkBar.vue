@@ -51,7 +51,7 @@ async function addTag() {
 <template>
   <section
     :aria-label="t('notes.bulk.label')"
-    class="flex flex-col gap-2 rounded-control bg-butter p-3"
+    class="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-control bg-butter p-3"
     data-testid="bulk-bar"
   >
     <div class="flex items-center justify-between gap-2">
@@ -87,7 +87,7 @@ async function addTag() {
         placeholder="—"
         @update:model-value="setStatus"
       />
-      <form class="flex items-end gap-2" @submit.prevent="addTag">
+      <form class="flex flex-wrap items-end gap-2" @submit.prevent="addTag">
         <BaseTextField v-model="tagName" class="min-w-0 flex-1" :label="t('notes.bulk.addTag')" />
         <BaseButton type="submit" variant="secondary">{{ t('notes.bulk.apply') }}</BaseButton>
       </form>

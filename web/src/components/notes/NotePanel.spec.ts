@@ -43,6 +43,12 @@ function editorView(wrapper: ReturnType<typeof mountWithStores>): EditorView {
   return view
 }
 
+async function chooseDuplicate(wrapper: ReturnType<typeof mountWithStores>): Promise<void> {
+  await wrapper.get('button[aria-label="Note actions (Ctrl/Cmd+J)"]').trigger('click')
+  const item = wrapper.findAll('[role="menuitem"]').find((candidate) => candidate.text() === 'Duplicate')
+  await item?.trigger('click')
+}
+
 function openNote() {
   useNavigationStore().openNoteId = noteId
   return mountWithStores(NotePanel)
@@ -176,4 +182,28 @@ test('takes a server version that replaced the note and does not save the stale 
   await eventually(() => expect(editorView(wrapper).state.doc.toString()).toBe('their line'))
   await new Promise((resolve) => setTimeout(resolve, 600))
   expect(current().body).toBe('their line')
+})
+
+test('duplicating right after typing copies the last edits', async () => {
+  const wrapper = openNote()
+  editorView(wrapper).dispatch({ changes: { from: 0, insert: 'Milk' }, userEvent: 'input.type' })
+  expect(current().body).toBe('')
+
+  await chooseDuplicate(wrapper)
+
+  await eventually(() => expect(useNotesStore().all).toHaveLength(2))
+  const copyId = useNavigationStore().openNoteId
+  expect(copyId).not.toBe(noteId)
+  expect(useNotesStore().byId.get(copyId ?? '')?.body).toBe('Milk')
+})
+
+test('duplicating right after typing the title names the copy after it', async () => {
+  const wrapper = openNote()
+  await titleInput(wrapper).setValue('Plan')
+
+  await chooseDuplicate(wrapper)
+
+  await eventually(() => expect(useNotesStore().all).toHaveLength(2))
+  const copyId = useNavigationStore().openNoteId
+  expect(useNotesStore().byId.get(copyId ?? '')?.title).toBe('Plan (copy)')
 })

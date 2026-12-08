@@ -61,8 +61,8 @@ test('counts all notes and trashed notes', async () => {
 
   const wrapper = mountWithStores(AppSidebar)
 
-  await eventually(() => expect(sidebarEntry(wrapper, 'All notes').text()).toBe('All notes1'))
-  expect(sidebarEntry(wrapper, 'Trash').text()).toBe('Trash1')
+  await eventually(() => expect(sidebarEntry(wrapper, 'All notes').get('.sr-only').text()).toBe('1 note'))
+  expect(sidebarEntry(wrapper, 'Trash').get('.sr-only').text()).toBe('1 note')
 })
 
 test('selecting Trash shows the trash', async () => {
@@ -94,7 +94,7 @@ test('shows unresolved conflicts and opens their list', async () => {
   useSyncStore().conflicts = [conflictFixture(copy.id)]
   const wrapper = mountWithStores(AppSidebar)
 
-  await eventually(() => expect(sidebarEntry(wrapper, 'Conflicts').text()).toBe('Conflicts1'))
+  await eventually(() => expect(sidebarEntry(wrapper, 'Conflicts').get('.sr-only').text()).toBe('1 note'))
   await sidebarEntry(wrapper, 'Conflicts').trigger('click')
 
   expect(useNavigationStore().view).toEqual({ kind: 'conflicts' })

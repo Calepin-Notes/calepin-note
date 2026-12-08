@@ -82,6 +82,19 @@ test('applies bulk status and move', async () => {
   )
 })
 
+test('ignores a move to a notebook deleted meanwhile', async () => {
+  const notes = useNotesStore()
+  const notebooks = useNotebooksStore()
+  const archive = await notebooks.create({ name: 'Archive', parentId: null })
+  const note = await notes.create(inboxId)
+  await notebooks.remove(archive.id)
+
+  await notes.moveTo([note.id], archive.id)
+
+  const stored = await useLibraryStore().transact((tx) => tx.get('notes', note.id))
+  expect(stored?.notebook_id).toBe(inboxId)
+})
+
 test('duplicates a note with its tags', async () => {
   const notes = useNotesStore()
   const tags = useTagsStore()
@@ -90,7 +103,7 @@ test('duplicates a note with its tags', async () => {
   await tags.addToNotes([note.id], 'idea')
   await eventually(() => expect(tags.tagsOf(note.id)).toHaveLength(1))
 
-  const copy = await notes.duplicate(note.id, 'Copy')
+  const copy = await notes.duplicate(note.id, () => 'Copy')
 
   await eventually(() => expect(notes.all).toHaveLength(2))
   expect(notes.byId.get(copy?.id ?? '')).toMatchObject({ title: 'Copy', body: 'Body' })
@@ -109,4 +122,33 @@ test('trashes, restores and deletes forever', async () => {
   await notes.deleteForever([a.id, b.id])
 
   await eventually(() => expect(notes.all.map((n) => n.id)).toEqual([a.id]))
+})
+
+test('restores into the stored default notebook when the given fallback is gone too', async () => {
+  const notes = useNotesStore()
+  const notebooks = useNotebooksStore()
+  const work = await notebooks.create({ name: 'Work', parentId: null })
+  const other = await notebooks.create({ name: 'Other', parentId: null })
+  const note = await notes.create(work.id)
+  await notes.trash([note.id])
+  await notebooks.remove(work.id)
+  await notebooks.remove(other.id)
+
+  await notes.restore([note.id], other.id)
+
+  const stored = await useLibraryStore().transact((tx) => tx.get('notes', note.id))
+  expect(stored).toMatchObject({ notebook_id: inboxId, trashed_at: null })
+})
+
+test('builds the copy title from the stored title and never duplicates a trashed note', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  await notes.update(note.id, { title: 'Plan' })
+
+  const copy = await notes.duplicate(note.id, (title) => `${title} (copy)`)
+  await notes.trash([note.id])
+  const none = await notes.duplicate(note.id, (title) => title)
+
+  expect(copy?.title).toBe('Plan (copy)')
+  expect(none).toBeNull()
 })

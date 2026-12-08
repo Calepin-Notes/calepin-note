@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { buildNote, buildNotebook } from '@/helpers/entities'
+import { buildNote, buildNoteTag, buildNotebook } from '@/helpers/entities'
 import { closeTestDatabase, freshTestDatabase, TEST_USER_ID } from './test_database'
 import { onLocalWrite, runWrite, writeEntities } from './writes'
 import type { LocalDatabase } from './database'
@@ -87,4 +87,22 @@ test('serializes concurrent read-modify-writes', async () => {
   await Promise.all([edit({ title: 'T' }), edit({ body: 'B' })])
 
   expect(await db.notes.get('n1')).toMatchObject({ title: 'T', body: 'B' })
+})
+
+test('reads live tag links through the note and tag indexes', async () => {
+  const link = (id: string, noteId: string, tagId: string) =>
+    buildNoteTag({ userId: TEST_USER_ID, id, now }, noteId, tagId)
+  await writeEntities(db, [
+    { entity: 'note_tags', record: link('l1', 'n1', 't1') },
+    { entity: 'note_tags', record: link('l2', 'n2', 't1') },
+    { entity: 'note_tags', record: { ...link('l3', 'n1', 't2'), deleted_at: now } },
+  ])
+
+  const read = await runWrite(db, async (tx) => ({
+    byNote: await tx.linksBy('note_id', ['n1']),
+    byTag: await tx.linksBy('tag_id', ['t1']),
+  }))
+
+  expect(read.byNote.map((l) => l.id)).toEqual(['l1'])
+  expect(read.byTag.map((l) => l.id).sort()).toEqual(['l1', 'l2'])
 })

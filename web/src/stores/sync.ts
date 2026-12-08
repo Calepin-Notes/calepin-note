@@ -2,7 +2,7 @@ import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { liveQuery, type Subscription } from 'dexie'
 import { formatDayStamp } from '@calepin/shared'
-import { syncApi } from '@/api/sync'
+import { syncTransportFor } from '@/api/sync'
 import type { ConflictEntry, LocalDatabase } from '@/db/database'
 import { useLocalDatabase } from '@/db/session'
 import { i18n } from '@/i18n'
@@ -90,7 +90,7 @@ export const useSyncStore = defineStore('sync', () => {
     engine = new SyncEngine({
       db: opened,
       userId,
-      transport: syncApi,
+      transport: syncTransportFor(userId),
       copyTitle: conflictCopyTitle,
       onRejected: logRejection,
       onStatus: (next) => {

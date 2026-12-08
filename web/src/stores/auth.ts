@@ -5,6 +5,47 @@ import { authApi } from '@/api/auth'
 import { ApiError } from '@/api/errors'
 import { setLocale } from '@/i18n'
 import { hasPendingLogout, readCachedUser, setPendingLogout, writeCachedUser } from '@/helpers/cached_user'
+import { sameEmail } from '@/helpers/email'
+import { logoutFailureOutcome } from '@/helpers/logout'
+import { withSessionLock } from '@/helpers/session_lock'
+
+/**
+ * Closes the server session; never throws. When the server cannot be
+ * reached the logout is remembered (device-wide) and sent again later.
+ */
+async function closeServerSession(): Promise<void> {
+  try {
+    await authApi.logout()
+    setPendingLogout(localStorage, false)
+  } catch (error) {
+    setPendingLogout(localStorage, logoutFailureOutcome(error) === 'retry')
+  }
+}
+
+let pendingLogoutRun: Promise<void> | null = null
+
+/**
+ * Finishes a logout made offline, if any, once at a time and under the
+ * cross-tab session lock. Skipped when someone has signed in since (the
+ * cached profile is shared by the tabs): their session must stay open.
+ */
+function finishPendingLogout(): Promise<void> {
+  pendingLogoutRun ??= withSessionLock(async () => {
+    if (!hasPendingLogout(localStorage)) return
+    if (readCachedUser(localStorage)) {
+      setPendingLogout(localStorage, false)
+      return
+    }
+    await closeServerSession()
+  }).finally(() => {
+    pendingLogoutRun = null
+  })
+  return pendingLogoutRun
+}
+
+// A logout made offline is finished as soon as the network is back. One
+// listener for the page, independent of any store instance.
+window.addEventListener('online', () => void finishPendingLogout())
 
 /**
  * Signed-in user, fed by GET /api/auth/me and updated by login/logout.
@@ -25,20 +66,23 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * Closes the server session. Offline, the logout is remembered and retried
-   * at the next start (the local sign-out happens anyway).
+   * Signs in after closing the session left open by a logout made offline,
+   * under the cross-tab session lock. If the server still answers 409
+   * E_ALREADY_SIGNED_IN, the open session is adopted only when it is the
+   * same account: another account's session is never closed behind its back.
    */
-  async function closeServerSession(): Promise<void> {
-    try {
-      await authApi.logout()
-      setPendingLogout(localStorage, false)
-    } catch (error) {
-      if (!(error instanceof ApiError && error.isNetworkError)) {
-        setPendingLogout(localStorage, false)
-        throw error
+  async function signIn(email: string, request: () => Promise<AuthUser>): Promise<void> {
+    await finishPendingLogout()
+    await withSessionLock(async () => {
+      try {
+        setUser(await request())
+      } catch (error) {
+        if (!(error instanceof ApiError && error.code === 'E_ALREADY_SIGNED_IN')) throw error
+        const current = await authApi.me()
+        if (!sameEmail(current.email, email)) throw error
+        setUser(current)
       }
-      setPendingLogout(localStorage, true)
-    }
+    })
   }
 
   /**
@@ -51,7 +95,7 @@ export const useAuthStore = defineStore('auth', () => {
       return
     }
     if (hasPendingLogout(localStorage)) {
-      await closeServerSession().catch(() => undefined)
+      await finishPendingLogout()
       setUser(null)
       loaded.value = true
       return
@@ -74,11 +118,11 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function login(input: LoginInput) {
-    setUser(await authApi.login(input))
+    await signIn(input.email, () => authApi.login(input))
   }
 
   async function register(input: RegisterInput) {
-    setUser(await authApi.register(input))
+    await signIn(input.email, () => authApi.register(input))
   }
 
   async function verifyEmail(token: string) {
@@ -101,5 +145,16 @@ export const useAuthStore = defineStore('auth', () => {
     setUser(null)
   }
 
-  return { user, loaded, isAuthenticated, load, login, register, verifyEmail, logout, forgetSession }
+  return {
+    user,
+    loaded,
+    isAuthenticated,
+    load,
+    login,
+    register,
+    verifyEmail,
+    logout,
+    forgetSession,
+    finishPendingLogout,
+  }
 })

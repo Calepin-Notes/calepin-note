@@ -8,10 +8,12 @@ export function cleanTagName(name: string): string {
 }
 
 /**
- * Key used to compare tag names: unique per user, case and spacing insensitive.
+ * Key used to compare tag names: unique per user, case and spacing
+ * insensitive. Locale-independent, like the server's `lower()`: a Turkish
+ * browser must not tell "Idea" and "idea" apart.
  */
 export function tagKey(name: string): string {
-  return cleanTagName(name).toLocaleLowerCase()
+  return cleanTagName(name).toLowerCase()
 }
 
 export function findTagByName(tags: readonly Tag[], name: string): Tag | undefined {

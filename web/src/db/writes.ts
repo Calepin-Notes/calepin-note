@@ -23,6 +23,8 @@ export interface WriteTransaction {
   get<E extends SyncEntity>(entity: E, id: string): Promise<EntityRecords[E] | undefined>
   getMany<E extends SyncEntity>(entity: E, ids: Iterable<string>): Promise<EntityRecords[E][]>
   all<E extends SyncEntity>(entity: E): Promise<EntityRecords[E][]>
+  /** Live tag links of some notes or of some tags, read through the index. */
+  linksBy(field: 'note_id' | 'tag_id', ids: Iterable<string>): Promise<NoteTag[]>
   put(writes: readonly EntityWrite[]): Promise<void>
 }
 
@@ -39,6 +41,13 @@ function transactionOf(db: LocalDatabase, onPut: () => void): WriteTransaction {
     },
     getMany: async (entity, ids) => (await table(entity).bulkGet([...ids])).filter(isLive),
     all: async (entity) => (await table(entity).toArray()).filter(isLive),
+    linksBy: async (field, ids) =>
+      (
+        await db.note_tags
+          .where(field)
+          .anyOf([...ids])
+          .toArray()
+      ).filter(isLive),
     put: async (writes) => {
       if (writes.length > 0) onPut()
       await queueWrites(db, writes)

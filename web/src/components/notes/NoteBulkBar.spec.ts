@@ -63,6 +63,14 @@ test('moves the checked notes to a notebook', async () => {
   expect(noteById(otherId)?.notebook_id).toBe(inboxId)
 })
 
+test('resets the selects after each action so the same choice can be applied again', async () => {
+  const wrapper = mountWithStores(NoteBulkBar)
+  await wrapper.findAll('select')[1]?.setValue('completed')
+  await eventually(() => expect(noteById(checkedIds[0] ?? '')?.status).toBe('completed'))
+
+  await eventually(() => expect((wrapper.findAll('select')[1]?.element as HTMLSelectElement).value).toBe(''))
+})
+
 test('adds a tag to the checked notes', async () => {
   const tags = useTagsStore()
   const wrapper = mountWithStores(NoteBulkBar)

@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { NoteRevision } from '@calepin/shared'
+import type { NoteRevision, NoteRevisionSummary } from '@calepin/shared'
 import { notesApi } from '@/api/notes'
 import { ApiError } from '@/api/errors'
 import { buttonByText, cleanUpLibraryTest, mountWithStores, noteFixture } from '@/test/components'
 import { eventually, startTestLibrary } from '@/test/library'
 import { useSyncStore } from '@/stores/sync'
+import { TEST_USER_ID } from '@/db/test_database'
 import RevisionHistory from './RevisionHistory.vue'
 
 function revision(id: string, body: string): NoteRevision {
@@ -19,7 +20,22 @@ function revision(id: string, body: string): NoteRevision {
   }
 }
 
+function summary(id: string, body: string): NoteRevisionSummary {
+  const { note_id, revision: number, title, author, created_at } = revision(id, body)
+  return { id, note_id, revision: number, title, author, created_at, body_length: [...body].length }
+}
+
 const note = noteFixture({ title: '', body: 'now' })
+
+/** The server's history: summaries in the list, bodies fetched one by one. */
+function mockHistory(revisions: NoteRevision[]): void {
+  vi.spyOn(notesApi, 'revisions').mockResolvedValue(revisions.map((entry) => summary(entry.id, entry.body)))
+  vi.spyOn(notesApi, 'revision').mockImplementation(async (_noteId, revisionId) => {
+    const found = revisions.find((entry) => entry.id === revisionId)
+    if (!found) throw new ApiError(404, 'E_NOT_FOUND')
+    return found
+  })
+}
 
 beforeEach(async () => {
   vi.restoreAllMocks()
@@ -60,7 +76,7 @@ test('shows other errors as errors', async () => {
 })
 
 test('shows the diff of the selected revision and switches revisions', async () => {
-  vi.spyOn(notesApi, 'revisions').mockResolvedValue([revision('2', 'now'), revision('1', 'before')])
+  mockHistory([revision('2', 'now'), revision('1', 'before')])
   const wrapper = mountWithStores(RevisionHistory, { note })
   await eventually(() => expect(wrapper.find('[data-testid="revision-diff"]').exists()).toBe(true))
 
@@ -74,7 +90,7 @@ test('shows the diff of the selected revision and switches revisions', async () 
 
 test('restores, announces it, then undoes the restore', async () => {
   vi.spyOn(useSyncStore(), 'syncNow').mockResolvedValue('synced')
-  vi.spyOn(notesApi, 'revisions').mockResolvedValue([revision('2', 'now'), revision('1', 'before')])
+  mockHistory([revision('2', 'now'), revision('1', 'before')])
   const restore = vi.spyOn(notesApi, 'restoreRevision').mockResolvedValue(note)
   const wrapper = mountWithStores(RevisionHistory, { note })
   await eventually(() => expect(wrapper.find('[data-testid="revision-diff"]').exists()).toBe(true))
@@ -87,14 +103,14 @@ test('restores, announces it, then undoes the restore', async () => {
 
   await eventually(() => expect(wrapper.get('[data-testid="history-notice"]').text()).toBe('Restore undone.'))
   expect(restore.mock.calls).toEqual([
-    ['note-1', '1'],
-    ['note-1', '2'],
+    ['note-1', '1', TEST_USER_ID],
+    ['note-1', '2', TEST_USER_ID],
   ])
 })
 
 test('says when a restore failed', async () => {
   vi.spyOn(useSyncStore(), 'syncNow').mockResolvedValue('synced')
-  vi.spyOn(notesApi, 'revisions').mockResolvedValue([revision('2', 'now'), revision('1', 'before')])
+  mockHistory([revision('2', 'now'), revision('1', 'before')])
   vi.spyOn(notesApi, 'restoreRevision').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
   const wrapper = mountWithStores(RevisionHistory, { note })
   await eventually(() => expect(wrapper.find('[data-testid="revision-diff"]').exists()).toBe(true))

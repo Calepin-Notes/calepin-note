@@ -72,7 +72,7 @@ const statusChoices = computed(() =>
       :value="draft.title.value"
       :readonly="readOnly"
       :placeholder="t('notes.list.untitled')"
-      class="w-full bg-transparent font-display text-3xl font-extrabold outline-none placeholder:text-cocoa-soft/60"
+      class="w-full rounded-control bg-transparent font-display text-3xl font-extrabold placeholder:text-cocoa-soft"
       @input="draft.edit({ title: ($event.target as HTMLInputElement).value })"
     />
     <div class="grid gap-3 sm:grid-cols-2">

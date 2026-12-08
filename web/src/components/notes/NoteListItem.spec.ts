@@ -59,16 +59,18 @@ test('shows no excerpt for an empty body', () => {
   expect(wrapper.find('p').exists()).toBe(false)
 })
 
-test('labels the pin icon of a pinned note', () => {
-  const wrapper = mountItem({ note: noteFixture({ pinned: true }) })
+test('tells a pinned note with a hidden icon and screen reader text', () => {
+  const wrapper = mountItem({ note: noteFixture({ title: 'Groceries', pinned: true }) })
 
-  expect(wrapper.find('[aria-label="Pinned"]').exists()).toBe(true)
+  expect(titleButton(wrapper).get('svg').attributes('aria-hidden')).toBe('true')
+  expect(titleButton(wrapper).get('.sr-only').text()).toBe('Pinned')
 })
 
 test('has no pin icon for an unpinned note', () => {
   const wrapper = mountItem()
 
-  expect(wrapper.find('[aria-label="Pinned"]').exists()).toBe(false)
+  expect(titleButton(wrapper).find('svg').exists()).toBe(false)
+  expect(wrapper.text()).not.toContain('Pinned')
 })
 
 test('shows its tags and status', () => {
@@ -86,6 +88,25 @@ test('marks the active note', () => {
   const wrapper = mountItem({ active: true })
 
   expect(titleButton(wrapper).attributes('aria-current')).toBe('true')
+})
+
+test('sets the active note apart without relying on colour', () => {
+  const active = mountItem({ active: true })
+  const inactive = mountItem()
+
+  expect(titleButton(active).classes()).toContain('font-extrabold')
+  expect(titleButton(inactive).classes()).not.toContain('font-extrabold')
+})
+
+test('stretches the open button over the card, the checkbox and path above it', () => {
+  const wrapper = mountItem({ path: 'Work' })
+
+  expect(wrapper.get('li').classes()).toContain('relative')
+  expect(titleButton(wrapper).classes()).toEqual(
+    expect.arrayContaining(['min-h-11', 'after:absolute', 'after:inset-0'])
+  )
+  expect(wrapper.get('label').classes()).toContain('z-10')
+  expect(wrapper.get('button[aria-label="Show notebook Work"]').classes()).toContain('z-10')
 })
 
 test('emits open when the title is clicked', async () => {

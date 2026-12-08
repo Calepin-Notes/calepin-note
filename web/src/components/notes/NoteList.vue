@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { NoteView } from '@/helpers/note_filters'
-import { notebookPathLabel } from '@/helpers/notebook_tree'
+import { notebookPathLabels } from '@/helpers/notebook_tree'
 import { useNoteActions } from '@/composables/useNoteActions'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -30,11 +30,7 @@ const emptyKeys: Partial<Record<NoteView['kind'], string>> = {
 const list = computed(() => navigation.visibleNotes)
 const checkedCount = computed(() => navigation.checkedIds.size)
 const allChecked = computed(() => list.value.length > 0 && checkedCount.value === list.value.length)
-const paths = computed(() =>
-  navigation.showsPaths
-    ? new Map(notebooks.all.map((notebook) => [notebook.id, notebookPathLabel(notebooks.all, notebook.id)]))
-    : null
-)
+const paths = computed(() => (navigation.showsPaths ? notebookPathLabels(notebooks.all) : null))
 
 function dragIdsFor(id: string): string[] {
   return navigation.checkedIds.has(id) ? [...navigation.checkedIds] : [id]
@@ -57,7 +53,7 @@ function dragIdsFor(id: string): string[] {
     <p v-if="list.length === 0" class="text-sm text-cocoa-soft">
       {{ t(emptyKeys[navigation.view.kind] ?? 'notes.list.empty') }}
     </p>
-    <ul v-else class="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1" data-testid="note-list">
+    <ul v-else class="-mx-1 flex min-h-24 flex-1 flex-col gap-1 overflow-y-auto px-1" data-testid="note-list">
       <NoteListItem
         v-for="note in list"
         :key="note.id"

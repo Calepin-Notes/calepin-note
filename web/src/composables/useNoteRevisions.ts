@@ -1,5 +1,5 @@
-import { computed, ref, shallowRef, type Ref } from 'vue'
-import type { Note, NoteRevision } from '@calepin/shared'
+import { computed, ref, shallowRef, watch, type Ref } from 'vue'
+import type { Note, NoteRevision, NoteRevisionSummary } from '@calepin/shared'
 import { notesApi } from '@/api/notes'
 import {
   defaultRevisionId,
@@ -17,12 +17,15 @@ export type HistoryNotice = 'restored' | 'undone'
  * Revision history of a note (SPEC §8.4): list from the server, selection,
  * restore and undo of the restore. A restore first saves the draft and
  * pushes pending edits, so the server restores over the latest version;
- * a sync then brings the restored note into the local database.
+ * a sync then brings the restored note into the local database. The list
+ * holds summaries: the selected revision's body is fetched for the diff.
  */
 export function useNoteRevisions(note: Ref<Note>) {
   const library = useLibraryStore()
   const sync = useSyncStore()
-  const revisions = shallowRef<NoteRevision[]>([])
+  const revisions = shallowRef<NoteRevisionSummary[]>([])
+  /** The selected revision with its body, once fetched. */
+  const detail = shallowRef<NoteRevision | null>(null)
   const state = ref<HistoryState>('loading')
   const selectedId = ref<string | null>(null)
   const busy = ref(false)
@@ -31,15 +34,33 @@ export function useNoteRevisions(note: Ref<Note>) {
   /** Revision that undoes the last restore (the note as it was before). */
   const undoId = ref<string | null>(null)
   let request = 0
+  let detailRequest = 0
 
-  const selected = computed(
-    () => revisions.value.find((revision) => revision.id === selectedId.value) ?? null
-  )
+  const selected = computed(() => (detail.value?.id === selectedId.value ? detail.value : null))
+
+  /** The user of the local session, sent so the server never answers for another account. */
+  function expectedUser(): string {
+    if (!library.userId) throw new Error('Library is not started')
+    return library.userId
+  }
+
+  async function loadDetail(revisionId: string | null): Promise<void> {
+    const current = (detailRequest += 1)
+    if (!revisionId) return
+    try {
+      const revision = await notesApi.revision(note.value.id, revisionId, expectedUser())
+      if (current === detailRequest) detail.value = revision
+    } catch {
+      // No diff without the body; the list stays usable.
+    }
+  }
+
+  watch(selectedId, (id) => void loadDetail(id))
 
   async function load(): Promise<void> {
     const current = (request += 1)
     try {
-      const list = await notesApi.revisions(note.value.id)
+      const list = await notesApi.revisions(note.value.id, expectedUser())
       if (current !== request) return
       revisions.value = list
       state.value = 'ready'
@@ -56,8 +77,8 @@ export function useNoteRevisions(note: Ref<Note>) {
     const noteId = note.value.id
     await library.flushPending()
     await sync.syncNow()
-    const before = await notesApi.revisions(noteId)
-    await notesApi.restoreRevision(noteId, revisionId)
+    const before = await notesApi.revisions(noteId, expectedUser())
+    await notesApi.restoreRevision(noteId, revisionId, expectedUser())
     await sync.syncNow()
     return undoTargetOf(before, revisionId)
   }

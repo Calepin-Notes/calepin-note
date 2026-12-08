@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { buildTag } from './entities'
 import { cleanTagName, countTagUses, findTagByName, suggestTags, tagKey } from './tags'
 
@@ -35,4 +35,11 @@ test('counts tag uses among notes', () => {
   expect(counts.get('a')).toBe(2)
   expect(counts.get('b')).toBe(1)
   expect(counts.has('c')).toBe(false)
+})
+
+test('compares tag names without the browser locale', () => {
+  const localeLower = vi.spyOn(String.prototype, 'toLocaleLowerCase').mockReturnValue('broken')
+
+  expect(tagKey('Idea')).toBe('idea')
+  localeLower.mockRestore()
 })

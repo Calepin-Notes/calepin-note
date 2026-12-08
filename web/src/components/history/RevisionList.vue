@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import type { NoteRevision } from '@calepin/shared'
+import type { NoteRevisionSummary } from '@calepin/shared'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { isOwnRevision } from '@/helpers/note_revisions'
 
 /** Revisions of a note, newest first; one is selected for the diff. */
 interface Props {
-  revisions: readonly NoteRevision[]
+  revisions: readonly NoteRevisionSummary[]
   selectedId: string | null
 }
 

@@ -121,6 +121,9 @@ export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, delay = 40
     if (!note.value) return
     if (changes.title !== undefined) title.value = changes.title
     if (changes.body !== undefined) body.value = changes.body
+    // Another note was opened and the switch watcher has not run yet: the
+    // previous note's edits are saved on their own, never merged into this one.
+    if (pending && pending.id !== note.value.id) void flush()
     pending = { id: note.value.id, changes: { ...pending?.changes, ...changes } }
     schedule()
   }

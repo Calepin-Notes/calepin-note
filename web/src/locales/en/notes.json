@@ -149,7 +149,9 @@
       "title": "Sign out",
       "body": "Your notes are stored on this device. Erase them if other people use it.",
       "keep": "Sign out",
-      "wipe": "Sign out and erase this device's data"
+      "wipe": "Sign out and erase this device's data",
+      "wipeWarning": "Notes that are only on this device will be lost for good. Erase anyway?",
+      "wipeConfirm": "Erase for good"
     },
     "conflict": {
       "copyTitle": "{title} (conflict on {date})",

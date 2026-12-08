@@ -14,7 +14,8 @@
       "E_INVALID_TOKEN": "Ce lien est invalide ou a expiré.",
       "E_EMAIL_TAKEN": "Un compte existe déjà avec cet e-mail.",
       "E_TOO_MANY_REQUESTS": "Trop de tentatives. Réessayez plus tard.",
-      "E_BAD_CSRF_TOKEN": "Votre session a expiré. Rechargez la page et réessayez."
+      "E_BAD_CSRF_TOKEN": "Votre session a expiré. Rechargez la page et réessayez.",
+      "E_ALREADY_SIGNED_IN": "Un autre compte est déjà connecté dans ce navigateur. Déconnectez-le d'abord."
     },
     "validation": {
       "required": "Ce champ est obligatoire.",

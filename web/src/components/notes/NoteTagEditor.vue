@@ -16,6 +16,8 @@ const { t } = useI18n()
 const tags = useTagsStore()
 const query = ref('')
 const highlighted = ref(-1)
+/** The list closes when the field loses focus (options keep it with mousedown.prevent). */
+const listOpen = ref(false)
 const inputId = useId()
 const listId = useId()
 
@@ -23,8 +25,20 @@ const applied = computed(() => tags.tagsOf(props.noteId))
 const suggestions = computed(() =>
   query.value.trim() ? suggestTags(tags.all, query.value, new Set(applied.value.map((tag) => tag.id))) : []
 )
+const expanded = computed(() => listOpen.value && suggestions.value.length > 0)
+
+function openList() {
+  listOpen.value = true
+  highlighted.value = -1
+}
+
+function closeList() {
+  listOpen.value = false
+  highlighted.value = -1
+}
 
 function move(step: number) {
+  listOpen.value = true
   const count = suggestions.value.length
   if (count > 0) highlighted.value = (highlighted.value + step + count) % count
 }
@@ -49,7 +63,7 @@ async function submit() {
           <button
             v-if="!props.disabled"
             type="button"
-            class="-mr-1 inline-flex size-5 items-center justify-center rounded-pill hover:bg-white/60"
+            class="relative -mr-1 inline-flex size-5 items-center justify-center rounded-pill before:absolute before:-inset-3 hover:bg-white/60"
             :aria-label="t('notes.editor.removeTag', { name: tag.name })"
             @click="tags.removeFromNote(props.noteId, tag.id)"
           >
@@ -65,18 +79,20 @@ async function submit() {
         role="combobox"
         autocomplete="off"
         :placeholder="t('notes.editor.tagInput')"
-        :aria-expanded="suggestions.length > 0"
+        :aria-expanded="expanded"
         :aria-controls="listId"
         :aria-activedescendant="highlighted >= 0 ? `${listId}-${highlighted}` : undefined"
         class="min-h-11 w-full rounded-control border-2 border-outline bg-white px-3 text-sm outline-none focus:border-coral"
-        @input="highlighted = -1"
+        @input="openList"
+        @focus="listOpen = true"
+        @blur="closeList"
         @keydown.down.prevent="move(1)"
         @keydown.up.prevent="move(-1)"
         @keydown.enter.prevent="submit"
         @keydown.escape="query = ''"
       />
       <ul
-        v-show="suggestions.length > 0"
+        v-show="expanded"
         :id="listId"
         role="listbox"
         :aria-label="t('notes.editor.tagSuggestions')"

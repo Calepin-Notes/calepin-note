@@ -101,3 +101,53 @@ test('refuses a drag-and-drop move that would create a cycle', async () => {
   expect(notebooks.byId.get(a.id)?.parent_id).toBeNull()
   expect(notebooks.byId.get(b.id)?.parent_id).toBe(a.id)
 })
+
+test('never leaves the account without a default notebook', async () => {
+  await startTestLibrary()
+  const notebooks = useNotebooksStore()
+  await notebooks.ensureDefault('Inbox')
+  const gone = await notebooks.create({ name: 'Gone', parentId: null })
+  await notebooks.remove(gone.id)
+
+  await notebooks.makeDefault(gone.id)
+
+  const stored = await useLibraryStore().transact((tx) => tx.all('notebooks'))
+  expect(stored.filter((notebook) => notebook.is_default).map((notebook) => notebook.name)).toEqual(['Inbox'])
+})
+
+test('creates a subnotebook at the top level when its parent was deleted meanwhile', async () => {
+  await startTestLibrary()
+  const notebooks = useNotebooksStore()
+  const parent = await notebooks.create({ name: 'Parent', parentId: null })
+  await notebooks.remove(parent.id)
+
+  const child = await notebooks.create({ name: 'Child', parentId: parent.id })
+
+  expect(child.parent_id).toBeNull()
+})
+
+test('refuses to move a notebook under one deleted meanwhile', async () => {
+  await startTestLibrary()
+  const notebooks = useNotebooksStore()
+  const moved = await notebooks.create({ name: 'Moved', parentId: null })
+  const gone = await notebooks.create({ name: 'Gone', parentId: null })
+  await notebooks.remove(gone.id)
+
+  await notebooks.update(moved.id, { parentId: gone.id })
+  await notebooks.move(moved.id, { parentId: gone.id, position: 1 })
+
+  const stored = await useLibraryStore().transact((tx) => tx.get('notebooks', moved.id))
+  expect(stored?.parent_id).toBeNull()
+})
+
+test('applies the sibling renumbering of a drop', async () => {
+  await startTestLibrary()
+  const notebooks = useNotebooksStore()
+  const a = await notebooks.create({ name: 'A', parentId: null })
+  const b = await notebooks.create({ name: 'B', parentId: null })
+
+  await notebooks.move(b.id, { parentId: null, position: 1, renumbered: [{ id: a.id, position: 2 }] })
+
+  const stored = await useLibraryStore().transact((tx) => tx.all('notebooks'))
+  expect(stored.toSorted((x, y) => x.position - y.position).map((n) => n.name)).toEqual(['B', 'A'])
+})

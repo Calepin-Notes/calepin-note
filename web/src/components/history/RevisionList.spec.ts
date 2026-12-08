@@ -1,22 +1,22 @@
 import { expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
-import type { NoteRevision } from '@calepin/shared'
+import type { NoteRevisionSummary } from '@calepin/shared'
 import { testI18n } from '@/test/i18n'
 import RevisionList from './RevisionList.vue'
 
-function revision(id: string, author: string): NoteRevision {
+function revision(id: string, author: string): NoteRevisionSummary {
   return {
     id,
     note_id: 'n',
     revision: Number(id),
     title: '',
-    body: '',
+    body_length: 0,
     author,
     created_at: '2026-12-08T10:00:00.000Z',
   }
 }
 
-function mountList(revisions: NoteRevision[], selectedId: string | null = null) {
+function mountList(revisions: NoteRevisionSummary[], selectedId: string | null = null) {
   return mount(RevisionList, { props: { revisions, selectedId }, global: { plugins: [testI18n()] } })
 }
 

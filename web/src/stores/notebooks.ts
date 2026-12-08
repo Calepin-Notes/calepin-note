@@ -47,8 +47,12 @@ export const useNotebooksStore = defineStore('notebooks', () => {
   }): Promise<Notebook> {
     const context = library.newContext()
     return library.transact(async (tx) => {
-      const position = nextChildPosition(await tx.all('notebooks'), input.parentId)
-      const record = buildNotebook(context, { ...input, position })
+      const all = await tx.all('notebooks')
+      // A parent deleted meanwhile (another tab): created at the top level.
+      const parentId =
+        input.parentId && all.some((item) => item.id === input.parentId) ? input.parentId : null
+      const position = nextChildPosition(all, parentId)
+      const record = buildNotebook(context, { ...input, parentId, position })
       await tx.put([{ entity: 'notebooks', record }])
       return record
     })
@@ -85,8 +89,19 @@ export const useNotebooksStore = defineStore('notebooks', () => {
       const all = await tx.all('notebooks')
       const notebook = all.find((item) => item.id === id)
       if (!notebook || !canMoveNotebook(all, id, placement.parentId)) return
+      const now = nowIso()
       const changes = { parent_id: placement.parentId, position: placement.position }
-      await tx.put([{ entity: 'notebooks', record: touch(notebook, changes, nowIso()) }])
+      const byId = new Map(all.map((item) => [item.id, item]))
+      const siblings = (placement.renumbered ?? []).flatMap(({ id: siblingId, position }) => {
+        const sibling = byId.get(siblingId)
+        return sibling ? [touch(sibling, { position }, now)] : []
+      })
+      await tx.put(
+        [touch(notebook, changes, now), ...siblings].map((record) => ({
+          entity: 'notebooks' as const,
+          record,
+        }))
+      )
     })
   }
 

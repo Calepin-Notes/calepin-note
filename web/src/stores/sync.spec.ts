@@ -40,7 +40,7 @@ test('is synced with nothing pending after the first cycle', async () => {
 
   expect(sync.state).toBe('synced')
   expect(sync.lastSyncedAt).not.toBeNull()
-  expect(syncApi.pull).toHaveBeenCalledWith(0, 500)
+  expect(syncApi.pull).toHaveBeenCalledWith(0, 500, TEST_USER_ID)
 })
 
 test('counts pending entities live, then pushes them on syncNow', async () => {
