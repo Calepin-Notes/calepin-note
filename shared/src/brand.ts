@@ -77,9 +77,15 @@ export const radii = {
   pill: '999px',
 } as const
 
-/** Colors used by the browser chrome and the PWA manifest. */
+/**
+ * Colors used by the browser chrome and the PWA manifest. The manifest
+ * holds one pair (light, the reference identity); the dark pair only tints
+ * the browser chrome when the system prefers a dark scheme, until the dark
+ * mode is derived from the tokens (SPEC §8 bis).
+ */
 export const themeColors = {
   light: { background: colors.cream, theme: colors.cream },
+  dark: { background: colors.cocoa, theme: colors.cocoa },
 } as const
 
 /**

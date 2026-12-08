@@ -9,6 +9,11 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import NoteActions from './NoteActions.vue'
 
+const downloads = vi.hoisted(() => [] as string[])
+vi.mock('@/helpers/download', () => ({
+  downloadBlob: (_blob: Blob, fileName: string) => downloads.push(fileName),
+}))
+
 let noteId: string
 
 beforeEach(async () => {
@@ -95,7 +100,14 @@ test('opens when the actions shortcut is requested', async () => {
   useEditorStore().requestActions()
   await nextTick()
   await eventually(() =>
-    expect(itemLabels(wrapper)).toEqual(['Pin to the top', 'Duplicate', 'Revision history', 'Move to trash'])
+    expect(itemLabels(wrapper)).toEqual([
+      'Pin to the top',
+      'Duplicate',
+      'Revision history',
+      'Export as Markdown',
+      'Export as HTML',
+      'Move to trash',
+    ])
   )
 })
 
@@ -108,4 +120,15 @@ test('opens the revision history in a dialog', async () => {
   await eventually(() => expect(wrapper.find('[data-testid="revision-history"]').exists()).toBe(true))
   expect(wrapper.get('dialog h2').text()).toBe('Revision history')
   await eventually(() => expect(wrapper.text()).toContain('No revisions yet.'))
+})
+
+test('exports the note as Markdown and as HTML', async () => {
+  downloads.length = 0
+  await useNotesStore().update(noteId, { title: 'Plan' })
+  await eventually(() => expect(current().title).toBe('Plan'))
+  const wrapper = mountWithStores(NoteActions, { note: current() })
+  await choose(wrapper, 'Export as Markdown')
+  await eventually(() => expect(downloads).toEqual(['Plan.md']))
+  await choose(wrapper, 'Export as HTML')
+  await eventually(() => expect(downloads).toEqual(['Plan.md', 'Plan.html']))
 })

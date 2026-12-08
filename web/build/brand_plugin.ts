@@ -23,11 +23,13 @@ export function renderBrandTheme(): string {
 }
 
 /**
- * Injects the product name and browser theme color into index.html.
+ * Injects the product name and the light and dark browser theme colors
+ * into index.html.
  */
 export function renderHead(html: string): string {
   return html
     .replaceAll('%BRAND_NAME%', brand.name)
+    .replaceAll('%THEME_COLOR_DARK%', themeColors.dark.theme)
     .replaceAll('%THEME_COLOR%', themeColors.light.theme)
 }
 

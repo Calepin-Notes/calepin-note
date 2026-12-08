@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Note } from '@calepin/shared'
+import { useExport } from '@/composables/useExport'
 import { useNoteActions } from '@/composables/useNoteActions'
 import { useEditorStore } from '@/stores/editor'
 import { useNotesStore } from '@/stores/notes'
@@ -13,7 +14,7 @@ import RevisionHistory from '@/components/history/RevisionHistory.vue'
 
 /**
  * Actions menu of the open note (« ⋯ » or Ctrl/Cmd+J, SPEC §8.1), with the
- * revision history (SPEC §8.4).
+ * revision history (SPEC §8.4) and the note's export (SPEC §8.8).
  */
 interface Props {
   note: Note
@@ -24,6 +25,7 @@ const { t } = useI18n()
 const notes = useNotesStore()
 const editor = useEditorStore()
 const { duplicateNote, restoreNotes } = useNoteActions()
+const { exportNote } = useExport()
 const confirmDelete = ref(false)
 const historyOpen = ref(false)
 const menu = ref<InstanceType<typeof BaseMenu> | null>(null)
@@ -38,6 +40,8 @@ const items = computed<MenuItem[]>(() =>
         { key: 'pin', label: props.note.pinned ? t('notes.editor.unpin') : t('notes.editor.pin') },
         { key: 'duplicate', label: t('notes.editor.duplicate') },
         { key: 'history', label: t('notes.editor.history') },
+        { key: 'exportMarkdown', label: t('export.note.markdown') },
+        { key: 'exportHtml', label: t('export.note.html') },
         { key: 'trash', label: t('notes.editor.trash'), danger: true },
       ]
 )
@@ -48,6 +52,8 @@ const actions: Record<string, () => unknown> = {
   pin: () => notes.update(props.note.id, { pinned: !props.note.pinned }),
   duplicate: () => duplicateNote(props.note.id),
   history: () => (historyOpen.value = true),
+  exportMarkdown: () => exportNote(props.note.id, 'markdown'),
+  exportHtml: () => exportNote(props.note.id, 'html'),
   trash: () => notes.trash([props.note.id]),
 }
 

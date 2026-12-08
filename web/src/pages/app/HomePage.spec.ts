@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { h } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -17,6 +18,8 @@ import { ApiError } from '@/api/errors'
 import { buildNote } from '@/helpers/entities'
 import { localDatabaseName } from '@/helpers/local_database'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
+import AppShell from '@/components/app/AppShell.vue'
+import { PERSIST_REQUESTED_KEY } from '@/helpers/storage_persistence'
 import HomePage from './HomePage.vue'
 
 const user: AuthUser = {
@@ -55,7 +58,9 @@ function mountPage() {
   router = createRouter({
     history: createMemoryHistory(),
     routes: [
-      { path: '/', name: 'home', component: { render: () => null } },
+      // HomePage is the signed-in layout: its RouterView shows the notes screen.
+      { path: '/', name: 'home', component: AppShell },
+      { path: '/settings', name: 'settings', component: { render: () => h('p', 'Settings stub') } },
       { path: '/login', name: 'login', component: { render: () => null } },
     ],
   })
@@ -292,4 +297,32 @@ test('another tab signing in as another account stops syncing here, keeps the ou
   await db.open()
   expect((await db.table('outbox').toArray()).map((entry) => entry.id)).toContain('pending')
   db.close()
+})
+
+test('shows the settings page in the signed-in layout, keeping the header and the open library', async () => {
+  const page = await mountReady()
+
+  await router.push({ name: 'settings' })
+
+  await eventually(() => expect(page.text()).toContain('Settings stub'))
+  expect(page.find('[data-testid="sidebar-column"]').exists()).toBe(false)
+  expect(page.find('[data-testid="sync-indicator"]').exists()).toBe(true)
+  expect(useLibraryStore().ready).toBe(true)
+})
+
+test('asks once for persistent storage on the first launch', async () => {
+  const persist = vi.fn(() => Promise.resolve(true))
+  // happy-dom has no Storage API: defined for this test only.
+  Object.defineProperty(navigator, 'storage', {
+    value: { persisted: () => Promise.resolve(false), persist },
+    configurable: true,
+  })
+  try {
+    await mountReady()
+
+    await eventually(() => expect(persist).toHaveBeenCalledOnce())
+    expect(localStorage.getItem(PERSIST_REQUESTED_KEY)).not.toBeNull()
+  } finally {
+    Reflect.deleteProperty(navigator, 'storage')
+  }
 })

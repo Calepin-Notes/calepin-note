@@ -1,0 +1,178 @@
+import { readFile } from 'node:fs/promises'
+import { expect, test, type Download, type Page } from '@playwright/test'
+import { strFromU8, unzipSync } from 'fflate'
+import { brand } from '@calepin/shared'
+import { signIn, signUp } from './session'
+
+let email: string
+
+/**
+ * Exports (SPEC §7, §8.8): everything, a notebook or a note, built in the
+ * browser from the local database. One account for the file; each test
+ * creates its own uniquely named notes and only asserts on those.
+ */
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage()
+  email = await signUp(page, 'export')
+  await page.close()
+})
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+})
+
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Sidebar' })
+const panel = (page: Page) => page.getByTestId('note-panel')
+const unique = () => String(Date.now()).slice(-6)
+
+async function createNote(page: Page, title: string, body = ''): Promise<void> {
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  const titleField = panel(page).getByRole('textbox', { name: 'Title' })
+  await expect(titleField).toBeFocused()
+  await titleField.fill(title)
+  if (body) await panel(page).getByRole('textbox', { name: 'Content' }).fill(body)
+  await expect(page.getByTestId('note-list').getByRole('button', { name: title })).toBeVisible()
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+}
+
+async function createNotebook(page: Page, name: string, parent?: string): Promise<void> {
+  if (parent) {
+    await sidebar(page)
+      .getByRole('button', { name: `Actions for ${parent}` })
+      .click()
+    await page.getByRole('menuitem', { name: 'New subnotebook' }).click()
+  } else {
+    await sidebar(page).getByRole('button', { name: 'New notebook' }).click()
+  }
+  const dialog = page.getByRole('dialog', { name: 'New notebook' })
+  await dialog.getByLabel('Name').fill(name)
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog).toBeHidden()
+}
+
+/** Runs `action` and returns the download it starts. */
+async function downloadOf(page: Page, action: () => Promise<void>): Promise<Download> {
+  const [download] = await Promise.all([page.waitForEvent('download'), action()])
+  return download
+}
+
+async function downloadedText(download: Download): Promise<string> {
+  return readFile(await download.path(), 'utf8')
+}
+
+async function unzipDownload(download: Download): Promise<Record<string, string>> {
+  const entries = unzipSync(new Uint8Array(await readFile(await download.path())))
+  return Object.fromEntries(Object.entries(entries).map(([path, bytes]) => [path, strFromU8(bytes)]))
+}
+
+async function exportEverything(page: Page): Promise<Download> {
+  await sidebar(page).getByRole('link', { name: 'Settings' }).click()
+  const download = await downloadOf(page, () =>
+    page.getByRole('button', { name: 'Export everything' }).click()
+  )
+  await expect(page.getByTestId('export-notice').getByRole('status')).toContainText(
+    download.suggestedFilename()
+  )
+  return download
+}
+
+test('export everything as a ZIP mirroring the notebooks, with YAML front matter', async ({ page }) => {
+  const id = unique()
+  await createNotebook(page, `Work ${id}`)
+  await createNotebook(page, 'Projects', `Work ${id}`)
+  await createNote(page, `Roadmap: Q3 ${id}`, '# Goals\n\n- ship')
+  await panel(page).getByRole('combobox', { name: 'Tags' }).fill('plans')
+  await panel(page).getByRole('combobox', { name: 'Tags' }).press('Enter')
+  await expect(panel(page).getByTestId('note-tags')).toContainText('#plans')
+  await page.reload()
+  await expect(page.getByTestId('notebook-tree').getByText(`Work ${id}`)).toBeVisible()
+
+  const download = await exportEverything(page)
+
+  expect(download.suggestedFilename()).toMatch(
+    new RegExp(`^${brand.slug}-export-\\d{4}-\\d{2}-\\d{2}\\.zip$`)
+  )
+  const files = await unzipDownload(download)
+  expect(Object.keys(files)).toContain(`Work ${id}/`)
+  const note = files[`Work ${id}/Projects/Roadmap- Q3 ${id}.md`] ?? ''
+  expect(note).toMatch(/^---\nid: "[0-9a-f-]{36}"\n/)
+  expect(note).toContain(`title: "Roadmap: Q3 ${id}"`)
+  expect(note).toContain(`notebook: "Work ${id} / Projects"`)
+  expect(note).toContain('tags:\n  - "plans"')
+  expect(note).toContain('status: none\npinned: false\n')
+  expect(note.endsWith('---\n\n# Goals\n\n- ship')).toBe(true)
+})
+
+test('export a notebook with its sub-notebooks from its menu', async ({ page }) => {
+  const id = unique()
+  await createNotebook(page, `Trip ${id}`)
+  await createNotebook(page, 'Days', `Trip ${id}`)
+  await createNote(page, `Day one ${id}`, 'Arrival')
+
+  await sidebar(page)
+    .getByRole('button', { name: `Actions for Trip ${id}` })
+    .click()
+  const download = await downloadOf(page, () =>
+    page.getByRole('menuitem', { name: 'Export as Markdown (ZIP)' }).click()
+  )
+
+  expect(download.suggestedFilename()).toMatch(new RegExp(`^Trip ${id}-\\d{4}-\\d{2}-\\d{2}\\.zip$`))
+  const files = await unzipDownload(download)
+  expect(Object.keys(files).toSorted()).toEqual([
+    `Trip ${id}/`,
+    `Trip ${id}/Days/`,
+    `Trip ${id}/Days/Day one ${id}.md`,
+  ])
+})
+
+test('export a note as Markdown and as standalone HTML', async ({ page }) => {
+  const title = `Physics ${unique()}`
+  const body = 'Some **bold** and $E=mc^2$\n\n```ts\nconst a = 1\n```\n\n```mermaid\ngraph TD\n  A-->B\n```'
+  await createNote(page, title, body)
+  const actions = async (name: string) => {
+    await panel(page).getByRole('button', { name: 'Note actions' }).click()
+    await page.getByRole('menuitem', { name }).click()
+  }
+
+  const markdown = await downloadOf(page, () => actions('Export as Markdown'))
+  expect(markdown.suggestedFilename()).toBe(`${title}.md`)
+  const text = await downloadedText(markdown)
+  expect(text).toContain(`title: "${title}"`)
+  expect(text.endsWith(`---\n\n${body}`)).toBe(true)
+
+  const html = await downloadOf(page, () => actions('Export as HTML'))
+  expect(html.suggestedFilename()).toBe(`${title}.html`)
+  const document = await downloadedText(html)
+  expect(document.startsWith('<!doctype html>')).toBe(true)
+  expect(document).toContain(`<title>${title}</title>`)
+  expect(document).toContain('<strong>bold</strong>')
+  expect(document).toContain('<math')
+  expect(document).toMatch(/<pre[^>]*><code><span class="line"><span style="color:#/)
+  expect(document).toMatch(/<svg[^>]*id="diagram-/)
+  expect(document).not.toContain('<button')
+  expect(document).not.toMatch(/<script|<link|https?:\/\/(?!www\.w3\.org)/)
+})
+
+/**
+ * Against the dev server there is no service worker: lazy chunks (the
+ * settings page, fflate) cannot load offline, so they are loaded by a
+ * first export online. The cold offline start is covered by the "pwa"
+ * project (production build with its service worker).
+ */
+test('export everything while offline', async ({ page, context }) => {
+  const title = `Offline safety ${unique()}`
+  await createNote(page, title, 'kept')
+  await exportEverything(page)
+  await context.setOffline(true)
+  await expect(page.getByTestId('sync-state')).toContainText('Offline', { timeout: 20_000 })
+
+  const download = await downloadOf(page, () =>
+    page.getByRole('button', { name: 'Export everything' }).click()
+  )
+
+  const files = await unzipDownload(download)
+  expect(files[`Inbox/${title}.md`]?.endsWith('---\n\nkept')).toBe(true)
+  await context.setOffline(false)
+})

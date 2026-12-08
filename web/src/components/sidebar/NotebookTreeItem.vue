@@ -34,6 +34,8 @@ const menuItems = computed(() => [
   { key: 'edit', label: t('notes.notebook.edit') },
   ...(notebook.value.is_default ? [] : [{ key: 'default', label: t('notes.notebook.makeDefault') }]),
   { key: 'workspace', label: t('notes.notebook.openWorkspace') },
+  { key: 'exportMarkdown', label: t('export.notebook.markdown') },
+  { key: 'exportHtml', label: t('export.notebook.html') },
   ...(subtreeHasDefault(notebooks.all, notebook.value.id)
     ? []
     : [{ key: 'delete', label: t('notes.notebook.delete'), danger: true }]),

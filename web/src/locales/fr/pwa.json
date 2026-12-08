@@ -1,0 +1,13 @@
+{
+  "pwa": {
+    "update": {
+      "available": "Nouvelle version disponible.",
+      "reload": "Recharger",
+      "reloading": "Rechargement…"
+    },
+    "offlineReady": {
+      "message": "L'application est prête à fonctionner hors ligne.",
+      "dismiss": "Fermer"
+    }
+  }
+}

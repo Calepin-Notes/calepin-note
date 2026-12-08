@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { RouterView, useRouter } from 'vue-router'
 import { LogOut } from 'lucide-vue-next'
 import { deleteLocalDatabase } from '@/db/session'
+import { requestPersistenceOnce, storageManager } from '@/helpers/storage_persistence'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
@@ -13,7 +14,6 @@ import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useNoteShortcuts } from '@/composables/useNoteShortcuts'
 import { useEditorShortcuts } from '@/composables/useEditorShortcuts'
 import { useEditorStore } from '@/stores/editor'
-import AppShell from '@/components/app/AppShell.vue'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
@@ -71,6 +71,8 @@ async function retry(): Promise<void> {
 }
 
 onMounted(openLibrary)
+// First launch: ask the browser to keep the local notes for good (SPEC §7).
+onMounted(() => void requestPersistenceOnce(storageManager(), localStorage))
 
 function openLogout() {
   errorKey.value = null
@@ -147,7 +149,7 @@ watch(
     <EmailVerificationBanner v-if="!auth.user.emailVerified" :email="auth.user.email" />
     <LibraryLoadError v-if="loadFailed || library.failed" :pending="retrying" @retry="retry" />
     <p v-else-if="!library.ready" class="text-sm text-cocoa-soft">{{ t('common.loading') }}</p>
-    <AppShell v-else />
+    <RouterView v-else />
     <LogoutDialog v-model:open="logoutOpen" :pending="pending" :error-key="errorKey" @logout="logout" />
   </div>
 </template>

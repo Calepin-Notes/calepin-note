@@ -1,0 +1,30 @@
+{
+  "settings": {
+    "title": "Réglages",
+    "open": "Réglages",
+    "backToNotes": "Retour aux notes",
+    "storage": {
+      "title": "Stockage et hors ligne",
+      "description": "Vos notes sont enregistrées sur cet appareil et restent disponibles sans connexion.",
+      "persistence": {
+        "label": "Stockage persistant",
+        "granted": "Accordé",
+        "denied": "Non accordé",
+        "unsupported": "Non pris en charge",
+        "grantedHelp": "Le navigateur ne supprimera pas vos notes locales pour libérer de la place.",
+        "deniedHelp": "Le navigateur peut supprimer les données locales s'il manque de place : seules les modifications non encore synchronisées seraient perdues. Installer l'application ou l'utiliser régulièrement aide le navigateur à accorder ce stockage.",
+        "unsupportedHelp": "Ce navigateur ne permet pas de demander un stockage persistant. Synchronisez régulièrement ou exportez vos notes.",
+        "retry": "Demander à nouveau"
+      },
+      "usage": {
+        "label": "Espace utilisé",
+        "value": "{used} sur {quota} disponibles",
+        "unknown": "Inconnu sur ce navigateur"
+      },
+      "export": {
+        "label": "Exporter toutes les notes",
+        "help": "Une archive de vos notes, disponible même hors ligne, en cas de besoin."
+      }
+    }
+  }
+}

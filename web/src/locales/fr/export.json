@@ -1,0 +1,21 @@
+{
+  "export": {
+    "all": {
+      "button": "Exporter tout",
+      "hint": "Archive ZIP de toutes vos notes en Markdown, avec un en-tête YAML. Fonctionne hors ligne."
+    },
+    "note": {
+      "markdown": "Exporter en Markdown",
+      "html": "Exporter en HTML"
+    },
+    "notebook": {
+      "markdown": "Exporter en Markdown (ZIP)",
+      "html": "Exporter en HTML (ZIP)"
+    },
+    "busy": "Export en cours…",
+    "success": "Export terminé : {fileName}",
+    "failure": "L’export a échoué. Réessayez.",
+    "failureDetail": "Détail : {detail}",
+    "dismiss": "Fermer"
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { brand, brandCssVariables, colors, pastelTokens } from './brand.js'
+import { brand, brandCssVariables, colors, pastelTokens, themeColors } from './brand.js'
 
 function luminance(hex: string): number {
   const channels = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -44,6 +44,15 @@ describe('brand', () => {
     for (const pastel of pastelTokens) {
       expect(contrast(colors.cocoa, colors[pastel])).toBeGreaterThanOrEqual(4.5)
     }
+  })
+
+  it('takes the light and dark browser chrome colors from the palette', () => {
+    const palette: string[] = Object.values(colors)
+    for (const scheme of Object.values(themeColors)) {
+      expect(palette).toContain(scheme.theme)
+      expect(palette).toContain(scheme.background)
+    }
+    expect(themeColors.dark.theme).not.toBe(themeColors.light.theme)
   })
 
   it('confirms small light text on coral is not accessible', () => {

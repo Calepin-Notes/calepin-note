@@ -1,0 +1,30 @@
+{
+  "settings": {
+    "title": "Settings",
+    "open": "Settings",
+    "backToNotes": "Back to notes",
+    "storage": {
+      "title": "Storage and offline",
+      "description": "Your notes are stored on this device and stay available without a connection.",
+      "persistence": {
+        "label": "Persistent storage",
+        "granted": "Granted",
+        "denied": "Not granted",
+        "unsupported": "Not supported",
+        "grantedHelp": "The browser will not delete your local notes to free up space.",
+        "deniedHelp": "The browser may delete local data when space runs low: only changes not synced yet would be lost. Installing the app or using it regularly helps the browser grant this storage.",
+        "unsupportedHelp": "This browser cannot be asked for persistent storage. Sync regularly or export your notes.",
+        "retry": "Ask again"
+      },
+      "usage": {
+        "label": "Space used",
+        "value": "{used} of {quota} available",
+        "unknown": "Unknown in this browser"
+      },
+      "export": {
+        "label": "Export all notes",
+        "help": "An archive of your notes, available even offline, just in case."
+      }
+    }
+  }
+}

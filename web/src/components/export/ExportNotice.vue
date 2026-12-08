@@ -1,0 +1,44 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useExportsStore, type ExportScope } from '@/stores/exports'
+import BaseAlert from '@/components/base/BaseAlert.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+
+/**
+ * Outcome of the last export started from `scopes`: a failure is shown
+ * (and announced) until dismissed; a success is announced to screen
+ * readers, the browser showing the download itself.
+ */
+interface Props {
+  scopes: readonly ExportScope[]
+}
+
+const props = defineProps<Props>()
+const { t } = useI18n()
+const exports = useExportsStore()
+
+const notice = computed(() =>
+  exports.notice && props.scopes.includes(exports.notice.scope) ? exports.notice : null
+)
+const success = computed(() =>
+  notice.value?.outcome === 'success' ? t('export.success', { fileName: notice.value.fileName ?? '' }) : ''
+)
+</script>
+
+<template>
+  <div data-testid="export-notice">
+    <p role="status" aria-live="polite" class="sr-only">{{ success }}</p>
+    <BaseAlert v-if="notice?.outcome === 'failure'" tone="error">
+      <div class="flex flex-wrap items-center gap-3">
+        <div>
+          <p>{{ t('export.failure') }}</p>
+          <p v-if="notice.detail" class="text-xs text-cocoa-soft">
+            {{ t('export.failureDetail', { detail: notice.detail }) }}
+          </p>
+        </div>
+        <BaseButton variant="secondary" @click="exports.dismiss()">{{ t('export.dismiss') }}</BaseButton>
+      </div>
+    </BaseAlert>
+  </div>
+</template>

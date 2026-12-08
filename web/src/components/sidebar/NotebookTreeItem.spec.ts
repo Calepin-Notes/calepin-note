@@ -95,7 +95,13 @@ test('hides Set as default and Delete for the default notebook', async () => {
 
   const items = await openMenu(wrapper, 'Inbox')
 
-  expect(items.map((item) => item.text())).toEqual(['New subnotebook', 'Edit', 'Open as workspace'])
+  expect(items.map((item) => item.text())).toEqual([
+    'New subnotebook',
+    'Edit',
+    'Open as workspace',
+    'Export as Markdown (ZIP)',
+    'Export as HTML (ZIP)',
+  ])
 })
 
 test('hides Delete for a notebook whose subnotebook is the default', async () => {
@@ -120,6 +126,8 @@ test('offers every action for another notebook', async () => {
     'Edit',
     'Set as default',
     'Open as workspace',
+    'Export as Markdown (ZIP)',
+    'Export as HTML (ZIP)',
     'Delete',
   ])
 })
