@@ -1,5 +1,5 @@
-import { readFile } from 'node:fs/promises'
-import { expect, test, type Download, type Page } from '@playwright/test'
+import { copyFile, readFile } from 'node:fs/promises'
+import { expect, test, type Browser, type Download, type Page } from '@playwright/test'
 import { strFromU8, unzipSync } from 'fflate'
 import { brand } from '@calepin/shared'
 import { signIn, signUp } from './session'
@@ -99,7 +99,7 @@ test('export everything as a ZIP mirroring the notebooks, with YAML front matter
   const note = files[`Work ${id}/Projects/Roadmap- Q3 ${id}.md`] ?? ''
   expect(note).toMatch(/^---\nid: "[0-9a-f-]{36}"\n/)
   expect(note).toContain(`title: "Roadmap: Q3 ${id}"`)
-  expect(note).toContain(`notebook: "Work ${id} / Projects"`)
+  expect(note).toContain(`notebook:\n  - "Work ${id}"\n  - "Projects"\n`)
   expect(note).toContain('tags:\n  - "plans"')
   expect(note).toContain('status: none\npinned: false\n')
   expect(note.endsWith('---\n\n# Goals\n\n- ship')).toBe(true)
@@ -153,6 +153,78 @@ test('export a note as Markdown and as standalone HTML', async ({ page }) => {
   expect(document).toMatch(/<svg[^>]*id="diagram-/)
   expect(document).not.toContain('<button')
   expect(document).not.toMatch(/<script|<link|https?:\/\/(?!www\.w3\.org)/)
+  expect(document).toContain('<meta http-equiv="Content-Security-Policy"')
+
+  // Opened from disk under its own policy: styles, MathML and the diagram still render.
+  const { opened, dialogs } = await openExportedFile(page.context().browser(), html)
+  expect(dialogs).toEqual([])
+  expect(
+    await opened.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)
+  ).toEqual([])
+  // Shiki's inline colors apply: some token differs from the code block's own color.
+  const tokenColors = await opened.evaluate(() => {
+    const code = window.document.querySelector('pre code')
+    const spans = [...window.document.querySelectorAll('pre code span[style]')]
+    return {
+      code: code ? getComputedStyle(code).color : '',
+      spans: spans.map((span) => getComputedStyle(span).color),
+    }
+  })
+  expect(tokenColors.spans.some((color) => color !== tokenColors.code)).toBe(true)
+  await expect(opened.locator('math').first()).toBeVisible()
+  await expect(opened.locator('svg[id^="diagram-"]')).toBeVisible()
+  await expect(opened.locator('body')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
+  await opened.close()
+})
+
+/**
+ * Opens a downloaded HTML file from disk in a fresh page, recording every
+ * Content Security Policy violation and every dialog (a script that ran).
+ */
+async function openExportedFile(
+  browser: Browser | null,
+  download: Download
+): Promise<{ opened: Page; dialogs: string[] }> {
+  if (!browser) throw new Error('No browser')
+  const opened = await browser.newPage()
+  const dialogs: string[] = []
+  await opened.addInitScript(() => {
+    const violations: string[] = []
+    Object.assign(window, { cspViolations: violations })
+    document.addEventListener('securitypolicyviolation', (event) => violations.push(event.violatedDirective))
+  })
+  opened.on('dialog', (dialog) => {
+    dialogs.push(dialog.message())
+    void dialog.dismiss()
+  })
+  // Downloads are stored without an extension: copied as .html so the browser renders it.
+  const file = test.info().outputPath(`${Date.now()}.html`)
+  await copyFile(await download.path(), file)
+  await opened.goto(`file://${file}`)
+  await opened.waitForLoadState('load')
+  return { opened, dialogs }
+}
+
+test('a hostile title and body export as inert HTML', async ({ page }) => {
+  const title = `</title><script>alert(1)</script> ${unique()}`
+  await createNote(page, title, '<img src=x onerror=alert(1)>\n\n<script>alert(2)</script>')
+  await page.reload()
+  await page.getByTestId('note-list').getByRole('button', { name: title }).click()
+  await panel(page).getByRole('button', { name: 'Note actions' }).click()
+
+  const html = await downloadOf(page, () => page.getByRole('menuitem', { name: 'Export as HTML' }).click())
+
+  const { opened, dialogs } = await openExportedFile(page.context().browser(), html)
+  await expect(opened.locator('h1')).toHaveText(title)
+  expect(dialogs).toEqual([])
+  expect(await opened.locator('script').count()).toBe(0)
+  const handlers = await opened.evaluate(() =>
+    [...document.querySelectorAll('*')].flatMap((element) =>
+      element.getAttributeNames().filter((name) => name.startsWith('on'))
+    )
+  )
+  expect(handlers).toEqual([])
+  await opened.close()
 })
 
 /**

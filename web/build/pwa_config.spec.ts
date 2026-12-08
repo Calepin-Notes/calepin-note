@@ -60,7 +60,9 @@ test('falls back to the app shell for navigations, never for the API, and never 
 
   expect(workbox?.navigateFallback).toBe('index.html')
   expect(denylist.some((rule) => rule.test('/api/auth/me'))).toBe(true)
+  expect(denylist.some((rule) => rule.test('/mcp'))).toBe(true)
   expect(denylist.some((rule) => rule.test('/settings'))).toBe(false)
+  expect(denylist.some((rule) => rule.test('/mcp-notes'))).toBe(false)
   expect(workbox?.runtimeCaching).toBeUndefined()
 })
 

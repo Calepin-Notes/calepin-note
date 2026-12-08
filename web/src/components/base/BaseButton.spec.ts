@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import BaseButton from './BaseButton.vue'
 
 test('renders a primary button by default', () => {
@@ -25,4 +26,29 @@ test('emits clicks', async () => {
   const wrapper = mount(BaseButton)
   await wrapper.trigger('click')
   expect(wrapper.emitted('click')).toHaveLength(1)
+})
+
+test('renders a RouterLink with the button look when given a route', async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'home', component: { render: () => null } },
+      { path: '/settings', name: 'settings', component: { render: () => null } },
+    ],
+  })
+  const wrapper = mount(BaseButton, {
+    props: { variant: 'secondary', to: { name: 'home' } },
+    slots: { default: 'Back' },
+    global: { plugins: [router] },
+  })
+  await router.push('/settings')
+
+  await wrapper.get('a').trigger('click')
+  await flushPromises()
+
+  expect(wrapper.element.tagName).toBe('A')
+  expect(wrapper.attributes('href')).toBe('/')
+  expect(wrapper.attributes('type')).toBeUndefined()
+  expect(wrapper.classes()).toEqual(expect.arrayContaining(['border-outline', 'min-h-11', 'rounded-pill']))
+  expect(router.currentRoute.value.name).toBe('home')
 })

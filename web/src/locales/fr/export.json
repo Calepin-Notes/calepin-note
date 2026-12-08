@@ -15,7 +15,7 @@
     "busy": "Export en cours…",
     "success": "Export terminé : {fileName}",
     "failure": "L’export a échoué. Réessayez.",
-    "failureDetail": "Détail : {detail}",
+    "details": "Détails techniques",
     "dismiss": "Fermer"
   }
 }

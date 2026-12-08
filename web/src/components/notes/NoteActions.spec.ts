@@ -5,6 +5,7 @@ import type { Note } from '@calepin/shared'
 import { cleanUpLibraryTest, dialogButton, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
 import { useEditorStore } from '@/stores/editor'
+import { useExportsStore } from '@/stores/exports'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import NoteActions from './NoteActions.vue'
@@ -131,4 +132,16 @@ test('exports the note as Markdown and as HTML', async () => {
   await eventually(() => expect(downloads).toEqual(['Plan.md']))
   await choose(wrapper, 'Export as HTML')
   await eventually(() => expect(downloads).toEqual(['Plan.md', 'Plan.html']))
+})
+
+test('disables the export items while another export runs', async () => {
+  downloads.length = 0
+  useExportsStore().busy = true
+  const wrapper = mountWithStores(NoteActions, { note: current() })
+
+  await choose(wrapper, 'Export as Markdown')
+
+  const disabled = wrapper.findAll('[role="menuitem"][aria-disabled="true"]').map((item) => item.text())
+  expect(disabled).toEqual(['Export as Markdown', 'Export as HTML'])
+  expect(downloads).toEqual([])
 })

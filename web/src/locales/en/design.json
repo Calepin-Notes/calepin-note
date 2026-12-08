@@ -37,6 +37,8 @@
     "tags": "Tags",
     "toggle": "Checkbox with a label",
     "popoverLabel": "Settings",
-    "openWideDialog": "Open a wide dialog"
+    "openWideDialog": "Open a wide dialog",
+    "menuDisabled": "Unavailable item",
+    "buttonLink": "Button-styled link"
   }
 }

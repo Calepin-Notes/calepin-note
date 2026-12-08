@@ -182,6 +182,10 @@ test('offers to reload when a new version is deployed, and reloads on demand onl
     })
     const banner = page.getByTestId('app-update')
     await expect(banner).toContainText('A new version is available.', syncTimeout)
+    // Intentional fixed wait: a negative assertion (the page must NOT reload
+    // on its own) has no event to wait for, so it is bounded in time. One
+    // second is longer than the worker takes to activate and reload once
+    // the update is found.
     await page.waitForTimeout(1_000)
     expect(await sameDocument()).toBe(true)
     await banner.getByRole('button', { name: 'Reload' }).click()

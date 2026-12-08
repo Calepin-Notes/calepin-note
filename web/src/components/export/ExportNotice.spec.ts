@@ -29,11 +29,18 @@ test('announces a success politely', () => {
   expect(wrapper.get('[role="status"]').text()).toBe('Export complete: Plan.md')
 })
 
-test('shows a failure with its detail as an alert', () => {
+test('shows a translated failure, with the technical detail folded away', () => {
   const wrapper = mountNotice({ scope: 'note', outcome: 'failure', detail: 'quota exceeded' })
   const alert = wrapper.get('[role="alert"]')
   expect(alert.text()).toContain('The export failed. Try again.')
-  expect(alert.text()).toContain('Details: quota exceeded')
+  expect(alert.get('details summary').text()).toBe('Technical details')
+  expect(alert.get('details').attributes('open')).toBeUndefined()
+  expect(alert.get('[data-testid="export-failure-detail"]').text()).toBe('quota exceeded')
+})
+
+test('shows no details section when the failure has no detail', () => {
+  const wrapper = mountNotice({ scope: 'note', outcome: 'failure' })
+  expect(wrapper.find('details').exists()).toBe(false)
 })
 
 test('ignores notices of other scopes', () => {

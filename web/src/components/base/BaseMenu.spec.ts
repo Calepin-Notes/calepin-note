@@ -65,3 +65,20 @@ test('closes when the focus leaves it', async () => {
   wrapper.unmount()
   outside.remove()
 })
+
+test('keeps a disabled item focusable but inert, and announces it', async () => {
+  const wrapper = mount(BaseMenu, {
+    props: { label: 'Actions', items: [{ key: 'export', label: 'Export', disabled: true }, ...items] },
+    attachTo: document.body,
+  })
+  await wrapper.get('button[aria-haspopup]').trigger('click')
+  const [disabled, enabled] = wrapper.findAll('[role="menuitem"]')
+
+  await disabled?.trigger('click')
+
+  expect(disabled?.attributes('aria-disabled')).toBe('true')
+  expect(enabled?.attributes('aria-disabled')).toBeUndefined()
+  expect(wrapper.emitted('select')).toBeUndefined()
+  expect(wrapper.find('[role="menu"]').exists()).toBe(true)
+  wrapper.unmount()
+})

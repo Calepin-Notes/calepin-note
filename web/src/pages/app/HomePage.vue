@@ -1,18 +1,16 @@
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { RouterView, useRouter } from 'vue-router'
+import { RouterView, useRoute, useRouter } from 'vue-router'
 import { LogOut } from 'lucide-vue-next'
 import { deleteLocalDatabase } from '@/db/session'
-import { requestPersistenceOnce, storageManager } from '@/helpers/storage_persistence'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
+import { useStorageStore } from '@/stores/storage'
 import { useSyncStore } from '@/stores/sync'
 import { useFormSubmit } from '@/composables/useFormSubmit'
-import { useNoteShortcuts } from '@/composables/useNoteShortcuts'
-import { useEditorShortcuts } from '@/composables/useEditorShortcuts'
 import { useEditorStore } from '@/stores/editor'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
@@ -25,16 +23,18 @@ import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 const auth = useAuthStore()
 const library = useLibraryStore()
 const notebooks = useNotebooksStore()
 const navigation = useNavigationStore()
 const sync = useSyncStore()
+const storage = useStorageStore()
 const { pending, errorKey, submit } = useFormSubmit()
 const logoutOpen = ref(false)
-useNoteShortcuts()
-useEditorShortcuts()
 const editor = useEditorStore()
+/** Focus mode only hides the header on the notes screen, never on settings. */
+const hidesHeader = computed(() => editor.focusMode && route.name === 'home')
 
 const loadFailed = ref(false)
 const retrying = ref(false)
@@ -72,7 +72,8 @@ async function retry(): Promise<void> {
 
 onMounted(openLibrary)
 // First launch: ask the browser to keep the local notes for good (SPEC §7).
-onMounted(() => void requestPersistenceOnce(storageManager(), localStorage))
+// Shared state: the settings page shows the answer once it settles.
+onMounted(() => void storage.requestOnFirstLaunch())
 
 function openLogout() {
   errorKey.value = null
@@ -131,7 +132,7 @@ watch(
 
 <template>
   <div v-if="auth.user" class="flex h-dvh flex-col gap-4 p-4">
-    <header v-if="!editor.focusMode" class="flex flex-wrap items-center justify-between gap-4">
+    <header v-if="!hidesHeader" class="flex flex-wrap items-center justify-between gap-4">
       <BrandLogo />
       <div class="flex flex-wrap items-center gap-4">
         <SyncIndicator />

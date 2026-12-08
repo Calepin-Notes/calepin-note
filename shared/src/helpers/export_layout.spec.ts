@@ -1,6 +1,10 @@
 import { expect, test } from "vitest";
 import type { Note, NoteTag, Notebook, Tag } from "../entities.js";
-import { exportLayout, type ExportLibrary } from "./export_layout.js";
+import {
+  exportLayout,
+  orphanNotes,
+  type ExportLibrary,
+} from "./export_layout.js";
 
 const base = {
   user_id: "u1",
@@ -93,7 +97,7 @@ test("gives each file its notebook path label", () => {
   const file = exportLayout(library(), { extension: ".md" }).files.find(
     (entry) => entry.note.id === "n1",
   );
-  expect(file?.notebook).toBe("Work / Projects");
+  expect(file?.notebook).toEqual(["Work", "Projects"]);
 });
 
 test("keeps empty notebooks as folders", () => {
@@ -126,7 +130,7 @@ test("keeps notes whose notebook is gone at the top level of a full export", () 
   });
   const layout = exportLayout(lib, { extension: ".md" });
   expect(layout.files.map((file) => [file.path, file.notebook])).toEqual([
-    ["Lost.md", ""],
+    ["Lost.md", []],
   ]);
 });
 
@@ -189,7 +193,7 @@ test("re-roots a nested notebook export and keeps the full notebook label", () =
   });
   expect(layout.folders).toEqual(["Projects"]);
   expect(layout.files.map((file) => [file.path, file.notebook])).toEqual([
-    ["Projects/Roadmap.md", "Work / Projects"],
+    ["Projects/Roadmap.md", ["Work", "Projects"]],
   ]);
 });
 
@@ -220,4 +224,39 @@ test("lists live tag names of each note, sorted and without duplicates", () => {
     "work",
   ]);
   expect(files.find((file) => file.note.id === "n2")?.tags).toEqual([]);
+});
+
+test("tells a notebook named with a slash from a sub-notebook", () => {
+  const lib = library({
+    notebooks: [
+      notebook("ab", "A / B"),
+      notebook("a", "A", null, 2),
+      notebook("b", "B", "a"),
+    ],
+    notes: [note("n1", "Named", "ab"), note("n2", "Nested", "b")],
+  });
+  const labels = exportLayout(lib, { extension: ".md" }).files.map((file) => [
+    file.note.id,
+    file.notebook,
+  ]);
+  expect(labels).toEqual([
+    ["n1", ["A / B"]],
+    ["n2", ["A", "B"]],
+  ]);
+});
+
+test("finds the notes whose notebook has no folder", () => {
+  const lost = note("n1", "Lost", "missing");
+  const kept = note("n2", "Kept", "work");
+  const byNotebook = new Map([
+    ["missing", [lost]],
+    ["work", [kept]],
+  ]);
+  expect(orphanNotes(byNotebook, new Set(["work"]))).toEqual([lost]);
+});
+
+test("finds no orphan when every notebook has a folder", () => {
+  const byNotebook = new Map([["work", [note("n2", "Kept", "work")]]]);
+  expect(orphanNotes(byNotebook, new Set(["work"]))).toEqual([]);
+  expect(orphanNotes(new Map(), new Set())).toEqual([]);
 });

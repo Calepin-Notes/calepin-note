@@ -37,6 +37,8 @@
     "tags": "Tags",
     "toggle": "Case à cocher libellée",
     "popoverLabel": "Réglages",
-    "openWideDialog": "Ouvrir une boîte de dialogue large"
+    "openWideDialog": "Ouvrir une boîte de dialogue large",
+    "menuDisabled": "Élément indisponible",
+    "buttonLink": "Lien en forme de bouton"
   }
 }

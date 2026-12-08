@@ -13,6 +13,7 @@ import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useSyncStore } from '@/stores/sync'
+import { useEditorStore } from '@/stores/editor'
 import { syncApi } from '@/api/sync'
 import { ApiError } from '@/api/errors'
 import { buildNote } from '@/helpers/entities'
@@ -325,4 +326,42 @@ test('asks once for persistent storage on the first launch', async () => {
   } finally {
     Reflect.deleteProperty(navigator, 'storage')
   }
+})
+
+test('editor and note shortcuts do nothing on the settings page', async () => {
+  const page = await mountReady()
+  useNavigationStore().openNoteId = 'any-note'
+  const before = useEditorStore().mode
+  await router.push({ name: 'settings' })
+  await eventually(() => expect(page.text()).toContain('Settings stub'))
+  const press = (init: KeyboardEventInit) =>
+    window.dispatchEvent(new KeyboardEvent('keydown', { ctrlKey: true, cancelable: true, ...init }))
+
+  const focus = press({ key: 'd', shiftKey: true })
+  const split = press({ key: 'p' })
+  await flushPromises()
+
+  expect(useEditorStore().focusMode).toBe(false)
+  expect(useEditorStore().mode).toBe(before)
+  expect([focus, split]).toEqual([true, true])
+  expect(page.find('header').exists()).toBe(true)
+})
+
+test('editor shortcuts still work on the notes screen', async () => {
+  await mountReady()
+  useNavigationStore().openNoteId = 'any-note'
+
+  window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', ctrlKey: true, shiftKey: true }))
+
+  expect(useEditorStore().focusMode).toBe(true)
+})
+
+test('keeps the header on the settings page even in focus mode', async () => {
+  const page = await mountReady()
+  useEditorStore().toggleFocusMode()
+
+  await router.push({ name: 'settings' })
+
+  await eventually(() => expect(page.text()).toContain('Settings stub'))
+  expect(page.find('header').exists()).toBe(true)
 })

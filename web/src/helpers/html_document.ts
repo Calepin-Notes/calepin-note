@@ -14,6 +14,14 @@ export interface HtmlDocumentInput {
   body: string
 }
 
+/**
+ * Content Security Policy of exported files: nothing runs and nothing loads
+ * but inline styles (the sheet below, Shiki's colors, Mermaid's `<style>`)
+ * and images. A body that slipped past the sanitizer still cannot run a
+ * script once the file is opened from disk.
+ */
+export const EXPORT_CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src * data:"
+
 /** Style sheet of exported notes; every value comes from brand.ts. */
 export function exportStylesheet(): string {
   return [
@@ -48,6 +56,7 @@ export function htmlDocument(input: HtmlDocumentInput): string {
     `<html lang="${escapeHtml(input.lang)}">`,
     '<head>',
     '<meta charset="utf-8">',
+    `<meta http-equiv="Content-Security-Policy" content="${EXPORT_CONTENT_SECURITY_POLICY}">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<meta name="generator" content="${escapeHtml(brand.name)}">`,
     `<title>${title}</title>`,

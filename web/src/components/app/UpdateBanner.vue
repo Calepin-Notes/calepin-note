@@ -11,7 +11,7 @@ import BaseIconButton from '@/components/base/BaseIconButton.vue'
  * The live region is always in the DOM so screen readers announce changes.
  */
 const { t } = useI18n()
-const { needRefresh, offlineReady, reloading, reload, dismissOfflineReady } = useAppUpdate()
+const { needRefresh, offlineReady, reloading, failed, reload, dismissOfflineReady } = useAppUpdate()
 </script>
 
 <template>
@@ -30,6 +30,9 @@ const { needRefresh, offlineReady, reloading, reload, dismissOfflineReady } = us
       <BaseButton :loading="reloading" @click="reload()">
         {{ reloading ? t('pwa.update.reloading') : t('pwa.update.reload') }}
       </BaseButton>
+      <span v-if="failed" class="basis-full text-coral-deep" data-testid="app-update-error">
+        {{ t('pwa.update.failed') }}
+      </span>
     </div>
     <div
       v-else-if="offlineReady"

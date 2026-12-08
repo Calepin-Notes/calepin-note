@@ -1,4 +1,5 @@
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
 import { withSetup } from '@/test/components'
 import { useStoragePersistence } from './useStoragePersistence'
@@ -8,6 +9,7 @@ function stubStorage(storage: Partial<StorageManager> | undefined): void {
   Object.defineProperty(navigator, 'storage', { value: storage, configurable: true })
 }
 
+beforeEach(() => setActivePinia(createPinia()))
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'storage')
   vi.restoreAllMocks()

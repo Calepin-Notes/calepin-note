@@ -122,3 +122,16 @@ test('tolerates a worker that did not register', () => {
 
   expect(() => pwa.options.onRegisteredSW?.('/sw.js', undefined)).not.toThrow()
 })
+
+test('keeps the banner with a translated error when the draft cannot be saved', async () => {
+  pwa.needRefresh.value = true
+  vi.spyOn(useLibraryStore(), 'flushPending').mockRejectedValue(new Error('quota'))
+  const wrapper = mountWithStores(UpdateBanner)
+
+  await buttonByText(wrapper, 'Reload').trigger('click')
+  await flushPromises()
+
+  expect(pwa.updateServiceWorker).not.toHaveBeenCalled()
+  expect(wrapper.get('[data-testid="app-update-error"]').text()).toContain('could not be saved')
+  expect(buttonByText(wrapper, 'Reload').attributes('disabled')).toBeUndefined()
+})

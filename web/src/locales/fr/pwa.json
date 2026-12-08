@@ -3,7 +3,8 @@
     "update": {
       "available": "Nouvelle version disponible.",
       "reload": "Recharger",
-      "reloading": "Rechargement…"
+      "reloading": "Rechargement…",
+      "failed": "Le rechargement a échoué : la note ouverte n’a pas pu être enregistrée. Vos modifications restent dans cet onglet ; réessayez."
     },
     "offlineReady": {
       "message": "L'application est prête à fonctionner hors ligne.",

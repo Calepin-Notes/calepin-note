@@ -77,7 +77,7 @@ test('exports a note as Markdown', async () => {
 
   expect(downloads[0]?.fileName).toBe('Plan.md')
   expect(downloads[0]?.blob.type).toContain('text/markdown')
-  expect(await downloads[0]?.blob.text()).toContain('notebook: "Inbox"')
+  expect(await downloads[0]?.blob.text()).toContain('notebook:\n  - "Inbox"\n')
 })
 
 test('exports a note as a standalone HTML document in the app language', async () => {

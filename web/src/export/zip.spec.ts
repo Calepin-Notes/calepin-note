@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { strFromU8, unzipSync } from 'fflate'
 import { zipFiles } from './zip'
 
@@ -26,4 +26,30 @@ test('keeps line endings byte for byte', async () => {
 
 test('produces an empty but valid archive when there is nothing to export', async () => {
   expect(unzipSync(await zipFiles([]))).toEqual({})
+})
+
+test('archives a file dated 1970 or after 2099 instead of failing', async () => {
+  const data = await zipFiles([
+    { path: 'old.md', content: 'reset clock', mtime: '1970-01-01T00:00:00.000Z' },
+    { path: 'future.md', content: 'far ahead', mtime: '2150-01-01T00:00:00.000Z' },
+    { path: 'broken.md', content: 'bad date', mtime: 'not a date' },
+  ])
+
+  expect(unzipText(data)).toEqual({
+    'old.md': 'reset clock',
+    'future.md': 'far ahead',
+    'broken.md': 'bad date',
+  })
+})
+
+test('archives folders even when the device clock is out of the ZIP range', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(0))
+  try {
+    const data = await zipFiles([{ path: 'Work/a.md', content: 'x' }], ['Work'])
+
+    expect(Object.keys(unzipSync(data)).toSorted()).toEqual(['Work/', 'Work/a.md'])
+  } finally {
+    vi.useRealTimers()
+  }
 })

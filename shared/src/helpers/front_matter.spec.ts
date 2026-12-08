@@ -11,7 +11,7 @@ import {
 const fields: NoteFrontMatter = {
   id: "0193a000-0000-7000-8000-000000000001",
   title: "Groceries",
-  notebook: "Home / Errands",
+  notebook: ["Home", "Errands"],
   tags: ["food", "weekly"],
   status: "active",
   pinned: true,
@@ -70,7 +70,9 @@ test("writes the block with every field in a fixed order", () => {
       "---",
       'id: "0193a000-0000-7000-8000-000000000001"',
       'title: "Groceries"',
-      'notebook: "Home / Errands"',
+      "notebook:",
+      '  - "Home"',
+      '  - "Errands"',
       "tags:",
       '  - "food"',
       '  - "weekly"',
@@ -81,6 +83,20 @@ test("writes the block with every field in a fixed order", () => {
       "---",
       "",
     ].join("\n"),
+  );
+});
+
+test("keeps a notebook named with a slash apart from a sub-notebook", () => {
+  const named = frontMatterBlock({ ...fields, notebook: ["A / B"] });
+  const nested = frontMatterBlock({ ...fields, notebook: ["A", "B"] });
+
+  expect(named).toContain('\nnotebook:\n  - "A / B"\ntags:');
+  expect(nested).toContain('\nnotebook:\n  - "A"\n  - "B"\ntags:');
+});
+
+test("writes an empty notebook path inline when the notebook is gone", () => {
+  expect(frontMatterBlock({ ...fields, notebook: [] })).toContain(
+    "\nnotebook: []\n",
   );
 });
 
@@ -103,10 +119,10 @@ test("builds the fields from a note and its place", () => {
     updated_at: "u",
     body: "ignored",
   } as Note;
-  expect(noteFrontMatter(note, { notebook: "Inbox", tags: ["a"] })).toEqual({
+  expect(noteFrontMatter(note, { notebook: ["Inbox"], tags: ["a"] })).toEqual({
     id: "n1",
     title: "T",
-    notebook: "Inbox",
+    notebook: ["Inbox"],
     tags: ["a"],
     status: "none",
     pinned: false,

@@ -39,7 +39,7 @@ test('shows a failure of the full export', async () => {
   useExportsStore().notice = { scope: 'all', outcome: 'failure', detail: 'disk full' }
   const wrapper = mountWithStores(ExportAllButton)
   await wrapper.vm.$nextTick()
-  expect(wrapper.get('[role="alert"]').text()).toContain('Details: disk full')
+  expect(wrapper.get('[role="alert"] [data-testid="export-failure-detail"]').text()).toBe('disk full')
 })
 
 test('does not show notices of the note menu', async () => {

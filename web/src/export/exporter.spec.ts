@@ -36,12 +36,12 @@ test('writes a note as front matter followed by its body', () => {
   const file: ExportFile = {
     path: 'x.md',
     note: library().notes[0] ?? buildNote(ctx('x'), { notebookId: 'x' }),
-    notebook: 'Work / Projects',
+    notebook: ['Work', 'Projects'],
     tags: ['idea'],
   }
   const text = markdownFile(file)
   expect(text).toContain('title: "Plan: \\"Q3\\""')
-  expect(text).toContain('notebook: "Work / Projects"')
+  expect(text).toContain('notebook:\n  - "Work"\n  - "Projects"\n')
   expect(text).toContain('tags:\n  - "idea"')
   expect(text.endsWith('---\n\n# Goals\r\n- ship\r\n')).toBe(true)
 })
@@ -62,7 +62,7 @@ test('builds a notebook archive of HTML files through the renderer', async () =>
 test('builds one note as a Markdown file named after its title', async () => {
   const file = await buildNoteFile(library(), 'plan', { format: 'markdown', renderHtml: fakeHtml })
   expect(file?.fileName).toBe('Plan- -Q3-.md')
-  expect(file?.content).toContain('notebook: "Work / Projects"')
+  expect(file?.content).toContain('notebook:\n  - "Work"\n  - "Projects"\n')
 })
 
 test('builds one note as an HTML file', async () => {
@@ -73,4 +73,16 @@ test('builds one note as an HTML file', async () => {
 test('returns null for a trashed or unknown note', async () => {
   expect(await buildNoteFile(library(), 'old', { format: 'markdown', renderHtml: fakeHtml })).toBeNull()
   expect(await buildNoteFile(library(), 'nope', { format: 'markdown', renderHtml: fakeHtml })).toBeNull()
+})
+
+test('still exports a note last updated at 1970 (device clock reset)', async () => {
+  const base = library()
+  const plan = base.notes[0] ?? buildNote(ctx('x'), { notebookId: 'x' })
+  const reset = { ...plan, updated_at: '1970-01-01T00:00:00.000Z' }
+
+  const files = unzipText(
+    await buildArchive({ ...base, notes: [reset] }, { format: 'markdown', renderHtml: fakeHtml })
+  )
+
+  expect(files['Work/Projects/Plan- -Q3-.md']).toContain('# Goals')
 })

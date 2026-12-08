@@ -19,7 +19,19 @@ export const PRECACHE_MAX_FILE_BYTES = 2 * 1024 * 1024
 export const PRECACHE_GLOB_PATTERNS = ['**/*.{html,js,css,woff2,svg,ico}']
 
 /**
+ * Navigations the service worker never answers with the app shell: the
+ * paths server/start/routes/spa.ts keeps out of the SPA fallback (the JSON
+ * API and the MCP endpoint).
+ */
+export const NAVIGATE_FALLBACK_DENYLIST = [/^\/api\//, /^\/mcp$/]
+
+/**
  * Web app manifest built from shared/src/brand.ts (name, tagline, colors).
+ * The manifest has no standard field for a dark color scheme: its colors
+ * (install splash screen, title bar) are the light pair. The dark pair is
+ * applied by the `<meta name="theme-color" media="(prefers-color-scheme:
+ * dark)">` of index.html, which browsers prefer over the manifest once the
+ * page is loaded. The experimental `user_preferences` member is not used.
  */
 export function pwaManifest(): Partial<ManifestOptions> {
   return {
@@ -59,7 +71,7 @@ export function pwaOptions(): Partial<VitePWAOptions> {
       globPatterns: PRECACHE_GLOB_PATTERNS,
       maximumFileSizeToCacheInBytes: PRECACHE_MAX_FILE_BYTES,
       navigateFallback: 'index.html',
-      navigateFallbackDenylist: [/^\/api\//],
+      navigateFallbackDenylist: NAVIGATE_FALLBACK_DENYLIST,
       cleanupOutdatedCaches: true,
     },
   }

@@ -1,41 +1,17 @@
-import { onMounted, ref } from 'vue'
-import {
-  readPersistence,
-  readStorageUsage,
-  requestPersistence,
-  storageManager,
-  type PersistenceState,
-  type StorageUsage,
-} from '@/helpers/storage_persistence'
+import { onMounted } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useStorageStore } from '@/stores/storage'
 
 /**
- * Persistent storage state and space used on this device (settings page).
- * `state` is null until read; `usage` null when the browser does not say.
+ * Persistent storage state and space used on this device (settings page),
+ * read again once mounted. The state lives in the storage store, so the
+ * answer to the first-launch request shows up here when it settles.
  */
 export function useStoragePersistence() {
-  const state = ref<PersistenceState | null>(null)
-  const usage = ref<StorageUsage | null>(null)
-  const requesting = ref(false)
+  const store = useStorageStore()
+  const { state, usage, requesting } = storeToRefs(store)
 
-  async function refresh(): Promise<void> {
-    const storage = storageManager()
-    const [persistence, estimate] = await Promise.all([readPersistence(storage), readStorageUsage(storage)])
-    state.value = persistence
-    usage.value = estimate
-  }
+  onMounted(() => void store.refresh())
 
-  /** Asks the browser again (after a refusal), then shows the answer. */
-  async function request(): Promise<void> {
-    requesting.value = true
-    try {
-      state.value = await requestPersistence(storageManager())
-      usage.value = await readStorageUsage(storageManager())
-    } finally {
-      requesting.value = false
-    }
-  }
-
-  onMounted(refresh)
-
-  return { state, usage, requesting, refresh, request }
+  return { state, usage, requesting, refresh: store.refresh, request: store.request }
 }

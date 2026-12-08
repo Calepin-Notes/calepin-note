@@ -142,3 +142,20 @@ test('distraction-free mode hides the sidebar and the list', async ({ page }) =>
   await page.getByRole('button', { name: 'Distraction-free mode', pressed: true }).click()
   await expect(page.getByRole('navigation', { name: 'Sidebar' })).toBeVisible()
 })
+
+test('note and editor shortcuts do nothing on the settings page', async ({ page }) => {
+  const title = `Shortcut guard ${Date.now()}`
+  await createNote(page, title)
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+  await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+  await expect(page.getByTestId('settings-page')).toBeVisible()
+
+  await page.keyboard.press('ControlOrMeta+Shift+d')
+  await page.keyboard.press('ControlOrMeta+d')
+
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  await page.getByRole('link', { name: 'Back to notes' }).click()
+  await page.reload()
+  await expect(noteList(page).getByRole('button', { name: title })).toHaveCount(1)
+  await expect(page.getByRole('navigation', { name: 'Sidebar' })).toBeVisible()
+})

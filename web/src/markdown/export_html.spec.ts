@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest'
 import type { PreviewLabels } from './env'
+import { htmlDocument } from '@/helpers/html_document'
 import { renderExportHtml, staticExportHtml } from './export_html'
 
 const labels: PreviewLabels = {
@@ -70,4 +71,20 @@ test('keeps the preview sanitizer: no script or event handler', async () => {
 
 test('renders an empty body as empty HTML', async () => {
   expect(await render('')).toBe('')
+})
+
+test('a hostile title and body leave no script nor event handler in the exported document', async () => {
+  const body = await render(
+    '<img src=x onerror=alert(1)>\n\n<script>alert(2)</script>\n\n<a href="javascript:alert(3)">x</a>'
+  )
+  const html = htmlDocument({ title: '</title><script>alert(1)</script>', lang: 'en', body })
+  const parsed = new DOMParser().parseFromString(html, 'text/html')
+
+  const handlers = [...parsed.querySelectorAll('*')].flatMap((element) =>
+    element.getAttributeNames().filter((name) => name.startsWith('on'))
+  )
+  expect(parsed.querySelector('script')).toBeNull()
+  expect(handlers).toEqual([])
+  expect(parsed.querySelector('a[href^="javascript:"]')).toBeNull()
+  expect(parsed.querySelector('meta[http-equiv="Content-Security-Policy"]')).not.toBeNull()
 })

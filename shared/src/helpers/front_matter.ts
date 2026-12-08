@@ -8,8 +8,12 @@ import type { Note, NoteStatus } from "../entities.js";
 export interface NoteFrontMatter {
   id: string;
   title: string;
-  /** Notebook path from the top level, names joined by " / ". */
-  notebook: string;
+  /**
+   * Notebook path from the top level, one name per item (empty when the
+   * notebook is gone). A list, not names joined by « / »: a notebook named
+   * « A / B » and sub-notebook « B » of « A » stay distinct.
+   */
+  notebook: readonly string[];
   tags: readonly string[];
   status: NoteStatus;
   pinned: boolean;
@@ -65,7 +69,7 @@ export function frontMatterBlock(fields: NoteFrontMatter): string {
     "---",
     `id: ${yamlQuote(fields.id)}`,
     `title: ${yamlQuote(fields.title)}`,
-    `notebook: ${yamlQuote(fields.notebook)}`,
+    ...yamlList("notebook", fields.notebook),
     ...yamlList("tags", fields.tags),
     `status: ${fields.status}`,
     `pinned: ${fields.pinned}`,
@@ -89,7 +93,7 @@ export function noteMarkdown(fields: NoteFrontMatter, body: string): string {
  */
 export function noteFrontMatter(
   note: Note,
-  place: { notebook: string; tags: readonly string[] },
+  place: { notebook: readonly string[]; tags: readonly string[] },
 ): NoteFrontMatter {
   return {
     id: note.id,

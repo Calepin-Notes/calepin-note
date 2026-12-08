@@ -13,7 +13,10 @@ export interface ExportNotice {
   outcome: 'success' | 'failure'
   /** Downloaded file, on success. */
   fileName?: string
-  /** Technical reason, on failure (shown under the translated message). */
+  /**
+   * Technical reason, on failure: never shown as the message itself, only
+   * folded under the translated one (« Détails techniques »).
+   */
   detail?: string
 }
 

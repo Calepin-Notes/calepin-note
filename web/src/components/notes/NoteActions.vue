@@ -5,6 +5,7 @@ import type { Note } from '@calepin/shared'
 import { useExport } from '@/composables/useExport'
 import { useNoteActions } from '@/composables/useNoteActions'
 import { useEditorStore } from '@/stores/editor'
+import { useExportsStore } from '@/stores/exports'
 import { useNotesStore } from '@/stores/notes'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
@@ -24,6 +25,7 @@ const props = defineProps<Props>()
 const { t } = useI18n()
 const notes = useNotesStore()
 const editor = useEditorStore()
+const exports = useExportsStore()
 const { duplicateNote, restoreNotes } = useNoteActions()
 const { exportNote } = useExport()
 const confirmDelete = ref(false)
@@ -40,8 +42,9 @@ const items = computed<MenuItem[]>(() =>
         { key: 'pin', label: props.note.pinned ? t('notes.editor.unpin') : t('notes.editor.pin') },
         { key: 'duplicate', label: t('notes.editor.duplicate') },
         { key: 'history', label: t('notes.editor.history') },
-        { key: 'exportMarkdown', label: t('export.note.markdown') },
-        { key: 'exportHtml', label: t('export.note.html') },
+        // One export at a time: the items wait while another one runs.
+        { key: 'exportMarkdown', label: t('export.note.markdown'), disabled: exports.busy },
+        { key: 'exportHtml', label: t('export.note.html'), disabled: exports.busy },
         { key: 'trash', label: t('notes.editor.trash'), danger: true },
       ]
 )

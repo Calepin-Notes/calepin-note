@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ArrowLeft } from 'lucide-vue-next'
+import BaseButton from '@/components/base/BaseButton.vue'
 import StorageSection from '@/components/settings/StorageSection.vue'
 
 /**
@@ -13,13 +14,10 @@ const { t } = useI18n()
 <template>
   <main class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto" data-testid="settings-page">
     <div class="flex flex-wrap items-center gap-4">
-      <RouterLink
-        :to="{ name: 'home' }"
-        class="inline-flex min-h-11 items-center gap-2 rounded-pill border-2 border-outline bg-white px-5 font-semibold text-cocoa transition-colors hover:bg-butter"
-      >
+      <BaseButton variant="secondary" :to="{ name: 'home' }">
         <ArrowLeft class="size-4" aria-hidden="true" />
         {{ t('settings.backToNotes') }}
-      </RouterLink>
+      </BaseButton>
       <h1 class="font-display text-2xl font-black text-cocoa">{{ t('settings.title') }}</h1>
     </div>
     <div class="flex max-w-3xl flex-col gap-4">

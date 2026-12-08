@@ -25,8 +25,13 @@ export interface ExportFile {
   /** Path inside the archive, folders joined by « / ». */
   path: string;
   note: Note;
-  /** Notebook path from the top level (« Work / Projects »), empty when it is gone. */
-  notebook: string;
+  /**
+   * Notebook path from the top level, one name per item (`["Work",
+   * "Projects"]`), empty when the notebook is gone. Names are never joined:
+   * a notebook named « A / B » (`["A / B"]`) and sub-notebook « B » of « A »
+   * (`["A", "B"]`) stay distinct. Written as a YAML list in the front matter.
+   */
+  notebook: string[];
   /** Tag names, sorted. */
   tags: string[];
 }
@@ -40,7 +45,8 @@ export interface ExportLayout {
 interface Folder {
   id: string;
   path: string;
-  label: string;
+  /** Notebook names from the top level down to this one. */
+  names: string[];
 }
 
 const isLive = <T extends { deleted_at: string | null }>(row: T) =>
@@ -89,7 +95,7 @@ function childFolders(
         parent?.path ?? "",
         claimName(taken, safeFileName(notebook.name)),
       ),
-      label: parent ? `${parent.label} / ${notebook.name}` : notebook.name,
+      names: [...(parent?.names ?? []), notebook.name],
     }))
     .flatMap((folder) => [
       folder,
@@ -170,14 +176,30 @@ function folderFiles(
       claimName(taken, safeFileName(note.title), context.extension),
     ),
     note,
-    notebook: folder?.label ?? "",
+    notebook: folder?.names ?? [],
     tags: context.tags.get(note.id) ?? [],
   }));
 }
 
 /**
+ * Notes of a full export whose notebook is gone (deleted, or unreachable
+ * from the top level): they go at the top level of the archive, so the
+ * safety net loses nothing. `placed` holds the ids of every notebook that
+ * has a folder.
+ */
+export function orphanNotes(
+  notesByNotebook: ReadonlyMap<string, readonly Note[]>,
+  placed: ReadonlySet<string>,
+): Note[] {
+  return [...notesByNotebook]
+    .filter(([id]) => !placed.has(id))
+    .flatMap(([, notes]) => notes);
+}
+
+/**
  * Folders and files of an archive. Reads every list once (grouped by key),
- * so thousands of notes are laid out in one pass.
+ * so thousands of notes are laid out in one pass. Orphan notes only belong
+ * to a full export, never to a notebook's.
  */
 export function exportLayout(
   library: ExportLibrary,
@@ -197,12 +219,7 @@ export function exportLayout(
     taken: all.taken,
   };
   const placed = new Set(all.folders.map((folder) => folder.id));
-  const orphans =
-    rootId === null
-      ? [...notesByNotebook]
-          .filter(([id]) => !placed.has(id))
-          .flatMap(([, notes]) => notes)
-      : [];
+  const orphans = rootId === null ? orphanNotes(notesByNotebook, placed) : [];
   return {
     folders: folders.map((folder) => folder.path),
     files: [
