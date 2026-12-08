@@ -109,18 +109,33 @@ test('logs out locally when offline and closes the session at the next start', a
   expect(localStorage.getItem('auth.pendingLogout')).toBeNull()
 })
 
-test('keeps a logout refused by the server as an error', async () => {
+test('signs out locally and retries later when the server fails at logout', async () => {
   vi.spyOn(authApi, 'login').mockResolvedValue(user)
-  vi.spyOn(authApi, 'logout').mockRejectedValue(new ApiError(500, 'E_SERVER'))
+  vi.spyOn(authApi, 'logout').mockRejectedValue(new ApiError(503, 'E_UNKNOWN'))
   const store = useAuthStore()
   await store.login({ email: user.email, password: 'x' })
 
-  await expect(store.logout()).rejects.toBeInstanceOf(ApiError)
-  expect(store.user).toEqual(user)
+  await store.logout()
+
+  expect(store.user).toBeNull()
+  expect(localStorage.getItem('auth.pendingLogout')).not.toBeNull()
+})
+
+test('signs out locally when the CSRF token is stale', async () => {
+  vi.spyOn(authApi, 'login').mockResolvedValue(user)
+  vi.spyOn(authApi, 'logout').mockRejectedValue(new ApiError(403, 'E_BAD_CSRF_TOKEN'))
+  const store = useAuthStore()
+  await store.login({ email: user.email, password: 'x' })
+
+  await store.logout()
+
+  expect(store.user).toBeNull()
+  expect(localStorage.getItem('auth.pendingLogout')).toBeNull()
 })
 
 test('a new login cancels a pending logout', async () => {
   localStorage.setItem('auth.pendingLogout', '1')
+  vi.spyOn(authApi, 'logout').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
   vi.spyOn(authApi, 'login').mockResolvedValue(user)
 
   await useAuthStore().login({ email: user.email, password: 'x' })
@@ -185,4 +200,28 @@ test('finishes an offline logout when the network comes back', async () => {
   await vi.waitFor(() => expect(localStorage.getItem('auth.pendingLogout')).toBeNull())
 
   expect(logout).toHaveBeenCalled()
+})
+
+test('a pending logout never closes the session of someone who signed in since', async () => {
+  const logout = vi.spyOn(authApi, 'logout').mockResolvedValue(null)
+  vi.spyOn(authApi, 'login').mockResolvedValue(user)
+  localStorage.setItem('auth.pendingLogout', '1')
+  await useAuthStore().login({ email: user.email, password: 'x' })
+  logout.mockClear()
+  localStorage.setItem('auth.pendingLogout', '1')
+
+  window.dispatchEvent(new Event('online'))
+  await vi.waitFor(() => expect(localStorage.getItem('auth.pendingLogout')).toBeNull())
+
+  expect(logout).not.toHaveBeenCalled()
+})
+
+test('sends a pending logout once even when asked twice at the same time', async () => {
+  const logout = vi.spyOn(authApi, 'logout').mockResolvedValue(null)
+  localStorage.setItem('auth.pendingLogout', '1')
+
+  window.dispatchEvent(new Event('online'))
+  await useAuthStore().load()
+
+  expect(logout).toHaveBeenCalledTimes(1)
 })

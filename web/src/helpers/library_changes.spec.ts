@@ -82,3 +82,18 @@ test('switches the default notebook, touching only what changes', () => {
     ['work', true],
   ])
 })
+
+test('skips restoring notes that are no longer in the trash', () => {
+  const restored = restoreNotes(
+    [noteA, { ...noteB, trashed_at: then }],
+    new Set(['sub', 'inbox']),
+    'inbox',
+    now
+  )
+
+  expect(restored.map((note) => note.id)).toEqual(['b'])
+})
+
+test('keeps the current default when the new one is gone', () => {
+  expect(setDefaultNotebook(notebooks, 'deleted', now)).toEqual([])
+})

@@ -13,7 +13,7 @@ export function trashNotes(notes: readonly Note[], now: string): Note[] {
 
 /**
  * Restored notes go back to their notebook, or to the default one when their
- * notebook was deleted meanwhile.
+ * notebook was deleted meanwhile. Notes no longer in the trash are skipped.
  */
 export function restoreNotes(
   notes: readonly Note[],
@@ -21,16 +21,18 @@ export function restoreNotes(
   defaultNotebookId: string,
   now: string
 ): Note[] {
-  return notes.map((note) =>
-    touch(
-      note,
-      {
-        trashed_at: null,
-        notebook_id: liveNotebookIds.has(note.notebook_id) ? note.notebook_id : defaultNotebookId,
-      },
-      now
+  return notes
+    .filter((note) => note.trashed_at !== null)
+    .map((note) =>
+      touch(
+        note,
+        {
+          trashed_at: null,
+          notebook_id: liveNotebookIds.has(note.notebook_id) ? note.notebook_id : defaultNotebookId,
+        },
+        now
+      )
     )
-  )
 }
 
 function deleteRecords<T extends Note | NoteTag | Notebook | Tag>(records: readonly T[], now: string): T[] {
@@ -109,9 +111,11 @@ export function removeTag(tag: Tag, noteTags: readonly NoteTag[], now: string): 
 }
 
 /**
- * Makes `id` the only default notebook.
+ * Makes `id` the only default notebook. Nothing changes when `id` is not
+ * among the live notebooks (deleted meanwhile): the account keeps a default.
  */
 export function setDefaultNotebook(notebooks: readonly Notebook[], id: string, now: string): Notebook[] {
+  if (!notebooks.some((notebook) => notebook.id === id)) return []
   return notebooks
     .filter((notebook) => notebook.is_default !== (notebook.id === id))
     .map((notebook) => touch(notebook, { is_default: notebook.id === id }, now))

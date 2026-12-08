@@ -86,3 +86,19 @@ test('trashes, restores and deletes forever', async () => {
 
   await eventually(() => expect(notes.all.map((n) => n.id)).toEqual([a.id]))
 })
+
+test('restores into the stored default notebook when the given fallback is gone too', async () => {
+  const notes = useNotesStore()
+  const notebooks = useNotebooksStore()
+  const work = await notebooks.create({ name: 'Work', parentId: null })
+  const other = await notebooks.create({ name: 'Other', parentId: null })
+  const note = await notes.create(work.id)
+  await notes.trash([note.id])
+  await notebooks.remove(work.id)
+  await notebooks.remove(other.id)
+
+  await notes.restore([note.id], other.id)
+
+  const stored = await useLibraryStore().transact((tx) => tx.get('notes', note.id))
+  expect(stored).toMatchObject({ notebook_id: inboxId, trashed_at: null })
+})

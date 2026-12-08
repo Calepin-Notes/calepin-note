@@ -10,6 +10,7 @@ import {
   notebookOptions,
   notebookPath,
   notebookPathLabel,
+  notebookPathLabels,
   planNotebookDrop,
   positionBetween,
   subtreeHasDefault,
@@ -75,6 +76,7 @@ test('forbids moving a notebook into itself or a descendant', () => {
   expect(canMoveNotebook(notebooks, 'work', 'work')).toBe(false)
   expect(canMoveNotebook(notebooks, 'calepin', 'home')).toBe(true)
   expect(canMoveNotebook(notebooks, 'calepin', null)).toBe(true)
+  expect(canMoveNotebook(notebooks, 'calepin', 'deleted')).toBe(false)
 })
 
 test('computes positions between neighbours', () => {
@@ -122,4 +124,27 @@ test('lists notebooks as path-labelled options in tree order', () => {
     'orphan',
   ])
   expect(notebookOptions(notebooks, 'projects').map((o) => o.value)).toEqual(['home', 'work', 'orphan'])
+})
+
+test('labels every path in one pass, orphans by their name, cycles without looping', () => {
+  const labels = notebookPathLabels([...notebooks, notebook('a', 'b', 1), notebook('b', 'a', 1)])
+
+  expect(labels.get('calepin')).toBe('work / projects / calepin')
+  expect(labels.get('orphan')).toBe('orphan')
+  expect(labels.get('a')).toBe('b / a')
+})
+
+test('renumbers the siblings when two neighbours are too close to split', () => {
+  const crowded = [notebook('x', null, 1), notebook('y', null, 1 + 1e-9), notebook('z', null, 3)]
+
+  const placement = planNotebookDrop(crowded, 'z', { id: 'x', zone: 'after' })
+
+  expect(placement).toEqual({
+    parentId: null,
+    position: 2,
+    renumbered: [
+      { id: 'x', position: 1 },
+      { id: 'y', position: 3 },
+    ],
+  })
 })

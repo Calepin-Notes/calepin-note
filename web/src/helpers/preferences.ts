@@ -30,7 +30,8 @@ export function parseOptionalId(raw: string | null): string | null {
 
 /**
  * localStorage key of a preference, kept apart per user so that two accounts
- * on one device do not share their workspace or expanded notebooks.
+ * on one device do not share their workspace or expanded notebooks. Signed
+ * out (no user), the shared key is used: nothing personal is shown then.
  */
 export function preferenceKey(userId: string | null, name: string): string {
   return userId ? `${name}.${userId}` : name

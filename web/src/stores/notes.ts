@@ -75,9 +75,9 @@ export const useNotesStore = defineStore('notes', () => {
         }),
         pinned: source.pinned,
       }
-      const links = (await tx.all('note_tags'))
-        .filter((link) => link.note_id === id)
-        .map((link) => buildNoteTag(library.newContext(), copy.id, link.tag_id))
+      const links = (await tx.linksBy('note_id', [id])).map((link) =>
+        buildNoteTag(library.newContext(), copy.id, link.tag_id)
+      )
       await tx.put([
         { entity: 'notes', record: copy },
         ...links.map((record) => ({ entity: 'note_tags' as const, record })),
@@ -91,21 +91,29 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   /**
-   * Restores notes; those whose notebook is gone go to `fallbackNotebookId`.
+   * Restores notes; those whose notebook is gone go to `fallbackNotebookId`,
+   * or to the stored default notebook when that one is gone too.
    */
   async function restore(ids: Iterable<string>, fallbackNotebookId: string): Promise<void> {
     await library.transact(async (tx) => {
-      const liveNotebooks = new Set((await tx.all('notebooks')).map((notebook) => notebook.id))
-      await putNotes(
-        tx,
-        restoreNotes(await tx.getMany('notes', ids), liveNotebooks, fallbackNotebookId, nowIso())
-      )
+      const notebooks = await tx.all('notebooks')
+      const liveNotebooks = new Set(notebooks.map((notebook) => notebook.id))
+      const fallback = liveNotebooks.has(fallbackNotebookId)
+        ? fallbackNotebookId
+        : notebooks.find((notebook) => notebook.is_default)?.id
+      if (!fallback) return
+      await putNotes(tx, restoreNotes(await tx.getMany('notes', ids), liveNotebooks, fallback, nowIso()))
     })
   }
 
   async function deleteForever(ids: Iterable<string>): Promise<void> {
     await library.transact(async (tx) => {
-      const removal = deleteNotesForever(await tx.getMany('notes', ids), await tx.all('note_tags'), nowIso())
+      const notes = await tx.getMany('notes', ids)
+      const links = await tx.linksBy(
+        'note_id',
+        notes.map((note) => note.id)
+      )
+      const removal = deleteNotesForever(notes, links, nowIso())
       await tx.put([
         ...removal.notes.map((record) => ({ entity: 'notes' as const, record })),
         ...removal.noteTags.map((record) => ({ entity: 'note_tags' as const, record })),
