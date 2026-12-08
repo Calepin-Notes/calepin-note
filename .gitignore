@@ -4,7 +4,7 @@ node_modules/
 
 # Builds and generated files
 dist/
-build/
+server/build/
 *.tsbuildinfo
 server/public/
 shared/dist/
