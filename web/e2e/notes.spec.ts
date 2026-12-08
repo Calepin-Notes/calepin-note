@@ -47,9 +47,16 @@ async function createNotebook(page: Page, name: string, parent?: string): Promis
   await expect(dialog).toBeHidden()
 }
 
-/** Notebook button: its accessible name is "<name> <note count>". */
-function notebookEntry(page: Page, name: string) {
-  return page.getByTestId('notebook-tree').getByRole('button', { name: new RegExp(`^${name} \\d+$`) })
+/**
+ * Accessible name of a sidebar entry: "<name> [Default notebook] <n notes>"
+ * (the visible count is hidden from assistive tech, which hears "3 notes").
+ */
+function entryName(name: string, count = '(No notes|\\d+ notes?)'): RegExp {
+  return new RegExp(`^${name}\\s*(Default notebook\\s*)?${count}$`)
+}
+
+function notebookEntry(page: Page, name: string, count?: string) {
+  return page.getByTestId('notebook-tree').getByRole('button', { name: entryName(name, count) })
 }
 
 test('organize notes in nested notebooks, with tags, and keep them after a reload', async ({ page }) => {
@@ -73,7 +80,7 @@ test('organize notes in nested notebooks, with tags, and keep them after a reloa
   await expect(page.getByTestId('list-count')).toHaveText('No notes')
 
   await sidebar(page)
-    .getByRole('button', { name: /^home \d+$/ })
+    .getByRole('button', { name: entryName('home') })
     .click()
   await expect(noteList(page).getByRole('button', { name: 'Groceries' })).toBeVisible()
   await expect(page.getByTestId('list-count')).toHaveText('1 note')
@@ -83,6 +90,7 @@ test('organize notes in nested notebooks, with tags, and keep them after a reloa
   await expect(page.getByTestId('list-count')).toHaveText('2 notes')
   await noteList(page).getByRole('button', { name: 'Groceries' }).click()
   await expect(panel(page).getByRole('textbox', { name: 'Content' })).toHaveValue('# List\n- bread')
+  await expect(panel(page).getByTestId('note-tags')).toContainText('#home')
   await expect(notebookEntry(page, 'Projects')).toBeVisible()
 })
 
@@ -134,9 +142,41 @@ test('trash, restore and delete forever', async ({ page }) => {
   await expect(page.getByText('The trash is empty.')).toBeVisible()
 
   await page.reload()
+  await expect(sidebar(page).getByRole('button', { name: entryName('Trash', 'No notes') })).toBeVisible()
   await sidebar(page).getByRole('button', { name: 'All notes' }).click()
   await expect(noteList(page).getByRole('button', { name: 'Draft' })).toBeVisible()
   await expect(page.getByTestId('list-count')).toHaveText('1 note')
+})
+
+test('bulk restore and bulk delete forever in the trash', async ({ page }) => {
+  await createNote(page, 'Keep me')
+  await createNote(page, 'Lose me')
+  await createNote(page, 'Also lose')
+  await page.getByRole('checkbox', { name: 'Select all notes' }).check()
+  await page.getByTestId('bulk-bar').getByRole('button', { name: 'Move to trash' }).click()
+  await expect(page.getByTestId('list-count')).toHaveText('No notes')
+
+  await sidebar(page).getByRole('button', { name: 'Trash' }).click()
+  await expect(page.getByTestId('list-count')).toHaveText('3 notes')
+  await noteList(page).getByRole('checkbox', { name: 'Select Keep me' }).check()
+  await page.getByTestId('bulk-bar').getByRole('button', { name: 'Restore' }).click()
+  await expect(page.getByTestId('list-count')).toHaveText('2 notes')
+
+  await page.getByRole('checkbox', { name: 'Select all notes' }).check()
+  await page.getByTestId('bulk-bar').getByRole('button', { name: 'Delete forever' }).click()
+  await page
+    .getByRole('dialog', { name: 'Delete forever?' })
+    .getByRole('button', { name: 'Delete forever' })
+    .click()
+  await expect(page.getByText('The trash is empty.')).toBeVisible()
+
+  await page.reload()
+  await expect(sidebar(page).getByRole('button', { name: entryName('Trash', 'No notes') })).toBeVisible()
+  await sidebar(page).getByRole('button', { name: 'Trash' }).click()
+  await expect(page.getByText('The trash is empty.')).toBeVisible()
+  await sidebar(page).getByRole('button', { name: 'All notes' }).click()
+  await expect(page.getByTestId('list-count')).toHaveText('1 note')
+  await expect(noteList(page).getByRole('button', { name: 'Keep me' })).toBeVisible()
 })
 
 test('bulk actions on selected notes', async ({ page }) => {
@@ -201,6 +241,28 @@ test('workspace view and notebook drag and drop', async ({ page }) => {
   await expect(notebookEntry(page, 'Personal')).toBeVisible()
 })
 
+test('drag selected notes onto a notebook', async ({ page }) => {
+  await createNotebook(page, 'Archive')
+  await sidebar(page).getByRole('button', { name: 'All notes' }).click()
+  await createNote(page, 'First')
+  await createNote(page, 'Second')
+  await createNote(page, 'Stays')
+
+  await noteList(page).getByRole('checkbox', { name: 'Select First' }).check()
+  await noteList(page).getByRole('checkbox', { name: 'Select Second' }).check()
+  await page.getByTestId('note-item').filter({ hasText: 'First' }).dragTo(notebookEntry(page, 'Archive'))
+  await expect(notebookEntry(page, 'Archive', '2 notes')).toBeVisible()
+
+  await page.reload()
+  await notebookEntry(page, 'Archive').click()
+  await expect(page.getByTestId('list-count')).toHaveText('2 notes')
+  await expect(noteList(page).getByRole('button', { name: 'First' })).toBeVisible()
+  await expect(noteList(page).getByRole('button', { name: 'Second' })).toBeVisible()
+  await notebookEntry(page, 'Inbox').click()
+  await expect(page.getByTestId('list-count')).toHaveText('1 note')
+  await expect(noteList(page).getByRole('button', { name: 'Stays' })).toBeVisible()
+})
+
 async function notebookAction(page: Page, notebook: string, action: string): Promise<void> {
   await sidebar(page)
     .getByRole('button', { name: `Actions for ${notebook}` })
@@ -255,6 +317,23 @@ test('rename and delete a tag', async ({ page }) => {
 
   await page.reload()
   await expect(sidebar(page).getByText('No tags yet.')).toBeVisible()
+})
+
+test('remove a tag from a note with its chip', async ({ page }) => {
+  await createNote(page, 'Chip')
+  await panel(page).getByRole('combobox', { name: 'Tags' }).fill('temp')
+  await panel(page).getByRole('combobox', { name: 'Tags' }).press('Enter')
+  await expect(panel(page).getByTestId('note-tags')).toContainText('#temp')
+
+  await panel(page).getByRole('button', { name: 'Remove tag temp' }).click()
+  await expect(panel(page).getByTestId('note-tags')).toBeHidden()
+  await expect(noteList(page).getByTestId('note-item').filter({ hasText: 'Chip' })).not.toContainText('#temp')
+
+  await page.reload()
+  await noteList(page).getByRole('button', { name: 'Chip' }).click()
+  await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Chip')
+  await expect(panel(page).getByTestId('note-tags')).toBeHidden()
+  await expect(sidebar(page).getByRole('button', { name: entryName('temp', 'No notes') })).toBeVisible()
 })
 
 test('collapse and resize the columns, kept after a reload', async ({ page }) => {

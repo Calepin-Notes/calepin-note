@@ -14,7 +14,10 @@ beforeEach(async () => {
 afterEach(cleanUpLibraryTest)
 
 function entries(wrapper: ReturnType<typeof mountWithStores>) {
-  return wrapper.findAll('li button').map((button) => button.text())
+  // Visible text: label then count (the spoken count context is left out).
+  return wrapper
+    .findAll('li button')
+    .map((button) => `${button.get('.truncate').text()}${button.get('.font-mono').text()}`)
 }
 
 test('lists every filterable status with a zero count', () => {

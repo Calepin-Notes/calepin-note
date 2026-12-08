@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, ChevronRight } from 'lucide-vue-next'
+import { BadgeCheck, ChevronDown, ChevronRight } from 'lucide-vue-next'
 import { countInScope, sameView } from '@/helpers/note_filters'
 import { notebookIconComponent } from '@/helpers/notebook_icons'
 import { pastelForId } from '@/helpers/pastel'
@@ -48,7 +48,6 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
       class="rounded-control border-2 border-transparent"
       :class="drop.zone.value ? zoneClasses[drop.zone.value] : ''"
       :style="{ paddingLeft: `${props.node.depth * 0.75}rem` }"
-      :title="t('notes.notebook.dropHint')"
       data-testid="notebook-row"
       @dragstart="drop.onDragStart"
       @dragover="drop.onDragOver"
@@ -66,7 +65,7 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
             v-if="hasChildren"
             type="button"
             :aria-expanded="expanded"
-            class="inline-flex size-8 shrink-0 items-center justify-center rounded-pill text-cocoa-soft hover:bg-white"
+            class="relative inline-flex size-8 shrink-0 items-center justify-center rounded-pill text-cocoa-soft before:absolute before:-inset-1.5 hover:bg-white"
             :aria-label="
               expanded
                 ? t('notes.notebook.collapse', { name: notebook.name })
@@ -79,9 +78,15 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
           <span v-else class="size-8 shrink-0" />
         </template>
         <template #icon>
-          <PastelTile :color="pastelForId(notebook.id)" size="sm">
+          <PastelTile :title="t('notes.notebook.dropHint')" :color="pastelForId(notebook.id)" size="sm">
             <component :is="notebookIconComponent(notebook.icon)" class="size-3" />
           </PastelTile>
+        </template>
+        <template v-if="notebook.is_default" #badge>
+          <span class="inline-flex shrink-0 text-coral-deep" :title="t('notes.notebook.isDefault')">
+            <BadgeCheck class="size-3.5" aria-hidden="true" />
+            <span class="sr-only">{{ t('notes.notebook.isDefault') }}</span>
+          </span>
         </template>
         <template #after>
           <BaseMenu

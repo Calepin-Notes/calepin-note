@@ -15,7 +15,10 @@ beforeEach(async () => {
 afterEach(cleanUpLibraryTest)
 
 function entries(wrapper: ReturnType<typeof mountWithStores>) {
-  return wrapper.findAll('li button:not([aria-label])').map((button) => button.text())
+  // Visible text: label then count (the spoken count context is left out).
+  return wrapper
+    .findAll('li button:not([aria-label])')
+    .map((button) => `${button.get('.truncate').text()}${button.get('.font-mono').text()}`)
 }
 
 test('says there are no tags yet', () => {

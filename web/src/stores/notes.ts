@@ -58,14 +58,17 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   /**
-   * Copy of a note with its tags (Ctrl/Cmd+D). `title` is the localized
-   * title of the copy.
+   * Copy of a note with its tags (Ctrl/Cmd+D). `copyTitle` builds the
+   * localized title of the copy from the stored title, read in the same
+   * transaction (the live mirror may not show the last saved title yet).
+   * Notes in the trash are not duplicated.
    */
-  async function duplicate(id: string, title: string): Promise<Note | null> {
+  async function duplicate(id: string, copyTitle: (title: string) => string): Promise<Note | null> {
     const context = library.newContext()
     return library.transact(async (tx) => {
       const source = await tx.get('notes', id)
-      if (!source) return null
+      if (!source || source.trashed_at) return null
+      const title = copyTitle(source.title)
       const copy = {
         ...buildNote(context, {
           notebookId: source.notebook_id,

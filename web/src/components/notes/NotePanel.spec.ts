@@ -112,3 +112,27 @@ test('focuses the title of a blank note once opened', async () => {
 
   await eventually(() => expect(document.activeElement).toBe(titleInput(wrapper).element))
 })
+
+test('duplicating right after typing copies the last edits', async () => {
+  const wrapper = openNote()
+  await wrapper.get('textarea').setValue('Milk')
+  expect(current().body).toBe('')
+
+  await wrapper.get('button[aria-label="Duplicate"]').trigger('click')
+
+  await eventually(() => expect(useNotesStore().all).toHaveLength(2))
+  const copyId = useNavigationStore().openNoteId
+  expect(copyId).not.toBe(noteId)
+  expect(useNotesStore().byId.get(copyId ?? '')?.body).toBe('Milk')
+})
+
+test('duplicating right after typing the title names the copy after it', async () => {
+  const wrapper = openNote()
+  await wrapper.get('input').setValue('Plan')
+
+  await wrapper.get('button[aria-label="Duplicate"]').trigger('click')
+
+  await eventually(() => expect(useNotesStore().all).toHaveLength(2))
+  const copyId = useNavigationStore().openNoteId
+  expect(useNotesStore().byId.get(copyId ?? '')?.title).toBe('Plan (copy)')
+})

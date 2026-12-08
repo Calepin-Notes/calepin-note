@@ -2,6 +2,10 @@
   "app": {
     "shell": {
       "signedInAs": "Connecté en tant que {email}"
+    },
+    "library": {
+      "loadError": "Impossible d'ouvrir vos notes sur cet appareil. Réessayez.",
+      "retry": "Réessayer"
     }
   }
 }

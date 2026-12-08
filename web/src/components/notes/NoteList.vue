@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { notebookPathLabel } from '@/helpers/notebook_tree'
+import { notebookPathLabels } from '@/helpers/notebook_tree'
 import { useNoteActions } from '@/composables/useNoteActions'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -22,11 +22,7 @@ const confirmEmptyTrash = ref(false)
 const list = computed(() => navigation.visibleNotes)
 const checkedCount = computed(() => navigation.checkedIds.size)
 const allChecked = computed(() => list.value.length > 0 && checkedCount.value === list.value.length)
-const paths = computed(() =>
-  navigation.showsPaths
-    ? new Map(notebooks.all.map((notebook) => [notebook.id, notebookPathLabel(notebooks.all, notebook.id)]))
-    : null
-)
+const paths = computed(() => (navigation.showsPaths ? notebookPathLabels(notebooks.all) : null))
 
 function dragIdsFor(id: string): string[] {
   return navigation.checkedIds.has(id) ? [...navigation.checkedIds] : [id]

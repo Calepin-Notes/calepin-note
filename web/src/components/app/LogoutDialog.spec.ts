@@ -48,3 +48,18 @@ test('asks again after the dialog is reopened', async () => {
 
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)
 })
+
+test('shows a failed sign-out inside the dialog', () => {
+  const wrapper = mount(LogoutDialog, {
+    props: { open: true, pending: false, errorKey: 'common.errors.unknown' },
+    global: { plugins: [testI18n()] },
+  })
+
+  expect(wrapper.get('dialog [role="alert"]').text()).toBe('Something went wrong. Try again.')
+})
+
+test('shows no error by default', () => {
+  const wrapper = mountDialog()
+
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+})

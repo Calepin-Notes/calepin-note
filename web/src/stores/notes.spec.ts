@@ -66,7 +66,7 @@ test('duplicates a note with its tags', async () => {
   await tags.addToNotes([note.id], 'idea')
   await eventually(() => expect(tags.tagsOf(note.id)).toHaveLength(1))
 
-  const copy = await notes.duplicate(note.id, 'Copy')
+  const copy = await notes.duplicate(note.id, () => 'Copy')
 
   await eventually(() => expect(notes.all).toHaveLength(2))
   expect(notes.byId.get(copy?.id ?? '')).toMatchObject({ title: 'Copy', body: 'Body' })
@@ -101,4 +101,17 @@ test('restores into the stored default notebook when the given fallback is gone 
 
   const stored = await useLibraryStore().transact((tx) => tx.get('notes', note.id))
   expect(stored).toMatchObject({ notebook_id: inboxId, trashed_at: null })
+})
+
+test('builds the copy title from the stored title and never duplicates a trashed note', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  await notes.update(note.id, { title: 'Plan' })
+
+  const copy = await notes.duplicate(note.id, (title) => `${title} (copy)`)
+  await notes.trash([note.id])
+  const none = await notes.duplicate(note.id, (title) => title)
+
+  expect(copy?.title).toBe('Plan (copy)')
+  expect(none).toBeNull()
 })
