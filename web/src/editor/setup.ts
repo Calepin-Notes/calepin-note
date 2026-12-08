@@ -73,6 +73,15 @@ function editorKeymap(setup: EditorSetup): Extension {
   ])
 }
 
+/** Texts that follow the app's language: reconfigured when it changes. */
+export function labelsExtension(labels: EditorLabels, ariaLabel: string): Extension {
+  return [
+    editorLabelsFacet.of(labels),
+    // Alt+F10 reaches the formatting and table toolbars (WAI-ARIA toolbar pattern).
+    EditorView.contentAttributes.of({ spellcheck: 'true', 'aria-label': ariaLabel, 'aria-keyshortcuts': 'Alt+F10' }),
+  ]
+}
+
 export function editorExtensions(setup: EditorSetup, options: EditorOptions): Extension[] {
   return [
     markdownSupport(),
@@ -93,8 +102,7 @@ export function editorExtensions(setup: EditorSetup, options: EditorOptions): Ex
     linkPaste,
     markdownDecorationsPlugin,
     EditorView.lineWrapping,
-    EditorView.contentAttributes.of({ spellcheck: 'true', 'aria-label': setup.ariaLabel }),
-    compartments.labels.of(editorLabelsFacet.of(setup.labels)),
+    compartments.labels.of(labelsExtension(setup.labels, setup.ariaLabel)),
     noteLinkProviderFacet.of(setup.links),
     EditorView.updateListener.of(setup.onUpdate),
     compartments.readOnly.of(readOnlyExtension(options.readOnly)),

@@ -44,7 +44,7 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
     </div>
     <EditorOptions />
     <BaseIconButton
-      :label="editor.focusMode ? t('editor.header.exitFocusMode') : t('editor.header.focusMode')"
+      :label="t('editor.header.focusMode')"
       :pressed="editor.focusMode"
       @click="editor.toggleFocusMode"
     >

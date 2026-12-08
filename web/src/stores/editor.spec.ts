@@ -90,3 +90,15 @@ test('toggles distraction-free mode and resets', () => {
   expect(editor.focusMode).toBe(false)
   expect(editor.history.entries).toEqual([])
 })
+
+test('leaves distraction-free mode when no note is open any more', async () => {
+  const editor = useEditorStore()
+  const navigation = useNavigationStore()
+  await openNotes(1)
+  editor.toggleFocusMode()
+
+  navigation.openNoteId = null
+  await nextTick()
+
+  expect(editor.focusMode).toBe(false)
+})

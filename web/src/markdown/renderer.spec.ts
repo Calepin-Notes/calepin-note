@@ -89,7 +89,43 @@ test('adds a swatch to color literals in inline code', () => {
 
 test('gives headings unique anchors', () => {
   const root = dom(render('# Intro\n## Intro').html)
-  expect([...root.querySelectorAll('h1, h2')].map((heading) => heading.id)).toEqual(['intro', 'intro-1'])
+  expect([...root.querySelectorAll('h1, h2')].map((heading) => heading.id)).toEqual([
+    'user-content-intro',
+    'user-content-intro-1',
+  ])
+})
+
+test('keeps the anchor of a heading named like a document property', () => {
+  const root = dom(render('# Title\n## Links').html)
+  expect([...root.querySelectorAll('h1, h2')].map((heading) => heading.id)).toEqual([
+    'user-content-title',
+    'user-content-links',
+  ])
+})
+
+test('removes inline styles from raw HTML but keeps those it generates', () => {
+  const html = render('<a href="https://x.test" style="position:fixed;inset:0">x</a> `#E8573A` $x^2$').html
+  const root = dom(html)
+  expect(root.querySelector('a')?.hasAttribute('style')).toBe(false)
+  expect(root.querySelector('.color-swatch')?.getAttribute('style')).toContain('background-color')
+  expect(root.querySelector('.katex [style]')).not.toBeNull()
+  expect(html).not.toContain('data-trust')
+})
+
+test('drops the attributes the preview acts on from raw HTML', () => {
+  const root = dom(render('<span data-source-line="12" data-action="copy-code" data-note-id="x">a</span>').html)
+  const span = root.querySelector('span')
+  expect(span?.attributes).toHaveLength(0)
+})
+
+test('forces rel on links that raw HTML opens in a new tab', () => {
+  const root = dom(render('<a href="https://x.test" target="_blank">x</a>').html)
+  expect(root.querySelector('a')?.getAttribute('rel')).toBe('noopener noreferrer')
+})
+
+test('renders a link with a malformed escape instead of failing', () => {
+  const root = dom(render('[x](calepin://note/abc#%E0)').html)
+  expect(root.querySelector('a.note-link')?.getAttribute('data-note-id')).toBe('abc')
 })
 
 test('marks note links and opens external links in a new tab', () => {

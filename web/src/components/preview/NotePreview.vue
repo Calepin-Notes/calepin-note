@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { Search } from 'lucide-vue-next'
 import 'katex/dist/katex.min.css'
 import { matchesShortcut } from '@/helpers/keyboard'
-import { parseNoteLink, type NoteLink } from '@/helpers/note_links'
+import { decodeFragment, parseNoteLink, type NoteLink } from '@/helpers/note_links'
+import { blockIndexForLine } from '@/helpers/source_lines'
+import { anchorId } from '@/markdown/sanitize'
 import { useEditorLabels } from '@/composables/useEditorLabels'
 import { usePreviewDiagrams } from '@/composables/usePreviewDiagrams'
 import { usePreviewHtml } from '@/composables/usePreviewHtml'
@@ -27,8 +29,9 @@ const { t } = useI18n()
 const { previewLabels } = useEditorLabels()
 const root = ref<HTMLElement | null>(null)
 const scroller = ref<HTMLElement | null>(null)
-const { html } = usePreviewHtml(toRef(props, 'source'), previewLabels)
-const diagrams = usePreviewDiagrams(root, html)
+const fullscreen = ref(false)
+const { html } = usePreviewHtml(toRef(props, 'source'), previewLabels, { paused: fullscreen })
+const diagrams = usePreviewDiagrams(root, html, fullscreen)
 const search = usePreviewSearch(root, html)
 const isEmpty = computed(() => props.source.trim() === '')
 
@@ -46,14 +49,22 @@ function onTask(input: HTMLInputElement, event: Event): void {
   if (!props.readOnly && line > 0) emit('toggleTask', line)
 }
 
+/** In-page links (`#heading`, footnotes): ids carry the sanitizer's prefix. */
+function onAnchor(fragment: string, event: Event): void {
+  event.preventDefault()
+  scrollToHeading(decodeFragment(fragment))
+}
+
 /** Delegated clicks on what the renderer wrote into the HTML. */
 function onClick(event: MouseEvent): void {
   const target = event.target as HTMLElement
   const button = target.closest<HTMLElement>('[data-action]')
   if (button?.dataset.action === 'copy-code') return copyCode(button)
   if (button?.dataset.action && diagrams.onAction(button.dataset.action, button)) return
-  if (target instanceof HTMLInputElement && target.type === 'checkbox') return onTask(target, event)
-  const link = parseNoteLink(target.closest('a')?.getAttribute('href') ?? '')
+  if (target instanceof HTMLInputElement && target.classList.contains('task-list-item-checkbox')) return onTask(target, event)
+  const href = target.closest('a')?.getAttribute('href') ?? ''
+  if (href.startsWith('#')) return onAnchor(href.slice(1), event)
+  const link = parseNoteLink(href)
   if (!link) return
   event.preventDefault()
   emit('openLink', link)
@@ -68,14 +79,14 @@ function onKeydown(event: KeyboardEvent): void {
 /** Scrolls so that the block holding a source line (1-based) is at the top. */
 function scrollToLine(line: number, smooth = false): void {
   const blocks = [...(root.value?.querySelectorAll<HTMLElement>('[data-source-line]') ?? [])]
-  const block = blocks.findLast((element) => Number(element.dataset.sourceLine) <= line) ?? blocks[0]
+  const block = blocks[blockIndexForLine(blocks.map((element) => Number(element.dataset.sourceLine)), line)]
   if (!block || !scroller.value) return
   const top = block.getBoundingClientRect().top - scroller.value.getBoundingClientRect().top + scroller.value.scrollTop
   scroller.value.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' })
 }
 
 function scrollToHeading(slug: string): void {
-  root.value?.querySelector(`[id="${CSS.escape(slug)}"]`)?.scrollIntoView({ block: 'start' })
+  root.value?.querySelector(`[id="${CSS.escape(anchorId(slug))}"]`)?.scrollIntoView({ block: 'start' })
 }
 
 defineExpose({ scrollToLine, scrollToHeading, openSearch: () => (search.open.value = true) })

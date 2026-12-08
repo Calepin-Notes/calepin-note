@@ -22,3 +22,9 @@ test('leaves unknown languages plain', async () => {
   expect(await highlightBlocks([{ code: 'x', lang: 'not-a-language' }])).toBe(false)
   expect(cachedHighlight('x', 'not-a-language')).toBeNull()
 })
+
+test('leaves very long blocks plain', async () => {
+  const code = 'x\n'.repeat(15_000)
+  expect(await highlightBlocks([{ code, lang: 'ts' }])).toBe(false)
+  expect(cachedHighlight(code, 'ts')).toBeNull()
+})

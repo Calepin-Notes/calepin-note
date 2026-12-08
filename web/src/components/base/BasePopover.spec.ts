@@ -35,3 +35,20 @@ test('closes on Escape and on a click outside', async () => {
   expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
   wrapper.unmount()
 })
+
+test('moves the focus into the panel and back to the button on Escape', async () => {
+  const wrapper = mount(BasePopover, {
+    props: { label: 'Options' },
+    slots: { default: '<input aria-label="Field">', icon: '<span>i</span>' },
+    attachTo: document.body,
+  })
+  await wrapper.get('button').trigger('click')
+  await wrapper.vm.$nextTick()
+  expect(document.activeElement).toBe(wrapper.get('input').element)
+
+  await wrapper.get('input').trigger('keydown', { key: 'Escape' })
+
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+  expect(document.activeElement).toBe(wrapper.get('button').element)
+  wrapper.unmount()
+})

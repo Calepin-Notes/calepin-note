@@ -2,7 +2,7 @@ import { syntaxTree } from '@codemirror/language'
 import type { EditorState, Range } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import type { SyntaxNodeRef } from '@lezer/common'
-import { wrapModeFacet } from './facets'
+import { editorLabelsFacet, wrapModeFacet } from './facets'
 import { codeCopyWidget } from './code_copy'
 
 /**
@@ -48,7 +48,7 @@ function fenceDecorations(state: EditorState, node: SyntaxNodeRef): Range<Decora
   const firstLine = state.doc.lineAt(node.from)
   const lastLine = state.doc.lineAt(node.to)
   const code = firstLine.number < lastLine.number ? state.sliceDoc(firstLine.to + 1, lastLine.from).replace(/\n$/, '') : ''
-  return [codeCopyWidget(code).range(firstLine.to), ...noWrapDecorations(state, node)]
+  return [codeCopyWidget(code, state.facet(editorLabelsFacet)).range(firstLine.to), ...noWrapDecorations(state, node)]
 }
 
 const byNode: Record<string, (state: EditorState, node: SyntaxNodeRef) => Range<Decoration>[]> = {
@@ -84,7 +84,8 @@ export const markdownDecorationsPlugin = ViewPlugin.fromClass(
 
     update(update: ViewUpdate): void {
       const treeChanged = syntaxTree(update.startState) !== syntaxTree(update.state)
-      if (update.docChanged || update.selectionSet || update.viewportChanged || treeChanged) {
+      const labelsChanged = update.startState.facet(editorLabelsFacet) !== update.state.facet(editorLabelsFacet)
+      if (update.docChanged || update.selectionSet || update.viewportChanged || treeChanged || labelsChanged) {
         this.decorations = markdownDecorations(update.state, update.view.visibleRanges)
       }
     }

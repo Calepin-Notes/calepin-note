@@ -77,9 +77,8 @@ test('suggests alert types inside a quote', () => {
 
 const provider = (): NoteLinkProvider => ({
   notes: () => notes,
-  create: vi.fn(async () => 'new-id'),
-  open: vi.fn(),
-  untitled: 'Untitled',
+  create: vi.fn(() => 'new-id'),
+  untitled: () => 'Untitled',
 })
 
 test('lists matching notes after [[ and inserts a link', () => {
@@ -99,16 +98,28 @@ test('lists the headings of a note after #', () => {
   expect(applyOption('[[plan#bud', result?.options[0], 0)).toBe('[Budget](calepin://note/n1#budget)')
 })
 
-test('offers to create a missing note, then links and opens it', async () => {
+test('offers to create a missing note and links it at once', () => {
   const links = provider()
   const result = noteLinkCompletions(contextAt('[[Ideas', links))
   const create = result?.options.at(-1)
   expect(create?.label).toBe('Create “Ideas”')
   const view = new EditorView({ doc: '[[Ideas]]', selection: { anchor: 7 } })
+
   if (typeof create?.apply === 'function') create.apply(view, create, 0, 7)
-  await vi.waitFor(() => expect(view.state.doc.toString()).toBe('[Ideas](calepin://note/new-id)'))
+
+  expect(view.state.doc.toString()).toBe('[Ideas](calepin://note/new-id)')
   expect(links.create).toHaveBeenCalledWith('Ideas')
-  expect(links.open).toHaveBeenCalledWith('new-id')
+  view.destroy()
+})
+
+test('inserts nothing when the note cannot be created', () => {
+  const links = { ...provider(), create: vi.fn(() => null) }
+  const create = noteLinkCompletions(contextAt('[[Ideas', links))?.options.at(-1)
+  const view = new EditorView({ doc: '[[Ideas', selection: { anchor: 7 } })
+
+  if (typeof create?.apply === 'function') create.apply(view, create, 0, 7)
+
+  expect(view.state.doc.toString()).toBe('[[Ideas')
   view.destroy()
 })
 

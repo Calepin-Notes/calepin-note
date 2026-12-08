@@ -31,10 +31,19 @@ export function noteLinkHref(link: NoteLink): string {
   return `${prefix}${link.noteId}${fragmentOf(link.target)}`
 }
 
+/** Decodes a URL fragment; a malformed escape is kept as written. */
+export function decodeFragment(fragment: string): string {
+  try {
+    return decodeURIComponent(fragment)
+  } catch {
+    return fragment
+  }
+}
+
 function parseFragment(fragment: string): NoteLinkTarget {
   if (fragment === '') return { kind: 'note' }
   const lines = linesFragment.exec(fragment)
-  if (!lines) return { kind: 'heading', slug: decodeURIComponent(fragment) }
+  if (!lines) return { kind: 'heading', slug: decodeFragment(fragment) }
   const from = Number(lines[1])
   const to = lines[2] ? Number(lines[2]) : from
   return { kind: 'lines', from: Math.min(from, to), to: Math.max(from, to) }

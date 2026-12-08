@@ -1,21 +1,25 @@
-import { Decoration, EditorView, WidgetType } from '@codemirror/view'
+import { Decoration, WidgetType } from '@codemirror/view'
 import { icons } from '@/markdown/icons'
-import { editorLabelsFacet } from './facets'
+import type { EditorLabels } from './facets'
 
 /**
  * Copy button at the end of a code block's opening fence (SPEC §8.2).
  */
 class CodeCopyWidget extends WidgetType {
-  constructor(readonly code: string) {
+  constructor(
+    readonly code: string,
+    readonly labels: EditorLabels | null
+  ) {
     super()
   }
 
+  /** Redrawn when the language changes, so its labels follow. */
   override eq(other: CodeCopyWidget): boolean {
-    return other.code === this.code
+    return other.code === this.code && other.labels === this.labels
   }
 
-  toDOM(view: EditorView): HTMLElement {
-    const labels = view.state.facet(editorLabelsFacet)
+  toDOM(): HTMLElement {
+    const labels = this.labels
     const button = document.createElement('button')
     button.type = 'button'
     button.className = 'cm-code-copy'
@@ -37,6 +41,6 @@ class CodeCopyWidget extends WidgetType {
   }
 }
 
-export function codeCopyWidget(code: string): Decoration {
-  return Decoration.widget({ widget: new CodeCopyWidget(code), side: 1 })
+export function codeCopyWidget(code: string, labels: EditorLabels | null): Decoration {
+  return Decoration.widget({ widget: new CodeCopyWidget(code, labels), side: 1 })
 }

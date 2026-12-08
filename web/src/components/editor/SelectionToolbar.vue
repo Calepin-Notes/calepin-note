@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { StateCommand } from '@codemirror/state'
 import {
@@ -24,6 +25,7 @@ import {
   toggleHighlight,
   toggleItalic,
 } from '@/editor/formatting'
+import { useRovingFocus } from '@/composables/useRovingFocus'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 
 /**
@@ -35,8 +37,17 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-const emit = defineEmits<{ run: [command: StateCommand] }>()
+const emit = defineEmits<{ run: [command: StateCommand]; escape: [] }>()
 const { t } = useI18n()
+const toolbar = ref<HTMLElement | null>(null)
+const onArrows = useRovingFocus(toolbar, 'button', 'horizontal')
+
+/** Focuses the first button (Alt+F10 from the editor). */
+function focusFirst(): void {
+  toolbar.value?.querySelector<HTMLElement>('button')?.focus()
+}
+
+defineExpose({ focusFirst })
 
 const buttons = [
   { key: 'bold', icon: Bold, command: toggleBold },
@@ -56,11 +67,14 @@ const buttons = [
 
 <template>
   <div
+    ref="toolbar"
     role="toolbar"
     :aria-label="t('editor.toolbar.label')"
     class="absolute z-20 flex -translate-y-full flex-wrap rounded-control border-2 border-outline bg-white p-0.5 shadow-sm"
     :style="{ top: `${props.top}px`, left: `${props.left}px` }"
     data-testid="selection-toolbar"
+    @keydown="onArrows"
+    @keydown.escape.prevent="emit('escape')"
     @mousedown.prevent
   >
     <BaseIconButton

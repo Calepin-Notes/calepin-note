@@ -36,13 +36,42 @@ test('leaves Ctrl/Cmd+P to the browser without an open note', () => {
   expect(useEditorStore().mode).toBe('editor')
 })
 
-test('toggles distraction-free mode with Ctrl/Cmd+Shift+D', () => {
+test('toggles distraction-free mode with Ctrl/Cmd+Shift+D when a note is open', () => {
+  useNavigationStore().openNoteId = 'n1'
   press('D', { shiftKey: true })
   expect(useEditorStore().focusMode).toBe(true)
+})
+
+test('does not enter distraction-free mode without an open note', () => {
+  press('D', { shiftKey: true })
+  expect(useEditorStore().focusMode).toBe(false)
+})
+
+test('does nothing behind an open dialog', () => {
+  useNavigationStore().openNoteId = 'n1'
+  const dialog = document.createElement('dialog')
+  dialog.setAttribute('open', '')
+  document.body.append(dialog)
+
+  press('e')
+
+  expect(useEditorStore().mode).toBe('editor')
+  dialog.remove()
 })
 
 test('asks for the actions menu with Ctrl/Cmd+J', () => {
   useNavigationStore().openNoteId = 'n1'
   press('j', { metaKey: true, ctrlKey: false })
   expect(useEditorStore().actionsRequest).toBe(1)
+})
+
+test('still works when the editor already handled the key', () => {
+  useNavigationStore().openNoteId = 'n1'
+  const handledByEditor = (event: Event) => event.preventDefault()
+  window.addEventListener('keydown', handledByEditor, { capture: true })
+
+  press('D', { shiftKey: true })
+
+  expect(useEditorStore().focusMode).toBe(true)
+  window.removeEventListener('keydown', handledByEditor, { capture: true })
 })

@@ -48,6 +48,8 @@ export const useEditorStore = defineStore('editor', () => {
     () => navigation.openNoteId,
     (id) => {
       if (id) history.value = visit(history.value, id)
+      // Distraction-free mode hides every way out but the editor's header.
+      else focusMode.value = false
     }
   )
 

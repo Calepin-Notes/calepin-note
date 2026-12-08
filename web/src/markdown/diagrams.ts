@@ -1,4 +1,5 @@
 import { colors, fontStacks } from '@calepin/shared'
+import { BoundedCache } from '@/helpers/bounded_cache'
 import { sanitizeSvg } from './sanitize'
 
 /**
@@ -8,8 +9,8 @@ import { sanitizeSvg } from './sanitize'
  */
 type Mermaid = (typeof import('mermaid'))['default']
 
-const maxEntries = 100
-const cache = new Map<string, string>()
+/** Rendered SVG by source, with the id Mermaid drew it under (first line). */
+const cache = new BoundedCache(4_000_000, 100)
 let mermaid: Promise<Mermaid> | null = null
 let counter = 0
 
@@ -34,20 +35,32 @@ async function loadMermaid(): Promise<Mermaid> {
   return instance
 }
 
+/** Ids that never prefix one another (`diagram-1-d` is not in `diagram-12-d`). */
+function nextId(): string {
+  counter += 1
+  return `diagram-${counter}-d`
+}
+
+/** A cached diagram under a new id: two copies on a page must not share ids. */
+function withFreshId(entry: string): string {
+  const end = entry.indexOf('\n')
+  return entry.slice(end + 1).replaceAll(entry.slice(0, end), nextId())
+}
+
 export function cachedDiagram(source: string): string | null {
-  return cache.get(source) ?? null
+  const entry = cache.get(source)
+  return entry ? withFreshId(entry) : null
 }
 
 /** SVG markup of a diagram; throws when the source is not valid Mermaid. */
 export async function renderDiagram(source: string): Promise<string> {
-  const cached = cache.get(source)
+  const cached = cachedDiagram(source)
   if (cached) return cached
   mermaid ??= loadMermaid()
   const instance = await mermaid
-  counter += 1
-  const { svg } = await instance.render(`diagram-${counter}`, source)
+  const id = nextId()
+  const { svg } = await instance.render(id, source)
   const safe = sanitizeSvg(svg)
-  cache.set(source, safe)
-  if (cache.size > maxEntries) cache.delete(cache.keys().next().value as string)
+  cache.set(source, `${id}\n${safe}`)
   return safe
 }

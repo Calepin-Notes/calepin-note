@@ -1,4 +1,4 @@
-import { nextTick, watch, type Ref } from 'vue'
+import { nextTick, onScopeDispose, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   identityTransform,
@@ -14,10 +14,13 @@ import { cachedDiagram, renderDiagram } from '@/markdown/diagrams'
 /**
  * Mermaid diagrams of the preview (SPEC §8.3): drawn after each render
  * (at once from the cache when possible), with zoom (buttons or
- * Ctrl/Cmd+wheel), drag to pan and full screen.
+ * Ctrl/Cmd+wheel), drag to pan and full screen. Each render replaces the
+ * preview's HTML, so zoom and pan are kept by diagram source and put back,
+ * and `fullscreen` tells the preview to hold its renders meanwhile.
  */
-export function usePreviewDiagrams(root: Ref<HTMLElement | null>, html: Ref<string>) {
+export function usePreviewDiagrams(root: Ref<HTMLElement | null>, html: Ref<string>, fullscreen: Ref<boolean>) {
   const { t } = useI18n()
+  const transforms = new Map<string, DiagramTransform>()
 
   function showError(canvas: HTMLElement, error: unknown): void {
     const message = document.createElement('p')
@@ -28,10 +31,14 @@ export function usePreviewDiagrams(root: Ref<HTMLElement | null>, html: Ref<stri
 
   async function draw(canvas: HTMLElement): Promise<void> {
     const source = canvas.querySelector('.diagram-source')?.textContent ?? ''
+    const diagram = canvas.closest<HTMLElement>('.diagram')
+    if (diagram) diagram.dataset.source = source
     const cached = cachedDiagram(source)
     try {
       canvas.innerHTML = cached ?? (await renderDiagram(source))
       canvas.dataset.drawn = 'true'
+      const kept = transforms.get(source)
+      if (diagram && kept) apply(diagram, () => kept)
     } catch (error) {
       showError(canvas, error)
     }
@@ -50,6 +57,7 @@ export function usePreviewDiagrams(root: Ref<HTMLElement | null>, html: Ref<stri
   function apply(diagram: HTMLElement, change: (transform: DiagramTransform) => DiagramTransform): void {
     const next = change(parseTransform(diagram.dataset.transform))
     diagram.dataset.transform = serializeTransform(next)
+    if (diagram.dataset.source !== undefined) transforms.set(diagram.dataset.source, next)
     const canvas = diagram.querySelector<HTMLElement>('.diagram-canvas')
     if (canvas) canvas.style.transform = transformCss(next)
   }
@@ -87,13 +95,21 @@ export function usePreviewDiagrams(root: Ref<HTMLElement | null>, html: Ref<stri
       apply(diagram, (transform) => panBy(transform, next.clientX - last.x, next.clientY - last.y))
       last = { x: next.clientX, y: next.clientY }
     }
+    const ends = ['pointerup', 'pointercancel', 'lostpointercapture'] as const
     const stop = () => {
       viewport.removeEventListener('pointermove', move)
-      viewport.removeEventListener('pointerup', stop)
+      for (const end of ends) viewport.removeEventListener(end, stop)
     }
     viewport.addEventListener('pointermove', move)
-    viewport.addEventListener('pointerup', stop)
+    for (const end of ends) viewport.addEventListener(end, stop)
   }
+
+  function onFullscreenChange(): void {
+    const element = document.fullscreenElement
+    fullscreen.value = Boolean(element && root.value?.contains(element))
+  }
+  document.addEventListener('fullscreenchange', onFullscreenChange)
+  onScopeDispose(() => document.removeEventListener('fullscreenchange', onFullscreenChange))
 
   return { onAction, onWheel, onPointerDown }
 }

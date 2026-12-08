@@ -76,6 +76,21 @@ test('side by side mode and formatting from the floating toolbar', async ({ page
   await expect(preview(page).locator('strong')).toHaveText('make this bold')
 })
 
+test('reaches the formatting toolbar from the keyboard', async ({ page }) => {
+  await createNote(page, 'Keyboard')
+  await write(page, 'slanted')
+  await page.keyboard.press('Shift+Home')
+
+  await page.keyboard.press('Alt+F10')
+  await page.keyboard.press('ArrowRight')
+  await expect(page.getByRole('button', { name: 'Italic (Ctrl/Cmd+I)' })).toBeFocused()
+  await page.keyboard.press('Enter')
+
+  await expect(content(page)).toHaveText('*slanted*')
+  await reopen(page, 'Keyboard')
+  await expect(content(page)).toHaveText('*slanted*')
+})
+
 test('slash commands and the table toolbar', async ({ page }) => {
   await createNote(page, 'Commands')
   await page.keyboard.type('/Head')
@@ -113,6 +128,6 @@ test('distraction-free mode hides the sidebar and the list', async ({ page }) =>
   await expect(page.getByRole('navigation', { name: 'Sidebar' })).toBeHidden()
   await expect(noteList(page)).toBeHidden()
 
-  await page.getByRole('button', { name: 'Leave distraction-free mode' }).click()
+  await page.getByRole('button', { name: 'Distraction-free mode', pressed: true }).click()
   await expect(page.getByRole('navigation', { name: 'Sidebar' })).toBeVisible()
 })

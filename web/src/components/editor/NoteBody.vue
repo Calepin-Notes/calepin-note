@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import type { Note } from '@calepin/shared'
-import { extractHeadings } from '@/helpers/headings'
+import { noteHeadings } from '@/markdown/headings'
 import type { NoteLink, NoteLinkTarget } from '@/helpers/note_links'
 import { toggleTaskLine } from '@/helpers/task_toggle'
 import { useEditorStore } from '@/stores/editor'
@@ -44,7 +44,7 @@ function onOpenLink(link: NoteLink): void {
 function targetLines(target: NoteLinkTarget): { from: number; to: number } | null {
   if (target.kind === 'lines') return target
   if (target.kind === 'note') return null
-  const heading = extractHeadings(props.body).find(({ slug }) => slug === target.slug)
+  const heading = noteHeadings(props.body).find(({ slug }) => slug === target.slug)
   return heading ? { from: heading.line, to: heading.line } : null
 }
 

@@ -1,4 +1,5 @@
 import type { HighlighterGeneric } from 'shiki'
+import { BoundedCache } from '@/helpers/bounded_cache'
 import { tokensToHtml } from '@/helpers/code_html'
 
 /**
@@ -7,8 +8,10 @@ import { tokensToHtml } from '@/helpers/code_html'
  * re-render while typing shows highlighted code at once.
  */
 const theme = 'github-light'
-const maxEntries = 500
-const cache = new Map<string, string>()
+/** About 4 MB of highlighted HTML at most. */
+const cache = new BoundedCache(2_000_000, 500)
+/** Longer blocks stay plain: highlighting them on every pause would lag. */
+const maxCodeLength = 20_000
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the bundle's language and theme keys are not needed here.
 type AnyHighlighter = HighlighterGeneric<any, any>
 let highlighter: Promise<AnyHighlighter> | null = null
@@ -38,14 +41,9 @@ export function cachedHighlight(code: string, lang: string): string | null {
   return cache.get(keyOf(code, lang)) ?? null
 }
 
-function remember(key: string, html: string): void {
-  cache.set(key, html)
-  if (cache.size > maxEntries) cache.delete(cache.keys().next().value as string)
-}
-
 async function highlightOne(instance: AnyHighlighter, code: string, lang: string): Promise<void> {
   if (!instance.getLoadedLanguages().includes(lang)) await instance.loadLanguage(lang)
-  remember(keyOf(code, lang), tokensToHtml(instance.codeToTokensBase(code, { lang, theme })))
+  cache.set(keyOf(code, lang), tokensToHtml(instance.codeToTokensBase(code, { lang, theme })))
 }
 
 /**
@@ -55,7 +53,9 @@ async function highlightOne(instance: AnyHighlighter, code: string, lang: string
  */
 export async function highlightBlocks(blocks: readonly { code: string; lang: string }[]): Promise<boolean> {
   const languages = await supportedLanguages()
-  const missing = blocks.filter(({ code, lang }) => languages.has(lang) && !cache.has(keyOf(code, lang)))
+  const missing = blocks.filter(
+    ({ code, lang }) => code.length <= maxCodeLength && languages.has(lang) && !cache.has(keyOf(code, lang))
+  )
   if (missing.length === 0) return false
   highlighter ??= loadHighlighter()
   const instance = await highlighter

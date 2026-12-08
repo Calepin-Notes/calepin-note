@@ -11,7 +11,6 @@
       "back": "Note précédente",
       "forward": "Note suivante",
       "focusMode": "Mode sans distraction (Ctrl/Cmd+Maj+D)",
-      "exitFocusMode": "Quitter le mode sans distraction",
       "actions": "Actions de la note (Ctrl/Cmd+J)",
       "pin": "Épingler en haut",
       "unpin": "Désépingler",
@@ -35,7 +34,7 @@
       }
     },
     "toolbar": {
-      "label": "Mise en forme",
+      "label": "Mise en forme (Alt+F10)",
       "bold": "Gras (Ctrl/Cmd+B)",
       "italic": "Italique (Ctrl/Cmd+I)",
       "code": "Code",
@@ -50,7 +49,7 @@
       "alert": "Alerte"
     },
     "table": {
-      "label": "Tableau",
+      "label": "Tableau (Alt+F10)",
       "alignNone": "Alignement par défaut",
       "alignLeft": "Aligner à gauche",
       "alignCenter": "Centrer",

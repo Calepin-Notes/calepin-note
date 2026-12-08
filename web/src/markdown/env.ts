@@ -19,12 +19,15 @@ export interface RenderEnv extends Env {
   labels: PreviewLabels
   /** Cached highlighted HTML of a code block, or `null` (plain until it is ready). */
   highlight: (code: string, lang: string) => string | null
-  /** Unique heading slug, in document order. */
-  slug: (text: string) => string
+  /**
+   * Random token of this render: the elements the renderer writes carry it,
+   * so the sanitizer can tell them from raw HTML written in the note.
+   */
+  nonce: string
   /** Code blocks met while rendering, for the highlighter. */
   codeBlocks: { code: string; lang: string }[]
 }
 
 export function isRenderEnv(env: unknown): env is RenderEnv {
-  return typeof env === 'object' && env !== null && 'labels' in env && 'slug' in env
+  return typeof env === 'object' && env !== null && 'labels' in env && 'nonce' in env
 }

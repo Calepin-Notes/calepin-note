@@ -23,8 +23,13 @@ export const useNotesStore = defineStore('notes', () => {
   const byId = computed(() => new Map(all.value.map((note) => [note.id, note])))
   const trashed = computed(() => all.value.filter((note) => note.trashed_at !== null))
 
-  async function create(notebookId: string): Promise<Note> {
-    const record = buildNote(library.newContext(), { notebookId })
+  /**
+   * New note. `id` lets a caller know it before the write (a « [[ » link is
+   * inserted at once), `title` saves the title in the same write.
+   */
+  async function create(notebookId: string, fields: { id?: string; title?: string } = {}): Promise<Note> {
+    const context = library.newContext()
+    const record = buildNote({ ...context, id: fields.id ?? context.id }, { notebookId, title: fields.title })
     await library.transact((tx) => putNotes(tx, [record]))
     return record
   }

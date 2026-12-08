@@ -44,18 +44,39 @@ const editor = useCodeMirror(host, {
   onChange: (body) => emit('change', body),
 })
 
+/**
+ * Focus in the editor or in one of its toolbars: the toolbars stay while
+ * the keyboard is in them (DOM focus state, hence kept here).
+ */
+const focusWithin = ref(false)
+const selectionToolbar = ref<InstanceType<typeof SelectionToolbar> | null>(null)
+const tableToolbar = ref<InstanceType<typeof TableToolbar> | null>(null)
+
+function onFocusOut(event: FocusEvent): void {
+  focusWithin.value = Boolean(wrapper.value?.contains(event.relatedTarget as Node | null))
+}
+
 /** Floating toolbar position, relative to the editor's box. */
 const toolbarPosition = computed(() => {
   const box = wrapper.value?.getBoundingClientRect()
   const { empty, top, left } = editor.selection.value
-  if (empty || !box || props.readOnly || !editor.focused.value) return null
+  if (empty || !box || props.readOnly || !focusWithin.value) return null
   return { top: top - box.top - 4, left: Math.max(left - box.left, 0) }
 })
 
-const showsTable = computed(() => Boolean(editor.table.value) && !props.readOnly && editor.focused.value)
+const showsTable = computed(() => Boolean(editor.table.value) && !props.readOnly && focusWithin.value)
 
 function run(command: StateCommand): void {
   editor.run(command)
+}
+
+/** Alt+F10 moves into the toolbar on screen (selection first, then table). */
+function onKeydown(event: KeyboardEvent): void {
+  if (!event.altKey || event.key !== 'F10') return
+  const toolbar = selectionToolbar.value ?? tableToolbar.value
+  if (!toolbar) return
+  event.preventDefault()
+  toolbar.focusFirst()
 }
 
 defineExpose({ revealLines: editor.revealLines, topLine: editor.topLine })
@@ -67,13 +88,23 @@ defineExpose({ revealLines: editor.revealLines, topLine: editor.topLine })
     class="relative flex min-h-0 flex-1 flex-col gap-2"
     :class="`reading-${props.preferences.readingWidth}`"
     data-testid="note-editor"
+    @focusin="focusWithin = true"
+    @focusout="onFocusOut"
+    @keydown="onKeydown"
   >
-    <TableToolbar v-if="showsTable" @run="run" />
+    <TableToolbar v-if="showsTable" ref="tableToolbar" @run="run" @escape="editor.focus" />
     <div
       ref="host"
       class="min-h-0 flex-1 overflow-hidden"
       @scroll.capture="emit('scroll', editor.topLine())"
     ></div>
-    <SelectionToolbar v-if="toolbarPosition" :top="toolbarPosition.top" :left="toolbarPosition.left" @run="run" />
+    <SelectionToolbar
+      v-if="toolbarPosition"
+      ref="selectionToolbar"
+      :top="toolbarPosition.top"
+      :left="toolbarPosition.left"
+      @run="run"
+      @escape="editor.focus"
+    />
   </div>
 </template>

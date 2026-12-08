@@ -9,8 +9,14 @@ import { findMatches, stepMatch } from '@/helpers/text_search'
 const allName = 'preview-search'
 const currentName = 'preview-search-current'
 
+/** KaTeX's MathML copy is for screen readers only: matches there would be invisible. */
+const hiddenText = '.katex-mathml'
+
 function textNodes(root: HTMLElement): Text[] {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) =>
+      node.parentElement?.closest(hiddenText) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  })
   const nodes: Text[] = []
   for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node as Text)
   return nodes
@@ -48,11 +54,13 @@ export function usePreviewSearch(root: Ref<HTMLElement | null>, html: Ref<string
     ranges.value[current.value]?.startContainer.parentElement?.scrollIntoView({ block: 'center' })
   }
 
-  async function refresh(): Promise<void> {
+  /** Finds the matches again; scrolls to the current one only when the search itself changed. */
+  async function refresh(scroll: boolean): Promise<void> {
     await nextTick()
     ranges.value = open.value && root.value && query.value ? rangesFor(root.value, query.value) : []
     current.value = ranges.value.length > 0 ? Math.min(Math.max(current.value, 0), ranges.value.length - 1) : -1
-    reveal()
+    if (scroll) reveal()
+    else paint()
   }
 
   function move(delta: 1 | -1): void {
@@ -67,9 +75,11 @@ export function usePreviewSearch(root: Ref<HTMLElement | null>, html: Ref<string
 
   watch(query, () => {
     current.value = 0
-    void refresh()
+    void refresh(true)
   })
-  watch([html, open], () => void refresh(), { flush: 'post' })
+  watch(open, () => void refresh(true), { flush: 'post' })
+  // The note was edited: matches move, the reader's scroll position stays.
+  watch(html, () => void refresh(false), { flush: 'post' })
   onScopeDispose(() => {
     highlights()?.delete(allName)
     highlights()?.delete(currentName)

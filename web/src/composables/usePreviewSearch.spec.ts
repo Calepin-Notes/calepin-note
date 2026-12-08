@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
 import { usePreviewSearch } from './usePreviewSearch'
 
@@ -52,5 +52,42 @@ test('finds nothing while closed or for an empty query', async () => {
 
   search.close()
   expect(search.open.value).toBe(false)
+  scope.stop()
+})
+
+test('skips the hidden MathML copy of formulas', async () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<span class="katex"><span class="katex-mathml">x</span><span class="katex-html">x</span></span>'
+  const scope = effectScope()
+  const search = scope.run(() => usePreviewSearch(ref(root), ref('')))
+  if (!search) throw new Error('no scope')
+
+  search.open.value = true
+  search.query.value = 'x'
+  await settle()
+
+  expect(search.count.value).toBe(1)
+  scope.stop()
+})
+
+test('keeps the scroll position when the note is edited during a search', async () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<p>one</p>'
+  const html = ref('a')
+  const scope = effectScope()
+  const search = scope.run(() => usePreviewSearch(ref(root), html))
+  if (!search) throw new Error('no scope')
+  search.open.value = true
+  search.query.value = 'one'
+  await settle()
+  const scrolled = vi.fn()
+  HTMLElement.prototype.scrollIntoView = scrolled
+
+  root.innerHTML = '<p>one</p><p>one</p>'
+  html.value = 'b'
+  await settle()
+
+  expect(search.count.value).toBe(2)
+  expect(scrolled).not.toHaveBeenCalled()
   scope.stop()
 })

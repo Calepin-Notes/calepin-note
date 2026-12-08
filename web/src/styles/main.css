@@ -42,6 +42,9 @@
     padding-block: 0.5rem 2rem;
     line-height: 1.7;
     overflow-wrap: anywhere;
+    /* Nothing in a note may be positioned or stacked over the app. */
+    contain: layout;
+    isolation: isolate;
 
     & > * + * {
       margin-top: 0.9em;

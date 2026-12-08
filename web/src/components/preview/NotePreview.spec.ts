@@ -62,3 +62,22 @@ test('opens the search with Ctrl+F', async () => {
   await wrapper.get('[data-testid="note-preview"]').trigger('keydown', { key: 'f', ctrlKey: true })
   expect(wrapper.find('input[type="search"]').exists()).toBe(true)
 })
+
+test('ignores a checkbox written in raw HTML', async () => {
+  const wrapper = mountPreview('- [ ] milk\n\n<div data-source-line="1"><input type="checkbox"> Accept</div>')
+
+  await wrapper.findAll('input[type="checkbox"]')[1]?.trigger('click')
+
+  expect(wrapper.emitted('toggleTask')).toBeUndefined()
+})
+
+test('scrolls to a heading from an in-page link', async () => {
+  const scrolled = vi.fn()
+  Element.prototype.scrollIntoView = scrolled
+  const wrapper = mountPreview('[Go](#title)\n\n# Title')
+
+  await wrapper.get('a[href="#title"]').trigger('click')
+
+  expect(scrolled).toHaveBeenCalledTimes(1)
+  expect(scrolled.mock.contexts[0]).toBe(wrapper.get('h1').element)
+})

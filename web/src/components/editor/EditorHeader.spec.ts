@@ -51,7 +51,7 @@ test('toggles distraction-free mode', async () => {
   const wrapper = mountHeader()
   await wrapper.get('button[aria-label="Distraction-free mode (Ctrl/Cmd+Shift+D)"]').trigger('click')
   expect(useEditorStore().focusMode).toBe(true)
-  expect(wrapper.find('button[aria-label="Leave distraction-free mode"]').exists()).toBe(true)
+  expect(wrapper.get('button[aria-label="Distraction-free mode (Ctrl/Cmd+Shift+D)"]').attributes('aria-pressed')).toBe('true')
 })
 
 test('changes the display options', async () => {

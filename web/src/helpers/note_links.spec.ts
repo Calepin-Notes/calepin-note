@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { escapeLinkText, noteLinkHref, noteLinkMarkdown, parseNoteLink } from './note_links'
+import { decodeFragment, escapeLinkText, noteLinkHref, noteLinkMarkdown, parseNoteLink } from './note_links'
 
 test('builds hrefs for a note, a line, a range and a heading', () => {
   expect(noteLinkHref({ noteId: 'n1', target: { kind: 'note' } })).toBe('calepin://note/n1')
@@ -36,4 +36,13 @@ test('escapes brackets in the link text', () => {
   expect(noteLinkMarkdown('My [note]', { noteId: 'x', target: { kind: 'note' } })).toBe(
     '[My \\[note\\]](calepin://note/x)'
   )
+})
+
+test('keeps a malformed heading escape as written instead of throwing', () => {
+  expect(parseNoteLink('calepin://note/abc#%E0')).toEqual({ noteId: 'abc', target: { kind: 'heading', slug: '%E0' } })
+})
+
+test('decodes URL fragments, keeping malformed ones as written', () => {
+  expect(decodeFragment('%C3%A9t%C3%A9')).toBe('été')
+  expect(decodeFragment('%E0')).toBe('%E0')
 })

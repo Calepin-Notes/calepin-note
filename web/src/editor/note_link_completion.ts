@@ -1,7 +1,7 @@
 import { Facet } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete'
-import { extractHeadings } from '@/helpers/headings'
+import { noteHeadings } from '@/markdown/headings'
 import { hasExactTitle, parseLinkQuery, rankNotes, type LinkQuery } from '@/helpers/note_link_query'
 import { noteLinkMarkdown, type NoteLinkTarget } from '@/helpers/note_links'
 import { editorLabelsFacet } from './facets'
@@ -21,11 +21,15 @@ export interface LinkableNote {
 
 export interface NoteLinkProvider {
   notes: () => readonly LinkableNote[]
-  /** Creates a note with this title and returns its id. */
-  create: (title: string) => Promise<string>
-  open: (id: string) => void
+  /**
+   * Starts creating a note with this title (it opens once saved) and returns
+   * its id at once, or `null` when no notebook can hold it. Knowing the id
+   * before the write lets the link go in right away: no await, so no stale
+   * position and no risk of writing into another note.
+   */
+  create: (title: string) => string | null
   /** Text of a note without a title. */
-  untitled: string
+  untitled: () => string
 }
 
 export const noteLinkProviderFacet = Facet.define<NoteLinkProvider, NoteLinkProvider | null>({
@@ -68,7 +72,7 @@ function noteOption(note: LinkableNote, query: LinkQuery, untitled: string): Com
 
 function headingOptions(note: LinkableNote, query: LinkQuery, untitled: string): Completion[] {
   const wanted = (query.heading ?? '').toLowerCase()
-  return extractHeadings(note.body)
+  return noteHeadings(note.body)
     .filter((heading) => heading.text.toLowerCase().includes(wanted))
     .map((heading) => ({
       label: `${note.title || untitled} › ${heading.text}`,
@@ -82,10 +86,8 @@ function createOption(provider: NoteLinkProvider, title: string, label: string):
     label,
     type: 'keyword',
     apply: (view, _completion, from, to) => {
-      void provider.create(title).then((id) => {
-        insertLink(view, from, to, noteLinkMarkdown(title, { noteId: id, target: { kind: 'note' } }))
-        provider.open(id)
-      })
+      const id = provider.create(title)
+      if (id) insertLink(view, from, to, noteLinkMarkdown(title, { noteId: id, target: { kind: 'note' } }))
     },
   }
 }
@@ -98,8 +100,8 @@ export function noteLinkCompletions(context: CompletionContext): CompletionResul
   const notes = provider.notes()
   const options =
     query.heading === null
-      ? rankNotes(notes, query.title).map((note) => noteOption(note, query, provider.untitled))
-      : rankNotes(notes, query.title, 1).flatMap((note) => headingOptions(note, query, provider.untitled))
+      ? rankNotes(notes, query.title).map((note) => noteOption(note, query, provider.untitled()))
+      : rankNotes(notes, query.title, 1).flatMap((note) => headingOptions(note, query, provider.untitled()))
   const labels = context.state.facet(editorLabelsFacet)
   const canCreate = query.heading === null && query.title !== '' && !hasExactTitle(notes, query.title)
   if (canCreate && labels) options.push(createOption(provider, query.title, labels.createNote(query.title)))

@@ -13,6 +13,11 @@ function sourceLine(token: Token): string {
   return String((token.map?.[0] ?? 0) + 1)
 }
 
+/** Marks a figure as written by the renderer: its whole content is kept as is. */
+function trusted(env: RenderEnv): string {
+  return `data-trust-tree="${env.nonce}"`
+}
+
 function button(action: string, label: string, icon: string): string {
   const text = escapeHtml(label)
   return `<button type="button" class="preview-button" data-action="${action}" aria-label="${text}" title="${text}">${icon}</button>`
@@ -28,7 +33,7 @@ function codeBlock(token: Token, env: RenderEnv): string {
     button('copy-code', env.labels.copy, icons.copy),
   ].join('')
   return (
-    `<figure class="code-block" data-source-line="${sourceLine(token)}">` +
+    `<figure class="code-block" data-source-line="${sourceLine(token)}" ${trusted(env)}>` +
     `<figcaption class="code-block-header">${header}</figcaption>` +
     `<pre data-lang="${escapeHtml(lang)}"><code>${highlighted ?? plainCodeHtml(token.content)}</code></pre></figure>`
   )
@@ -43,10 +48,10 @@ function diagramToolbar(labels: PreviewLabels): string {
   ].join('')
 }
 
-function diagram(token: Token, labels: PreviewLabels): string {
+function diagram(token: Token, env: RenderEnv): string {
   return (
-    `<figure class="diagram" data-source-line="${sourceLine(token)}">` +
-    `<div class="diagram-toolbar">${diagramToolbar(labels)}</div>` +
+    `<figure class="diagram" data-source-line="${sourceLine(token)}" ${trusted(env)}>` +
+    `<div class="diagram-toolbar">${diagramToolbar(env.labels)}</div>` +
     `<div class="diagram-viewport"><div class="diagram-canvas">` +
     `<pre class="diagram-source">${escapeHtml(token.content)}</pre></div></div></figure>`
   )
@@ -55,7 +60,7 @@ function diagram(token: Token, labels: PreviewLabels): string {
 const renderFence: RendererRule = (tokens, index, _options, env) => {
   const token = tokens[index]
   if (!token || !isRenderEnv(env)) return ''
-  return parseFenceInfo(token.info).lang === 'mermaid' ? diagram(token, env.labels) : codeBlock(token, env)
+  return parseFenceInfo(token.info).lang === 'mermaid' ? diagram(token, env) : codeBlock(token, env)
 }
 
 export function fenceRules(md: MarkdownIt): void {

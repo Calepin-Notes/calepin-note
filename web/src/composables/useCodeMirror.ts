@@ -1,17 +1,19 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
-import { Annotation, EditorSelection, EditorState, type StateCommand } from '@codemirror/state'
+import { Annotation, EditorSelection, EditorState, Transaction, type StateCommand } from '@codemirror/state'
 import { EditorView, type ViewUpdate } from '@codemirror/view'
 import type { EditorLabels } from '@/editor/facets'
 import type { NoteLinkProvider } from '@/editor/note_link_completion'
 import {
   compartments,
   editorExtensions,
+  labelsExtension,
   lineNumbersExtension,
   readOnlyExtension,
   type EditorOptions,
 } from '@/editor/setup'
 import { tableAt, type TableContext } from '@/editor/tables'
-import { wrapModeFacet, editorLabelsFacet } from '@/editor/facets'
+import { wrapModeFacet } from '@/editor/facets'
+import { minimalChange } from '@/helpers/text_diff'
 
 /**
  * A CodeMirror editor bound to the open note's draft (SPEC §8.2). The draft
@@ -79,10 +81,16 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
   /** Another note: a fresh state, so undo history never crosses notes. */
   watch(binding.noteId, () => view.value?.setState(createState(binding.doc.value)))
 
+  /**
+   * Text changed elsewhere (a task checked in the preview, another tab):
+   * only the part that differs is replaced, so the cursor stays, and the
+   * change is kept out of the undo history.
+   */
   watch(binding.doc, (doc) => {
     const current = view.value
-    if (!current || current.state.doc.toString() === doc) return
-    current.dispatch({ changes: { from: 0, to: current.state.doc.length, insert: doc }, annotations: external.of(true) })
+    const change = current ? minimalChange(current.state.doc.toString(), doc) : null
+    if (!current || !change) return
+    current.dispatch({ changes: change, annotations: [external.of(true), Transaction.addToHistory.of(false)] })
   })
 
   watch(
@@ -98,8 +106,8 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
     { deep: true }
   )
 
-  watch(binding.labels, (labels) =>
-    view.value?.dispatch({ effects: compartments.labels.reconfigure(editorLabelsFacet.of(labels)) })
+  watch([binding.labels, binding.ariaLabel], ([labels, ariaLabel]) =>
+    view.value?.dispatch({ effects: compartments.labels.reconfigure(labelsExtension(labels, ariaLabel)) })
   )
 
   onBeforeUnmount(() => view.value?.destroy())
@@ -133,5 +141,9 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
     return current.state.doc.lineAt(block.from).number
   }
 
-  return { view, selection, table, focused, run, revealLines, topLine }
+  function focus(): void {
+    view.value?.focus()
+  }
+
+  return { view, selection, table, focused, run, focus, revealLines, topLine }
 }

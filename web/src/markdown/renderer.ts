@@ -5,7 +5,6 @@ import { katex } from '@mdit/plugin-katex'
 import { sub } from '@mdit/plugin-sub'
 import { sup } from '@mdit/plugin-sup'
 import { tasklist } from '@mdit/plugin-tasklist'
-import { slugCounter } from '@/helpers/headings'
 import { escapeHtml } from '@/helpers/code_html'
 import { alertTypes, isRenderEnv, type AlertType, type PreviewLabels, type RenderEnv } from './env'
 import { blockRules } from './block_rules'
@@ -51,14 +50,19 @@ function createMarkdown(): MarkdownIt {
 
 let markdown: MarkdownIt | null = null
 
-export function renderMarkdown(source: string, options: RenderOptions): RenderResult {
+/** The configured parser, shared with heading extraction. */
+export function markdownParser(): MarkdownIt {
   markdown ??= createMarkdown()
+  return markdown
+}
+
+export function renderMarkdown(source: string, options: RenderOptions): RenderResult {
   const env: RenderEnv = {
     labels: options.labels,
     highlight: options.highlight ?? (() => null),
-    slug: slugCounter(),
+    nonce: crypto.randomUUID(),
     codeBlocks: [],
   }
-  const html = markdown.render(source, env)
-  return { html: sanitizeHtml(html), codeBlocks: env.codeBlocks }
+  const html = markdownParser().render(source, env)
+  return { html: sanitizeHtml(html, env.nonce), codeBlocks: env.codeBlocks }
 }

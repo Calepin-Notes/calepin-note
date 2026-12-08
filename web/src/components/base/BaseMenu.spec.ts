@@ -38,3 +38,30 @@ test('opens from outside and focuses the first item', async () => {
   expect(document.activeElement?.textContent?.trim()).toBe('Edit')
   wrapper.unmount()
 })
+
+test('moves between items with the arrows and gives the focus back on Escape', async () => {
+  const wrapper = mount(BaseMenu, { props: { label: 'Actions', items }, attachTo: document.body })
+  await wrapper.get('button[aria-haspopup]').trigger('click')
+  await wrapper.vm.$nextTick()
+
+  await wrapper.get('[role="menu"]').trigger('keydown', { key: 'ArrowDown' })
+  expect(document.activeElement?.textContent?.trim()).toBe('Delete')
+  await wrapper.get('[role="menu"]').trigger('keydown', { key: 'Escape' })
+
+  expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+  expect(document.activeElement).toBe(wrapper.get('button[aria-haspopup]').element)
+  wrapper.unmount()
+})
+
+test('closes when the focus leaves it', async () => {
+  const outside = document.createElement('button')
+  document.body.append(outside)
+  const wrapper = mount(BaseMenu, { props: { label: 'Actions', items }, attachTo: document.body })
+  await wrapper.get('button[aria-haspopup]').trigger('click')
+
+  await wrapper.get('[role="menuitem"]').trigger('focusout', { relatedTarget: outside })
+
+  expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+  wrapper.unmount()
+  outside.remove()
+})

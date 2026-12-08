@@ -10,7 +10,6 @@ export interface Heading {
   line: number
 }
 
-const atxHeading = /^ {0,3}(#{1,6})[ \t]+(.*?)[ \t#]*$/
 const fence = /^ {0,3}(`{3,}|~{3,})/
 
 /** GitHub-like slug: lower case, punctuation removed, spaces to hyphens. */
@@ -41,15 +40,36 @@ export function isFenceLine(line: string): boolean {
   return fence.test(line)
 }
 
-/** ATX headings outside fenced code blocks. */
-export function extractHeadings(body: string): Heading[] {
+/** The parts of a markdown-it token that heading extraction reads. */
+export interface HeadingToken {
+  type: string
+  tag: string
+  map: [number, number] | null
+  content: string
+  children: HeadingToken[] | null
+}
+
+const textTypes = new Set(['text', 'code_inline', 'math_inline'])
+
+/** Plain text of a heading's inline token: link and emphasis syntax dropped. */
+export function headingText(inline: HeadingToken | undefined): string {
+  const parts = (inline?.children ?? []).map((child) => {
+    if (textTypes.has(child.type)) return child.content
+    return child.type === 'softbreak' || child.type === 'hardbreak' ? ' ' : ''
+  })
+  return parts.join('').trim()
+}
+
+/**
+ * Headings of a parsed note (ATX and setext, inside quotes and lists too),
+ * with the slugs the preview uses as anchors. One source for the preview
+ * and for note links, so both always agree.
+ */
+export function headingsFromTokens(tokens: readonly HeadingToken[]): Heading[] {
   const unique = slugCounter()
-  let inFence = false
-  return body.split('\n').flatMap((text, index) => {
-    if (isFenceLine(text)) inFence = !inFence
-    const match = inFence ? null : atxHeading.exec(text)
-    if (!match?.[1] || match[2] === undefined) return []
-    const label = match[2].trim()
-    return [{ level: match[1].length, text: label, slug: unique(label), line: index + 1 }]
+  return tokens.flatMap((token, index) => {
+    if (token.type !== 'heading_open') return []
+    const text = headingText(tokens[index + 1])
+    return [{ level: Number(token.tag.slice(1)), text, slug: unique(text), line: (token.map?.[0] ?? 0) + 1 }]
   })
 }
