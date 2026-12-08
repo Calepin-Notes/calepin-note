@@ -148,6 +148,11 @@ test('bulk actions on selected notes', async ({ page }) => {
   await page.getByRole('checkbox', { name: 'Select all notes' }).check()
   const bulk = page.getByTestId('bulk-bar')
   await expect(bulk).toContainText('2 selected')
+  // Regression: the tag field used to push the "Add" button under the note panel.
+  const column = await page.getByTestId('list-column').boundingBox()
+  const addButton = await bulk.getByRole('button', { name: 'Add' }).boundingBox()
+  if (!column || !addButton) throw new Error('list column or Add button is not rendered')
+  expect(addButton.x + addButton.width).toBeLessThanOrEqual(column.x + column.width)
   await bulk.getByLabel('Set status').selectOption({ label: 'On hold' })
   await bulk.getByLabel('Add a tag').fill('batch')
   await bulk.getByRole('button', { name: 'Add' }).click()
