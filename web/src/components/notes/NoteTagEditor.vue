@@ -49,7 +49,7 @@ async function submit() {
           <button
             v-if="!props.disabled"
             type="button"
-            class="-mr-1 inline-flex size-5 items-center justify-center rounded-pill hover:bg-white/60"
+            class="relative -mr-1 inline-flex size-5 items-center justify-center rounded-pill before:absolute before:-inset-3 hover:bg-white/60"
             :aria-label="t('notes.editor.removeTag', { name: tag.name })"
             @click="tags.removeFromNote(props.noteId, tag.id)"
           >

@@ -26,6 +26,9 @@ const moveTarget = ref('')
 const statusTarget = ref('')
 const tagName = ref('')
 const confirmDelete = ref(false)
+// The selects are actions, not values: re-mounting them after each choice
+// shows the placeholder again, so the same choice can be applied twice.
+const resetKey = ref(0)
 
 const moveOptions = computed(() => notebookOptions(notebooks.all))
 const statusOptions = computed(() =>
@@ -35,11 +38,13 @@ const statusOptions = computed(() =>
 async function move(notebookId: string) {
   if (notebookId) await notes.moveTo(ids.value, notebookId)
   moveTarget.value = ''
+  resetKey.value++
 }
 
 async function setStatus(status: string) {
   if (status) await notes.setStatus(ids.value, status as NoteStatus)
   statusTarget.value = ''
+  resetKey.value++
 }
 
 async function addTag() {
@@ -51,7 +56,7 @@ async function addTag() {
 <template>
   <section
     :aria-label="t('notes.bulk.label')"
-    class="flex flex-col gap-2 rounded-control bg-butter p-3"
+    class="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-control bg-butter p-3"
     data-testid="bulk-bar"
   >
     <div class="flex items-center justify-between gap-2">
@@ -74,6 +79,7 @@ async function addTag() {
     </template>
     <template v-else>
       <BaseSelect
+        :key="`move-${resetKey}`"
         :model-value="moveTarget"
         :label="t('notes.bulk.moveTo')"
         :options="moveOptions"
@@ -81,13 +87,14 @@ async function addTag() {
         @update:model-value="move"
       />
       <BaseSelect
+        :key="`status-${resetKey}`"
         :model-value="statusTarget"
         :label="t('notes.bulk.setStatus')"
         :options="statusOptions"
         placeholder="—"
         @update:model-value="setStatus"
       />
-      <form class="flex items-end gap-2" @submit.prevent="addTag">
+      <form class="flex flex-wrap items-end gap-2" @submit.prevent="addTag">
         <BaseTextField v-model="tagName" class="flex-1" :label="t('notes.bulk.addTag')" />
         <BaseButton type="submit" variant="secondary">{{ t('notes.bulk.apply') }}</BaseButton>
       </form>

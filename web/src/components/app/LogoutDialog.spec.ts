@@ -16,11 +16,35 @@ test('signs out keeping local data', async () => {
   expect(wrapper.emitted('logout')).toEqual([[false]])
 })
 
-test('signs out erasing local data', async () => {
+function eraseButton(wrapper: ReturnType<typeof mountDialog>) {
+  return wrapper.findAll('button').find((b) => /erase/i.test(b.text()))
+}
+
+test('asks for a second confirmation before erasing local data', async () => {
   const wrapper = mountDialog()
-  await wrapper
-    .findAll('button')
-    .find((b) => b.text().includes('erase'))
-    ?.trigger('click')
+
+  await eraseButton(wrapper)?.trigger('click')
+
+  expect(wrapper.emitted('logout')).toBeUndefined()
+  expect(wrapper.get('[role="alert"]').text()).toContain('lost for good')
+  expect(eraseButton(wrapper)?.text()).toBe('Erase for good')
+})
+
+test('signs out erasing local data once confirmed', async () => {
+  const wrapper = mountDialog()
+
+  await eraseButton(wrapper)?.trigger('click')
+  await eraseButton(wrapper)?.trigger('click')
+
   expect(wrapper.emitted('logout')).toEqual([[true]])
+})
+
+test('asks again after the dialog is reopened', async () => {
+  const wrapper = mountDialog()
+  await eraseButton(wrapper)?.trigger('click')
+
+  await wrapper.setProps({ open: false })
+  await wrapper.setProps({ open: true })
+
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
 })

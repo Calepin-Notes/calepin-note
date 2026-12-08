@@ -29,8 +29,13 @@ export const useNotesStore = defineStore('notes', () => {
     return record
   }
 
+  /**
+   * Updates notes in one transaction. A move to a notebook that is gone
+   * (deleted meanwhile, e.g. in another tab) is ignored.
+   */
   async function updateMany(ids: Iterable<string>, changes: NoteChanges): Promise<void> {
     await library.transact(async (tx) => {
+      if (changes.notebook_id !== undefined && !(await tx.get('notebooks', changes.notebook_id))) return
       const now = nowIso()
       const notes = await tx.getMany('notes', ids)
       await putNotes(

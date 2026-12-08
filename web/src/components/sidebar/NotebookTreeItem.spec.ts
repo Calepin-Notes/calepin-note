@@ -98,6 +98,18 @@ test('hides Set as default and Delete for the default notebook', async () => {
   expect(items.map((item) => item.text())).toEqual(['New subnotebook', 'Edit', 'Open as workspace'])
 })
 
+test('hides Delete for a notebook whose subnotebook is the default', async () => {
+  const notebooks = useNotebooksStore()
+  const subId = notebooks.all.find((item) => item.name === 'Sub')?.id ?? ''
+  await notebooks.makeDefault(subId)
+  await eventually(() => expect(notebooks.defaultNotebook?.id).toBe(subId))
+  const wrapper = mountItem(workId)
+
+  const items = await openMenu(wrapper, 'Work')
+
+  expect(items.map((item) => item.text())).not.toContain('Delete')
+})
+
 test('offers every action for another notebook', async () => {
   const wrapper = mountItem(workId)
 

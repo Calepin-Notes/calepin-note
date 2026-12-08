@@ -163,8 +163,17 @@ test('bulk actions on selected notes', async ({ page }) => {
   await expect(page.getByTestId('note-item').first()).toContainText('#batch')
   await expect(page.getByTestId('note-item').first()).toContainText('On hold')
 
+  await page.reload()
+  await notebookEntry(page, 'Archive').click()
+  await expect(page.getByTestId('list-count')).toHaveText('2 notes')
+  await expect(page.getByTestId('note-item').first()).toContainText('#batch')
+  await expect(page.getByTestId('note-item').first()).toContainText('On hold')
+
   await page.getByRole('checkbox', { name: 'Select all notes' }).check()
   await page.getByTestId('bulk-bar').getByRole('button', { name: 'Move to trash' }).click()
+  await expect(page.getByTestId('list-count')).toHaveText('No notes')
+  await page.reload()
+  await notebookEntry(page, 'Archive').click()
   await expect(page.getByTestId('list-count')).toHaveText('No notes')
 })
 
@@ -187,6 +196,86 @@ test('workspace view and notebook drag and drop', async ({ page }) => {
   await expect(page.getByTestId('workspace-banner')).toBeVisible()
   await sidebar(page).getByRole('button', { name: 'Leave workspace' }).click()
   await expect(notebookEntry(page, 'Inbox')).toBeVisible()
+  // The nesting made by drag and drop survived the reload.
+  await sidebar(page).getByRole('button', { name: 'Expand Work' }).click()
+  await expect(notebookEntry(page, 'Personal')).toBeVisible()
+})
+
+async function notebookAction(page: Page, notebook: string, action: string): Promise<void> {
+  await sidebar(page)
+    .getByRole('button', { name: `Actions for ${notebook}` })
+    .click()
+  await page.getByRole('menuitem', { name: action }).click()
+}
+
+test('rename, set as default and delete notebooks', async ({ page }) => {
+  await createNotebook(page, 'Work')
+  await createNotebook(page, 'Old')
+
+  await notebookAction(page, 'Old', 'Edit')
+  const editDialog = page.getByRole('dialog', { name: 'Edit notebook' })
+  await editDialog.getByLabel('Name').fill('Archive')
+  await editDialog.getByRole('button', { name: 'Save' }).click()
+  await expect(notebookEntry(page, 'Archive')).toBeVisible()
+
+  await notebookAction(page, 'Work', 'Set as default')
+  await notebookAction(page, 'Inbox', 'Delete')
+  await page
+    .getByRole('dialog', { name: 'Delete this notebook?' })
+    .getByRole('button', { name: 'Delete' })
+    .click()
+  await expect(notebookEntry(page, 'Inbox')).toBeHidden()
+
+  await page.reload()
+  await expect(notebookEntry(page, 'Archive')).toBeVisible()
+  await expect(notebookEntry(page, 'Inbox')).toBeHidden()
+  await sidebar(page).getByRole('button', { name: 'Actions for Work' }).click()
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeHidden()
+})
+
+test('rename and delete a tag', async ({ page }) => {
+  await createNote(page, 'Tagged')
+  await panel(page).getByRole('combobox', { name: 'Tags' }).fill('draft')
+  await panel(page).getByRole('combobox', { name: 'Tags' }).press('Enter')
+
+  await sidebar(page).getByRole('button', { name: 'Actions for tag draft' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit tag' })
+  await dialog.getByLabel('Name').fill('final')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(panel(page).getByTestId('note-tags')).toContainText('#final')
+
+  await page.reload()
+  await noteList(page).getByRole('button', { name: 'Tagged' }).click()
+  await expect(panel(page).getByTestId('note-tags')).toContainText('#final')
+  await sidebar(page).getByRole('button', { name: 'Actions for tag final' }).click()
+  await dialog.getByRole('button', { name: 'Delete tag' }).click()
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
+  await expect(sidebar(page).getByText('No tags yet.')).toBeVisible()
+
+  await page.reload()
+  await expect(sidebar(page).getByText('No tags yet.')).toBeVisible()
+})
+
+test('collapse and resize the columns, kept after a reload', async ({ page }) => {
+  const resizer = page.getByRole('separator', { name: 'Resize note list' })
+  const width = Number(await resizer.getAttribute('aria-valuenow'))
+  await resizer.focus()
+  await resizer.press('ArrowRight')
+  await expect(resizer).not.toHaveAttribute('aria-valuenow', String(width))
+  const resized = await resizer.getAttribute('aria-valuenow')
+
+  await page.getByRole('button', { name: 'Hide sidebar' }).click()
+  await expect(sidebar(page)).toBeHidden()
+
+  await page.reload()
+  await expect(sidebar(page)).toBeHidden()
+  await expect(page.getByRole('separator', { name: 'Resize note list' })).toHaveAttribute(
+    'aria-valuenow',
+    resized ?? ''
+  )
+  await page.getByRole('button', { name: 'Show sidebar' }).click()
+  await expect(sidebar(page)).toBeVisible()
 })
 
 test('works without the server and keeps or erases local data at sign-out', async ({ page }) => {
@@ -205,4 +294,15 @@ test('works without the server and keeps or erases local data at sign-out', asyn
   await signOut(page, { wipe: true })
   await signIn(page, email)
   await expect(page.getByTestId('list-count')).toHaveText('No notes')
+})
+
+test('signs back in after a sign-out made offline', async ({ page }) => {
+  const isApi = (url: URL) => url.pathname.startsWith('/api/')
+  await page.route(isApi, (route) => route.abort('internetdisconnected'))
+  await signOut(page)
+  await page.unroute(isApi)
+
+  // The server session is still open: signing in must close it first.
+  await signIn(page, email)
+  await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
 })

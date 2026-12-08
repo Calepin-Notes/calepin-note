@@ -12,6 +12,7 @@ import {
   notebookPathLabel,
   planNotebookDrop,
   positionBetween,
+  subtreeHasDefault,
 } from './notebook_tree'
 
 function notebook(id: string, parentId: string | null, position: number, name = id): Notebook {
@@ -42,6 +43,22 @@ test('builds a subtree for a workspace', () => {
 
 test('collects descendants', () => {
   expect([...descendantIds(notebooks, 'work')].sort()).toEqual(['calepin', 'projects', 'work'])
+})
+
+test('stops on a parent cycle instead of recursing forever', () => {
+  const cycle = [notebook('a', 'b', 1), notebook('b', 'a', 1)]
+
+  expect([...descendantIds(cycle, 'a')].sort()).toEqual(['a', 'b'])
+  expect(buildTree(cycle, 'a')[0]?.children[0]?.children).toEqual([])
+})
+
+test('tells whether a subtree holds the default notebook', () => {
+  const withDefault = notebooks.map((item) => (item.id === 'projects' ? { ...item, is_default: true } : item))
+
+  expect(subtreeHasDefault(withDefault, 'work')).toBe(true)
+  expect(subtreeHasDefault(withDefault, 'projects')).toBe(true)
+  expect(subtreeHasDefault(withDefault, 'calepin')).toBe(false)
+  expect(subtreeHasDefault(withDefault, 'home')).toBe(false)
 })
 
 test('returns the path from the root', () => {

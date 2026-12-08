@@ -26,18 +26,46 @@ export const useAuthStore = defineStore('auth', () => {
 
   /**
    * Closes the server session. Offline, the logout is remembered and retried
-   * at the next start (the local sign-out happens anyway).
+   * at the next start, before the next sign-in and when the network comes
+   * back (the local sign-out happens anyway). A 401 means the session is
+   * already closed (expired or revoked).
    */
   async function closeServerSession(): Promise<void> {
     try {
       await authApi.logout()
       setPendingLogout(localStorage, false)
     } catch (error) {
-      if (!(error instanceof ApiError && error.isNetworkError)) {
-        setPendingLogout(localStorage, false)
-        throw error
+      if (error instanceof ApiError && error.isNetworkError) {
+        setPendingLogout(localStorage, true)
+        return
       }
-      setPendingLogout(localStorage, true)
+      setPendingLogout(localStorage, false)
+      if (error instanceof ApiError && error.status === 401) return
+      throw error
+    }
+  }
+
+  /**
+   * Finishes a logout made offline, if any. Failures are ignored: it is
+   * retried later.
+   */
+  async function finishPendingLogout(): Promise<void> {
+    if (!hasPendingLogout(localStorage)) return
+    await closeServerSession().catch(() => undefined)
+  }
+
+  /**
+   * Signs in after closing a stale server session: a logout made offline
+   * leaves it open, and the server then answers 409 E_ALREADY_SIGNED_IN.
+   */
+  async function signIn(request: () => Promise<AuthUser>): Promise<void> {
+    await finishPendingLogout()
+    try {
+      setUser(await request())
+    } catch (error) {
+      if (!(error instanceof ApiError && error.code === 'E_ALREADY_SIGNED_IN')) throw error
+      await closeServerSession()
+      setUser(await request())
     }
   }
 
@@ -51,7 +79,7 @@ export const useAuthStore = defineStore('auth', () => {
       return
     }
     if (hasPendingLogout(localStorage)) {
-      await closeServerSession().catch(() => undefined)
+      await finishPendingLogout()
       setUser(null)
       loaded.value = true
       return
@@ -74,12 +102,15 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function login(input: LoginInput) {
-    setUser(await authApi.login(input))
+    await signIn(() => authApi.login(input))
   }
 
   async function register(input: RegisterInput) {
-    setUser(await authApi.register(input))
+    await signIn(() => authApi.register(input))
   }
+
+  // A logout made offline is finished as soon as the network is back.
+  window.addEventListener('online', () => void finishPendingLogout())
 
   async function verifyEmail(token: string) {
     const verified = await authApi.verifyEmail({ token })
@@ -93,5 +124,15 @@ export const useAuthStore = defineStore('auth', () => {
     setUser(null)
   }
 
-  return { user, loaded, isAuthenticated, load, login, register, verifyEmail, logout }
+  return {
+    user,
+    loaded,
+    isAuthenticated,
+    load,
+    login,
+    register,
+    verifyEmail,
+    logout,
+    finishPendingLogout,
+  }
 })

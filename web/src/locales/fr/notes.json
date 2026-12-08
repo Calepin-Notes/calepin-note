@@ -146,7 +146,9 @@
       "title": "Se déconnecter",
       "body": "Vos notes sont enregistrées sur cet appareil. Effacez-les si d'autres personnes l'utilisent.",
       "keep": "Se déconnecter",
-      "wipe": "Se déconnecter et effacer les données de cet appareil"
+      "wipe": "Se déconnecter et effacer les données de cet appareil",
+      "wipeWarning": "Les notes présentes uniquement sur cet appareil seront définitivement perdues. Effacer quand même ?",
+      "wipeConfirm": "Effacer définitivement"
     }
   }
 }

@@ -127,3 +127,52 @@ test('a new login cancels a pending logout', async () => {
 
   expect(localStorage.getItem('auth.pendingLogout')).toBeNull()
 })
+
+test('treats a 401 on logout as already signed out', async () => {
+  vi.spyOn(authApi, 'login').mockResolvedValue(user)
+  vi.spyOn(authApi, 'logout').mockRejectedValue(new ApiError(401, 'E_UNAUTHORIZED_ACCESS'))
+  const store = useAuthStore()
+  await store.login({ email: user.email, password: 'x' })
+
+  await store.logout()
+
+  expect(store.user).toBeNull()
+  expect(localStorage.getItem('auth.pendingLogout')).toBeNull()
+})
+
+test('closes the session left by an offline logout before signing in again', async () => {
+  localStorage.setItem('auth.pendingLogout', '1')
+  const logout = vi.spyOn(authApi, 'logout').mockResolvedValue(null)
+  const login = vi.spyOn(authApi, 'login').mockResolvedValue(user)
+
+  await useAuthStore().login({ email: user.email, password: 'x' })
+
+  expect(logout).toHaveBeenCalledTimes(1)
+  expect(logout.mock.invocationCallOrder[0]).toBeLessThan(login.mock.invocationCallOrder[0] ?? 0)
+  expect(useAuthStore().user).toEqual(user)
+})
+
+test('closes a stale server session and retries when the server says already signed in', async () => {
+  const logout = vi.spyOn(authApi, 'logout').mockResolvedValue(null)
+  const register = vi
+    .spyOn(authApi, 'register')
+    .mockRejectedValueOnce(new ApiError(409, 'E_ALREADY_SIGNED_IN'))
+    .mockResolvedValueOnce(user)
+
+  await useAuthStore().register({ email: user.email, password: 'x', locale: 'en' })
+
+  expect(logout).toHaveBeenCalledTimes(1)
+  expect(register).toHaveBeenCalledTimes(2)
+  expect(useAuthStore().user).toEqual(user)
+})
+
+test('finishes an offline logout when the network comes back', async () => {
+  const logout = vi.spyOn(authApi, 'logout').mockResolvedValue(null)
+  useAuthStore()
+  localStorage.setItem('auth.pendingLogout', '1')
+
+  window.dispatchEvent(new Event('online'))
+  await vi.waitFor(() => expect(localStorage.getItem('auth.pendingLogout')).toBeNull())
+
+  expect(logout).toHaveBeenCalled()
+})

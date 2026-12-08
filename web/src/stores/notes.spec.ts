@@ -45,6 +45,19 @@ test('applies bulk status and move', async () => {
   )
 })
 
+test('ignores a move to a notebook deleted meanwhile', async () => {
+  const notes = useNotesStore()
+  const notebooks = useNotebooksStore()
+  const archive = await notebooks.create({ name: 'Archive', parentId: null })
+  const note = await notes.create(inboxId)
+  await notebooks.remove(archive.id)
+
+  await notes.moveTo([note.id], archive.id)
+
+  const stored = await useLibraryStore().transact((tx) => tx.get('notes', note.id))
+  expect(stored?.notebook_id).toBe(inboxId)
+})
+
 test('duplicates a note with its tags', async () => {
   const notes = useNotesStore()
   const tags = useTagsStore()

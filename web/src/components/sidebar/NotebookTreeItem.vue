@@ -5,7 +5,7 @@ import { ChevronDown, ChevronRight } from 'lucide-vue-next'
 import { countInScope, sameView } from '@/helpers/note_filters'
 import { notebookIconComponent } from '@/helpers/notebook_icons'
 import { pastelForId } from '@/helpers/pastel'
-import type { NotebookNode } from '@/helpers/notebook_tree'
+import { subtreeHasDefault, type NotebookNode } from '@/helpers/notebook_tree'
 import { useNotebookDrop } from '@/composables/useNotebookDrop'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -34,7 +34,9 @@ const menuItems = computed(() => [
   { key: 'edit', label: t('notes.notebook.edit') },
   ...(notebook.value.is_default ? [] : [{ key: 'default', label: t('notes.notebook.makeDefault') }]),
   { key: 'workspace', label: t('notes.notebook.openWorkspace') },
-  ...(notebook.value.is_default ? [] : [{ key: 'delete', label: t('notes.notebook.delete'), danger: true }]),
+  ...(subtreeHasDefault(notebooks.all, notebook.value.id)
+    ? []
+    : [{ key: 'delete', label: t('notes.notebook.delete'), danger: true }]),
 ])
 const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside: 'border-coral' } as const
 </script>

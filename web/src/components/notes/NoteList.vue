@@ -49,7 +49,7 @@ function dragIdsFor(id: string): string[] {
     <p v-if="list.length === 0" class="text-sm text-cocoa-soft">
       {{ navigation.view.kind === 'trash' ? t('notes.list.emptyTrash') : t('notes.list.empty') }}
     </p>
-    <ul v-else class="-mx-1 flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-1" data-testid="note-list">
+    <ul v-else class="-mx-1 flex min-h-24 flex-1 flex-col gap-1 overflow-y-auto px-1" data-testid="note-list">
       <NoteListItem
         v-for="note in list"
         :key="note.id"

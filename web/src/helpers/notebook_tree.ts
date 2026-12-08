@@ -19,27 +19,49 @@ export function buildTree(notebooks: readonly Notebook[], rootId: string | null 
   const parentOf = (notebook: Notebook) =>
     notebook.parent_id && ids.has(notebook.parent_id) ? notebook.parent_id : null
   const byParent = Map.groupBy(notebooks, (notebook) => parentOf(notebook))
-  const grow = (parentId: string | null, depth: number): NotebookNode[] =>
+  // `path` holds the ancestors being expanded: a parent cycle (possible
+  // after concurrent moves on two devices) stops instead of recursing forever.
+  const grow = (
+    parentId: string | null,
+    depth: number,
+    path: ReadonlySet<string> = new Set()
+  ): NotebookNode[] =>
     (byParent.get(parentId) ?? [])
+      .filter((notebook) => !path.has(notebook.id))
       .toSorted(bySiblingOrder)
-      .map((notebook) => ({ notebook, depth, children: grow(notebook.id, depth + 1) }))
+      .map((notebook) => ({
+        notebook,
+        depth,
+        children: grow(notebook.id, depth + 1, new Set([...path, notebook.id])),
+      }))
   if (rootId === null) {
     return grow(null, 0)
   }
   const root = notebooks.find((notebook) => notebook.id === rootId)
-  return root ? [{ notebook: root, depth: 0, children: grow(root.id, 1) }] : []
+  return root ? [{ notebook: root, depth: 0, children: grow(root.id, 1, new Set([root.id])) }] : []
 }
 
 /**
- * Ids of a notebook and all its descendants.
+ * Ids of a notebook and all its descendants. Stops on a parent cycle.
  */
 export function descendantIds(notebooks: readonly Notebook[], rootId: string): Set<string> {
   const byParent = Map.groupBy(notebooks, (notebook) => notebook.parent_id)
-  const collect = (id: string): string[] => [
-    id,
-    ...(byParent.get(id) ?? []).flatMap((child) => collect(child.id)),
-  ]
+  const seen = new Set<string>()
+  const collect = (id: string): string[] => {
+    if (seen.has(id)) return []
+    seen.add(id)
+    return [id, ...(byParent.get(id) ?? []).flatMap((child) => collect(child.id))]
+  }
   return new Set(collect(rootId))
+}
+
+/**
+ * Whether a notebook or one of its descendants is the default notebook
+ * (such a notebook cannot be deleted).
+ */
+export function subtreeHasDefault(notebooks: readonly Notebook[], id: string): boolean {
+  const ids = descendantIds(notebooks, id)
+  return notebooks.some((notebook) => notebook.is_default && ids.has(notebook.id))
 }
 
 /**
