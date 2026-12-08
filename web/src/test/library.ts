@@ -1,0 +1,23 @@
+import { createPinia, setActivePinia } from 'pinia'
+import { vi } from 'vitest'
+import { freshTestDatabase, TEST_USER_ID } from '@/db/test_database'
+import { useLibraryStore } from '@/stores/library'
+
+/**
+ * Fresh Pinia + empty fake IndexedDB, with the library started for the test user.
+ */
+export async function startTestLibrary() {
+  localStorage.clear()
+  setActivePinia(createPinia())
+  await freshTestDatabase()
+  const library = useLibraryStore()
+  await library.start(TEST_USER_ID)
+  return library
+}
+
+/**
+ * Waits until live queries reflect the last write.
+ */
+export async function eventually(assertion: () => void): Promise<void> {
+  await vi.waitFor(assertion, { timeout: 2000, interval: 10 })
+}

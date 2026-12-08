@@ -1,0 +1,148 @@
+import { ref, shallowRef, type ShallowRef } from 'vue'
+import { defineStore } from 'pinia'
+import type { Subscription } from 'dexie'
+import { liveQuery } from 'dexie'
+import type { Note, NoteTag, Notebook, SyncedEntityBase, Tag } from '@calepin/shared'
+import type { LocalDatabase } from '@/db/database'
+import { closeLocalDatabase, openLocalDatabase } from '@/db/session'
+import { runWrite, type WriteTransaction } from '@/db/writes'
+import { newId, nowIso } from '@/helpers/clock'
+import type { EntityContext } from '@/helpers/entities'
+
+/**
+ * Live, in-memory view of the signed-in user's local database. Every other
+ * store reads from here and writes through `write`, so the UI always shows
+ * what is stored in Dexie (SPEC §2: everything works without the server).
+ */
+export const useLibraryStore = defineStore('library', () => {
+  const userId = ref<string | null>(null)
+  const ready = ref(false)
+  const notebooks = shallowRef<Notebook[]>([])
+  /** Notebooks including soft-deleted ones (to place trashed notes). */
+  const notebookRows = shallowRef<Notebook[]>([])
+  const notes = shallowRef<Note[]>([])
+  const tags = shallowRef<Tag[]>([])
+  const noteTags = shallowRef<NoteTag[]>([])
+  let db: LocalDatabase | null = null
+  let subscriptions: Subscription[] = []
+  /** Starts and stops run one after the other, never interleaved. */
+  let lifecycle: Promise<void> = Promise.resolve()
+  const flushers = new Set<() => Promise<void>>()
+
+  /**
+   * Mirrors one table (soft-deleted rows excluded) into a ref; resolves on
+   * the first emission. `rows` also receives the unfiltered rows.
+   */
+  function mirror<T extends SyncedEntityBase>(
+    target: ShallowRef<T[]>,
+    read: () => Promise<T[]>,
+    rows?: ShallowRef<T[]>
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      subscriptions.push(
+        liveQuery(read).subscribe({
+          next: (all) => {
+            target.value = all.filter((row) => row.deleted_at === null)
+            if (rows) rows.value = all
+            resolve()
+          },
+          error: reject,
+        })
+      )
+    })
+  }
+
+  function enqueue(step: () => Promise<void>): Promise<void> {
+    lifecycle = lifecycle.catch(() => undefined).then(step)
+    return lifecycle
+  }
+
+  async function open(id: string): Promise<void> {
+    if (userId.value === id && db) return
+    await close()
+    const opened = await openLocalDatabase(id)
+    db = opened
+    userId.value = id
+    await Promise.all([
+      mirror(notebooks, () => opened.notebooks.toArray(), notebookRows),
+      mirror(notes, () => opened.notes.toArray()),
+      mirror(tags, () => opened.tags.toArray()),
+      mirror(noteTags, () => opened.note_tags.toArray()),
+    ])
+    ready.value = true
+  }
+
+  /**
+   * Saves pending edits registered with `onBeforeStop`.
+   */
+  async function flushPending(): Promise<void> {
+    if (db) await Promise.all([...flushers].map((flush) => flush()))
+  }
+
+  async function close(): Promise<void> {
+    await flushPending()
+    for (const subscription of subscriptions) subscription.unsubscribe()
+    subscriptions = []
+    closeLocalDatabase()
+    db = null
+    userId.value = null
+    ready.value = false
+    notebooks.value = []
+    notebookRows.value = []
+    notes.value = []
+    tags.value = []
+    noteTags.value = []
+  }
+
+  function start(id: string): Promise<void> {
+    return enqueue(() => open(id))
+  }
+
+  /**
+   * Saves pending edits (see `onBeforeStop`), then closes the database.
+   */
+  function stop(): Promise<void> {
+    return enqueue(close)
+  }
+
+  /**
+   * Registers work to finish before the database closes (an unsaved draft);
+   * returns the function that unregisters it.
+   */
+  function onBeforeStop(flush: () => Promise<void>): () => void {
+    flushers.add(flush)
+    return () => flushers.delete(flush)
+  }
+
+  /**
+   * Context of a new entity: owner, fresh UUID v7 and current time.
+   */
+  function newContext(): EntityContext {
+    if (!userId.value) throw new Error('Library is not started')
+    return { userId: userId.value, id: newId(), now: nowIso() }
+  }
+
+  /**
+   * Atomic read-modify-write on the local database (see `runWrite`).
+   */
+  async function transact<T>(work: (tx: WriteTransaction) => Promise<T>): Promise<T> {
+    if (!db) throw new Error('Library is not started')
+    return runWrite(db, work)
+  }
+
+  return {
+    userId,
+    ready,
+    notebooks,
+    notebookRows,
+    notes,
+    tags,
+    noteTags,
+    start,
+    stop,
+    onBeforeStop,
+    flushPending,
+    newContext,
+    transact,
+  }
+})

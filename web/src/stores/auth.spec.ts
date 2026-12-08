@@ -16,6 +16,7 @@ const user: AuthUser = {
 }
 
 beforeEach(() => {
+  localStorage.clear()
   setActivePinia(createPinia())
   vi.restoreAllMocks()
   i18n.global.locale.value = 'en'
@@ -44,7 +45,32 @@ test('treats a 401 as signed out, and loads only once', async () => {
   expect(me).toHaveBeenCalledTimes(1)
 })
 
-test('rethrows other errors', async () => {
+test('falls back to the cached profile when the server is unreachable', async () => {
+  vi.spyOn(authApi, 'me').mockResolvedValueOnce(user).mockRejectedValueOnce(new ApiError(0, 'E_NETWORK'))
+  await useAuthStore().load()
+  setActivePinia(createPinia())
+  const store = useAuthStore()
+
+  await store.load()
+
+  expect(store.user).toEqual(user)
+})
+
+test('a 401 clears the cached profile', async () => {
+  vi.spyOn(authApi, 'me')
+    .mockResolvedValueOnce(user)
+    .mockRejectedValue(new ApiError(401, 'E_UNAUTHORIZED_ACCESS'))
+  await useAuthStore().load()
+  setActivePinia(createPinia())
+  await useAuthStore().load()
+  setActivePinia(createPinia())
+
+  await expect(useAuthStore().load()).resolves.toBeUndefined()
+
+  expect(useAuthStore().user).toBeNull()
+})
+
+test('rethrows other errors without a cached profile', async () => {
   vi.spyOn(authApi, 'me').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
   await expect(useAuthStore().load()).rejects.toBeInstanceOf(ApiError)
 })
@@ -61,4 +87,43 @@ test('logs in, verifies and logs out', async () => {
 
   await store.logout()
   expect(store.user).toBeNull()
+})
+
+test('logs out locally when offline and closes the session at the next start', async () => {
+  vi.spyOn(authApi, 'login').mockResolvedValue(user)
+  const logout = vi.spyOn(authApi, 'logout').mockRejectedValueOnce(new ApiError(0, 'E_NETWORK'))
+  const me = vi.spyOn(authApi, 'me').mockResolvedValue(user)
+  await useAuthStore().login({ email: user.email, password: 'x' })
+
+  await useAuthStore().logout()
+  expect(useAuthStore().user).toBeNull()
+  expect(localStorage.getItem('auth.user')).toBeNull()
+
+  setActivePinia(createPinia())
+  logout.mockResolvedValue(null)
+  await useAuthStore().load()
+
+  expect(logout).toHaveBeenCalledTimes(2)
+  expect(me).not.toHaveBeenCalled()
+  expect(useAuthStore().user).toBeNull()
+  expect(localStorage.getItem('auth.pendingLogout')).toBeNull()
+})
+
+test('keeps a logout refused by the server as an error', async () => {
+  vi.spyOn(authApi, 'login').mockResolvedValue(user)
+  vi.spyOn(authApi, 'logout').mockRejectedValue(new ApiError(500, 'E_SERVER'))
+  const store = useAuthStore()
+  await store.login({ email: user.email, password: 'x' })
+
+  await expect(store.logout()).rejects.toBeInstanceOf(ApiError)
+  expect(store.user).toEqual(user)
+})
+
+test('a new login cancels a pending logout', async () => {
+  localStorage.setItem('auth.pendingLogout', '1')
+  vi.spyOn(authApi, 'login').mockResolvedValue(user)
+
+  await useAuthStore().login({ email: user.email, password: 'x' })
+
+  expect(localStorage.getItem('auth.pendingLogout')).toBeNull()
 })

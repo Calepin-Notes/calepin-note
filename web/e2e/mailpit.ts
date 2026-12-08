@@ -12,10 +12,14 @@ interface MailpitSummary {
 export async function waitForMailLink(address: string, pathPart: string): Promise<string> {
   const deadline = Date.now() + 15_000
   while (Date.now() < deadline) {
-    const list = (await (await fetch(`${MAILPIT_URL}/api/v1/messages`)).json()) as { messages: MailpitSummary[] }
+    const list = (await (await fetch(`${MAILPIT_URL}/api/v1/messages`)).json()) as {
+      messages: MailpitSummary[]
+    }
     const message = list.messages.find((item) => item.To.some((to) => to.Address === address))
     if (message) {
-      const detail = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${message.ID}`)).json()) as { Text: string }
+      const detail = (await (await fetch(`${MAILPIT_URL}/api/v1/message/${message.ID}`)).json()) as {
+        Text: string
+      }
       const link = detail.Text.split(/\s+/).find((word) => word.includes(pathPart))
       if (link) return link
     }

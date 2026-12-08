@@ -1,0 +1,87 @@
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { buildNote, buildNotebook } from '@/helpers/entities'
+import { closeTestDatabase, freshTestDatabase, TEST_USER_ID } from './test_database'
+import { runWrite, writeEntities } from './writes'
+import type { LocalDatabase } from './database'
+
+let db: LocalDatabase
+const now = '2026-01-01T00:00:00.000Z'
+
+beforeEach(async () => {
+  db = await freshTestDatabase()
+})
+afterEach(closeTestDatabase)
+
+test('stores entities and queues one mutation per write, in order', async () => {
+  const notebook = buildNotebook(
+    { userId: TEST_USER_ID, id: 'nb', now },
+    { name: 'Inbox', parentId: null, position: 1 }
+  )
+  const note = buildNote({ userId: TEST_USER_ID, id: 'n1', now }, { notebookId: 'nb' })
+
+  await writeEntities(db, [
+    { entity: 'notebooks', record: notebook },
+    { entity: 'notes', record: note },
+  ])
+
+  expect(await db.notebooks.get('nb')).toEqual(notebook)
+  expect(await db.notes.get('n1')).toEqual(note)
+  const outbox = await db.outbox.orderBy('seq').toArray()
+  expect(outbox.map((entry) => [entry.entity, entry.id, entry.op])).toEqual([
+    ['notebooks', 'nb', 'upsert'],
+    ['notes', 'n1', 'upsert'],
+  ])
+})
+
+test('queues a delete mutation for a soft-deleted record', async () => {
+  const note = {
+    ...buildNote({ userId: TEST_USER_ID, id: 'n1', now }, { notebookId: 'nb' }),
+    deleted_at: now,
+  }
+
+  await writeEntities(db, [{ entity: 'notes', record: note }])
+
+  expect((await db.outbox.toArray())[0]?.op).toBe('delete')
+})
+
+test('does nothing for an empty write', async () => {
+  await writeEntities(db, [])
+
+  expect(await db.outbox.count()).toBe(0)
+})
+
+test('reads live rows inside a write transaction', async () => {
+  const live = buildNote({ userId: TEST_USER_ID, id: 'n1', now }, { notebookId: 'nb' })
+  const gone = {
+    ...buildNote({ userId: TEST_USER_ID, id: 'n2', now }, { notebookId: 'nb' }),
+    deleted_at: now,
+  }
+  await writeEntities(db, [
+    { entity: 'notes', record: live },
+    { entity: 'notes', record: gone },
+  ])
+
+  const read = await runWrite(db, async (tx) => ({
+    one: await tx.get('notes', 'n2'),
+    many: await tx.getMany('notes', ['n1', 'n2', 'missing']),
+    all: await tx.all('notes'),
+  }))
+
+  expect(read.one).toBeUndefined()
+  expect(read.many.map((n) => n.id)).toEqual(['n1'])
+  expect(read.all.map((n) => n.id)).toEqual(['n1'])
+})
+
+test('serializes concurrent read-modify-writes', async () => {
+  const note = buildNote({ userId: TEST_USER_ID, id: 'n1', now }, { notebookId: 'nb' })
+  await writeEntities(db, [{ entity: 'notes', record: note }])
+  const edit = (changes: { title?: string; body?: string }) =>
+    runWrite(db, async (tx) => {
+      const current = await tx.get('notes', 'n1')
+      if (current) await tx.put([{ entity: 'notes', record: { ...current, ...changes } }])
+    })
+
+  await Promise.all([edit({ title: 'T' }), edit({ body: 'B' })])
+
+  expect(await db.notes.get('n1')).toMatchObject({ title: 'T', body: 'B' })
+})

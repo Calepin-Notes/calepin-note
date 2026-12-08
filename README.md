@@ -9,7 +9,7 @@ Spécification : [`SPEC.md`](SPEC.md). Identité visuelle : [`docs/brand-brief.m
 - Node.js 24 ou plus récent, pnpm 12 (`corepack enable`)
 - Docker (PostgreSQL 18 et Mailpit)
 
-Versions retenues en phase 1 : AdonisJS 7.7, Lucid 22, VineJS 4, Japa 5, Vue 3.5, Vue Router 5, Pinia 4, vue-i18n 11, Vite 8, Tailwind CSS 4.3, Vitest 5, Playwright 1.65, TypeScript 6.
+Versions retenues en phase 1 : AdonisJS 7.7, Lucid 22, VineJS 4, Japa 5, Vue 3.5, Vue Router 5, Pinia 4, vue-i18n 11, Vite 8, Tailwind CSS 4.3, Vitest 5, Playwright 1.65, TypeScript 6. Phase 2 : Dexie 4.4, uuid 14 (v7), fake-indexeddb 6 (tests).
 
 ## Démarrage local
 

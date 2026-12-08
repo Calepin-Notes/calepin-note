@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { colors } from '@calepin/shared/brand'
+import { Pin } from 'lucide-vue-next'
+import { noteStatuses } from '@calepin/shared'
+import { colors, pastelTokens } from '@calepin/shared/brand'
+import { buildTag } from '@/helpers/entities'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
@@ -9,12 +12,35 @@ import BaseLink from '@/components/base/BaseLink.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
+import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
+import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import BaseMenu from '@/components/base/BaseMenu.vue'
+import BaseSelect from '@/components/base/BaseSelect.vue'
+import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
+import PastelTile from '@/components/base/PastelTile.vue'
+import NoteStatusBadge from '@/components/notes/NoteStatusBadge.vue'
+import TagChip from '@/components/notes/TagChip.vue'
 
 /**
  * Development catalogue of the base components (route /design-system).
  */
 const { t } = useI18n()
 const sample = ref('')
+const pinned = ref(false)
+const choice = ref('a')
+const checked = ref(true)
+const dialogOpen = ref(false)
+const selectOptions = computed(() => [
+  { value: 'a', label: t('design.optionA') },
+  { value: 'b', label: t('design.optionB') },
+])
+const menuItems = computed(() => [
+  { key: 'edit', label: t('design.menuEdit') },
+  { key: 'delete', label: t('design.menuDelete'), danger: true },
+])
+const sampleTags = pastelTokens.map((color) =>
+  buildTag({ userId: 'demo', id: color, now: '2026-01-01T00:00:00.000Z' }, color, color)
+)
 </script>
 
 <template>
@@ -50,6 +76,55 @@ const sample = ref('')
       <h2 class="text-2xl font-extrabold">{{ t('design.fields') }}</h2>
       <BaseTextField v-model="sample" :label="t('design.sampleLabel')" :hint="t('design.sampleHint')" />
       <BaseTextField v-model="sample" :label="t('design.sampleLabel')" :error="t('design.sampleError')" />
+    </section>
+
+    <section class="flex max-w-md flex-col gap-4">
+      <h2 class="text-2xl font-extrabold">{{ t('design.selects') }}</h2>
+      <BaseSelect v-model="choice" :label="t('design.sampleSelect')" :options="selectOptions" />
+      <BaseSelect v-model="choice" :label="t('design.disabled')" :options="selectOptions" disabled />
+      <div class="flex items-center gap-2">
+        <BaseCheckbox v-model="checked" :label="t('design.checkbox')" />
+        <span class="text-sm">{{ t('design.checkbox') }}</span>
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-2xl font-extrabold">{{ t('design.iconButtons') }}</h2>
+      <div class="flex items-center gap-3">
+        <BaseIconButton :label="t('design.pin')" :pressed="pinned" @click="pinned = !pinned">
+          <Pin class="size-4" aria-hidden="true" />
+        </BaseIconButton>
+        <BaseMenu :label="t('design.menuLabel')" :items="menuItems" />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-2xl font-extrabold">{{ t('design.tiles') }}</h2>
+      <div class="flex items-center gap-3">
+        <PastelTile v-for="color in pastelTokens" :key="color" :color="color" />
+      </div>
+      <h3 class="text-lg font-extrabold">{{ t('design.tags') }}</h3>
+      <div class="flex flex-wrap gap-2">
+        <TagChip v-for="tag in sampleTags" :key="tag.id" :tag="tag" />
+      </div>
+      <h3 class="text-lg font-extrabold">{{ t('design.status') }}</h3>
+      <div class="flex flex-wrap gap-2">
+        <NoteStatusBadge v-for="status in noteStatuses" :key="status" :status="status" />
+      </div>
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-2xl font-extrabold">{{ t('design.dialogs') }}</h2>
+      <div>
+        <BaseButton variant="secondary" @click="dialogOpen = true">{{ t('design.openDialog') }}</BaseButton>
+      </div>
+      <ConfirmDialog
+        v-model:open="dialogOpen"
+        :title="t('design.dialogTitle')"
+        :body="t('design.dialogBody')"
+        :confirm-label="t('design.confirm')"
+        :cancel-label="t('design.cancel')"
+      />
     </section>
 
     <section class="flex flex-col gap-4">

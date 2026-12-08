@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { waitForMailLink } from './mailpit'
+import { signOut } from './session'
 
 test('sign up, confirm the e-mail, sign out and sign back in', async ({ page }) => {
   const email = `e2e-${Date.now()}@example.test`
@@ -25,8 +26,7 @@ test('sign up, confirm the e-mail, sign out and sign back in', async ({ page }) 
   await page.reload()
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
 
-  await page.getByRole('button', { name: 'Sign out' }).click()
-  await expect(page).toHaveURL(/\/login/)
+  await signOut(page)
 
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill('wrong-password-1')
@@ -44,8 +44,7 @@ test('reset a forgotten password', async ({ page }) => {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill('first-password-1')
   await page.getByRole('button', { name: 'Create my account' }).click()
-  await page.getByRole('button', { name: 'Sign out' }).click()
-  await expect(page).toHaveURL(/\/login/)
+  await signOut(page)
 
   await page.getByRole('link', { name: 'Forgot your password?' }).click()
   await expect(page.getByRole('heading', { name: 'Forgot your password?' })).toBeVisible()

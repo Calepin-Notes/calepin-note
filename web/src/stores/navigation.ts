@@ -1,0 +1,171 @@
+import { computed, ref, watch } from 'vue'
+import { defineStore } from 'pinia'
+import type { Note } from '@calepin/shared'
+import { useStoredRef } from '@/composables/useStoredRef'
+import { filterNotes, sortNotes, type FilterContext, type NoteView } from '@/helpers/note_filters'
+import { descendantIds } from '@/helpers/notebook_tree'
+import { fallbackNotebookId, newNoteNotebookId, type PlacementContext } from '@/helpers/note_placement'
+import { parseIdList, parseOptionalId, parseSortMode, preferenceKey } from '@/helpers/preferences'
+import { useLibraryStore } from './library'
+import { useNotebooksStore } from './notebooks'
+import { useNotesStore } from './notes'
+import { useTagsStore } from './tags'
+
+/**
+ * What the user is looking at: current view, open note, checked notes, sort
+ * order, workspace and expanded notebooks (the last three are remembered).
+ */
+export const useNavigationStore = defineStore('navigation', () => {
+  const library = useLibraryStore()
+  const notebooks = useNotebooksStore()
+  const notes = useNotesStore()
+  const tags = useTagsStore()
+
+  const view = ref<NoteView>({ kind: 'all' })
+  const openNoteId = ref<string | null>(null)
+  const checkedIds = ref<Set<string>>(new Set())
+  const sortMode = useStoredRef(() => preferenceKey(library.userId, 'notes.sort'), parseSortMode)
+  const workspaceId = useStoredRef(
+    () => preferenceKey(library.userId, 'notebooks.workspace'),
+    parseOptionalId
+  )
+  const expandedIds = useStoredRef(() => preferenceKey(library.userId, 'notebooks.expanded'), parseIdList)
+
+  /**
+   * Notebooks of the active workspace. Deleted subnotebooks are included so
+   * that their trashed notes still show in the workspace's trash.
+   */
+  const workspaceScope = computed(() =>
+    workspaceId.value && notebooks.byId.has(workspaceId.value)
+      ? descendantIds(library.notebookRows, workspaceId.value)
+      : null
+  )
+
+  const placement = computed<PlacementContext>(() => ({
+    defaultNotebookId: notebooks.defaultNotebook?.id ?? null,
+    workspaceId: workspaceScope.value ? workspaceId.value : null,
+    workspaceScope: workspaceScope.value,
+  }))
+
+  /** Notebook of a note created from the current view (`null`: none). */
+  const newNoteNotebook = computed(() => newNoteNotebookId(view.value, placement.value))
+
+  /** Notebook of restored notes whose own notebook is gone. */
+  const restoreNotebook = computed(() => fallbackNotebookId(placement.value))
+
+  function isExpanded(id: string): boolean {
+    return expandedIds.value.includes(id)
+  }
+
+  /**
+   * Notebooks a notebook view covers: a collapsed notebook also lists the
+   * notes of its subnotebooks (SPEC §8.4).
+   */
+  function scopeOf(id: string): Set<string> {
+    return isExpanded(id) ? new Set([id]) : descendantIds(notebooks.all, id)
+  }
+
+  const filterContext = computed<FilterContext>(() => ({
+    notebookScope: view.value.kind === 'notebook' ? scopeOf(view.value.id) : new Set(),
+    tagsByNote: tags.tagIdsByNote,
+    workspaceScope: workspaceScope.value,
+  }))
+
+  const visibleNotes = computed<Note[]>(() =>
+    sortNotes(filterNotes(notes.all, view.value, filterContext.value), sortMode.value)
+  )
+
+  /** Notes of the workspace (or all live notes), for sidebar counts. */
+  const workspaceNotes = computed(() => filterNotes(notes.all, { kind: 'all' }, filterContext.value))
+
+  /** Trashed notes of the workspace (or all of them), for the trash count and emptying. */
+  const trashNotes = computed(() => filterNotes(notes.all, { kind: 'trash' }, filterContext.value))
+
+  /** The list mixes several notebooks: show each note's path. */
+  const showsPaths = computed(() => new Set(visibleNotes.value.map((note) => note.notebook_id)).size > 1)
+
+  const openNote = computed(() => (openNoteId.value ? (notes.byId.get(openNoteId.value) ?? null) : null))
+
+  function show(next: NoteView): void {
+    view.value = next
+    checkedIds.value = new Set()
+  }
+
+  /**
+   * Forgets the session's view state (at logout); remembered preferences
+   * stay under the user's own keys.
+   */
+  function reset(): void {
+    view.value = { kind: 'all' }
+    openNoteId.value = null
+    checkedIds.value = new Set()
+  }
+
+  function toggleExpanded(id: string): void {
+    expandedIds.value = isExpanded(id)
+      ? expandedIds.value.filter((item) => item !== id)
+      : [...expandedIds.value, id]
+  }
+
+  function enterWorkspace(id: string): void {
+    workspaceId.value = id
+    show({ kind: 'notebook', id })
+  }
+
+  function leaveWorkspace(): void {
+    workspaceId.value = null
+    show({ kind: 'all' })
+  }
+
+  function toggleChecked(id: string): void {
+    const next = new Set(checkedIds.value)
+    if (!next.delete(id)) next.add(id)
+    checkedIds.value = next
+  }
+
+  function setAllChecked(checked: boolean): void {
+    checkedIds.value = checked ? new Set(visibleNotes.value.map((note) => note.id)) : new Set()
+  }
+
+  /**
+   * Drops references to notes or notebooks that no longer exist or left the view.
+   */
+  watch(visibleNotes, (list) => {
+    const visible = new Set(list.map((note) => note.id))
+    const kept = [...checkedIds.value].filter((id) => visible.has(id))
+    if (kept.length !== checkedIds.value.size) checkedIds.value = new Set(kept)
+  })
+  watch(
+    () => notebooks.byId,
+    (byId) => {
+      if (view.value.kind === 'notebook' && !byId.has(view.value.id)) show({ kind: 'all' })
+      if (workspaceId.value && !byId.has(workspaceId.value) && byId.size > 0) workspaceId.value = null
+    }
+  )
+
+  return {
+    view,
+    openNoteId,
+    openNote,
+    checkedIds,
+    sortMode,
+    workspaceId,
+    workspaceScope,
+    expandedIds,
+    visibleNotes,
+    workspaceNotes,
+    trashNotes,
+    newNoteNotebook,
+    restoreNotebook,
+    showsPaths,
+    isExpanded,
+    scopeOf,
+    show,
+    reset,
+    toggleExpanded,
+    enterWorkspace,
+    leaveWorkspace,
+    toggleChecked,
+    setAllChecked,
+  }
+})

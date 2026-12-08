@@ -1,0 +1,136 @@
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
+import { eventually } from '@/test/library'
+import { buildTree, type NotebookNode } from '@/helpers/notebook_tree'
+import { useNavigationStore } from '@/stores/navigation'
+import { useNotebooksStore } from '@/stores/notebooks'
+import { useNotesStore } from '@/stores/notes'
+import NotebookTreeItem from './NotebookTreeItem.vue'
+
+let inboxId: string
+let workId: string
+
+beforeEach(async () => {
+  inboxId = await startLibraryWithInbox()
+  const notebooks = useNotebooksStore()
+  const notes = useNotesStore()
+  workId = (await notebooks.create({ name: 'Work', parentId: null })).id
+  const subId = (await notebooks.create({ name: 'Sub', parentId: workId })).id
+  await notes.create(workId)
+  await notes.create(subId)
+  await notes.create(subId)
+  await eventually(() => expect(notes.all).toHaveLength(3))
+  await eventually(() => expect(notebooks.all).toHaveLength(3))
+})
+afterEach(cleanUpLibraryTest)
+
+function nodeOf(id: string): NotebookNode {
+  const node = buildTree(useNotebooksStore().all).find((candidate) => candidate.notebook.id === id)
+  if (!node) throw new Error('node missing')
+  return node
+}
+
+function mountItem(id: string) {
+  return mountWithStores(NotebookTreeItem, { node: nodeOf(id) })
+}
+
+function rowCount(wrapper: ReturnType<typeof mountItem>, index = 0) {
+  return wrapper.findAll('[data-testid="notebook-row"]')[index]?.find('.font-mono').text()
+}
+
+async function openMenu(wrapper: ReturnType<typeof mountItem>, name: string) {
+  await wrapper.get(`button[aria-label="Actions for ${name}"]`).trigger('click')
+  return wrapper.findAll('[role="menuitem"]')
+}
+
+test('counts the notes of its subnotebooks while collapsed', () => {
+  const wrapper = mountItem(workId)
+
+  expect(rowCount(wrapper)).toBe('3')
+  expect(wrapper.findAll('[data-testid="notebook-row"]')).toHaveLength(1)
+})
+
+test('expanding shows the children and counts only its own notes', async () => {
+  const wrapper = mountItem(workId)
+
+  await wrapper.get('button[aria-label="Expand Work"]').trigger('click')
+
+  expect(useNavigationStore().isExpanded(workId)).toBe(true)
+  expect(wrapper.findAll('[data-testid="notebook-row"]')).toHaveLength(2)
+  expect(rowCount(wrapper, 0)).toBe('1')
+  expect(rowCount(wrapper, 1)).toBe('2')
+  expect(wrapper.get('button[aria-label="Collapse Work"]').attributes('aria-expanded')).toBe('true')
+})
+
+test('collapses an expanded notebook', async () => {
+  useNavigationStore().toggleExpanded(workId)
+  const wrapper = mountItem(workId)
+
+  await wrapper.get('button[aria-label="Collapse Work"]').trigger('click')
+
+  expect(useNavigationStore().isExpanded(workId)).toBe(false)
+  expect(wrapper.findAll('[data-testid="notebook-row"]')).toHaveLength(1)
+})
+
+test('has no expand button without subnotebooks', () => {
+  const wrapper = mountItem(inboxId)
+
+  expect(wrapper.find('button[aria-expanded]:not([aria-haspopup])').exists()).toBe(false)
+  expect(rowCount(wrapper)).toBe('0')
+})
+
+test('selecting the row shows the notebook', async () => {
+  const wrapper = mountItem(workId)
+
+  await wrapper
+    .findAll('button')
+    .find((button) => button.text() === 'Work3')
+    ?.trigger('click')
+
+  expect(useNavigationStore().view).toEqual({ kind: 'notebook', id: workId })
+})
+
+test('hides Set as default and Delete for the default notebook', async () => {
+  const wrapper = mountItem(inboxId)
+
+  const items = await openMenu(wrapper, 'Inbox')
+
+  expect(items.map((item) => item.text())).toEqual(['New subnotebook', 'Edit', 'Open as workspace'])
+})
+
+test('offers every action for another notebook', async () => {
+  const wrapper = mountItem(workId)
+
+  const items = await openMenu(wrapper, 'Work')
+
+  expect(items.map((item) => item.text())).toEqual([
+    'New subnotebook',
+    'Edit',
+    'Set as default',
+    'Open as workspace',
+    'Delete',
+  ])
+})
+
+test('emits the chosen action with the notebook id', async () => {
+  const wrapper = mountItem(workId)
+  const items = await openMenu(wrapper, 'Work')
+
+  await items.find((item) => item.text() === 'Edit')?.trigger('click')
+
+  expect(wrapper.emitted('action')).toEqual([['edit', workId]])
+})
+
+test('forwards actions chosen on a child', async () => {
+  useNavigationStore().toggleExpanded(workId)
+  const wrapper = mountItem(workId)
+
+  await wrapper.get('button[aria-label="Actions for Sub"]').trigger('click')
+  await wrapper
+    .findAll('[role="menuitem"]')
+    .find((item) => item.text() === 'Delete')
+    ?.trigger('click')
+
+  const subId = useNotebooksStore().all.find((notebook) => notebook.name === 'Sub')?.id
+  expect(wrapper.emitted('action')).toEqual([['delete', subId]])
+})

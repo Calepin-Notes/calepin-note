@@ -1,0 +1,152 @@
+{
+  "notes": {
+    "sidebar": {
+      "label": "Sidebar",
+      "allNotes": "All notes",
+      "trash": "Trash",
+      "notebooks": "Notebooks",
+      "statuses": "Status",
+      "tags": "Tags",
+      "noTags": "No tags yet.",
+      "newNotebook": "New notebook",
+      "workspace": "Workspace",
+      "leaveWorkspace": "Leave workspace"
+    },
+    "status": {
+      "none": "No status",
+      "active": "Active",
+      "on_hold": "On hold",
+      "completed": "Completed",
+      "dropped": "Dropped"
+    },
+    "notebook": {
+      "defaultName": "Inbox",
+      "isDefault": "Default notebook",
+      "expand": "Expand {name}",
+      "collapse": "Collapse {name}",
+      "actions": "Actions for {name}",
+      "newSub": "New subnotebook",
+      "edit": "Edit",
+      "makeDefault": "Set as default",
+      "openWorkspace": "Open as workspace",
+      "delete": "Delete",
+      "createTitle": "New notebook",
+      "editTitle": "Edit notebook",
+      "name": "Name",
+      "parent": "Inside",
+      "topLevel": "Top level",
+      "icon": "Icon",
+      "deleteTitle": "Delete this notebook?",
+      "deleteBody": "“{name}” and its subnotebooks will be deleted. Their notes go to the trash.",
+      "dropHint": "Drag to reorder or move into another notebook",
+      "icons": {
+        "book": "Book",
+        "book-open": "Open book",
+        "notebook-pen": "Notebook",
+        "inbox": "Inbox",
+        "folder": "Folder",
+        "archive": "Archive",
+        "briefcase": "Briefcase",
+        "house": "House",
+        "lightbulb": "Light bulb",
+        "star": "Star",
+        "heart": "Heart",
+        "flag": "Flag",
+        "code": "Code",
+        "graduation-cap": "Graduation cap",
+        "music": "Music",
+        "camera": "Camera",
+        "plane": "Plane",
+        "shopping-cart": "Shopping cart",
+        "coffee": "Coffee",
+        "leaf": "Leaf"
+      }
+    },
+    "tag": {
+      "actions": "Actions for tag {name}",
+      "editTitle": "Edit tag",
+      "name": "Name",
+      "taken": "Another tag already has this name.",
+      "delete": "Delete tag",
+      "deleteBody": "This tag will be removed from every note."
+    },
+    "list": {
+      "label": "Note list",
+      "newNote": "New note",
+      "sort": "Sort by",
+      "sortModes": {
+        "updated": "Date modified",
+        "created": "Date created",
+        "title": "Title"
+      },
+      "count": "No notes | {n} note | {n} notes",
+      "empty": "No notes here yet.",
+      "emptyTrash": "The trash is empty.",
+      "untitled": "Untitled",
+      "selectAll": "Select all notes",
+      "select": "Select {title}",
+      "pinned": "Pinned",
+      "openPath": "Show notebook {path}",
+      "emptyTrashAction": "Empty trash"
+    },
+    "bulk": {
+      "label": "Actions on selected notes",
+      "selected": "{n} selected | {n} selected",
+      "moveTo": "Move to",
+      "setStatus": "Set status",
+      "addTag": "Add a tag",
+      "apply": "Add",
+      "trash": "Move to trash",
+      "restore": "Restore",
+      "deleteForever": "Delete forever",
+      "clear": "Clear selection"
+    },
+    "editor": {
+      "label": "Note",
+      "empty": "Select a note or create a new one.",
+      "title": "Title",
+      "body": "Content",
+      "bodyPlaceholder": "Write in Markdown…",
+      "notebook": "Notebook",
+      "status": "Status",
+      "tags": "Tags",
+      "tagInput": "Add a tag",
+      "tagSuggestions": "Tag suggestions",
+      "removeTag": "Remove tag {name}",
+      "pin": "Pin to the top",
+      "unpin": "Unpin",
+      "duplicate": "Duplicate",
+      "trash": "Move to trash",
+      "restore": "Restore",
+      "deleteForever": "Delete forever",
+      "trashed": "In the trash since {date}",
+      "updated": "Modified {date}",
+      "copyTitle": "{title} (copy)"
+    },
+    "confirm": {
+      "cancel": "Cancel",
+      "save": "Save",
+      "create": "Create",
+      "delete": "Delete",
+      "deleteForever": "Delete forever",
+      "deleteForeverTitle": "Delete forever?",
+      "deleteForeverBody": "This note will be permanently deleted. | These {n} notes will be permanently deleted.",
+      "emptyTrashTitle": "Empty the trash?",
+      "emptyTrashBody": "Every note in the trash will be permanently deleted."
+    },
+    "layout": {
+      "hideSidebar": "Hide sidebar",
+      "showSidebar": "Show sidebar",
+      "hideList": "Hide note list",
+      "showList": "Show note list",
+      "resizeSidebar": "Resize sidebar",
+      "resizeList": "Resize note list"
+    },
+    "logout": {
+      "title": "Sign out",
+      "body": "Your notes are stored on this device. Erase them if other people use it.",
+      "keep": "Sign out",
+      "wipe": "Sign out and erase this device's data"
+    }
+  }
+}

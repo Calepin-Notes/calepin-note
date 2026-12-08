@@ -37,6 +37,7 @@ server/tmp/*
 
 # Claude Code: personal settings and worktrees stay local
 .claude/settings.local.json
+.claude/launch.json
 .claude/worktrees/
 
 # Editors and OS

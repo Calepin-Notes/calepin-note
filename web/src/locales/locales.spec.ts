@@ -14,7 +14,9 @@ test('fr and en expose exactly the same keys', () => {
 
 test('no translation is empty', () => {
   const values = [messages.fr, messages.en].flatMap((tree) =>
-    keysOf(tree).map((path) => path.split('.').reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], tree))
+    keysOf(tree).map((path) =>
+      path.split('.').reduce<unknown>((node, key) => (node as Record<string, unknown>)[key], tree)
+    )
   )
   expect(values.every((value) => typeof value === 'string' && value.trim().length > 0)).toBe(true)
 })

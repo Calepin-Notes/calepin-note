@@ -1,0 +1,152 @@
+{
+  "notes": {
+    "sidebar": {
+      "label": "Barre latérale",
+      "allNotes": "Toutes les notes",
+      "trash": "Corbeille",
+      "notebooks": "Carnets",
+      "statuses": "Statut",
+      "tags": "Tags",
+      "noTags": "Aucun tag pour l'instant.",
+      "newNotebook": "Nouveau carnet",
+      "workspace": "Espace de travail",
+      "leaveWorkspace": "Quitter l'espace de travail"
+    },
+    "status": {
+      "none": "Sans statut",
+      "active": "Actif",
+      "on_hold": "En attente",
+      "completed": "Terminé",
+      "dropped": "Abandonné"
+    },
+    "notebook": {
+      "defaultName": "Boîte de réception",
+      "isDefault": "Carnet par défaut",
+      "expand": "Déplier {name}",
+      "collapse": "Replier {name}",
+      "actions": "Actions pour {name}",
+      "newSub": "Nouveau sous-carnet",
+      "edit": "Modifier",
+      "makeDefault": "Définir par défaut",
+      "openWorkspace": "Ouvrir comme espace de travail",
+      "delete": "Supprimer",
+      "createTitle": "Nouveau carnet",
+      "editTitle": "Modifier le carnet",
+      "name": "Nom",
+      "parent": "Dans",
+      "topLevel": "Premier niveau",
+      "icon": "Icône",
+      "deleteTitle": "Supprimer ce carnet ?",
+      "deleteBody": "« {name} » et ses sous-carnets seront supprimés. Leurs notes iront à la corbeille.",
+      "dropHint": "Glisser pour réordonner ou déplacer dans un autre carnet",
+      "icons": {
+        "book": "Livre",
+        "book-open": "Livre ouvert",
+        "notebook-pen": "Carnet",
+        "inbox": "Boîte de réception",
+        "folder": "Dossier",
+        "archive": "Archives",
+        "briefcase": "Mallette",
+        "house": "Maison",
+        "lightbulb": "Ampoule",
+        "star": "Étoile",
+        "heart": "Cœur",
+        "flag": "Drapeau",
+        "code": "Code",
+        "graduation-cap": "Toque",
+        "music": "Musique",
+        "camera": "Appareil photo",
+        "plane": "Avion",
+        "shopping-cart": "Chariot",
+        "coffee": "Café",
+        "leaf": "Feuille"
+      }
+    },
+    "tag": {
+      "actions": "Actions pour le tag {name}",
+      "editTitle": "Modifier le tag",
+      "name": "Nom",
+      "taken": "Un autre tag porte déjà ce nom.",
+      "delete": "Supprimer le tag",
+      "deleteBody": "Ce tag sera retiré de toutes les notes."
+    },
+    "list": {
+      "label": "Liste des notes",
+      "newNote": "Nouvelle note",
+      "sort": "Trier par",
+      "sortModes": {
+        "updated": "Date de modification",
+        "created": "Date de création",
+        "title": "Titre"
+      },
+      "count": "Aucune note | {n} note | {n} notes",
+      "empty": "Pas encore de note ici.",
+      "emptyTrash": "La corbeille est vide.",
+      "untitled": "Sans titre",
+      "selectAll": "Sélectionner toutes les notes",
+      "select": "Sélectionner {title}",
+      "pinned": "Épinglée",
+      "openPath": "Afficher le carnet {path}",
+      "emptyTrashAction": "Vider la corbeille"
+    },
+    "bulk": {
+      "label": "Actions sur les notes sélectionnées",
+      "selected": "{n} sélectionnée | {n} sélectionnées",
+      "moveTo": "Déplacer vers",
+      "setStatus": "Changer le statut",
+      "addTag": "Ajouter un tag",
+      "apply": "Ajouter",
+      "trash": "Mettre à la corbeille",
+      "restore": "Restaurer",
+      "deleteForever": "Supprimer définitivement",
+      "clear": "Désélectionner"
+    },
+    "editor": {
+      "label": "Note",
+      "empty": "Sélectionnez une note ou créez-en une.",
+      "title": "Titre",
+      "body": "Contenu",
+      "bodyPlaceholder": "Écrivez en Markdown…",
+      "notebook": "Carnet",
+      "status": "Statut",
+      "tags": "Tags",
+      "tagInput": "Ajouter un tag",
+      "tagSuggestions": "Suggestions de tags",
+      "removeTag": "Retirer le tag {name}",
+      "pin": "Épingler en haut",
+      "unpin": "Désépingler",
+      "duplicate": "Dupliquer",
+      "trash": "Mettre à la corbeille",
+      "restore": "Restaurer",
+      "deleteForever": "Supprimer définitivement",
+      "trashed": "Dans la corbeille depuis le {date}",
+      "updated": "Modifiée le {date}",
+      "copyTitle": "{title} (copie)"
+    },
+    "confirm": {
+      "cancel": "Annuler",
+      "save": "Enregistrer",
+      "create": "Créer",
+      "delete": "Supprimer",
+      "deleteForever": "Supprimer définitivement",
+      "deleteForeverTitle": "Supprimer définitivement ?",
+      "deleteForeverBody": "Cette note sera supprimée définitivement. | Ces {n} notes seront supprimées définitivement.",
+      "emptyTrashTitle": "Vider la corbeille ?",
+      "emptyTrashBody": "Toutes les notes de la corbeille seront supprimées définitivement."
+    },
+    "layout": {
+      "hideSidebar": "Masquer la barre latérale",
+      "showSidebar": "Afficher la barre latérale",
+      "hideList": "Masquer la liste des notes",
+      "showList": "Afficher la liste des notes",
+      "resizeSidebar": "Redimensionner la barre latérale",
+      "resizeList": "Redimensionner la liste des notes"
+    },
+    "logout": {
+      "title": "Se déconnecter",
+      "body": "Vos notes sont enregistrées sur cet appareil. Effacez-les si d'autres personnes l'utilisent.",
+      "keep": "Se déconnecter",
+      "wipe": "Se déconnecter et effacer les données de cet appareil"
+    }
+  }
+}

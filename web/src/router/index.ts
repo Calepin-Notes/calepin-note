@@ -11,8 +11,18 @@ declare module 'vue-router' {
 }
 
 const routes: RouteRecordRaw[] = [
-  { path: '/', name: 'home', component: () => import('@/pages/app/HomePage.vue'), meta: { requiresAuth: true } },
-  { path: '/login', name: 'login', component: () => import('@/pages/auth/LoginPage.vue'), meta: { guestOnly: true } },
+  {
+    path: '/',
+    name: 'home',
+    component: () => import('@/pages/app/HomePage.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/login',
+    name: 'login',
+    component: () => import('@/pages/auth/LoginPage.vue'),
+    meta: { guestOnly: true },
+  },
   {
     path: '/register',
     name: 'register',
@@ -29,7 +39,11 @@ const routes: RouteRecordRaw[] = [
     name: 'reset-password',
     component: () => import('@/pages/auth/ResetPasswordPage.vue'),
   },
-  { path: '/verify-email', name: 'verify-email', component: () => import('@/pages/auth/VerifyEmailPage.vue') },
+  {
+    path: '/verify-email',
+    name: 'verify-email',
+    component: () => import('@/pages/auth/VerifyEmailPage.vue'),
+  },
   { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
 ]
 
