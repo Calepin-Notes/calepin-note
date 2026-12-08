@@ -1,7 +1,7 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { buildNote, buildNoteTag, buildNotebook } from '@/helpers/entities'
 import { closeTestDatabase, freshTestDatabase, TEST_USER_ID } from './test_database'
-import { runWrite, writeEntities } from './writes'
+import { onLocalWrite, runWrite, writeEntities } from './writes'
 import type { LocalDatabase } from './database'
 
 let db: LocalDatabase
@@ -27,21 +27,24 @@ test('stores entities and queues one mutation per write, in order', async () => 
   expect(await db.notebooks.get('nb')).toEqual(notebook)
   expect(await db.notes.get('n1')).toEqual(note)
   const outbox = await db.outbox.orderBy('seq').toArray()
-  expect(outbox.map((entry) => [entry.entity, entry.id, entry.op])).toEqual([
-    ['notebooks', 'nb', 'upsert'],
-    ['notes', 'n1', 'upsert'],
+  expect(outbox.map((entry) => [entry.entity, entry.id, entry.payload])).toEqual([
+    ['notebooks', 'nb', undefined],
+    ['notes', 'n1', undefined],
   ])
+  expect(new Set(outbox.map((entry) => entry.mutation_id)).size).toBe(2)
 })
 
-test('queues a delete mutation for a soft-deleted record', async () => {
-  const note = {
-    ...buildNote({ userId: TEST_USER_ID, id: 'n1', now }, { notebookId: 'nb' }),
-    deleted_at: now,
-  }
+test('notifies local write listeners after a write, not after a read-only transaction', async () => {
+  const listener = vi.fn()
+  const unsubscribe = onLocalWrite(listener)
+  const note = buildNote({ userId: TEST_USER_ID, id: 'n1', now }, { notebookId: 'nb' })
 
+  await runWrite(db, (tx) => tx.all('notes'))
+  await writeEntities(db, [{ entity: 'notes', record: note }])
+  unsubscribe()
   await writeEntities(db, [{ entity: 'notes', record: note }])
 
-  expect((await db.outbox.toArray())[0]?.op).toBe('delete')
+  expect(listener).toHaveBeenCalledTimes(1)
 })
 
 test('does nothing for an empty write', async () => {
@@ -102,4 +105,16 @@ test('reads live tag links through the note and tag indexes', async () => {
 
   expect(read.byNote.map((l) => l.id)).toEqual(['l1'])
   expect(read.byTag.map((l) => l.id).sort()).toEqual(['l1', 'l2'])
+})
+
+test('keeps the transaction open for operations after a put', async () => {
+  const note = buildNote({ userId: TEST_USER_ID, id: 'n1', now }, { notebookId: 'nb' })
+  const conflict = { id: 'c', entity: 'notes' as const, entity_id: 'n0', copy_id: 'n1', created_at: now }
+
+  await runWrite(db, async (tx) => {
+    await tx.put([{ entity: 'notes', record: note }])
+    await tx.addConflict(conflict)
+  })
+
+  expect(await db.conflicts.get('c')).toEqual(conflict)
 })

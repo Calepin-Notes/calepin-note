@@ -34,6 +34,19 @@ export interface SyncedEntityBase {
 export const noteStatuses = ['none', 'active', 'on_hold', 'completed', 'dropped'] as const
 export type NoteStatus = (typeof noteStatuses)[number]
 
+/**
+ * Longest values accepted by the server for synced fields (characters).
+ * A longer value is rejected as `invalid` by a push.
+ */
+export const entityFieldLimits = {
+  notebookName: 200,
+  notebookIcon: 64,
+  tagName: 100,
+  tagColor: 32,
+  title: 1000,
+  body: 5_000_000,
+} as const
+
 export interface Notebook extends SyncedEntityBase {
   name: string
   parent_id: Uuid | null

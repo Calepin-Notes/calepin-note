@@ -47,5 +47,6 @@ After editing `shared/src`, rebuild it (`pnpm --filter @calepin/shared build`) o
 ## Phase status
 
 - Phase 1 (foundation): done.
-- Phase 2 (local data): done, pending approval (PR on `claude/phase-2-local-data`).
-- Phase 3 (editor and rendering): done, pending approval (PR on `claude/serene-goldberg-m8g3en`, stacked on phase 2).
+- Phase 2 (local data): done, merged.
+- Phase 3 (editor and rendering): done, pending approval (PR on `claude/serene-goldberg-m8g3en`).
+- Phase 4 (sync): done, pending approval (PR on `claude/phase-4-sync`, stacked on phase 3). Design: `docs/sync-protocol.md`.

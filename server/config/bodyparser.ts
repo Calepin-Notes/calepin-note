@@ -28,9 +28,18 @@ const bodyParserConfig = defineConfig({
    */
   json: {
     /**
-     * Normalize empty string values to null.
+     * JSON bodies are kept as sent. Sync payloads carry note contents that
+     * must round-trip exactly: an empty title stays '' (not null) and the
+     * leading indentation or trailing newline of a body is not trimmed.
+     * Validators trim the fields that need it (e-mail addresses).
      */
-    convertEmptyStringsToNull: true,
+    convertEmptyStringsToNull: false,
+    trimWhitespaces: false,
+
+    /**
+     * Every JSON route but the sync push: see `largeJsonBody`.
+     */
+    limit: '1mb',
 
     /**
      * Content types handled by the JSON parser.
@@ -74,5 +83,17 @@ const bodyParserConfig = defineConfig({
     types: ['multipart/form-data'],
   },
 })
+
+/**
+ * Routes (by name) whose JSON body may reach `limit`, all others staying at
+ * 1 MB. A push holds up to 100 mutations, each note body up to
+ * `entityFieldLimits.body` characters; clients split their batches below
+ * `maxPushBytes` (16 MB) of JSON, the margin absorbing escaping and
+ * rounding. Applied by `#middleware/body_parser_middleware`.
+ */
+export const largeJsonBody = {
+  routes: ['sync.push'],
+  limit: '20mb',
+} as const
 
 export default bodyParserConfig

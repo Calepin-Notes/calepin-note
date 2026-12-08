@@ -27,6 +27,14 @@ test('is "Trash" in the trash', () => {
   expect(result.value).toBe('Trash')
 })
 
+test('is "Conflicts" in the conflicts view', () => {
+  useNavigationStore().show({ kind: 'conflicts' })
+
+  const { result } = withSetup(useViewTitle)
+
+  expect(result.value).toBe('Conflicts')
+})
+
 test('is the notebook name in a notebook view', () => {
   useNavigationStore().show({ kind: 'notebook', id: inboxId })
 

@@ -13,5 +13,16 @@ export interface ApiDefinition {
     me: typeof routes['auth.me']
     logout: typeof routes['auth.logout']
   }
+  sync: {
+    push: typeof routes['sync.push']
+    pull: typeof routes['sync.pull']
+  }
+  notes: {
+    revisions: {
+      index: typeof routes['notes.revisions.index']
+      show: typeof routes['notes.revisions.show']
+      restore: typeof routes['notes.revisions.restore']
+    }
+  }
   spa: typeof routes['spa']
 }

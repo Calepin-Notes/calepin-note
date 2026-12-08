@@ -1,5 +1,7 @@
 import type { Note, NoteStatus, NoteTag, Notebook, SyncedEntityBase, Tag } from '@calepin/shared'
 import type { PastelToken } from '@calepin/shared/brand'
+import { cleanNotebookName, limitNoteText } from './field_limits'
+import { cleanTagName } from './tags'
 
 export interface EntityContext {
   userId: string
@@ -26,7 +28,7 @@ export interface NewNotebookInput {
 export function buildNotebook(context: EntityContext, input: NewNotebookInput): Notebook {
   return {
     ...baseFields(context),
-    name: input.name.trim(),
+    name: cleanNotebookName(input.name),
     parent_id: input.parentId,
     position: input.position,
     icon: input.icon ?? null,
@@ -44,8 +46,7 @@ export interface NewNoteInput {
 export function buildNote(context: EntityContext, input: NewNoteInput): Note {
   return {
     ...baseFields(context),
-    title: input.title ?? '',
-    body: input.body ?? '',
+    ...limitNoteText({ title: input.title ?? '', body: input.body ?? '' }),
     status: input.status ?? 'none',
     pinned: false,
     notebook_id: input.notebookId,
@@ -55,7 +56,7 @@ export function buildNote(context: EntityContext, input: NewNoteInput): Note {
 }
 
 export function buildTag(context: EntityContext, name: string, color: PastelToken): Tag {
-  return { ...baseFields(context), name: name.trim(), color }
+  return { ...baseFields(context), name: cleanTagName(name), color }
 }
 
 export function buildNoteTag(context: EntityContext, noteId: string, tagId: string): NoteTag {

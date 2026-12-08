@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { FolderTree, Layers, Trash2, X } from 'lucide-vue-next'
+import { FolderTree, Layers, Trash2, TriangleAlert, X } from 'lucide-vue-next'
 import { sameView } from '@/helpers/note_filters'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -14,6 +14,11 @@ import SidebarTags from './SidebarTags.vue'
 const { t } = useI18n()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
+
+/** Shown while conflicts remain, and while viewing them (the empty state once resolved). */
+const showsConflicts = computed(
+  () => navigation.conflictNotes.length > 0 || navigation.view.kind === 'conflicts'
+)
 
 const workspace = computed(() =>
   navigation.workspaceScope && navigation.workspaceId ? notebooks.byId.get(navigation.workspaceId) : undefined
@@ -45,6 +50,16 @@ const workspace = computed(() =>
           @select="navigation.show({ kind: 'all' })"
         >
           <template #icon><Layers class="size-4 text-cocoa-soft" aria-hidden="true" /></template>
+        </SidebarItem>
+      </li>
+      <li v-if="showsConflicts">
+        <SidebarItem
+          :label="t('notes.sidebar.conflicts')"
+          :count="navigation.conflictNotes.length"
+          :active="sameView(navigation.view, { kind: 'conflicts' })"
+          @select="navigation.show({ kind: 'conflicts' })"
+        >
+          <template #icon><TriangleAlert class="size-4 text-coral-deep" aria-hidden="true" /></template>
         </SidebarItem>
       </li>
     </ul>

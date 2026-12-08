@@ -12,7 +12,7 @@ export async function openLocalDatabase(userId: string): Promise<LocalDatabase> 
     return current
   }
   closeLocalDatabase()
-  current = new LocalDatabase(userId)
+  current = LocalDatabase.forUser(userId)
   await current.open()
   return current
 }

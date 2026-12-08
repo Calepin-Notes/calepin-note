@@ -1,4 +1,19 @@
-import { type SchemaRules } from '@adonisjs/lucid/types/schema_generator'
+import { type SchemaRules, type TableRules } from '@adonisjs/lucid/types/schema_generator'
+
+/**
+ * Columns shared by every synced table (SPEC §5). `updated_at` is the time
+ * of the change on the device that made it (docs/sync-protocol.md): the
+ * server sets it explicitly, so Lucid must not overwrite it on update.
+ */
+const syncedTable: TableRules = {
+  columns: {
+    sync_seq: { tsType: 'number', decorators: [{ name: '@column' }] },
+    updated_at: {
+      tsType: 'DateTime',
+      decorators: [{ name: '@column.dateTime', args: { autoCreate: true } }],
+    },
+  },
+}
 
 /**
  * Overrides for the generated database/schema.ts. Keep column types precise:
@@ -35,6 +50,29 @@ export default {
           tsType: 'UserTokenType',
           decorators: [{ name: '@column' }],
           imports: [{ source: '#constants/user_tokens', typeImports: ['UserTokenType'] }],
+        },
+      },
+    },
+    notebooks: syncedTable,
+    notes: {
+      columns: {
+        ...syncedTable.columns,
+        status: {
+          tsType: 'NoteStatus',
+          decorators: [{ name: '@column' }],
+          imports: [{ source: '@calepin/shared', typeImports: ['NoteStatus'] }],
+        },
+      },
+    },
+    tags: syncedTable,
+    note_tags: syncedTable,
+    templates: syncedTable,
+    sync_mutations: {
+      columns: {
+        result: {
+          tsType: 'SyncMutationResult',
+          decorators: [{ name: '@column' }],
+          imports: [{ source: '@calepin/shared', typeImports: ['SyncMutationResult'] }],
         },
       },
     },

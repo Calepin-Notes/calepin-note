@@ -36,6 +36,7 @@
     "status": "Badges de statut",
     "tags": "Tags",
     "toggle": "Case à cocher libellée",
-    "popoverLabel": "Réglages"
+    "popoverLabel": "Réglages",
+    "openWideDialog": "Ouvrir une boîte de dialogue large"
   }
 }

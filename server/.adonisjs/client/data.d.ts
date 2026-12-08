@@ -6,10 +6,50 @@
 /// <reference path="./manifest.d.ts" />
 import type { InferData, InferVariants } from '@adonisjs/core/types/transformers'
 import type AuthUserTransformer from '#transformers/auth_user_transformer'
+import type NoteRevisionSummaryTransformer from '#transformers/note_revision_summary_transformer'
+import type NoteRevisionTransformer from '#transformers/note_revision_transformer'
+import type NoteTagTransformer from '#transformers/note_tag_transformer'
+import type NoteTransformer from '#transformers/note_transformer'
+import type NotebookTransformer from '#transformers/notebook_transformer'
+import type SyncChangeTransformer from '#transformers/sync_change_transformer'
+import type TagTransformer from '#transformers/tag_transformer'
+import type TemplateTransformer from '#transformers/template_transformer'
 
 export namespace Data {
   export type AuthUser = InferData<AuthUserTransformer>
   export namespace AuthUser {
     export type Variants = InferVariants<AuthUserTransformer>
+  }
+  export type NoteRevisionSummary = InferData<NoteRevisionSummaryTransformer>
+  export namespace NoteRevisionSummary {
+    export type Variants = InferVariants<NoteRevisionSummaryTransformer>
+  }
+  export type NoteRevision = InferData<NoteRevisionTransformer>
+  export namespace NoteRevision {
+    export type Variants = InferVariants<NoteRevisionTransformer>
+  }
+  export type NoteTag = InferData<NoteTagTransformer>
+  export namespace NoteTag {
+    export type Variants = InferVariants<NoteTagTransformer>
+  }
+  export type Note = InferData<NoteTransformer>
+  export namespace Note {
+    export type Variants = InferVariants<NoteTransformer>
+  }
+  export type Notebook = InferData<NotebookTransformer>
+  export namespace Notebook {
+    export type Variants = InferVariants<NotebookTransformer>
+  }
+  export type SyncChange = InferData<SyncChangeTransformer>
+  export namespace SyncChange {
+    export type Variants = InferVariants<SyncChangeTransformer>
+  }
+  export type Tag = InferData<TagTransformer>
+  export namespace Tag {
+    export type Variants = InferVariants<TagTransformer>
+  }
+  export type Template = InferData<TemplateTransformer>
+  export namespace Template {
+    export type Variants = InferVariants<TemplateTransformer>
   }
 }

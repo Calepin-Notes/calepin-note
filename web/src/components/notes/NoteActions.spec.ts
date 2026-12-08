@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { notesApi } from '@/api/notes'
 import { nextTick } from 'vue'
 import type { Note } from '@calepin/shared'
 import { cleanUpLibraryTest, dialogButton, mountWithStores, startLibraryWithInbox } from '@/test/components'
@@ -93,5 +94,18 @@ test('opens when the actions shortcut is requested', async () => {
   const wrapper = mountWithStores(NoteActions, { note: current() })
   useEditorStore().requestActions()
   await nextTick()
-  await eventually(() => expect(itemLabels(wrapper)).toEqual(['Pin to the top', 'Duplicate', 'Move to trash']))
+  await eventually(() =>
+    expect(itemLabels(wrapper)).toEqual(['Pin to the top', 'Duplicate', 'Revision history', 'Move to trash'])
+  )
+})
+
+test('opens the revision history in a dialog', async () => {
+  vi.spyOn(notesApi, 'revisions').mockResolvedValue([])
+  const wrapper = mountWithStores(NoteActions, { note: current() })
+
+  await choose(wrapper, 'Revision history')
+
+  await eventually(() => expect(wrapper.find('[data-testid="revision-history"]').exists()).toBe(true))
+  expect(wrapper.get('dialog h2').text()).toBe('Revision history')
+  await eventually(() => expect(wrapper.text()).toContain('No revisions yet.'))
 })

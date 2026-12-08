@@ -5,11 +5,15 @@ import type { Note } from '@calepin/shared'
 import { useNoteActions } from '@/composables/useNoteActions'
 import { useEditorStore } from '@/stores/editor'
 import { useNotesStore } from '@/stores/notes'
+import BaseButton from '@/components/base/BaseButton.vue'
+import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseMenu, { type MenuItem } from '@/components/base/BaseMenu.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
+import RevisionHistory from '@/components/history/RevisionHistory.vue'
 
 /**
- * Actions menu of the open note (« ⋯ » or Ctrl/Cmd+J, SPEC §8.1).
+ * Actions menu of the open note (« ⋯ » or Ctrl/Cmd+J, SPEC §8.1), with the
+ * revision history (SPEC §8.4).
  */
 interface Props {
   note: Note
@@ -21,6 +25,7 @@ const notes = useNotesStore()
 const editor = useEditorStore()
 const { duplicateNote, restoreNotes } = useNoteActions()
 const confirmDelete = ref(false)
+const historyOpen = ref(false)
 const menu = ref<InstanceType<typeof BaseMenu> | null>(null)
 
 const items = computed<MenuItem[]>(() =>
@@ -32,6 +37,7 @@ const items = computed<MenuItem[]>(() =>
     : [
         { key: 'pin', label: props.note.pinned ? t('notes.editor.unpin') : t('notes.editor.pin') },
         { key: 'duplicate', label: t('notes.editor.duplicate') },
+        { key: 'history', label: t('notes.editor.history') },
         { key: 'trash', label: t('notes.editor.trash'), danger: true },
       ]
 )
@@ -41,6 +47,7 @@ const actions: Record<string, () => unknown> = {
   deleteForever: () => (confirmDelete.value = true),
   pin: () => notes.update(props.note.id, { pinned: !props.note.pinned }),
   duplicate: () => duplicateNote(props.note.id),
+  history: () => (historyOpen.value = true),
   trash: () => notes.trash([props.note.id]),
 }
 
@@ -60,4 +67,10 @@ watch(
     :cancel-label="t('notes.confirm.cancel')"
     @confirm="notes.deleteForever([props.note.id])"
   />
+  <BaseDialog v-model:open="historyOpen" :title="t('sync.history.title')" size="wide">
+    <RevisionHistory :note="props.note" />
+    <template #actions>
+      <BaseButton variant="secondary" @click="historyOpen = false">{{ t('sync.history.close') }}</BaseButton>
+    </template>
+  </BaseDialog>
 </template>

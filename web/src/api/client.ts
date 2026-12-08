@@ -7,8 +7,13 @@ type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
  * The only place of the SPA that talks HTTP (outside the future sync engine):
  * session cookie, CSRF header, JSON and error translation.
  */
-export async function apiRequest<T>(method: Method, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+export async function apiRequest<T>(
+  method: Method,
+  path: string,
+  body?: unknown,
+  extraHeaders: Record<string, string> = {}
+): Promise<T> {
+  const headers: Record<string, string> = { ...extraHeaders, Accept: 'application/json' }
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
   }

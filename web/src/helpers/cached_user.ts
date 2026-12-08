@@ -28,6 +28,25 @@ export function readCachedUser(storage: Storage): AuthUser | null {
   }
 }
 
+/**
+ * A `storage` event (another tab) changed the cached profile away from
+ * `currentUserId`: that tab signed out, or signed in as another account.
+ * `key` null means the whole storage was cleared.
+ */
+export function isSessionChangeElsewhere(
+  currentUserId: string | null,
+  event: { key: string | null; newValue: string | null }
+): boolean {
+  if (currentUserId === null || (event.key !== null && event.key !== CACHED_USER_KEY)) return false
+  if (event.key === null || event.newValue === null) return true
+  try {
+    const parsed: unknown = JSON.parse(event.newValue)
+    return !isAuthUser(parsed) || parsed.id !== currentUserId
+  } catch {
+    return true
+  }
+}
+
 export function writeCachedUser(storage: Storage, user: AuthUser | null): void {
   if (user) {
     storage.setItem(CACHED_USER_KEY, JSON.stringify(user))

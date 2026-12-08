@@ -9,6 +9,7 @@ import { parseIdList, parseOptionalId, parseSortMode, preferenceKey } from '@/he
 import { useLibraryStore } from './library'
 import { useNotebooksStore } from './notebooks'
 import { useNotesStore } from './notes'
+import { useSyncStore } from './sync'
 import { useTagsStore } from './tags'
 
 /**
@@ -20,6 +21,7 @@ export const useNavigationStore = defineStore('navigation', () => {
   const notebooks = useNotebooksStore()
   const notes = useNotesStore()
   const tags = useTagsStore()
+  const sync = useSyncStore()
 
   const view = ref<NoteView>({ kind: 'all' })
   const openNoteId = ref<string | null>(null)
@@ -69,6 +71,7 @@ export const useNavigationStore = defineStore('navigation', () => {
     notebookScope: view.value.kind === 'notebook' ? scopeOf(view.value.id) : new Set(),
     tagsByNote: tags.tagIdsByNote,
     workspaceScope: workspaceScope.value,
+    conflictCopyIds: new Set(sync.conflictByCopyId.keys()),
   }))
 
   const visibleNotes = computed<Note[]>(() =>
@@ -77,6 +80,9 @@ export const useNavigationStore = defineStore('navigation', () => {
 
   /** Notes of the workspace (or all live notes), for sidebar counts. */
   const workspaceNotes = computed(() => filterNotes(notes.all, { kind: 'all' }, filterContext.value))
+
+  /** Unresolved conflict copies of the workspace, for the sidebar count. */
+  const conflictNotes = computed(() => filterNotes(notes.all, { kind: 'conflicts' }, filterContext.value))
 
   /** Trashed notes of the workspace (or all of them), for the trash count and emptying. */
   const trashNotes = computed(() => filterNotes(notes.all, { kind: 'trash' }, filterContext.value))
@@ -155,6 +161,7 @@ export const useNavigationStore = defineStore('navigation', () => {
     visibleNotes,
     workspaceNotes,
     trashNotes,
+    conflictNotes,
     newNoteNotebook,
     restoreNotebook,
     showsPaths,

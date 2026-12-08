@@ -2,6 +2,7 @@
 import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { X } from 'lucide-vue-next'
+import { fieldLimits } from '@/helpers/field_limits'
 import { suggestTags } from '@/helpers/tags'
 import { useTagsStore } from '@/stores/tags'
 import TagChip from './TagChip.vue'
@@ -78,6 +79,7 @@ async function submit() {
         v-model="query"
         role="combobox"
         autocomplete="off"
+        :maxlength="fieldLimits.tagName"
         :placeholder="t('notes.editor.tagInput')"
         :aria-expanded="expanded"
         :aria-controls="listId"

@@ -36,3 +36,7 @@ test('creates a note from other views in the fallback notebook', () => {
 test('creates nothing from the trash', () => {
   expect(newNoteNotebookId({ kind: 'trash' }, outside)).toBeNull()
 })
+
+test('creates nothing from the conflicts', () => {
+  expect(newNoteNotebookId({ kind: 'conflicts' }, outside)).toBeNull()
+})

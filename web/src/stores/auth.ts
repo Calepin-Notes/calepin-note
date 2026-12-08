@@ -1,10 +1,16 @@
-import { computed, ref } from 'vue'
+import { computed, onScopeDispose, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { AuthUser, LoginInput, RegisterInput } from '@calepin/shared'
 import { authApi } from '@/api/auth'
 import { ApiError } from '@/api/errors'
 import { setLocale } from '@/i18n'
-import { hasPendingLogout, readCachedUser, setPendingLogout, writeCachedUser } from '@/helpers/cached_user'
+import {
+  hasPendingLogout,
+  isSessionChangeElsewhere,
+  readCachedUser,
+  setPendingLogout,
+  writeCachedUser,
+} from '@/helpers/cached_user'
 import { sameEmail } from '@/helpers/email'
 import { logoutFailureOutcome } from '@/helpers/logout'
 import { withSessionLock } from '@/helpers/session_lock'
@@ -54,7 +60,26 @@ export const useAuthStore = defineStore('auth', () => {
   const user = ref<AuthUser | null>(null)
   const loaded = ref(false)
 
+  /**
+   * Bumped when another tab signs out or signs in as another account: this
+   * tab must stop syncing its (now foreign) session and go to the login page.
+   */
+  const sessionChangedElsewhere = ref(0)
+
   const isAuthenticated = computed(() => user.value !== null)
+
+  /**
+   * The cached profile is shared by the tabs; its `storage` event tells
+   * this tab that the session it shows is gone. The user is forgotten in
+   * memory only: the storage now holds the other tab's profile.
+   */
+  function onStorage(event: StorageEvent): void {
+    if (!isSessionChangeElsewhere(user.value?.id ?? null, event)) return
+    user.value = null
+    sessionChangedElsewhere.value += 1
+  }
+  window.addEventListener('storage', onStorage)
+  onScopeDispose(() => window.removeEventListener('storage', onStorage))
 
   function setUser(next: AuthUser | null) {
     user.value = next
@@ -132,6 +157,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /**
+   * Forgets a session the server already closed (expired: 401) or that
+   * another account replaced, so the user can sign in again; local data and
+   * the outbox stay. The cached profile is cleared only when it is still
+   * this user's: another tab's sign-in is left alone.
+   */
+  function forgetSession(): void {
+    const id = user.value?.id
+    user.value = null
+    if (readCachedUser(localStorage)?.id === id) writeCachedUser(localStorage, null)
+  }
+
   async function logout() {
     await closeServerSession()
     setUser(null)
@@ -141,11 +178,13 @@ export const useAuthStore = defineStore('auth', () => {
     user,
     loaded,
     isAuthenticated,
+    sessionChangedElsewhere,
     load,
     login,
     register,
     verifyEmail,
     logout,
+    forgetSession,
     finishPendingLogout,
   }
 })

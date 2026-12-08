@@ -113,3 +113,7 @@ test('cancel closes without saving', async () => {
   expect(wrapper.emitted('update:open')).toEqual([[false]])
   expect(wrapper.emitted('saved')).toBeUndefined()
 })
+
+test('limits the name to the server limit', () => {
+  expect(nameInput(mountDialog({ notebookId: null })).attributes('maxlength')).toBe('200')
+})

@@ -85,3 +85,7 @@ test('starts with an empty name without a tag', () => {
   expect(nameInput(wrapper).element.value).toBe('')
   expect(buttonByText(wrapper, 'Save').attributes('disabled')).toBeDefined()
 })
+
+test('limits the name to the server limit', () => {
+  expect(nameInput(mountDialog()).attributes('maxlength')).toBe('100')
+})

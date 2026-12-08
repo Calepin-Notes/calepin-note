@@ -28,3 +28,14 @@ test('shows the hint, or the error instead with aria-invalid', () => {
   expect(withError.text()).not.toContain('Help')
   expect(withError.get('input').attributes('aria-invalid')).toBe('true')
 })
+
+test('passes a length limit to the input', () => {
+  const wrapper = mount(BaseTextField, { props: { label: 'L', modelValue: '', maxlength: 12 } })
+
+  expect(wrapper.get('input').attributes('maxlength')).toBe('12')
+  expect(
+    mount(BaseTextField, { props: { label: 'L', modelValue: '' } })
+      .get('input')
+      .attributes('maxlength')
+  ).toBeUndefined()
+})
