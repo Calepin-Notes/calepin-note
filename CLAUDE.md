@@ -46,4 +46,5 @@ After editing `shared/src`, rebuild it (`pnpm --filter @calepin/shared build`) o
 
 ## Phase status
 
-- Phase 1 (foundation): done, pending approval.
+- Phase 1 (foundation): done.
+- Phase 2 (local data): done, pending approval (PR on `claude/phase-2-local-data`).

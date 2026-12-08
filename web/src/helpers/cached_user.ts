@@ -1,0 +1,55 @@
+import { isLocale, plans, type AuthUser } from '@calepin/shared'
+
+/**
+ * The signed-in profile is cached so the app opens offline (SPEC §2: the
+ * app works without the server). Only non-sensitive profile fields.
+ */
+export const CACHED_USER_KEY = 'auth.user'
+
+function isAuthUser(value: unknown): value is AuthUser {
+  if (typeof value !== 'object' || value === null) return false
+  const user = value as Record<string, unknown>
+  return (
+    typeof user.id === 'string' &&
+    typeof user.email === 'string' &&
+    typeof user.emailVerified === 'boolean' &&
+    isLocale(user.locale) &&
+    (plans as readonly unknown[]).includes(user.plan) &&
+    typeof user.createdAt === 'string'
+  )
+}
+
+export function readCachedUser(storage: Storage): AuthUser | null {
+  try {
+    const parsed: unknown = JSON.parse(storage.getItem(CACHED_USER_KEY) ?? 'null')
+    return isAuthUser(parsed) ? parsed : null
+  } catch {
+    return null
+  }
+}
+
+export function writeCachedUser(storage: Storage, user: AuthUser | null): void {
+  if (user) {
+    storage.setItem(CACHED_USER_KEY, JSON.stringify(user))
+  } else {
+    storage.removeItem(CACHED_USER_KEY)
+  }
+}
+
+/**
+ * A logout made offline cannot close the server session: it is remembered
+ * and sent again at the next start, and until then the user stays signed out.
+ */
+export const PENDING_LOGOUT_KEY = 'auth.pendingLogout'
+
+export function hasPendingLogout(storage: Storage): boolean {
+  return storage.getItem(PENDING_LOGOUT_KEY) !== null
+}
+
+export function setPendingLogout(storage: Storage, pending: boolean): void {
+  if (pending) {
+    storage.setItem(PENDING_LOGOUT_KEY, '1')
+  } else {
+    storage.removeItem(PENDING_LOGOUT_KEY)
+  }
+}

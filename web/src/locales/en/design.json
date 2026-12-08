@@ -14,6 +14,26 @@
     "colors": "Colors",
     "alerts": "Messages",
     "info": "Information message",
-    "error": "Error message"
+    "error": "Error message",
+    "iconButtons": "Icon buttons",
+    "pin": "Pin",
+    "selects": "Selects",
+    "sampleSelect": "Sort by",
+    "optionA": "Date modified",
+    "optionB": "Title",
+    "checkbox": "Checkbox",
+    "tiles": "Pastel tiles",
+    "menu": "Menu",
+    "menuLabel": "Actions",
+    "menuEdit": "Edit",
+    "menuDelete": "Delete",
+    "dialogs": "Dialogs",
+    "openDialog": "Open a dialog",
+    "dialogTitle": "Delete this notebook?",
+    "dialogBody": "Its notes go to the trash.",
+    "confirm": "Delete",
+    "cancel": "Cancel",
+    "status": "Status badges",
+    "tags": "Tags"
   }
 }

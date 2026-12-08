@@ -30,6 +30,10 @@ onMounted(async () => {
     <p v-else-if="pending" class="text-cocoa-soft">{{ t('auth.verify.pending') }}</p>
     <BaseAlert v-else-if="done">{{ t('auth.verify.done') }}</BaseAlert>
     <AuthFormError v-else :message-key="errorKey" />
-    <p class="mt-6 text-sm"><BaseLink :to="auth.isAuthenticated ? { name: 'home' } : { name: 'login' }">{{ t('auth.verify.continue') }}</BaseLink></p>
+    <p class="mt-6 text-sm">
+      <BaseLink :to="auth.isAuthenticated ? { name: 'home' } : { name: 'login' }">{{
+        t('auth.verify.continue')
+      }}</BaseLink>
+    </p>
   </AuthLayout>
 </template>

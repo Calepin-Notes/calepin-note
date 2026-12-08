@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import { onMounted, ref, useId, watch } from 'vue'
+
+interface Props {
+  title: string
+}
+
+const props = defineProps<Props>()
+const open = defineModel<boolean>('open', { required: true })
+const dialog = ref<HTMLDialogElement | null>(null)
+const titleId = useId()
+
+/**
+ * Native modal <dialog>: focus trap, Escape and backdrop come from the browser.
+ */
+function sync(isOpen: boolean) {
+  const element = dialog.value
+  if (!element) return
+  if (isOpen && !element.open) element.showModal?.()
+  if (!isOpen && element.open) element.close()
+}
+
+/** After render, so the browser focuses the first field of the content. */
+watch(open, sync, { flush: 'post' })
+onMounted(() => sync(open.value))
+</script>
+
+<template>
+  <dialog
+    ref="dialog"
+    :aria-labelledby="titleId"
+    class="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-card border-2 border-outline bg-cream p-6 text-cocoa backdrop:bg-cocoa/30"
+    @close="open = false"
+  >
+    <form v-if="open" method="dialog" class="flex flex-col gap-5" @submit.prevent>
+      <h2 :id="titleId" class="text-xl font-extrabold">{{ props.title }}</h2>
+      <slot />
+      <div class="flex flex-wrap justify-end gap-3">
+        <slot name="actions" />
+      </div>
+    </form>
+  </dialog>
+</template>

@@ -33,11 +33,15 @@ async function onSubmit() {
   <AuthLayout :title="t('auth.reset.title')">
     <template v-if="!token">
       <BaseAlert tone="error">{{ t('auth.reset.missingToken') }}</BaseAlert>
-      <p class="mt-6 text-sm"><BaseLink :to="{ name: 'forgot-password' }">{{ t('auth.reset.askAgain') }}</BaseLink></p>
+      <p class="mt-6 text-sm">
+        <BaseLink :to="{ name: 'forgot-password' }">{{ t('auth.reset.askAgain') }}</BaseLink>
+      </p>
     </template>
     <template v-else-if="done">
       <BaseAlert>{{ t('auth.reset.done') }}</BaseAlert>
-      <p class="mt-6 text-sm"><BaseLink :to="{ name: 'login' }">{{ t('auth.reset.toLogin') }}</BaseLink></p>
+      <p class="mt-6 text-sm">
+        <BaseLink :to="{ name: 'login' }">{{ t('auth.reset.toLogin') }}</BaseLink>
+      </p>
     </template>
     <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="onSubmit">
       <AuthFormError :message-key="errorKey" />

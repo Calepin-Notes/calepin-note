@@ -41,6 +41,8 @@ async function onSubmit() {
       />
       <BaseButton type="submit" block :loading="pending">{{ t('auth.forgot.submit') }}</BaseButton>
     </form>
-    <p class="mt-6 text-sm"><BaseLink :to="{ name: 'login' }">{{ t('auth.forgot.back') }}</BaseLink></p>
+    <p class="mt-6 text-sm">
+      <BaseLink :to="{ name: 'login' }">{{ t('auth.forgot.back') }}</BaseLink>
+    </p>
   </AuthLayout>
 </template>

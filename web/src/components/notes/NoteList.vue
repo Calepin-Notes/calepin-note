@@ -1,0 +1,72 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { notebookPathLabels } from '@/helpers/notebook_tree'
+import { useNoteActions } from '@/composables/useNoteActions'
+import { useNavigationStore } from '@/stores/navigation'
+import { useNotebooksStore } from '@/stores/notebooks'
+import { useTagsStore } from '@/stores/tags'
+import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
+import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
+import NoteBulkBar from './NoteBulkBar.vue'
+import NoteListItem from './NoteListItem.vue'
+import NoteListToolbar from './NoteListToolbar.vue'
+
+const { t } = useI18n()
+const navigation = useNavigationStore()
+const notebooks = useNotebooksStore()
+const tags = useTagsStore()
+const { createNote, emptyTrash } = useNoteActions()
+const confirmEmptyTrash = ref(false)
+
+const list = computed(() => navigation.visibleNotes)
+const checkedCount = computed(() => navigation.checkedIds.size)
+const allChecked = computed(() => list.value.length > 0 && checkedCount.value === list.value.length)
+const paths = computed(() => (navigation.showsPaths ? notebookPathLabels(notebooks.all) : null))
+
+function dragIdsFor(id: string): string[] {
+  return navigation.checkedIds.has(id) ? [...navigation.checkedIds] : [id]
+}
+</script>
+
+<template>
+  <div class="flex min-h-0 flex-1 flex-col gap-3">
+    <NoteListToolbar @create="createNote" @empty-trash="confirmEmptyTrash = true" />
+    <NoteBulkBar v-if="checkedCount > 0" />
+    <div v-if="list.length > 0" class="flex items-center gap-1 border-b-2 border-outline">
+      <BaseCheckbox
+        :model-value="allChecked"
+        :indeterminate="checkedCount > 0 && !allChecked"
+        :label="t('notes.list.selectAll')"
+        @update:model-value="navigation.setAllChecked"
+      />
+      <span class="text-sm text-cocoa-soft">{{ t('notes.list.selectAll') }}</span>
+    </div>
+    <p v-if="list.length === 0" class="text-sm text-cocoa-soft">
+      {{ navigation.view.kind === 'trash' ? t('notes.list.emptyTrash') : t('notes.list.empty') }}
+    </p>
+    <ul v-else class="-mx-1 flex min-h-24 flex-1 flex-col gap-1 overflow-y-auto px-1" data-testid="note-list">
+      <NoteListItem
+        v-for="note in list"
+        :key="note.id"
+        :note="note"
+        :tags="tags.tagsOf(note.id)"
+        :path="paths?.get(note.notebook_id) ?? null"
+        :active="navigation.openNoteId === note.id"
+        :checked="navigation.checkedIds.has(note.id)"
+        :drag-ids="dragIdsFor(note.id)"
+        @open="navigation.openNoteId = note.id"
+        @toggle-check="navigation.toggleChecked(note.id)"
+        @open-path="navigation.show({ kind: 'notebook', id: note.notebook_id })"
+      />
+    </ul>
+    <ConfirmDialog
+      v-model:open="confirmEmptyTrash"
+      :title="t('notes.confirm.emptyTrashTitle')"
+      :body="t('notes.confirm.emptyTrashBody')"
+      :confirm-label="t('notes.confirm.deleteForever')"
+      :cancel-label="t('notes.confirm.cancel')"
+      @confirm="emptyTrash()"
+    />
+  </div>
+</template>

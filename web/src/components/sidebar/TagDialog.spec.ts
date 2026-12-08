@@ -1,0 +1,87 @@
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { buttonByText, cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
+import { eventually } from '@/test/library'
+import { useNotesStore } from '@/stores/notes'
+import { useTagsStore } from '@/stores/tags'
+import TagDialog from './TagDialog.vue'
+
+let noteId: string
+let tagId: string
+
+beforeEach(async () => {
+  const inboxId = await startLibraryWithInbox()
+  noteId = (await useNotesStore().create(inboxId)).id
+  const tags = useTagsStore()
+  tagId = (await tags.addToNotes([noteId], 'ideas'))?.id ?? ''
+  await tags.addToNotes([noteId], 'work')
+  await eventually(() => expect(tags.all).toHaveLength(2))
+})
+afterEach(cleanUpLibraryTest)
+
+function mountDialog(id: string | null = tagId) {
+  return mountWithStores(TagDialog, { open: true, tagId: id })
+}
+
+function nameInput(wrapper: ReturnType<typeof mountDialog>) {
+  return wrapper.get<HTMLInputElement>('input[type="text"]')
+}
+
+test('prefills the tag name', () => {
+  const wrapper = mountDialog()
+
+  expect(wrapper.get('h2').text()).toBe('Edit tag')
+  expect(nameInput(wrapper).element.value).toBe('ideas')
+})
+
+test('renames the tag and closes', async () => {
+  const wrapper = mountDialog()
+
+  await nameInput(wrapper).setValue('Thoughts')
+  await buttonByText(wrapper, 'Save').trigger('click')
+
+  await eventually(() => expect(useTagsStore().byId.get(tagId)?.name).toBe('Thoughts'))
+  expect(wrapper.emitted('update:open')).toEqual([[false]])
+})
+
+test('shows an error when another tag has the name', async () => {
+  const wrapper = mountDialog()
+
+  await nameInput(wrapper).setValue('WORK')
+  await buttonByText(wrapper, 'Save').trigger('click')
+
+  await eventually(() => expect(wrapper.text()).toContain('Another tag already has this name.'))
+  expect(nameInput(wrapper).attributes('aria-invalid')).toBe('true')
+  expect(useTagsStore().byId.get(tagId)?.name).toBe('ideas')
+  expect(wrapper.emitted('update:open')).toBeUndefined()
+})
+
+test('asks for confirmation before deleting', async () => {
+  const wrapper = mountDialog()
+
+  await buttonByText(wrapper, 'Delete tag').trigger('click')
+
+  expect(wrapper.text()).toContain('This tag will be removed from every note.')
+  expect(useTagsStore().all).toHaveLength(2)
+})
+
+test('deletes the tag after confirmation', async () => {
+  const wrapper = mountDialog()
+
+  await buttonByText(wrapper, 'Delete tag').trigger('click')
+  await buttonByText(wrapper, 'Delete').trigger('click')
+
+  await eventually(() => expect(useTagsStore().byId.has(tagId)).toBe(false))
+  expect(
+    useTagsStore()
+      .tagsOf(noteId)
+      .map((tag) => tag.name)
+  ).toEqual(['work'])
+  expect(wrapper.emitted('update:open')).toEqual([[false]])
+})
+
+test('starts with an empty name without a tag', () => {
+  const wrapper = mountDialog(null)
+
+  expect(nameInput(wrapper).element.value).toBe('')
+  expect(buttonByText(wrapper, 'Save').attributes('disabled')).toBeDefined()
+})

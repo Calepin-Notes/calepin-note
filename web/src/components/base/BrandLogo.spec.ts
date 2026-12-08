@@ -9,6 +9,8 @@ test('uses the brand name as alternative text', () => {
 
 test('switches to the symbol when compact', () => {
   const full = mount(BrandLogo).get('img').attributes('src')
-  const compact = mount(BrandLogo, { props: { compact: true } }).get('img').attributes('src')
+  const compact = mount(BrandLogo, { props: { compact: true } })
+    .get('img')
+    .attributes('src')
   expect(compact).not.toBe(full)
 })

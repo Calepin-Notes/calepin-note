@@ -14,6 +14,26 @@
     "colors": "Couleurs",
     "alerts": "Messages",
     "info": "Message d'information",
-    "error": "Message d'erreur"
+    "error": "Message d'erreur",
+    "iconButtons": "Boutons icône",
+    "pin": "Épingler",
+    "selects": "Listes déroulantes",
+    "sampleSelect": "Trier par",
+    "optionA": "Date de modification",
+    "optionB": "Titre",
+    "checkbox": "Case à cocher",
+    "tiles": "Tuiles pastel",
+    "menu": "Menu",
+    "menuLabel": "Actions",
+    "menuEdit": "Modifier",
+    "menuDelete": "Supprimer",
+    "dialogs": "Fenêtres de dialogue",
+    "openDialog": "Ouvrir une fenêtre",
+    "dialogTitle": "Supprimer ce carnet ?",
+    "dialogBody": "Ses notes iront à la corbeille.",
+    "confirm": "Supprimer",
+    "cancel": "Annuler",
+    "status": "Badges de statut",
+    "tags": "Tags"
   }
 }

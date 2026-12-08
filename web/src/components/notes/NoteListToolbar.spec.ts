@@ -1,0 +1,78 @@
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
+import { eventually } from '@/test/library'
+import { useNavigationStore } from '@/stores/navigation'
+import { useNotesStore } from '@/stores/notes'
+import NoteListToolbar from './NoteListToolbar.vue'
+
+let inboxId: string
+
+beforeEach(async () => {
+  inboxId = await startLibraryWithInbox()
+})
+afterEach(cleanUpLibraryTest)
+
+test('shows "All notes" and an empty count by default', () => {
+  const wrapper = mountWithStores(NoteListToolbar)
+
+  expect(wrapper.get('[data-testid="list-title"]').text()).toBe('All notes')
+  expect(wrapper.get('[data-testid="list-count"]').text()).toBe('No notes')
+})
+
+test('counts the notes of the view', async () => {
+  const notes = useNotesStore()
+  const wrapper = mountWithStores(NoteListToolbar)
+
+  await notes.create(inboxId)
+  await notes.create(inboxId)
+
+  await eventually(() => expect(wrapper.get('[data-testid="list-count"]').text()).toBe('2 notes'))
+})
+
+test('shows the notebook name in a notebook view', async () => {
+  useNavigationStore().show({ kind: 'notebook', id: inboxId })
+
+  const wrapper = mountWithStores(NoteListToolbar)
+
+  expect(wrapper.get('[data-testid="list-title"]').text()).toBe('Inbox')
+})
+
+test('emits create from the New note button', async () => {
+  const wrapper = mountWithStores(NoteListToolbar)
+
+  await wrapper.get('button').trigger('click')
+
+  expect(wrapper.get('button').text()).toBe('New note')
+  expect(wrapper.emitted('create')).toHaveLength(1)
+})
+
+test('offers no button in an empty trash', () => {
+  useNavigationStore().show({ kind: 'trash' })
+
+  const wrapper = mountWithStores(NoteListToolbar)
+
+  expect(wrapper.get('[data-testid="list-title"]').text()).toBe('Trash')
+  expect(wrapper.find('button').exists()).toBe(false)
+})
+
+test('offers Empty trash instead of New note when the trash has notes', async () => {
+  const notes = useNotesStore()
+  await notes.trash([(await notes.create(inboxId)).id])
+  useNavigationStore().show({ kind: 'trash' })
+  const wrapper = mountWithStores(NoteListToolbar)
+  await eventually(() => expect(wrapper.find('button').exists()).toBe(true))
+
+  await wrapper.get('button').trigger('click')
+
+  expect(wrapper.get('button').text()).toBe('Empty trash')
+  expect(wrapper.emitted('emptyTrash')).toHaveLength(1)
+  expect(wrapper.emitted('create')).toBeUndefined()
+})
+
+test('changes the sort mode', async () => {
+  const wrapper = mountWithStores(NoteListToolbar)
+
+  await wrapper.get('select').setValue('title')
+
+  expect(useNavigationStore().sortMode).toBe('title')
+})

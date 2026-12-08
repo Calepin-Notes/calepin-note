@@ -1,26 +1,85 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-vue-next'
+import { columnBounds } from '@/helpers/layout'
+import { useLayoutStore } from '@/stores/layout'
+import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import NoteList from '@/components/notes/NoteList.vue'
+import NotePanel from '@/components/notes/NotePanel.vue'
+import AppSidebar from '@/components/sidebar/AppSidebar.vue'
+import ColumnResizer from './ColumnResizer.vue'
 
 /**
- * Three-column layout (sidebar, note list, editor). The columns are empty
- * placeholders until phase 2 fills them.
+ * Three resizable, collapsible columns: sidebar, note list, note (SPEC §8.1).
  */
 const { t } = useI18n()
+const layout = useLayoutStore()
 </script>
 
 <template>
-  <div class="grid min-h-0 flex-1 grid-cols-1 gap-4 md:grid-cols-[16rem_20rem_1fr]">
-    <aside :aria-label="t('app.shell.sidebar')" class="rounded-card bg-butter p-4">
-      <h2 class="font-mono text-xs font-medium tracking-wider text-cocoa-soft uppercase">
-        {{ t('app.shell.sidebar') }}
-      </h2>
+  <div class="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:gap-0">
+    <aside
+      v-if="!layout.columns.sidebar.collapsed"
+      class="flex min-h-0 shrink-0 flex-col rounded-card bg-butter p-3 md:w-(--width)"
+      :style="{ '--width': `${layout.columns.sidebar.width}px` }"
+      data-testid="sidebar-column"
+    >
+      <AppSidebar />
     </aside>
-    <section :aria-label="t('app.shell.list')" class="rounded-card border-2 border-outline bg-white p-4">
-      <h2 class="font-mono text-xs font-medium tracking-wider text-cocoa-soft uppercase">
-        {{ t('app.shell.list') }}
-      </h2>
-      <p class="mt-4 text-sm text-cocoa-soft">{{ t('app.shell.empty') }}</p>
+    <ColumnResizer
+      v-if="!layout.columns.sidebar.collapsed"
+      :label="t('notes.layout.resizeSidebar')"
+      :width="layout.columns.sidebar.width"
+      :min="columnBounds.sidebar.min"
+      :max="columnBounds.sidebar.max"
+      @resize="layout.resize('sidebar', $event)"
+    />
+    <section
+      v-if="!layout.columns.list.collapsed"
+      :aria-label="t('notes.list.label')"
+      class="flex min-h-0 shrink-0 flex-col gap-2 rounded-card border-2 border-outline bg-cream p-3 md:w-(--width)"
+      :style="{ '--width': `${layout.columns.list.width}px` }"
+      data-testid="list-column"
+    >
+      <BaseIconButton
+        :label="
+          layout.columns.sidebar.collapsed ? t('notes.layout.showSidebar') : t('notes.layout.hideSidebar')
+        "
+        class="self-start"
+        @click="layout.toggle('sidebar')"
+      >
+        <component
+          :is="layout.columns.sidebar.collapsed ? PanelLeftOpen : PanelLeftClose"
+          class="size-4"
+          aria-hidden="true"
+        />
+      </BaseIconButton>
+      <NoteList />
     </section>
-    <section :aria-label="t('app.shell.editor')" class="rounded-card border-2 border-outline bg-white p-4" />
+    <ColumnResizer
+      v-if="!layout.columns.list.collapsed"
+      :label="t('notes.layout.resizeList')"
+      :width="layout.columns.list.width"
+      :min="columnBounds.list.min"
+      :max="columnBounds.list.max"
+      @resize="layout.resize('list', $event)"
+    />
+    <section
+      :aria-label="t('notes.editor.label')"
+      class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 rounded-card border-2 border-outline bg-white p-4"
+    >
+      <BaseIconButton
+        :label="layout.columns.list.collapsed ? t('notes.layout.showList') : t('notes.layout.hideList')"
+        class="self-start"
+        @click="layout.toggle('list')"
+      >
+        <component
+          :is="layout.columns.list.collapsed ? PanelLeftOpen : PanelLeftClose"
+          class="size-4"
+          aria-hidden="true"
+        />
+      </BaseIconButton>
+      <NotePanel />
+    </section>
   </div>
 </template>

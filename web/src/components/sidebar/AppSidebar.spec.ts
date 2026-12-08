@@ -1,0 +1,78 @@
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
+import { eventually } from '@/test/library'
+import { useNavigationStore } from '@/stores/navigation'
+import { useNotebooksStore } from '@/stores/notebooks'
+import { useNotesStore } from '@/stores/notes'
+import AppSidebar from './AppSidebar.vue'
+
+let inboxId: string
+let workId: string
+
+beforeEach(async () => {
+  inboxId = await startLibraryWithInbox()
+  workId = (await useNotebooksStore().create({ name: 'Work', parentId: null })).id
+  await eventually(() => expect(useNotebooksStore().all).toHaveLength(2))
+})
+afterEach(cleanUpLibraryTest)
+
+function sidebarEntry(wrapper: ReturnType<typeof mountWithStores>, label: string) {
+  const entry = wrapper.findAll('button').find((button) => button.text().startsWith(label))
+  if (!entry) throw new Error(`No entry ${label}`)
+  return entry
+}
+
+test('has no workspace banner outside a workspace', () => {
+  const wrapper = mountWithStores(AppSidebar)
+
+  expect(wrapper.find('[data-testid="workspace-banner"]').exists()).toBe(false)
+})
+
+test('shows the workspace banner inside a workspace', () => {
+  useNavigationStore().enterWorkspace(workId)
+
+  const wrapper = mountWithStores(AppSidebar)
+
+  expect(wrapper.get('[data-testid="workspace-banner"]').text()).toContain('Work')
+})
+
+test('leaving the workspace hides the banner and shows all notes', async () => {
+  const navigation = useNavigationStore()
+  navigation.enterWorkspace(workId)
+  const wrapper = mountWithStores(AppSidebar)
+
+  await wrapper.get('button[aria-label="Leave workspace"]').trigger('click')
+
+  expect(navigation.workspaceId).toBeNull()
+  expect(navigation.view).toEqual({ kind: 'all' })
+  expect(wrapper.find('[data-testid="workspace-banner"]').exists()).toBe(false)
+})
+
+test('counts all notes and trashed notes', async () => {
+  const notes = useNotesStore()
+  await notes.create(inboxId)
+  await notes.trash([(await notes.create(inboxId)).id])
+
+  const wrapper = mountWithStores(AppSidebar)
+
+  await eventually(() => expect(sidebarEntry(wrapper, 'All notes').get('.sr-only').text()).toBe('1 note'))
+  expect(sidebarEntry(wrapper, 'Trash').get('.sr-only').text()).toBe('1 note')
+})
+
+test('selecting Trash shows the trash', async () => {
+  const wrapper = mountWithStores(AppSidebar)
+
+  await sidebarEntry(wrapper, 'Trash').trigger('click')
+
+  expect(useNavigationStore().view).toEqual({ kind: 'trash' })
+  expect(sidebarEntry(wrapper, 'Trash').attributes('aria-current')).toBe('page')
+})
+
+test('selecting All notes leaves another view', async () => {
+  useNavigationStore().show({ kind: 'trash' })
+  const wrapper = mountWithStores(AppSidebar)
+
+  await sidebarEntry(wrapper, 'All notes').trigger('click')
+
+  expect(useNavigationStore().view).toEqual({ kind: 'all' })
+})

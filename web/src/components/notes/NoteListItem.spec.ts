@@ -1,0 +1,152 @@
+import { expect, test, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import type { Note, Tag } from '@calepin/shared'
+import { dragTypes } from '@/helpers/drag'
+import { noteFixture, tagFixture } from '@/test/components'
+import { testI18n } from '@/test/i18n'
+import NoteListItem from './NoteListItem.vue'
+
+interface ItemProps {
+  note?: Note
+  tags?: readonly Tag[]
+  path?: string | null
+  active?: boolean
+  checked?: boolean
+  dragIds?: readonly string[]
+}
+
+function mountItem(props: ItemProps = {}) {
+  return mount(NoteListItem, {
+    props: {
+      note: noteFixture({ title: 'Groceries' }),
+      tags: [],
+      path: null,
+      active: false,
+      checked: false,
+      dragIds: ['note-1'],
+      ...props,
+    },
+    global: { plugins: [testI18n()] },
+  })
+}
+
+function titleButton(wrapper: ReturnType<typeof mountItem>) {
+  return wrapper.get('button[type="button"]')
+}
+
+test('shows the title', () => {
+  const wrapper = mountItem()
+
+  expect(titleButton(wrapper).text()).toBe('Groceries')
+})
+
+test('falls back to "Untitled" for a blank title', () => {
+  const wrapper = mountItem({ note: noteFixture({ title: '   ' }) })
+
+  expect(titleButton(wrapper).text()).toBe('Untitled')
+  expect(wrapper.get('input[type="checkbox"]').attributes('aria-label')).toBe('Select Untitled')
+})
+
+test('shows an excerpt of the body', () => {
+  const wrapper = mountItem({ note: noteFixture({ body: '# Heading\nmore' }) })
+
+  expect(wrapper.find('p').text()).toBe('Heading')
+})
+
+test('shows no excerpt for an empty body', () => {
+  const wrapper = mountItem({ note: noteFixture({ body: '' }) })
+
+  expect(wrapper.find('p').exists()).toBe(false)
+})
+
+test('tells a pinned note with a hidden icon and screen reader text', () => {
+  const wrapper = mountItem({ note: noteFixture({ title: 'Groceries', pinned: true }) })
+
+  expect(titleButton(wrapper).get('svg').attributes('aria-hidden')).toBe('true')
+  expect(titleButton(wrapper).get('.sr-only').text()).toBe('Pinned')
+})
+
+test('has no pin icon for an unpinned note', () => {
+  const wrapper = mountItem()
+
+  expect(titleButton(wrapper).find('svg').exists()).toBe(false)
+  expect(wrapper.text()).not.toContain('Pinned')
+})
+
+test('shows its tags and status', () => {
+  const wrapper = mountItem({
+    note: noteFixture({ status: 'active' }),
+    tags: [tagFixture({ id: 't1', name: 'work' }), tagFixture({ id: 't2', name: 'home' })],
+  })
+
+  expect(wrapper.text()).toContain('#work')
+  expect(wrapper.text()).toContain('#home')
+  expect(wrapper.text()).toContain('Active')
+})
+
+test('marks the active note', () => {
+  const wrapper = mountItem({ active: true })
+
+  expect(titleButton(wrapper).attributes('aria-current')).toBe('true')
+})
+
+test('sets the active note apart without relying on colour', () => {
+  const active = mountItem({ active: true })
+  const inactive = mountItem()
+
+  expect(titleButton(active).classes()).toContain('font-extrabold')
+  expect(titleButton(inactive).classes()).not.toContain('font-extrabold')
+})
+
+test('stretches the open button over the card, the checkbox and path above it', () => {
+  const wrapper = mountItem({ path: 'Work' })
+
+  expect(wrapper.get('li').classes()).toContain('relative')
+  expect(titleButton(wrapper).classes()).toEqual(
+    expect.arrayContaining(['min-h-11', 'after:absolute', 'after:inset-0'])
+  )
+  expect(wrapper.get('label').classes()).toContain('z-10')
+  expect(wrapper.get('button[aria-label="Show notebook Work"]').classes()).toContain('z-10')
+})
+
+test('emits open when the title is clicked', async () => {
+  const wrapper = mountItem()
+
+  await titleButton(wrapper).trigger('click')
+
+  expect(wrapper.emitted('open')).toHaveLength(1)
+})
+
+test('emits toggleCheck when the checkbox changes', async () => {
+  const wrapper = mountItem()
+
+  await wrapper.get('input[type="checkbox"]').setValue(true)
+
+  expect(wrapper.emitted('toggleCheck')).toHaveLength(1)
+})
+
+test('hides the path button without a path', () => {
+  const wrapper = mountItem()
+
+  expect(wrapper.find('button[aria-label^="Show notebook"]').exists()).toBe(false)
+})
+
+test('emits openPath when the path is clicked', async () => {
+  const wrapper = mountItem({ path: 'Work / Projects' })
+  const pathButton = wrapper.get('button[aria-label="Show notebook Work / Projects"]')
+
+  await pathButton.trigger('click')
+
+  expect(pathButton.text()).toBe('Work / Projects')
+  expect(wrapper.emitted('openPath')).toHaveLength(1)
+})
+
+test('puts the dragged ids in the drag data', async () => {
+  const wrapper = mountItem({ dragIds: ['a', 'b'] })
+  const dataTransfer = { setData: vi.fn(), effectAllowed: 'none' }
+
+  await wrapper.get('li').trigger('dragstart', { dataTransfer })
+
+  expect(dataTransfer.setData).toHaveBeenCalledExactlyOnceWith(dragTypes.notes, JSON.stringify(['a', 'b']))
+  expect(dataTransfer.effectAllowed).toBe('move')
+})

@@ -3,10 +3,12 @@ import frCommon from './fr/common.json'
 import frAuth from './fr/auth.json'
 import frApp from './fr/app.json'
 import frDesign from './fr/design.json'
+import frNotes from './fr/notes.json'
 import enCommon from './en/common.json'
 import enAuth from './en/auth.json'
 import enApp from './en/app.json'
 import enDesign from './en/design.json'
+import enNotes from './en/notes.json'
 
 /**
  * One file per domain and per language, each wrapped in its domain key (so
@@ -14,8 +16,8 @@ import enDesign from './en/design.json'
  * the same keys (checked by locales.spec.ts).
  */
 export const messages = {
-  fr: { ...frCommon, ...frAuth, ...frApp, ...frDesign },
-  en: { ...enCommon, ...enAuth, ...enApp, ...enDesign },
+  fr: { ...frCommon, ...frAuth, ...frApp, ...frDesign, ...frNotes },
+  en: { ...enCommon, ...enAuth, ...enApp, ...enDesign, ...enNotes },
 } satisfies Record<Locale, Record<string, unknown>>
 
 export type MessageSchema = (typeof messages)['en']
