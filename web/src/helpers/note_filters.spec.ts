@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import type { Note } from '@calepin/shared'
 import { buildNote } from './entities'
 import {
+  allowsNewNotes,
   countByNotebook,
   countInScope,
   filterNotes,
@@ -29,6 +30,7 @@ const context: FilterContext = {
   notebookScope: new Set(['a']),
   tagsByNote: new Map([['2', new Set(['t1'])]]),
   workspaceScope: null,
+  conflictCopyIds: new Set(['3', '4']),
 }
 
 const ids = (list: Note[]) => list.map((n) => n.id)
@@ -71,4 +73,14 @@ test('compares views', () => {
   expect(sameView({ kind: 'notebook', id: 'a' }, { kind: 'notebook', id: 'a' })).toBe(true)
   expect(sameView({ kind: 'notebook', id: 'a' }, { kind: 'tag', id: 'a' })).toBe(false)
   expect(sameView({ kind: 'all' }, { kind: 'trash' })).toBe(false)
+})
+
+test('conflicts shows only live conflict copies', () => {
+  expect(ids(filterNotes(notes, { kind: 'conflicts' }, context))).toEqual(['3'])
+})
+
+test('allows new notes everywhere but in the trash and the conflicts', () => {
+  expect(allowsNewNotes({ kind: 'all' })).toBe(true)
+  expect(allowsNewNotes({ kind: 'trash' })).toBe(false)
+  expect(allowsNewNotes({ kind: 'conflicts' })).toBe(false)
 })

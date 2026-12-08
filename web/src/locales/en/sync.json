@@ -1,0 +1,46 @@
+{
+  "sync": {
+    "indicator": {
+      "label": "Sync status",
+      "synced": "Synced",
+      "pending": "No pending changes | {n} pending change | {n} pending changes",
+      "offline": "Offline",
+      "error": "Sync error",
+      "syncing": "Syncing…",
+      "lastSynced": "Last synced: {date}",
+      "neverSynced": "Not synced yet",
+      "syncNow": "Sync now",
+      "retry": "Retry",
+      "authExpired": "Your session has expired: sign in again to resume syncing. Your changes stay on this device.",
+      "reconnect": "Sign in again",
+      "serverError": "The server is not responding properly. Retrying automatically.",
+      "conflicts": "No conflicts | {n} conflict | {n} conflicts",
+      "showConflicts": "Show unresolved conflicts ({n})"
+    },
+    "history": {
+      "title": "Revision history",
+      "loading": "Loading the history…",
+      "offline": "The revision history needs a connection.",
+      "notOnServer": "This note is not synced yet: its history will show after the next sync.",
+      "error": "The history could not be loaded.",
+      "empty": "No revisions yet.",
+      "list": "Revisions",
+      "revision": "Revision {n}",
+      "you": "you",
+      "byAuthor": "by {author}",
+      "diffLabel": "Differences between the revision and the current note",
+      "legendRemoved": "− only in the revision",
+      "legendAdded": "+ only in the current note",
+      "removedLine": "Removed line",
+      "addedLine": "Added line",
+      "noChanges": "This revision is the same as the current note.",
+      "titleChanged": "Revision title: {title}",
+      "restore": "Restore this revision",
+      "undoRestore": "Undo the restore",
+      "restored": "Revision restored.",
+      "undone": "Restore undone.",
+      "restoreFailed": "The restore failed. Check the connection and try again.",
+      "close": "Close"
+    }
+  }
+}

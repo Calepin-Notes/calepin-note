@@ -76,3 +76,12 @@ test('changes the sort mode', async () => {
 
   expect(useNavigationStore().sortMode).toBe('title')
 })
+
+test('offers no button in the conflicts view', () => {
+  useNavigationStore().show({ kind: 'conflicts' })
+
+  const wrapper = mountWithStores(NoteListToolbar)
+
+  expect(wrapper.get('[data-testid="list-title"]').text()).toBe('Conflicts')
+  expect(wrapper.find('button').exists()).toBe(false)
+})

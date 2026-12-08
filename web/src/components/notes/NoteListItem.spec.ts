@@ -129,3 +129,24 @@ test('puts the dragged ids in the drag data', async () => {
   expect(dataTransfer.setData).toHaveBeenCalledExactlyOnceWith(dragTypes.notes, JSON.stringify(['a', 'b']))
   expect(dataTransfer.effectAllowed).toBe('move')
 })
+
+test('shows no conflict badge by default', () => {
+  expect(mountItem().find('[data-testid="conflict-badge"]').exists()).toBe(false)
+})
+
+test('shows the conflict badge on a conflict copy', () => {
+  const wrapper = mount(NoteListItem, {
+    props: {
+      note: noteFixture(),
+      tags: [],
+      path: null,
+      active: false,
+      checked: false,
+      dragIds: [],
+      conflict: true,
+    },
+    global: { plugins: [testI18n()] },
+  })
+
+  expect(wrapper.get('[data-testid="conflict-badge"]').text()).toBe('Conflict')
+})

@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { defineStore } from 'pinia'
 import type { Note, NoteStatus } from '@calepin/shared'
 import type { WriteTransaction } from '@/db/writes'
+import { isStaleDraft, type DraftChanges, type DraftGuard } from '@/helpers/draft_sync'
 import { buildNote, buildNoteTag, touch } from '@/helpers/entities'
 import { nowIso } from '@/helpers/clock'
 import { deleteNotesForever, restoreNotes, trashNotes } from '@/helpers/library_changes'
@@ -47,6 +48,21 @@ export const useNotesStore = defineStore('notes', () => {
 
   async function update(id: string, changes: NoteChanges): Promise<void> {
     await updateMany([id], changes)
+  }
+
+  /**
+   * Saves the editor's draft unless the server replaced the note since the
+   * draft loaded it (`isStaleDraft`): then nothing is written and the
+   * draft rebases its edits. A note that is gone counts as saved.
+   */
+  async function saveDraft(id: string, changes: DraftChanges, guard: DraftGuard): Promise<boolean> {
+    return library.transact(async (tx) => {
+      const stored = await tx.get('notes', id)
+      if (!stored) return true
+      if (isStaleDraft(stored, guard)) return false
+      await putNotes(tx, [touch<Note>(stored, changes, nowIso())])
+      return true
+    })
   }
 
   async function setStatus(ids: Iterable<string>, status: NoteStatus): Promise<void> {
@@ -120,6 +136,7 @@ export const useNotesStore = defineStore('notes', () => {
     create,
     update,
     updateMany,
+    saveDraft,
     setStatus,
     moveTo,
     duplicate,

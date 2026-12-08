@@ -1,0 +1,46 @@
+{
+  "sync": {
+    "indicator": {
+      "label": "État de la synchronisation",
+      "synced": "Synchronisé",
+      "pending": "Aucune modification en attente | {n} modification en attente | {n} modifications en attente",
+      "offline": "Hors ligne",
+      "error": "Erreur de synchronisation",
+      "syncing": "Synchronisation…",
+      "lastSynced": "Dernière synchronisation : {date}",
+      "neverSynced": "Pas encore synchronisé",
+      "syncNow": "Synchroniser maintenant",
+      "retry": "Réessayer",
+      "authExpired": "Votre session a expiré : reconnectez-vous pour reprendre la synchronisation. Vos modifications restent sur cet appareil.",
+      "reconnect": "Se reconnecter",
+      "serverError": "Le serveur ne répond pas correctement. Nouvel essai automatique.",
+      "conflicts": "Aucun conflit | {n} conflit | {n} conflits",
+      "showConflicts": "Afficher les conflits non résolus ({n})"
+    },
+    "history": {
+      "title": "Historique des révisions",
+      "loading": "Chargement de l'historique…",
+      "offline": "L'historique des révisions nécessite une connexion.",
+      "notOnServer": "Cette note n'est pas encore synchronisée : son historique apparaîtra après la prochaine synchronisation.",
+      "error": "Impossible de charger l'historique.",
+      "empty": "Aucune révision pour l'instant.",
+      "list": "Révisions",
+      "revision": "Révision {n}",
+      "you": "vous",
+      "byAuthor": "par {author}",
+      "diffLabel": "Différences entre la révision et la note actuelle",
+      "legendRemoved": "− seulement dans la révision",
+      "legendAdded": "+ seulement dans la note actuelle",
+      "removedLine": "Ligne retirée",
+      "addedLine": "Ligne ajoutée",
+      "noChanges": "Cette révision est identique à la note actuelle.",
+      "titleChanged": "Titre de la révision : {title}",
+      "restore": "Restaurer cette révision",
+      "undoRestore": "Annuler la restauration",
+      "restored": "Révision restaurée.",
+      "undone": "Restauration annulée.",
+      "restoreFailed": "La restauration a échoué. Vérifiez la connexion et réessayez.",
+      "close": "Fermer"
+    }
+  }
+}

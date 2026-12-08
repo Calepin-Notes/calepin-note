@@ -5,6 +5,7 @@ import { getActivePinia } from 'pinia'
 import { expect } from 'vitest'
 import { mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import type { Note, Tag } from '@calepin/shared'
+import type { ConflictEntry } from '@/db/database'
 import { buildNote, buildTag } from '@/helpers/entities'
 import { useLibraryStore } from '@/stores/library'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -115,4 +116,17 @@ export function dialogButton(wrapper: VueWrapper, text: string): DOMWrapper<HTML
   const button = wrapper.findAll('dialog button').find((candidate) => candidate.text() === text)
   if (!button) throw new Error(`No dialog button with text "${text}"`)
   return button as DOMWrapper<HTMLButtonElement>
+}
+
+/**
+ * Unresolved conflict whose copy is `copyId` (original `original-1` by default).
+ */
+export function conflictFixture(copyId: string, originalId = 'original-1'): ConflictEntry {
+  return {
+    id: `conflict-${copyId}`,
+    entity: 'notes',
+    entity_id: originalId,
+    copy_id: copyId,
+    created_at: '2026-12-08T10:00:00.000Z',
+  }
 }

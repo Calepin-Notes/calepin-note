@@ -127,3 +127,15 @@ test('a new login cancels a pending logout', async () => {
 
   expect(localStorage.getItem('auth.pendingLogout')).toBeNull()
 })
+
+test('forgets an expired session without calling the server', async () => {
+  vi.spyOn(authApi, 'login').mockResolvedValue(user)
+  const logout = vi.spyOn(authApi, 'logout')
+  const store = useAuthStore()
+  await store.login({ email: user.email, password: 'x' })
+
+  store.forgetSession()
+
+  expect(store.user).toBeNull()
+  expect(logout).not.toHaveBeenCalled()
+})

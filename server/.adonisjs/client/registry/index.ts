@@ -56,6 +56,30 @@ const routes = {
     tokens: [[0,"api"],[0,"auth"],[0,"verify-email"],[0,"resend"]],
     types: placeholder as Registry['auth.verifyEmail.resend']['types'],
   },
+  'sync.push': {
+    methods: ["POST"],
+    pattern: '/api/sync/push',
+    tokens: [[0,"api"],[0,"sync"],[0,"push"]],
+    types: placeholder as Registry['sync.push']['types'],
+  },
+  'sync.pull': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/sync/pull',
+    tokens: [[0,"api"],[0,"sync"],[0,"pull"]],
+    types: placeholder as Registry['sync.pull']['types'],
+  },
+  'notes.revisions.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/notes/:id/revisions',
+    tokens: [[0,"api"],[0,"notes"],[1,"id"],[0,"revisions"]],
+    types: placeholder as Registry['notes.revisions.index']['types'],
+  },
+  'notes.revisions.restore': {
+    methods: ["POST"],
+    pattern: '/api/notes/:id/revisions/:revisionId/restore',
+    tokens: [[0,"api"],[0,"notes"],[1,"id"],[0,"revisions"],[1,"revisionId"],[0,"restore"]],
+    types: placeholder as Registry['notes.revisions.restore']['types'],
+  },
   'spa': {
     methods: ["GET","HEAD"],
     pattern: '/*',

@@ -3,11 +3,18 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { EditorView } from '@codemirror/view'
 import type { Note } from '@calepin/shared'
-import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
+import {
+  cleanUpLibraryTest,
+  conflictFixture,
+  mountWithStores,
+  startLibraryWithInbox,
+} from '@/test/components'
+import { useLocalDatabase } from '@/db/session'
 import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
+import { useSyncStore } from '@/stores/sync'
 import NotePanel from './NotePanel.vue'
 
 let inboxId: string
@@ -146,4 +153,27 @@ test('checks a task from the preview', async () => {
 
   await eventually(() => expect(current().body).toBe('- [x] milk'))
   expect(editorView(wrapper).state.doc.toString()).toBe('- [x] milk')
+})
+
+test('shows the conflict banner on a conflict copy only', async () => {
+  const wrapper = openNote()
+  expect(wrapper.find('[data-testid="conflict-banner"]').exists()).toBe(false)
+
+  useSyncStore().conflicts = [conflictFixture(noteId)]
+
+  await eventually(() => expect(wrapper.find('[data-testid="conflict-banner"]').exists()).toBe(true))
+})
+
+test('takes a server version that replaced the note and does not save the stale draft over it', async () => {
+  await useNotesStore().update(noteId, { body: 'line' })
+  await eventually(() => expect(current().body).toBe('line'))
+  const wrapper = openNote()
+
+  editorView(wrapper).dispatch({ changes: { from: 0, to: 4, insert: 'my line' }, userEvent: 'input.type' })
+  // A pull (or a conflict, or a restore) replaces the note before the typing pause ends.
+  await useLocalDatabase().notes.update(noteId, { revision: 7, body: 'their line' })
+
+  await eventually(() => expect(editorView(wrapper).state.doc.toString()).toBe('their line'))
+  await new Promise((resolve) => setTimeout(resolve, 600))
+  expect(current().body).toBe('their line')
 })

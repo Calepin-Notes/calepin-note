@@ -88,10 +88,18 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /**
+   * Forgets a session the server already closed (expired: 401), so the
+   * user can sign in again; local data and the outbox stay.
+   */
+  function forgetSession(): void {
+    setUser(null)
+  }
+
   async function logout() {
     await closeServerSession()
     setUser(null)
   }
 
-  return { user, loaded, isAuthenticated, load, login, register, verifyEmail, logout }
+  return { user, loaded, isAuthenticated, load, login, register, verifyEmail, logout, forgetSession }
 })

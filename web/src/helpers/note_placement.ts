@@ -1,4 +1,4 @@
-import type { NoteView } from './note_filters'
+import { allowsNewNotes, type NoteView } from './note_filters'
 
 export interface PlacementContext {
   defaultNotebookId: string | null
@@ -22,10 +22,10 @@ export function fallbackNotebookId(context: PlacementContext): string | null {
 
 /**
  * Notebook of a note created from a view: the viewed notebook, otherwise the
- * fallback one. Nothing is created from the trash.
+ * fallback one. Nothing is created from the trash or the conflicts.
  */
 export function newNoteNotebookId(view: NoteView, context: PlacementContext): string | null {
-  if (view.kind === 'trash') return null
+  if (!allowsNewNotes(view)) return null
   if (view.kind === 'notebook') return view.id
   return fallbackNotebookId(context)
 }

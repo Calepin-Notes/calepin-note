@@ -4,8 +4,9 @@ import { signIn, signOut, signUp } from './session'
 let email: string
 
 /**
- * One account for the file (registration is rate limited); every test runs
- * in a new browser context, hence with an empty local database.
+ * One account for the file (registration is rate limited). Every test runs
+ * in a new browser context, but sync pulls the notes earlier tests left on
+ * the server: assertions never count notes outside what the test created.
  */
 test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage()
@@ -16,6 +17,8 @@ test.beforeAll(async ({ browser }) => {
 test.beforeEach(async ({ page }) => {
   await signIn(page, email, { goto: true })
   await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+  // The first pull is done: what earlier tests left is already in the lists.
+  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
 })
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Sidebar' })
@@ -114,10 +117,13 @@ test('statuses, pinning, sorting and duplication', async ({ page }) => {
 
   await page.reload()
   await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('title')
-  await expect(page.getByTestId('list-count')).toHaveText('3 notes')
+  await expect(noteList(page).getByRole('button', { name: 'Alpha' })).toBeVisible()
+  await expect(noteList(page).getByRole('button', { name: /Beta( \(copy\))?$/ })).toHaveCount(2)
 })
 
 test('trash, restore and delete forever', async ({ page }) => {
+  await createNotebook(page, 'Scratch')
+  await expect(page.getByTestId('list-title')).toHaveText('Scratch')
   await createNote(page, 'Old idea')
   await createNote(page, 'Draft')
 
@@ -140,14 +146,16 @@ test('trash, restore and delete forever', async ({ page }) => {
   await expect(page.getByText('The trash is empty.')).toBeVisible()
 
   await page.reload()
-  await sidebar(page).getByRole('button', { name: 'All notes' }).click()
+  await notebookEntry(page, 'Scratch').click()
   await expect(noteList(page).getByRole('button', { name: 'Draft' })).toBeVisible()
   await expect(page.getByTestId('list-count')).toHaveText('1 note')
 })
 
 test('bulk actions on selected notes', async ({ page }) => {
   await createNotebook(page, 'Archive')
-  await sidebar(page).getByRole('button', { name: 'All notes' }).click()
+  // A fresh notebook: the selection holds only this test's notes.
+  await createNotebook(page, 'Batch')
+  await expect(page.getByTestId('list-title')).toHaveText('Batch')
   await createNote(page, 'One')
   await createNote(page, 'Two')
 
@@ -170,16 +178,17 @@ test('bulk actions on selected notes', async ({ page }) => {
 })
 
 test('workspace view and notebook drag and drop', async ({ page }) => {
-  await createNotebook(page, 'Work')
-  await createNote(page, 'Inside work')
-  await createNotebook(page, 'Personal')
+  // Names unused by earlier tests: their notebooks sync to this device too.
+  await createNotebook(page, 'Office')
+  await createNote(page, 'Inside office')
+  await createNotebook(page, 'Hobbies')
 
-  await notebookEntry(page, 'Personal').dragTo(notebookEntry(page, 'Work'))
-  await expect(sidebar(page).getByRole('button', { name: 'Expand Work' })).toBeVisible()
+  await notebookEntry(page, 'Hobbies').dragTo(notebookEntry(page, 'Office'))
+  await expect(sidebar(page).getByRole('button', { name: 'Expand Office' })).toBeVisible()
 
-  await sidebar(page).getByRole('button', { name: 'Actions for Work' }).click()
+  await sidebar(page).getByRole('button', { name: 'Actions for Office' }).click()
   await page.getByRole('menuitem', { name: 'Open as workspace' }).click()
-  await expect(page.getByTestId('workspace-banner')).toContainText('Work')
+  await expect(page.getByTestId('workspace-banner')).toContainText('Office')
   await expect(notebookEntry(page, 'Inbox')).toBeHidden()
   await sidebar(page).getByRole('button', { name: 'All notes' }).click()
   await expect(page.getByTestId('list-count')).toHaveText('1 note')
@@ -202,8 +211,15 @@ test('works without the server and keeps or erases local data at sign-out', asyn
   await signOut(page)
   await signIn(page, email)
   await expect(noteList(page).getByRole('button', { name: 'Written offline' })).toBeVisible()
+  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
 
+  const databases = () => page.evaluate(async () => (await indexedDB.databases()).map(({ name }) => name))
+  const before = await databases()
   await signOut(page, { wipe: true })
+  await expect.poll(databases).toHaveLength(before.length - 1)
+  // The note was pushed once the server answered again: it comes back from it.
   await signIn(page, email)
-  await expect(page.getByTestId('list-count')).toHaveText('No notes')
+  await expect(noteList(page).getByRole('button', { name: 'Written offline' })).toBeVisible({
+    timeout: 20_000,
+  })
 })

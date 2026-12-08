@@ -29,6 +29,31 @@ test('creates and edits a note', async () => {
   )
 })
 
+test('saves a draft over the version it was loaded from', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+
+  const saved = await notes.saveDraft(note.id, { body: 'Draft' }, { revision: 0, expected: { body: '' } })
+
+  expect(saved).toBe(true)
+  await eventually(() => expect(notes.byId.get(note.id)?.body).toBe('Draft'))
+})
+
+test('refuses a draft when the server replaced the note meanwhile', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  await useLocalDatabase().notes.update(note.id, { revision: 4, body: 'From the server' })
+
+  const saved = await notes.saveDraft(
+    note.id,
+    { body: 'Stale draft' },
+    { revision: 0, expected: { body: '' } }
+  )
+
+  expect(saved).toBe(false)
+  expect((await useLocalDatabase().notes.get(note.id))?.body).toBe('From the server')
+})
+
 test('creates a note under a given id and title in one write', async () => {
   const notes = useNotesStore()
   const outboxBefore = await useLocalDatabase().outbox.count()

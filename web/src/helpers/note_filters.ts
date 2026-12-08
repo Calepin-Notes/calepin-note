@@ -6,6 +6,7 @@ export type NoteView =
   | { kind: 'tag'; id: string }
   | { kind: 'status'; status: NoteStatus }
   | { kind: 'trash' }
+  | { kind: 'conflicts' }
 
 export const sortModes = ['updated', 'created', 'title'] as const
 export type SortMode = (typeof sortModes)[number]
@@ -17,6 +18,8 @@ export interface FilterContext {
   tagsByNote: ReadonlyMap<string, ReadonlySet<string>>
   /** Workspace: only notes of these notebooks are visible. */
   workspaceScope: ReadonlySet<string> | null
+  /** Conflict copies still to resolve (SPEC §6). */
+  conflictCopyIds: ReadonlySet<string>
 }
 
 type Matcher = (note: Note, view: NoteView, context: FilterContext) => boolean
@@ -28,6 +31,7 @@ const matchers: Record<NoteView['kind'], Matcher> = {
   tag: (note, view, context) =>
     view.kind === 'tag' && (context.tagsByNote.get(note.id)?.has(view.id) ?? false),
   status: (note, view) => view.kind === 'status' && note.status === view.status,
+  conflicts: (note, _view, context) => context.conflictCopyIds.has(note.id),
 }
 
 /**
@@ -71,6 +75,14 @@ export function countByNotebook(notes: readonly Note[]): Map<string, number> {
  */
 export function countInScope(counts: ReadonlyMap<string, number>, scope: ReadonlySet<string>): number {
   return [...scope].reduce((sum, id) => sum + (counts.get(id) ?? 0), 0)
+}
+
+/**
+ * Whether new notes can be created from a view: not from the trash, nor
+ * from the conflicts (a new note would never show there).
+ */
+export function allowsNewNotes(view: NoteView): boolean {
+  return view.kind !== 'trash' && view.kind !== 'conflicts'
 }
 
 /**

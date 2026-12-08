@@ -12,6 +12,10 @@ export type ScannedRoutes = {
     'auth.me': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
     'auth.verifyEmail.resend': { paramsTuple?: []; params?: {} }
+    'sync.push': { paramsTuple?: []; params?: {} }
+    'sync.pull': { paramsTuple?: []; params?: {} }
+    'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'notes.revisions.restore': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
   POST: {
@@ -22,13 +26,19 @@ export type ScannedRoutes = {
     'auth.resetPassword': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
     'auth.verifyEmail.resend': { paramsTuple?: []; params?: {} }
+    'sync.push': { paramsTuple?: []; params?: {} }
+    'notes.revisions.restore': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
   }
   GET: {
     'auth.me': { paramsTuple?: []; params?: {} }
+    'sync.pull': { paramsTuple?: []; params?: {} }
+    'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
   HEAD: {
     'auth.me': { paramsTuple?: []; params?: {} }
+    'sync.pull': { paramsTuple?: []; params?: {} }
+    'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
 }

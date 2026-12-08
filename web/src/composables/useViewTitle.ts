@@ -4,6 +4,13 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useTagsStore } from '@/stores/tags'
 
+/** Title keys of the views that do not depend on an entity. */
+const fixedTitleKeys: Record<'all' | 'trash' | 'conflicts', string> = {
+  all: 'notes.sidebar.allNotes',
+  trash: 'notes.sidebar.trash',
+  conflicts: 'notes.sidebar.conflicts',
+}
+
 /**
  * Heading of the note list for the current view.
  */
@@ -18,6 +25,6 @@ export function useViewTitle() {
     if (view.kind === 'notebook') return notebooks.byId.get(view.id)?.name ?? ''
     if (view.kind === 'tag') return `#${tags.byId.get(view.id)?.name ?? ''}`
     if (view.kind === 'status') return t(`notes.status.${view.status}`)
-    return view.kind === 'trash' ? t('notes.sidebar.trash') : t('notes.sidebar.allNotes')
+    return t(fixedTitleKeys[view.kind])
   })
 }

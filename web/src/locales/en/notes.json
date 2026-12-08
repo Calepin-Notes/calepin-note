@@ -10,7 +10,8 @@
       "noTags": "No tags yet.",
       "newNotebook": "New notebook",
       "workspace": "Workspace",
-      "leaveWorkspace": "Leave workspace"
+      "leaveWorkspace": "Leave workspace",
+      "conflicts": "Conflicts"
     },
     "status": {
       "none": "No status",
@@ -87,7 +88,8 @@
       "select": "Select {title}",
       "pinned": "Pinned",
       "openPath": "Show notebook {path}",
-      "emptyTrashAction": "Empty trash"
+      "emptyTrashAction": "Empty trash",
+      "emptyConflicts": "No conflicts to resolve."
     },
     "bulk": {
       "label": "Actions on selected notes",
@@ -121,7 +123,8 @@
       "deleteForever": "Delete forever",
       "trashed": "In the trash since {date}",
       "updated": "Modified {date}",
-      "copyTitle": "{title} (copy)"
+      "copyTitle": "{title} (copy)",
+      "history": "Revision history"
     },
     "confirm": {
       "cancel": "Cancel",
@@ -149,7 +152,13 @@
       "wipe": "Sign out and erase this device's data"
     },
     "conflict": {
-      "copyTitle": "{title} (conflict on {date})"
+      "copyTitle": "{title} (conflict on {date})",
+      "badge": "Conflict",
+      "bannerTitle": "Conflict copy",
+      "bannerBody": "This note keeps your version, edited on this device while it changed elsewhere. The original holds the synced version.",
+      "openOriginal": "Open the original",
+      "resolve": "Mark as resolved",
+      "originalMissing": "The original no longer exists."
     }
   }
 }

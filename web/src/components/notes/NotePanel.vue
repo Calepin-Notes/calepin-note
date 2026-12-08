@@ -10,9 +10,11 @@ import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
+import { useSyncStore } from '@/stores/sync'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import EditorHeader from '@/components/editor/EditorHeader.vue'
 import NoteBody from '@/components/editor/NoteBody.vue'
+import ConflictBanner from './ConflictBanner.vue'
 import NoteTagEditor from './NoteTagEditor.vue'
 
 /**
@@ -24,8 +26,10 @@ const { format } = useDateFormat()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
 const notes = useNotesStore()
+const sync = useSyncStore()
 const note = computed(() => navigation.openNote)
-const draft = useNoteDraft(note, (id, changes) => notes.update(id, changes))
+const conflict = computed(() => (note.value ? (sync.conflictByCopyId.get(note.value.id) ?? null) : null))
+const draft = useNoteDraft(note, notes.saveDraft)
 /** The draft is saved before the database closes (logout). */
 onBeforeUnmount(useLibraryStore().onBeforeStop(draft.flush))
 const titleId = useId()
@@ -53,6 +57,7 @@ const statusChoices = computed(() =>
   <p v-if="!note" class="m-auto text-sm text-cocoa-soft">{{ t('notes.editor.empty') }}</p>
   <article v-else class="flex min-h-0 flex-1 flex-col gap-3" data-testid="note-panel">
     <EditorHeader :note="note" />
+    <ConflictBanner v-if="conflict" :conflict="conflict" />
     <p class="font-mono text-xs text-cocoa-soft">
       {{
         note.trashed_at

@@ -16,6 +16,8 @@ import { useEditorStore } from '@/stores/editor'
 import AppShell from '@/components/app/AppShell.vue'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
+import SyncIndicator from '@/components/app/SyncIndicator.vue'
+import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
 import AuthFormError from '@/components/auth/AuthFormError.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
@@ -56,12 +58,27 @@ async function logout(wipe: boolean) {
   // Signing out unmounts the editor: its draft is saved first.
   await library.flushPending()
   if (!(await submit(() => auth.logout()))) return
+  await closeLocalSession()
+  if (wipe && userId) await deleteLocalDatabase(userId)
+  logoutOpen.value = false
+  await router.push({ name: 'login' })
+}
+
+async function closeLocalSession(): Promise<void> {
   await sync.stop()
   await library.stop()
   navigation.reset()
   editor.reset()
-  if (wipe && userId) await deleteLocalDatabase(userId)
-  logoutOpen.value = false
+}
+
+/**
+ * The session expired (sync got a 401): back to the login page, keeping
+ * the local database and its outbox, pushed once signed in again.
+ */
+async function reconnect() {
+  await library.flushPending()
+  await closeLocalSession()
+  auth.forgetSession()
   await router.push({ name: 'login' })
 }
 </script>
@@ -71,6 +88,7 @@ async function logout(wipe: boolean) {
     <header v-if="!editor.focusMode" class="flex flex-wrap items-center justify-between gap-4">
       <BrandLogo />
       <div class="flex flex-wrap items-center gap-4">
+        <SyncIndicator />
         <span class="text-sm text-cocoa-soft">{{
           t('app.shell.signedInAs', { email: auth.user.email })
         }}</span>
@@ -82,6 +100,7 @@ async function logout(wipe: boolean) {
       </div>
     </header>
     <AuthFormError :message-key="errorKey" />
+    <SyncProblemAlert @reconnect="reconnect" />
     <EmailVerificationBanner v-if="!auth.user.emailVerified" :email="auth.user.email" />
     <p v-if="!library.ready" class="text-sm text-cocoa-soft">{{ t('common.loading') }}</p>
     <AppShell v-else />

@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus } from 'lucide-vue-next'
-import { sortModes } from '@/helpers/note_filters'
+import { allowsNewNotes, sortModes } from '@/helpers/note_filters'
 import { useViewTitle } from '@/composables/useViewTitle'
 import { useNavigationStore } from '@/stores/navigation'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -14,6 +14,7 @@ const navigation = useNavigationStore()
 const title = useViewTitle()
 
 const inTrash = computed(() => navigation.view.kind === 'trash')
+const canCreate = computed(() => allowsNewNotes(navigation.view))
 const sortOptions = computed(() =>
   sortModes.map((mode) => ({ value: mode, label: t(`notes.list.sortModes.${mode}`) }))
 )
@@ -29,11 +30,11 @@ const count = computed(() => navigation.visibleNotes.length)
           {{ t('notes.list.count', count) }}
         </p>
       </div>
-      <BaseButton v-if="!inTrash" @click="emit('create')">
+      <BaseButton v-if="canCreate" @click="emit('create')">
         <Plus class="size-4" aria-hidden="true" />
         {{ t('notes.list.newNote') }}
       </BaseButton>
-      <BaseButton v-else-if="count > 0" variant="secondary" @click="emit('emptyTrash')">
+      <BaseButton v-else-if="inTrash && count > 0" variant="secondary" @click="emit('emptyTrash')">
         {{ t('notes.list.emptyTrashAction') }}
       </BaseButton>
     </div>
