@@ -152,18 +152,28 @@ test('closes the session left by an offline logout before signing in again', asy
   expect(useAuthStore().user).toEqual(user)
 })
 
-test('closes a stale server session and retries when the server says already signed in', async () => {
-  const logout = vi.spyOn(authApi, 'logout').mockResolvedValue(null)
-  const register = vi
-    .spyOn(authApi, 'register')
-    .mockRejectedValueOnce(new ApiError(409, 'E_ALREADY_SIGNED_IN'))
-    .mockResolvedValueOnce(user)
+test('adopts the open session when the server says the same account is already signed in', async () => {
+  const logout = vi.spyOn(authApi, 'logout')
+  vi.spyOn(authApi, 'register').mockRejectedValue(new ApiError(409, 'E_ALREADY_SIGNED_IN'))
+  vi.spyOn(authApi, 'me').mockResolvedValue(user)
 
-  await useAuthStore().register({ email: user.email, password: 'x', locale: 'en' })
+  await useAuthStore().register({ email: 'A@B.test', password: 'x', locale: 'en' })
 
-  expect(logout).toHaveBeenCalledTimes(1)
-  expect(register).toHaveBeenCalledTimes(2)
+  expect(logout).not.toHaveBeenCalled()
   expect(useAuthStore().user).toEqual(user)
+})
+
+test('never closes the session of another account signed in in this browser', async () => {
+  const logout = vi.spyOn(authApi, 'logout')
+  vi.spyOn(authApi, 'login').mockRejectedValue(new ApiError(409, 'E_ALREADY_SIGNED_IN'))
+  vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, email: 'other@b.test' })
+
+  await expect(useAuthStore().login({ email: user.email, password: 'x' })).rejects.toMatchObject({
+    code: 'E_ALREADY_SIGNED_IN',
+  })
+
+  expect(logout).not.toHaveBeenCalled()
+  expect(useAuthStore().user).toBeNull()
 })
 
 test('finishes an offline logout when the network comes back', async () => {

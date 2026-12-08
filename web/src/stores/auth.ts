@@ -5,6 +5,7 @@ import { authApi } from '@/api/auth'
 import { ApiError } from '@/api/errors'
 import { setLocale } from '@/i18n'
 import { hasPendingLogout, readCachedUser, setPendingLogout, writeCachedUser } from '@/helpers/cached_user'
+import { sameEmail } from '@/helpers/email'
 
 /**
  * Signed-in user, fed by GET /api/auth/me and updated by login/logout.
@@ -55,17 +56,20 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
-   * Signs in after closing a stale server session: a logout made offline
-   * leaves it open, and the server then answers 409 E_ALREADY_SIGNED_IN.
+   * Signs in after closing the session left open by a logout made offline.
+   * If the server still answers 409 E_ALREADY_SIGNED_IN, the open session is
+   * adopted only when it is the same account: another account's session
+   * (e.g. signed in from another tab) is never closed behind its back.
    */
-  async function signIn(request: () => Promise<AuthUser>): Promise<void> {
+  async function signIn(email: string, request: () => Promise<AuthUser>): Promise<void> {
     await finishPendingLogout()
     try {
       setUser(await request())
     } catch (error) {
       if (!(error instanceof ApiError && error.code === 'E_ALREADY_SIGNED_IN')) throw error
-      await closeServerSession()
-      setUser(await request())
+      const current = await authApi.me()
+      if (!sameEmail(current.email, email)) throw error
+      setUser(current)
     }
   }
 
@@ -102,11 +106,11 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function login(input: LoginInput) {
-    await signIn(() => authApi.login(input))
+    await signIn(input.email, () => authApi.login(input))
   }
 
   async function register(input: RegisterInput) {
-    await signIn(() => authApi.register(input))
+    await signIn(input.email, () => authApi.register(input))
   }
 
   // A logout made offline is finished as soon as the network is back.

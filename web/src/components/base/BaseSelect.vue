@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { nextTick, ref, useId } from 'vue'
 
 export interface SelectOption {
   value: string
@@ -22,6 +22,18 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const model = defineModel<string>({ required: true })
 const id = useId()
+const select = ref<HTMLSelectElement | null>(null)
+
+/**
+ * Controlled select: when the parent keeps its value (a select used as an
+ * action, reset after each choice), the chosen option is not left on screen
+ * and the same choice can be made again. The element is kept, so is focus.
+ */
+async function onChange(event: Event) {
+  model.value = (event.target as HTMLSelectElement).value
+  await nextTick()
+  if (select.value && select.value.value !== model.value) select.value.value = model.value
+}
 </script>
 
 <template>
@@ -31,9 +43,11 @@ const id = useId()
     }}</label>
     <select
       :id="id"
-      v-model="model"
+      ref="select"
+      :value="model"
       :disabled="props.disabled"
       class="min-h-11 min-w-0 rounded-control border-2 border-outline bg-white px-3 text-sm text-cocoa outline-none focus:border-coral disabled:cursor-not-allowed disabled:opacity-60"
+      @change="onChange"
     >
       <option v-if="props.placeholder" value="" disabled>{{ props.placeholder }}</option>
       <option v-for="option in props.options" :key="option.value" :value="option.value">

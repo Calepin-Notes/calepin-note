@@ -26,9 +26,6 @@ const moveTarget = ref('')
 const statusTarget = ref('')
 const tagName = ref('')
 const confirmDelete = ref(false)
-// The selects are actions, not values: re-mounting them after each choice
-// shows the placeholder again, so the same choice can be applied twice.
-const resetKey = ref(0)
 
 const moveOptions = computed(() => notebookOptions(notebooks.all))
 const statusOptions = computed(() =>
@@ -38,13 +35,11 @@ const statusOptions = computed(() =>
 async function move(notebookId: string) {
   if (notebookId) await notes.moveTo(ids.value, notebookId)
   moveTarget.value = ''
-  resetKey.value++
 }
 
 async function setStatus(status: string) {
   if (status) await notes.setStatus(ids.value, status as NoteStatus)
   statusTarget.value = ''
-  resetKey.value++
 }
 
 async function addTag() {
@@ -79,7 +74,6 @@ async function addTag() {
     </template>
     <template v-else>
       <BaseSelect
-        :key="`move-${resetKey}`"
         :model-value="moveTarget"
         :label="t('notes.bulk.moveTo')"
         :options="moveOptions"
@@ -87,7 +81,6 @@ async function addTag() {
         @update:model-value="move"
       />
       <BaseSelect
-        :key="`status-${resetKey}`"
         :model-value="statusTarget"
         :label="t('notes.bulk.setStatus')"
         :options="statusOptions"

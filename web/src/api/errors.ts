@@ -53,6 +53,7 @@ const knownCodes = new Set([
   'E_EMAIL_TAKEN',
   'E_TOO_MANY_REQUESTS',
   'E_BAD_CSRF_TOKEN',
+  'E_ALREADY_SIGNED_IN',
 ])
 
 /**
