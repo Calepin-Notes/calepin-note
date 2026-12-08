@@ -151,6 +151,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['index']>>>
     }
   }
+  'notes.revisions.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/notes/:id/revisions/:revisionId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; revisionId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['show']>>>
+    }
+  }
   'notes.revisions.restore': {
     methods: ["POST"]
     pattern: '/api/notes/:id/revisions/:revisionId/restore'

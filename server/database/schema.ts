@@ -165,10 +165,12 @@ export class SessionSchema extends BaseModel {
 }
 
 export class SyncMutationSchema extends BaseModel {
-  static $columns = ['createdAt', 'mutationId', 'result', 'userId'] as const
+  static $columns = ['createdAt', 'fingerprint', 'mutationId', 'result', 'userId'] as const
   $columns = SyncMutationSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
+  @column()
+  declare fingerprint: string
   @column()
   declare mutationId: string
   @column()

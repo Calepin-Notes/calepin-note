@@ -8,7 +8,17 @@ import { NoteFactory } from '#database/factories/note_factory'
 import { NotebookFactory } from '#database/factories/notebook_factory'
 import { TagFactory } from '#database/factories/tag_factory'
 import { NoteRevisionFactory } from '#database/factories/note_revision_factory'
-import { countRows, mutation, noteTagPayload, notePayload, pullAs, pushAs } from '#tests/utils/sync'
+import {
+  countRows,
+  listRevisionsAs,
+  mutation,
+  noteTagPayload,
+  notePayload,
+  pullAs,
+  pushAs,
+  restoreRevisionAs,
+  showRevisionAs,
+} from '#tests/utils/sync'
 
 async function aliceAndBob() {
   const [alice, bob] = await UserFactory.createMany(2)
@@ -143,10 +153,33 @@ test.group('Revisions isolation between users', (group) => {
     const { bob, note } = await aliceAndBob()
     await NoteRevisionFactory.merge({ userId: note.userId, noteId: note.id }).create()
 
-    const response = await client.get(`/api/notes/${note.id}/revisions`).loginAs(bob)
+    const response = await listRevisionsAs(client, bob, note.id)
 
     response.assertStatus(404)
     response.assertBodyContains({ code: 'E_NOTE_NOT_FOUND' })
+  })
+
+  test("B cannot read A's revision, on A's note or on their own", async ({ client }) => {
+    const { bob, note } = await aliceAndBob()
+    const revision = await NoteRevisionFactory.merge({
+      userId: note.userId,
+      noteId: note.id,
+    }).create()
+    const bobNote = await NoteFactory.merge({ userId: bob.id }).create()
+
+    const onAliceNote = await showRevisionAs(client, bob, {
+      noteId: note.id,
+      revisionId: revision.id,
+    })
+    const onBobNote = await showRevisionAs(client, bob, {
+      noteId: bobNote.id,
+      revisionId: revision.id,
+    })
+
+    onAliceNote.assertStatus(404)
+    onAliceNote.assertBodyContains({ code: 'E_NOTE_NOT_FOUND' })
+    onBobNote.assertStatus(404)
+    onBobNote.assertBodyContains({ code: 'E_NOTE_REVISION_NOT_FOUND' })
   })
 
   test("B cannot restore A's revision, on A's note or on their own", async ({ client, assert }) => {
@@ -157,12 +190,14 @@ test.group('Revisions isolation between users', (group) => {
     }).create()
     const bobNote = await NoteFactory.merge({ userId: bob.id }).create()
 
-    const onAliceNote = await client
-      .post(`/api/notes/${note.id}/revisions/${revision.id}/restore`)
-      .loginAs(bob)
-    const onBobNote = await client
-      .post(`/api/notes/${bobNote.id}/revisions/${revision.id}/restore`)
-      .loginAs(bob)
+    const onAliceNote = await restoreRevisionAs(client, bob, {
+      noteId: note.id,
+      revisionId: revision.id,
+    })
+    const onBobNote = await restoreRevisionAs(client, bob, {
+      noteId: bobNote.id,
+      revisionId: revision.id,
+    })
 
     onAliceNote.assertStatus(404)
     onBobNote.assertStatus(404)

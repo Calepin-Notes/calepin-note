@@ -25,6 +25,6 @@ export const syncPushValidator = vine.create({
  * Query string of a pull: cursor and page size.
  */
 export const syncPullValidator = vine.create({
-  since: vine.number().withoutDecimals().min(0).optional(),
+  since: vine.number().withoutDecimals().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   limit: vine.number().withoutDecimals().range([1, maxPullLimit]).optional(),
 })

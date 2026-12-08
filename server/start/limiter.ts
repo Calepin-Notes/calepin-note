@@ -4,8 +4,9 @@
 |--------------------------------------------------------------------------
 |
 | Per-IP throttles applied on public auth routes. Failed logins are also
-| limited per account inside LoginThrottleService. Sync routes are
-| throttled per account (they sit behind the auth middleware).
+| limited per account inside LoginThrottleService. Sync and revision
+| routes are throttled per account (they sit behind the auth middleware)
+| and per IP, so that many accounts driven from one address stay bounded.
 |
 */
 
@@ -24,12 +25,57 @@ export const throttleEmails = limiter.define('emails', (ctx) => {
 })
 
 /**
- * Sync engine: a push, then pulls until `has_more` is false, every 30 s
- * and 2 s after typing. 120 requests a minute leaves ample room.
+ * Requests allowed per minute on the sync and revision routes. Exported
+ * for the tests, which fill a limiter instead of sending thousands of
+ * requests.
  */
-export const throttleSync = limiter.define('sync', (ctx) => {
+export const apiRateLimits = {
+  /** A push every 2 s of typing plus retries leaves ample room. */
+  syncPushPerUser: 120,
+  /**
+   * Generous: the first load of a large account pulls page after page
+   * (1 000 changes each) until `has_more` is false.
+   */
+  syncPullPerUser: 600,
+  /** Every sync request of an address, all accounts together. */
+  syncPerIp: 1200,
+  revisionsPerUser: 60,
+  revisionsPerIp: 300,
+} as const
+
+export const rateLimitWindow = '1 minute'
+
+export const throttleSyncPush = limiter.define('sync_push', (ctx) => {
   return limiter
-    .allowRequests(120)
-    .every('1 minute')
+    .allowRequests(apiRateLimits.syncPushPerUser)
+    .every(rateLimitWindow)
     .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
+})
+
+export const throttleSyncPull = limiter.define('sync_pull', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.syncPullPerUser)
+    .every(rateLimitWindow)
+    .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
+})
+
+export const throttleSyncIp = limiter.define('sync_ip', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.syncPerIp)
+    .every(rateLimitWindow)
+    .usingKey(`ip:${ctx.request.ip()}`)
+})
+
+export const throttleRevisions = limiter.define('revisions', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.revisionsPerUser)
+    .every(rateLimitWindow)
+    .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
+})
+
+export const throttleRevisionsIp = limiter.define('revisions_ip', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.revisionsPerIp)
+    .every(rateLimitWindow)
+    .usingKey(`ip:${ctx.request.ip()}`)
 })

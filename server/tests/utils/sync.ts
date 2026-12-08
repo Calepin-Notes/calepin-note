@@ -2,8 +2,12 @@ import { DateTime } from 'luxon'
 import { v7 as uuidv7 } from 'uuid'
 import { faker } from '@faker-js/faker'
 import db from '@adonisjs/lucid/services/db'
+import limiter from '@adonisjs/limiter/services/main'
+import { rateLimitWindow } from '#start/limiter'
+import { syncLockNamespace } from '#services/entity_write_service'
 import type { ApiClient } from '@japa/api-client'
 import {
+  expectedUserHeader,
   noteStatuses,
   pastelTokens,
   type SyncEntity,
@@ -103,7 +107,11 @@ export function mutation({
 }
 
 export function pushAs(client: ApiClient, user: User, mutations: SyncMutation[]) {
-  return client.post('/api/sync/push').json({ mutations }).loginAs(user)
+  return client
+    .post('/api/sync/push')
+    .json({ mutations })
+    .loginAs(user)
+    .header(expectedUserHeader, user.id)
 }
 
 export function pullAs(
@@ -111,7 +119,53 @@ export function pullAs(
   user: User,
   query: { since?: number; limit?: number } = {}
 ) {
-  return client.get('/api/sync/pull').qs(query).loginAs(user)
+  return client.get('/api/sync/pull').qs(query).loginAs(user).header(expectedUserHeader, user.id)
+}
+
+/** `GET /api/notes/:id/revisions` as a signed-in client holding `user`'s data. */
+export function listRevisionsAs(client: ApiClient, user: User, noteId: string) {
+  return client
+    .get(`/api/notes/${noteId}/revisions`)
+    .loginAs(user)
+    .header(expectedUserHeader, user.id)
+}
+
+/** `GET /api/notes/:id/revisions/:revisionId`. */
+export function showRevisionAs(
+  client: ApiClient,
+  user: User,
+  ids: { noteId: string; revisionId: string }
+) {
+  return client
+    .get(`/api/notes/${ids.noteId}/revisions/${ids.revisionId}`)
+    .loginAs(user)
+    .header(expectedUserHeader, user.id)
+}
+
+/** `POST /api/notes/:id/revisions/:revisionId/restore`. */
+export function restoreRevisionAs(
+  client: ApiClient,
+  user: User,
+  ids: { noteId: string; revisionId: string }
+) {
+  return client
+    .post(`/api/notes/${ids.noteId}/revisions/${ids.revisionId}/restore`)
+    .loginAs(user)
+    .header(expectedUserHeader, user.id)
+}
+
+/** Address the test HTTP client is seen from (`request.ip()`). */
+export const testClientIp = '127.0.0.1'
+
+/**
+ * Marks a rate limiter as exhausted for one key, as if `limit` requests had
+ * just been made: the next request through it answers 429. Same options as
+ * the limiter definition, so the same store is used.
+ */
+export async function exhaustLimiter(input: { name: string; key: string; limit: number }) {
+  await limiter
+    .use({ requests: input.limit, duration: rateLimitWindow })
+    .set(`${input.name}_${input.key}`, input.limit, rateLimitWindow)
 }
 
 /**
@@ -156,4 +210,26 @@ export async function countRows(table: string, userId: string): Promise<number> 
 export function savedSyncedAttributes(userId: string = uuidv7()) {
   const now = DateTime.fromISO('2026-03-04T05:06:07.089Z', { zone: 'utc' })
   return { userId, syncSeq: 77, createdAt: now, updatedAt: now.plus({ hours: 1 }), deletedAt: null }
+}
+
+/**
+ * Resolves once a transaction waits on a per-user sync advisory lock
+ * (another connection holds it), polling `pg_locks`; fails after
+ * `timeoutMs`.
+ */
+export async function waitForSyncLockWaiter(timeoutMs = 5000): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    const waiting = await db
+      .from('pg_locks')
+      .where('locktype', 'advisory')
+      .where('classid', syncLockNamespace)
+      .where('granted', false)
+      .count('* as total')
+    if (Number(waiting[0].total) > 0) {
+      return
+    }
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  }
+  throw new Error('No transaction is waiting on the sync advisory lock')
 }

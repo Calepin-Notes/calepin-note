@@ -1,4 +1,5 @@
 import { inject } from '@adonisjs/core'
+import logger from '@adonisjs/core/services/logger'
 import { DateTime } from 'luxon'
 import { errors as vineErrors } from '@vinejs/vine'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -11,7 +12,14 @@ import EntityWriteService from '#services/entity_write_service'
 import SyncIntegrityService from '#services/sync_integrity_service'
 import { syncedEntities } from '#services/sync_entities'
 import { decideMutation, type MutationDecision } from '#helpers/sync_decision'
-import { acceptedResult, conflictResult, rejectedResult } from '#helpers/sync_results'
+import {
+  acceptedResult,
+  conflictResult,
+  needsServerVersion,
+  rejectedResult,
+} from '#helpers/sync_results'
+import { mutationFingerprint } from '#helpers/sync_fingerprint'
+import { isPostgresDataError } from '#helpers/pg_errors'
 import {
   definedEntries,
   missingFields,
@@ -20,11 +28,15 @@ import {
   unknownFields,
 } from '#helpers/sync_payload'
 
-/** One mutation being applied, inside its locked transaction. */
-interface MutationContext {
+/** One mutation inside its locked transaction (or savepoint). */
+interface MutationScope {
   trx: TransactionClientContract
   ownerId: string
   mutation: SyncMutation
+}
+
+/** One mutation being applied, with its entity and current row. */
+interface MutationContext extends MutationScope {
   definition: SyncedEntityDefinition
   repository: OwnedRepository<SyncedEntityDefinition['model']>
   current: SyncedRow | null
@@ -45,7 +57,11 @@ export default class SyncPushService {
   /**
    * Applies the mutations in order, each in its own transaction, and
    * returns one result per mutation. A replayed `mutation_id` gets its
-   * stored result back, without any write.
+   * stored result back, without any write, when it carries the same
+   * mutation (same fingerprint); a different mutation under a known
+   * `mutation_id` is rejected as `invalid`, the stored row left untouched.
+   * A mutation the database refuses (data or constraint error) is
+   * rejected as `invalid` instead of failing the whole push.
    */
   async push(user: User, mutations: SyncMutation[]): Promise<SyncMutationResult[]> {
     const results: SyncMutationResult[] = []
@@ -57,23 +73,71 @@ export default class SyncPushService {
   }
 
   private pushOne(ownerId: string, mutation: SyncMutation): Promise<SyncMutationResult> {
+    const fingerprint = mutationFingerprint(mutation)
     return this.writer.transaction(ownerId, async (trx) => {
+      const scope: MutationScope = { trx, ownerId, mutation }
       const records = new OwnedRepository(SyncMutationRecord, ownerId, trx)
-      const known = await records.query().where('mutation_id', mutation.mutation_id).first()
+      const known = await records
+        .query()
+        .where('sync_mutations.mutation_id', mutation.mutation_id)
+        .first()
       if (known) {
-        return known.result
+        return known.fingerprint === fingerprint
+          ? known.result
+          : this.withServerVersion(scope, rejectedResult(mutation.mutation_id, 'invalid'))
       }
-      const result = await this.apply(trx, ownerId, mutation)
-      await records.create({ mutationId: mutation.mutation_id, result })
+      const result = await this.withServerVersion(scope, await this.applyInSavepoint(scope))
+      await records.create({ mutationId: mutation.mutation_id, fingerprint, result })
       return result
     })
   }
 
-  private async apply(
-    trx: TransactionClientContract,
-    ownerId: string,
-    mutation: SyncMutation
+  /**
+   * Applies the mutation inside a savepoint: when PostgreSQL refuses the
+   * values (SQLSTATE class 22 or 23), its writes are rolled back and the
+   * mutation is rejected as `invalid`, so that it does not block the
+   * client's queue with a 500 forever. Other errors still fail the push.
+   */
+  private async applyInSavepoint({
+    trx,
+    ownerId,
+    mutation,
+  }: MutationScope): Promise<SyncMutationResult> {
+    try {
+      return await trx.transaction((savepoint) => this.apply({ trx: savepoint, ownerId, mutation }))
+    } catch (error) {
+      if (!isPostgresDataError(error)) {
+        throw error
+      }
+      // Never the values: they may hold note contents.
+      logger.warn(
+        { entity: mutation.entity, sqlState: (error as { code: string }).code },
+        'sync mutation refused by the database'
+      )
+      return rejectedResult(mutation.mutation_id, 'invalid')
+    }
+  }
+
+  /**
+   * Adds the current server version to an `invalid` rejection when the
+   * user already has the entity: the client writes it back instead of
+   * keeping a local version the server will never accept.
+   */
+  private async withServerVersion(
+    { trx, ownerId, mutation }: MutationScope,
+    result: SyncMutationResult
   ): Promise<SyncMutationResult> {
+    if (result.status !== 'rejected' || !needsServerVersion(result)) {
+      return result
+    }
+    const definition = syncedEntities[mutation.entity]
+    const current = await new OwnedRepository(definition.model, ownerId, trx).find(mutation.id)
+    return current
+      ? rejectedResult(mutation.mutation_id, result.reason, { ...definition.toWire(current) })
+      : result
+  }
+
+  private async apply({ trx, ownerId, mutation }: MutationScope): Promise<SyncMutationResult> {
     const definition = syncedEntities[mutation.entity]
     const repository = new OwnedRepository(definition.model, ownerId, trx)
     const current = await repository.find(mutation.id)

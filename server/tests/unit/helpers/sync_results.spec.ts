@@ -1,5 +1,10 @@
 import { test } from '@japa/runner'
-import { acceptedResult, conflictResult, rejectedResult } from '#helpers/sync_results'
+import {
+  acceptedResult,
+  conflictResult,
+  needsServerVersion,
+  rejectedResult,
+} from '#helpers/sync_results'
 
 test.group('helpers / sync_results', () => {
   test('builds an accepted result with the new revision and sync_seq', ({ assert }) => {
@@ -31,5 +36,17 @@ test.group('helpers / sync_results', () => {
       reason: 'duplicate',
       server: { id: 'x' },
     })
+  })
+
+  test('an invalid rejection without server version needs one', ({ assert }) => {
+    assert.isTrue(needsServerVersion(rejectedResult('m1', 'invalid')))
+  })
+
+  test('other results never need a server version', ({ assert }) => {
+    assert.isFalse(needsServerVersion(rejectedResult('m1', 'invalid', { id: 'x' })))
+    assert.isFalse(needsServerVersion(rejectedResult('m1', 'not_found')))
+    assert.isFalse(needsServerVersion(rejectedResult('m1', 'duplicate', { id: 'x' })))
+    assert.isFalse(needsServerVersion(acceptedResult('m1', { revision: 1, syncSeq: 2 })))
+    assert.isFalse(needsServerVersion(conflictResult('m1', { id: 'x' })))
   })
 })

@@ -11,6 +11,7 @@ export const SyncMutationFactory = factory
     const mutationId = uuidv7()
     return {
       mutationId,
+      fingerprint: faker.string.hexadecimal({ length: 64, casing: 'lower', prefix: '' }),
       result: {
         mutation_id: mutationId,
         status: 'accepted' as const,

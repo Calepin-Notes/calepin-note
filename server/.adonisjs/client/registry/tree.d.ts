@@ -20,6 +20,7 @@ export interface ApiDefinition {
   notes: {
     revisions: {
       index: typeof routes['notes.revisions.index']
+      show: typeof routes['notes.revisions.show']
       restore: typeof routes['notes.revisions.restore']
     }
   }

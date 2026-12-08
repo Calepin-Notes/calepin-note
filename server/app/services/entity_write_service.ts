@@ -12,7 +12,7 @@ import { hasContentChange } from '#helpers/sync_payload'
  * Advisory lock namespace of sync writes; the second key is a hash of the
  * user id. A hash collision only serializes two users' writes.
  */
-const syncLockNamespace = 4127
+export const syncLockNamespace = 4127
 
 export interface EntityWriteInput {
   /** Model attributes (camelCase) to set. */
@@ -62,7 +62,9 @@ export default class EntityWriteService {
     const created = await repository.create(
       attributes as unknown as Parameters<OwnedRepository<M>['create']>[0]
     )
-    // Re-read so that omitted fields carry their column defaults.
+    // Re-read so that omitted fields carry their column defaults. Not a
+    // RETURNING: Lucid ignores the inserted row for models with a
+    // self-assigned primary key, and a raw insert would skip the model.
     const row = await repository.findOrFail(created.id)
     if (row instanceof Note) {
       await this.recordRevision(trx, row, input.author)
@@ -117,20 +119,16 @@ export default class EntityWriteService {
       author,
       createdAt: DateTime.now(),
     })
-    const stale = await revisions
+    // One statement: the subquery selects the ids beyond the latest
+    // `maxNoteRevisions`, nothing else.
+    const stale = revisions
       .query()
-      .where('note_id', note.id)
-      .orderBy('revision', 'desc')
-      .orderBy('created_at', 'desc')
+      .clearSelect()
+      .select('note_revisions.id')
+      .where('note_revisions.note_id', note.id)
+      .orderBy('note_revisions.revision', 'desc')
+      .orderBy('note_revisions.created_at', 'desc')
       .offset(maxNoteRevisions)
-    if (stale.length > 0) {
-      await revisions
-        .query()
-        .whereIn(
-          'id',
-          stale.map((revision) => revision.id)
-        )
-        .delete()
-    }
+    await revisions.query().whereIn('note_revisions.id', stale).delete()
   }
 }

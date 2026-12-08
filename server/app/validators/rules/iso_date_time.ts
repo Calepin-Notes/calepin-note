@@ -6,7 +6,11 @@ import { parseIsoDateTime } from '#helpers/iso_date_time'
  */
 const isoDateTimeRule = vine.createRule((value, _, field) => {
   if (typeof value !== 'string' || !parseIsoDateTime(value)) {
-    field.report('The {{ field }} field must be an ISO 8601 date-time', 'isoDateTime', field)
+    field.report(
+      'The {{ field }} field must be an ISO 8601 date-time in the years 0001 to 9999',
+      'isoDateTime',
+      field
+    )
   }
 })
 

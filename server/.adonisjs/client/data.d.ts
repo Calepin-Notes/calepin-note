@@ -6,6 +6,7 @@
 /// <reference path="./manifest.d.ts" />
 import type { InferData, InferVariants } from '@adonisjs/core/types/transformers'
 import type AuthUserTransformer from '#transformers/auth_user_transformer'
+import type NoteRevisionSummaryTransformer from '#transformers/note_revision_summary_transformer'
 import type NoteRevisionTransformer from '#transformers/note_revision_transformer'
 import type NoteTagTransformer from '#transformers/note_tag_transformer'
 import type NoteTransformer from '#transformers/note_transformer'
@@ -18,6 +19,10 @@ export namespace Data {
   export type AuthUser = InferData<AuthUserTransformer>
   export namespace AuthUser {
     export type Variants = InferVariants<AuthUserTransformer>
+  }
+  export type NoteRevisionSummary = InferData<NoteRevisionSummaryTransformer>
+  export namespace NoteRevisionSummary {
+    export type Variants = InferVariants<NoteRevisionSummaryTransformer>
   }
   export type NoteRevision = InferData<NoteRevisionTransformer>
   export namespace NoteRevision {

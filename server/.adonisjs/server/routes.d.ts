@@ -15,6 +15,7 @@ export type ScannedRoutes = {
     'sync.push': { paramsTuple?: []; params?: {} }
     'sync.pull': { paramsTuple?: []; params?: {} }
     'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'notes.revisions.show': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
     'notes.revisions.restore': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
@@ -33,12 +34,14 @@ export type ScannedRoutes = {
     'auth.me': { paramsTuple?: []; params?: {} }
     'sync.pull': { paramsTuple?: []; params?: {} }
     'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'notes.revisions.show': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
   HEAD: {
     'auth.me': { paramsTuple?: []; params?: {} }
     'sync.pull': { paramsTuple?: []; params?: {} }
     'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'notes.revisions.show': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
 }

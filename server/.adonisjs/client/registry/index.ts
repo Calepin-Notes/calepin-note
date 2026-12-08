@@ -74,6 +74,12 @@ const routes = {
     tokens: [[0,"api"],[0,"notes"],[1,"id"],[0,"revisions"]],
     types: placeholder as Registry['notes.revisions.index']['types'],
   },
+  'notes.revisions.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/notes/:id/revisions/:revisionId',
+    tokens: [[0,"api"],[0,"notes"],[1,"id"],[0,"revisions"],[1,"revisionId"]],
+    types: placeholder as Registry['notes.revisions.show']['types'],
+  },
   'notes.revisions.restore': {
     methods: ["POST"],
     pattern: '/api/notes/:id/revisions/:revisionId/restore',

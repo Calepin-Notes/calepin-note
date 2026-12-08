@@ -23,8 +23,9 @@ export function conflictResult(
 }
 
 /**
- * `server` is only sent for `duplicate`, with the entity the mutation
- * collides with; never for `not_found`, which must not reveal anything.
+ * `server` is sent for `duplicate`, with the entity the mutation collides
+ * with, and for `invalid`, with the current version of an entity the user
+ * already has; never for `not_found`, which must not reveal anything.
  */
 export function rejectedResult(
   mutationId: Uuid,
@@ -34,4 +35,13 @@ export function rejectedResult(
   return server
     ? { mutation_id: mutationId, status: 'rejected', reason, server }
     : { mutation_id: mutationId, status: 'rejected', reason }
+}
+
+/**
+ * Whether a result is an `invalid` rejection still missing the current
+ * server version (to add when the entity exists for the user, so that the
+ * client can write it back instead of diverging).
+ */
+export function needsServerVersion(result: SyncMutationResult): boolean {
+  return result.status === 'rejected' && result.reason === 'invalid' && !result.server
 }

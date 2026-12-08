@@ -15,4 +15,14 @@ export default class NoteRevision extends compose(NoteRevisionSchema, withOwner(
   static assignId(revision: NoteRevision) {
     revision.id ??= uuidv7()
   }
+
+  /**
+   * Length of the body in characters (Unicode code points): the
+   * `body_length` selected by history listings, which leave the body out,
+   * otherwise counted on the loaded body.
+   */
+  get bodyLength(): number {
+    const selected = this.$extras.body_length
+    return selected === undefined ? [...this.body].length : Number(selected)
+  }
 }

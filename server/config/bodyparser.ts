@@ -37,10 +37,9 @@ const bodyParserConfig = defineConfig({
     trimWhitespaces: false,
 
     /**
-     * A push holds up to 100 mutations, each note body up to
-     * `entityFieldLimits.body` characters.
+     * Every JSON route but the sync push: see `largeJsonBody`.
      */
-    limit: '20mb',
+    limit: '1mb',
 
     /**
      * Content types handled by the JSON parser.
@@ -84,5 +83,17 @@ const bodyParserConfig = defineConfig({
     types: ['multipart/form-data'],
   },
 })
+
+/**
+ * Routes (by name) whose JSON body may reach `limit`, all others staying at
+ * 1 MB. A push holds up to 100 mutations, each note body up to
+ * `entityFieldLimits.body` characters; clients split their batches below
+ * `maxPushBytes` (16 MB) of JSON, the margin absorbing escaping and
+ * rounding. Applied by `#middleware/body_parser_middleware`.
+ */
+export const largeJsonBody = {
+  routes: ['sync.push'],
+  limit: '20mb',
+} as const
 
 export default bodyParserConfig

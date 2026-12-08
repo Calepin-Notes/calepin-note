@@ -137,4 +137,43 @@ test.group('EntityWriteService', (group) => {
 
     assert.isAtLeast(locks, 1)
   })
+
+  test('pruning the history of a note leaves the other notes alone', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const [note, other] = await NoteFactory.merge({
+      userId: user.id,
+      revision: maxNoteRevisions,
+    }).createMany(2)
+    await NoteRevisionFactory.merge(
+      [note!, other!].flatMap((owner) =>
+        Array.from({ length: maxNoteRevisions }, (_, index) => ({
+          userId: user.id,
+          noteId: owner.id,
+          revision: index + 1,
+        }))
+      )
+    ).createMany(maxNoteRevisions * 2)
+    const writer = await app.container.make(EntityWriteService)
+
+    await writer.transaction(user.id, (trx) =>
+      writer.update(new OwnedRepository(Note, user.id, trx), note!, {
+        attributes: { body: 'one more' },
+        author: userRevisionAuthor,
+      })
+    )
+
+    const counts = await db
+      .from('note_revisions')
+      .where('user_id', user.id)
+      .groupBy('note_id')
+      .select('note_id')
+      .count('* as total')
+    const byNote = Object.fromEntries(counts.map((row) => [row.note_id, Number(row.total)]))
+    assert.deepEqual(byNote, { [note!.id]: maxNoteRevisions, [other!.id]: maxNoteRevisions })
+    const oldest = await db
+      .from('note_revisions')
+      .where('note_id', note!.id)
+      .min('revision as revision')
+    assert.equal(oldest[0].revision, 2)
+  })
 })

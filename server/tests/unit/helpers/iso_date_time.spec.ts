@@ -21,6 +21,16 @@ test.group('helpers / iso_date_time', () => {
     assert.isNull(parseIsoDateTime('yesterday'))
   })
 
+  test('accepts the years 0001 to 9999 in UTC only', ({ assert }) => {
+    assert.isNotNull(parseIsoDateTime('0001-01-01T00:00:00.000Z'))
+    assert.isNotNull(parseIsoDateTime('9999-12-31T23:59:59.999Z'))
+    assert.isNull(parseIsoDateTime('0000-06-01T00:00:00Z'))
+    // Year 1 locally, year 0 once converted to UTC.
+    assert.isNull(parseIsoDateTime('0001-01-01T00:30:00+01:00'))
+    // Year 9999 locally, year 10000 in UTC.
+    assert.isNull(parseIsoDateTime('9999-12-31T23:30:00-01:00'))
+  })
+
   test('formats in UTC with milliseconds', ({ assert }) => {
     const value = DateTime.fromISO('2026-01-02T04:04:05.5+01:00', { setZone: true })
 

@@ -9,6 +9,9 @@ import { NoteFactory } from '#database/factories/note_factory'
 import { NotebookFactory } from '#database/factories/notebook_factory'
 import { SyncMutationFactory } from '#database/factories/sync_mutation_factory'
 import { mutation, notePayload, notebookPayload } from '#tests/utils/sync'
+import { FailingCreateWriter } from '#tests/utils/sync_fakes'
+import EntityWriteService from '#services/entity_write_service'
+import { mutationFingerprint } from '#helpers/sync_fingerprint'
 
 test.group('SyncPushService', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
@@ -38,16 +41,20 @@ test.group('SyncPushService', (group) => {
 
   test('returns the stored result of a known mutation_id without writing', async ({ assert }) => {
     const user = await UserFactory.create()
-    const stored = await SyncMutationFactory.merge({ userId: user.id }).create()
     const notebookId = uuidv7()
+    const replayed = mutation({
+      entity: 'notebooks',
+      id: notebookId,
+      data: notebookPayload(notebookId),
+    })
+    const stored = await SyncMutationFactory.merge({
+      userId: user.id,
+      mutationId: replayed.mutation_id,
+      fingerprint: mutationFingerprint(replayed),
+    }).create()
     const service = await app.container.make(SyncPushService)
 
-    const [result] = await service.push(user, [
-      {
-        ...mutation({ entity: 'notebooks', id: notebookId, data: notebookPayload(notebookId) }),
-        mutation_id: stored.mutationId,
-      },
-    ])
+    const [result] = await service.push(user, [replayed])
 
     assert.deepEqual(result, stored.result)
     assert.isNull(await db.from('notebooks').where('id', notebookId).first())
@@ -104,5 +111,98 @@ test.group('SyncPushService', (group) => {
     assert.equal(result?.status, 'accepted')
     const row = await db.from('notebooks').where('id', notebookId).first()
     assert.isNotNull(row.deleted_at)
+  })
+
+  test('stores the fingerprint of each mutation with its result', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const notebookId = uuidv7()
+    const pushed = mutation({
+      entity: 'notebooks',
+      id: notebookId,
+      data: notebookPayload(notebookId),
+    })
+    const service = await app.container.make(SyncPushService)
+
+    await service.push(user, [pushed])
+
+    const row = await db.from('sync_mutations').where('mutation_id', pushed.mutation_id).first()
+    assert.equal(row.fingerprint, mutationFingerprint(pushed))
+  })
+
+  test('a known mutation_id with another fingerprint is rejected as invalid', async ({
+    assert,
+  }) => {
+    const user = await UserFactory.create()
+    const stored = await SyncMutationFactory.merge({ userId: user.id }).create()
+    const notebookId = uuidv7()
+    const service = await app.container.make(SyncPushService)
+
+    const [result] = await service.push(user, [
+      {
+        ...mutation({ entity: 'notebooks', id: notebookId, data: notebookPayload(notebookId) }),
+        mutation_id: stored.mutationId,
+      },
+    ])
+
+    assert.deepEqual(result, {
+      mutation_id: stored.mutationId,
+      status: 'rejected',
+      reason: 'invalid',
+    })
+    assert.isNull(await db.from('notebooks').where('id', notebookId).first())
+    const row = await db.from('sync_mutations').where('mutation_id', stored.mutationId).first()
+    assert.equal(row.fingerprint, stored.fingerprint)
+    assert.deepEqual(row.result, stored.result)
+  })
+
+  test('a database error rolls back that mutation only and rejects it', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const notebook = await NotebookFactory.merge({ userId: user.id }).create()
+    const [bad, good] = [uuidv7(), uuidv7()]
+    app.container.swap(EntityWriteService, () => new FailingCreateWriter(bad))
+
+    try {
+      const service = await app.container.make(SyncPushService)
+
+      const results = await service.push(user, [
+        mutation({ entity: 'notes', id: bad, data: notePayload(bad, notebook.id) }),
+        mutation({ entity: 'notes', id: good, data: notePayload(good, notebook.id) }),
+      ])
+
+      assert.deepEqual(
+        results.map((result) => result.status),
+        ['rejected', 'accepted']
+      )
+      assert.isNull(await db.from('notes').where('id', bad).first())
+      assert.isNull(await db.from('note_revisions').where('note_id', bad).first())
+      assert.isNotNull(await db.from('notes').where('id', good).first())
+    } finally {
+      app.container.restore(EntityWriteService)
+    }
+  })
+
+  test('an error that is not about the data still fails the push', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const notebookId = uuidv7()
+    class BrokenWriter extends EntityWriteService {
+      async create(): Promise<never> {
+        throw new Error('disk on fire')
+      }
+    }
+    app.container.swap(EntityWriteService, () => new BrokenWriter())
+
+    try {
+      const service = await app.container.make(SyncPushService)
+
+      await assert.rejects(
+        () =>
+          service.push(user, [
+            mutation({ entity: 'notebooks', id: notebookId, data: notebookPayload(notebookId) }),
+          ]),
+        'disk on fire'
+      )
+    } finally {
+      app.container.restore(EntityWriteService)
+    }
   })
 })

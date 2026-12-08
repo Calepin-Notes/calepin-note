@@ -1,7 +1,6 @@
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { SyncEntity } from '@calepin/shared'
 import type { SyncReference, SyncUniqueRule, SyncedRow } from '#types/sync'
-import Notebook from '#models/notebook'
 import Tag from '#models/tag'
 import NoteTag from '#models/note_tag'
 import OwnedRepository from '#services/owned_repository'
@@ -75,21 +74,41 @@ export default class SyncIntegrityService {
     return Boolean(await repository.find(String(targetId)))
   }
 
+  /**
+   * Walks up from the new parent in one recursive query, in the owner's
+   * notebooks: the record would close a cycle when the walk reaches its own
+   * id, and is refused as well when the chain is deeper than
+   * `maxNotebookDepth` (the walk stops there).
+   */
   private async createsNotebookCycle(input: IntegrityCheckInput): Promise<boolean> {
-    if (input.entity !== 'notebooks') {
+    const parentId = (input.values.parent_id as string | null | undefined) ?? null
+    if (input.entity !== 'notebooks' || parentId === null) {
       return false
     }
-    const notebooks = new OwnedRepository(Notebook, input.ownerId, input.trx)
-    let ancestorId = (input.values.parent_id as string | null | undefined) ?? null
-    // Walks up one parent at a time: each step depends on the previous one.
-    for (let depth = 0; ancestorId && depth < maxNotebookDepth; depth++) {
-      if (ancestorId === input.id) {
-        return true
-      }
-      const ancestor = await notebooks.find(ancestorId)
-      ancestorId = ancestor?.parentId ?? null
+    if (parentId === input.id) {
+      return true
     }
-    return ancestorId !== null
+    const result = await input.trx.rawQuery<{ rows: Array<{ invalid: boolean | null }> }>(
+      `WITH RECURSIVE ancestors (id, parent_id, depth) AS (
+         SELECT notebooks.id, notebooks.parent_id, 1
+           FROM notebooks
+          WHERE notebooks.user_id = :ownerId AND notebooks.id = :parentId
+         UNION ALL
+         SELECT notebooks.id, notebooks.parent_id, ancestors.depth + 1
+           FROM notebooks
+           JOIN ancestors ON notebooks.id = ancestors.parent_id
+          WHERE notebooks.user_id = :ownerId
+            AND ancestors.id <> :id
+            AND ancestors.depth < :maxDepth
+       )
+       SELECT bool_or(
+                ancestors.id = :id
+                OR (ancestors.depth = :maxDepth AND ancestors.parent_id IS NOT NULL)
+              ) AS invalid
+         FROM ancestors`,
+      { ownerId: input.ownerId, parentId, id: input.id, maxDepth: maxNotebookDepth }
+    )
+    return result.rows[0]?.invalid === true
   }
 
   private findDuplicate(
