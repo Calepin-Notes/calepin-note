@@ -1,0 +1,79 @@
+/* eslint-disable prettier/prettier */
+import type { AdonisEndpoint } from '@tuyau/core/types'
+import type { Registry } from './schema.d.ts'
+import type { ApiDefinition } from './tree.d.ts'
+
+export type { Route, Path } from './schema.d.ts'
+
+const placeholder: any = {}
+
+const routes = {
+  'auth.register': {
+    methods: ["POST"],
+    pattern: '/api/auth/register',
+    tokens: [[0,"api"],[0,"auth"],[0,"register"]],
+    types: placeholder as Registry['auth.register']['types'],
+  },
+  'auth.login': {
+    methods: ["POST"],
+    pattern: '/api/auth/login',
+    tokens: [[0,"api"],[0,"auth"],[0,"login"]],
+    types: placeholder as Registry['auth.login']['types'],
+  },
+  'auth.verifyEmail': {
+    methods: ["POST"],
+    pattern: '/api/auth/verify-email',
+    tokens: [[0,"api"],[0,"auth"],[0,"verify-email"]],
+    types: placeholder as Registry['auth.verifyEmail']['types'],
+  },
+  'auth.forgotPassword': {
+    methods: ["POST"],
+    pattern: '/api/auth/forgot-password',
+    tokens: [[0,"api"],[0,"auth"],[0,"forgot-password"]],
+    types: placeholder as Registry['auth.forgotPassword']['types'],
+  },
+  'auth.resetPassword': {
+    methods: ["POST"],
+    pattern: '/api/auth/reset-password',
+    tokens: [[0,"api"],[0,"auth"],[0,"reset-password"]],
+    types: placeholder as Registry['auth.resetPassword']['types'],
+  },
+  'auth.me': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/auth/me',
+    tokens: [[0,"api"],[0,"auth"],[0,"me"]],
+    types: placeholder as Registry['auth.me']['types'],
+  },
+  'auth.logout': {
+    methods: ["POST"],
+    pattern: '/api/auth/logout',
+    tokens: [[0,"api"],[0,"auth"],[0,"logout"]],
+    types: placeholder as Registry['auth.logout']['types'],
+  },
+  'auth.verifyEmail.resend': {
+    methods: ["POST"],
+    pattern: '/api/auth/verify-email/resend',
+    tokens: [[0,"api"],[0,"auth"],[0,"verify-email"],[0,"resend"]],
+    types: placeholder as Registry['auth.verifyEmail.resend']['types'],
+  },
+  'spa': {
+    methods: ["GET","HEAD"],
+    pattern: '/*',
+    tokens: [[2,"*"]],
+    types: placeholder as Registry['spa']['types'],
+  },
+} as const satisfies Record<string, AdonisEndpoint>
+
+export { routes }
+
+export const registry = {
+  routes,
+  $tree: {} as ApiDefinition,
+}
+
+declare module '@tuyau/core/types' {
+  export interface UserRegistry {
+    routes: typeof routes
+    $tree: ApiDefinition
+  }
+}

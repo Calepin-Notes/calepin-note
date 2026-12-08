@@ -1,0 +1,11 @@
+{
+  "app": {
+    "shell": {
+      "sidebar": "Carnets",
+      "list": "Notes",
+      "editor": "Éditeur",
+      "empty": "Vos carnets et vos notes apparaîtront ici.",
+      "signedInAs": "Connecté en tant que {email}"
+    }
+  }
+}

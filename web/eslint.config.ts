@@ -1,0 +1,39 @@
+import pluginVue from 'eslint-plugin-vue'
+import vueI18n from '@intlify/eslint-plugin-vue-i18n'
+import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript'
+
+export default defineConfigWithVueTs(
+  { ignores: ['dist/**', 'playwright-report/**', 'test-results/**', 'src/styles/brand.generated.css'] },
+  pluginVue.configs['flat/recommended'],
+  vueTsConfigs.strict,
+  ...vueI18n.configs.recommended,
+  {
+    settings: {
+      'vue-i18n': {
+        localeDir: {
+          pattern: './src/locales/*/*.json',
+          localeKey: 'path',
+          localePattern: /^.*\/(?<locale>[A-Za-z0-9-_]+)\/[A-Za-z0-9-_]+\.json$/,
+        },
+        messageSyntaxVersion: '^11.0.0',
+      },
+    },
+    rules: {
+      /**
+       * Every visible string goes through t() (SPEC §2).
+       */
+      '@intlify/vue-i18n/no-raw-text': ['error', { ignorePattern: '^[-#:()&*+=/|.,…]+$' }],
+      '@intlify/vue-i18n/no-missing-keys': 'error',
+      '@intlify/vue-i18n/no-dynamic-keys': 'off',
+      '@intlify/vue-i18n/no-unused-keys': 'off',
+      'vue/max-attributes-per-line': 'off',
+      'vue/singleline-html-element-content-newline': 'off',
+      'vue/html-self-closing': 'off',
+      'no-console': 'error',
+    },
+  },
+  {
+    files: ['**/*.spec.ts', 'e2e/**/*.ts'],
+    rules: { '@intlify/vue-i18n/no-raw-text': 'off' },
+  }
+)

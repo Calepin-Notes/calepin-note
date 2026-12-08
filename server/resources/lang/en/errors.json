@@ -1,0 +1,7 @@
+{
+  "E_INVALID_CREDENTIALS": "Incorrect email or password.",
+  "E_REGISTRATION_CLOSED": "Sign-ups are closed for now.",
+  "E_INVALID_TOKEN": "This link is invalid or has expired.",
+  "E_EMAIL_TAKEN": "An account already exists with this email.",
+  "E_TOO_MANY_REQUESTS": "Too many attempts. Try again later."
+}

@@ -1,0 +1,5 @@
+# Production reverse proxy with automatic HTTPS (completed in phase 16).
+{$APP_DOMAIN:calepin-notes.app} {
+	encode zstd gzip
+	reverse_proxy app:3333
+}

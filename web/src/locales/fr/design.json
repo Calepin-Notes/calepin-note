@@ -1,0 +1,19 @@
+{
+  "design": {
+    "title": "Design system",
+    "buttons": "Boutons",
+    "primary": "Action principale",
+    "secondary": "Action secondaire",
+    "disabled": "Désactivé",
+    "fields": "Champs",
+    "sampleLabel": "Libellé",
+    "sampleHint": "Texte d'aide",
+    "sampleError": "Message d'erreur",
+    "cards": "Cartes",
+    "cardBody": "Une carte blanche avec une bordure de 2 px.",
+    "colors": "Couleurs",
+    "alerts": "Messages",
+    "info": "Message d'information",
+    "error": "Message d'erreur"
+  }
+}

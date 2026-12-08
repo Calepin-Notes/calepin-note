@@ -1,0 +1,11 @@
+{
+  "app": {
+    "shell": {
+      "sidebar": "Notebooks",
+      "list": "Notes",
+      "editor": "Editor",
+      "empty": "Your notebooks and notes will appear here.",
+      "signedInAs": "Signed in as {email}"
+    }
+  }
+}

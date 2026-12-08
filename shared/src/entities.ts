@@ -1,0 +1,78 @@
+/**
+ * Shared entity contracts (SPEC §5). Only the parts needed by phase 1 are
+ * actually used; the synced entities are declared here so that the server and
+ * the web client agree on their shape from day one.
+ */
+
+export const locales = ['fr', 'en'] as const
+export type Locale = (typeof locales)[number]
+export const defaultLocale: Locale = 'en'
+
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === 'string' && (locales as readonly string[]).includes(value)
+}
+
+export const plans = ['free'] as const
+export type Plan = (typeof plans)[number]
+
+/** ISO 8601 timestamp string as sent over the wire. */
+export type IsoDateTime = string
+/** UUID v7 string. */
+export type Uuid = string
+
+/** Fields shared by every synced entity. `user_id` is always set by the server. */
+export interface SyncedEntityBase {
+  id: Uuid
+  user_id: Uuid
+  revision: number
+  sync_seq: number
+  created_at: IsoDateTime
+  updated_at: IsoDateTime
+  deleted_at: IsoDateTime | null
+}
+
+export const noteStatuses = ['none', 'active', 'on_hold', 'completed', 'dropped'] as const
+export type NoteStatus = (typeof noteStatuses)[number]
+
+export interface Notebook extends SyncedEntityBase {
+  name: string
+  parent_id: Uuid | null
+  position: number
+  icon: string | null
+  is_default: boolean
+}
+
+export interface Note extends SyncedEntityBase {
+  title: string
+  body: string
+  status: NoteStatus
+  pinned: boolean
+  notebook_id: Uuid
+  trashed_at: IsoDateTime | null
+  agent_unread: boolean
+}
+
+export interface Tag extends SyncedEntityBase {
+  name: string
+  color: string
+}
+
+export interface NoteTag extends SyncedEntityBase {
+  note_id: Uuid
+  tag_id: Uuid
+}
+
+export interface Template extends SyncedEntityBase {
+  title: string
+  body: string
+}
+
+/** Public user profile returned by `GET /api/auth/me`. */
+export interface AuthUser {
+  id: Uuid
+  email: string
+  emailVerified: boolean
+  locale: Locale
+  plan: Plan
+  createdAt: IsoDateTime
+}

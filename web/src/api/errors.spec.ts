@@ -1,0 +1,23 @@
+import { expect, test } from 'vitest'
+import { ApiError, errorMessageKey, toApiError } from './errors'
+
+test('maps VineJS validation errors by field', () => {
+  const error = toApiError(422, { errors: [{ field: 'email', rule: 'email', message: 'bad' }] })
+  expect(error.code).toBe('E_VALIDATION_ERROR')
+  expect(error.fields.email).toEqual({ rule: 'email', message: 'bad' })
+})
+
+test('keeps the code of a domain error', () => {
+  expect(toApiError(409, { code: 'E_EMAIL_TAKEN', message: 'x' }).code).toBe('E_EMAIL_TAKEN')
+})
+
+test('falls back to an unknown error', () => {
+  expect(toApiError(500, 'oops').code).toBe('E_UNKNOWN')
+})
+
+test('chooses the message key', () => {
+  expect(errorMessageKey(new ApiError(0, 'E_NETWORK'))).toBe('common.errors.network')
+  expect(errorMessageKey(new ApiError(400, 'E_INVALID_TOKEN'))).toBe('common.errors.E_INVALID_TOKEN')
+  expect(errorMessageKey(new ApiError(500, 'E_WHATEVER'))).toBe('common.errors.unknown')
+  expect(errorMessageKey(new Error('x'))).toBe('common.errors.unknown')
+})

@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: calepin
+          POSTGRES_PASSWORD: calepin
+          POSTGRES_DB: calepin_test
+        ports: ['5434:5432']
+        options: >-
+          --health-cmd "pg_isready -U calepin"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ['1025:1025', '8025:8025']
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Prepare server env
+        working-directory: server
+        run: cp .env.example .env && node ace generate:key
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Install Playwright browser
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Migrate dev database for end-to-end tests
+        working-directory: server
+        run: node ace migration:run --force
+        env:
+          DB_DATABASE: calepin_test
+      - run: pnpm test:e2e
+        env:
+          DB_DATABASE: calepin_test

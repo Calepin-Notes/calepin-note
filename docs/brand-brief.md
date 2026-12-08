@@ -1,0 +1,178 @@
+# Calepin Notes : brief d'identité visuelle
+
+Document de référence à donner à une IA (ou à un designer) pour produire tout élément visuel du projet : interface, site, e-mails, visuels. Version du 8 décembre 2026.
+
+(Aperçu du logo : voir le fichier apercu-kit.png ou le dossier calepin-notes-logo-kit.)
+
+## 1. Le projet en bref
+
+- Calepin Notes est une application de prise de notes en Markdown, inspirée d'Inkdrop, utilisable hors ligne sur ordinateur et téléphone, avec un accès pour les agents IA (serveur MCP).
+- Public visé : développeurs et utilisateurs à l'aise avec le Markdown, marché international (interface en français et en anglais).
+- « Calepin Notes » est un nom de travail : il n'est pas encore validé juridiquement. Le nom doit rester facile à remplacer partout.
+- Code hébergé dans l'organisation GitHub calepin-notes, dépôt calepin-notes.
+
+## 2. Personnalité
+
+Trois mots : doux, clair, accueillant. L'outil est sérieux, mais son apparence est chaleureuse et un peu joueuse. On doit avoir envie d'y écrire.
+
+### À faire
+
+- Fond crème très clair, beaucoup d'air.
+- Formes très arrondies, contours épais jaune pâle.
+- Pastels pour distinguer et classer (carnets, tags).
+- Une seule couleur d'action : le corail.
+- Typographie ronde et grasse pour les titres.
+
+### À éviter (directions déjà testées et refusées)
+
+- Les aplats sombres et les palettes bleu-vert foncé : jugés trop sombres.
+- Les formes rectilignes et les angles droits.
+- Les symboles trop littéraux : carnet avec élastique, page cornée, dièse Markdown.
+- Les polices à empattements (serif) pour la marque.
+- Les dégradés, les ombres portées marquées, les emojis à la place d'icônes.
+
+## 3. Logo
+
+Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail. Les deux du fond sont pastel (lavande à gauche, menthe à droite). Celui du dessus est corail et porte deux lignes crème, la seconde plus courte. Dans le logo, le nom s'écrit toujours en minuscules : « calepin » en Nunito 900, suivi de « notes » en Nunito 600, de la même couleur.
+
+### Fichiers fournis (dossier calepin-notes-logo-kit)
+
+| Fichier | Usage |
+|---|---|
+| svg/calepin-notes-logo.svg | Symbole + nom, sur fond clair |
+| svg/calepin-notes-logo-inverse.svg | Symbole + nom, sur fond corail profond |
+| svg/calepin-notes-symbole.svg et -inverse.svg | Symbole seul |
+| svg/calepin-notes-icone.svg et -corail.svg | Icône d'application (tuile beurre ou corail) |
+| png/ | Les mêmes en PNG haute définition |
+| web/ | Favicons, icône Apple, icônes PWA 192 et 512, icône maskable |
+
+### Règles d'usage
+
+- Utiliser les fichiers du kit tels quels. Ne jamais redessiner, déformer, recolorer ni faire pivoter le logo.
+- Version standard sur fond crème, blanc ou beurre. Version inversée sur fond corail profond uniquement.
+- Zone de protection : laisser autour du logo un espace libre égal à la hauteur d'une ligne crème du symbole multipliée par quatre, soit environ un tiers de la hauteur du symbole.
+- Taille minimale du logo complet : 140 px de large. En dessous, utiliser le symbole seul.
+- À 16 px, les deux lignes ne se distinguent plus : c'est accepté, la silhouette (corail sur deux pastels) suffit.
+- Ne pas placer le logo sur une photo ou sur un pastel autre que le beurre.
+
+### Code SVG du symbole, version standard
+
+```
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 11 60 46">
+  <rect x="17" y="19" width="30" height="30" rx="8" fill="#C9BEF2" transform="rotate(-30 32 54)"/>
+  <rect x="17" y="19" width="30" height="30" rx="8" fill="#8FD9BC" transform="rotate(30 32 54)"/>
+  <rect x="17" y="14" width="30" height="30" rx="8" fill="#E8573A"/>
+  <rect x="23" y="23" width="18" height="4.4" rx="2.2" fill="#FFFBF2"/>
+  <rect x="23" y="31" width="11" height="4.4" rx="2.2" fill="#FFFBF2"/>
+</svg>
+```
+
+### Code SVG du symbole, version inversée (sur fond corail profond)
+
+```
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="2 11 60 46">
+  <rect x="17" y="19" width="30" height="30" rx="8" fill="#F6C445" transform="rotate(-30 32 54)"/>
+  <rect x="17" y="19" width="30" height="30" rx="8" fill="#F6CAD6" transform="rotate(30 32 54)"/>
+  <rect x="17" y="14" width="30" height="30" rx="8" fill="#FFFBF2"/>
+  <rect x="23" y="23" width="18" height="4.4" rx="2.2" fill="#E8573A"/>
+  <rect x="23" y="31" width="11" height="4.4" rx="2.2" fill="#E8573A"/>
+</svg>
+```
+
+## 4. Couleurs
+
+| Jeton | Hex | Rôle |
+|---|---|---|
+| coral | #E8573A | Action principale, sélection, accent |
+| coral-deep | #C4442B | Fond portant du texte clair, texte d'accent |
+| sun | #F6C445 | Accent secondaire, pastel de classement |
+| mint | #8FD9BC | Pastel de classement |
+| lavender | #C9BEF2 | Pastel de classement |
+| rose | #F6CAD6 | Pastel de classement |
+| butter | #FCF1CC | Fonds doux, barre latérale, tuile d'icône |
+| outline | #F5DF9B | Bordures de 2 px |
+| cream | #FFFBF2 | Fond principal |
+| cocoa | #2A1F14 | Texte |
+| cocoa-soft | #6A5A3E | Texte secondaire |
+
+### Contrastes mesurés (WCAG)
+
+| Association | Rapport | Verdict |
+|---|---|---|
+| Texte cocoa sur cream | 15,6:1 | Tout texte |
+| Texte cocoa-soft sur cream | 6,5:1 | Tout texte |
+| Texte cocoa sur butter | 14,3:1 | Tout texte |
+| Texte cream sur coral-deep | 4,8:1 | Tout texte |
+| Texte coral-deep sur cream | 4,8:1 | Tout texte |
+| Texte cream sur coral | 3,5:1 | Grand texte gras uniquement (24 px et plus) |
+| Texte coral sur cream | 3,5:1 | Grand texte gras uniquement |
+| Texte cocoa sur mint, lavender, rose, sun | > 9:1 | Tout texte |
+
+- Règle : 4,5:1 au minimum pour le texte courant, 3:1 pour le grand texte et les éléments graphiques.
+- Les pastels et le jaune ne portent jamais de texte clair. Ils portent du texte cocoa ou rien.
+- Une information ne repose jamais sur la couleur seule : ajouter un libellé ou une icône (par exemple pour les statuts de note).
+- Proportions indicatives d'un écran : environ 70 % crème et blanc, 15 % beurre, 10 % pastels, 5 % corail.
+- Mode sombre : pas encore défini. Ne pas en inventer un sans validation.
+
+## 5. Typographie
+
+| Police | Graisses | Usage |
+|---|---|---|
+| Nunito | 800, 900 | Nom du produit, titres, chiffres clés |
+| Inter | 400, 500, 600 | Interface, texte des notes, paragraphes |
+| JetBrains Mono | 400, 500 | Code, étiquettes, métadonnées, statuts |
+
+- Les trois polices sont libres (licence OFL, Google Fonts). Dans l'application, elles sont hébergées localement, jamais chargées depuis un CDN.
+- Échelle : titre de page 32 à 46 px en Nunito 800, titre de section 21 à 24 px, texte 15 à 16 px en Inter avec interligne 1,5 à 1,6, étiquettes 11 à 13 px en JetBrains Mono, en capitales avec interlettrage de 0,08 em.
+- Titres en bas de casse avec majuscule initiale, jamais tout en capitales (réservé aux petites étiquettes mono).
+
+## 6. Formes et composants
+
+- Cartes : fond blanc, bordure de 2 px en outline, rayon de 24 px, marge intérieure de 24 px. Pas d'ombre, ou une ombre très légère.
+- Carte sélectionnée : bordure de 2 px en coral.
+- Boutons : forme en pilule. Principal : fond coral-deep, texte cream. Secondaire : fond blanc, bordure outline, texte cocoa.
+- Tuiles pastel : carré de 36 à 40 px, rayon de 10 px, fond pastel, placé à gauche du titre d'une note ou d'un carnet.
+- Badges : pilule, texte mono de 11 px, fond butter et texte cocoa, ou fond cocoa et texte cream pour la mise en avant.
+- Icônes : au trait, extrémités arrondies, épaisseur de 2 px, couleur cocoa. Jamais d'emoji.
+- Barre latérale : fond butter, élément actif en pilule blanche.
+- Blocs de code : fond butter, rayon de 12 px, JetBrains Mono.
+- Zones tactiles : 44 px au minimum.
+- Espacements : multiples de 4 px ; 12 à 16 px entre éléments proches, 24 px entre cartes, 40 px entre sections.
+
+## 7. Jetons prêts à copier (CSS)
+
+```
+:root {
+  --coral: #E8573A;        /* action principale, sélection */
+  --coral-deep: #C4442B;   /* fond portant du texte clair, texte d'accent */
+  --sun: #F6C445;          /* accent secondaire */
+  --mint: #8FD9BC;         /* pastel de classement */
+  --lavender: #C9BEF2;     /* pastel de classement */
+  --rose: #F6CAD6;         /* pastel de classement */
+  --butter: #FCF1CC;       /* fonds doux, barre latérale */
+  --outline: #F5DF9B;      /* bordures de 2 px */
+  --cream: #FFFBF2;        /* fond principal */
+  --cocoa: #2A1F14;        /* texte */
+  --cocoa-soft: #6A5A3E;   /* texte secondaire */
+  --font-display: "Nunito", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --radius-card: 24px; --radius-control: 16px; --radius-pill: 999px;
+  --border: 2px solid var(--outline);
+}
+```
+
+## 8. Consignes à l'IA qui utilise ce document
+
+- Respecte strictement les couleurs, polices et rayons ci-dessus. N'ajoute aucune couleur hors palette.
+- N'emploie le corail que pour l'action et la sélection, jamais comme fond de grande surface, sauf le bandeau du logo inversé en coral-deep.
+- Vérifie le contraste de chaque texte avec le tableau de la section 4.
+- Utilise les fichiers du kit pour le logo. Si tu n'y as pas accès, utilise le code SVG de la section 3, sans le modifier.
+- Écris le nom du produit « Calepin Notes » dans les phrases, et « calepin notes » en minuscules uniquement dans le logo.
+- En cas de doute entre deux options, choisis la plus claire, la plus ronde et la plus aérée.
+
+## 9. Points ouverts
+
+- Nom « Calepin Notes » : marques (INPI, EUIPO) et domaines non vérifiés. Le mot « Calepin » est déjà utilisé par d'autres projets, dont au moins une application de notes : risque de confusion à faire évaluer avant la commercialisation.
+- Logo : ressemblance avec des logos existants non vérifiée. Un carré arrondi portant deux lignes est un motif courant.
+- Mode sombre, illustrations, ton rédactionnel et iconographie détaillée : non définis à ce jour.

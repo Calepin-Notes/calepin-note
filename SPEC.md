@@ -1,0 +1,401 @@
+# Prompt Claude Code : Calepin Notes, application de notes Markdown hors ligne
+
+> Mode d'emploi : crée un dossier vide, place ce fichier dedans sous le nom `SPEC.md`, lance Claude Code et écris :
+> « Lis SPEC.md en entier, pose-moi tes questions, puis réalise la phase 1 uniquement. »
+
+---
+
+## 1. Rôle et objectif
+
+Tu es le développeur principal de **Calepin Notes**, une application de prise de notes Markdown inspirée d'Inkdrop. Je l'utiliserai d'abord pour moi, puis je la commercialiserai : elle est donc multi-utilisateur dès le départ, chaque compte ayant ses données strictement cloisonnées.
+
+« Calepin Notes » est un nom de travail, pas encore validé juridiquement. Le code est hébergé dans l'organisation GitHub `calepin-notes`, dépôt `calepin-notes` (privé). Le nom, le slogan et les couleurs de marque doivent être définis à un seul endroit (`shared/brand.ts`) et jamais écrits en dur ailleurs, y compris dans le manifeste PWA, les e-mails et le nom du serveur MCP.
+
+Elle doit :
+
+- fonctionner sur ordinateur (Mac, PC) et téléphone (iOS, Android) sous forme d'application web installable (PWA) ;
+- fonctionner entièrement hors ligne : lire, créer, modifier, organiser et rechercher sans connexion ;
+- se synchroniser avec le serveur dès que la connexion revient, sans jamais perdre de données ;
+- exposer les notes de chaque utilisateur à ses agents IA via un serveur MCP ;
+- être prête pour une offre payante par abonnement, sans que le paiement soit implémenté en version 1.
+
+La priorité est la qualité des fonctionnalités et la fiabilité de la synchronisation, pas la vitesse de livraison.
+
+## 2. Règles de travail
+
+- Avant d'installer un outil, consulte sa documentation officielle actuelle et utilise la dernière version stable. Ne te fie pas à ta mémoire pour les API d'AdonisJS, du SDK MCP ou de vite-plugin-pwa.
+- Travaille phase par phase (section 11). À la fin de chaque phase : tests verts, commit, court résumé, puis attends mon accord.
+- TypeScript strict partout. Aucun `any` non justifié.
+- Écris les tests de la synchronisation avant son implémentation.
+- Si une exigence est ambiguë ou si deux exigences se contredisent, pose la question au lieu de deviner.
+- Ne crée aucune fonctionnalité hors de ce document.
+- Interface en français et en anglais dès le départ, avec vue-i18n : aucun texte d'interface écrit en dur. Code, noms de variables et commits en anglais.
+- Sécurité multi-utilisateur : aucune requête ne lit ou n'écrit une entité synchronisée sans filtre sur l'utilisateur connecté. Ce filtre est centralisé (portée de requête ou service commun), pas répété à la main dans chaque contrôleur.
+
+## 3. Stack imposée
+
+**Serveur**
+
+- AdonisJS 7 (starter kit API), Node.js 24 ou plus récent
+- Lucid ORM + PostgreSQL 16 ou plus récent, extension `pg_trgm`
+- VineJS pour la validation
+- Japa pour les tests
+- SDK MCP TypeScript officiel (`@modelcontextprotocol/sdk`, ligne stable), transport Streamable HTTP
+
+**Client**
+
+- Vue 3 (Composition API, `<script setup>`), Vite, Vue Router, Pinia
+- Application monopage (SPA). Pas d'Inertia : les pages rendues par le serveur sont incompatibles avec le hors-ligne.
+- Tailwind CSS
+- Dexie (IndexedDB) comme base locale : c'est la source de vérité de l'interface
+- CodeMirror 6 pour l'éditeur
+- markdown-it, Shiki, Mermaid, KaTeX pour le rendu
+- MiniSearch pour la recherche locale
+- vite-plugin-pwa (Workbox) pour le service worker et le manifeste
+- Tauri 2 pour l'application de bureau (dernière version stable, à vérifier dans sa documentation)
+- Vitest pour les tests unitaires, Playwright pour les tests de bout en bout
+
+**Organisation du dépôt**
+
+```
+/server   API AdonisJS, sync, MCP
+/web      SPA Vue
+/shared   types et schémas partagés (entités, messages de sync)
+/desktop  application de bureau Tauri (emballe /web)
+/docker   Dockerfile, docker-compose.yml, Caddyfile
+```
+
+Monorepo avec workspaces npm ou pnpm. En production, AdonisJS sert le build de `/web`.
+
+## 4. Principe d'architecture : local d'abord
+
+- L'interface lit et écrit uniquement dans Dexie. Elle n'attend jamais le réseau.
+- Chaque écriture locale ajoute une entrée dans une file d'attente (`outbox`).
+- Un moteur de synchronisation, en arrière-plan, pousse la file vers le serveur et tire les changements distants.
+- Le serveur PostgreSQL est la copie de référence entre appareils et la source des agents IA.
+
+## 5. Modèle de données
+
+Tous les identifiants sont des UUID v7 générés côté client.
+
+**Champs communs à toutes les entités synchronisées**
+
+- `id` (uuid)
+- `user_id` (propriétaire, indexé, attribué par le serveur à partir de la session ou du jeton, jamais accepté depuis le client)
+- `revision` (entier, incrémenté par le serveur à chaque modification acceptée)
+- `sync_seq` (bigint, valeur d'une séquence PostgreSQL globale, attribuée à chaque modification acceptée)
+- `created_at`, `updated_at`
+- `deleted_at` (suppression logique, jamais de suppression physique immédiate)
+
+**Entités**
+
+- `notebooks` : `name`, `parent_id` (nullable, carnets imbriqués), `position`, `icon` (nom d'icône Lucide), `is_default`
+- `notes` : `title`, `body` (Markdown), `status` (`none`, `active`, `on_hold`, `completed`, `dropped`), `pinned` (booléen), `notebook_id`, `trashed_at` (corbeille), `agent_unread` (modifiée par un agent et pas encore ouverte)
+- `tags` : `name` (unique par utilisateur), `color`
+- `note_tags` : `note_id`, `tag_id`
+- `note_revisions` (serveur seulement) : `note_id`, `title`, `body`, `author` (`user` ou nom du jeton MCP), `created_at`. Une ligne à chaque modification acceptée, 50 dernières conservées par note.
+- `templates` : `title`, `body`
+- `attachments` : `note_id`, `filename`, `mime_type` (images uniquement), `size_bytes`, `sha256`. Le fichier est stocké sur disque côté serveur et dans IndexedDB côté client, envoyé hors de la file de mutations, avec reprise en cas de coupure.
+- `shared_notes` : `note_id`, `public_slug`, `created_at`, `revoked_at` (partage par lien public, page en lecture seule sans aucune donnée du compte).
+- `agent_activity` (serveur, tirée par les clients) : `token_name`, `action` (`read`, `write`, `trash`), `note_id`, `created_at`. Conserver 30 jours.
+
+**Tables techniques**
+
+- `users` : `email` (unique), `password` (haché), `email_verified_at`, `locale`, `plan` (`free` par défaut), `plan_expires_at`, `storage_used_bytes`, `totp_secret` (chiffré), `recovery_codes` (hachés), `deleted_at`
+- `access_tokens` (jetons pour le MCP, rattachés à un utilisateur, avec nom et portée `read` ou `read_write`)
+- Côté client : `outbox`, `sync_state` (curseur `last_seq`), `conflicts`. La base Dexie est nommée d'après l'identifiant de l'utilisateur, pour que deux comptes sur le même appareil ne se mélangent jamais ; à la déconnexion, proposer d'effacer les données locales.
+
+## 6. Protocole de synchronisation
+
+**Poussée : `POST /api/sync/push`**
+
+- Corps : liste ordonnée de mutations `{ mutation_id, entity, op: upsert | delete, id, base_revision, data }`.
+- Le serveur traite chaque mutation dans une transaction :
+  - `mutation_id` déjà vu : réponse identique à la première fois (idempotence).
+  - `base_revision` égale à la révision actuelle : accepter, incrémenter `revision`, attribuer `sync_seq`.
+  - Sinon : conflit.
+- Réponse : résultat par mutation (`accepted` avec la nouvelle révision, ou `conflict` avec la version serveur).
+
+**Règles de conflit**
+
+- Notes : ne jamais écraser. La version serveur reste la note principale. La version locale est enregistrée comme nouvelle note intitulée « Titre (conflit du JJ/MM/AAAA) » dans le même carnet, et signalée dans l'interface.
+- Si seuls des champs différents ont changé (titre, carnet, statut, tags d'un côté, corps de l'autre), fusionner champ par champ sans créer de copie.
+- Si le corps a changé des deux côtés, tenter une fusion à trois voies ligne par ligne à partir de la révision de base. La copie de conflit n'est créée que si les deux côtés ont modifié les mêmes lignes.
+- Carnets et tags : la dernière écriture acceptée par le serveur gagne.
+- Suppression contre modification : la modification gagne, l'élément est restauré.
+
+**Tirage : `GET /api/sync/pull?since=<last_seq>&limit=500`**
+
+- Renvoie toutes les entités de l'utilisateur connecté dont `sync_seq` est supérieur au curseur, suppressions logiques comprises, triées par `sync_seq`, avec `next_seq` et `has_more`.
+- Une mutation poussée sur un identifiant appartenant à un autre utilisateur est rejetée comme si l'entité n'existait pas.
+- Le client applique le lot dans une transaction Dexie puis avance son curseur.
+
+**Déclenchement**
+
+- Au démarrage, au retour en ligne, au retour au premier plan, 2 secondes après la dernière frappe, puis toutes les 30 secondes si l'application est ouverte.
+- Reprise avec délai exponentiel en cas d'erreur réseau.
+- Un seul cycle à la fois (verrou via Web Locks ou équivalent), y compris avec plusieurs onglets.
+
+**Indicateur d'état visible** : synchronisé, en attente (n modifications), hors ligne, erreur.
+
+**Tests obligatoires de la sync**
+
+- Deux clients modifient la même note hors ligne puis se reconnectent : aucune perte, une copie de conflit.
+- Rejouer deux fois la même poussée ne duplique rien.
+- Coupure réseau au milieu d'une poussée : reprise correcte.
+- Suppression sur A, modification sur B : la note est restaurée.
+- Premier chargement d'un appareil vide avec 5 000 notes.
+- Cloisonnement : l'utilisateur B ne peut ni tirer, ni modifier, ni supprimer, ni deviner l'existence d'une entité de l'utilisateur A, par l'API de sync comme par le MCP.
+
+## 7. Hors ligne et PWA
+
+- Le service worker met en cache toute la coquille de l'application (HTML, JS, CSS, polices, thèmes Shiki, Mermaid, KaTeX) : l'application se lance sans réseau.
+- Aucune ressource chargée depuis un CDN.
+- Appeler `navigator.storage.persist()` au premier lancement et afficher le résultat dans les réglages.
+- Session longue durée (cookie de 90 jours renouvelé). Si la session expire hors ligne, l'application reste utilisable et demande la reconnexion au retour du réseau, sans vider la file d'attente.
+- Manifeste complet : nom, icônes, `display: standalone`, couleurs clair et sombre.
+- Bouton « Exporter tout » (archive ZIP de fichiers .md avec en-tête YAML) accessible hors ligne, comme filet de sécurité.
+- Documenter dans le README la limite connue : iOS peut purger le stockage d'une PWA non utilisée pendant plusieurs semaines ; seules des modifications non encore synchronisées seraient alors perdues.
+
+## 8. Fonctionnalités et expérience utilisateur : parité avec Inkdrop
+
+**Principe.** Calepin Notes reproduit le fonctionnement et l'ergonomie d'Inkdrop (mise en page, parcours, comportements, logique des raccourcis), avec sa propre identité visuelle (section 8 bis). Référence à consulter avant chaque phase : https://www.inkdrop.app/features et https://docs.inkdrop.app. On reproduit des comportements, jamais des éléments protégés : ne copie ni code, ni textes, ni icônes, ni noms de thèmes ou de modèles, ni apparence visuelle d'Inkdrop.
+
+Tout ce qui figure dans cette section fait partie de la version initiale : il n'y a pas de seconde version prévue pour y reporter des points. Les phases de la section 11 fixent seulement l'ordre de construction. La mention **[Bureau]** signale ce qui n'existe que dans l'application de bureau (Tauri), le reste fonctionnant aussi dans l'application web.
+
+### 8.1 Mise en page
+
+- Trois colonnes redimensionnables et repliables : barre latérale (arbre des carnets, statuts, tags, activité des agents), liste de notes, éditeur.
+- En-tête de l'éditeur : précédent et suivant, boutons de mode d'affichage, plan de la note, mode sans distraction, menu d'actions (bouton « ⋯ » ou Ctrl/Cmd+J).
+- Mode sans distraction (Ctrl/Cmd+Maj+D) : masque la barre latérale et la liste.
+- Téléphone : une colonne à la fois, navigation par pile, barre d'édition au-dessus du clavier (lien, surlignage, commandes slash, outils de tableau).
+
+### 8.2 Éditeur
+
+- Markdown en texte brut avec CodeMirror 6, sans mode WYSIWYG, identique sur ordinateur et téléphone.
+- Markdown GitHub : tableaux avec alignement, listes de tâches, barré, notes de bas de page, indices et exposants, commentaires HTML masqués dans l'aperçu.
+- Trois modes : éditeur seul, aperçu seul (Ctrl/Cmd+E), côte à côte (Ctrl/Cmd+P).
+- Barre flottante à la sélection : gras, italique, code, lien, titres, listes, tâches, alertes, surlignage.
+- Commandes slash : « / » sur une ligne vide pour insérer titre, liste, tâche, bloc de code, citation, séparateur, image, alerte, lien vers une note.
+- Gras Ctrl/Cmd+B, italique Ctrl/Cmd+I. Coller une URL sur une sélection crée un lien.
+- Blocs de code : choix du langage après trois accents graves, autocomplétion du langage, bouton copier.
+- Emoji par « : » suivi de deux caractères. Alertes GitHub (`[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]`, `[!CAUTION]`) colorées et autocomplétées.
+- Liens entre notes par « [[ » : recherche avec aperçu ; si la note n'existe pas, elle est créée, liée et ouverte. Liens vers une ligne, une plage de lignes ou un titre.
+- Surlignage par balise `<mark>`.
+- Listes : Tab et Maj+Tab indentent, la numérotation se met à jour seule, les tâches cochées sont barrées.
+- Barre des tableaux : aligner les colonnes, déplacer, ajouter, supprimer lignes et colonnes.
+- Retour à la ligne : toutes les lignes, prose seule, ou tout sauf le tableau ou le bloc de code sous le curseur (valeur par défaut).
+- Curseurs multiples, sélection rectangulaire, commandes de lignes (dupliquer, déplacer, joindre, trier, changer la casse, sélectionner toutes les occurrences, commenter).
+- Enregistrement automatique dans Dexie à chaque pause de frappe. Correcteur orthographique du navigateur. Options d'affichage : numéros de ligne, largeur de lecture.
+- Images collées ou déposées, stockées en pièces jointes synchronisées, redimensionnables (`![w:320 h:240]` et préréglages).
+- Collage d'URL avec choix du format et récupération du titre de la page en arrière-plan.
+
+### 8.3 Aperçu
+
+- Coloration de plus de 100 langages (Shiki), numéros de ligne, en-tête avec nom de fichier, bouton copier.
+- Diagrammes Mermaid avec zoom, déplacement et plein écran. Formules KaTeX en ligne et en bloc, avec numérotation.
+- Pastille de couleur pour une valeur hex, `rgb()` ou `hsl()` entre accents graves.
+- Recherche dans l'aperçu, y compris dans les blocs de code. Visionneuse d'images au double-clic.
+- Extraits de code GitHub à partir d'un lien vers une plage de lignes.
+
+### 8.4 Organisation
+
+- Carnets imbriqués sans limite de profondeur, compteur de notes, carnet par défaut. Un carnet replié liste aussi les notes de ses sous-carnets.
+- Vue « espace de travail » : la barre latérale se restreint à un arbre de carnets, avec ses propres statuts et tags.
+- Chemin du carnet affiché dans la liste quand elle mélange plusieurs carnets, cliquable.
+- Icône par carnet (jeu Lucide) et ordre par glisser-déposer, tous deux synchronisés.
+- Tags illimités par note, suggestions à la frappe.
+- Statuts : actif, en attente, terminé, abandonné. Filtres et raccourcis.
+- Épinglage en haut de liste. Tri par date de modification, date de création ou titre.
+- Actions en lot : déplacer, taguer, changer le statut, supprimer. Ctrl/Cmd+D duplique une note.
+- Corbeille avec restauration et suppression définitive.
+- Historique des révisions : une révision à chaque pause de frappe, vue des différences, restauration, annulation de la restauration.
+- Statistiques d'activité : notes créées et tâches sur 52 semaines, séries.
+
+### 8.5 Recherche et navigation
+
+- Recherche plein texte locale avec qualificateurs `book:`, `tag:`, `status:`, `title:`, `body:`, expressions entre guillemets, exclusion par « - », surlignage des résultats.
+- Palette de commandes (Ctrl/Cmd+K) : recherche floue de commandes, carnets, tags, ainsi que des titres et tâches de la note courante.
+- Plan de la note : saut entre sections, suivi de la position dans l'éditeur ou l'aperçu.
+- Retour et avance dans l'historique de navigation (clavier et boutons).
+- Recherche floue dans les menus de carnets et de tags.
+
+### 8.6 Modèles de notes
+
+- Sélecteur par Ctrl/Cmd+T ou par un bouton sur une note vide, avec recherche et aperçu.
+- Modèles personnalisés avec une syntaxe de gabarit sans exécution de code, pouvant préremplir titre (avec dates), tags, carnet et statut.
+- Un bloc d'instructions destiné aux agents IA est retiré des notes créées à partir du modèle.
+- Modèles et carnets de départ fournis, au contenu rédigé par nous.
+
+### 8.7 Agents IA
+
+- Serveur MCP (section 10) : chercher, lire, créer et modifier notes, carnets et tags.
+- Les réglages génèrent une commande de connexion prête à coller.
+- Si un agent modifie la note ouverte, le curseur et l'historique d'annulation de l'utilisateur sont conservés.
+- Activité des agents dans la barre latérale : agents connectés, notes lues, écrites ou mises à la corbeille. Une note clignote dans la liste pendant qu'un agent la lit ou l'écrit.
+- Marque « non lu » sur les notes créées ou modifiées par un agent, jusqu'à leur ouverture, synchronisée entre appareils.
+- Copie des identifiants de notes, carnets et tags depuis le menu contextuel.
+- Assistant IA en ligne : sélection d'un passage, description de la modification, remplacement. Préréglages (corriger, résumer, reformater, convertir en tableau ou liste, diagramme Mermaid) et prompts personnalisés. Clé d'API fournie par l'utilisateur (Anthropic ou compatible OpenAI), interrupteur général.
+- Suggestions de modification en texte fantôme (Tab accepte, Échap ignore).
+
+### 8.8 Export, import et partage
+
+- Export d'une note, d'un carnet ou de tout, en Markdown ou HTML. Export complet en ZIP accessible hors ligne.
+- Import de fichiers et dossiers Markdown ou HTML (les sous-dossiers deviennent des carnets imbriqués).
+- Partage d'une note par lien public.
+- Double authentification TOTP avec codes de récupération.
+
+### 8.9 Clavier et personnalisation
+
+- Raccourcis personnalisables par contexte (éditeur, liste de notes, application), y compris les séquences de plusieurs touches. Liste consultable dans l'application.
+- Mode Vim en option (extension Vim de CodeMirror), avec numéros de ligne relatifs.
+- Assistant de premier lancement : création de carnets de départ, connexion d'un agent IA, courte visite. Relançable depuis l'aide.
+- Thèmes : mode sombre et thèmes par variables CSS, suivant le mode du système.
+
+### 8.10 Application de bureau [Bureau]
+
+La même SPA est emballée avec Tauri 2 pour macOS, Windows et Linux. Elle ajoute :
+
+- Raccourcis globaux : afficher ou masquer la fenêtre, ouvrir une note rapide, même en arrière-plan.
+- Icône dans la barre système : l'application reste active et se rouvre instantanément.
+- Nouvelle note dans une fenêtre séparée (Ctrl/Cmd+Maj+N), enregistrée dans le carnet courant.
+- Glisser une note vers un terminal ou un éditeur : elle devient un lien Markdown `calepin://note/…` ; un carnet donne son nom et son identifiant.
+- Serveur HTTP local (désactivé par défaut, protégé par jeton, écoute sur 127.0.0.1 uniquement) pour les scripts et automatisations.
+- Fichiers `init.js` et `styles.css` dans le dossier de données de l'utilisateur, chargés au démarrage.
+- Système de plugins : un plugin est un dossier local avec un manifeste, chargé au démarrage, qui peut ajouter des commandes, des sources à la palette, des extensions CodeMirror, des règles de rendu Markdown et des éléments d'interface. API TypeScript typée et documentée, exemples fournis. Un plugin n'est jamais installé ni exécuté sans action explicite de l'utilisateur.
+- Mode présentation : une note devient des diapositives, découpées aux titres.
+- Clés d'API de l'assistant IA stockées dans le trousseau du système.
+
+### 8.10 bis Plus tard, hors version initiale
+
+Ces points demandent des applications natives de téléphone ou un service en ligne à part : widgets d'écran d'accueil, Siri et Spotlight, synchronisation application fermée, intégrations Alfred et Raycast, registre public de plugins avec outil en ligne de commande, imports Evernote, Apple Notes, Notion, Bear et Kindle, extension de capture web.
+
+### 8.11 Écarts assumés par rapport à Inkdrop
+
+- Pas de chiffrement de bout en bout en V1 : le serveur MCP doit lire les notes. En contrepartie, la récupération de mot de passe existe.
+- Synchronisation par notre protocole (section 6), pas par CouchDB.
+- Sur téléphone, application web installable plutôt qu'application native. Sur ordinateur, application web et application de bureau Tauri.
+
+## 8 bis. Identité visuelle
+
+Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient le logo, les icônes et les favicons. Copie `web/` dans les fichiers publics de la SPA et référence ces fichiers dans le manifeste PWA et le `<head>`. N'en redessine aucun.
+
+**Esprit** : doux, clair, accueillant. Fond crème, aucun aplat sombre, formes très arrondies, contours de 2 px jaune pâle, pastels pour classer, une seule couleur d'action.
+
+**Couleurs (à déclarer comme jetons dans la configuration Tailwind et dans `shared/brand.ts`)**
+
+| Jeton | Hex | Usage |
+|---|---|---|
+| `coral` | #E8573A | action principale, sélection, accent |
+| `coral-deep` | #C4442B | fonds portant du texte clair, texte d'accent |
+| `sun` | #F6C445 | accent secondaire |
+| `mint` | #8FD9BC | pastel de classement |
+| `lavender` | #C9BEF2 | pastel de classement |
+| `rose` | #F6CAD6 | pastel de classement |
+| `butter` | #FCF1CC | fonds doux, barre latérale |
+| `outline` | #F5DF9B | bordures |
+| `cream` | #FFFBF2 | fond principal |
+| `cocoa` | #2A1F14 | texte |
+| `cocoa-soft` | #6A5A3E | texte secondaire |
+
+- Jamais de texte clair de petite taille sur `coral` : contraste insuffisant, utiliser `coral-deep`.
+- Tout texte respecte un contraste d'au moins 4,5:1.
+- Chaque carnet et chaque tag reçoit une couleur pastel (menthe, lavande, rose, soleil), affichée en tuile arrondie à côté du titre.
+- Mode sombre : prévu, mais dérivé de ces jetons dans un second temps ; le mode clair est l'identité de référence.
+
+**Typographies (auto-hébergées, jamais chargées depuis un CDN)**
+
+- Nunito 800 et 900 : nom du produit et titres
+- Inter 400, 500, 600 : interface et texte des notes
+- JetBrains Mono 400, 500 : code, étiquettes, métadonnées
+
+**Formes** : rayons de 16 à 24 px pour les cartes, boutons en pilule, zones tactiles d'au moins 44 px.
+
+## 9. API serveur
+
+- `POST /api/auth/register`, `POST /api/auth/verify-email`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me` (session par cookie, protection CSRF)
+- `POST /api/auth/forgot-password`, `POST /api/auth/reset-password`
+- `PATCH /api/account` (e-mail, mot de passe, langue), `DELETE /api/account` (suppression du compte et de toutes ses données après confirmation par mot de passe, effective sous 30 jours)
+- Une variable d'environnement `REGISTRATION_OPEN` permet de fermer l'inscription publique tant que le produit n'est pas lancé.
+- E-mails transactionnels (vérification, réinitialisation) via `@adonisjs/mail`, fournisseur configurable par variable d'environnement.
+- `POST /api/sync/push`, `GET /api/sync/pull`
+- `GET /api/notes/:id/revisions`, `POST /api/notes/:id/revisions/:revisionId/restore`
+- `GET/POST/DELETE /api/tokens` (gestion des jetons MCP depuis les réglages)
+- `GET /api/export` (archive ZIP de toutes les données du compte, qui sert aussi de droit à la portabilité RGPD)
+- Limitation de débit par compte et par adresse IP sur l'inscription, la connexion, la sync et le MCP.
+
+**Assistant IA en ligne**
+
+- Les appels au fournisseur d'IA partent directement de l'appareil de l'utilisateur avec sa propre clé. La clé n'est jamais envoyée ni stockée sur notre serveur : trousseau du système dans l'application de bureau, stockage local du navigateur dans l'application web, avec un avertissement clair.
+- Un interrupteur général désactive toute fonction d'IA en ligne.
+
+**Préparation à l'offre payante (sans paiement en version 1)**
+
+- Un service unique `PlanService` répond à « ce compte a-t-il droit à X ? » (nombre de jetons MCP, quota de stockage, accès au MCP). Tout le code passe par lui ; en version 1 il autorise tout.
+- Prévoir l'emplacement d'un module de facturation (Stripe) et de ses webhooks, sans l'implémenter.
+- Pages statiques : conditions d'utilisation, politique de confidentialité, mentions légales (contenu provisoire à compléter par moi).
+- Journaux sans contenu de notes ni données personnelles inutiles.
+
+## 10. Serveur MCP
+
+- Monté sur `POST /mcp` dans l'application AdonisJS, transport Streamable HTTP, mode sans état.
+- Authentification par jeton `Authorization: Bearer`. Chaque jeton appartient à un utilisateur et ne donne accès qu'à ses notes. Un jeton `read` ne voit que les outils de lecture.
+- Les jetons sont stockés hachés, affichés une seule fois à la création, révocables, avec date de dernière utilisation.
+- Prévoir l'architecture pour ajouter OAuth plus tard (nécessaire pour certains clients distants), sans l'implémenter maintenant.
+
+**Outils**
+
+- `search_notes(query, tag?, notebook?, status?, limit?)` : plein texte PostgreSQL + `pg_trgm`
+- `read_note(id)`
+- `list_notebooks()`, `list_tags()`, `create_notebook(name, parent?)`, `rename_notebook(id, name)`, `create_tag(name, color?)`
+- `create_note(title, body, notebook?, tags?, status?)`
+- `list_attachments(note_id)`, `read_attachment(id)`, `add_attachment(note_id, filename, data)`
+- `update_note(id, base_revision, title?, body?, status?, tags?)` : refuse si `base_revision` est périmée et renvoie la version actuelle
+- `append_to_note(id, text)`
+- `set_status(id, status)`
+
+**Règles**
+
+- Toute écriture MCP passe par la même logique que la sync (révision, `sync_seq`, entrée dans `note_revisions` avec le nom du jeton comme auteur) pour apparaître sur mes appareils au prochain tirage.
+- Pas d'outil de suppression définitive : un agent peut seulement mettre à la corbeille (`trash_note(id)`).
+- Chaque appel d'outil alimente `agent_activity`, et toute écriture positionne `agent_unread` sur la note.
+- Fournir dans le README la commande de connexion pour Claude Code (`claude mcp add --transport http ...` avec l'en-tête du jeton).
+
+## 11. Phases de livraison
+
+1. **Socle** : monorepo, AdonisJS + PostgreSQL via Docker Compose, SPA Vue servie par Adonis, fichier de marque, i18n français et anglais, comptes (inscription, vérification d'e-mail, connexion, mot de passe oublié), cloisonnement par utilisateur avec ses tests, intégration continue (lint, types, tests).
+2. **Données locales** : schéma Dexie, magasins Pinia, carnets, tags, statuts, liste de notes, corbeille. Tout fonctionne sans serveur.
+3. **Éditeur et rendu** : CodeMirror 6, modes, Shiki, Mermaid, KaTeX, enregistrement automatique.
+4. **Synchronisation** : tests d'abord, puis push, pull, conflits, indicateur d'état, historique des révisions.
+5. **PWA hors ligne** : service worker, manifeste, stockage persistant, export ZIP, tests Playwright en mode hors ligne.
+6. **Recherche et palette de commandes**, raccourcis clavier, modèles de notes.
+7. **Serveur MCP** et gestion des jetons.
+8. **Mobile et finitions** : mise en page téléphone, thèmes, accessibilité clavier, performances.
+9. **Images et pièces jointes** : collage, dépôt, stockage, synchronisation, redimensionnement, visionneuse.
+10. **Thèmes et finitions d'éditeur** : mode sombre dérivé des jetons, thèmes par variables CSS, extraits GitHub, récupération des titres d'URL, statistiques d'activité.
+11. **Assistant IA en ligne** : réglages du fournisseur, modification d'une sélection, préréglages, suggestions en texte fantôme.
+12. **Import, partage et sécurité du compte** : import Markdown et HTML, partage par lien public, double authentification, modèles et carnets de départ.
+13. **Compte et préparation commerciale** : réglages du compte, suppression de compte, export complet, `PlanService`, pages légales, limitation de débit par compte.
+14. **Application de bureau** : emballage Tauri, raccourcis globaux, barre système, fenêtre séparée, glisser-déposer vers un terminal, serveur HTTP local, mode présentation.
+15. **Plugins** : API, chargement des plugins locaux, `init.js` et `styles.css`, documentation et deux plugins d'exemple.
+16. **Déploiement** : Dockerfile de production, Caddy (HTTPS automatique), sauvegarde quotidienne de PostgreSQL avec rotation, README d'installation sur un VPS, compilation et signature des installateurs de bureau.
+
+Chaque phase couvre tous les points de la section 8 qui la concernent. À la fin de chaque phase, donne la liste des points de la section 8 couverts et restants. Le produit n'est considéré comme livré qu'une fois toute la section 8 couverte, hors 8.10 bis.
+
+## 12. Critères d'acceptation
+
+- En mode avion, je peux ouvrir l'application installée, créer, modifier, classer et rechercher des notes ; tout est synchronisé au retour du réseau.
+- Une même note modifiée hors ligne sur deux appareils ne perd aucun contenu.
+- La frappe reste fluide dans une note de 10 000 lignes, et la liste reste fluide avec 5 000 notes.
+- Une note créée par Claude Code via le MCP apparaît sur mon téléphone au prochain tirage, avec l'auteur visible dans l'historique.
+- Deux comptes créés sur la même instance ne voient jamais les données l'un de l'autre, et la suppression d'un compte efface toutes ses données.
+- Changer le nom du produit ne demande de modifier que `shared/brand.ts`.
+- Tous les tests passent, et `docker compose up` suffit à lancer l'ensemble en local.
+
+## 13. Hors périmètre de la version initiale
+
+Les points de la section 8.10 bis, le chiffrement de bout en bout, le partage de notes en équipe, le paiement et la facturation (seulement préparés), les applications natives des stores, OAuth pour le MCP, l'interface d'administration.
+
+## 14. Avant de commencer
+
+Pose-moi tes questions, notamment sur : le gestionnaire de paquets (npm ou pnpm), le nom de domaine de production, le fournisseur d'e-mails transactionnels, et tout point de ce document qui te paraît risqué ou contradictoire. Propose ensuite le plan détaillé de la phase 1 et attends ma validation.

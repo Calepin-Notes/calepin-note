@@ -1,0 +1,59 @@
+import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    /** Requires a signed-in user. */
+    requiresAuth?: boolean
+    /** Only for signed-out visitors (login, register). */
+    guestOnly?: boolean
+  }
+}
+
+const routes: RouteRecordRaw[] = [
+  { path: '/', name: 'home', component: () => import('@/pages/app/HomePage.vue'), meta: { requiresAuth: true } },
+  { path: '/login', name: 'login', component: () => import('@/pages/auth/LoginPage.vue'), meta: { guestOnly: true } },
+  {
+    path: '/register',
+    name: 'register',
+    component: () => import('@/pages/auth/RegisterPage.vue'),
+    meta: { guestOnly: true },
+  },
+  {
+    path: '/forgot-password',
+    name: 'forgot-password',
+    component: () => import('@/pages/auth/ForgotPasswordPage.vue'),
+  },
+  {
+    path: '/reset-password',
+    name: 'reset-password',
+    component: () => import('@/pages/auth/ResetPasswordPage.vue'),
+  },
+  { path: '/verify-email', name: 'verify-email', component: () => import('@/pages/auth/VerifyEmailPage.vue') },
+  { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
+]
+
+if (import.meta.env.DEV) {
+  routes.unshift({
+    path: '/design-system',
+    name: 'design-system',
+    component: () => import('@/pages/dev/DesignSystemPage.vue'),
+  })
+}
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes,
+})
+
+router.beforeEach(async (to) => {
+  const auth = useAuthStore()
+  await auth.load().catch(() => undefined)
+  if (to.meta.requiresAuth && !auth.isAuthenticated) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  if (to.meta.guestOnly && auth.isAuthenticated) {
+    return { name: 'home' }
+  }
+  return true
+})

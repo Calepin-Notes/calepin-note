@@ -1,0 +1,14 @@
+# Development image: the source tree is mounted as a volume (see docker-compose.yml).
+FROM node:24-alpine
+RUN corepack enable
+WORKDIR /app
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+COPY server/package.json server/
+COPY web/package.json web/
+COPY shared/package.json shared/
+COPY shared/tsconfig.json shared/
+COPY tsconfig.base.json ./
+COPY shared/src shared/src
+RUN pnpm install --frozen-lockfile
+ENV VITE_HOST=0.0.0.0
+EXPOSE 3333 5173

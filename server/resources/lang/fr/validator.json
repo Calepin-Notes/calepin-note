@@ -1,0 +1,11 @@
+{
+  "shared": {
+    "messages": {
+      "required": "Ce champ est obligatoire.",
+      "email": "Saisissez une adresse e-mail valide.",
+      "minLength": "Au moins {min} caractères.",
+      "maxLength": "Au plus {max} caractères.",
+      "enum": "Valeur invalide."
+    }
+  }
+}

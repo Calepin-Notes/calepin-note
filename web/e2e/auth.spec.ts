@@ -1,0 +1,73 @@
+import { expect, test } from '@playwright/test'
+import { waitForMailLink } from './mailpit'
+
+test('sign up, confirm the e-mail, sign out and sign back in', async ({ page }) => {
+  const email = `e2e-${Date.now()}@example.test`
+  const password = 'e2e-password-123'
+
+  await page.goto('/register')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Create my account' }).click()
+
+  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(page.getByText(/Confirm your email address/)).toBeVisible()
+
+  const link = await waitForMailLink(email, '/verify-email')
+  await page.goto(link)
+  await expect(page.getByText('Your email address is confirmed.')).toBeVisible()
+
+  await page.getByRole('link', { name: 'Continue' }).click()
+  await expect(page).toHaveURL('/')
+  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(page.getByText(/Confirm your email address/)).toBeHidden()
+
+  await page.reload()
+  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/login/)
+
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill('wrong-password-1')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('alert')).toHaveText('Incorrect email or password.')
+
+  await page.getByLabel('Password').fill(password)
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+})
+
+test('reset a forgotten password', async ({ page }) => {
+  const email = `reset-${Date.now()}@example.test`
+  await page.goto('/register')
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill('first-password-1')
+  await page.getByRole('button', { name: 'Create my account' }).click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page).toHaveURL(/\/login/)
+
+  await page.getByRole('link', { name: 'Forgot your password?' }).click()
+  await expect(page.getByRole('heading', { name: 'Forgot your password?' })).toBeVisible()
+  await page.getByLabel('Email').fill(email)
+  await page.getByRole('button', { name: 'Send the link' }).click()
+  await expect(page.getByText(/a link is on its way/)).toBeVisible()
+
+  const link = await waitForMailLink(email, '/reset-password')
+  await page.goto(link)
+  await page.getByLabel('New password').fill('second-password-2')
+  await page.getByRole('button', { name: 'Save the new password' }).click()
+  await expect(page.getByText(/Your password has been changed/)).toBeVisible()
+
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill('second-password-2')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+})
+
+test('protected pages redirect to sign in', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveURL(/\/login\?redirect=/)
+})

@@ -1,0 +1,59 @@
+name: calepin-notes
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: calepin
+      POSTGRES_PASSWORD: calepin
+      POSTGRES_DB: calepin
+    ports:
+      - '${POSTGRES_HOST_PORT:-5434}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U calepin -d calepin']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - '${MAILPIT_UI_PORT:-8025}:8025'
+      - '${MAILPIT_SMTP_PORT:-1025}:1025'
+
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.dev
+    command: >
+      sh -c "pnpm --filter @calepin/shared build
+      && (test -f server/.env || (cp server/.env.example server/.env && cd server && node ace generate:key))
+      && pnpm --filter server exec node ace migration:run --force
+      && pnpm dev"
+    environment:
+      HOST: 0.0.0.0
+      DB_HOST: postgres
+      DB_PORT: 5432
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      VITE_API_PROXY_TARGET: http://localhost:3333
+    ports:
+      - '3333:3333'
+      - '5173:5173'
+    volumes:
+      - ..:/app
+      - /app/node_modules
+      - /app/server/node_modules
+      - /app/web/node_modules
+      - /app/shared/node_modules
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+volumes:
+  postgres-data:

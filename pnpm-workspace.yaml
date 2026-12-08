@@ -1,0 +1,9 @@
+packages:
+  - server
+  - web
+  - shared
+
+allowBuilds:
+  '@swc/core': true
+  esbuild: true
+  fsevents: true

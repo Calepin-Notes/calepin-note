@@ -1,0 +1,31 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { brand } from '@calepin/shared/brand'
+import { isLocale } from '@/i18n'
+import BaseCard from '@/components/base/BaseCard.vue'
+import BrandLogo from '@/components/base/BrandLogo.vue'
+import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
+
+interface Props {
+  title: string
+}
+
+const props = defineProps<Props>()
+const { locale } = useI18n()
+const tagline = computed(() => (isLocale(locale.value) ? brand.tagline[locale.value] : brand.tagline.en))
+</script>
+
+<template>
+  <main class="flex min-h-dvh flex-col items-center justify-center gap-8 px-4 py-10">
+    <div class="flex flex-col items-center gap-3 text-center">
+      <BrandLogo />
+      <p class="text-cocoa-soft">{{ tagline }}</p>
+    </div>
+    <BaseCard class="w-full max-w-md">
+      <h1 class="mb-6 text-2xl font-extrabold">{{ props.title }}</h1>
+      <slot />
+    </BaseCard>
+    <LocaleSwitcher />
+  </main>
+</template>

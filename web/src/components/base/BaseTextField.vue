@@ -1,0 +1,47 @@
+<script setup lang="ts">
+import { useId } from 'vue'
+
+interface Props {
+  label: string
+  type?: 'text' | 'email' | 'password'
+  autocomplete?: string
+  hint?: string
+  error?: string | null
+  required?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  type: 'text',
+  autocomplete: 'off',
+  hint: undefined,
+  error: null,
+  required: false,
+})
+
+const model = defineModel<string>({ required: true })
+const id = useId()
+</script>
+
+<template>
+  <div class="flex flex-col gap-1.5">
+    <label :for="id" class="text-sm font-semibold">{{ props.label }}</label>
+    <input
+      :id="id"
+      v-model="model"
+      :type="props.type"
+      :autocomplete="props.autocomplete"
+      :required="props.required"
+      :aria-invalid="props.error ? 'true' : undefined"
+      :aria-describedby="props.error || props.hint ? `${id}-help` : undefined"
+      class="min-h-11 rounded-control border-2 border-outline bg-white px-4 text-base text-cocoa outline-none focus:border-coral aria-[invalid=true]:border-coral-deep"
+    />
+    <p
+      v-if="props.error || props.hint"
+      :id="`${id}-help`"
+      class="text-sm"
+      :class="props.error ? 'text-coral-deep' : 'text-cocoa-soft'"
+    >
+      {{ props.error ?? props.hint }}
+    </p>
+  </div>
+</template>

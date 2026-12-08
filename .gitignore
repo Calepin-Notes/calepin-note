@@ -1,0 +1,13 @@
+node_modules
+dist
+build
+coverage
+tmp
+.env
+.env.local
+.DS_Store
+*.log
+test-results
+playwright-report
+/infos
+server/public

@@ -1,0 +1,18 @@
+{
+  "verify": {
+    "subject": "Confirm your email address for {brand}",
+    "heading": "Confirm your email address",
+    "intro": "Welcome to {brand}! Confirm your email address to secure your account.",
+    "expiry": "This link expires in 48 hours.",
+    "action": "Confirm my email",
+    "footer": "If you did not create an account, you can ignore this email."
+  },
+  "reset": {
+    "subject": "Reset your {brand} password",
+    "heading": "Reset your password",
+    "intro": "Someone asked to reset the password of your {brand} account.",
+    "expiry": "This link expires in 1 hour and can only be used once.",
+    "action": "Choose a new password",
+    "footer": "If you did not ask for this, ignore this email: your password stays unchanged."
+  }
+}
