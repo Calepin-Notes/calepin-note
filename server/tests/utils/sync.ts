@@ -154,8 +154,16 @@ export function restoreRevisionAs(
     .header(expectedUserHeader, user.id)
 }
 
-/** Address the test HTTP client is seen from (`request.ip()`). */
-export const testClientIp = '127.0.0.1'
+/**
+ * Addresses the test HTTP client may be seen from (`request.ip()`):
+ * `localhost` resolves to IPv4 or IPv6 depending on the machine (IPv6 on CI).
+ */
+export const testClientIps = ['127.0.0.1', '::1', '::ffff:127.0.0.1'] as const
+
+/** Exhausts a per-IP limiter for every address the test client may use. */
+export async function exhaustLimiterForTestClient(input: { name: string; limit: number }) {
+  await Promise.all(testClientIps.map((ip) => exhaustLimiter({ ...input, key: `ip:${ip}` })))
+}
 
 /**
  * Marks a rate limiter as exhausted for one key, as if `limit` requests had

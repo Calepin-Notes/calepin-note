@@ -20,7 +20,7 @@ import {
   pullAs,
   restoreRevisionAs,
   showRevisionAs,
-  testClientIp,
+  exhaustLimiterForTestClient,
 } from '#tests/utils/sync'
 
 test.group('Note revisions: list', (group) => {
@@ -120,9 +120,8 @@ test.group('Note revisions: list', (group) => {
   test('is rate limited per IP, whatever the account', async ({ client }) => {
     const user = await UserFactory.create()
     const note = await NoteFactory.merge({ userId: user.id }).create()
-    await exhaustLimiter({
+    await exhaustLimiterForTestClient({
       name: 'revisions_ip',
-      key: `ip:${testClientIp}`,
       limit: apiRateLimits.revisionsPerIp,
     })
 

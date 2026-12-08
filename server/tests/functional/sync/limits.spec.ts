@@ -17,7 +17,7 @@ import {
   notePayload,
   pullAs,
   pushAs,
-  testClientIp,
+  exhaustLimiterForTestClient,
 } from '#tests/utils/sync'
 
 test.group('Sync rate limits', (group) => {
@@ -25,9 +25,8 @@ test.group('Sync rate limits', (group) => {
 
   test('sync routes are rate limited per IP, whatever the account', async ({ client }) => {
     const user = await UserFactory.create()
-    await exhaustLimiter({
+    await exhaustLimiterForTestClient({
       name: 'sync_ip',
-      key: `ip:${testClientIp}`,
       limit: apiRateLimits.syncPerIp,
     })
 
