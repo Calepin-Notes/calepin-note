@@ -48,3 +48,4 @@ After editing `shared/src`, rebuild it (`pnpm --filter @calepin/shared build`) o
 
 - Phase 1 (foundation): done.
 - Phase 2 (local data): done, pending approval (PR on `claude/phase-2-local-data`).
+- Phase 3 (editor and rendering): done, pending approval (PR on `claude/serene-goldberg-m8g3en`, stacked on phase 2).

@@ -1,4 +1,7 @@
+// @vitest-environment jsdom
+// jsdom: happy-dom drops the first element DOMPurify returns, which breaks the preview.
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import { EditorView } from '@codemirror/view'
 import type { Note } from '@calepin/shared'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
@@ -25,6 +28,12 @@ function current(): Note {
 
 function titleInput(wrapper: ReturnType<typeof mountWithStores>) {
   return wrapper.get<HTMLInputElement>('input[placeholder="Untitled"]')
+}
+
+function editorView(wrapper: ReturnType<typeof mountWithStores>): EditorView {
+  const view = EditorView.findFromDOM(wrapper.get('.cm-editor').element as HTMLElement)
+  if (!view) throw new Error('no editor')
+  return view
 }
 
 function openNote() {
@@ -54,7 +63,7 @@ test('shows the open note', async () => {
   const wrapper = openNote()
 
   expect(titleInput(wrapper).element.value).toBe('Plan')
-  expect(wrapper.get('textarea').element.value).toBe('Steps')
+  expect(editorView(wrapper).state.doc.toString()).toBe('Steps')
 })
 
 test('saves the typed title after a pause', async () => {
@@ -69,7 +78,8 @@ test('saves the typed title after a pause', async () => {
 test('saves the typed body after a pause', async () => {
   const wrapper = openNote()
 
-  await wrapper.get('textarea').setValue('Milk')
+  const view = editorView(wrapper)
+  view.dispatch({ changes: { from: 0, insert: 'Milk' }, userEvent: 'input.type' })
 
   await eventually(() => expect(current().body).toBe('Milk'))
 })
@@ -99,7 +109,8 @@ test('is read-only when the note is in the trash', async () => {
   const wrapper = openNote()
 
   expect(titleInput(wrapper).attributes('readonly')).toBeDefined()
-  expect(wrapper.get('textarea').attributes('readonly')).toBeDefined()
+  expect(editorView(wrapper).state.readOnly).toBe(true)
+  expect(wrapper.get('.cm-content').attributes('contenteditable')).toBe('false')
   expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
   expect(wrapper.findAll('select').map((select) => select.attributes('disabled'))).toEqual(['', ''])
   expect(wrapper.text()).toContain('In the trash since')
@@ -111,4 +122,28 @@ test('focuses the title of a blank note once opened', async () => {
   useNavigationStore().openNoteId = noteId
 
   await eventually(() => expect(document.activeElement).toBe(titleInput(wrapper).element))
+})
+
+test('shows the preview instead of the editor in preview mode', async () => {
+  await useNotesStore().update(noteId, { body: '# Heading' })
+  await eventually(() => expect(current().body).toBe('# Heading'))
+  const wrapper = openNote()
+
+  await wrapper.get('button[aria-label="Preview only (Ctrl/Cmd+E)"]').trigger('click')
+
+  expect(wrapper.find('.cm-editor').exists()).toBe(false)
+  await eventually(() => expect(wrapper.get('.markdown-preview h1').text()).toBe('Heading'))
+})
+
+test('checks a task from the preview', async () => {
+  await useNotesStore().update(noteId, { body: '- [ ] milk' })
+  await eventually(() => expect(current().body).toBe('- [ ] milk'))
+  const wrapper = openNote()
+  await wrapper.get('button[aria-label="Side by side (Ctrl/Cmd+P)"]').trigger('click')
+
+  await eventually(() => expect(wrapper.find('.markdown-preview input[type="checkbox"]').exists()).toBe(true))
+  await wrapper.get('.markdown-preview input[type="checkbox"]').trigger('click')
+
+  await eventually(() => expect(current().body).toBe('- [x] milk'))
+  expect(editorView(wrapper).state.doc.toString()).toBe('- [x] milk')
 })

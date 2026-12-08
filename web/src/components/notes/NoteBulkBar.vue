@@ -88,7 +88,7 @@ async function addTag() {
         @update:model-value="setStatus"
       />
       <form class="flex items-end gap-2" @submit.prevent="addTag">
-        <BaseTextField v-model="tagName" class="flex-1" :label="t('notes.bulk.addTag')" />
+        <BaseTextField v-model="tagName" class="min-w-0 flex-1" :label="t('notes.bulk.addTag')" />
         <BaseButton type="submit" variant="secondary">{{ t('notes.bulk.apply') }}</BaseButton>
       </form>
       <BaseButton variant="secondary" @click="notes.trash(ids)">{{ t('notes.bulk.trash') }}</BaseButton>

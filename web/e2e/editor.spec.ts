@@ -1,0 +1,118 @@
+import { expect, test, type Page } from '@playwright/test'
+import { signIn, signUp } from './session'
+
+let email: string
+
+/** One account for the file (registration is rate limited). */
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage()
+  email = await signUp(page, 'editor')
+  await page.close()
+})
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+})
+
+const panel = (page: Page) => page.getByTestId('note-panel')
+const content = (page: Page) => panel(page).getByRole('textbox', { name: 'Content' })
+const preview = (page: Page) => panel(page).getByTestId('note-preview')
+const noteList = (page: Page) => page.getByTestId('note-list')
+
+async function createNote(page: Page, title: string): Promise<void> {
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill(title)
+  await content(page).click()
+}
+
+/** Lets the autosave run (it saves after a typing pause), reloads and opens the note again. */
+async function reopen(page: Page, title: string): Promise<void> {
+  await expect(noteList(page).getByRole('button', { name: title })).toBeVisible()
+  await page.waitForTimeout(800)
+  await page.reload()
+  await noteList(page).getByRole('button', { name: title }).click()
+}
+
+/** Types text as-is, without auto-closing brackets or continuing lists. */
+async function write(page: Page, text: string): Promise<void> {
+  await page.keyboard.insertText(text)
+}
+
+test('renders code, math, diagrams and tasks, and keeps the body and mode after a reload', async ({ page }) => {
+  await createNote(page, 'Rendering')
+  await write(page, '# Plan\n\n- [ ] buy milk\n\n```ts\nconst answer = 42\n```\n\n$$\nE = mc^2\n$$\n\n```mermaid\ngraph TD\n  A --> B\n```\n')
+
+  await page.keyboard.press('ControlOrMeta+e')
+  await expect(content(page)).toBeHidden()
+  await expect(preview(page).getByRole('heading', { name: 'Plan' })).toBeVisible()
+  await expect(preview(page).locator('.code-block figcaption')).toContainText('ts')
+  await expect(preview(page).locator('.code-block code span[style]').first()).toBeVisible()
+  await expect(preview(page).locator('.katex').first()).toBeVisible()
+  await expect(preview(page).locator('.diagram-canvas svg')).toBeVisible()
+
+  await preview(page).getByRole('checkbox').click()
+  await expect(preview(page).getByRole('checkbox')).toBeChecked()
+  await reopen(page, 'Rendering')
+
+  await expect(preview(page).getByRole('checkbox')).toBeChecked()
+  await page.getByRole('button', { name: 'Editor only' }).click()
+  await expect(content(page)).toContainText('- [x] buy milk')
+})
+
+test('side by side mode and formatting from the floating toolbar', async ({ page }) => {
+  await createNote(page, 'Formatting')
+  await write(page, 'make this bold')
+  await page.keyboard.press('Shift+Home')
+  await panel(page).getByTestId('selection-toolbar').getByRole('button', { name: 'Bold (Ctrl/Cmd+B)' }).click()
+  await expect(content(page)).toHaveText('**make this bold**')
+
+  await page.keyboard.press('ControlOrMeta+p')
+  await expect(content(page)).toBeVisible()
+  await expect(preview(page).locator('strong')).toHaveText('make this bold')
+
+  await reopen(page, 'Formatting')
+  await expect(page.getByRole('button', { name: 'Side by side (Ctrl/Cmd+P)' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(preview(page).locator('strong')).toHaveText('make this bold')
+})
+
+test('slash commands and the table toolbar', async ({ page }) => {
+  await createNote(page, 'Commands')
+  await page.keyboard.type('/Head')
+  await page.getByRole('option', { name: /Heading 2/ }).click()
+  await write(page, 'Numbers\n\n| a | b |\n| - | - |\n| 1 | 2 |')
+
+  await panel(page).getByTestId('table-toolbar').getByRole('button', { name: 'Add a row below' }).click()
+  await panel(page).getByTestId('table-toolbar').getByRole('button', { name: 'Tidy the table' }).click()
+
+  await expect(content(page)).toContainText('## Numbers')
+  await expect(content(page)).toContainText('| 1   | 2   |')
+  await reopen(page, 'Commands')
+  await expect(content(page)).toContainText('## Numbers')
+  await expect(content(page).locator('.cm-line')).toHaveCount(6)
+})
+
+test('a [[ link creates and opens the linked note, which opens again from the preview', async ({ page }) => {
+  await createNote(page, 'Index')
+  await page.keyboard.type('See [[Shopping')
+  await page.getByRole('option', { name: /Create the note “Shopping”/ }).click()
+
+  await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Shopping')
+  await page.getByRole('button', { name: 'Previous note' }).click()
+  await expect(content(page)).toContainText('See [Shopping](calepin://note/')
+
+  await reopen(page, 'Index')
+  await page.keyboard.press('ControlOrMeta+e')
+  await preview(page).getByRole('link', { name: 'Shopping' }).click()
+  await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Shopping')
+})
+
+test('distraction-free mode hides the sidebar and the list', async ({ page }) => {
+  await createNote(page, 'Focus')
+  await page.keyboard.press('ControlOrMeta+Shift+d')
+  await expect(page.getByRole('navigation', { name: 'Sidebar' })).toBeHidden()
+  await expect(noteList(page)).toBeHidden()
+
+  await page.getByRole('button', { name: 'Leave distraction-free mode' }).click()
+  await expect(page.getByRole('navigation', { name: 'Sidebar' })).toBeVisible()
+})

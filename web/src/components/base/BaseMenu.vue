@@ -43,6 +43,13 @@ function choose(key: string) {
 }
 
 onBeforeUnmount(close)
+
+/** Opens the menu from outside (a keyboard shortcut) and focuses its first item. */
+async function show() {
+  if (!open.value) await toggle()
+}
+
+defineExpose({ show })
 </script>
 
 <template>

@@ -1,0 +1,94 @@
+import { computed, ref, watch } from 'vue'
+import { defineStore } from 'pinia'
+import { useStoredRef } from '@/composables/useStoredRef'
+import {
+  parseEditorPreferences,
+  togglePreview,
+  toggleSplit,
+  type EditorMode,
+  type EditorPreferences,
+} from '@/helpers/editor_preferences'
+import { canStep, currentEntry, emptyHistory, step, visit } from '@/helpers/note_history'
+import type { NoteLinkTarget } from '@/helpers/note_links'
+import { preferenceKey } from '@/helpers/preferences'
+import { useLibraryStore } from './library'
+import { useNavigationStore } from './navigation'
+import { useNotesStore } from './notes'
+
+/**
+ * State of the editor column (SPEC §8.1, §8.2): display mode and options
+ * (remembered per user), distraction-free mode, back/forward history, and
+ * the place to reveal once a linked note is open.
+ */
+export const useEditorStore = defineStore('editor', () => {
+  const library = useLibraryStore()
+  const navigation = useNavigationStore()
+  const notes = useNotesStore()
+
+  const preferences = useStoredRef(() => preferenceKey(library.userId, 'editor.preferences'), parseEditorPreferences)
+  const focusMode = ref(false)
+  const history = ref(emptyHistory)
+  /** Where to scroll once the open note is shown (a line range or a heading). */
+  const reveal = ref<{ noteId: string; target: NoteLinkTarget } | null>(null)
+  /** Asks the header to open its actions menu (Ctrl/Cmd+J). */
+  const actionsRequest = ref(0)
+
+  const mode = computed(() => preferences.value.mode)
+  const exists = (id: string) => Boolean(notes.byId.get(id))
+
+  function setMode(next: EditorMode): void {
+    preferences.value = { ...preferences.value, mode: next }
+  }
+
+  function setPreference<K extends keyof EditorPreferences>(key: K, value: EditorPreferences[K]): void {
+    preferences.value = { ...preferences.value, [key]: value }
+  }
+
+  watch(
+    () => navigation.openNoteId,
+    (id) => {
+      if (id) history.value = visit(history.value, id)
+    }
+  )
+
+  function go(delta: -1 | 1): void {
+    const next = step(history.value, delta, exists)
+    if (next === history.value) return
+    history.value = next
+    navigation.openNoteId = currentEntry(next)
+  }
+
+  /** Opens a note from a link, then reveals its target. */
+  function openLink(noteId: string, target: NoteLinkTarget): void {
+    if (!exists(noteId)) return
+    reveal.value = target.kind === 'note' ? null : { noteId, target }
+    navigation.openNoteId = noteId
+  }
+
+  function reset(): void {
+    history.value = emptyHistory
+    reveal.value = null
+    focusMode.value = false
+  }
+
+  return {
+    preferences,
+    mode,
+    focusMode,
+    history,
+    reveal,
+    actionsRequest,
+    canGoBack: computed(() => canStep(history.value, -1, exists)),
+    canGoForward: computed(() => canStep(history.value, 1, exists)),
+    setMode,
+    setPreference,
+    togglePreview: () => setMode(togglePreview(mode.value)),
+    toggleSplit: () => setMode(toggleSplit(mode.value)),
+    toggleFocusMode: () => (focusMode.value = !focusMode.value),
+    requestActions: () => (actionsRequest.value += 1),
+    goBack: () => go(-1),
+    goForward: () => go(1),
+    openLink,
+    reset,
+  }
+})

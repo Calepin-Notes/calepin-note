@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Pin } from 'lucide-vue-next'
+import { Pin, Settings2 } from 'lucide-vue-next'
 import { noteStatuses } from '@calepin/shared'
 import { colors, pastelTokens } from '@calepin/shared/brand'
 import { buildTag } from '@/helpers/entities'
@@ -15,6 +15,8 @@ import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BaseMenu from '@/components/base/BaseMenu.vue'
+import BasePopover from '@/components/base/BasePopover.vue'
+import BaseToggle from '@/components/base/BaseToggle.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import PastelTile from '@/components/base/PastelTile.vue'
@@ -86,6 +88,8 @@ const sampleTags = pastelTokens.map((color) =>
         <BaseCheckbox v-model="checked" :label="t('design.checkbox')" />
         <span class="text-sm">{{ t('design.checkbox') }}</span>
       </div>
+      <BaseToggle v-model="checked" :label="t('design.toggle')" />
+      <BaseToggle v-model="checked" :label="t('design.disabled')" disabled />
     </section>
 
     <section class="flex flex-col gap-4">
@@ -95,6 +99,10 @@ const sampleTags = pastelTokens.map((color) =>
           <Pin class="size-4" aria-hidden="true" />
         </BaseIconButton>
         <BaseMenu :label="t('design.menuLabel')" :items="menuItems" />
+        <BasePopover :label="t('design.popoverLabel')">
+          <template #icon><Settings2 class="size-4" aria-hidden="true" /></template>
+          <BaseToggle v-model="checked" :label="t('design.toggle')" />
+        </BasePopover>
       </div>
     </section>
 

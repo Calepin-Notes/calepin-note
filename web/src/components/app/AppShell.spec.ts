@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
+import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
 import AppShell from './AppShell.vue'
 
@@ -64,4 +65,18 @@ test('resizes the sidebar from its separator', async () => {
     .trigger('keydown', { key: 'ArrowRight' })
 
   expect(useLayoutStore().columns.sidebar.width).toBeGreaterThan(before)
+})
+
+test('distraction-free mode hides the sidebar and the list, then brings them back', async () => {
+  const wrapper = mountWithStores(AppShell)
+
+  useEditorStore().toggleFocusMode()
+  await wrapper.vm.$nextTick()
+  expect(wrapper.find('[data-testid="sidebar-column"]').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="list-column"]').exists()).toBe(false)
+  expect(useLayoutStore().columns.sidebar.collapsed).toBe(false)
+
+  useEditorStore().toggleFocusMode()
+  await wrapper.vm.$nextTick()
+  expect(wrapper.find('[data-testid="sidebar-column"]').exists()).toBe(true)
 })

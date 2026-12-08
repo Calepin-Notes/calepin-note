@@ -28,3 +28,13 @@ test('closes on Escape', async () => {
 
   expect(wrapper.find('[role="menu"]').exists()).toBe(false)
 })
+
+test('opens from outside and focuses the first item', async () => {
+  const wrapper = mount(BaseMenu, { props: { label: 'Actions', items }, attachTo: document.body })
+
+  await (wrapper.vm as unknown as { show: () => Promise<void> }).show()
+
+  expect(wrapper.find('[role="menu"]').exists()).toBe(true)
+  expect(document.activeElement?.textContent?.trim()).toBe('Edit')
+  wrapper.unmount()
+})

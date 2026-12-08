@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Copy, Pin, PinOff, RotateCcw, Trash2, X } from 'lucide-vue-next'
 import type { Note } from '@calepin/shared'
 import { useNoteActions } from '@/composables/useNoteActions'
+import { useEditorStore } from '@/stores/editor'
 import { useNotesStore } from '@/stores/notes'
-import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import BaseMenu, { type MenuItem } from '@/components/base/BaseMenu.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 
+/**
+ * Actions menu of the open note (« ⋯ » or Ctrl/Cmd+J, SPEC §8.1).
+ */
 interface Props {
   note: Note
 }
@@ -15,42 +18,46 @@ interface Props {
 const props = defineProps<Props>()
 const { t } = useI18n()
 const notes = useNotesStore()
+const editor = useEditorStore()
 const { duplicateNote, restoreNotes } = useNoteActions()
 const confirmDelete = ref(false)
+const menu = ref<InstanceType<typeof BaseMenu> | null>(null)
+
+const items = computed<MenuItem[]>(() =>
+  props.note.trashed_at
+    ? [
+        { key: 'restore', label: t('notes.editor.restore') },
+        { key: 'deleteForever', label: t('notes.editor.deleteForever'), danger: true },
+      ]
+    : [
+        { key: 'pin', label: props.note.pinned ? t('notes.editor.unpin') : t('notes.editor.pin') },
+        { key: 'duplicate', label: t('notes.editor.duplicate') },
+        { key: 'trash', label: t('notes.editor.trash'), danger: true },
+      ]
+)
+
+const actions: Record<string, () => unknown> = {
+  restore: () => restoreNotes([props.note.id]),
+  deleteForever: () => (confirmDelete.value = true),
+  pin: () => notes.update(props.note.id, { pinned: !props.note.pinned }),
+  duplicate: () => duplicateNote(props.note.id),
+  trash: () => notes.trash([props.note.id]),
+}
+
+watch(
+  () => editor.actionsRequest,
+  () => void menu.value?.show()
+)
 </script>
 
 <template>
-  <div class="flex items-center gap-1">
-    <template v-if="props.note.trashed_at">
-      <BaseIconButton :label="t('notes.editor.restore')" @click="restoreNotes([props.note.id])">
-        <RotateCcw class="size-4" aria-hidden="true" />
-      </BaseIconButton>
-      <BaseIconButton :label="t('notes.editor.deleteForever')" @click="confirmDelete = true">
-        <X class="size-4" aria-hidden="true" />
-      </BaseIconButton>
-    </template>
-    <template v-else>
-      <BaseIconButton
-        :label="props.note.pinned ? t('notes.editor.unpin') : t('notes.editor.pin')"
-        :pressed="props.note.pinned"
-        @click="notes.update(props.note.id, { pinned: !props.note.pinned })"
-      >
-        <component :is="props.note.pinned ? PinOff : Pin" class="size-4" aria-hidden="true" />
-      </BaseIconButton>
-      <BaseIconButton :label="t('notes.editor.duplicate')" @click="duplicateNote(props.note.id)">
-        <Copy class="size-4" aria-hidden="true" />
-      </BaseIconButton>
-      <BaseIconButton :label="t('notes.editor.trash')" @click="notes.trash([props.note.id])">
-        <Trash2 class="size-4" aria-hidden="true" />
-      </BaseIconButton>
-    </template>
-    <ConfirmDialog
-      v-model:open="confirmDelete"
-      :title="t('notes.confirm.deleteForeverTitle')"
-      :body="t('notes.confirm.deleteForeverBody', 1)"
-      :confirm-label="t('notes.confirm.deleteForever')"
-      :cancel-label="t('notes.confirm.cancel')"
-      @confirm="notes.deleteForever([props.note.id])"
-    />
-  </div>
+  <BaseMenu ref="menu" :label="t('editor.header.actions')" :items="items" @select="actions[$event]?.()" />
+  <ConfirmDialog
+    v-model:open="confirmDelete"
+    :title="t('notes.confirm.deleteForeverTitle')"
+    :body="t('notes.confirm.deleteForeverBody', 1)"
+    :confirm-label="t('notes.confirm.deleteForever')"
+    :cancel-label="t('notes.confirm.cancel')"
+    @confirm="notes.deleteForever([props.note.id])"
+  />
 </template>

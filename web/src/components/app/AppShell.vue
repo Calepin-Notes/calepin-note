@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-vue-next'
 import { columnBounds } from '@/helpers/layout'
+import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import NoteList from '@/components/notes/NoteList.vue'
@@ -14,12 +16,16 @@ import ColumnResizer from './ColumnResizer.vue'
  */
 const { t } = useI18n()
 const layout = useLayoutStore()
+const editor = useEditorStore()
+/** Distraction-free mode hides both columns without forgetting their state (SPEC §8.1). */
+const showsSidebar = computed(() => !editor.focusMode && !layout.columns.sidebar.collapsed)
+const showsList = computed(() => !editor.focusMode && !layout.columns.list.collapsed)
 </script>
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col gap-4 md:flex-row md:gap-0">
     <aside
-      v-if="!layout.columns.sidebar.collapsed"
+      v-if="showsSidebar"
       class="flex min-h-0 shrink-0 flex-col rounded-card bg-butter p-3 md:w-(--width)"
       :style="{ '--width': `${layout.columns.sidebar.width}px` }"
       data-testid="sidebar-column"
@@ -27,7 +33,7 @@ const layout = useLayoutStore()
       <AppSidebar />
     </aside>
     <ColumnResizer
-      v-if="!layout.columns.sidebar.collapsed"
+      v-if="showsSidebar"
       :label="t('notes.layout.resizeSidebar')"
       :width="layout.columns.sidebar.width"
       :min="columnBounds.sidebar.min"
@@ -35,7 +41,7 @@ const layout = useLayoutStore()
       @resize="layout.resize('sidebar', $event)"
     />
     <section
-      v-if="!layout.columns.list.collapsed"
+      v-if="showsList"
       :aria-label="t('notes.list.label')"
       class="flex min-h-0 shrink-0 flex-col gap-2 rounded-card border-2 border-outline bg-cream p-3 md:w-(--width)"
       :style="{ '--width': `${layout.columns.list.width}px` }"
@@ -57,7 +63,7 @@ const layout = useLayoutStore()
       <NoteList />
     </section>
     <ColumnResizer
-      v-if="!layout.columns.list.collapsed"
+      v-if="showsList"
       :label="t('notes.layout.resizeList')"
       :width="layout.columns.list.width"
       :min="columnBounds.list.min"
@@ -69,6 +75,7 @@ const layout = useLayoutStore()
       class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 rounded-card border-2 border-outline bg-white p-4"
     >
       <BaseIconButton
+        v-if="!editor.focusMode"
         :label="layout.columns.list.collapsed ? t('notes.layout.showList') : t('notes.layout.hideList')"
         class="self-start"
         @click="layout.toggle('list')"

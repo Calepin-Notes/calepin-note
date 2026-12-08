@@ -1,0 +1,120 @@
+<script setup lang="ts">
+import { computed, ref, toRef } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { Search } from 'lucide-vue-next'
+import 'katex/dist/katex.min.css'
+import { matchesShortcut } from '@/helpers/keyboard'
+import { parseNoteLink, type NoteLink } from '@/helpers/note_links'
+import { useEditorLabels } from '@/composables/useEditorLabels'
+import { usePreviewDiagrams } from '@/composables/usePreviewDiagrams'
+import { usePreviewHtml } from '@/composables/usePreviewHtml'
+import { usePreviewSearch } from '@/composables/usePreviewSearch'
+import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import PreviewSearch from './PreviewSearch.vue'
+
+/**
+ * Rendered note (SPEC §8.3): highlighted code with copy buttons, diagrams,
+ * math, find in the preview; tasks can be checked and note links opened.
+ */
+interface Props {
+  source: string
+  readOnly?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), { readOnly: false })
+const emit = defineEmits<{ toggleTask: [line: number]; openLink: [link: NoteLink] }>()
+const { t } = useI18n()
+const { previewLabels } = useEditorLabels()
+const root = ref<HTMLElement | null>(null)
+const scroller = ref<HTMLElement | null>(null)
+const { html } = usePreviewHtml(toRef(props, 'source'), previewLabels)
+const diagrams = usePreviewDiagrams(root, html)
+const search = usePreviewSearch(root, html)
+const isEmpty = computed(() => props.source.trim() === '')
+
+function copyCode(button: HTMLElement): void {
+  const code = button.closest('.code-block')?.querySelector('code')?.textContent ?? ''
+  void navigator.clipboard?.writeText(code).then(() => {
+    button.dataset.copied = 'true'
+    button.title = t('editor.preview.copied')
+  })
+}
+
+function onTask(input: HTMLInputElement, event: Event): void {
+  event.preventDefault()
+  const line = Number(input.closest('[data-source-line]')?.getAttribute('data-source-line'))
+  if (!props.readOnly && line > 0) emit('toggleTask', line)
+}
+
+/** Delegated clicks on what the renderer wrote into the HTML. */
+function onClick(event: MouseEvent): void {
+  const target = event.target as HTMLElement
+  const button = target.closest<HTMLElement>('[data-action]')
+  if (button?.dataset.action === 'copy-code') return copyCode(button)
+  if (button?.dataset.action && diagrams.onAction(button.dataset.action, button)) return
+  if (target instanceof HTMLInputElement && target.type === 'checkbox') return onTask(target, event)
+  const link = parseNoteLink(target.closest('a')?.getAttribute('href') ?? '')
+  if (!link) return
+  event.preventDefault()
+  emit('openLink', link)
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (!matchesShortcut(event, { key: 'f', mod: true })) return
+  event.preventDefault()
+  search.open.value = true
+}
+
+/** Scrolls so that the block holding a source line (1-based) is at the top. */
+function scrollToLine(line: number, smooth = false): void {
+  const blocks = [...(root.value?.querySelectorAll<HTMLElement>('[data-source-line]') ?? [])]
+  const block = blocks.findLast((element) => Number(element.dataset.sourceLine) <= line) ?? blocks[0]
+  if (!block || !scroller.value) return
+  const top = block.getBoundingClientRect().top - scroller.value.getBoundingClientRect().top + scroller.value.scrollTop
+  scroller.value.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' })
+}
+
+function scrollToHeading(slug: string): void {
+  root.value?.querySelector(`[id="${CSS.escape(slug)}"]`)?.scrollIntoView({ block: 'start' })
+}
+
+defineExpose({ scrollToLine, scrollToHeading, openSearch: () => (search.open.value = true) })
+</script>
+
+<template>
+  <section
+    :aria-label="t('editor.preview.label')"
+    class="relative flex min-h-0 flex-1 flex-col"
+    data-testid="note-preview"
+    @keydown="onKeydown"
+  >
+    <div class="absolute top-0 right-0 z-10 flex items-center gap-1">
+      <PreviewSearch
+        v-if="search.open.value"
+        v-model="search.query.value"
+        :count="search.count.value"
+        :current="search.current.value"
+        @next="search.next"
+        @previous="search.previous"
+        @close="search.close"
+      />
+      <BaseIconButton v-else :label="t('editor.preview.search')" @click="search.open.value = true">
+        <Search class="size-4" aria-hidden="true" />
+      </BaseIconButton>
+    </div>
+    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto" tabindex="0">
+      <p v-if="isEmpty" class="pt-3 text-sm text-cocoa-soft">{{ t('editor.preview.empty') }}</p>
+      <!-- eslint-disable vue/no-v-html -- rendered by markdown-it and sanitized by DOMPurify -->
+      <div
+        v-else
+        ref="root"
+        class="markdown-preview"
+        @click="onClick"
+        @wheel="diagrams.onWheel"
+        @pointerdown="diagrams.onPointerDown"
+        v-html="html"
+      ></div>
+      <!-- eslint-enable vue/no-v-html -->
+    </div>
+  </section>
+</template>

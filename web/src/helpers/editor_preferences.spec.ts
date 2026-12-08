@@ -1,0 +1,30 @@
+import { expect, test } from 'vitest'
+import {
+  defaultEditorPreferences,
+  parseEditorPreferences,
+  togglePreview,
+  toggleSplit,
+} from './editor_preferences'
+
+test('falls back to the defaults for missing or broken values', () => {
+  expect(parseEditorPreferences(null)).toEqual(defaultEditorPreferences)
+  expect(parseEditorPreferences('{oops')).toEqual(defaultEditorPreferences)
+  expect(parseEditorPreferences('"text"')).toEqual(defaultEditorPreferences)
+  expect(parseEditorPreferences('{"mode":"wysiwyg","wrap":1,"lineNumbers":"yes"}')).toEqual(
+    defaultEditorPreferences
+  )
+})
+
+test('keeps valid stored values', () => {
+  const stored = { mode: 'split', wrap: 'prose', lineNumbers: true, readingWidth: 'full' }
+  expect(parseEditorPreferences(JSON.stringify(stored))).toEqual(stored)
+})
+
+test('toggles the preview and side-by-side modes', () => {
+  expect(togglePreview('editor')).toBe('preview')
+  expect(togglePreview('split')).toBe('preview')
+  expect(togglePreview('preview')).toBe('editor')
+  expect(toggleSplit('editor')).toBe('split')
+  expect(toggleSplit('preview')).toBe('split')
+  expect(toggleSplit('split')).toBe('editor')
+})

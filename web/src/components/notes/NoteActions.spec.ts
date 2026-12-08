@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import { nextTick } from 'vue'
 import type { Note } from '@calepin/shared'
 import { cleanUpLibraryTest, dialogButton, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
+import { useEditorStore } from '@/stores/editor'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import NoteActions from './NoteActions.vue'
@@ -21,15 +23,22 @@ function current(): Note {
   return note
 }
 
-function button(wrapper: ReturnType<typeof mountWithStores>, label: string) {
-  return wrapper.get(`button[aria-label="${label}"]`)
+type Wrapper = ReturnType<typeof mountWithStores>
+
+async function choose(wrapper: Wrapper, label: string) {
+  await wrapper.get('button[aria-haspopup]').trigger('click')
+  const item = wrapper.findAll('[role="menuitem"]').find((candidate) => candidate.text() === label)
+  if (!item) throw new Error(`no menu item ${label}`)
+  await item.trigger('click')
+}
+
+function itemLabels(wrapper: Wrapper): string[] {
+  return wrapper.findAll('[role="menuitem"]').map((item) => item.text())
 }
 
 test('pins an unpinned note', async () => {
   const wrapper = mountWithStores(NoteActions, { note: current() })
-
-  await button(wrapper, 'Pin to the top').trigger('click')
-
+  await choose(wrapper, 'Pin to the top')
   await eventually(() => expect(current().pinned).toBe(true))
 })
 
@@ -37,26 +46,19 @@ test('unpins a pinned note', async () => {
   await useNotesStore().update(noteId, { pinned: true })
   await eventually(() => expect(current().pinned).toBe(true))
   const wrapper = mountWithStores(NoteActions, { note: current() })
-  expect(button(wrapper, 'Unpin').attributes('aria-pressed')).toBe('true')
-
-  await button(wrapper, 'Unpin').trigger('click')
-
+  await choose(wrapper, 'Unpin')
   await eventually(() => expect(current().pinned).toBe(false))
 })
 
 test('moves the note to the trash', async () => {
   const wrapper = mountWithStores(NoteActions, { note: current() })
-
-  await button(wrapper, 'Move to trash').trigger('click')
-
+  await choose(wrapper, 'Move to trash')
   await eventually(() => expect(current().trashed_at).not.toBeNull())
 })
 
 test('duplicates the note and opens the copy', async () => {
   const wrapper = mountWithStores(NoteActions, { note: current() })
-
-  await button(wrapper, 'Duplicate').trigger('click')
-
+  await choose(wrapper, 'Duplicate')
   await eventually(() => expect(useNotesStore().all).toHaveLength(2))
   expect(useNavigationStore().openNoteId).not.toBe(noteId)
 })
@@ -64,22 +66,16 @@ test('duplicates the note and opens the copy', async () => {
 test('offers only restore and delete forever for a trashed note', async () => {
   await useNotesStore().trash([noteId])
   await eventually(() => expect(current().trashed_at).not.toBeNull())
-
   const wrapper = mountWithStores(NoteActions, { note: current() })
-
-  expect(wrapper.findAll('button').map((item) => item.attributes('aria-label'))).toEqual([
-    'Restore',
-    'Delete forever',
-  ])
+  await wrapper.get('button[aria-haspopup]').trigger('click')
+  expect(itemLabels(wrapper)).toEqual(['Restore', 'Delete forever'])
 })
 
 test('restores a trashed note', async () => {
   await useNotesStore().trash([noteId])
   await eventually(() => expect(current().trashed_at).not.toBeNull())
   const wrapper = mountWithStores(NoteActions, { note: current() })
-
-  await button(wrapper, 'Restore').trigger('click')
-
+  await choose(wrapper, 'Restore')
   await eventually(() => expect(current().trashed_at).toBeNull())
 })
 
@@ -87,10 +83,15 @@ test('deletes a trashed note forever after confirmation', async () => {
   await useNotesStore().trash([noteId])
   await eventually(() => expect(current().trashed_at).not.toBeNull())
   const wrapper = mountWithStores(NoteActions, { note: current() })
-
-  await button(wrapper, 'Delete forever').trigger('click')
+  await choose(wrapper, 'Delete forever')
   expect(wrapper.text()).toContain('This note will be permanently deleted.')
   await dialogButton(wrapper, 'Delete forever').trigger('click')
-
   await eventually(() => expect(useNotesStore().byId.has(noteId)).toBe(false))
+})
+
+test('opens when the actions shortcut is requested', async () => {
+  const wrapper = mountWithStores(NoteActions, { note: current() })
+  useEditorStore().requestActions()
+  await nextTick()
+  await eventually(() => expect(itemLabels(wrapper)).toEqual(['Pin to the top', 'Duplicate', 'Move to trash']))
 })

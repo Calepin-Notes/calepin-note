@@ -1,0 +1,90 @@
+<script setup lang="ts">
+import { computed, nextTick, ref, watch } from 'vue'
+import type { Note } from '@calepin/shared'
+import { extractHeadings } from '@/helpers/headings'
+import type { NoteLink, NoteLinkTarget } from '@/helpers/note_links'
+import { toggleTaskLine } from '@/helpers/task_toggle'
+import { useEditorStore } from '@/stores/editor'
+import NotePreview from '@/components/preview/NotePreview.vue'
+import NoteEditor from './NoteEditor.vue'
+
+/**
+ * Body of the open note in the chosen mode (SPEC §8.2): editor, preview,
+ * or both side by side with the preview following the editor's scroll.
+ * Reveals the line or heading a note link points to.
+ */
+interface Props {
+  note: Note
+  body: string
+  readOnly: boolean
+}
+
+const props = defineProps<Props>()
+const emit = defineEmits<{ change: [body: string] }>()
+const editor = useEditorStore()
+const editorPane = ref<InstanceType<typeof NoteEditor> | null>(null)
+const previewPane = ref<InstanceType<typeof NotePreview> | null>(null)
+
+const showsEditor = computed(() => editor.mode !== 'preview')
+const showsPreview = computed(() => editor.mode !== 'editor')
+
+function onScroll(line: number): void {
+  if (editor.mode === 'split') previewPane.value?.scrollToLine(line)
+}
+
+function onToggleTask(line: number): void {
+  emit('change', toggleTaskLine(props.body, line))
+}
+
+function onOpenLink(link: NoteLink): void {
+  editor.openLink(link.noteId, link.target)
+}
+
+/** Lines a link target covers in this note, or `null` for an unknown heading. */
+function targetLines(target: NoteLinkTarget): { from: number; to: number } | null {
+  if (target.kind === 'lines') return target
+  if (target.kind === 'note') return null
+  const heading = extractHeadings(props.body).find(({ slug }) => slug === target.slug)
+  return heading ? { from: heading.line, to: heading.line } : null
+}
+
+watch(
+  () => [editor.reveal, props.note.id] as const,
+  async ([reveal, noteId]) => {
+    if (!reveal || reveal.noteId !== noteId) return
+    await nextTick()
+    const lines = targetLines(reveal.target)
+    editor.reveal = null
+    if (!lines) return
+    editorPane.value?.revealLines(lines.from, lines.to)
+    previewPane.value?.scrollToLine(lines.from)
+  },
+  { immediate: true }
+)
+</script>
+
+<template>
+  <div class="flex min-h-0 flex-1 gap-4" :class="{ 'flex-col md:flex-row': editor.mode === 'split' }">
+    <NoteEditor
+      v-if="showsEditor"
+      ref="editorPane"
+      :note-id="props.note.id"
+      :body="props.body"
+      :read-only="props.readOnly"
+      :preferences="editor.preferences"
+      class="md:basis-1/2"
+      @change="emit('change', $event)"
+      @scroll="onScroll"
+    />
+    <NotePreview
+      v-if="showsPreview"
+      ref="previewPane"
+      :source="props.body"
+      :read-only="props.readOnly"
+      :class="[`reading-${editor.preferences.readingWidth}`, { 'border-outline md:border-l-2 md:pl-4': editor.mode === 'split' }]"
+      class="md:basis-1/2"
+      @toggle-task="onToggleTask"
+      @open-link="onOpenLink"
+    />
+  </div>
+</template>

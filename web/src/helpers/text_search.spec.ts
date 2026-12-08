@@ -1,0 +1,33 @@
+import { expect, test } from 'vitest'
+import { findMatches, stepMatch } from './text_search'
+
+test('finds every occurrence, ignoring case', () => {
+  expect(findMatches('Abc abc ABC', 'abc')).toEqual([
+    { start: 0, end: 3 },
+    { start: 4, end: 7 },
+    { start: 8, end: 11 },
+  ])
+})
+
+test('ignores accents and maps offsets back to the original text', () => {
+  const text = 'Un été, une ete'
+  expect(findMatches(text, 'ete').map(({ start, end }) => text.slice(start, end))).toEqual(['été', 'ete'])
+})
+
+test('handles decomposed accents and emoji before the match', () => {
+  const text = '😀 café café'
+  expect(findMatches(text, 'café').map(({ start, end }) => text.slice(start, end))).toEqual(['café', 'café'])
+})
+
+test('returns nothing for an empty query or no match', () => {
+  expect(findMatches('abc', '')).toEqual([])
+  expect(findMatches('abc', 'z')).toEqual([])
+})
+
+test('steps through matches with wrap-around', () => {
+  expect(stepMatch(0, 3, 1)).toBe(1)
+  expect(stepMatch(2, 3, 1)).toBe(0)
+  expect(stepMatch(0, 3, -1)).toBe(2)
+  expect(stepMatch(-1, 3, 1)).toBe(0)
+  expect(stepMatch(0, 0, 1)).toBe(-1)
+})

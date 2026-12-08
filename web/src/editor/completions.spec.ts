@@ -1,0 +1,118 @@
+import { expect, test, vi } from 'vitest'
+import { CompletionContext, type Completion } from '@codemirror/autocomplete'
+import { EditorState } from '@codemirror/state'
+import { EditorView } from '@codemirror/view'
+import { alertCompletions, emojiCompletions, languageCompletions, slashCompletions } from './completions'
+import { editorLabelsFacet, type EditorLabels } from './facets'
+import { noteLinkCompletions, noteLinkProviderFacet, type NoteLinkProvider } from './note_link_completion'
+
+const labels: EditorLabels = {
+  copyCode: 'Copy',
+  codeCopied: 'Copied',
+  createNote: (title) => `Create “${title}”`,
+  slash: { h1: 'heading-1', task: 'task' },
+  alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
+}
+
+const notes = [
+  { id: 'n1', title: 'Plan', body: '# Goals\n## Budget', updated_at: '2026-01-02', trashed_at: null },
+  { id: 'n2', title: 'Planning', body: 'x', updated_at: '2026-01-01', trashed_at: null },
+]
+
+function contextAt(doc: string, provider?: NoteLinkProvider) {
+  const state = EditorState.create({
+    doc,
+    selection: { anchor: doc.length },
+    extensions: [editorLabelsFacet.of(labels), provider ? noteLinkProviderFacet.of(provider) : []],
+  })
+  return new CompletionContext(state, doc.length, false)
+}
+
+function applyOption(doc: string, option: Completion | undefined, from: number) {
+  const view = new EditorView({ doc, selection: { anchor: doc.length } })
+  if (typeof option?.apply === 'function') option.apply(view, option, from, doc.length)
+  const text = view.state.doc.toString()
+  view.destroy()
+  return text
+}
+
+test('offers slash commands only on an otherwise empty line', () => {
+  expect(slashCompletions(contextAt('text /'))).toBeNull()
+  const result = slashCompletions(contextAt('  /'))
+  expect(result?.from).toBe(2)
+  expect(result?.options.map(({ label }) => label)).toContain('/task')
+})
+
+test('a slash command replaces the slash with its markup', () => {
+  const result = slashCompletions(contextAt('/'))
+  const task = result?.options.find(({ label }) => label === '/task')
+  expect(applyOption('/', task, 0)).toBe('- [ ] ')
+})
+
+test('suggests emoji after a colon and two characters', async () => {
+  expect(await emojiCompletions(contextAt('time 10:30'))).toBeNull()
+  const result = await emojiCompletions(contextAt('so :smil'))
+  expect(result?.from).toBe(3)
+  expect(result?.options[0]?.apply).toBe('😄')
+})
+
+test('suggests languages after three backticks', () => {
+  expect(languageCompletions(contextAt('```'))).toBeNull()
+  const result = languageCompletions(contextAt('```ty'))
+  expect(result?.from).toBe(3)
+  expect(result?.options.map(({ label }) => label)).toContain('typescript')
+})
+
+test('suggests alert types inside a quote', () => {
+  const result = alertCompletions(contextAt('> [!w'))
+  expect(result?.options.map(({ label }) => label)).toEqual([
+    '[!NOTE]',
+    '[!TIP]',
+    '[!IMPORTANT]',
+    '[!WARNING]',
+    '[!CAUTION]',
+  ])
+  expect(applyOption('> [!w', result?.options[3], 2)).toBe('> [!WARNING]')
+})
+
+const provider = (): NoteLinkProvider => ({
+  notes: () => notes,
+  create: vi.fn(async () => 'new-id'),
+  open: vi.fn(),
+  untitled: 'Untitled',
+})
+
+test('lists matching notes after [[ and inserts a link', () => {
+  const result = noteLinkCompletions(contextAt('see [[pla', provider()))
+  expect(result?.options.map(({ label }) => label)).toEqual(['Plan', 'Planning', 'Create “pla”'])
+  expect(applyOption('see [[pla', result?.options[0], 4)).toBe('see [Plan](calepin://note/n1)')
+})
+
+test('links to a line range', () => {
+  const result = noteLinkCompletions(contextAt('[[plan:3-5', provider()))
+  expect(applyOption('[[plan:3-5', result?.options[0], 0)).toBe('[Plan](calepin://note/n1#L3-L5)')
+})
+
+test('lists the headings of a note after #', () => {
+  const result = noteLinkCompletions(contextAt('[[plan#bud', provider()))
+  expect(result?.options.map(({ label }) => label)).toEqual(['Plan › Budget'])
+  expect(applyOption('[[plan#bud', result?.options[0], 0)).toBe('[Budget](calepin://note/n1#budget)')
+})
+
+test('offers to create a missing note, then links and opens it', async () => {
+  const links = provider()
+  const result = noteLinkCompletions(contextAt('[[Ideas', links))
+  const create = result?.options.at(-1)
+  expect(create?.label).toBe('Create “Ideas”')
+  const view = new EditorView({ doc: '[[Ideas]]', selection: { anchor: 7 } })
+  if (typeof create?.apply === 'function') create.apply(view, create, 0, 7)
+  await vi.waitFor(() => expect(view.state.doc.toString()).toBe('[Ideas](calepin://note/new-id)'))
+  expect(links.create).toHaveBeenCalledWith('Ideas')
+  expect(links.open).toHaveBeenCalledWith('new-id')
+  view.destroy()
+})
+
+test('does not offer creation for an existing title', () => {
+  const result = noteLinkCompletions(contextAt('[[plan', provider()))
+  expect(result?.options.map(({ label }) => label)).not.toContain('Create “plan”')
+})

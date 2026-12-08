@@ -1,0 +1,56 @@
+import { expect, test } from 'vitest'
+import { effectScope, nextTick, ref } from 'vue'
+import { usePreviewSearch } from './usePreviewSearch'
+
+async function settle() {
+  await nextTick()
+  await nextTick()
+  await nextTick()
+}
+
+test('counts matches in text and code, and steps through them', async () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<p>Alpha beta</p><pre><code>const alpha = 1</code></pre>'
+  document.body.append(root)
+  const scope = effectScope()
+  const search = scope.run(() => usePreviewSearch(ref(root), ref('')))
+  if (!search) throw new Error('no scope')
+
+  search.open.value = true
+  search.query.value = 'alpha'
+  await settle()
+  expect(search.count.value).toBe(2)
+  expect(search.current.value).toBe(0)
+
+  search.next()
+  expect(search.current.value).toBe(1)
+  search.next()
+  expect(search.current.value).toBe(0)
+  search.previous()
+  expect(search.current.value).toBe(1)
+
+  scope.stop()
+  root.remove()
+})
+
+test('finds nothing while closed or for an empty query', async () => {
+  const root = document.createElement('div')
+  root.textContent = 'text'
+  const scope = effectScope()
+  const search = scope.run(() => usePreviewSearch(ref(root), ref('')))
+  if (!search) throw new Error('no scope')
+
+  search.query.value = 'text'
+  await settle()
+  expect(search.count.value).toBe(0)
+
+  search.open.value = true
+  search.query.value = ''
+  await settle()
+  expect(search.count.value).toBe(0)
+  expect(search.current.value).toBe(-1)
+
+  search.close()
+  expect(search.open.value).toBe(false)
+  scope.stop()
+})

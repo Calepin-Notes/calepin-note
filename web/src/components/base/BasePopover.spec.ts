@@ -1,0 +1,37 @@
+import { expect, test } from 'vitest'
+import { mount } from '@vue/test-utils'
+import BasePopover from './BasePopover.vue'
+
+function mountPopover() {
+  return mount(BasePopover, {
+    props: { label: 'Options' },
+    slots: { default: '<p>Panel</p>', icon: '<span>i</span>' },
+    attachTo: document.body,
+  })
+}
+
+test('opens and closes its panel', async () => {
+  const wrapper = mountPopover()
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+
+  await wrapper.get('button').trigger('click')
+  expect(wrapper.get('[role="dialog"]').text()).toBe('Panel')
+  expect(wrapper.get('button').attributes('aria-expanded')).toBe('true')
+
+  await wrapper.get('button').trigger('click')
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+test('closes on Escape and on a click outside', async () => {
+  const wrapper = mountPopover()
+  await wrapper.get('button').trigger('click')
+  await wrapper.trigger('keydown', { key: 'Escape' })
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+
+  await wrapper.get('button').trigger('click')
+  document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+  await wrapper.vm.$nextTick()
+  expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+  wrapper.unmount()
+})
