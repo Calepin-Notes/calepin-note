@@ -1,10 +1,41 @@
-import Dexie, { type EntityTable } from 'dexie'
-import type { Note, NoteTag, Notebook, SyncMutation, Tag, Template } from '@calepin/shared'
+import Dexie, { type EntityTable, type Table } from 'dexie'
+import type {
+  Note,
+  NoteTag,
+  Notebook,
+  SyncEntity,
+  SyncMutation,
+  SyncRejectionReason,
+  Tag,
+  Template,
+} from '@calepin/shared'
 import { localDatabaseName } from '@/helpers/local_database'
+import { toOutboxEntryV2 } from '@/helpers/outbox'
 
-/** Pending local write, pushed in `seq` order by the sync engine (phase 4). */
-export interface OutboxEntry extends SyncMutation {
+/**
+ * Pending local write of one entity, pushed in `seq` order by the sync
+ * engine. `payload` is set when the engine freezes the mutation to send;
+ * a frozen payload is re-sent as-is until the server answers (idempotence).
+ */
+export interface OutboxEntry {
   seq?: number
+  entity: SyncEntity
+  id: string
+  mutation_id: string
+  payload?: SyncMutation
+  /**
+   * Position of a frozen payload in the batch that froze it (increasing
+   * across batches): a cut push is re-sent in the same order, so a new
+   * entity is still created before what references it.
+   */
+  send_order?: number
+}
+
+/** Last server version known for an entity: the base of three-way merges. */
+export interface BaseEntry {
+  entity: SyncEntity
+  id: string
+  record: Record<string, unknown>
 }
 
 /** Sync cursor and other small key/value state. */
@@ -13,11 +44,31 @@ export interface SyncStateEntry {
   value: unknown
 }
 
-/** Local copy kept when the server rejected a mutation (phase 4). */
+/**
+ * Note whose local version was kept as a copy after a sync conflict
+ * (SPEC §6). Removed when the user marks it resolved.
+ */
 export interface ConflictEntry {
   id: string
-  entity: SyncMutation['entity']
+  entity: 'notes'
+  /** The original note (the server version). */
   entity_id: string
+  /** The conflict copy holding the local version. */
+  copy_id: string
+  created_at: string
+}
+
+/**
+ * Entity the server refused to create (`rejected` with no server version):
+ * it exists on this device only. Shown in the sync indicator until it is
+ * accepted by a later push or deleted locally (docs/sync-protocol.md
+ * "Résultats de poussée").
+ */
+export interface SyncFailureEntry {
+  entity: SyncEntity
+  id: string
+  /** Server reason, or `request` when the request itself kept failing. */
+  reason: SyncRejectionReason | 'request'
   created_at: string
 }
 
@@ -32,11 +83,13 @@ export class LocalDatabase extends Dexie {
   note_tags!: EntityTable<NoteTag, 'id'>
   templates!: EntityTable<Template, 'id'>
   outbox!: EntityTable<OutboxEntry, 'seq'>
+  bases!: Table<BaseEntry, [SyncEntity, string]>
   sync_state!: EntityTable<SyncStateEntry, 'key'>
   conflicts!: EntityTable<ConflictEntry, 'id'>
+  sync_failures!: Table<SyncFailureEntry, [SyncEntity, string]>
 
-  constructor(userId: string) {
-    super(localDatabaseName(userId))
+  constructor(name: string) {
+    super(name)
     this.version(1).stores({
       notebooks: 'id, parent_id',
       notes: 'id, notebook_id, updated_at',
@@ -47,5 +100,28 @@ export class LocalDatabase extends Dexie {
       sync_state: 'key',
       conflicts: 'id, entity_id',
     })
+    // v2 (phase 4): outbox entries reference the entity instead of carrying
+    // a full mutation; they were never sent, so nothing is frozen yet.
+    this.version(2)
+      .stores({
+        outbox: '++seq, [entity+id]',
+        bases: '[entity+id]',
+        conflicts: 'id, entity_id, copy_id',
+      })
+      .upgrade((tx) =>
+        tx
+          .table('outbox')
+          .toCollection()
+          .modify((entry: Record<string, unknown>, ref: { value: unknown }) => {
+            ref.value = toOutboxEntryV2(entry)
+          })
+      )
+    // v3: entities the server refused to create, surfaced in the indicator.
+    this.version(3).stores({ sync_failures: '[entity+id]' })
+  }
+
+  /** Database of a signed-in user (named after their id, SPEC §5). */
+  static forUser(userId: string): LocalDatabase {
+    return new LocalDatabase(localDatabaseName(userId))
   }
 }

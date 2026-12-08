@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { LogOut } from 'lucide-vue-next'
@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
+import { useSyncStore } from '@/stores/sync'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useNoteShortcuts } from '@/composables/useNoteShortcuts'
 import { useEditorShortcuts } from '@/composables/useEditorShortcuts'
@@ -16,6 +17,8 @@ import AppShell from '@/components/app/AppShell.vue'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
+import SyncIndicator from '@/components/app/SyncIndicator.vue'
+import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
@@ -26,6 +29,7 @@ const auth = useAuthStore()
 const library = useLibraryStore()
 const notebooks = useNotebooksStore()
 const navigation = useNavigationStore()
+const sync = useSyncStore()
 const { pending, errorKey, submit } = useFormSubmit()
 const logoutOpen = ref(false)
 useNoteShortcuts()
@@ -36,25 +40,29 @@ const loadFailed = ref(false)
 const retrying = ref(false)
 
 /**
- * Opens the local database of the signed-in user; a fresh one gets its
- * default notebook. A failure shows an error with a retry button instead of
- * loading forever.
+ * Opens the local database of the signed-in user and starts syncing it. A
+ * fresh one gets its default notebook once the first pull is done (or at
+ * once offline), so a second device does not create a duplicate. A failure
+ * shows an error with a retry button instead of loading forever.
  */
 async function openLibrary(): Promise<void> {
   if (!auth.user) return
   loadFailed.value = false
   try {
     await library.start(auth.user.id)
-    await notebooks.ensureDefault(t('notes.notebook.defaultName'))
+    await sync.start(auth.user.id)
+    await sync.waitForInitialSync()
+    if (library.ready) await notebooks.ensureDefault(t('notes.notebook.defaultName'))
   } catch {
     loadFailed.value = true
   }
 }
 
-/** Closes what is left of the failed database, then opens it again. */
+/** Stops syncing and closes what is left of the failed database, then opens it again. */
 async function retry(): Promise<void> {
   retrying.value = true
   try {
+    await sync.stop().catch(() => undefined)
     await library.stop().catch(() => undefined)
     await openLibrary()
   } finally {
@@ -78,13 +86,45 @@ async function logout(wipe: boolean) {
   // Signing out unmounts the editor: its draft is saved first.
   await library.flushPending()
   if (!(await submit(() => auth.logout()))) return
-  await library.stop()
-  navigation.reset()
-  editor.reset()
+  await closeLocalSession()
   if (wipe && userId) await deleteLocalDatabase(userId)
   logoutOpen.value = false
   await router.push({ name: 'login' })
 }
+
+async function closeLocalSession(): Promise<void> {
+  await sync.stop()
+  await library.stop()
+  navigation.reset()
+  editor.reset()
+}
+
+/**
+ * The session expired (sync got a 401) or another account signed in in
+ * this browser (409): back to the login page, keeping the local database
+ * and its outbox, pushed once signed in again.
+ */
+async function reconnect() {
+  await library.flushPending()
+  await closeLocalSession()
+  auth.forgetSession()
+  await router.push({ name: 'login' })
+}
+
+/**
+ * Another tab signed out or signed in as another account: this tab stops
+ * syncing at once (its data belongs to the previous account), saves the
+ * open draft locally and goes to the login page. The outbox stays.
+ */
+watch(
+  () => auth.sessionChangedElsewhere,
+  async () => {
+    // Runs before the editor unmounts (pre-flush watcher): its draft is saved first.
+    await library.flushPending()
+    await closeLocalSession()
+    await router.push({ name: 'login' })
+  }
+)
 </script>
 
 <template>
@@ -92,6 +132,7 @@ async function logout(wipe: boolean) {
     <header v-if="!editor.focusMode" class="flex flex-wrap items-center justify-between gap-4">
       <BrandLogo />
       <div class="flex flex-wrap items-center gap-4">
+        <SyncIndicator />
         <span class="text-sm text-cocoa-soft">{{
           t('app.shell.signedInAs', { email: auth.user.email })
         }}</span>
@@ -102,6 +143,7 @@ async function logout(wipe: boolean) {
         </BaseButton>
       </div>
     </header>
+    <SyncProblemAlert @reconnect="reconnect" />
     <EmailVerificationBanner v-if="!auth.user.emailVerified" :email="auth.user.email" />
     <LibraryLoadError v-if="loadFailed || library.failed" :pending="retrying" @retry="retry" />
     <p v-else-if="!library.ready" class="text-sm text-cocoa-soft">{{ t('common.loading') }}</p>

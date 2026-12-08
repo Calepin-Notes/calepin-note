@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
+import {
+  cleanUpLibraryTest,
+  conflictFixture,
+  mountWithStores,
+  startLibraryWithInbox,
+} from '@/test/components'
 import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
+import { useSyncStore } from '@/stores/sync'
 import AppSidebar from './AppSidebar.vue'
 
 let inboxId: string
@@ -75,4 +81,21 @@ test('selecting All notes leaves another view', async () => {
   await sidebarEntry(wrapper, 'All notes').trigger('click')
 
   expect(useNavigationStore().view).toEqual({ kind: 'all' })
+})
+
+test('hides the conflicts entry without conflicts', () => {
+  const wrapper = mountWithStores(AppSidebar)
+
+  expect(wrapper.findAll('button').some((button) => button.text().startsWith('Conflicts'))).toBe(false)
+})
+
+test('shows unresolved conflicts and opens their list', async () => {
+  const copy = await useNotesStore().create(inboxId)
+  useSyncStore().conflicts = [conflictFixture(copy.id)]
+  const wrapper = mountWithStores(AppSidebar)
+
+  await eventually(() => expect(sidebarEntry(wrapper, 'Conflicts').get('.sr-only').text()).toBe('1 note'))
+  await sidebarEntry(wrapper, 'Conflicts').trigger('click')
+
+  expect(useNavigationStore().view).toEqual({ kind: 'conflicts' })
 })

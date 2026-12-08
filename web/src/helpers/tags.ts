@@ -1,10 +1,12 @@
-import type { Tag } from '@calepin/shared'
+import { entityFieldLimits, type Tag } from '@calepin/shared'
+import { clampText } from './field_limits'
 
 /**
- * Display form of a tag name: trimmed, inner spaces collapsed.
+ * Display form of a tag name: trimmed, inner spaces collapsed, within the
+ * name limit.
  */
 export function cleanTagName(name: string): string {
-  return name.trim().replace(/\s+/g, ' ')
+  return clampText(name.trim().replace(/\s+/g, ' '), entityFieldLimits.tagName).trimEnd()
 }
 
 /**

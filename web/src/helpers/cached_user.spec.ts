@@ -1,8 +1,9 @@
-import { beforeEach, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test } from 'vitest'
 import type { AuthUser } from '@calepin/shared'
 import {
   CACHED_USER_KEY,
   hasPendingLogout,
+  isSessionChangeElsewhere,
   readCachedUser,
   setPendingLogout,
   writeCachedUser,
@@ -43,4 +44,28 @@ test('remembers a pending logout until it is cleared', () => {
   expect(hasPendingLogout(localStorage)).toBe(true)
   setPendingLogout(localStorage, false)
   expect(hasPendingLogout(localStorage)).toBe(false)
+})
+
+describe('isSessionChangeElsewhere', () => {
+  const event = (key: string | null, newValue: string | null) => ({ key, newValue })
+
+  test('another tab signing out or signing in as someone else changes the session', () => {
+    expect(isSessionChangeElsewhere('u1', event(CACHED_USER_KEY, null))).toBe(true)
+    expect(
+      isSessionChangeElsewhere('u1', event(CACHED_USER_KEY, JSON.stringify({ ...user, id: 'u2' })))
+    ).toBe(true)
+    expect(isSessionChangeElsewhere('u1', event(null, null))).toBe(true)
+  })
+
+  test('the same user written again, another key or a signed-out tab change nothing', () => {
+    expect(
+      isSessionChangeElsewhere('u1', event(CACHED_USER_KEY, JSON.stringify({ ...user, locale: 'en' })))
+    ).toBe(false)
+    expect(isSessionChangeElsewhere('u1', event('other', null))).toBe(false)
+    expect(isSessionChangeElsewhere(null, event(CACHED_USER_KEY, null))).toBe(false)
+  })
+
+  test('an unreadable profile counts as a change', () => {
+    expect(isSessionChangeElsewhere('u1', event(CACHED_USER_KEY, '{oops'))).toBe(true)
+  })
 })

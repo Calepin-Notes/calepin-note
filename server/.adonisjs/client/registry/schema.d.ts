@@ -112,6 +112,71 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_verification_controller').default['resend']>>>
     }
   }
+  'sync.push': {
+    methods: ["POST"]
+    pattern: '/api/sync/push'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/sync').syncPushValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/sync').syncPushValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/sync_controller').default['push']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/sync_controller').default['push']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/sync_controller').default['push']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'sync.pull': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/sync/pull'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/sync').syncPullValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/sync_controller').default['pull']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/sync_controller').default['pull']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/sync_controller').default['pull']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'notes.revisions.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/notes/:id/revisions'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['index']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['index']>>>
+    }
+  }
+  'notes.revisions.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/notes/:id/revisions/:revisionId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; revisionId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['show']>>>
+    }
+  }
+  'notes.revisions.restore': {
+    methods: ["POST"]
+    pattern: '/api/notes/:id/revisions/:revisionId/restore'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; revisionId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['restore']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['restore']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/note_revisions_controller').default['restore']>>>
+    }
+  }
   'spa': {
     methods: ["GET","HEAD"]
     pattern: '/*'

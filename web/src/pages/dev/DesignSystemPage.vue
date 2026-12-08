@@ -13,6 +13,7 @@ import BaseTextField from '@/components/base/BaseTextField.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
+import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BaseMenu from '@/components/base/BaseMenu.vue'
 import BasePopover from '@/components/base/BasePopover.vue'
@@ -20,6 +21,7 @@ import BaseToggle from '@/components/base/BaseToggle.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import PastelTile from '@/components/base/PastelTile.vue'
+import ConflictBadge from '@/components/notes/ConflictBadge.vue'
 import NoteStatusBadge from '@/components/notes/NoteStatusBadge.vue'
 import TagChip from '@/components/notes/TagChip.vue'
 
@@ -32,6 +34,7 @@ const pinned = ref(false)
 const choice = ref('a')
 const checked = ref(true)
 const dialogOpen = ref(false)
+const wideDialogOpen = ref(false)
 const selectOptions = computed(() => [
   { value: 'a', label: t('design.optionA') },
   { value: 'b', label: t('design.optionB') },
@@ -118,14 +121,26 @@ const sampleTags = pastelTokens.map((color) =>
       <h3 class="text-lg font-extrabold">{{ t('design.status') }}</h3>
       <div class="flex flex-wrap gap-2">
         <NoteStatusBadge v-for="status in noteStatuses" :key="status" :status="status" />
+        <ConflictBadge />
       </div>
     </section>
 
     <section class="flex flex-col gap-4">
       <h2 class="text-2xl font-extrabold">{{ t('design.dialogs') }}</h2>
-      <div>
+      <div class="flex flex-wrap gap-3">
         <BaseButton variant="secondary" @click="dialogOpen = true">{{ t('design.openDialog') }}</BaseButton>
+        <BaseButton variant="secondary" @click="wideDialogOpen = true">{{
+          t('design.openWideDialog')
+        }}</BaseButton>
       </div>
+      <BaseDialog v-model:open="wideDialogOpen" :title="t('design.dialogTitle')" size="wide">
+        <p>{{ t('design.dialogBody') }}</p>
+        <template #actions>
+          <BaseButton variant="secondary" @click="wideDialogOpen = false">{{
+            t('design.cancel')
+          }}</BaseButton>
+        </template>
+      </BaseDialog>
       <ConfirmDialog
         v-model:open="dialogOpen"
         :title="t('design.dialogTitle')"

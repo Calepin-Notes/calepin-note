@@ -147,3 +147,9 @@ test('Enter after a blur adds the typed text, not a stale highlight', async () =
 
   await eventually(() => expect(appliedNames()).toEqual(['p']))
 })
+
+test('limits a new tag name to the server limit', () => {
+  const wrapper = mountWithStores(NoteTagEditor, { noteId })
+
+  expect(wrapper.get('input[role="combobox"]').attributes('maxlength')).toBe('100')
+})

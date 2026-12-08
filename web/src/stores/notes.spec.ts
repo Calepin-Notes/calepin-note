@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import { entityFieldLimits } from '@calepin/shared'
 import { eventually, startTestLibrary } from '@/test/library'
 import { useLocalDatabase } from '@/db/session'
 import { useLibraryStore } from './library'
@@ -27,6 +28,31 @@ test('creates and edits a note', async () => {
   await eventually(() =>
     expect(notes.byId.get(note.id)).toMatchObject({ title: 'Hello', body: 'World', pinned: true })
   )
+})
+
+test('saves a draft over the version it was loaded from', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+
+  const saved = await notes.saveDraft(note.id, { body: 'Draft' }, { revision: 0, expected: { body: '' } })
+
+  expect(saved).toBe(true)
+  await eventually(() => expect(notes.byId.get(note.id)?.body).toBe('Draft'))
+})
+
+test('refuses a draft when the server replaced the note meanwhile', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  await useLocalDatabase().notes.update(note.id, { revision: 4, body: 'From the server' })
+
+  const saved = await notes.saveDraft(
+    note.id,
+    { body: 'Stale draft' },
+    { revision: 0, expected: { body: '' } }
+  )
+
+  expect(saved).toBe(false)
+  expect((await useLocalDatabase().notes.get(note.id))?.body).toBe('From the server')
 })
 
 test('creates a note under a given id and title in one write', async () => {
@@ -126,4 +152,46 @@ test('builds the copy title from the stored title and never duplicates a trashed
 
   expect(copy?.title).toBe('Plan (copy)')
   expect(none).toBeNull()
+})
+
+test('clamps titles and bodies to the server limits, in edits, drafts and duplicates', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId, { title: 'x'.repeat(1200) })
+  await notes.update(note.id, { body: 'b'.repeat(entityFieldLimits.body + 5) })
+  const stored = await useLocalDatabase().notes.get(note.id)
+  expect(stored?.title).toHaveLength(entityFieldLimits.title)
+  expect(stored?.body).toHaveLength(entityFieldLimits.body)
+
+  await notes.saveDraft(
+    note.id,
+    { title: 'y'.repeat(1500) },
+    { revision: 0, expected: { title: stored?.title } }
+  )
+  const copy = await notes.duplicate(note.id, (title) => `${title} (copy)`)
+
+  expect((await useLocalDatabase().notes.get(note.id))?.title).toBe('y'.repeat(entityFieldLimits.title))
+  expect(copy?.title).toHaveLength(entityFieldLimits.title)
+  expect(copy?.title.endsWith(' (copy)')).toBe(true)
+})
+
+test('keeps a clashing draft as a conflict copy of the note, with its tags', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId, { title: 'Plan' })
+  await useTagsStore().addToNotes([note.id], 'work')
+
+  await notes.keepDraftCopy(note.id, { title: 'Plan', body: 'mine' })
+
+  const db = useLocalDatabase()
+  const [conflict] = await db.conflicts.toArray()
+  expect(conflict?.entity_id).toBe(note.id)
+  const copy = await db.notes.get(conflict?.copy_id ?? '')
+  expect(copy).toMatchObject({ body: 'mine', notebook_id: inboxId })
+  expect(
+    await db.note_tags
+      .where('note_id')
+      .equals(copy?.id ?? '')
+      .count()
+  ).toBe(1)
+  await notes.keepDraftCopy('missing', { title: '', body: 'x' })
+  expect(await db.conflicts.count()).toBe(1)
 })

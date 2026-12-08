@@ -26,10 +26,10 @@ async function createNote(page: Page, title: string): Promise<void> {
   await content(page).click()
 }
 
-/** Lets the autosave run (it saves after a typing pause), reloads and opens the note again. */
+/** Waits for the autosave (it saves after a typing pause), reloads and opens the note again. */
 async function reopen(page: Page, title: string): Promise<void> {
   await expect(noteList(page).getByRole('button', { name: title })).toBeVisible()
-  await page.waitForTimeout(800)
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
   await page.reload()
   await noteList(page).getByRole('button', { name: title }).click()
 }
@@ -39,9 +39,14 @@ async function write(page: Page, text: string): Promise<void> {
   await page.keyboard.insertText(text)
 }
 
-test('renders code, math, diagrams and tasks, and keeps the body and mode after a reload', async ({ page }) => {
+test('renders code, math, diagrams and tasks, and keeps the body and mode after a reload', async ({
+  page,
+}) => {
   await createNote(page, 'Rendering')
-  await write(page, '# Plan\n\n- [ ] buy milk\n\n```ts\nconst answer = 42\n```\n\n$$\nE = mc^2\n$$\n\n```mermaid\ngraph TD\n  A --> B\n```\n')
+  await write(
+    page,
+    '# Plan\n\n- [ ] buy milk\n\n```ts\nconst answer = 42\n```\n\n$$\nE = mc^2\n$$\n\n```mermaid\ngraph TD\n  A --> B\n```\n'
+  )
 
   await page.keyboard.press('ControlOrMeta+e')
   await expect(content(page)).toBeHidden()
@@ -64,7 +69,10 @@ test('side by side mode and formatting from the floating toolbar', async ({ page
   await createNote(page, 'Formatting')
   await write(page, 'make this bold')
   await page.keyboard.press('Shift+Home')
-  await panel(page).getByTestId('selection-toolbar').getByRole('button', { name: 'Bold (Ctrl/Cmd+B)' }).click()
+  await panel(page)
+    .getByTestId('selection-toolbar')
+    .getByRole('button', { name: 'Bold (Ctrl/Cmd+B)' })
+    .click()
   await expect(content(page)).toHaveText('**make this bold**')
 
   await page.keyboard.press('ControlOrMeta+p')
@@ -72,7 +80,10 @@ test('side by side mode and formatting from the floating toolbar', async ({ page
   await expect(preview(page).locator('strong')).toHaveText('make this bold')
 
   await reopen(page, 'Formatting')
-  await expect(page.getByRole('button', { name: 'Side by side (Ctrl/Cmd+P)' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('button', { name: 'Side by side (Ctrl/Cmd+P)' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
   await expect(preview(page).locator('strong')).toHaveText('make this bold')
 })
 

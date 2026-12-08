@@ -6,8 +6,17 @@ import type { AuthUser } from '@calepin/shared'
 import { freshTestDatabase, TEST_USER_ID } from '@/db/test_database'
 import { testI18n } from '@/test/i18n'
 import { eventually } from '@/test/library'
+import Dexie from 'dexie'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
+import { useNavigationStore } from '@/stores/navigation'
+import { useNotebooksStore } from '@/stores/notebooks'
+import { useSyncStore } from '@/stores/sync'
+import { syncApi } from '@/api/sync'
+import { ApiError } from '@/api/errors'
+import { buildNote } from '@/helpers/entities'
+import { localDatabaseName } from '@/helpers/local_database'
+import LogoutDialog from '@/components/app/LogoutDialog.vue'
 import HomePage from './HomePage.vue'
 
 const user: AuthUser = {
@@ -27,16 +36,23 @@ beforeEach(async () => {
   setActivePinia(pinia)
   await freshTestDatabase()
   useAuthStore().user = user
+  // An empty server: the page starts syncing once the library is open.
+  vi.spyOn(syncApi, 'push').mockResolvedValue({ results: [] })
+  vi.spyOn(syncApi, 'pull').mockResolvedValue({ changes: [], next_seq: 0, has_more: false })
 })
 afterEach(async () => {
   wrapper?.unmount()
   wrapper = null
-  vi.restoreAllMocks()
+  await useSyncStore().stop()
   await useLibraryStore().stop()
+  // After the engine stopped: its last cycle must not reach the real API.
+  vi.restoreAllMocks()
 })
 
+let router: ReturnType<typeof createRouter>
+
 function mountPage() {
-  const router = createRouter({
+  router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/', name: 'home', component: { render: () => null } },
@@ -45,6 +61,24 @@ function mountPage() {
   })
   wrapper = mount(HomePage, { global: { plugins: [testI18n(), router] }, attachTo: document.body })
   return wrapper
+}
+
+async function mountReady() {
+  const page = mountPage()
+  await eventually(() => expect(page.find('[data-testid="sidebar-column"]').exists()).toBe(true))
+  return page
+}
+
+async function signOutWith(page: ReturnType<typeof mountPage>, wipe: boolean) {
+  await page
+    .findAll('header button')
+    .find((candidate) => candidate.text() === 'Sign out')
+    ?.trigger('click')
+  const dialogButton = (text: string) =>
+    page.findAll('dialog button').find((candidate) => candidate.text() === text)
+  if (!wipe) return dialogButton('Sign out')?.trigger('click')
+  await dialogButton("Sign out and erase this device's data")?.trigger('click')
+  await dialogButton('Erase for good')?.trigger('click')
 }
 
 function retryButton(page: ReturnType<typeof mountPage>) {
@@ -109,4 +143,153 @@ test('shows a failed sign-out inside the dialog', async () => {
     expect(page.get('dialog [role="alert"]').text()).toBe('Something went wrong. Try again.')
   )
   expect(page.findAll('[role="alert"]')).toHaveLength(1)
+})
+
+test('starts syncing the opened library of the signed-in user', async () => {
+  const start = vi.spyOn(useSyncStore(), 'start').mockResolvedValue()
+
+  const page = mountPage()
+
+  await eventually(() => expect(page.find('[data-testid="sidebar-column"]').exists()).toBe(true))
+  expect(start).toHaveBeenCalledWith(TEST_USER_ID)
+})
+
+test('does not start syncing when the library cannot be opened', async () => {
+  vi.spyOn(useLibraryStore(), 'start').mockRejectedValueOnce(new Error('blocked'))
+  const start = vi.spyOn(useSyncStore(), 'start')
+
+  const page = mountPage()
+  await flushPromises()
+
+  expect(page.find('[data-testid="library-error"]').exists()).toBe(true)
+  expect(start).not.toHaveBeenCalled()
+})
+
+test('signing out stops syncing before closing the library', async () => {
+  vi.spyOn(useSyncStore(), 'start').mockResolvedValue()
+  vi.spyOn(useAuthStore(), 'logout').mockResolvedValue()
+  const calls: string[] = []
+  vi.spyOn(useSyncStore(), 'stop').mockImplementation(async () => void calls.push('sync'))
+  const stopLibrary = useLibraryStore().stop
+  vi.spyOn(useLibraryStore(), 'stop').mockImplementation(async () => {
+    calls.push('library')
+    await stopLibrary()
+  })
+  const page = mountPage()
+  await eventually(() => expect(page.find('[data-testid="sidebar-column"]').exists()).toBe(true))
+  await page
+    .findAll('header button')
+    .find((candidate) => candidate.text() === 'Sign out')
+    ?.trigger('click')
+
+  await page
+    .findAll('dialog button')
+    .find((candidate) => candidate.text() === 'Sign out')
+    ?.trigger('click')
+
+  await eventually(() => expect(calls).toEqual(['sync', 'library']))
+})
+
+test('renders nothing without a signed-in user', () => {
+  useAuthStore().user = null
+  const start = vi.spyOn(useLibraryStore(), 'start')
+
+  const page = mountPage()
+
+  expect(page.html()).toBe('<!--v-if-->')
+  expect(start).not.toHaveBeenCalled()
+})
+
+test('opens the library of the signed-in user, then creates the default notebook with its localized name', async () => {
+  const calls: string[] = []
+  const library = useLibraryStore()
+  const startLibrary = library.start
+  vi.spyOn(library, 'start').mockImplementation(async (id) => {
+    calls.push(`library:${id}`)
+    await startLibrary(id)
+  })
+  const notebooks = useNotebooksStore()
+  const ensureDefault = notebooks.ensureDefault
+  vi.spyOn(notebooks, 'ensureDefault').mockImplementation(async (name) => {
+    calls.push(`default:${name}`)
+    await ensureDefault(name)
+  })
+
+  await mountReady()
+
+  await eventually(() => expect(calls).toEqual([`library:${TEST_USER_ID}`, 'default:Inbox']))
+  await eventually(() => expect(notebooks.defaultNotebook?.name).toBe('Inbox'))
+})
+
+test('signing out saves the draft first, then closes the session, stops, resets and goes to the login page', async () => {
+  const calls: string[] = []
+  const library = useLibraryStore()
+  vi.spyOn(library, 'flushPending').mockImplementation(async () => void calls.push('flush'))
+  vi.spyOn(useAuthStore(), 'logout').mockImplementation(async () => {
+    calls.push('logout')
+    useAuthStore().user = null
+  })
+  const stopLibrary = library.stop
+  vi.spyOn(library, 'stop').mockImplementation(async () => {
+    calls.push('library')
+    await stopLibrary()
+  })
+  const navigation = useNavigationStore()
+  vi.spyOn(navigation, 'reset').mockImplementation(() => void calls.push('reset'))
+  const page = await mountReady()
+
+  await signOutWith(page, false)
+
+  await eventually(() => expect(router.currentRoute.value.name).toBe('login'))
+  expect(calls.slice(0, 2)).toEqual(['flush', 'logout'])
+  expect(calls.indexOf('library')).toBeLessThan(calls.indexOf('reset'))
+  expect(await Dexie.exists(localDatabaseName(TEST_USER_ID))).toBe(true)
+})
+
+test('signing out and erasing deletes the local database', async () => {
+  vi.spyOn(useAuthStore(), 'logout').mockResolvedValue()
+  const page = await mountReady()
+
+  await signOutWith(page, true)
+
+  await eventually(() => expect(router.currentRoute.value.name).toBe('login'))
+  expect(await Dexie.exists(localDatabaseName(TEST_USER_ID))).toBe(false)
+})
+
+test('a failed sign-out keeps the user on the page with the dialog open', async () => {
+  vi.spyOn(useAuthStore(), 'logout').mockRejectedValueOnce(new Error('boom'))
+  const stop = vi.spyOn(useLibraryStore(), 'stop')
+  const page = await mountReady()
+
+  await signOutWith(page, false)
+
+  await eventually(() => expect(page.find('dialog [role="alert"]').exists()).toBe(true))
+  expect(page.findComponent(LogoutDialog).props('open')).toBe(true)
+  expect(router.currentRoute.value.name).not.toBe('login')
+  expect(stop).not.toHaveBeenCalled()
+})
+
+test('another tab signing in as another account stops syncing here, keeps the outbox and goes to the login page', async () => {
+  // Pushes fail: the note written here stays in the outbox, whatever cycle runs.
+  vi.mocked(syncApi.push).mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+  const page = await mountReady()
+  const note = buildNote(
+    { userId: TEST_USER_ID, id: 'pending', now: '2026-01-01T00:00:00.000Z' },
+    { notebookId: 'nb' }
+  )
+  await useLibraryStore().transact((tx) => tx.put([{ entity: 'notes', record: note }]))
+  const other = JSON.stringify({ ...user, id: 'someone-else', email: 'bob@example.test' })
+  localStorage.setItem('auth.user', other)
+
+  window.dispatchEvent(new StorageEvent('storage', { key: 'auth.user', newValue: other }))
+
+  await eventually(() => expect(router.currentRoute.value.name).toBe('login'))
+  expect(useLibraryStore().ready).toBe(false)
+  expect(await useSyncStore().syncNow()).toBeNull()
+  expect(page.html()).toBe('<!--v-if-->')
+  expect(localStorage.getItem('auth.user')).toBe(other)
+  const db = new Dexie(localDatabaseName(TEST_USER_ID))
+  await db.open()
+  expect((await db.table('outbox').toArray()).map((entry) => entry.id)).toContain('pending')
+  db.close()
 })

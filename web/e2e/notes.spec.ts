@@ -4,8 +4,9 @@ import { signIn, signOut, signUp } from './session'
 let email: string
 
 /**
- * One account for the file (registration is rate limited); every test runs
- * in a new browser context, hence with an empty local database.
+ * One account for the file (registration is rate limited). Every test runs
+ * in a new browser context, but sync pulls the notes earlier tests left on
+ * the server: assertions never count notes outside what the test created.
  */
 test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage()
@@ -16,6 +17,8 @@ test.beforeAll(async ({ browser }) => {
 test.beforeEach(async ({ page }) => {
   await signIn(page, email, { goto: true })
   await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+  // The first pull is done: what earlier tests left is already in the lists.
+  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
 })
 
 const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Sidebar' })
@@ -122,10 +125,13 @@ test('statuses, pinning, sorting and duplication', async ({ page }) => {
 
   await page.reload()
   await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('title')
-  await expect(page.getByTestId('list-count')).toHaveText('3 notes')
+  await expect(noteList(page).getByRole('button', { name: 'Alpha' })).toBeVisible()
+  await expect(noteList(page).getByRole('button', { name: /^Beta( \(copy\))?( Pinned)?$/ })).toHaveCount(2)
 })
 
 test('trash, restore and delete forever', async ({ page }) => {
+  await createNotebook(page, 'Scratch')
+  await expect(page.getByTestId('list-title')).toHaveText('Scratch')
   await createNote(page, 'Old idea')
   await createNote(page, 'Draft')
 
@@ -134,11 +140,13 @@ test('trash, restore and delete forever', async ({ page }) => {
   await noteAction(page, 'Move to trash')
   await expect(page.getByTestId('list-count')).toHaveText('No notes')
 
+  // The trash is the account's: other tests may have left notes in it.
   await sidebar(page).getByRole('button', { name: 'Trash' }).click()
-  await expect(page.getByTestId('list-count')).toHaveText('2 notes')
+  await expect(noteList(page).getByRole('button', { name: 'Old idea' })).toBeVisible()
   await noteList(page).getByRole('button', { name: 'Draft' }).click()
   await noteAction(page, 'Restore')
-  await expect(page.getByTestId('list-count')).toHaveText('1 note')
+  await expect(noteList(page).getByRole('button', { name: 'Draft' })).toBeHidden()
+  await expect(noteList(page).getByRole('button', { name: 'Old idea' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Empty trash' }).click()
   await page
@@ -149,12 +157,15 @@ test('trash, restore and delete forever', async ({ page }) => {
 
   await page.reload()
   await expect(sidebar(page).getByRole('button', { name: entryName('Trash', 'No notes') })).toBeVisible()
-  await sidebar(page).getByRole('button', { name: 'All notes' }).click()
+  await notebookEntry(page, 'Scratch').click()
   await expect(noteList(page).getByRole('button', { name: 'Draft' })).toBeVisible()
   await expect(page.getByTestId('list-count')).toHaveText('1 note')
 })
 
 test('bulk restore and bulk delete forever in the trash', async ({ page }) => {
+  // A fresh notebook: "select all" holds only this test's notes.
+  await createNotebook(page, 'Bin')
+  await expect(page.getByTestId('list-title')).toHaveText('Bin')
   await createNote(page, 'Keep me')
   await createNote(page, 'Lose me')
   await createNote(page, 'Also lose')
@@ -180,14 +191,16 @@ test('bulk restore and bulk delete forever in the trash', async ({ page }) => {
   await expect(sidebar(page).getByRole('button', { name: entryName('Trash', 'No notes') })).toBeVisible()
   await sidebar(page).getByRole('button', { name: 'Trash' }).click()
   await expect(page.getByText('The trash is empty.')).toBeVisible()
-  await sidebar(page).getByRole('button', { name: 'All notes' }).click()
+  await notebookEntry(page, 'Bin').click()
   await expect(page.getByTestId('list-count')).toHaveText('1 note')
   await expect(noteList(page).getByRole('button', { name: 'Keep me' })).toBeVisible()
 })
 
 test('bulk actions on selected notes', async ({ page }) => {
   await createNotebook(page, 'Archive')
-  await sidebar(page).getByRole('button', { name: 'All notes' }).click()
+  // A fresh notebook: the selection holds only this test's notes.
+  await createNotebook(page, 'Batch')
+  await expect(page.getByTestId('list-title')).toHaveText('Batch')
   await createNote(page, 'One')
   await createNote(page, 'Two')
 
@@ -224,16 +237,17 @@ test('bulk actions on selected notes', async ({ page }) => {
 })
 
 test('workspace view and notebook drag and drop', async ({ page }) => {
-  await createNotebook(page, 'Work')
-  await createNote(page, 'Inside work')
-  await createNotebook(page, 'Personal')
+  // Names unused by earlier tests: their notebooks sync to this device too.
+  await createNotebook(page, 'Office')
+  await createNote(page, 'Inside office')
+  await createNotebook(page, 'Hobbies')
 
-  await notebookEntry(page, 'Personal').dragTo(notebookEntry(page, 'Work'))
-  await expect(sidebar(page).getByRole('button', { name: 'Expand Work' })).toBeVisible()
+  await notebookEntry(page, 'Hobbies').dragTo(notebookEntry(page, 'Office'))
+  await expect(sidebar(page).getByRole('button', { name: 'Expand Office' })).toBeVisible()
 
-  await sidebar(page).getByRole('button', { name: 'Actions for Work' }).click()
+  await sidebar(page).getByRole('button', { name: 'Actions for Office' }).click()
   await page.getByRole('menuitem', { name: 'Open as workspace' }).click()
-  await expect(page.getByTestId('workspace-banner')).toContainText('Work')
+  await expect(page.getByTestId('workspace-banner')).toContainText('Office')
   await expect(notebookEntry(page, 'Inbox')).toBeHidden()
   await sidebar(page).getByRole('button', { name: 'All notes' }).click()
   await expect(page.getByTestId('list-count')).toHaveText('1 note')
@@ -243,28 +257,30 @@ test('workspace view and notebook drag and drop', async ({ page }) => {
   await sidebar(page).getByRole('button', { name: 'Leave workspace' }).click()
   await expect(notebookEntry(page, 'Inbox')).toBeVisible()
   // The nesting made by drag and drop survived the reload.
-  await sidebar(page).getByRole('button', { name: 'Expand Work' }).click()
-  await expect(notebookEntry(page, 'Personal')).toBeVisible()
+  await sidebar(page).getByRole('button', { name: 'Expand Office' }).click()
+  await expect(notebookEntry(page, 'Hobbies')).toBeVisible()
 })
 
 test('drag selected notes onto a notebook', async ({ page }) => {
-  await createNotebook(page, 'Archive')
-  await sidebar(page).getByRole('button', { name: 'All notes' }).click()
+  // Names unused by earlier tests: their notebooks and notes sync here too.
+  await createNotebook(page, 'Shelf')
+  await createNotebook(page, 'Desk')
+  await expect(page.getByTestId('list-title')).toHaveText('Desk')
   await createNote(page, 'First')
   await createNote(page, 'Second')
   await createNote(page, 'Stays')
 
   await noteList(page).getByRole('checkbox', { name: 'Select First' }).check()
   await noteList(page).getByRole('checkbox', { name: 'Select Second' }).check()
-  await page.getByTestId('note-item').filter({ hasText: 'First' }).dragTo(notebookEntry(page, 'Archive'))
-  await expect(notebookEntry(page, 'Archive', '2 notes')).toBeVisible()
+  await page.getByTestId('note-item').filter({ hasText: 'First' }).dragTo(notebookEntry(page, 'Shelf'))
+  await expect(notebookEntry(page, 'Shelf', '2 notes')).toBeVisible()
 
   await page.reload()
-  await notebookEntry(page, 'Archive').click()
+  await notebookEntry(page, 'Shelf').click()
   await expect(page.getByTestId('list-count')).toHaveText('2 notes')
   await expect(noteList(page).getByRole('button', { name: 'First' })).toBeVisible()
   await expect(noteList(page).getByRole('button', { name: 'Second' })).toBeVisible()
-  await notebookEntry(page, 'Inbox').click()
+  await notebookEntry(page, 'Desk').click()
   await expect(page.getByTestId('list-count')).toHaveText('1 note')
   await expect(noteList(page).getByRole('button', { name: 'Stays' })).toBeVisible()
 })
@@ -277,6 +293,9 @@ async function notebookAction(page: Page, notebook: string, action: string): Pro
 }
 
 test('rename, set as default and delete notebooks', async ({ page }) => {
+  // Deleting the Inbox would reach the next tests through sync: own account.
+  await signOut(page)
+  await signUp(page, 'notebooks')
   await createNotebook(page, 'Work')
   await createNotebook(page, 'Old')
 
@@ -319,10 +338,15 @@ test('rename and delete a tag', async ({ page }) => {
   await sidebar(page).getByRole('button', { name: 'Actions for tag final' }).click()
   await dialog.getByRole('button', { name: 'Delete tag' }).click()
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
-  await expect(sidebar(page).getByText('No tags yet.')).toBeVisible()
+  // Earlier tests' tags sync here too: only this one must be gone.
+  const finalTag = sidebar(page).getByRole('button', { name: 'Actions for tag final' })
+  await expect(finalTag).toBeHidden()
 
   await page.reload()
-  await expect(sidebar(page).getByText('No tags yet.')).toBeVisible()
+  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+  await expect(finalTag).toBeHidden()
+  await noteList(page).getByRole('button', { name: 'Tagged' }).click()
+  await expect(panel(page).getByTestId('note-tags')).toBeHidden()
 })
 
 test('remove a tag from a note with its chip', async ({ page }) => {
@@ -375,10 +399,17 @@ test('works without the server and keeps or erases local data at sign-out', asyn
   await signOut(page)
   await signIn(page, email)
   await expect(noteList(page).getByRole('button', { name: 'Written offline' })).toBeVisible()
+  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
 
+  const databases = () => page.evaluate(async () => (await indexedDB.databases()).map(({ name }) => name))
+  const before = await databases()
   await signOut(page, { wipe: true })
+  await expect.poll(databases).toHaveLength(before.length - 1)
+  // The note was pushed once the server answered again: it comes back from it.
   await signIn(page, email)
-  await expect(page.getByTestId('list-count')).toHaveText('No notes')
+  await expect(noteList(page).getByRole('button', { name: 'Written offline' })).toBeVisible({
+    timeout: 20_000,
+  })
 })
 
 test('signs back in after a sign-out made offline', async ({ page }) => {

@@ -3,9 +3,15 @@ import { onMounted, ref, useId, watch } from 'vue'
 
 interface Props {
   title: string
+  /** `wide` for content that needs room (revision history). */
+  size?: 'default' | 'wide'
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { size: 'default' })
+const widths: Record<NonNullable<Props['size']>, string> = {
+  default: 'w-[min(32rem,calc(100vw-2rem))]',
+  wide: 'w-11/12 max-w-5xl',
+}
 const open = defineModel<boolean>('open', { required: true })
 const dialog = ref<HTMLDialogElement | null>(null)
 const titleId = useId()
@@ -29,7 +35,8 @@ onMounted(() => sync(open.value))
   <dialog
     ref="dialog"
     :aria-labelledby="titleId"
-    class="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-card border-2 border-outline bg-cream p-6 text-cocoa backdrop:bg-cocoa/30"
+    class="m-auto rounded-card border-2 border-outline bg-cream p-6 text-cocoa backdrop:bg-cocoa/30"
+    :class="widths[props.size]"
     @close="open = false"
   >
     <form v-if="open" method="dialog" class="flex flex-col gap-5" @submit.prevent>

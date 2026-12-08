@@ -124,6 +124,42 @@ test.group('Owner scope', (group) => {
     await assert.rejects(() => probe.save(), UnscopedOwnedQueryException)
   })
 
+  test('save writes a row read through the scope', async ({ assert }) => {
+    const { alice, probe } = await twoUsersWithProbe()
+    const aliceProbes = new OwnedRepository(Probe, alice.id)
+    const row = await aliceProbes.findOrFail(probe.id)
+    row.label = 'renamed'
+
+    await aliceProbes.save(row)
+
+    const saved = await aliceProbes.findOrFail(probe.id)
+    assert.equal(saved.label, 'renamed')
+  })
+
+  test("save refuses another owner's row", async ({ assert }) => {
+    const { alice, bob, probe } = await twoUsersWithProbe()
+    const row = await new OwnedRepository(Probe, alice.id).findOrFail(probe.id)
+    row.label = 'hacked'
+
+    await assert.rejects(
+      () => new OwnedRepository(Probe, bob.id).save(row),
+      lucidErrors.E_ROW_NOT_FOUND
+    )
+
+    const intact = await new OwnedRepository(Probe, alice.id).findOrFail(probe.id)
+    assert.equal(intact.label, 'alice secret')
+  })
+
+  test('idTaken tells whether an id is used, by anyone, without reading the row', async ({
+    assert,
+  }) => {
+    const { bob, probe } = await twoUsersWithProbe()
+    const bobProbes = new OwnedRepository(Probe, bob.id)
+
+    assert.isTrue(await bobProbes.idTaken(probe.id))
+    assert.isFalse(await bobProbes.idTaken(uuidv7()))
+  })
+
   test('soft delete keeps the row', async ({ assert }) => {
     const { alice, probe } = await twoUsersWithProbe()
 

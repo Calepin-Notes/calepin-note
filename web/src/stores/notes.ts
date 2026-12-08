@@ -2,10 +2,14 @@ import { computed } from 'vue'
 import { defineStore } from 'pinia'
 import type { Note, NoteStatus } from '@calepin/shared'
 import type { WriteTransaction } from '@/db/writes'
+import { isStaleDraft, type DraftChanges, type DraftFields, type DraftGuard } from '@/helpers/draft_sync'
 import { buildNote, buildNoteTag, touch } from '@/helpers/entities'
-import { nowIso } from '@/helpers/clock'
+import { newId, nowIso } from '@/helpers/clock'
+import { fitCopyTitle, limitNoteText } from '@/helpers/field_limits'
 import { deleteNotesForever, restoreNotes, trashNotes } from '@/helpers/library_changes'
+import { buildConflictCopy } from '@/helpers/sync_conflicts'
 import { useLibraryStore } from './library'
+import { conflictCopyTitle } from './sync'
 
 export type NoteChanges = Partial<Pick<Note, 'title' | 'body' | 'status' | 'pinned' | 'notebook_id'>>
 
@@ -45,13 +49,58 @@ export const useNotesStore = defineStore('notes', () => {
       const notes = await tx.getMany('notes', ids)
       await putNotes(
         tx,
-        notes.map((note) => touch<Note>(note, changes, now))
+        notes.map((note) => touch<Note>(note, limitNoteText(changes), now))
       )
     })
   }
 
   async function update(id: string, changes: NoteChanges): Promise<void> {
     await updateMany([id], changes)
+  }
+
+  /**
+   * Saves the editor's draft unless the server replaced the note since the
+   * draft loaded it (`isStaleDraft`): then nothing is written and the
+   * draft rebases its edits. A note that is gone counts as saved.
+   */
+  async function saveDraft(id: string, changes: DraftChanges, guard: DraftGuard): Promise<boolean> {
+    return library.transact(async (tx) => {
+      const stored = await tx.get('notes', id)
+      if (!stored) return true
+      if (isStaleDraft(stored, guard)) return false
+      await putNotes(tx, [touch<Note>(stored, limitNoteText(changes), nowIso())])
+      return true
+    })
+  }
+
+  /**
+   * Keeps a draft that clashed with a new server version as a conflict
+   * copy (same path as a sync conflict, `buildConflictCopy`): « Titre
+   * (conflit du JJ/MM/AAAA) » in the same notebook, with the same tags,
+   * listed in the conflicts. The open note keeps the server version.
+   */
+  async function keepDraftCopy(id: string, draft: DraftFields): Promise<void> {
+    const { userId, now } = library.newContext()
+    await library.transact(async (tx) => {
+      const stored = await tx.get('notes', id)
+      if (!stored) return
+      const local: Note = { ...stored, ...limitNoteText(draft), user_id: userId }
+      const copy = buildConflictCopy({
+        entity: 'notes',
+        local,
+        server: stored,
+        base: null,
+        localLinks: await tx.linksBy('note_id', [id]),
+        now,
+        newId,
+        copyTitle: (title) => conflictCopyTitle(title, now),
+      })
+      await tx.put([
+        { entity: 'notes', record: copy.note },
+        ...copy.links.map((record) => ({ entity: 'note_tags' as const, record })),
+      ])
+      await tx.addConflict(copy.conflict)
+    })
   }
 
   async function setStatus(ids: Iterable<string>, status: NoteStatus): Promise<void> {
@@ -73,7 +122,7 @@ export const useNotesStore = defineStore('notes', () => {
     return library.transact(async (tx) => {
       const source = await tx.get('notes', id)
       if (!source || source.trashed_at) return null
-      const title = copyTitle(source.title)
+      const title = fitCopyTitle(source.title, copyTitle)
       const copy = {
         ...buildNote(context, {
           notebookId: source.notebook_id,
@@ -136,6 +185,8 @@ export const useNotesStore = defineStore('notes', () => {
     create,
     update,
     updateMany,
+    saveDraft,
+    keepDraftCopy,
     setStatus,
     moveTo,
     duplicate,

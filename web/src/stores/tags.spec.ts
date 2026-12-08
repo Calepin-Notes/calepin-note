@@ -84,3 +84,12 @@ test('never links a tag to a note deleted meanwhile', async () => {
   const links = await useLibraryStore().transact((tx) => tx.all('note_tags'))
   expect(links.map((link) => link.note_id)).toEqual([noteIds[1]])
 })
+
+test('clamps tag names to the server limit', async () => {
+  const tags = useTagsStore()
+
+  const tag = await tags.addToNotes([noteIds[0] ?? ''], 'n'.repeat(150))
+  await tags.rename(tag?.id ?? '', `${'r'.repeat(99)} more`)
+
+  await eventually(() => expect(tags.byId.get(tag?.id ?? '')?.name).toBe('r'.repeat(99)))
+})

@@ -3,5 +3,8 @@
   "E_REGISTRATION_CLOSED": "Sign-ups are closed for now.",
   "E_INVALID_TOKEN": "This link is invalid or has expired.",
   "E_EMAIL_TAKEN": "An account already exists with this email.",
-  "E_TOO_MANY_REQUESTS": "Too many attempts. Try again later."
+  "E_TOO_MANY_REQUESTS": "Too many attempts. Try again later.",
+  "E_NOTE_NOT_FOUND": "This note does not exist.",
+  "E_NOTE_REVISION_NOT_FOUND": "This version of the note does not exist.",
+  "E_SESSION_USER_MISMATCH": "This session belongs to another account. Reload the page."
 }

@@ -23,3 +23,11 @@ test('reports closing through the model', async () => {
 
   expect(wrapper.emitted('update:open')).toEqual([[false]])
 })
+
+test('is wider with the wide size', () => {
+  const narrow = mount(BaseDialog, { props: { title: 'A', open: false } })
+  const wide = mount(BaseDialog, { props: { title: 'A', open: false, size: 'wide' } })
+
+  expect(narrow.get('dialog').classes()).toContain('w-[min(32rem,calc(100vw-2rem))]')
+  expect(wide.get('dialog').classes()).toContain('max-w-5xl')
+})

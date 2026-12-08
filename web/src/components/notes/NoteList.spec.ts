@@ -1,8 +1,15 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { buttonByText, cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
+import {
+  buttonByText,
+  cleanUpLibraryTest,
+  conflictFixture,
+  mountWithStores,
+  startLibraryWithInbox,
+} from '@/test/components'
 import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
+import { useSyncStore } from '@/stores/sync'
 import NoteList from './NoteList.vue'
 
 let inboxId: string
@@ -94,4 +101,24 @@ test('empties the trash after confirmation', async () => {
   await buttonByText(wrapper, 'Delete forever').trigger('click')
 
   await eventually(() => expect(notes.all).toHaveLength(0))
+})
+
+test('shows the empty conflicts state in the conflicts view', () => {
+  useNavigationStore().show({ kind: 'conflicts' })
+
+  const wrapper = mountWithStores(NoteList)
+
+  expect(wrapper.text()).toContain('No conflicts to resolve.')
+})
+
+test('lists only conflict copies, with their badge, in the conflicts view', async () => {
+  const [copyId] = await createNotes(['Copy', 'Other'])
+  useSyncStore().conflicts = [conflictFixture(copyId ?? '')]
+  useNavigationStore().show({ kind: 'conflicts' })
+
+  const wrapper = mountWithStores(NoteList)
+
+  await eventually(() => expect(wrapper.findAll('[data-testid="note-item"]')).toHaveLength(1))
+  expect(wrapper.get('[data-testid="note-item"]').text()).toContain('Copy')
+  expect(wrapper.get('[data-testid="conflict-badge"]').text()).toBe('Conflict')
 })

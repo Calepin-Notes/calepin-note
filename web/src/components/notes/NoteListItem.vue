@@ -7,6 +7,7 @@ import { useDateFormat } from '@/composables/useDateFormat'
 import { dragTypes, encodeDraggedIds } from '@/helpers/drag'
 import { noteExcerpt } from '@/helpers/note_text'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
+import ConflictBadge from './ConflictBadge.vue'
 import NoteStatusBadge from './NoteStatusBadge.vue'
 import TagChip from './TagChip.vue'
 
@@ -19,9 +20,11 @@ interface Props {
   checked: boolean
   /** Ids dragged along with this note (the checked ones). */
   dragIds: readonly string[]
+  /** The note is an unresolved conflict copy. */
+  conflict?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { conflict: false })
 const emit = defineEmits<{ open: []; toggleCheck: []; openPath: [] }>()
 const { t } = useI18n()
 const { format } = useDateFormat()
@@ -68,6 +71,7 @@ function onDragStart(event: DragEvent) {
         <time class="font-mono text-xs text-cocoa-soft" :datetime="props.note.updated_at">{{
           format(props.note.updated_at)
         }}</time>
+        <ConflictBadge v-if="props.conflict" />
         <NoteStatusBadge :status="props.note.status" />
         <TagChip v-for="tag in props.tags" :key="tag.id" :tag="tag" />
         <button

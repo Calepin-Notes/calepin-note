@@ -1,0 +1,66 @@
+{
+  "sync": {
+    "indicator": {
+      "label": "État de la synchronisation",
+      "synced": "Synchronisé",
+      "pending": "Aucune modification en attente | {n} modification en attente | {n} modifications en attente",
+      "offline": "Hors ligne",
+      "error": "Erreur de synchronisation",
+      "syncing": "Synchronisation…",
+      "lastSynced": "Dernière synchronisation : {date}",
+      "neverSynced": "Pas encore synchronisé",
+      "syncNow": "Synchroniser maintenant",
+      "retry": "Réessayer",
+      "authExpired": "Votre session a expiré : reconnectez-vous pour reprendre la synchronisation. Vos modifications restent sur cet appareil.",
+      "reconnect": "Se reconnecter",
+      "serverError": "Le serveur ne répond pas correctement. Nouvel essai automatique.",
+      "conflicts": "Aucun conflit | {n} conflit | {n} conflits",
+      "showConflicts": "{conflicts} : les afficher",
+      "otherAccount": "Un autre compte s'est connecté dans ce navigateur : la synchronisation de ce compte est arrêtée. Reconnectez-vous pour la reprendre. Vos modifications restent sur cet appareil.",
+      "localError": "Le stockage de cet appareil a échoué (il est peut-être plein). Nouvel essai automatique."
+    },
+    "history": {
+      "title": "Historique des révisions",
+      "loading": "Chargement de l'historique…",
+      "offline": "L'historique des révisions nécessite une connexion.",
+      "notOnServer": "Cette note n'est pas encore synchronisée : son historique apparaîtra après la prochaine synchronisation.",
+      "error": "Impossible de charger l'historique.",
+      "empty": "Aucune révision pour l'instant.",
+      "list": "Révisions",
+      "revision": "Révision {n}",
+      "you": "vous",
+      "byAuthor": "par {author}",
+      "diffLabel": "Différences entre la révision et la note actuelle",
+      "legendRemoved": "− seulement dans la révision",
+      "legendAdded": "+ seulement dans la note actuelle",
+      "removedLine": "Ligne retirée",
+      "addedLine": "Ligne ajoutée",
+      "noChanges": "Cette révision est identique à la note actuelle.",
+      "titleChanged": "Titre de la révision : {title}",
+      "restore": "Restaurer cette révision",
+      "undoRestore": "Annuler la restauration",
+      "restored": "Révision restaurée.",
+      "undone": "Restauration annulée.",
+      "restoreFailed": "La restauration a échoué. Réessayez.",
+      "close": "Fermer",
+      "restoreBusy": "La synchronisation est occupée ou a encore des modifications à envoyer : réessayez dans un instant.",
+      "restoreNetwork": "La restauration nécessite une connexion. Vérifiez-la et réessayez.",
+      "restoreNotFound": "Cette révision ou cette note n'existe plus sur le serveur.",
+      "detailFailed": "Impossible de charger cette révision. Sélectionnez-la de nouveau pour réessayer.",
+      "unchangedLines": "{n} ligne inchangée | {n} ligne inchangée | {n} lignes inchangées",
+      "showUnchanged": "Afficher {lines}",
+      "hideUnchanged": "Masquer {lines}"
+    },
+    "failures": {
+      "count": "Aucun élément non synchronisé | {n} élément n'a pas pu être synchronisé | {n} éléments n'ont pas pu être synchronisés",
+      "explanation": "Le serveur les a refusés : ils restent sur cet appareil uniquement. Les modifier les renvoie.",
+      "kinds": {
+        "notebooks": "Carnet :",
+        "notes": "Note :",
+        "tags": "Tag :",
+        "note_tags": "Tag d'une note :",
+        "templates": "Modèle :"
+      }
+    }
+  }
+}

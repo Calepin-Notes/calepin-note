@@ -36,6 +36,7 @@
     "status": "Status badges",
     "tags": "Tags",
     "toggle": "Checkbox with a label",
-    "popoverLabel": "Settings"
+    "popoverLabel": "Settings",
+    "openWideDialog": "Open a wide dialog"
   }
 }

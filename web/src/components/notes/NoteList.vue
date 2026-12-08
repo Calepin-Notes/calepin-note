@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import type { NoteView } from '@/helpers/note_filters'
 import { notebookPathLabels } from '@/helpers/notebook_tree'
 import { useNoteActions } from '@/composables/useNoteActions'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
+import { useSyncStore } from '@/stores/sync'
 import { useTagsStore } from '@/stores/tags'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
@@ -16,8 +18,14 @@ const { t } = useI18n()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
 const tags = useTagsStore()
+const sync = useSyncStore()
 const { createNote, emptyTrash } = useNoteActions()
 const confirmEmptyTrash = ref(false)
+/** Empty-list message of the views that have their own. */
+const emptyKeys: Partial<Record<NoteView['kind'], string>> = {
+  trash: 'notes.list.emptyTrash',
+  conflicts: 'notes.list.emptyConflicts',
+}
 
 const list = computed(() => navigation.visibleNotes)
 const checkedCount = computed(() => navigation.checkedIds.size)
@@ -43,7 +51,7 @@ function dragIdsFor(id: string): string[] {
       <span class="text-sm text-cocoa-soft">{{ t('notes.list.selectAll') }}</span>
     </div>
     <p v-if="list.length === 0" class="text-sm text-cocoa-soft">
-      {{ navigation.view.kind === 'trash' ? t('notes.list.emptyTrash') : t('notes.list.empty') }}
+      {{ t(emptyKeys[navigation.view.kind] ?? 'notes.list.empty') }}
     </p>
     <ul v-else class="-mx-1 flex min-h-24 flex-1 flex-col gap-1 overflow-y-auto px-1" data-testid="note-list">
       <NoteListItem
@@ -55,6 +63,7 @@ function dragIdsFor(id: string): string[] {
         :active="navigation.openNoteId === note.id"
         :checked="navigation.checkedIds.has(note.id)"
         :drag-ids="dragIdsFor(note.id)"
+        :conflict="sync.conflictByCopyId.has(note.id)"
         @open="navigation.openNoteId = note.id"
         @toggle-check="navigation.toggleChecked(note.id)"
         @open-path="navigation.show({ kind: 'notebook', id: note.notebook_id })"

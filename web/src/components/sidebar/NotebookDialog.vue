@@ -7,6 +7,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
+import { fieldLimits } from '@/helpers/field_limits'
 import NotebookIconPicker from './NotebookIconPicker.vue'
 
 interface Props {
@@ -60,7 +61,12 @@ async function save() {
     v-model:open="open"
     :title="editing ? t('notes.notebook.editTitle') : t('notes.notebook.createTitle')"
   >
-    <BaseTextField v-model="name" :label="t('notes.notebook.name')" required />
+    <BaseTextField
+      v-model="name"
+      :label="t('notes.notebook.name')"
+      :maxlength="fieldLimits.notebookName"
+      required
+    />
     <BaseSelect v-model="parent" :label="t('notes.notebook.parent')" :options="parentChoices" />
     <NotebookIconPicker v-model="icon" />
     <template #actions>

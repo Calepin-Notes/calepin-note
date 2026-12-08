@@ -10,7 +10,8 @@
       "noTags": "Aucun tag pour l'instant.",
       "newNotebook": "Nouveau carnet",
       "workspace": "Espace de travail",
-      "leaveWorkspace": "Quitter l'espace de travail"
+      "leaveWorkspace": "Quitter l'espace de travail",
+      "conflicts": "Conflits"
     },
     "status": {
       "none": "Sans statut",
@@ -87,7 +88,8 @@
       "select": "Sélectionner {title}",
       "pinned": "Épinglée",
       "openPath": "Afficher le carnet {path}",
-      "emptyTrashAction": "Vider la corbeille"
+      "emptyTrashAction": "Vider la corbeille",
+      "emptyConflicts": "Aucun conflit à résoudre."
     },
     "bulk": {
       "label": "Actions sur les notes sélectionnées",
@@ -121,7 +123,8 @@
       "deleteForever": "Supprimer définitivement",
       "trashed": "Dans la corbeille depuis le {date}",
       "updated": "Modifiée le {date}",
-      "copyTitle": "{title} (copie)"
+      "copyTitle": "{title} (copie)",
+      "history": "Historique des révisions"
     },
     "confirm": {
       "cancel": "Annuler",
@@ -149,6 +152,16 @@
       "wipe": "Se déconnecter et effacer les données de cet appareil",
       "wipeWarning": "Les notes présentes uniquement sur cet appareil seront définitivement perdues. Effacer quand même ?",
       "wipeConfirm": "Effacer définitivement"
+    },
+    "conflict": {
+      "copyTitle": "{title} (conflit du {date})",
+      "badge": "Conflit",
+      "bannerTitle": "Copie de conflit",
+      "bannerBody": "Cette note garde votre version, modifiée sur cet appareil en même temps qu'ailleurs. L'originale contient la version synchronisée.",
+      "openOriginal": "Ouvrir l'originale",
+      "resolve": "Marquer comme résolu",
+      "originalMissing": "L'originale n'existe plus.",
+      "originalTrashed": "La note originale est dans la corbeille."
     }
   }
 }
