@@ -28,9 +28,19 @@ const bodyParserConfig = defineConfig({
    */
   json: {
     /**
-     * Normalize empty string values to null.
+     * JSON bodies are kept as sent. Sync payloads carry note contents that
+     * must round-trip exactly: an empty title stays '' (not null) and the
+     * leading indentation or trailing newline of a body is not trimmed.
+     * Validators trim the fields that need it (e-mail addresses).
      */
-    convertEmptyStringsToNull: true,
+    convertEmptyStringsToNull: false,
+    trimWhitespaces: false,
+
+    /**
+     * A push holds up to 100 mutations, each note body up to
+     * `entityFieldLimits.body` characters.
+     */
+    limit: '20mb',
 
     /**
      * Content types handled by the JSON parser.

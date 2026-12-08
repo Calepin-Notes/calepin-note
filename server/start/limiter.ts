@@ -4,7 +4,8 @@
 |--------------------------------------------------------------------------
 |
 | Per-IP throttles applied on public auth routes. Failed logins are also
-| limited per account inside LoginThrottleService.
+| limited per account inside LoginThrottleService. Sync routes are
+| throttled per account (they sit behind the auth middleware).
 |
 */
 
@@ -20,4 +21,15 @@ export const throttleAuth = limiter.define('auth', (ctx) => {
 
 export const throttleEmails = limiter.define('emails', (ctx) => {
   return limiter.allowRequests(5).every('15 minutes').usingKey(`ip:${ctx.request.ip()}`)
+})
+
+/**
+ * Sync engine: a push, then pulls until `has_more` is false, every 30 s
+ * and 2 s after typing. 120 requests a minute leaves ample room.
+ */
+export const throttleSync = limiter.define('sync', (ctx) => {
+  return limiter
+    .allowRequests(120)
+    .every('1 minute')
+    .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
 })

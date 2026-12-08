@@ -3,5 +3,7 @@
   "E_REGISTRATION_CLOSED": "Les inscriptions sont fermées pour le moment.",
   "E_INVALID_TOKEN": "Ce lien est invalide ou a expiré.",
   "E_EMAIL_TAKEN": "Un compte existe déjà avec cet e-mail.",
-  "E_TOO_MANY_REQUESTS": "Trop de tentatives. Réessayez plus tard."
+  "E_TOO_MANY_REQUESTS": "Trop de tentatives. Réessayez plus tard.",
+  "E_NOTE_NOT_FOUND": "Cette note n'existe pas.",
+  "E_NOTE_REVISION_NOT_FOUND": "Cette version de la note n'existe pas."
 }

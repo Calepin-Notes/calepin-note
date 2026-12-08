@@ -6,8 +6,8 @@
 
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
+import type { NoteStatus, SyncMutationResult, Locale, Plan } from '@calepin/shared'
 import type { UserTokenType } from '#constants/user_tokens'
-import type { Locale, Plan } from '@calepin/shared'
 
 export class AuthAccessTokenSchema extends BaseModel {
   static $columns = ['abilities', 'createdAt', 'expiresAt', 'hash', 'id', 'lastUsedAt', 'name', 'tokenableId', 'type', 'updatedAt'] as const
@@ -34,6 +34,112 @@ export class AuthAccessTokenSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class NoteRevisionSchema extends BaseModel {
+  static $columns = ['author', 'body', 'createdAt', 'id', 'noteId', 'revision', 'title', 'userId'] as const
+  $columns = NoteRevisionSchema.$columns
+  @column()
+  declare author: string
+  @column()
+  declare body: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare noteId: string
+  @column()
+  declare revision: number
+  @column()
+  declare title: string
+  @column()
+  declare userId: string
+}
+
+export class NoteTagSchema extends BaseModel {
+  static $columns = ['createdAt', 'deletedAt', 'id', 'noteId', 'revision', 'syncSeq', 'tagId', 'updatedAt', 'userId'] as const
+  $columns = NoteTagSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare noteId: string
+  @column()
+  declare revision: number
+  @column()
+  declare syncSeq: number
+  @column()
+  declare tagId: string
+  @column.dateTime({ autoCreate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
+}
+
+export class NotebookSchema extends BaseModel {
+  static $columns = ['createdAt', 'deletedAt', 'icon', 'id', 'isDefault', 'name', 'parentId', 'position', 'revision', 'syncSeq', 'updatedAt', 'userId'] as const
+  $columns = NotebookSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column()
+  declare icon: string | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare isDefault: boolean
+  @column()
+  declare name: string
+  @column()
+  declare parentId: string | null
+  @column()
+  declare position: number
+  @column()
+  declare revision: number
+  @column()
+  declare syncSeq: number
+  @column.dateTime({ autoCreate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
+}
+
+export class NoteSchema extends BaseModel {
+  static $columns = ['agentUnread', 'body', 'createdAt', 'deletedAt', 'id', 'notebookId', 'pinned', 'revision', 'status', 'syncSeq', 'title', 'trashedAt', 'updatedAt', 'userId'] as const
+  $columns = NoteSchema.$columns
+  @column()
+  declare agentUnread: boolean
+  @column()
+  declare body: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare notebookId: string
+  @column()
+  declare pinned: boolean
+  @column()
+  declare revision: number
+  @column()
+  declare status: NoteStatus
+  @column()
+  declare syncSeq: number
+  @column()
+  declare title: string
+  @column.dateTime()
+  declare trashedAt: DateTime | null
+  @column.dateTime({ autoCreate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
+}
+
 export class RateLimitSchema extends BaseModel {
   static $columns = ['expire', 'key', 'points'] as const
   $columns = RateLimitSchema.$columns
@@ -56,6 +162,65 @@ export class SessionSchema extends BaseModel {
   declare id: string
   @column()
   declare userId: string | null
+}
+
+export class SyncMutationSchema extends BaseModel {
+  static $columns = ['createdAt', 'mutationId', 'result', 'userId'] as const
+  $columns = SyncMutationSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare mutationId: string
+  @column()
+  declare result: SyncMutationResult
+  @column({ isPrimary: true })
+  declare userId: string
+}
+
+export class TagSchema extends BaseModel {
+  static $columns = ['color', 'createdAt', 'deletedAt', 'id', 'name', 'revision', 'syncSeq', 'updatedAt', 'userId'] as const
+  $columns = TagSchema.$columns
+  @column()
+  declare color: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare name: string
+  @column()
+  declare revision: number
+  @column()
+  declare syncSeq: number
+  @column.dateTime({ autoCreate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
+}
+
+export class TemplateSchema extends BaseModel {
+  static $columns = ['body', 'createdAt', 'deletedAt', 'id', 'revision', 'syncSeq', 'title', 'updatedAt', 'userId'] as const
+  $columns = TemplateSchema.$columns
+  @column()
+  declare body: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare revision: number
+  @column()
+  declare syncSeq: number
+  @column()
+  declare title: string
+  @column.dateTime({ autoCreate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
 }
 
 export class UserTokenSchema extends BaseModel {

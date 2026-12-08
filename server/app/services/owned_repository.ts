@@ -6,10 +6,15 @@ import type {
 } from '@adonisjs/lucid/types/model'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { errors as lucidErrors } from '@adonisjs/lucid'
+import db from '@adonisjs/lucid/services/db'
 import { scopeToOwner, type OwnedRow } from '#models/mixins/owned'
 
+/**
+ * `deletedAt` is optional: server-only tables (note revisions, stored push
+ * results) are owned but never soft-deleted.
+ */
 type OwnedModelClass = LucidModel & {
-  new (): InstanceType<LucidModel> & OwnedRow & { deletedAt: DateTime | null }
+  new (): InstanceType<LucidModel> & OwnedRow & { deletedAt?: DateTime | null }
 }
 type Row<M extends OwnedModelClass> = InstanceType<M>
 type Attributes<M extends OwnedModelClass> = Partial<ModelAttributes<Row<M>>>
@@ -34,8 +39,20 @@ export default class OwnedRepository<M extends OwnedModelClass> {
     return new OwnedRepository(this.model, this.ownerId, trx)
   }
 
+  /**
+   * Transaction the repository writes in, if any.
+   */
+  get transaction(): TransactionClientContract | undefined {
+    return this.trx
+  }
+
+  /**
+   * Owner-scoped query selecting the model's columns explicitly (never
+   * `SELECT *`). Clear the selection (`clearSelect()`) before an aggregate.
+   */
   query(): ModelQueryBuilderContract<M, Row<M>> {
     const query = this.model.query(this.trx ? { client: this.trx } : undefined)
+    query.select(this.columns())
     return scopeToOwner(query as ModelQueryBuilderContract<M, Row<M>>, this.ownerId)
   }
 
@@ -69,6 +86,31 @@ export default class OwnedRepository<M extends OwnedModelClass> {
   }
 
   /**
+   * Saves a row loaded through this repository. A row of another owner is
+   * refused as missing.
+   */
+  async save(row: Row<M>): Promise<Row<M>> {
+    if (row.userId !== this.ownerId) {
+      throw new lucidErrors.E_ROW_NOT_FOUND()
+    }
+    if (this.trx) row.useTransaction(this.trx)
+    await row.save()
+    return row
+  }
+
+  /**
+   * Whether any row of the table, whatever its owner, uses this id. Ids are
+   * chosen by clients but the primary key is global: a push on an id held by
+   * someone else must be refused (as not found) instead of failing on the
+   * key. Only a boolean leaves this method, never the row.
+   */
+  async idTaken(id: string): Promise<boolean> {
+    const client = this.trx ?? db
+    const row = await client.from(this.model.table).where('id', id).select('id').first()
+    return Boolean(row)
+  }
+
+  /**
    * Soft delete (SPEC §5): rows are never removed immediately.
    */
   async softDelete(id: string): Promise<Row<M>> {
@@ -77,6 +119,12 @@ export default class OwnedRepository<M extends OwnedModelClass> {
     if (this.trx) row.useTransaction(this.trx)
     await row.save()
     return row
+  }
+
+  private columns(): string[] {
+    return [...this.model.$columnsDefinitions.values()].map(
+      (column) => `${this.model.table}.${column.columnName}`
+    )
   }
 }
 

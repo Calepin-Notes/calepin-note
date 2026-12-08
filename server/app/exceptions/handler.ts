@@ -2,7 +2,7 @@ import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import { errors as limiterErrors } from '@adonisjs/limiter'
 import { errors as lucidErrors } from '@adonisjs/lucid'
-import { authErrorCodes, type ApiErrorBody } from '@calepin/shared'
+import { authErrorCodes, noteErrorCodes, type ApiErrorBody } from '@calepin/shared'
 import DomainException from '#exceptions/domain_exception'
 
 export default class HttpExceptionHandler extends ExceptionHandler {
@@ -19,6 +19,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     'E_BAD_CSRF_TOKEN',
     'E_TOO_MANY_REQUESTS',
     ...Object.values(authErrorCodes),
+    ...Object.values(noteErrorCodes),
   ]
 
   async handle(error: unknown, ctx: HttpContext) {

@@ -5,7 +5,9 @@
 
 export const controllers = {
   EmailVerification: () => import('#controllers/email_verification_controller'),
+  NoteRevisions: () => import('#controllers/note_revisions_controller'),
   PasswordReset: () => import('#controllers/password_reset_controller'),
   Registration: () => import('#controllers/registration_controller'),
   Session: () => import('#controllers/session_controller'),
+  Sync: () => import('#controllers/sync_controller'),
 }

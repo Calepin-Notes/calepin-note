@@ -17,10 +17,13 @@ export const maxPushMutations = 100
 export const defaultPullLimit = 500
 export const maxPullLimit = 1000
 
+export const syncOps = ['upsert', 'delete'] as const
+export type SyncOp = (typeof syncOps)[number]
+
 export interface SyncMutation<TData = Record<string, unknown>> {
   mutation_id: Uuid
   entity: SyncEntity
-  op: 'upsert' | 'delete'
+  op: SyncOp
   id: Uuid
   /** Server revision the change was made on; 0 or null for a new entity. */
   base_revision: number | null
@@ -78,3 +81,13 @@ export interface NoteRevisionsResponse {
 
 /** Most revisions kept per note. */
 export const maxNoteRevisions = 50
+
+/** Author of a revision written from the apps (MCP writes use the token name). */
+export const userRevisionAuthor = 'user'
+
+/** Error codes of the notes API (`{ message, code }` bodies, HTTP 404). */
+export const noteErrorCodes = {
+  noteNotFound: 'E_NOTE_NOT_FOUND',
+  revisionNotFound: 'E_NOTE_REVISION_NOT_FOUND',
+} as const
+export type NoteErrorCode = (typeof noteErrorCodes)[keyof typeof noteErrorCodes]
