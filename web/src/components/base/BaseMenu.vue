@@ -7,6 +7,8 @@ export interface MenuItem {
   key: string
   label: string
   danger?: boolean
+  /** Shown but inert (kept focusable, announced as unavailable). */
+  disabled?: boolean
 }
 
 interface Props {
@@ -48,9 +50,10 @@ async function toggle() {
   root.value?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus()
 }
 
-function choose(key: string) {
+function choose(item: MenuItem) {
+  if (item.disabled) return
   close(true)
-  emit('select', key)
+  emit('select', item.key)
 }
 
 onBeforeUnmount(() => close())
@@ -64,7 +67,13 @@ defineExpose({ show })
 </script>
 
 <template>
-  <div ref="root" class="relative" @keydown.escape.stop="close(true)" @keydown="onArrows" @focusout="onFocusOut">
+  <div
+    ref="root"
+    class="relative"
+    @keydown.escape.stop="close(true)"
+    @keydown="onArrows"
+    @focusout="onFocusOut"
+  >
     <button
       ref="trigger"
       type="button"
@@ -88,9 +97,10 @@ defineExpose({ show })
         <button
           type="button"
           role="menuitem"
-          class="flex min-h-11 w-full items-center rounded-tile px-3 text-left text-sm hover:bg-butter focus:bg-butter focus:outline-none"
+          :aria-disabled="item.disabled ? 'true' : undefined"
+          class="flex min-h-11 w-full items-center rounded-tile px-3 text-left text-sm hover:bg-butter focus:bg-butter focus:outline-none aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
           :class="item.danger ? 'text-coral-deep' : 'text-cocoa'"
-          @click="choose(item.key)"
+          @click="choose(item)"
         >
           {{ item.label }}
         </button>

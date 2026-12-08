@@ -1,9 +1,12 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import {
   cleanUpLibraryTest,
   conflictFixture,
   mountWithStores,
   startLibraryWithInbox,
+  testPlugins,
 } from '@/test/components'
 import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
@@ -98,4 +101,22 @@ test('shows unresolved conflicts and opens their list', async () => {
   await sidebarEntry(wrapper, 'Conflicts').trigger('click')
 
   expect(useNavigationStore().view).toEqual({ kind: 'conflicts' })
+})
+
+test('links to the settings page', async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'home', component: { render: () => null } },
+      { path: '/settings', name: 'settings', component: { render: () => null } },
+    ],
+  })
+  const wrapper = mount(AppSidebar, { global: { plugins: [...testPlugins(), router] } })
+
+  const link = wrapper.findAll('a').find((anchor) => anchor.text() === 'Settings')
+  await link?.trigger('click')
+
+  expect(link?.attributes('href')).toBe('/settings')
+  await eventually(() => expect(router.currentRoute.value.name).toBe('settings'))
+  wrapper.unmount()
 })

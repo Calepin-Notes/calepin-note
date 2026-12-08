@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { FolderTree, Layers, Trash2, TriangleAlert, X } from 'lucide-vue-next'
+import { FolderTree, Layers, Settings, Trash2, TriangleAlert, X } from 'lucide-vue-next'
 import { sameView } from '@/helpers/note_filters'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -76,6 +76,15 @@ const workspace = computed(() =>
         >
           <template #icon><Trash2 class="size-4 text-cocoa-soft" aria-hidden="true" /></template>
         </SidebarItem>
+      </li>
+      <li>
+        <RouterLink
+          :to="{ name: 'settings' }"
+          class="flex min-h-11 items-center gap-2 rounded-control pl-2 text-sm text-cocoa transition-colors hover:bg-white/60"
+        >
+          <Settings class="size-4 text-cocoa-soft" aria-hidden="true" />
+          {{ t('settings.open') }}
+        </RouterLink>
       </li>
     </ul>
   </nav>

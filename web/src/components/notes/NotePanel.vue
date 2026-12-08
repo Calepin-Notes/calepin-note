@@ -15,6 +15,7 @@ import { useSyncStore } from '@/stores/sync'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import EditorHeader from '@/components/editor/EditorHeader.vue'
 import NoteBody from '@/components/editor/NoteBody.vue'
+import ExportNotice from '@/components/export/ExportNotice.vue'
 import ConflictBanner from './ConflictBanner.vue'
 import NoteTagEditor from './NoteTagEditor.vue'
 
@@ -64,6 +65,7 @@ const statusChoices = computed(() =>
   >
     <EditorHeader :note="note" />
     <ConflictBanner v-if="conflict" :conflict="conflict" />
+    <ExportNotice :scopes="['note']" />
     <p class="font-mono text-xs text-cocoa-soft">
       {{
         note.trashed_at

@@ -1,0 +1,103 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { strFromU8, unzipSync } from 'fflate'
+import { brand } from '@calepin/shared'
+import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
+import { eventually } from '@/test/library'
+import { useExportsStore } from '@/stores/exports'
+import { useNotebooksStore } from '@/stores/notebooks'
+import { useNotesStore } from '@/stores/notes'
+import { useTagsStore } from '@/stores/tags'
+import { useExport } from './useExport'
+
+const downloads = vi.hoisted(() => [] as { blob: Blob; fileName: string }[])
+vi.mock('@/helpers/download', () => ({
+  downloadBlob: (blob: Blob, fileName: string) => downloads.push({ blob, fileName }),
+}))
+
+let inboxId: string
+
+beforeEach(async () => {
+  downloads.length = 0
+  inboxId = await startLibraryWithInbox()
+})
+afterEach(cleanUpLibraryTest)
+
+async function noteIn(notebookId: string, title: string, body: string): Promise<string> {
+  const notes = useNotesStore()
+  const note = await notes.create(notebookId, { title })
+  await notes.update(note.id, { body })
+  await eventually(() => expect(notes.byId.get(note.id)?.body).toBe(body))
+  return note.id
+}
+
+async function lastZip(): Promise<Record<string, string>> {
+  const bytes = new Uint8Array((await downloads.at(-1)?.blob.arrayBuffer()) ?? new ArrayBuffer(0))
+  return Object.fromEntries(Object.entries(unzipSync(bytes)).map(([path, data]) => [path, strFromU8(data)]))
+}
+
+test('exports everything as a dated ZIP of Markdown files', async () => {
+  const id = await noteIn(inboxId, 'Groceries', '- bread\n')
+  await useTagsStore().addToNotes([id], 'home')
+  const { exportAll } = withSetup(useExport).result
+
+  await exportAll()
+
+  expect(downloads[0]?.fileName).toMatch(new RegExp(`^${brand.slug}-export-\\d{4}-\\d{2}-\\d{2}\\.zip$`))
+  expect(downloads[0]?.blob.type).toBe('application/zip')
+  const file = (await lastZip())['Inbox/Groceries.md'] ?? ''
+  expect(file).toContain('title: "Groceries"')
+  expect(file).toContain('tags:\n  - "home"')
+  expect(file.endsWith('\n- bread\n')).toBe(true)
+  expect(useExportsStore().notice?.outcome).toBe('success')
+})
+
+test('exports a notebook with its sub-notebooks', async () => {
+  const notebooks = useNotebooksStore()
+  const work = await notebooks.create({ name: 'Work', parentId: null })
+  const projects = await notebooks.create({ name: 'Projects', parentId: work.id })
+  await noteIn(projects.id, 'Roadmap', 'Q3')
+  await noteIn(inboxId, 'Elsewhere', 'x')
+  const { exportNotebook } = withSetup(useExport).result
+
+  await exportNotebook(work.id, 'markdown')
+
+  expect(downloads[0]?.fileName).toMatch(/^Work-\d{4}-\d{2}-\d{2}\.zip$/)
+  expect(Object.keys(await lastZip()).toSorted()).toEqual([
+    'Work/',
+    'Work/Projects/',
+    'Work/Projects/Roadmap.md',
+  ])
+})
+
+test('exports a note as Markdown', async () => {
+  const id = await noteIn(inboxId, 'Plan', '# Plan\n')
+  const { exportNote } = withSetup(useExport).result
+
+  await exportNote(id, 'markdown')
+
+  expect(downloads[0]?.fileName).toBe('Plan.md')
+  expect(downloads[0]?.blob.type).toContain('text/markdown')
+  expect(await downloads[0]?.blob.text()).toContain('notebook:\n  - "Inbox"\n')
+})
+
+test('exports a note as a standalone HTML document in the app language', async () => {
+  const id = await noteIn(inboxId, '', '**bold**')
+  const { exportNote } = withSetup(useExport).result
+
+  await exportNote(id, 'html')
+
+  expect(downloads[0]?.fileName).toBe('untitled.html')
+  const html = (await downloads[0]?.blob.text()) ?? ''
+  expect(html).toContain('<html lang="en">')
+  expect(html).toContain('<title>Untitled</title>')
+  expect(html).toContain('<strong>bold</strong>')
+})
+
+test('reports a failure when the note is gone', async () => {
+  const { exportNote } = withSetup(useExport).result
+
+  await exportNote('missing', 'markdown')
+
+  expect(downloads).toEqual([])
+  expect(useExportsStore().notice).toEqual({ scope: 'note', outcome: 'failure' })
+})

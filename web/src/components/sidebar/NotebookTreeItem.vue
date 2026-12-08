@@ -8,6 +8,7 @@ import { pastelForId } from '@/helpers/pastel'
 import { subtreeHasDefault, type NotebookNode } from '@/helpers/notebook_tree'
 import { useNotebookDrop } from '@/composables/useNotebookDrop'
 import { useNavigationStore } from '@/stores/navigation'
+import { useExportsStore } from '@/stores/exports'
 import { useNotebooksStore } from '@/stores/notebooks'
 import BaseMenu from '@/components/base/BaseMenu.vue'
 import PastelTile from '@/components/base/PastelTile.vue'
@@ -22,6 +23,7 @@ const emit = defineEmits<{ action: [key: string, id: string] }>()
 const { t } = useI18n()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
+const exports = useExportsStore()
 const drop = useNotebookDrop(() => props.node.notebook.id)
 
 const notebook = computed(() => props.node.notebook)
@@ -34,6 +36,9 @@ const menuItems = computed(() => [
   { key: 'edit', label: t('notes.notebook.edit') },
   ...(notebook.value.is_default ? [] : [{ key: 'default', label: t('notes.notebook.makeDefault') }]),
   { key: 'workspace', label: t('notes.notebook.openWorkspace') },
+  // One export at a time: the items wait while another one runs.
+  { key: 'exportMarkdown', label: t('export.notebook.markdown'), disabled: exports.busy },
+  { key: 'exportHtml', label: t('export.notebook.html'), disabled: exports.busy },
   ...(subtreeHasDefault(notebooks.all, notebook.value.id)
     ? []
     : [{ key: 'delete', label: t('notes.notebook.delete'), danger: true }]),

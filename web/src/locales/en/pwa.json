@@ -1,0 +1,14 @@
+{
+  "pwa": {
+    "update": {
+      "available": "A new version is available.",
+      "reload": "Reload",
+      "reloading": "Reloading…",
+      "failed": "Reloading failed: the open note could not be saved. Your edits are kept in this tab; try again."
+    },
+    "offlineReady": {
+      "message": "The app is ready to work offline.",
+      "dismiss": "Dismiss"
+    }
+  }
+}

@@ -6,6 +6,9 @@ import frDesign from './fr/design.json'
 import frNotes from './fr/notes.json'
 import frEditor from './fr/editor.json'
 import frSync from './fr/sync.json'
+import frExport from './fr/export.json'
+import frPwa from './fr/pwa.json'
+import frSettings from './fr/settings.json'
 import enCommon from './en/common.json'
 import enAuth from './en/auth.json'
 import enApp from './en/app.json'
@@ -13,6 +16,9 @@ import enDesign from './en/design.json'
 import enNotes from './en/notes.json'
 import enEditor from './en/editor.json'
 import enSync from './en/sync.json'
+import enExport from './en/export.json'
+import enPwa from './en/pwa.json'
+import enSettings from './en/settings.json'
 
 /**
  * One file per domain and per language, each wrapped in its domain key (so
@@ -20,8 +26,30 @@ import enSync from './en/sync.json'
  * the same keys (checked by locales.spec.ts).
  */
 export const messages = {
-  fr: { ...frCommon, ...frAuth, ...frApp, ...frDesign, ...frNotes, ...frEditor, ...frSync },
-  en: { ...enCommon, ...enAuth, ...enApp, ...enDesign, ...enNotes, ...enEditor, ...enSync },
+  fr: {
+    ...frCommon,
+    ...frAuth,
+    ...frApp,
+    ...frDesign,
+    ...frNotes,
+    ...frEditor,
+    ...frSync,
+    ...frExport,
+    ...frPwa,
+    ...frSettings,
+  },
+  en: {
+    ...enCommon,
+    ...enAuth,
+    ...enApp,
+    ...enDesign,
+    ...enNotes,
+    ...enEditor,
+    ...enSync,
+    ...enExport,
+    ...enPwa,
+    ...enSettings,
+  },
 } satisfies Record<Locale, Record<string, unknown>>
 
 export type MessageSchema = (typeof messages)['en']

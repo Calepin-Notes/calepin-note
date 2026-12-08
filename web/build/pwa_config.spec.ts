@@ -1,0 +1,82 @@
+// @vitest-environment node
+import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath, URL } from 'node:url'
+import { expect, test } from 'vitest'
+import { brand, themeColors } from '@calepin/shared/brand'
+import { defaultLocale } from '@calepin/shared'
+import { PRECACHE_GLOB_PATTERNS, PRECACHE_MAX_FILE_BYTES, pwaManifest, pwaOptions } from './pwa_config'
+
+const publicDir = fileURLToPath(new URL('../public/', import.meta.url))
+
+test('builds the manifest from the brand file', () => {
+  const manifest = pwaManifest()
+
+  expect(manifest).toMatchObject({
+    name: brand.name,
+    short_name: brand.shortName,
+    description: brand.tagline[defaultLocale],
+    lang: defaultLocale,
+    id: '/',
+    start_url: '/',
+    scope: '/',
+    display: 'standalone',
+    theme_color: themeColors.light.theme,
+    background_color: themeColors.light.background,
+  })
+})
+
+test('declares the 192, 512 and maskable icons of the logo kit, which exist in public/', () => {
+  const icons = pwaManifest().icons ?? []
+
+  expect(icons.map((icon) => [icon.sizes, icon.purpose])).toEqual([
+    ['192x192', 'any'],
+    ['512x512', 'any'],
+    ['512x512', 'maskable'],
+  ])
+  expect(icons.every((icon) => existsSync(`${publicDir}${icon.src.slice(1)}`))).toBe(true)
+})
+
+test('precaches html, scripts, styles, woff2 fonts and icons, but not the woff duplicates', () => {
+  const [pattern] = PRECACHE_GLOB_PATTERNS
+
+  expect(PRECACHE_GLOB_PATTERNS).toHaveLength(1)
+  expect(pattern).toMatch(/\{(?:\w+,)*html(?:,\w+)*\}/)
+  expect(['js', 'css', 'woff2', 'svg', 'ico'].every((ext) => pattern?.includes(ext))).toBe(true)
+  expect(pattern).not.toMatch(/[{,]woff[,}]/)
+})
+
+test('keeps the precache size limit above the largest chunk and fails the build beyond it', () => {
+  const options = pwaOptions()
+
+  expect(options.workbox?.maximumFileSizeToCacheInBytes).toBe(PRECACHE_MAX_FILE_BYTES)
+  expect(PRECACHE_MAX_FILE_BYTES).toBeGreaterThanOrEqual(1.6 * 1024 * 1024)
+  // true would only warn: an oversized chunk would silently be left out offline.
+  expect(options.showMaximumFileSizeToCacheInBytesWarning).toBeUndefined()
+})
+
+test('falls back to the app shell for navigations, never for the API, and never caches the API', () => {
+  const { workbox } = pwaOptions()
+  const denylist = workbox?.navigateFallbackDenylist ?? []
+
+  expect(workbox?.navigateFallback).toBe('index.html')
+  expect(denylist.some((rule) => rule.test('/api/auth/me'))).toBe(true)
+  expect(denylist.some((rule) => rule.test('/mcp'))).toBe(true)
+  expect(denylist.some((rule) => rule.test('/settings'))).toBe(false)
+  expect(denylist.some((rule) => rule.test('/mcp-notes'))).toBe(false)
+  expect(workbox?.runtimeCaching).toBeUndefined()
+})
+
+test('asks before updating and registers the worker from the app', () => {
+  const options = pwaOptions()
+
+  expect(options.registerType).toBe('prompt')
+  expect(options.injectRegister).toBe(false)
+  expect(options.devOptions?.enabled).toBeUndefined()
+})
+
+test('references every precached public asset that exists', () => {
+  const assets = pwaOptions().includeAssets as string[]
+
+  expect(assets.every((asset) => existsSync(`${publicDir}${asset}`))).toBe(true)
+  expect(readFileSync(`${publicDir}apple-touch-icon.png`).length).toBeGreaterThan(0)
+})

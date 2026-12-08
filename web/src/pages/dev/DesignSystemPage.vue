@@ -41,6 +41,7 @@ const selectOptions = computed(() => [
 ])
 const menuItems = computed(() => [
   { key: 'edit', label: t('design.menuEdit') },
+  { key: 'busy', label: t('design.menuDisabled'), disabled: true },
   { key: 'delete', label: t('design.menuDelete'), danger: true },
 ])
 const sampleTags = pastelTokens.map((color) =>
@@ -73,6 +74,7 @@ const sampleTags = pastelTokens.map((color) =>
         <BaseButton variant="secondary">{{ t('design.secondary') }}</BaseButton>
         <BaseButton loading>{{ t('design.primary') }}</BaseButton>
         <BaseButton disabled>{{ t('design.disabled') }}</BaseButton>
+        <BaseButton variant="secondary" to="/design-system">{{ t('design.buttonLink') }}</BaseButton>
         <BaseLink to="/design-system">{{ t('design.secondary') }}</BaseLink>
       </div>
     </section>

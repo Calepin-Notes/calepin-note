@@ -3,10 +3,12 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus } from 'lucide-vue-next'
 import { buildTree } from '@/helpers/notebook_tree'
+import { useExport } from '@/composables/useExport'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
+import ExportNotice from '@/components/export/ExportNotice.vue'
 import NotebookDialog from './NotebookDialog.vue'
 import NotebookTreeItem from './NotebookTreeItem.vue'
 import SidebarSection from './SidebarSection.vue'
@@ -14,6 +16,7 @@ import SidebarSection from './SidebarSection.vue'
 const { t } = useI18n()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
+const { exportNotebook } = useExport()
 
 const tree = computed(() =>
   buildTree(notebooks.all, navigation.workspaceScope ? navigation.workspaceId : null)
@@ -30,6 +33,8 @@ const actions: Record<string, (id: string) => void> = {
   default: (id) => void notebooks.makeDefault(id),
   workspace: (id) => navigation.enterWorkspace(id),
   delete: (id) => (deleting.value = { open: true, id }),
+  exportMarkdown: (id) => void exportNotebook(id, 'markdown'),
+  exportHtml: (id) => void exportNotebook(id, 'html'),
 }
 
 function onAction(key: string, id: string) {
@@ -57,6 +62,7 @@ function onSaved(id: string) {
         <Plus class="size-4" aria-hidden="true" />
       </BaseIconButton>
     </template>
+    <ExportNotice :scopes="['notebook']" />
     <ul data-testid="notebook-tree">
       <NotebookTreeItem v-for="node in tree" :key="node.notebook.id" :node="node" @action="onAction" />
     </ul>

@@ -1,0 +1,21 @@
+{
+  "export": {
+    "all": {
+      "button": "Export everything",
+      "hint": "ZIP archive of all your notes in Markdown, with a YAML header. Works offline."
+    },
+    "note": {
+      "markdown": "Export as Markdown",
+      "html": "Export as HTML"
+    },
+    "notebook": {
+      "markdown": "Export as Markdown (ZIP)",
+      "html": "Export as HTML (ZIP)"
+    },
+    "busy": "Exporting…",
+    "success": "Export complete: {fileName}",
+    "failure": "The export failed. Try again.",
+    "details": "Technical details",
+    "dismiss": "Dismiss"
+  }
+}

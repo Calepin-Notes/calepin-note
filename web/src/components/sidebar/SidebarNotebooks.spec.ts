@@ -1,9 +1,15 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cleanUpLibraryTest, dialogButton, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
+import { useExportsStore } from '@/stores/exports'
 import SidebarNotebooks from './SidebarNotebooks.vue'
+
+const downloads = vi.hoisted(() => [] as string[])
+vi.mock('@/helpers/download', () => ({
+  downloadBlob: (_blob: Blob, fileName: string) => downloads.push(fileName),
+}))
 
 let inboxId: string
 let workId: string
@@ -119,4 +125,18 @@ test('edits a notebook from its menu without changing the view', async () => {
   await eventually(() => expect(notebooks.byId.get(workId)?.name).toBe('Job'))
   expect(useNavigationStore().view).toEqual({ kind: 'all' })
   expect(notebooks.byId.get(subId)?.parent_id).toBe(workId)
+})
+
+test('exports a notebook as a Markdown ZIP from its menu', async () => {
+  downloads.length = 0
+  const wrapper = mountWithStores(SidebarNotebooks)
+  await chooseAction(wrapper, 'Work', 'Export as Markdown (ZIP)')
+  await eventually(() => expect(downloads).toHaveLength(1))
+  expect(downloads[0]).toMatch(/^Work-\d{4}-\d{2}-\d{2}\.zip$/)
+})
+
+test('shows a failed notebook export above the tree', async () => {
+  useExportsStore().notice = { scope: 'notebook', outcome: 'failure', detail: 'disk full' }
+  const wrapper = mountWithStores(SidebarNotebooks)
+  await eventually(() => expect(wrapper.get('[role="alert"]').text()).toContain('disk full'))
 })

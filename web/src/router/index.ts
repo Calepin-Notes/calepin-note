@@ -12,10 +12,14 @@ declare module 'vue-router' {
 
 const routes: RouteRecordRaw[] = [
   {
+    // Signed-in layout: opens the local library and syncs it for its children.
     path: '/',
-    name: 'home',
     component: () => import('@/pages/app/HomePage.vue'),
     meta: { requiresAuth: true },
+    children: [
+      { path: '', name: 'home', component: () => import('@/components/app/AppShell.vue') },
+      { path: 'settings', name: 'settings', component: () => import('@/pages/app/SettingsPage.vue') },
+    ],
   },
   {
     path: '/login',

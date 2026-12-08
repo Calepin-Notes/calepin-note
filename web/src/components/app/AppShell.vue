@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-vue-next'
 import { columnBounds } from '@/helpers/layout'
+import { useEditorShortcuts } from '@/composables/useEditorShortcuts'
+import { useNoteShortcuts } from '@/composables/useNoteShortcuts'
 import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
@@ -13,8 +15,12 @@ import ColumnResizer from './ColumnResizer.vue'
 
 /**
  * Three resizable, collapsible columns: sidebar, note list, note (SPEC §8.1).
+ * The note and editor shortcuts live here, with the notes screen: other
+ * pages of the signed-in layout (settings) never trigger them.
  */
 const { t } = useI18n()
+useNoteShortcuts()
+useEditorShortcuts()
 const layout = useLayoutStore()
 const editor = useEditorStore()
 /** Distraction-free mode hides both columns without forgetting their state (SPEC §8.1). */

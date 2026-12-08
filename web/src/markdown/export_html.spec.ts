@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import { expect, test } from 'vitest'
+import type { PreviewLabels } from './env'
+import { htmlDocument } from '@/helpers/html_document'
+import { renderExportHtml, staticExportHtml } from './export_html'
+
+const labels: PreviewLabels = {
+  copy: 'Copy',
+  zoomIn: 'Zoom in',
+  zoomOut: 'Zoom out',
+  resetZoom: 'Reset',
+  fullscreen: 'Full screen',
+  alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
+}
+
+const fakeDiagram = async (source: string) => `<svg data-test="diagram">${source.length}</svg>`
+
+const dom = (html: string) => {
+  const root = document.createElement('div')
+  root.innerHTML = html
+  return root
+}
+
+const render = (body: string) => renderExportHtml(body, { labels, drawDiagram: fakeDiagram })
+
+test('keeps code blocks without the copy button', async () => {
+  const root = dom(await render('```text title="notes.txt"\nhello\n```'))
+  expect(root.querySelector('pre code')?.textContent).toBe('hello')
+  expect(root.querySelector('.code-block-title')?.textContent).toBe('notes.txt')
+  expect(root.querySelector('button')).toBeNull()
+})
+
+test('highlights code with Shiki colors', async () => {
+  const root = dom(await render('```ts\nconst answer = 42\n```'))
+  expect(root.querySelector('pre code span[style*="color:#"]')).not.toBeNull()
+})
+
+test('keeps math as MathML only, which needs no style sheet or font', async () => {
+  const root = dom(await render('Inline $a^2$ and\n\n$$\nE = mc^2\n$$'))
+  expect(root.querySelectorAll('math')).toHaveLength(2)
+  expect(root.querySelector('.katex-html')).toBeNull()
+})
+
+test('draws Mermaid diagrams as inline SVG without the zoom toolbar', async () => {
+  const root = dom(await render('```mermaid\ngraph TD; A-->B\n```'))
+  expect(root.querySelector('svg[data-test="diagram"]')).not.toBeNull()
+  expect(root.querySelector('.diagram-toolbar')).toBeNull()
+  expect(root.querySelector('.diagram-source')).toBeNull()
+})
+
+test('keeps the diagram source as code when Mermaid fails', async () => {
+  const html = await staticExportHtml(
+    '<figure class="diagram"><div class="diagram-canvas"><pre class="diagram-source">bad &lt;graph&gt;</pre></div></figure>',
+    () => Promise.reject(new Error('parse error'))
+  )
+  expect(dom(html).querySelector('pre code')?.textContent).toBe('bad <graph>')
+})
+
+test('makes task checkboxes read-only and drops app attributes', async () => {
+  const root = dom(await render('- [x] done\n- [ ] todo'))
+  const boxes = [...root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')]
+  expect(boxes.map((box) => box.disabled)).toEqual([true, true])
+  expect(root.querySelector('[data-source-line]')).toBeNull()
+})
+
+test('keeps the preview sanitizer: no script or event handler', async () => {
+  const root = dom(await render('<script>alert(1)</script><img src="x.png" onerror="alert(1)">'))
+  expect(root.querySelector('script')).toBeNull()
+  expect(root.querySelector('img')?.getAttribute('onerror')).toBeNull()
+})
+
+test('renders an empty body as empty HTML', async () => {
+  expect(await render('')).toBe('')
+})
+
+test('a hostile title and body leave no script nor event handler in the exported document', async () => {
+  const body = await render(
+    '<img src=x onerror=alert(1)>\n\n<script>alert(2)</script>\n\n<a href="javascript:alert(3)">x</a>'
+  )
+  const html = htmlDocument({ title: '</title><script>alert(1)</script>', lang: 'en', body })
+  const parsed = new DOMParser().parseFromString(html, 'text/html')
+
+  const handlers = [...parsed.querySelectorAll('*')].flatMap((element) =>
+    element.getAttributeNames().filter((name) => name.startsWith('on'))
+  )
+  expect(parsed.querySelector('script')).toBeNull()
+  expect(handlers).toEqual([])
+  expect(parsed.querySelector('a[href^="javascript:"]')).toBeNull()
+  expect(parsed.querySelector('meta[http-equiv="Content-Security-Policy"]')).not.toBeNull()
+})

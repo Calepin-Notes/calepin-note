@@ -6,7 +6,8 @@
     "declaration": true,
     "declarationMap": true,
     "sourceMap": true,
-    "types": []
+    "types": [],
+    "lib": ["ES2024"]
   },
   "include": ["src"],
   "exclude": ["src/**/*.spec.ts"]

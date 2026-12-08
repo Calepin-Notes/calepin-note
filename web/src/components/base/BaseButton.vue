@@ -1,10 +1,18 @@
 <script setup lang="ts">
+import { RouterLink, type RouteLocationRaw } from 'vue-router'
+
+/**
+ * Pill button of the design system. With `to`, the same look on a
+ * RouterLink (in-app navigation): `type`, `loading` and `disabled` only
+ * apply to the button.
+ */
 interface Props {
   variant?: 'primary' | 'secondary'
   type?: 'button' | 'submit'
   loading?: boolean
   disabled?: boolean
   block?: boolean
+  to?: RouteLocationRaw
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -13,7 +21,11 @@ const props = withDefaults(defineProps<Props>(), {
   loading: false,
   disabled: false,
   block: false,
+  to: undefined,
 })
+
+const base =
+  'inline-flex min-h-11 items-center justify-center gap-2 rounded-pill px-6 font-semibold whitespace-nowrap transition-colors'
 
 const variants: Record<NonNullable<Props['variant']>, string> = {
   primary: 'bg-coral-deep text-cream hover:bg-coral-deep/90',
@@ -22,12 +34,20 @@ const variants: Record<NonNullable<Props['variant']>, string> = {
 </script>
 
 <template>
+  <RouterLink
+    v-if="props.to"
+    :to="props.to"
+    :class="[base, variants[props.variant], { 'w-full': props.block }]"
+  >
+    <slot />
+  </RouterLink>
   <button
+    v-else
     :type="props.type"
     :disabled="props.disabled || props.loading"
     :aria-busy="props.loading"
-    class="inline-flex min-h-11 items-center justify-center gap-2 rounded-pill px-6 font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-60"
-    :class="[variants[props.variant], { 'w-full': props.block }]"
+    class="disabled:cursor-not-allowed disabled:opacity-60"
+    :class="[base, variants[props.variant], { 'w-full': props.block }]"
   >
     <slot />
   </button>

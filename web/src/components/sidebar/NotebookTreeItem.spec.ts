@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
 import { buildTree, type NotebookNode } from '@/helpers/notebook_tree'
+import { useExportsStore } from '@/stores/exports'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
@@ -95,7 +96,13 @@ test('hides Set as default and Delete for the default notebook', async () => {
 
   const items = await openMenu(wrapper, 'Inbox')
 
-  expect(items.map((item) => item.text())).toEqual(['New subnotebook', 'Edit', 'Open as workspace'])
+  expect(items.map((item) => item.text())).toEqual([
+    'New subnotebook',
+    'Edit',
+    'Open as workspace',
+    'Export as Markdown (ZIP)',
+    'Export as HTML (ZIP)',
+  ])
 })
 
 test('hides Delete for a notebook whose subnotebook is the default', async () => {
@@ -120,6 +127,8 @@ test('offers every action for another notebook', async () => {
     'Edit',
     'Set as default',
     'Open as workspace',
+    'Export as Markdown (ZIP)',
+    'Export as HTML (ZIP)',
     'Delete',
   ])
 })
@@ -176,4 +185,26 @@ test('keeps the drop hint off the whole row', () => {
   expect(wrapper.get('[data-testid="pastel-tile"]').attributes('title')).toBe(
     'Drag to reorder or move into another notebook'
   )
+})
+
+test('disables the export items while another export runs', async () => {
+  useExportsStore().busy = true
+  const wrapper = mountItem(workId)
+
+  const items = await openMenu(wrapper, 'Work')
+  await items.find((item) => item.text() === 'Export as Markdown (ZIP)')?.trigger('click')
+
+  const disabled = items
+    .filter((item) => item.attributes('aria-disabled') === 'true')
+    .map((item) => item.text())
+  expect(disabled).toEqual(['Export as Markdown (ZIP)', 'Export as HTML (ZIP)'])
+  expect(wrapper.emitted('action')).toBeUndefined()
+})
+
+test('enables the export items when no export runs', async () => {
+  const wrapper = mountItem(workId)
+
+  const items = await openMenu(wrapper, 'Work')
+
+  expect(items.some((item) => item.attributes('aria-disabled') === 'true')).toBe(false)
 })

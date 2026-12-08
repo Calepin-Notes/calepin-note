@@ -34,10 +34,21 @@ pnpm lint && pnpm typecheck && pnpm test   # Japa (PostgreSQL), Vitest
 pnpm test:e2e                             # Playwright
 ```
 
+`pnpm test:e2e` lance deux projets Playwright : `chromium` sur le serveur de développement Vite, et `pwa` sur la version de production (`vite build` puis `vite preview` sur le port 4173, `/api` relayé vers AdonisJS) pour les parcours hors ligne (`web/e2e/offline.spec.ts`).
+
+## Hors ligne (PWA)
+
+- **Installation** : depuis Chrome ou Edge, bouton « Installer » de la barre d'adresse ; sur Android, « Ajouter à l'écran d'accueil » ; sur iOS (Safari), « Partager » puis « Sur l'écran d'accueil ». Le service worker n'existe que dans la version de production (`pnpm build`), pas avec `pnpm dev`.
+- **Ce qui marche sans réseau** : l'application se lance depuis le cache du service worker (HTML, JS, CSS, polices, grammaires Shiki, Mermaid, KaTeX) ; les notes viennent de la base locale de l'appareil. On peut créer, modifier, classer, prévisualiser et exporter ses notes ; les modifications attendent dans la file locale et partent à la synchronisation au retour du réseau. L'historique des révisions demande une connexion.
+- **Mises à jour** : une nouvelle version n'est jamais appliquée en pleine saisie ; un bandeau « Nouvelle version disponible » propose de recharger.
+- **Couleurs** : le manifeste n'a pas de champ standard pour le mode sombre ; il porte la paire claire (écran de démarrage, barre de titre à l'installation). La paire sombre est appliquée par la balise `<meta name="theme-color" media="(prefers-color-scheme: dark)">` de `index.html`.
+- **Stockage persistant** : demandé au premier lancement ; le résultat, l'espace utilisé et le bouton « Exporter toutes les notes » sont dans **Réglages › Stockage et hors ligne**.
+- **Tester** : `pnpm test:e2e` (projet `pwa`) coupe le réseau, recharge l'application, crée et modifie une note, vérifie le rendu du code, des formules et des diagrammes, puis la synchronisation au retour du réseau.
+
 ## Variables d'environnement
 
 Voir `server/.env.example`. Notables : `APP_URL` (liens des e-mails), `REGISTRATION_OPEN` (fermer l'inscription publique), `MAIL_MAILER` (`smtp` en local, `resend` en production avec `RESEND_API_KEY`).
 
 ## Limites connues
 
-- iOS peut purger le stockage d'une PWA non utilisée pendant plusieurs semaines ; seules des modifications non encore synchronisées seraient alors perdues (voir phase 5).
+- iOS peut purger le stockage d'une PWA non utilisée pendant plusieurs semaines ; seules des modifications non encore synchronisées seraient alors perdues. L'état du stockage persistant est affiché dans **Réglages › Stockage et hors ligne**, d'où l'on peut aussi exporter toutes ses notes par précaution.
