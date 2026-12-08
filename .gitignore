@@ -1,13 +1,52 @@
-node_modules
-dist
-build
-coverage
-tmp
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Builds and generated files
+dist/
+build/
+*.tsbuildinfo
+server/public/
+shared/dist/
+web/src/styles/brand.generated.css
+.vite/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/
+
+# Secrets and local environment (examples and test env stay versioned)
 .env
-.env.local
-.DS_Store
+.env.*
+!.env.example
+!.env.test
+*.pem
+*.key
+
+# Tests
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Logs and temporary files
 *.log
-test-results
-playwright-report
-/infos
-server/public
+logs/
+/tmp/
+server/tmp/*
+!server/tmp/.gitkeep
+
+# Claude Code: personal settings and worktrees stay local
+.claude/settings.local.json
+.claude/worktrees/
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.fleet/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Source material (brief, logo kit), copied into docs/ and web/
+/infos/
