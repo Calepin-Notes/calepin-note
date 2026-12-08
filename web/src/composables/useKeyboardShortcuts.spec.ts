@@ -1,0 +1,144 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { defineComponent, h } from 'vue'
+import { mount, type VueWrapper } from '@vue/test-utils'
+import { createPinia, setActivePinia } from 'pinia'
+import { testPlugins } from '@/test/components'
+import { useEditorStore } from '@/stores/editor'
+import { useLayoutStore } from '@/stores/layout'
+import { useNavigationStore } from '@/stores/navigation'
+import { usePaletteStore } from '@/stores/palette'
+import { useShortcutsStore } from '@/stores/shortcuts'
+import { useKeyboardShortcuts } from './useKeyboardShortcuts'
+
+let wrapper: VueWrapper
+
+beforeEach(() => {
+  localStorage.clear()
+  setActivePinia(createPinia())
+  wrapper = mount(defineComponent({ setup: () => (useKeyboardShortcuts(), () => h('div')) }), {
+    global: { plugins: testPlugins() },
+  })
+})
+afterEach(() => {
+  wrapper.unmount()
+  vi.useRealTimers()
+})
+
+function press(key: string, options: KeyboardEventInit = {}): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, ctrlKey: true, cancelable: true, ...options })
+  window.dispatchEvent(event)
+  return event
+}
+
+test('toggles preview and side by side when a note is open', () => {
+  const editor = useEditorStore()
+  useNavigationStore().openNoteId = 'n1'
+  expect(press('e').defaultPrevented).toBe(true)
+  expect(editor.mode).toBe('preview')
+  press('p')
+  expect(editor.mode).toBe('split')
+})
+
+test('leaves Ctrl/Cmd+P to the browser without an open note', () => {
+  const event = press('p')
+  expect(event.defaultPrevented).toBe(false)
+  expect(useEditorStore().mode).toBe('editor')
+})
+
+test('toggles distraction-free mode with Ctrl/Cmd+Shift+D when a note is open', () => {
+  useNavigationStore().openNoteId = 'n1'
+  press('D', { shiftKey: true })
+  expect(useEditorStore().focusMode).toBe(true)
+})
+
+test('does not enter distraction-free mode without an open note', () => {
+  press('D', { shiftKey: true })
+  expect(useEditorStore().focusMode).toBe(false)
+})
+
+test('does nothing behind an open dialog', () => {
+  useNavigationStore().openNoteId = 'n1'
+  const dialog = document.createElement('dialog')
+  dialog.setAttribute('open', '')
+  document.body.append(dialog)
+
+  press('e')
+
+  expect(useEditorStore().mode).toBe('editor')
+  dialog.remove()
+})
+
+test('asks for the actions menu with Ctrl/Cmd+J', () => {
+  useNavigationStore().openNoteId = 'n1'
+  press('j', { metaKey: true, ctrlKey: false })
+  expect(useEditorStore().actionsRequest).toBe(1)
+})
+
+test('still works when the editor already handled the key', () => {
+  useNavigationStore().openNoteId = 'n1'
+  const handledByEditor = (event: Event) => event.preventDefault()
+  window.addEventListener('keydown', handledByEditor, { capture: true })
+
+  press('D', { shiftKey: true })
+
+  expect(useEditorStore().focusMode).toBe(true)
+  window.removeEventListener('keydown', handledByEditor, { capture: true })
+})
+
+test('opens the command palette with Ctrl/Cmd+K, even while typing', () => {
+  const input = document.createElement('input')
+  document.body.append(input)
+  const event = new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true, cancelable: true })
+
+  input.dispatchEvent(event)
+
+  expect(event.defaultPrevented).toBe(true)
+  expect(usePaletteStore().open).toBe(true)
+  input.remove()
+})
+
+test('runs a two-key sequence pressed within the delay', () => {
+  useNavigationStore().show({ kind: 'trash' })
+  press('g', { ctrlKey: false })
+  press('a', { ctrlKey: false })
+  expect(useNavigationStore().view).toEqual({ kind: 'all' })
+})
+
+test('forgets a sequence after the delay', () => {
+  vi.useFakeTimers()
+  useNavigationStore().show({ kind: 'trash' })
+  press('g', { ctrlKey: false })
+  vi.advanceTimersByTime(1500)
+  press('a', { ctrlKey: false })
+  expect(useNavigationStore().view).toEqual({ kind: 'trash' })
+})
+
+test('ignores sequences without Ctrl/Cmd while typing in a field', () => {
+  useNavigationStore().show({ kind: 'trash' })
+  const input = document.createElement('input')
+  document.body.append(input)
+  const type = (key: string) => input.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }))
+
+  type('g')
+  type('a')
+
+  expect(useNavigationStore().view).toEqual({ kind: 'trash' })
+  input.remove()
+})
+
+test('uses the bindings the user chose instead of the defaults', () => {
+  useShortcutsStore().setBindings('layout.toggleSidebar', ['mod+shift+y'])
+
+  expect(press('\\').defaultPrevented).toBe(false)
+  press('Y', { shiftKey: true })
+
+  expect(useLayoutStore().columns.sidebar.collapsed).toBe(true)
+})
+
+test("leaves a disabled command's keys alone", () => {
+  useNavigationStore().openNoteId = 'n1'
+  useShortcutsStore().disable('editor.togglePreview')
+
+  expect(press('e').defaultPrevented).toBe(false)
+  expect(useEditorStore().mode).toBe('editor')
+})

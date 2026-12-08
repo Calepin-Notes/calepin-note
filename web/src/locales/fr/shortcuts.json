@@ -1,0 +1,34 @@
+{
+  "shortcuts": {
+    "title": "Raccourcis clavier",
+    "description": "Changez les touches de chaque commande. Vos raccourcis sont gardés sur cet appareil.",
+    "filter": "Chercher une commande",
+    "resetAll": "Tout rétablir",
+    "customized": "Personnalisé",
+    "none": "Aucun raccourci",
+    "change": "Changer",
+    "changeFor": "Changer le raccourci de « {command} »",
+    "disable": "Désactiver",
+    "disableFor": "Désactiver le raccourci de « {command} »",
+    "reset": "Rétablir",
+    "resetFor": "Rétablir le raccourci par défaut de « {command} »",
+    "conflict": "Déjà utilisé par « {command} » ({context}). Changez ou désactivez d'abord celui-ci.",
+    "contexts": {
+      "app": "Partout",
+      "list": "Liste de notes",
+      "editor": "Éditeur"
+    },
+    "contextHelp": {
+      "app": "Fonctionnent partout sur l'écran des notes, même pendant la saisie s'ils utilisent Ctrl ou ⌘.",
+      "list": "Fonctionnent hors des champs de saisie : liste de notes, barre latérale, aperçu.",
+      "editor": "Fonctionnent pendant la saisie du texte de la note."
+    },
+    "record": {
+      "label": "Nouveau raccourci",
+      "placeholder": "Appuyez sur les touches…",
+      "help": "Appuyez sur une combinaison de touches, ou deux à la suite pour une séquence. Échap annule.",
+      "save": "Enregistrer",
+      "cancel": "Annuler"
+    }
+  }
+}

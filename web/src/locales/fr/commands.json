@@ -1,0 +1,64 @@
+{
+  "commands": {
+    "palette": {
+      "open": "Ouvrir la palette de commandes",
+      "title": "Palette de commandes",
+      "search": "Chercher des commandes, carnets, tags et sections",
+      "placeholder": "Chercher… (> commandes, / carnets, # tags, {'@'} sections)",
+      "results": "Résultats",
+      "hint": "↑ ↓ pour se déplacer, Entrée pour choisir, Échap pour fermer",
+      "kinds": {
+        "command": "Commande",
+        "notebook": "Carnet",
+        "tag": "Tag",
+        "heading": "Titre",
+        "task": "Tâche"
+      }
+    },
+    "note": {
+      "new": "Nouvelle note",
+      "duplicate": "Dupliquer la note"
+    },
+    "history": {
+      "back": "Revenir à la note précédente",
+      "forward": "Aller à la note suivante"
+    },
+    "editor": {
+      "togglePreview": "Basculer l'aperçu",
+      "toggleSplit": "Basculer le côte à côte",
+      "toggleFocus": "Basculer le mode sans distraction",
+      "actions": "Ouvrir les actions de la note",
+      "outline": "Afficher le plan de la note"
+    },
+    "layout": {
+      "toggleSidebar": "Afficher ou masquer la barre latérale",
+      "toggleList": "Afficher ou masquer la liste de notes"
+    },
+    "view": {
+      "allNotes": "Aller à toutes les notes",
+      "trash": "Aller à la corbeille"
+    },
+    "sync": {
+      "now": "Synchroniser maintenant"
+    },
+    "app": {
+      "settings": "Ouvrir les réglages",
+      "shortcuts": "Raccourcis clavier"
+    },
+    "format": {
+      "bold": "Gras",
+      "italic": "Italique"
+    },
+    "lines": {
+      "join": "Joindre les lignes",
+      "sort": "Trier les lignes",
+      "cycleCase": "Changer la casse"
+    },
+    "template": {
+      "new": "Nouvelle note depuis un modèle"
+    },
+    "search": {
+      "focus": "Chercher dans les notes"
+    }
+  }
+}

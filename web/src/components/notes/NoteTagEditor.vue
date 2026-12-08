@@ -5,6 +5,7 @@ import { X } from 'lucide-vue-next'
 import { fieldLimits } from '@/helpers/field_limits'
 import { suggestTags } from '@/helpers/tags'
 import { useTagsStore } from '@/stores/tags'
+import BaseFuzzyText from '@/components/base/BaseFuzzyText.vue'
 import TagChip from './TagChip.vue'
 
 interface Props {
@@ -109,7 +110,7 @@ async function submit() {
           class="flex min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm aria-selected:bg-butter hover:bg-butter"
           @mousedown.prevent="add(tag.name)"
         >
-          #{{ tag.name }}
+          #<BaseFuzzyText :text="tag.name" :query="query" />
         </li>
       </ul>
     </div>

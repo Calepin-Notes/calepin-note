@@ -1,0 +1,63 @@
+<script setup lang="ts">
+import { ref, useId, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { Search, X } from 'lucide-vue-next'
+import { useSearchStore } from '@/stores/search'
+import BaseIconButton from '@/components/base/BaseIconButton.vue'
+
+/**
+ * Search field of the note list (SPEC §8.5): searches the current view;
+ * Escape or the clear button empties it.
+ */
+const { t } = useI18n()
+const search = useSearchStore()
+const input = ref<HTMLInputElement | null>(null)
+const hintId = useId()
+
+function clear(): void {
+  search.clear()
+  input.value?.focus()
+}
+
+function onEscape(event: KeyboardEvent): void {
+  if (search.query === '') return
+  event.preventDefault()
+  event.stopPropagation()
+  search.clear()
+}
+
+watch(
+  () => search.focusRequests,
+  () => {
+    input.value?.focus()
+    input.value?.select()
+  }
+)
+</script>
+
+<template>
+  <div
+    role="search"
+    class="flex items-center gap-1 rounded-control border-2 border-outline bg-white pl-3 focus-within:border-coral"
+    data-testid="note-search"
+  >
+    <Search class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />
+    <input
+      ref="input"
+      v-model="search.query"
+      type="text"
+      enterkeyhint="search"
+      autocomplete="off"
+      spellcheck="false"
+      :aria-label="t('notes.search.label')"
+      :aria-describedby="hintId"
+      :placeholder="t('notes.search.placeholder')"
+      class="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-cocoa outline-none"
+      @keydown.esc="onEscape"
+    />
+    <span :id="hintId" class="sr-only">{{ t('notes.search.hint') }}</span>
+    <BaseIconButton v-if="search.query !== ''" :label="t('notes.search.clear')" @click="clear">
+      <X class="size-4" aria-hidden="true" />
+    </BaseIconButton>
+  </div>
+</template>

@@ -4,10 +4,13 @@ import { findMatches, stepMatch } from '@/helpers/text_search'
 /**
  * Find in the preview, code blocks included (SPEC §8.3). Matches are shown
  * with the CSS Custom Highlight API, which leaves the rendered HTML alone;
- * browsers without it still count and scroll to matches.
+ * browsers without it still count and scroll to matches. The terms of the
+ * note list's search (SPEC §8.5) are marked too, and fill the find field
+ * when it opens empty.
  */
 const allName = 'preview-search'
 const currentName = 'preview-search-current'
+const termsName = 'note-search'
 
 /** KaTeX's MathML copy is for screen readers only: matches there would be invisible. */
 const hiddenText = '.katex-mathml'
@@ -35,7 +38,11 @@ function rangesFor(root: HTMLElement, query: string): Range[] {
 
 const highlights = () => (typeof CSS !== 'undefined' && 'highlights' in CSS ? CSS.highlights : null)
 
-export function usePreviewSearch(root: Ref<HTMLElement | null>, html: Ref<string>) {
+export function usePreviewSearch(
+  root: Ref<HTMLElement | null>,
+  html: Ref<string>,
+  terms: Ref<readonly string[]> = ref([])
+) {
   const open = ref(false)
   const query = ref('')
   const ranges = shallowRef<Range[]>([])
@@ -58,9 +65,20 @@ export function usePreviewSearch(root: Ref<HTMLElement | null>, html: Ref<string
   async function refresh(scroll: boolean): Promise<void> {
     await nextTick()
     ranges.value = open.value && root.value && query.value ? rangesFor(root.value, query.value) : []
-    current.value = ranges.value.length > 0 ? Math.min(Math.max(current.value, 0), ranges.value.length - 1) : -1
+    current.value =
+      ranges.value.length > 0 ? Math.min(Math.max(current.value, 0), ranges.value.length - 1) : -1
     if (scroll) reveal()
     else paint()
+  }
+
+  /** Marks the list search's terms (after each render of the note). */
+  async function paintTerms(): Promise<void> {
+    await nextTick()
+    const registry = highlights()
+    if (!registry) return
+    const element = root.value
+    const termRanges = element ? terms.value.flatMap((term) => rangesFor(element, term)) : []
+    registry.set(termsName, new Highlight(...termRanges))
   }
 
   function move(delta: 1 | -1): void {
@@ -77,12 +95,17 @@ export function usePreviewSearch(root: Ref<HTMLElement | null>, html: Ref<string
     current.value = 0
     void refresh(true)
   })
+  watch(open, (isOpen) => {
+    if (isOpen && query.value === '' && terms.value[0]) query.value = terms.value[0]
+  })
   watch(open, () => void refresh(true), { flush: 'post' })
+  watch([html, terms], () => void paintTerms(), { flush: 'post', immediate: true })
   // The note was edited: matches move, the reader's scroll position stays.
   watch(html, () => void refresh(false), { flush: 'post' })
   onScopeDispose(() => {
     highlights()?.delete(allName)
     highlights()?.delete(currentName)
+    highlights()?.delete(termsName)
   })
 
   return {

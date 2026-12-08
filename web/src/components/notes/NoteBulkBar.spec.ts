@@ -41,7 +41,7 @@ test('shows how many notes are selected', () => {
 test('sets the status of the checked notes only', async () => {
   const wrapper = mountWithStores(NoteBulkBar)
 
-  await wrapper.findAll('select')[1]?.setValue('completed')
+  await wrapper.get('select').setValue('completed')
 
   await eventually(() =>
     expect(checkedIds.map((id) => noteById(id)?.status)).toEqual(['completed', 'completed'])
@@ -53,9 +53,11 @@ test('moves the checked notes to a notebook', async () => {
   const notebooks = useNotebooksStore()
   const work = await notebooks.create({ name: 'Work', parentId: null })
   const wrapper = mountWithStores(NoteBulkBar)
-  await eventually(() => expect(wrapper.findAll('select')[0]?.findAll('option')).toHaveLength(3))
+  await wrapper.get('button[aria-haspopup="listbox"]').trigger('click')
+  await wrapper.get('input[aria-autocomplete="list"]').setValue('work')
+  await eventually(() => expect(wrapper.findAll('[role="option"]')).toHaveLength(1))
 
-  await wrapper.findAll('select')[0]?.setValue(work.id)
+  await wrapper.get('[role="option"]').trigger('mousedown')
 
   await eventually(() =>
     expect(checkedIds.map((id) => noteById(id)?.notebook_id)).toEqual([work.id, work.id])
@@ -65,10 +67,10 @@ test('moves the checked notes to a notebook', async () => {
 
 test('resets the selects after each action so the same choice can be applied again', async () => {
   const wrapper = mountWithStores(NoteBulkBar)
-  await wrapper.findAll('select')[1]?.setValue('completed')
+  await wrapper.get('select').setValue('completed')
   await eventually(() => expect(noteById(checkedIds[0] ?? '')?.status).toBe('completed'))
 
-  await eventually(() => expect((wrapper.findAll('select')[1]?.element as HTMLSelectElement).value).toBe(''))
+  await eventually(() => expect((wrapper.get('select').element as HTMLSelectElement).value).toBe(''))
 })
 
 test('adds a tag to the checked notes', async () => {

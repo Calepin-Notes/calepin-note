@@ -9,6 +9,9 @@ import frSync from './fr/sync.json'
 import frExport from './fr/export.json'
 import frPwa from './fr/pwa.json'
 import frSettings from './fr/settings.json'
+import frCommands from './fr/commands.json'
+import frShortcuts from './fr/shortcuts.json'
+import frTemplates from './fr/templates.json'
 import enCommon from './en/common.json'
 import enAuth from './en/auth.json'
 import enApp from './en/app.json'
@@ -19,6 +22,9 @@ import enSync from './en/sync.json'
 import enExport from './en/export.json'
 import enPwa from './en/pwa.json'
 import enSettings from './en/settings.json'
+import enCommands from './en/commands.json'
+import enShortcuts from './en/shortcuts.json'
+import enTemplates from './en/templates.json'
 
 /**
  * One file per domain and per language, each wrapped in its domain key (so
@@ -37,6 +43,9 @@ export const messages = {
     ...frExport,
     ...frPwa,
     ...frSettings,
+    ...frCommands,
+    ...frShortcuts,
+    ...frTemplates,
   },
   en: {
     ...enCommon,
@@ -49,6 +58,9 @@ export const messages = {
     ...enExport,
     ...enPwa,
     ...enSettings,
+    ...enCommands,
+    ...enShortcuts,
+    ...enTemplates,
   },
 } satisfies Record<Locale, Record<string, unknown>>
 

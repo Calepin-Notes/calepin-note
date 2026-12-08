@@ -1,0 +1,58 @@
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { shortcutContexts, type CommandInfo, type ShortcutContext } from '@/commands/types'
+import { fuzzyFilter } from '@/helpers/fuzzy'
+import { findConflict } from '@/helpers/shortcuts'
+import { useShortcutsStore } from '@/stores/shortcuts'
+import { useCommands } from './useCommands'
+
+export interface ShortcutGroup {
+  context: ShortcutContext
+  commands: (CommandInfo & { customized: boolean })[]
+}
+
+/**
+ * The shortcut list of the settings (SPEC §8.9): every command grouped by
+ * context, filtered by fuzzy search, and the checks before changing one.
+ */
+export function useShortcutSettings() {
+  const { t } = useI18n()
+  const shortcuts = useShortcutsStore()
+  const { all, bound } = useCommands()
+  const filter = ref('')
+
+  const commands = computed(() => bound(all))
+
+  const groups = computed<ShortcutGroup[]>(() => {
+    const matching = fuzzyFilter(commands.value, filter.value, (command) => t(command.label))
+    return shortcutContexts
+      .map((context) => ({
+        context,
+        commands: matching
+          .filter((command) => command.context === context)
+          .map((command) => ({ ...command, customized: shortcuts.isCustomized(command.id) })),
+      }))
+      .filter((group) => group.commands.length > 0)
+  })
+
+  /** Message naming the command that already uses `binding`, or `null`. */
+  function conflictMessage(command: CommandInfo, binding: string): string | null {
+    const conflict = findConflict(binding, command, commands.value)
+    const other = conflict ? all.find((candidate) => candidate.id === conflict.commandId) : undefined
+    if (!other) return null
+    return t('shortcuts.conflict', {
+      command: t(other.label),
+      context: t(`shortcuts.contexts.${other.context}`),
+    })
+  }
+
+  return {
+    filter,
+    groups,
+    conflictMessage,
+    save: (id: string, binding: string) => shortcuts.setBindings(id, [binding]),
+    disable: shortcuts.disable,
+    reset: shortcuts.reset,
+    resetAll: shortcuts.resetAll,
+  }
+}

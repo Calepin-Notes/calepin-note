@@ -1,0 +1,47 @@
+import { expect, test } from 'vitest'
+import { EditorSelection, EditorState } from '@codemirror/state'
+import { normalizeBinding } from '@/helpers/key_bindings'
+import { messages } from '@/locales'
+import { editorCommands, editorKeyBindings } from './editor_commands'
+
+const defaults = {
+  bindingsOf: (command: { bindings: readonly string[] }) => command.bindings,
+  locale: () => 'en',
+}
+
+test('has unique ids, translated labels and valid default bindings', () => {
+  const ids = editorCommands.map((command) => command.id)
+  expect(new Set(ids).size).toBe(ids.length)
+  const labelOf = (key: string) =>
+    key.split('.').reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], messages.en)
+  expect(editorCommands.every((command) => typeof labelOf(command.label) === 'string')).toBe(true)
+  expect(editorCommands.flatMap((command) => command.bindings).every((b) => normalizeBinding(b) === b)).toBe(
+    true
+  )
+})
+
+test('binds the editor commands in CodeMirror notation', () => {
+  const keys = editorKeyBindings({ ...defaults, appBindings: [] }).map((binding) => binding.key)
+  expect(keys).toEqual(['Mod-b', 'Mod-i', 'Mod-Alt-j', 'Mod-Alt-s', 'Mod-Alt-u'])
+})
+
+test('uses the user bindings and leaves out disabled commands', () => {
+  const bindingsOf = (command: { id: string; bindings: readonly string[] }) =>
+    ({ 'format.bold': ['mod+shift+b'], 'format.italic': [] })[command.id] ?? command.bindings
+  const keys = editorKeyBindings({ ...defaults, bindingsOf, appBindings: [] }).map((binding) => binding.key)
+  expect(keys.slice(0, 2)).toEqual(['Mod-Shift-b', 'Mod-Alt-j'])
+})
+
+test('claims app shortcuts with Ctrl/Cmd ahead of the editor, leaving plain sequences to typing', () => {
+  const bindings = editorKeyBindings({ ...defaults, appBindings: ['mod+k', 'g a'] })
+  expect(bindings[0]?.key).toBe('Mod-k')
+  expect(bindings.some((binding) => binding.key === 'g a')).toBe(false)
+})
+
+test('runs the bound command on the editor', () => {
+  const bold = editorKeyBindings({ ...defaults, appBindings: [] })[0]
+  let state = EditorState.create({ doc: 'word', selection: EditorSelection.single(0, 4) })
+  const ran = bold?.run?.({ state, dispatch: (tr: { state: EditorState }) => (state = tr.state) } as never)
+  expect(ran).toBe(true)
+  expect(state.doc.toString()).toBe('**word**')
+})

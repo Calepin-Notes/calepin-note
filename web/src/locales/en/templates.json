@@ -1,0 +1,63 @@
+{
+  "templates": {
+    "settings": {
+      "title": "Templates",
+      "description": "Start notes from a ready-made structure: Ctrl/Cmd+T, or the button of an empty note.",
+      "empty": "No template yet.",
+      "add": "New template",
+      "edit": "Edit",
+      "delete": "Delete",
+      "editTitle": "Edit template",
+      "newTitle": "New template",
+      "name": "Name",
+      "body": "Content",
+      "save": "Save",
+      "cancel": "Cancel",
+      "confirmDeleteTitle": "Delete this template?",
+      "confirmDeleteBody": "« {title} » will be deleted on all your devices. Notes created from it are kept.",
+      "confirmDelete": "Delete",
+      "actionsFor": "Actions for {title}"
+    },
+    "help": {
+      "title": "Template syntax",
+      "intro": "A template is Markdown. Nothing in it is ever run: the elements below are replaced when a note is created.",
+      "frontMatter": "An optional block between two --- lines, at the very start, sets the new note's fields; it is not copied into the note:",
+      "keys": {
+        "title": "title of the note, placeholders allowed",
+        "tags": "list of tags, created when missing",
+        "notebook": "notebook path from the top level, or a notebook name (otherwise the current notebook)",
+        "status": "none, active, on_hold, completed or dropped"
+      },
+      "placeholders": "Placeholders, replaced in the title and the content:",
+      "tokens": {
+        "date": "today's date",
+        "time": "the current time",
+        "datetime": "date and time",
+        "pattern": "date in your own format: YYYY, MM, DD, HH, mm, ss, dddd (weekday), MMMM (month)",
+        "title": "title of the note (content only)"
+      },
+      "agent": "Instructions for AI agents are removed from the notes created from the template:",
+      "example": "Example",
+      "sample": {
+        "title": "Meeting",
+        "tag": "meeting",
+        "notebook": "Work",
+        "agent": "list the attendees and the decisions",
+        "heading": "Agenda"
+      }
+    },
+    "picker": {
+      "title": "Choose a template",
+      "search": "Search templates",
+      "list": "Templates",
+      "noMatch": "No template matches this search.",
+      "empty": "You have no template yet. Create one in the settings.",
+      "openSettings": "Manage templates",
+      "preview": "Preview",
+      "use": "Use this template",
+      "cancel": "Cancel"
+    },
+    "emptyNote": "Use a template",
+    "saveAsTemplate": "Save as template"
+  }
+}

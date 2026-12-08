@@ -12,10 +12,12 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
 import { useSyncStore } from '@/stores/sync'
+import BaseSearchSelect from '@/components/base/BaseSearchSelect.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import EditorHeader from '@/components/editor/EditorHeader.vue'
 import NoteBody from '@/components/editor/NoteBody.vue'
 import ExportNotice from '@/components/export/ExportNotice.vue'
+import EmptyNoteTemplateButton from '@/components/templates/EmptyNoteTemplateButton.vue'
 import ConflictBanner from './ConflictBanner.vue'
 import NoteTagEditor from './NoteTagEditor.vue'
 
@@ -49,6 +51,8 @@ watch(
 )
 
 const readOnly = computed(() => Boolean(note.value?.trashed_at))
+/** Nothing typed yet: a template can fill the note (SPEC §8.6). */
+const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: draft.body.value }))
 const notebookChoices = computed(() => notebookOptions(notebooks.all))
 const statusChoices = computed(() =>
   noteStatuses.map((status) => ({ value: status, label: t(`notes.status.${status}`) }))
@@ -63,7 +67,7 @@ const statusChoices = computed(() =>
     data-testid="note-panel"
     :data-saved="draft.saved.value"
   >
-    <EditorHeader :note="note" />
+    <EditorHeader :note="note" :body="draft.body.value" />
     <ConflictBanner v-if="conflict" :conflict="conflict" />
     <ExportNotice :scopes="['note']" />
     <p class="font-mono text-xs text-cocoa-soft">
@@ -85,7 +89,7 @@ const statusChoices = computed(() =>
       @input="draft.edit({ title: ($event.target as HTMLInputElement).value })"
     />
     <div class="grid gap-3 sm:grid-cols-2">
-      <BaseSelect
+      <BaseSearchSelect
         :model-value="note.notebook_id"
         :label="t('notes.editor.notebook')"
         :options="notebookChoices"
@@ -101,6 +105,7 @@ const statusChoices = computed(() =>
       />
     </div>
     <NoteTagEditor :key="note.id" :note-id="note.id" :disabled="readOnly" />
+    <EmptyNoteTemplateButton v-if="isEmpty && !readOnly" :note-id="note.id" />
     <NoteBody
       :note="note"
       :body="draft.body.value"

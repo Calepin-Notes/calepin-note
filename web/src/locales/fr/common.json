@@ -6,6 +6,9 @@
       "en": "English"
     },
     "loading": "Chargement…",
+    "filterOptions": "Filtrer : {label}",
+    "filterPlaceholder": "Tapez pour filtrer…",
+    "noMatch": "Aucun résultat",
     "errors": {
       "network": "Le serveur est injoignable. Vérifiez votre connexion et réessayez.",
       "unknown": "Une erreur est survenue. Réessayez.",

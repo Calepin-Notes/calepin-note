@@ -85,3 +85,15 @@ test('offers no button in the conflicts view', () => {
   expect(wrapper.get('[data-testid="list-title"]').text()).toBe('Conflicts')
   expect(wrapper.find('button').exists()).toBe(false)
 })
+
+test('holds the search field, and counts the search results', async () => {
+  const notes = useNotesStore()
+  await notes.create(inboxId, { title: 'Groceries' })
+  await notes.create(inboxId, { title: 'Roadmap' })
+  const wrapper = mountWithStores(NoteListToolbar)
+  await eventually(() => expect(wrapper.get('[data-testid="list-count"]').text()).toBe('2 notes'))
+
+  await wrapper.get('input[aria-label="Search notes"]').setValue('roadmap')
+
+  await eventually(() => expect(wrapper.get('[data-testid="list-count"]').text()).toBe('1 note'))
+})

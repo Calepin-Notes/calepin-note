@@ -3,8 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-vue-next'
 import { columnBounds } from '@/helpers/layout'
-import { useEditorShortcuts } from '@/composables/useEditorShortcuts'
-import { useNoteShortcuts } from '@/composables/useNoteShortcuts'
+import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
@@ -12,15 +11,15 @@ import NoteList from '@/components/notes/NoteList.vue'
 import NotePanel from '@/components/notes/NotePanel.vue'
 import AppSidebar from '@/components/sidebar/AppSidebar.vue'
 import ColumnResizer from './ColumnResizer.vue'
+import CommandPalette from './CommandPalette.vue'
 
 /**
  * Three resizable, collapsible columns: sidebar, note list, note (SPEC §8.1).
- * The note and editor shortcuts live here, with the notes screen: other
- * pages of the signed-in layout (settings) never trigger them.
+ * The keyboard shortcuts and the command palette live here, with the notes
+ * screen: other pages of the signed-in layout (settings) never trigger them.
  */
 const { t } = useI18n()
-useNoteShortcuts()
-useEditorShortcuts()
+useKeyboardShortcuts()
 const layout = useLayoutStore()
 const editor = useEditorStore()
 /** Distraction-free mode hides both columns without forgetting their state (SPEC §8.1). */
@@ -94,5 +93,6 @@ const showsList = computed(() => !editor.focusMode && !layout.columns.list.colla
       </BaseIconButton>
       <NotePanel />
     </section>
+    <CommandPalette />
   </div>
 </template>

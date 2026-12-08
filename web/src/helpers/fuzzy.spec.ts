@@ -27,8 +27,8 @@ describe('fuzzyMatch', () => {
   })
 
   test('scores word starts and runs above scattered characters', () => {
-    const wordStarts = fuzzyMatch('nn', 'New note')!.score
-    const scattered = fuzzyMatch('nn', 'Annotations')!.score
+    const wordStarts = fuzzyMatch('nn', 'New note')?.score ?? 0
+    const scattered = fuzzyMatch('nn', 'Annotations')?.score ?? 0
     expect(wordStarts).toBeGreaterThan(scattered)
   })
 })

@@ -1,0 +1,63 @@
+{
+  "templates": {
+    "settings": {
+      "title": "Modèles",
+      "description": "Démarrez une note à partir d'une structure toute prête : Ctrl/Cmd+T, ou le bouton d'une note vide.",
+      "empty": "Aucun modèle pour l'instant.",
+      "add": "Nouveau modèle",
+      "edit": "Modifier",
+      "delete": "Supprimer",
+      "editTitle": "Modifier le modèle",
+      "newTitle": "Nouveau modèle",
+      "name": "Nom",
+      "body": "Contenu",
+      "save": "Enregistrer",
+      "cancel": "Annuler",
+      "confirmDeleteTitle": "Supprimer ce modèle ?",
+      "confirmDeleteBody": "« {title} » sera supprimé sur tous vos appareils. Les notes créées à partir de lui sont conservées.",
+      "confirmDelete": "Supprimer",
+      "actionsFor": "Actions pour {title}"
+    },
+    "help": {
+      "title": "Syntaxe des modèles",
+      "intro": "Un modèle est du Markdown. Rien n'y est jamais exécuté : les éléments ci-dessous sont remplacés à la création d'une note.",
+      "frontMatter": "Un bloc facultatif entre deux lignes ---, tout au début, remplit les champs de la nouvelle note ; il n'est pas recopié dans la note :",
+      "keys": {
+        "title": "titre de la note, variables permises",
+        "tags": "liste de tags, créés s'ils n'existent pas",
+        "notebook": "chemin du carnet depuis la racine, ou nom d'un carnet (sinon le carnet affiché)",
+        "status": "none, active, on_hold, completed ou dropped"
+      },
+      "placeholders": "Variables, remplacées dans le titre et le contenu :",
+      "tokens": {
+        "date": "la date du jour",
+        "time": "l'heure actuelle",
+        "datetime": "la date et l'heure",
+        "pattern": "la date dans votre format : YYYY, MM, DD, HH, mm, ss, dddd (jour), MMMM (mois)",
+        "title": "le titre de la note (contenu seulement)"
+      },
+      "agent": "Les instructions destinées aux agents IA sont retirées des notes créées à partir du modèle :",
+      "example": "Exemple",
+      "sample": {
+        "title": "Réunion",
+        "tag": "réunion",
+        "notebook": "Travail",
+        "agent": "liste les participants et les décisions",
+        "heading": "Ordre du jour"
+      }
+    },
+    "picker": {
+      "title": "Choisir un modèle",
+      "search": "Rechercher un modèle",
+      "list": "Modèles",
+      "noMatch": "Aucun modèle ne correspond à cette recherche.",
+      "empty": "Vous n'avez encore aucun modèle. Créez-en un dans les réglages.",
+      "openSettings": "Gérer les modèles",
+      "preview": "Aperçu",
+      "use": "Utiliser ce modèle",
+      "cancel": "Annuler"
+    },
+    "emptyNote": "Utiliser un modèle",
+    "saveAsTemplate": "Enregistrer comme modèle"
+  }
+}

@@ -1,5 +1,6 @@
 import { entityFieldLimits, type Tag } from '@calepin/shared'
 import { clampText } from './field_limits'
+import { fuzzyFilter } from './fuzzy'
 
 /**
  * Display form of a tag name: trimmed, inner spaces collapsed, within the
@@ -24,7 +25,32 @@ export function findTagByName(tags: readonly Tag[], name: string): Tag | undefin
 }
 
 /**
- * Tags whose name contains the query, excluding those already applied.
+ * Tags named `names` (blanks dropped, duplicates merged case-insensitively):
+ * existing tags are reused, the missing ones built by `create` with their
+ * cleaned name. `all` lists both, in the order of `names`.
+ */
+export function resolveTagNames(
+  tags: readonly Tag[],
+  names: readonly string[],
+  create: (name: string) => Tag
+): { all: Tag[]; created: Tag[] } {
+  const keys = names.map(tagKey)
+  const unique = names.filter(
+    (_name, index) => keys[index] !== '' && keys.indexOf(keys[index] ?? '') === index
+  )
+  const resolved = unique.map((name) => ({ existing: findTagByName(tags, name), name }))
+  const created = new Map(
+    resolved.filter(({ existing }) => !existing).map(({ name }) => [name, create(cleanTagName(name))])
+  )
+  const all = resolved
+    .map(({ existing, name }) => existing ?? created.get(name))
+    .filter((tag): tag is Tag => tag !== undefined)
+  return { all, created: [...created.values()] }
+}
+
+/**
+ * Tags matching the query by fuzzy search (SPEC §8.5: "ida" finds "idea"),
+ * names starting with it first, excluding those already applied.
  */
 export function suggestTags(
   tags: readonly Tag[],
@@ -33,13 +59,9 @@ export function suggestTags(
   limit = 8
 ): Tag[] {
   const key = tagKey(query)
-  return tags
-    .filter((tag) => tag.deleted_at === null && !excludedIds.has(tag.id) && tagKey(tag.name).includes(key))
-    .toSorted(
-      (a, b) =>
-        Number(!tagKey(a.name).startsWith(key)) - Number(!tagKey(b.name).startsWith(key)) ||
-        a.name.localeCompare(b.name)
-    )
+  const candidates = tags.filter((tag) => tag.deleted_at === null && !excludedIds.has(tag.id))
+  return fuzzyFilter(candidates, key, (tag) => tag.name)
+    .toSorted((a, b) => Number(!tagKey(a.name).startsWith(key)) - Number(!tagKey(b.name).startsWith(key)))
     .slice(0, limit)
 }
 

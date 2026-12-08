@@ -1,0 +1,34 @@
+{
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "description": "Change the keys of each command. Your shortcuts are kept on this device.",
+    "filter": "Search a command",
+    "resetAll": "Restore all defaults",
+    "customized": "Custom",
+    "none": "No shortcut",
+    "change": "Change",
+    "changeFor": "Change the shortcut of “{command}”",
+    "disable": "Disable",
+    "disableFor": "Disable the shortcut of “{command}”",
+    "reset": "Restore",
+    "resetFor": "Restore the default shortcut of “{command}”",
+    "conflict": "Already used by “{command}” ({context}). Change or disable that one first.",
+    "contexts": {
+      "app": "Everywhere",
+      "list": "Note list",
+      "editor": "Editor"
+    },
+    "contextHelp": {
+      "app": "Work everywhere on the notes screen, even while writing when they use Ctrl or ⌘.",
+      "list": "Work outside text fields: in the note list, the sidebar or the preview.",
+      "editor": "Work while writing in the note's text."
+    },
+    "record": {
+      "label": "New shortcut",
+      "placeholder": "Press the keys…",
+      "help": "Press a key combination, or two in a row for a sequence. Esc cancels.",
+      "save": "Save",
+      "cancel": "Cancel"
+    }
+  }
+}

@@ -102,3 +102,30 @@ test('leaves distraction-free mode when no note is open any more', async () => {
 
   expect(editor.focusMode).toBe(false)
 })
+
+test('reveals a line of the open note', async () => {
+  const editor = useEditorStore()
+  const [id] = await openNotes(1)
+
+  editor.revealLine(7)
+
+  expect(editor.reveal).toEqual({ noteId: id, target: { kind: 'lines', from: 7, to: 7 } })
+})
+
+test('reveals nothing without an open note', () => {
+  const editor = useEditorStore()
+  editor.revealLine(3)
+  expect(editor.reveal).toBeNull()
+})
+
+test('asks for the outline and follows the active line, reset on another note', async () => {
+  const editor = useEditorStore()
+  await openNotes(1)
+  editor.requestOutline()
+  editor.activeLine = 12
+
+  await openNotes(1)
+
+  expect(editor.outlineRequest).toBe(1)
+  expect(editor.activeLine).toBe(1)
+})

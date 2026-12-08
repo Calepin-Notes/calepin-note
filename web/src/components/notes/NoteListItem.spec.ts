@@ -1,6 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import type { Note, Tag } from '@calepin/shared'
+import type { HighlightTerms } from '@/helpers/note_search'
 import { dragTypes } from '@/helpers/drag'
 import { noteFixture, tagFixture } from '@/test/components'
 import { testI18n } from '@/test/i18n'
@@ -13,6 +14,8 @@ interface ItemProps {
   active?: boolean
   checked?: boolean
   dragIds?: readonly string[]
+  highlight?: HighlightTerms | null
+  snippet?: string | null
 }
 
 function mountItem(props: ItemProps = {}) {
@@ -170,4 +173,21 @@ test('shows the conflict badge on a conflict copy', () => {
   })
 
   expect(wrapper.get('[data-testid="conflict-badge"]').text()).toBe('Conflict')
+})
+
+test('marks the search terms in the title', () => {
+  const wrapper = mountItem({ highlight: { title: ['groc'], body: [] } })
+
+  expect(titleButton(wrapper).get('mark').text()).toBe('Groc')
+})
+
+test('shows the search snippet instead of the excerpt, with its terms marked', () => {
+  const wrapper = mountItem({
+    note: noteFixture({ body: '# Heading\nthe needle' }),
+    snippet: 'the needle',
+    highlight: { title: [], body: ['needle'] },
+  })
+
+  expect(wrapper.get('[data-testid="note-excerpt"]').text()).toBe('the needle')
+  expect(wrapper.get('[data-testid="note-excerpt"] mark').text()).toBe('needle')
 })
