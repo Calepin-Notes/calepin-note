@@ -1,17 +1,28 @@
 /**
- * Sync protocol message shapes (SPEC §6). Declared now so that both sides
- * share one contract; the protocol itself is implemented in phase 4.
+ * Sync protocol message shapes (SPEC §6, docs/sync-protocol.md), shared by
+ * the server and the web client.
  */
-import type { Uuid } from './entities.js'
+import type { IsoDateTime, Uuid } from './entities.js'
 
 export const syncEntities = ['notebooks', 'notes', 'tags', 'note_tags', 'templates'] as const
 export type SyncEntity = (typeof syncEntities)[number]
+
+export function isSyncEntity(value: unknown): value is SyncEntity {
+  return typeof value === 'string' && (syncEntities as readonly string[]).includes(value)
+}
+
+/** Most mutations accepted by one push. */
+export const maxPushMutations = 100
+/** Default and largest page size of a pull. */
+export const defaultPullLimit = 500
+export const maxPullLimit = 1000
 
 export interface SyncMutation<TData = Record<string, unknown>> {
   mutation_id: Uuid
   entity: SyncEntity
   op: 'upsert' | 'delete'
   id: Uuid
+  /** Server revision the change was made on; 0 or null for a new entity. */
   base_revision: number | null
   data: TData
 }
@@ -20,16 +31,50 @@ export interface SyncPushRequest {
   mutations: SyncMutation[]
 }
 
+export const syncRejectionReasons = ['not_found', 'invalid', 'duplicate'] as const
+export type SyncRejectionReason = (typeof syncRejectionReasons)[number]
+
 export type SyncMutationResult =
   | { mutation_id: Uuid; status: 'accepted'; revision: number; sync_seq: number }
   | { mutation_id: Uuid; status: 'conflict'; server: Record<string, unknown> }
+  | {
+      mutation_id: Uuid
+      status: 'rejected'
+      reason: SyncRejectionReason
+      /** For `duplicate`: the existing entity the mutation collides with. */
+      server?: Record<string, unknown>
+    }
 
 export interface SyncPushResponse {
   results: SyncMutationResult[]
 }
 
+export interface SyncChange {
+  entity: SyncEntity
+  data: Record<string, unknown>
+}
+
 export interface SyncPullResponse {
-  changes: Array<{ entity: SyncEntity; data: Record<string, unknown> }>
+  changes: SyncChange[]
   next_seq: number
   has_more: boolean
 }
+
+/** One entry of a note's history (`GET /api/notes/:id/revisions`). */
+export interface NoteRevision {
+  id: Uuid
+  note_id: Uuid
+  revision: number
+  title: string
+  body: string
+  /** `user`, or the name of the MCP token that wrote it. */
+  author: string
+  created_at: IsoDateTime
+}
+
+export interface NoteRevisionsResponse {
+  revisions: NoteRevision[]
+}
+
+/** Most revisions kept per note. */
+export const maxNoteRevisions = 50
