@@ -1,6 +1,6 @@
 import type { Note, NoteTag, Notebook, SyncEntity, Tag, Template } from '@calepin/shared'
 import { newId } from '@/helpers/clock'
-import { buildMutation } from '@/helpers/outbox'
+import { outboxEntry } from '@/helpers/outbox'
 import type { LocalDatabase } from './database'
 
 export interface EntityRecords {
@@ -30,7 +30,7 @@ function isLive<T extends { deleted_at: string | null }>(row: T | undefined): ro
   return row !== undefined && row.deleted_at === null
 }
 
-function transactionOf(db: LocalDatabase): WriteTransaction {
+function transactionOf(db: LocalDatabase, onPut: () => void): WriteTransaction {
   const table = <E extends SyncEntity>(entity: E) => db.table<EntityRecords[E], string>(entity)
   return {
     get: async (entity, id) => {
@@ -40,11 +40,36 @@ function transactionOf(db: LocalDatabase): WriteTransaction {
     getMany: async (entity, ids) => (await table(entity).bulkGet([...ids])).filter(isLive),
     all: async (entity) => (await table(entity).toArray()).filter(isLive),
     put: async (writes) => {
-      if (writes.length === 0) return
-      await Promise.all(writes.map((write) => db.table(write.entity).put(write.record)))
-      await db.outbox.bulkAdd(writes.map((write) => buildMutation(write.entity, write.record, newId())))
+      if (writes.length > 0) onPut()
+      await queueWrites(db, writes)
     },
   }
+}
+
+/**
+ * Stores records and queues their outbox entries. Must run inside a Dexie
+ * transaction that includes the entity tables and `outbox`, so a local
+ * write is never stored without the entry that will push it.
+ */
+export async function queueWrites(db: LocalDatabase, writes: readonly EntityWrite[]): Promise<void> {
+  if (writes.length === 0) return
+  await Promise.all(writes.map((write) => db.table(write.entity).put(write.record)))
+  await db.outbox.bulkAdd(writes.map((write) => outboxEntry(write.entity, write.record.id, newId())))
+}
+
+const localWriteListeners = new Set<() => void>()
+
+/**
+ * Called after each committed local write (the sync engine schedules a
+ * push 2 s after the last one). Returns the unsubscribe function.
+ */
+export function onLocalWrite(listener: () => void): () => void {
+  localWriteListeners.add(listener)
+  return () => localWriteListeners.delete(listener)
+}
+
+function notifyLocalWrite(): void {
+  for (const listener of localWriteListeners) listener()
 }
 
 /**
@@ -55,7 +80,10 @@ function transactionOf(db: LocalDatabase): WriteTransaction {
  */
 export async function runWrite<T>(db: LocalDatabase, work: (tx: WriteTransaction) => Promise<T>): Promise<T> {
   const tables = [db.notebooks, db.notes, db.tags, db.note_tags, db.templates, db.outbox]
-  return db.transaction('rw', tables, () => work(transactionOf(db)))
+  let wrote = false
+  const result = await db.transaction('rw', tables, () => work(transactionOf(db, () => (wrote = true))))
+  if (wrote) notifyLocalWrite()
+  return result
 }
 
 export async function writeEntities(db: LocalDatabase, writes: readonly EntityWrite[]): Promise<void> {

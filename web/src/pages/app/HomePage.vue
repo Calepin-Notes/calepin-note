@@ -8,6 +8,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
+import { useSyncStore } from '@/stores/sync'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useNoteShortcuts } from '@/composables/useNoteShortcuts'
 import { useEditorShortcuts } from '@/composables/useEditorShortcuts'
@@ -26,6 +27,7 @@ const auth = useAuthStore()
 const library = useLibraryStore()
 const notebooks = useNotebooksStore()
 const navigation = useNavigationStore()
+const sync = useSyncStore()
 const { pending, errorKey, submit } = useFormSubmit()
 const logoutOpen = ref(false)
 useNoteShortcuts()
@@ -33,13 +35,16 @@ useEditorShortcuts()
 const editor = useEditorStore()
 
 /**
- * Opens the local database of the signed-in user; a fresh one gets its
- * default notebook.
+ * Opens the local database of the signed-in user and starts syncing it. A
+ * fresh one gets its default notebook once the first pull is done (or at
+ * once offline), so a second device does not create a duplicate.
  */
 onMounted(async () => {
   if (!auth.user) return
   await library.start(auth.user.id)
-  await notebooks.ensureDefault(t('notes.notebook.defaultName'))
+  await sync.start(auth.user.id)
+  await sync.waitForInitialSync()
+  if (library.ready) await notebooks.ensureDefault(t('notes.notebook.defaultName'))
 })
 
 /**
@@ -51,6 +56,7 @@ async function logout(wipe: boolean) {
   // Signing out unmounts the editor: its draft is saved first.
   await library.flushPending()
   if (!(await submit(() => auth.logout()))) return
+  await sync.stop()
   await library.stop()
   navigation.reset()
   editor.reset()

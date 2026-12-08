@@ -147,6 +147,9 @@
       "body": "Your notes are stored on this device. Erase them if other people use it.",
       "keep": "Sign out",
       "wipe": "Sign out and erase this device's data"
+    },
+    "conflict": {
+      "copyTitle": "{title} (conflict on {date})"
     }
   }
 }

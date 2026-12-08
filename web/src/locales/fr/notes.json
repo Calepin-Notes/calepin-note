@@ -147,6 +147,9 @@
       "body": "Vos notes sont enregistrées sur cet appareil. Effacez-les si d'autres personnes l'utilisent.",
       "keep": "Se déconnecter",
       "wipe": "Se déconnecter et effacer les données de cet appareil"
+    },
+    "conflict": {
+      "copyTitle": "{title} (conflit du {date})"
     }
   }
 }
