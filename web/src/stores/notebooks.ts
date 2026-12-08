@@ -3,6 +3,7 @@ import { defineStore } from 'pinia'
 import type { Notebook } from '@calepin/shared'
 import { buildNotebook, touch } from '@/helpers/entities'
 import { nowIso } from '@/helpers/clock'
+import { cleanNotebookName } from '@/helpers/field_limits'
 import { removeNotebook, setDefaultNotebook } from '@/helpers/library_changes'
 import { countByNotebook } from '@/helpers/note_filters'
 import { canMoveNotebook, nextChildPosition, type NotebookPlacement } from '@/helpers/notebook_tree'
@@ -70,7 +71,7 @@ export const useNotebooksStore = defineStore('notebooks', () => {
       const { parentId, ...rest } = changes
       const next: Partial<Notebook> = {
         ...rest,
-        ...(rest.name === undefined ? {} : { name: rest.name.trim() }),
+        ...(rest.name === undefined ? {} : { name: cleanNotebookName(rest.name) }),
       }
       if (parentId !== undefined && parentId !== notebook.parent_id && canMoveNotebook(all, id, parentId)) {
         const others = all.filter((item) => item.id !== id)

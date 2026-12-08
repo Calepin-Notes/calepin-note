@@ -14,6 +14,7 @@ import { eventually } from '@/test/library'
 import { useLayoutStore } from '@/stores/layout'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
+import { useNotebooksStore } from '@/stores/notebooks'
 import { useSyncStore } from '@/stores/sync'
 import SyncIndicator from './SyncIndicator.vue'
 
@@ -34,7 +35,10 @@ afterEach(async () => {
 const stateText = (wrapper: ReturnType<typeof mountWithStores>) =>
   wrapper.get('[data-testid="sync-state"]').text()
 
-test('says synced, in a polite live region, with the last sync time', async () => {
+const announcement = (wrapper: ReturnType<typeof mountWithStores>) =>
+  wrapper.get('[data-testid="sync-announcement"]')
+
+test('says synced with the last sync time, in a labelled group, without announcing it', async () => {
   const sync = useSyncStore()
   await sync.start(TEST_USER_ID)
   await sync.waitForInitialSync()
@@ -42,8 +46,13 @@ test('says synced, in a polite live region, with the last sync time', async () =
   const wrapper = mountWithStores(SyncIndicator)
 
   await eventually(() => expect(stateText(wrapper)).toBe('Synced'))
-  expect(wrapper.get('[role="status"]').attributes('aria-live')).toBe('polite')
   expect(wrapper.text()).toContain('Last synced:')
+  expect(wrapper.get('[data-testid="sync-indicator"]').attributes()).toMatchObject({
+    role: 'group',
+    'aria-label': 'Sync status',
+  })
+  expect(announcement(wrapper).attributes()).toMatchObject({ role: 'status', 'aria-live': 'polite' })
+  expect(announcement(wrapper).text()).toBe('')
 })
 
 test('counts pending changes', async () => {
@@ -57,9 +66,11 @@ test('counts pending changes', async () => {
   const wrapper = mountWithStores(SyncIndicator)
 
   await eventually(() => expect(stateText(wrapper)).toBe('1 pending change'))
+  expect(announcement(wrapper).text()).toBe('')
+  expect(wrapper.find('[data-testid="sync-state"]').attributes('aria-live')).toBeUndefined()
 })
 
-test('says offline when the server cannot be reached', async () => {
+test('says offline when the server cannot be reached, and announces it after a delay', async () => {
   vi.mocked(syncApi.pull).mockRejectedValue(new ApiError(0, 'E_NETWORK'))
   await useSyncStore().start(TEST_USER_ID)
   await useSyncStore().waitForInitialSync()
@@ -67,12 +78,12 @@ test('says offline when the server cannot be reached', async () => {
   const wrapper = mountWithStores(SyncIndicator)
 
   await eventually(() => expect(stateText(wrapper)).toBe('Offline'))
+  await vi.waitFor(() => expect(announcement(wrapper).text()).toBe('Offline'), { timeout: 3000 })
 })
 
 test('says error after a server failure', async () => {
   vi.mocked(syncApi.pull).mockRejectedValue(new ApiError(500, 'E_UNKNOWN'))
   await useSyncStore().start(TEST_USER_ID)
-  await useSyncStore().waitForInitialSync()
 
   const wrapper = mountWithStores(SyncIndicator)
 
@@ -121,9 +132,45 @@ test('shows the conflict count and opens the conflicts list, showing the list co
 
   const button = wrapper.get('[data-testid="sync-conflicts"]')
   expect(button.text()).toBe('1 conflict')
-  expect(button.attributes('aria-label')).toBe('Show unresolved conflicts (1)')
+  expect(button.attributes('aria-label')).toBe('1 conflict: show them')
   await button.trigger('click')
 
   expect(useNavigationStore().view).toEqual({ kind: 'conflicts' })
   expect(layout.columns.list.collapsed).toBe(false)
+})
+
+test('counts the conflicts of the whole account and leaves the workspace to list them all', async () => {
+  const library = useLibraryStore()
+  const other = buildNotebook(library.newContext(), { name: 'Other', parentId: null, position: 2 })
+  await library.transact((tx) => tx.put([{ entity: 'notebooks', record: other }]))
+  const navigation = useNavigationStore()
+  await eventually(() => expect(useNotebooksStore().byId.has(other.id)).toBe(true))
+  navigation.enterWorkspace(other.id)
+  useSyncStore().conflicts = [conflictFixture('copy-in-inbox')]
+  const wrapper = mountWithStores(SyncIndicator)
+
+  expect(wrapper.get('[data-testid="sync-conflicts"]').text()).toBe('1 conflict')
+  await wrapper.get('[data-testid="sync-conflicts"]').trigger('click')
+
+  expect(navigation.workspaceId).toBeNull()
+  expect(navigation.view).toEqual({ kind: 'conflicts' })
+})
+
+test('lists the entities that could not be synced, by kind and name', async () => {
+  useSyncStore().failures = [
+    { entity: 'notes', id: 'n1', reason: 'invalid', name: 'Plan' },
+    { entity: 'tags', id: 't1', reason: 'request', name: '' },
+  ]
+  const wrapper = mountWithStores(SyncIndicator)
+
+  const button = wrapper.get('[data-testid="sync-failures"] button')
+  expect(button.text()).toBe('2 items could not be synced')
+  expect(button.attributes('aria-expanded')).toBe('false')
+  await button.trigger('click')
+
+  expect(button.attributes('aria-expanded')).toBe('true')
+  expect(wrapper.findAll('[data-testid="sync-failure"]').map((item) => item.text())).toEqual([
+    'Note: Plan',
+    'Tag: Untitled',
+  ])
 })

@@ -7,6 +7,7 @@ import {
   rebaseDraft,
   type DraftBase,
   type DraftChanges,
+  type DraftFields,
   type DraftGuard,
 } from '@/helpers/draft_sync'
 
@@ -17,6 +18,16 @@ export type NoteDraftChanges = DraftChanges
  * (`isStaleDraft`); resolves to whether it was stored.
  */
 export type DraftSave = (id: string, changes: NoteDraftChanges, guard: DraftGuard) => Promise<boolean>
+
+/** Keeps the draft as typed in a conflict copy of the note `id`. */
+export type DraftKeepCopy = (id: string, draft: DraftFields) => Promise<void>
+
+export interface NoteDraftOptions {
+  /** Typing pause before a save (ms). */
+  delay?: number
+  /** Called when a new server version clashes with unsaved edits. */
+  keepCopy?: DraftKeepCopy
+}
 
 interface SaveJob {
   id: string
@@ -36,9 +47,12 @@ interface SaveJob {
  * stored value never overwrites what the user typed; a server version
  * (pull, conflict, restore: the revision changed) is merged under the
  * edits, the stored version winning where they clash, and a save that
- * would overwrite it is refused (`isStaleDraft`).
+ * would overwrite it is refused (`isStaleDraft`). When they clash, the
+ * draft as typed is handed to `keepCopy` (a conflict copy): nothing typed
+ * is lost (SPEC §6).
  */
-export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, delay = 400) {
+export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, options: NoteDraftOptions = {}) {
+  const { delay = 400, keepCopy } = options
   const title = ref('')
   const body = ref('')
   let base: DraftBase | null = null
@@ -47,7 +61,15 @@ export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, delay = 40
   let pending: { id: string; changes: NoteDraftChanges } | null = null
   let inFlight: SaveJob | null = null
   let queue: Promise<void> = Promise.resolve()
+  /** Saves queued or running. */
+  let queued = 0
   let timer: ReturnType<typeof setTimeout> | undefined
+  /** No edit waits for a save, and no save is running. */
+  const saved = ref(true)
+
+  function refreshSaved(): void {
+    saved.value = pending === null && queued === 0
+  }
 
   function schedule(): void {
     clearTimeout(timer)
@@ -62,7 +84,10 @@ export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, delay = 40
   }
 
   function rebase(next: Note, current: DraftBase): void {
-    const rebased = rebaseDraft(current, { title: title.value, body: body.value }, next)
+    const typed = { title: title.value, body: body.value }
+    const rebased = rebaseDraft(current, typed, next)
+    // The copy is written in the background; a failure there is the store's to report.
+    if (rebased.clashed) void keepCopy?.(next.id, typed).catch(() => undefined)
     title.value = rebased.title
     body.value = rebased.body
     base = draftBaseOf(next)
@@ -70,6 +95,7 @@ export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, delay = 40
     pending = rebased.changes ? { id: next.id, changes: rebased.changes } : null
     if (pending) schedule()
     else clearTimeout(timer)
+    refreshSaved()
   }
 
   /** A new stored version of the open note. */
@@ -84,27 +110,30 @@ export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, delay = 40
   }
 
   /** After a save: the new base, or the edits back in the draft when refused. */
-  function settle(job: SaveJob, saved: boolean): void {
+  function settle(job: SaveJob, stored: boolean): void {
     // Another note opened, or the draft was reloaded or rebased meanwhile.
     if (!base || job.generation !== generation) return
-    if (saved) {
+    if (stored) {
       base = { ...base, ...job.changes }
       return
     }
     pending = { id: job.id, changes: { ...job.changes, ...pending?.changes } }
     schedule()
+    refreshSaved()
   }
 
   async function run(job: SaveJob): Promise<void> {
     const current = base && job.generation === generation ? base : job.base
     inFlight = job
-    let saved = false
+    let stored = false
     try {
-      saved = await save(job.id, job.changes, draftGuard(current, job.changes))
+      stored = await save(job.id, job.changes, draftGuard(current, job.changes))
     } finally {
       inFlight = null
+      queued -= 1
     }
-    settle(job, saved)
+    settle(job, stored)
+    refreshSaved()
   }
 
   function flush(): Promise<void> {
@@ -113,6 +142,7 @@ export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, delay = 40
     pending = null
     if (!current || !base) return queue
     const job: SaveJob = { ...current, base, generation }
+    queued += 1
     queue = queue.then(() => run(job))
     return queue
   }
@@ -125,6 +155,7 @@ export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, delay = 40
     // previous note's edits are saved on their own, never merged into this one.
     if (pending && pending.id !== note.value.id) void flush()
     pending = { id: note.value.id, changes: { ...pending?.changes, ...changes } }
+    saved.value = false
     schedule()
   }
 
@@ -154,5 +185,5 @@ export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, delay = 40
     void flush()
   }, true)
 
-  return { title, body, edit, flush }
+  return { title, body, saved, edit, flush }
 }

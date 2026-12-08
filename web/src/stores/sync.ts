@@ -1,28 +1,40 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { liveQuery, type Subscription } from 'dexie'
-import { formatDayStamp } from '@calepin/shared'
+import { formatDayStamp, type Note } from '@calepin/shared'
 import { syncTransportFor } from '@/api/sync'
 import type { ConflictEntry, LocalDatabase } from '@/db/database'
 import { useLocalDatabase } from '@/db/session'
 import { i18n } from '@/i18n'
-import { syncStateOf, unresolvedConflicts, type SyncState } from '@/helpers/sync_status'
+import { fitCopyTitle } from '@/helpers/field_limits'
+import {
+  describeFailures,
+  syncStateOf,
+  unresolvedConflicts,
+  type SyncFailureItem,
+  type SyncState,
+} from '@/helpers/sync_status'
+import type { SyncProblem } from '@/helpers/sync_errors'
 import { SyncEngine, type CycleOutcome, type SyncEngineOptions, type SyncStatus } from '@/sync/engine'
-import { hasCompletedInitialPull } from '@/sync/local_store'
+import { adoptServerVersion, entityTable, hasCompletedInitialPull, pendingCountOf } from '@/sync/local_store'
 import type { RejectionLog } from '@/sync/push_results'
 
-export type { SyncState }
-export type SyncErrorReason = 'auth' | 'server'
+export type { SyncState, SyncFailureItem }
+export type SyncErrorReason = Exclude<SyncProblem, 'offline'>
 
 const idleStatus: SyncStatus = { syncing: false, problem: null, lastSyncedAt: null }
 
 /**
  * Localized title of a conflict copy: « Titre (conflit du JJ/MM/AAAA) »
- * (SPEC §6). Kept here: it reads the global i18n instance.
+ * (SPEC §6), kept within the title limit. Kept here: it reads the global
+ * i18n instance.
  */
-function conflictCopyTitle(title: string, now: string): string {
+export function conflictCopyTitle(title: string, now: string): string {
   const { t } = i18n.global
-  return t('notes.conflict.copyTitle', { title: title.trim() || t('notes.list.untitled'), date: formatDayStamp(now) })
+  const date = formatDayStamp(now)
+  return fitCopyTitle(title.trim() || t('notes.list.untitled'), (fitted) =>
+    t('notes.conflict.copyTitle', { title: fitted, date })
+  )
 }
 
 /**
@@ -34,24 +46,92 @@ function logRejection(rejection: RejectionLog): void {
   console.warn('sync: mutation rejected', rejection)
 }
 
+/** Not-synced entities with a displayable name, read live from Dexie. */
+async function readFailures(db: LocalDatabase): Promise<SyncFailureItem[]> {
+  const entries = await db.sync_failures.toArray()
+  const records = await Promise.all(entries.map((entry) => entityTable(db, entry.entity).get(entry.id)))
+  const tagIds = records.flatMap((record) => (record && 'tag_id' in record ? [String(record.tag_id)] : []))
+  const tags = (await db.tags.bulkGet(tagIds)).flatMap((tag) => (tag ? [[tag.id, tag.name] as const] : []))
+  return describeFailures(entries, records, new Map(tags))
+}
+
+interface FirstPullWait {
+  done: Promise<void>
+  /** Resolves it now (offline, or the store stops). */
+  cancel: () => void
+  /** Re-checks after this tab's engine changed its status. */
+  check: () => void
+}
+
 /**
- * Sync status for the UI (indicator, conflict badge, banner and filter)
- * and lifecycle of the sync engine, tied to the signed-in session.
+ * Resolves once the default notebook may be created (docs/sync-protocol.md
+ * "Carnet par défaut"): at once when a first pull completed before;
+ * otherwise once it completes, in this tab or another one
+ * (`initial_pull_done`, watched live) and this tab is not in the middle of
+ * a cycle; or when the device is offline (`navigator.onLine`
+ * false; the store also cancels the wait when a cycle cannot reach the
+ * server). A busy cycle (another tab syncing) or a server error keeps
+ * waiting.
+ */
+function waitForFirstPull(db: LocalDatabase, isSyncing: () => boolean): FirstPullWait {
+  const wait: FirstPullWait = { done: Promise.resolve(), cancel: () => undefined, check: () => undefined }
+  wait.done = new Promise<void>((resolve) => {
+    let subscription: Subscription | null = null
+    let pulled = false
+    let settled = false
+    const finish = () => {
+      if (settled) return
+      settled = true
+      subscription?.unsubscribe()
+      window.removeEventListener('offline', finish)
+      resolve()
+    }
+    wait.cancel = finish
+    wait.check = () => (pulled && !isSyncing() ? finish() : undefined)
+    window.addEventListener('offline', finish)
+    if (!navigator.onLine) return finish()
+    let first = true
+    subscription = liveQuery(() => hasCompletedInitialPull(db)).subscribe({
+      next: (value) => {
+        pulled = value
+        if (first && value) finish()
+        first = false
+        wait.check()
+      },
+      error: finish,
+    })
+    if (settled) subscription.unsubscribe()
+  })
+  return wait
+}
+
+/**
+ * Sync status for the UI (indicator, conflict badge, banner and filter,
+ * not-synced entities) and lifecycle of the sync engine, tied to the
+ * signed-in session.
  */
 export const useSyncStore = defineStore('sync', () => {
   const status = ref<SyncStatus>(idleStatus)
   const pendingCount = ref(0)
   /** Unresolved conflicts whose copy still exists. */
   const conflicts = shallowRef<ConflictEntry[]>([])
+  /** Entities the server refused, kept on this device only. */
+  const failures = shallowRef<SyncFailureItem[]>([])
   let engine: SyncEngine | null = null
   let db: LocalDatabase | null = null
   let subscriptions: Subscription[] = []
-  let initialSync: Promise<void> = Promise.resolve()
+  const idleWait = (): FirstPullWait => ({
+    done: Promise.resolve(),
+    cancel: () => undefined,
+    check: () => undefined,
+  })
+  let initialSync = idleWait()
 
   const state = computed<SyncState>(() => syncStateOf(status.value.problem, pendingCount.value))
+  const problem = computed(() => status.value.problem)
   const errorReason = computed<SyncErrorReason | null>(() => {
-    const { problem } = status.value
-    return problem === 'auth' || problem === 'server' ? problem : null
+    const current = status.value.problem
+    return current && current !== 'offline' ? current : null
   })
   const syncing = computed(() => status.value.syncing)
   const lastSyncedAt = computed(() => status.value.lastSyncedAt)
@@ -68,12 +148,8 @@ export const useSyncStore = defineStore('sync', () => {
         const entries = await opened.conflicts.toArray()
         return unresolvedConflicts(entries, await opened.notes.bulkGet(entries.map((entry) => entry.copy_id)))
       }).subscribe({ next: (entries) => (conflicts.value = entries) }),
+      liveQuery(() => readFailures(opened)).subscribe({ next: (items) => (failures.value = items) }),
     ]
-  }
-
-  /** Resolves after the first cycle, or at once offline or when already pulled. */
-  function settleInitialSync(opened: LocalDatabase, firstCycle: Promise<void>): Promise<void> {
-    return hasCompletedInitialPull(opened).then((done) => (done || !navigator.onLine ? undefined : firstCycle))
   }
 
   /**
@@ -84,8 +160,6 @@ export const useSyncStore = defineStore('sync', () => {
     await stop()
     const opened = useLocalDatabase()
     db = opened
-    let firstCycleDone!: () => void
-    const firstCycle = new Promise<void>((resolve) => (firstCycleDone = resolve))
     watchLocalState(opened)
     engine = new SyncEngine({
       db: opened,
@@ -95,16 +169,18 @@ export const useSyncStore = defineStore('sync', () => {
       onRejected: logRejection,
       onStatus: (next) => {
         status.value = next
-        if (!next.syncing) firstCycleDone()
+        if (next.problem === 'offline') initialSync.cancel()
+        initialSync.check()
       },
       ...overrides,
     })
-    initialSync = settleInitialSync(opened, firstCycle)
+    initialSync = waitForFirstPull(opened, () => status.value.syncing)
     engine.start()
   }
 
   /** Stops the engine (at logout), keeping the outbox. */
   async function stop(): Promise<void> {
+    initialSync.cancel()
     await engine?.stop()
     for (const subscription of subscriptions) subscription.unsubscribe()
     subscriptions = []
@@ -113,19 +189,38 @@ export const useSyncStore = defineStore('sync', () => {
     status.value = idleStatus
     pendingCount.value = 0
     conflicts.value = []
-    initialSync = Promise.resolve()
+    failures.value = []
+    initialSync = idleWait()
   }
 
   /**
-   * Resolves when the default notebook may be created: after the first
-   * complete pull, or at once offline / when that pull failed.
+   * Resolves when the default notebook may be created: after a first
+   * complete pull (this tab or another), or at once offline.
    */
   function waitForInitialSync(): Promise<void> {
-    return initialSync
+    return initialSync.done
   }
 
   function syncNow(): Promise<CycleOutcome | null> {
     return engine ? engine.syncNow() : Promise.resolve(null)
+  }
+
+  /** A cycle started after this call (the latest local writes included). */
+  function syncAfterWrites(): Promise<CycleOutcome | null> {
+    return engine ? engine.syncAfterWrites() : Promise.resolve(null)
+  }
+
+  /** Pending outbox entries of a note (0 when not syncing). */
+  async function pendingCountOfNote(id: string): Promise<number> {
+    return db ? pendingCountOf(db, 'notes', id) : 0
+  }
+
+  /**
+   * Stores a note returned by the server (a restore) and its base, unless
+   * it has pending local writes; resolves to whether it was stored.
+   */
+  async function adoptServerNote(note: Note): Promise<boolean> {
+    return db ? adoptServerVersion(db, 'notes', note) : false
   }
 
   /** « Marquer comme résolu »: the conflict entry is removed. */
@@ -135,17 +230,22 @@ export const useSyncStore = defineStore('sync', () => {
 
   return {
     state,
+    problem,
     syncing,
     pendingCount,
     conflictCount,
     conflicts,
     conflictByCopyId,
+    failures,
     errorReason,
     lastSyncedAt,
     start,
     stop,
     waitForInitialSync,
     syncNow,
+    syncAfterWrites,
+    pendingCountOfNote,
+    adoptServerNote,
     markConflictResolved,
   }
 })

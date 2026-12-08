@@ -5,6 +5,7 @@ import { useTagsStore } from '@/stores/tags'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
+import { fieldLimits } from '@/helpers/field_limits'
 
 interface Props {
   tagId: string | null
@@ -46,7 +47,13 @@ async function remove() {
 
 <template>
   <BaseDialog v-model:open="open" :title="t('notes.tag.editTitle')">
-    <BaseTextField v-model="name" :label="t('notes.tag.name')" :error="error" required />
+    <BaseTextField
+      v-model="name"
+      :label="t('notes.tag.name')"
+      :error="error"
+      :maxlength="fieldLimits.tagName"
+      required
+    />
     <p v-if="confirmingDelete" class="text-sm text-coral-deep">{{ t('notes.tag.deleteBody') }}</p>
     <template #actions>
       <BaseButton v-if="!confirmingDelete" variant="secondary" @click="confirmingDelete = true">{{

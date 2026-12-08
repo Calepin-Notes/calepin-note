@@ -62,13 +62,19 @@ export function isOwnContent(stored: DraftFields, base: DraftFields, inFlight: D
 export interface RebasedDraft extends DraftFields {
   /** Edits still to save on top of the stored version (`null`: none). */
   changes: DraftChanges | null
+  /**
+   * Some edits clashed with the stored version (same or adjacent lines, or
+   * both titles changed): the draft as typed must be kept elsewhere (a
+   * conflict copy), it is not in the result.
+   */
+  clashed: boolean
 }
 
 /**
  * Moves a draft onto a new stored version: the user's unsaved edits are
  * merged three-way (lines of the body, the title as a whole); where they
- * clash, the stored version wins and the edit is dropped, so a stale
- * draft never overwrites it.
+ * clash, the stored version wins in the result and `clashed` is set, so a
+ * stale draft never overwrites it and the caller keeps a copy of it.
  */
 export function rebaseDraft(base: DraftFields, draft: DraftFields, stored: DraftFields): RebasedDraft {
   const title = mergeScalar(base.title, draft.title, stored.title)
@@ -80,5 +86,5 @@ export function rebaseDraft(base: DraftFields, draft: DraftFields, stored: Draft
   const changed = draftFields.filter((field) => merged[field] !== stored[field])
   const changes =
     changed.length > 0 ? Object.fromEntries(changed.map((field) => [field, merged[field]])) : null
-  return { ...merged, changes }
+  return { ...merged, changes, clashed: !title.clean || !body.clean }
 }

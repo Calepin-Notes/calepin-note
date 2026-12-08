@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { noteStatuses, type NoteStatus } from '@calepin/shared'
+import { fieldLimits } from '@/helpers/field_limits'
 import { isBlankNote } from '@/helpers/note_text'
 import { notebookOptions } from '@/helpers/notebook_tree'
 import { useDateFormat } from '@/composables/useDateFormat'
@@ -29,7 +30,7 @@ const notes = useNotesStore()
 const sync = useSyncStore()
 const note = computed(() => navigation.openNote)
 const conflict = computed(() => (note.value ? (sync.conflictByCopyId.get(note.value.id) ?? null) : null))
-const draft = useNoteDraft(note, notes.saveDraft)
+const draft = useNoteDraft(note, notes.saveDraft, { keepCopy: notes.keepDraftCopy })
 /** The draft is saved before the database closes (logout). */
 onBeforeUnmount(useLibraryStore().onBeforeStop(draft.flush))
 const titleId = useId()
@@ -55,7 +56,12 @@ const statusChoices = computed(() =>
 
 <template>
   <p v-if="!note" class="m-auto text-sm text-cocoa-soft">{{ t('notes.editor.empty') }}</p>
-  <article v-else class="flex min-h-0 flex-1 flex-col gap-3" data-testid="note-panel">
+  <article
+    v-else
+    class="flex min-h-0 flex-1 flex-col gap-3"
+    data-testid="note-panel"
+    :data-saved="draft.saved.value"
+  >
     <EditorHeader :note="note" />
     <ConflictBanner v-if="conflict" :conflict="conflict" />
     <p class="font-mono text-xs text-cocoa-soft">
@@ -71,6 +77,7 @@ const statusChoices = computed(() =>
       ref="titleInput"
       :value="draft.title.value"
       :readonly="readOnly"
+      :maxlength="fieldLimits.title"
       :placeholder="t('notes.list.untitled')"
       class="w-full rounded-control bg-transparent font-display text-3xl font-extrabold placeholder:text-cocoa-soft"
       @input="draft.edit({ title: ($event.target as HTMLInputElement).value })"

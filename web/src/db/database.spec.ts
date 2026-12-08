@@ -58,3 +58,13 @@ test('stores bases under an entity and id compound key', async () => {
   expect(await db.bases.count()).toBe(2)
   db.close()
 })
+
+test('stores sync failures under an entity and id compound key', async () => {
+  const db = new LocalDatabase(name)
+  await db.open()
+
+  await db.sync_failures.put({ entity: 'notes', id: 'n1', reason: 'invalid', created_at: now })
+
+  expect(await db.sync_failures.get(['notes', 'n1'])).toMatchObject({ reason: 'invalid' })
+  db.close()
+})

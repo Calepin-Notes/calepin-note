@@ -160,7 +160,8 @@
       "bannerBody": "This note keeps your version, edited on this device while it changed elsewhere. The original holds the synced version.",
       "openOriginal": "Open the original",
       "resolve": "Mark as resolved",
-      "originalMissing": "The original no longer exists."
+      "originalMissing": "The original no longer exists.",
+      "originalTrashed": "The original note is in the trash."
     }
   }
 }

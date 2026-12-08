@@ -50,13 +50,13 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 
 ### Limites de débit (SPEC §9)
 
-| Limiteur | Clé | Requêtes par minute | Routes |
-| --- | --- | --- | --- |
-| `sync_ip` | adresse IP | 1 200 | `push`, `pull` |
-| `sync_push` | utilisateur | 120 | `push` |
-| `sync_pull` | utilisateur | 600 | `pull` (premier chargement d'un gros compte : une page après l'autre) |
-| `revisions_ip` | adresse IP | 300 | liste, détail, restauration |
-| `revisions` | utilisateur | 60 | liste, détail, restauration |
+| Limiteur       | Clé         | Requêtes par minute | Routes                                                                |
+| -------------- | ----------- | ------------------- | --------------------------------------------------------------------- |
+| `sync_ip`      | adresse IP  | 1 200               | `push`, `pull`                                                        |
+| `sync_push`    | utilisateur | 120                 | `push`                                                                |
+| `sync_pull`    | utilisateur | 600                 | `pull` (premier chargement d'un gros compte : une page après l'autre) |
+| `revisions_ip` | adresse IP  | 300                 | liste, détail, restauration                                           |
+| `revisions`    | utilisateur | 60                  | liste, détail, restauration                                           |
 
 - Dépassement : 429 `E_TOO_MANY_REQUESTS`.
 - Derrière le proxy de production, la clé IP doit venir de `trustProxy` (configuration HTTP d'AdonisJS), à régler au déploiement : sans elle, toutes les requêtes semblent venir du proxy et partagent la limite par IP.
@@ -126,32 +126,51 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 
 ### File d'attente
 
-- Les écritures locales ajoutent une entrée `outbox` : `{ seq, entity, id, mutation_id }`.
+- Les écritures locales ajoutent une entrée `outbox` : `{ seq, entity, id, mutation_id }`. Elles passent par `runWrite` (`web/src/db/writes.ts`), qui enchaîne des promesses Dexie : une fonction `async` native attendue dans une transaction peut la laisser se valider trop tôt (`PrematureCommitError`).
+- Les titres, corps et noms sont tronqués aux limites de `entityFieldLimits` (`shared`) dans les stores, sans couper un caractère en deux (`web/src/helpers/field_limits.ts`) ; les champs de saisie portent le `maxlength` correspondant (titre de note 1 000, nom de carnet 200, nom de tag 100). Un titre de copie (« (copie) », « (conflit du …) ») est raccourci pour que le suffixe tienne.
 - Au moment de l'envoi, le moteur fige une charge par entité :
   - les entrées non figées d'une même entité sont regroupées ;
   - la mutation est construite depuis l'enregistrement actuel, avec `base_revision` égal à la `revision` locale ;
-  - elle est enregistrée dans l'entrée (`payload`).
-- Une charge figée est renvoyée telle quelle après une coupure : c'est l'idempotence.
+  - elle est enregistrée dans l'entrée (`payload`), avec son rang d'envoi (`send_order`).
+- Une charge figée est renvoyée telle quelle après une coupure, **dans l'ordre de son premier envoi** (`send_order`) : c'est l'idempotence.
 - Une écriture faite pendant l'envoi crée une nouvelle entrée, envoyée au cycle suivant.
+
+### Ordre d'envoi
+
+- Les groupes figés passent d'abord, dans l'ordre de `send_order` ; les autres suivent dans l'ordre de la file (premier `seq` du groupe).
+- Une entité qui référence une **création** encore en attente (carnet parent, carnet d'une note, note et tag d'un lien) fait d'abord passer cette création, récursivement. Le reste garde l'ordre des écritures : une suppression ou un renommage écrit avant une création part avant elle. Ainsi :
+  - supprimer le lien `(note, tag)` puis le recréer envoie la suppression d'abord, et le serveur ne répond pas `duplicate` ;
+  - renommer le tag « a » en « b » puis créer un tag « a » envoie le renommage d'abord.
+- Pour tenir avec une longue file (5 000 entrées et plus), le lot ne charge que les enregistrements des groupes retenus et de leurs dépendances, dans une transaction en lecture ; seule l'écriture des charges figées prend une courte transaction `rw` sur `outbox`.
+
+### Taille et découpage des lots
+
+- Un lot compte au plus 100 mutations et `maxPushBytes` octets de JSON, avec toujours au moins une mutation.
+- Lot refusé en bloc (400, 413 ou 422) : il est coupé en deux moitiés renvoyées l'une après l'autre ; une mutation seule encore refusée est marquée en échec (motif `request`) et la file continue.
+- 401 : la synchronisation s'arrête (motif `auth`). 409 `E_SESSION_USER_MISMATCH` (en-tête `X-Expected-User` qui ne correspond plus à la session) : arrêt aussi (motif `account`). Dans les deux cas « Synchroniser maintenant » ne relance rien : seule une nouvelle connexion le fait. La file n'est jamais vidée.
+- 429 : traité comme une erreur serveur, nouvel essai avec le délai exponentiel, sans découpage.
+- Une poussée en échec (serveur ou stockage local) n'empêche pas le tirage du même cycle ; l'erreur est signalée ensuite.
 
 ### Versions de base
 
 - La table Dexie `bases` garde la dernière version serveur connue de chaque entité. Elle est mise à jour :
   - quand un tirage applique une version serveur ;
-  - quand une mutation est acceptée : on enregistre la charge envoyée, avec sa nouvelle révision.
+  - quand une mutation est acceptée : on enregistre la charge envoyée, avec sa nouvelle révision ;
+  - quand un rejet porte la version serveur (voir plus bas) ;
+  - quand une restauration de révision renvoie la note.
 - Lors d'un conflit, `bases` fournit la version de départ de la fusion à trois voies.
 
 ### Cycle
 
 1. Pousser, puis tirer, jusqu'à `has_more = false`, puis avancer le curseur `sync_state.last_seq`.
-2. Le verrou `navigator.locks` `calepin-sync-<userId>` (mode `ifAvailable`) garantit un seul cycle à la fois, tous onglets confondus.
+2. Le verrou `navigator.locks` `calepin-sync-<userId>` (mode `ifAvailable`) garantit un seul cycle à la fois, tous onglets confondus. Un cycle qui trouve le verrou pris (`busy`) est replanifié 2 s plus tard, pas 30 s.
 3. Déclencheurs :
    - au démarrage ;
    - à l'événement `online` ;
    - au retour au premier plan ;
    - 2 s après la dernière écriture locale ;
    - toutes les 30 s.
-4. Erreur réseau ou 5xx : nouvel essai avec un délai exponentiel (2 s, 4 s… jusqu'à 5 min). Un 401 arrête la synchronisation (état `error`, motif `auth`) sans vider la file.
+4. Erreur réseau, 5xx ou 429 : nouvel essai avec un délai exponentiel (2 s, 4 s… jusqu'à 5 min).
 
 ### Appliquer un tirage
 
@@ -161,12 +180,15 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 ### Résultats de poussée
 
 - `accepted` :
-  - l'entrée est retirée ;
+  - l'entrée est retirée, ainsi qu'un éventuel échec enregistré pour l'entité ;
   - la `revision` et le `sync_seq` de l'enregistrement local sont mis à jour, sans toucher à ses autres champs ;
   - la charge envoyée devient la base.
-- `rejected` : l'entrée est retirée et l'erreur est journalisée, sans contenu de note. Pour `duplicate` sur un tag, le tag local est fusionné dans le tag existant :
-  - les `note_tags` sont repointés vers lui ;
-  - le tag local est supprimé.
+- `rejected` : l'entrée est retirée et le rejet est journalisé (entité, identifiant, motif, jamais de contenu), puis selon le cas (`rejectionAction`, `web/src/helpers/sync_results.ts`) :
+  - **création de tag en `duplicate`** : le tag local est fusionné dans le tag existant (liens repointés, tag local supprimé) ;
+  - **création de lien note-tag en `duplicate`** : le lien existant renvoyé dans `server` est adopté, le lien local est retiré ;
+  - **doublon d'un élément en cours de suppression locale**, ou mutation qui référence une création rejetée ou reportée dans le même lot : la mutation est remise en file (nouvel identifiant) et renvoyée plus tard, sans fusion ;
+  - **`invalid` avec `server`** (mise à jour refusée, cycle de carnets) : la version serveur est réécrite localement et devient la base ;
+  - **autre cas** (création refusée, renommage en doublon, `not_found`…) : l'entité reste sur l'appareil et est inscrite dans la table `sync_failures` (`[entity+id]`, motif, date). L'indicateur affiche « n éléments n'ont pas pu être synchronisés » avec le type et le titre ou le nom de chacun. Une nouvelle modification renvoie l'entité ; acceptée, elle sort de la liste. Les entités qui en dépendent (notes d'un carnet refusé…) y figurent aussi.
 - `conflict`, selon le cas :
   - **Suppression contre modification** : la modification gagne. Si le local supprime, la version serveur est reprise. Si le serveur a supprimé, la version locale est renvoyée avec `deleted_at = null` (ou `trashed_at` conservé) sur la nouvelle révision.
   - **Note** : `mergeNote(base, local, server)` (`shared/src/helpers/merge.ts`).
@@ -178,18 +200,44 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
   - **Carnet, tag, modèle, lien note-tag** : la dernière écriture gagne. La version locale est renvoyée sur `revision = server.revision`.
   - Une base absente rend toute modification du corps conflictuelle (sauf si les deux corps sont identiques).
 
+### Brouillon de l'éditeur
+
+- Le brouillon en cours de frappe est rebasé sur la version de la note quand un tirage ou une fusion la change.
+- Si une ligne du brouillon chevauche ou touche une ligne changée par ailleurs, il n'est plus jeté : la partie qui se fusionne proprement reste dans la note ouverte, et le brouillon entier est gardé comme copie de conflit (« Titre (conflit du …) », avec les tags), listée dans les conflits.
+
 ### Carnet par défaut
 
-- Au premier lancement, le carnet par défaut n'est créé qu'après le premier tirage complet, ou tout de suite si l'appareil est hors ligne.
+- Au premier lancement, le carnet par défaut n'est créé qu'après le premier tirage complet (indicateur `initial_pull_done`), ou tout de suite si l'appareil est hors ligne (ou si le cycle échoue faute de réseau).
+- Si le premier cycle trouve le verrou pris (un autre onglet synchronise) ou échoue côté serveur, la création attend que `initial_pull_done` passe à vrai (observé par `liveQuery`), au lieu de créer un carnet en double.
 - Si plusieurs carnets restent marqués par défaut après un tirage, celui dont l'identifiant est le plus petit garde la marque, et les autres la perdent par une écriture locale ordinaire.
+
+### Session et onglets
+
+- Chaque requête de sync et de révisions porte `X-Expected-User` (l'utilisateur du moteur) : si la session du navigateur a changé de compte, le serveur répond 409 et le moteur s'arrête (motif `account`, message « Un autre compte s'est connecté dans ce navigateur »).
+- Un onglet est prévenu par l'événement `storage` quand un autre onglet se déconnecte ou change de compte : il enregistre son brouillon, arrête la synchronisation et revient à la page de connexion. La file reste dans la base locale du compte et part à la prochaine connexion de ce compte.
 
 ### Indicateur
 
-- États : `synced` (synchronisé), `pending` (n modifications en attente), `offline` (hors ligne), `error` (erreur).
-- Il affiche aussi le nombre de conflits non résolus. Un clic ouvre la liste filtrée sur les conflits.
+- États : `synced` (synchronisé), `pending` (n modifications en attente), `offline` (hors ligne), `error` (erreur). Le groupe porte le nom accessible « État de la synchronisation ».
+- Seuls les passages à `offline` ou `error` sont annoncés aux lecteurs d'écran, dans une région `status` à part, après 1 s de stabilité ; le compteur de modifications en attente n'est pas annoncé.
+- Il affiche le nombre de conflits non résolus de tout le compte. Un clic quitte l'espace de travail actif et ouvre la liste filtrée sur les conflits, pour que chaque conflit compté y figure. Le nom accessible du bouton commence par son texte visible (WCAG 2.5.3).
+- Il affiche aussi les éléments en échec de synchronisation (voir « Résultats de poussée »).
 
 ### Conflits dans l'interface
 
 - La copie de conflit porte une pastille « Conflit » dans la liste.
-- Dans la note, un bandeau propose « Ouvrir l'originale » et « Marquer comme résolu ».
+- Dans la note, un bandeau propose « Ouvrir l'originale » et « Marquer comme résolu ». Si l'originale est à la corbeille ou supprimée, le bandeau le dit.
 - La liste peut être filtrée sur les conflits non résolus. « Marquer comme résolu » retire l'entrée `conflicts`. Supprimer la copie a le même effet.
+
+### Historique des révisions
+
+- Par défaut, la révision sélectionnée est la plus récente dont le corps diffère de la note actuelle (au plus 5 corps chargés pour la trouver). Un corps qui ne se charge pas affiche une erreur ; le sélectionner à nouveau relance le chargement.
+- Le diff ligne à ligne suit l'algorithme de Myers (O((N+M)·D)) avec un plafond de 1 000 lignes modifiées : au-delà, il affiche tout l'ancien texte en retrait puis tout le nouveau en ajout. Les suites de lignes inchangées sont repliées en gardant 3 lignes de contexte, avec un bouton « n lignes inchangées ».
+- Restaurer ne passe jamais par-dessus des modifications non envoyées : le client enregistre le brouillon, lance un cycle (en attendant celui en cours), et ne restaure que si ce cycle a fini `synced` et qu'aucune entrée de la file ne vise la note. Sinon il affiche « La synchronisation est occupée », « La restauration demande une connexion » ou « Cette révision ou cette note n'existe plus sur le serveur ».
+- La note renvoyée par le serveur est écrite dans Dexie avec sa base, sans entrée de file. « Annuler la restauration » n'est proposé que tant que la note est encore à la révision restaurée.
+
+### Pertes connues
+
+- Une copie de conflit ne garde pas `agent_unread` (phase 7) : elle part comme une note ordinaire.
+- Une note remise en état par `restore_local` (suppression locale contre modification serveur) ne retrouve pas les liens note-tag que le serveur a supprimés entre-temps.
+- Un renommage de tag sur un nom pris par un tag que l'on renomme ou supprime ensuite reste en échec jusqu'à la prochaine modification du tag (pas d'échange de noms automatique).

@@ -155,6 +155,44 @@ test('forgets an expired session without calling the server', async () => {
   expect(logout).not.toHaveBeenCalled()
 })
 
+test('forgetting a session leaves the profile cached by another tab signed in since', async () => {
+  vi.spyOn(authApi, 'login').mockResolvedValue(user)
+  const store = useAuthStore()
+  await store.login({ email: user.email, password: 'x' })
+  const other = { ...user, id: '0191', email: 'other@b.test' }
+  localStorage.setItem('auth.user', JSON.stringify(other))
+
+  store.forgetSession()
+
+  expect(store.user).toBeNull()
+  expect(JSON.parse(localStorage.getItem('auth.user') ?? 'null')).toEqual(other)
+})
+
+test('another tab signing in as another account signs this tab out, in memory only', async () => {
+  vi.spyOn(authApi, 'login').mockResolvedValue(user)
+  const store = useAuthStore()
+  await store.login({ email: user.email, password: 'x' })
+  const other = JSON.stringify({ ...user, id: '0191', email: 'other@b.test' })
+  localStorage.setItem('auth.user', other)
+
+  window.dispatchEvent(new StorageEvent('storage', { key: 'auth.user', newValue: other }))
+
+  expect(store.user).toBeNull()
+  expect(store.sessionChangedElsewhere).toBe(1)
+  expect(localStorage.getItem('auth.user')).toBe(other)
+})
+
+test('another tab saving the same user changes nothing', async () => {
+  vi.spyOn(authApi, 'login').mockResolvedValue(user)
+  const store = useAuthStore()
+  await store.login({ email: user.email, password: 'x' })
+
+  window.dispatchEvent(new StorageEvent('storage', { key: 'auth.user', newValue: JSON.stringify(user) }))
+
+  expect(store.user).toEqual(user)
+  expect(store.sessionChangedElsewhere).toBe(0)
+})
+
 test('treats a 401 on logout as already signed out', async () => {
   vi.spyOn(authApi, 'login').mockResolvedValue(user)
   vi.spyOn(authApi, 'logout').mockRejectedValue(new ApiError(401, 'E_UNAUTHORIZED_ACCESS'))

@@ -1,7 +1,8 @@
+import Dexie from 'dexie'
 import type { Note, NoteTag, Notebook, SyncEntity, Tag, Template } from '@calepin/shared'
 import { newId } from '@/helpers/clock'
 import { outboxEntry } from '@/helpers/outbox'
-import type { LocalDatabase } from './database'
+import type { ConflictEntry, LocalDatabase } from './database'
 
 export interface EntityRecords {
   notebooks: Notebook
@@ -26,6 +27,8 @@ export interface WriteTransaction {
   /** Live tag links of some notes or of some tags, read through the index. */
   linksBy(field: 'note_id' | 'tag_id', ids: Iterable<string>): Promise<NoteTag[]>
   put(writes: readonly EntityWrite[]): Promise<void>
+  /** Records a conflict copy (local only, never pushed). */
+  addConflict(entry: ConflictEntry): Promise<void>
 }
 
 function isLive<T extends { deleted_at: string | null }>(row: T | undefined): row is T {
@@ -48,10 +51,11 @@ function transactionOf(db: LocalDatabase, onPut: () => void): WriteTransaction {
           .anyOf([...ids])
           .toArray()
       ).filter(isLive),
-    put: async (writes) => {
+    put: (writes) => {
       if (writes.length > 0) onPut()
-      await queueWrites(db, writes)
+      return queueWrites(db, writes)
     },
+    addConflict: (entry) => db.conflicts.add(entry).then(() => undefined),
   }
 }
 
@@ -60,10 +64,23 @@ function transactionOf(db: LocalDatabase, onPut: () => void): WriteTransaction {
  * transaction that includes the entity tables and `outbox`, so a local
  * write is never stored without the entry that will push it.
  */
-export async function queueWrites(db: LocalDatabase, writes: readonly EntityWrite[]): Promise<void> {
-  if (writes.length === 0) return
-  await Promise.all(writes.map((write) => db.table(write.entity).put(write.record)))
-  await db.outbox.bulkAdd(writes.map((write) => outboxEntry(write.entity, write.record.id, newId())))
+export function queueWrites(db: LocalDatabase, writes: readonly EntityWrite[]): Promise<void> {
+  // A chain of Dexie promises rather than nested native `async` functions:
+  // awaiting those inside a transaction let it commit before the caller's
+  // next operation (PrematureCommitError).
+  const groups = [...Map.groupBy(writes, (write) => write.entity)]
+  const stored = groups.reduce<Promise<unknown>>(
+    (previous, [entity, group]) =>
+      previous.then(() => db.table(entity).bulkPut(group.map((write) => write.record))),
+    Dexie.Promise.resolve()
+  )
+  return stored.then(() => queueOutbox(db, writes))
+}
+
+function queueOutbox(db: LocalDatabase, writes: readonly EntityWrite[]): Promise<void> {
+  if (writes.length === 0) return Dexie.Promise.resolve()
+  const entries = writes.map((write) => outboxEntry(write.entity, write.record.id, newId()))
+  return db.outbox.bulkAdd(entries).then(() => undefined)
 }
 
 const localWriteListeners = new Set<() => void>()
@@ -88,7 +105,7 @@ function notifyLocalWrite(): void {
  * transactions, across tabs too.
  */
 export async function runWrite<T>(db: LocalDatabase, work: (tx: WriteTransaction) => Promise<T>): Promise<T> {
-  const tables = [db.notebooks, db.notes, db.tags, db.note_tags, db.templates, db.outbox]
+  const tables = [db.notebooks, db.notes, db.tags, db.note_tags, db.templates, db.outbox, db.conflicts]
   let wrote = false
   const result = await db.transaction('rw', tables, () => work(transactionOf(db, () => (wrote = true))))
   if (wrote) notifyLocalWrite()

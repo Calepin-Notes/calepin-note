@@ -106,3 +106,15 @@ test('reads live tag links through the note and tag indexes', async () => {
   expect(read.byNote.map((l) => l.id)).toEqual(['l1'])
   expect(read.byTag.map((l) => l.id).sort()).toEqual(['l1', 'l2'])
 })
+
+test('keeps the transaction open for operations after a put', async () => {
+  const note = buildNote({ userId: TEST_USER_ID, id: 'n1', now }, { notebookId: 'nb' })
+  const conflict = { id: 'c', entity: 'notes' as const, entity_id: 'n0', copy_id: 'n1', created_at: now }
+
+  await runWrite(db, async (tx) => {
+    await tx.put([{ entity: 'notes', record: note }])
+    await tx.addConflict(conflict)
+  })
+
+  expect(await db.conflicts.get('c')).toEqual(conflict)
+})

@@ -39,7 +39,7 @@ test('recognises the stored content before and after the save in flight', () => 
 test('keeps edits on other lines on top of the stored version', () => {
   const rebased = rebaseDraft(base, { title: 'Title', body: 'A\nb\nc' }, { title: 'Title', body: 'a\nb\nC' })
 
-  expect(rebased).toEqual({ title: 'Title', body: 'A\nb\nC', changes: { body: 'A\nb\nC' } })
+  expect(rebased).toEqual({ title: 'Title', body: 'A\nb\nC', changes: { body: 'A\nb\nC' }, clashed: false })
 })
 
 test('takes the stored version where the edits clash', () => {
@@ -49,17 +49,23 @@ test('takes the stored version where the edits clash', () => {
     { title: 'Theirs', body: 'a\ntheirs\nc' }
   )
 
-  expect(rebased).toEqual({ title: 'Theirs', body: 'a\ntheirs\nc', changes: null })
+  expect(rebased).toEqual({ title: 'Theirs', body: 'a\ntheirs\nc', changes: null, clashed: true })
 })
 
 test('has nothing to save when the draft had no edit', () => {
   const rebased = rebaseDraft(base, base, { title: 'New', body: 'new' })
 
-  expect(rebased).toEqual({ title: 'New', body: 'new', changes: null })
+  expect(rebased).toEqual({ title: 'New', body: 'new', changes: null, clashed: false })
 })
 
 test('keeps a title edit when only the body changed on the server', () => {
   const rebased = rebaseDraft(base, { title: 'Mine', body: 'a\nb\nc' }, { title: 'Title', body: 'server' })
 
-  expect(rebased).toEqual({ title: 'Mine', body: 'server', changes: { title: 'Mine' } })
+  expect(rebased).toEqual({ title: 'Mine', body: 'server', changes: { title: 'Mine' }, clashed: false })
+})
+
+test('flags a clash on adjacent lines', () => {
+  const rebased = rebaseDraft(base, { title: 'Title', body: 'a\nB\nc' }, { title: 'Title', body: 'a\nb\nC' })
+
+  expect(rebased).toMatchObject({ body: 'a\nb\nC', clashed: true })
 })

@@ -23,7 +23,12 @@ const notes = useNotesStore()
 const sync = useSyncStore()
 
 const original = computed(() => notes.byId.get(props.conflict.entity_id) ?? null)
-const originalIsLive = computed(() => Boolean(original.value && original.value.deleted_at === null))
+/** Only a live note outside the trash can be opened from here. */
+const originalIsLive = computed(() => Boolean(original.value && original.value.trashed_at === null))
+const originalNotice = computed(() => {
+  if (originalIsLive.value) return null
+  return original.value ? 'notes.conflict.originalTrashed' : 'notes.conflict.originalMissing'
+})
 </script>
 
 <template>
@@ -39,7 +44,9 @@ const originalIsLive = computed(() => Boolean(original.value && original.value.d
         {{ t('notes.conflict.bannerBody') }}
       </span>
     </p>
-    <p v-if="!originalIsLive" class="text-cocoa-soft">{{ t('notes.conflict.originalMissing') }}</p>
+    <p v-if="originalNotice" class="text-cocoa-soft" data-testid="conflict-original-notice">
+      {{ t(originalNotice) }}
+    </p>
     <div class="flex flex-wrap gap-2">
       <BaseButton
         v-if="originalIsLive"

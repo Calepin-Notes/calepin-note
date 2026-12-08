@@ -1,10 +1,16 @@
 import { brand } from '@calepin/shared/brand'
-import { defaultPullLimit, maxPushMutations } from '@calepin/shared'
+import { defaultPullLimit, type SyncMutation } from '@calepin/shared'
 import type { SyncTransport } from '@/api/sync'
 import type { LocalDatabase } from '@/db/database'
 import { newId, nowIso } from '@/helpers/clock'
-import { classifySyncError, isRetryable, type SyncProblem } from '@/helpers/sync_errors'
-import { backoffDelay, syncTimings } from '@/helpers/sync_timing'
+import {
+  classifySyncError,
+  isRefusedBatch,
+  isRetryable,
+  pullsAfterPushFailure,
+  type SyncProblem,
+} from '@/helpers/sync_errors'
+import { backoffDelay, delayAfterCycle } from '@/helpers/sync_timing'
 import {
   applyPullPage,
   freezeNextBatch,
@@ -13,7 +19,7 @@ import {
   reconcileDefaults,
 } from './local_store'
 import { withExclusiveLock, type LockManagerLike } from './lock'
-import { applyPushResults, type RejectionLog } from './push_results'
+import { applyPushResults, rejectAlone, type RejectionLog } from './push_results'
 import { SyncTriggers } from './triggers'
 
 const stopped = Symbol('stopped')
@@ -53,13 +59,16 @@ export interface SyncEngineOptions {
   locks?: LockManagerLike | null
   now?: () => string
   newId?: () => string
+  /** Largest push body in bytes (default: `maxPushBytes`). */
+  maxPushBytes?: number
 }
 
 /**
  * Background sync of one user's local database (SPEC §6,
  * docs/sync-protocol.md "Cycle"): push the outbox, then pull until
  * `has_more` is false. One cycle at a time across tabs; retried with
- * exponential backoff; stopped by an expired session (outbox kept).
+ * exponential backoff; stopped by an expired session or another account's
+ * session (outbox kept) until the next `start()`.
  */
 export class SyncEngine {
   private status: SyncStatus = { syncing: false, problem: null, lastSyncedAt: null }
@@ -68,8 +77,11 @@ export class SyncEngine {
   private stopped = false
   /** Settles when `stop()` is called: a pending request is abandoned. */
   private stopSignal = new StopSignal()
-  /** Set by a 401: no more cycles until `syncNow()` (after a new sign-in). */
-  private authExpired = false
+  /**
+   * Set by a 401 or a session of another account: no more cycles until
+   * `start()` (after a new sign-in). `syncNow()` does not lift it.
+   */
+  private halted = false
   /** A trigger fired during a cycle: run again right after it. */
   private rerun = false
   private current: Promise<CycleOutcome> | null = null
@@ -92,7 +104,7 @@ export class SyncEngine {
   start(): void {
     this.stopped = false
     this.stopSignal = new StopSignal()
-    this.authExpired = false
+    this.halted = false
     this.triggers.attach()
     this.triggers.schedule(0)
   }
@@ -108,12 +120,17 @@ export class SyncEngine {
     await this.current?.catch(() => undefined)
   }
 
-  /** Runs a cycle now (`syncNow` of the store). */
+  /** Runs a cycle now (`syncNow` of the store); 'stopped' after an auth stop. */
   syncNow(): Promise<CycleOutcome> {
-    if (this.authExpired && !this.stopped) {
-      this.authExpired = false
-      this.triggers.attach()
-    }
+    return this.runCycle()
+  }
+
+  /**
+   * Runs a cycle that starts after this call: a running cycle (which may
+   * have frozen its batch before the latest writes) is waited for first.
+   */
+  async syncAfterWrites(): Promise<CycleOutcome> {
+    await this.current?.catch(() => undefined)
     return this.runCycle()
   }
 
@@ -128,7 +145,7 @@ export class SyncEngine {
   }
 
   private async lockedCycle(): Promise<CycleOutcome> {
-    if (this.authExpired || this.stopped) return 'stopped'
+    if (this.halted || this.stopped) return 'stopped'
     this.setStatus({ syncing: true })
     try {
       const outcome = await withExclusiveLock(this.lockName, () => this.cycle(), this.options.locks)
@@ -143,7 +160,7 @@ export class SyncEngine {
     this.failures = 0
     const lastSyncedAt = outcome === 'synced' ? this.now() : this.status.lastSyncedAt
     this.setStatus({ syncing: false, problem: null, lastSyncedAt })
-    const delay = this.rerun ? 0 : syncTimings.intervalMs
+    const delay = delayAfterCycle(outcome, this.rerun)
     this.rerun = false
     this.triggers.reschedule(delay)
     return outcome
@@ -152,7 +169,7 @@ export class SyncEngine {
   private failed(problem: SyncProblem): CycleOutcome {
     this.setStatus({ syncing: false, problem })
     if (!isRetryable(problem)) {
-      this.authExpired = true
+      this.halted = true
       this.triggers.detach()
       return 'failed'
     }
@@ -161,20 +178,55 @@ export class SyncEngine {
     return 'failed'
   }
 
+  /**
+   * Push, then pull. A push refused by the server (5xx, 429) or failing
+   * locally does not prevent pulling: the cycle still fails afterwards, so
+   * the engine backs off, but the device gets the other devices' changes.
+   */
   private async cycle(): Promise<void> {
-    await this.pushAll()
+    const pushError = await this.pushAll().then(
+      () => null,
+      (error: unknown) => error
+    )
+    if (pushError && !this.pullsAfter(pushError)) throw pushError
     await this.pullAll()
     await reconcileDefaults(this.options.db, this.now())
+    if (pushError) throw pushError
+  }
+
+  private pullsAfter(error: unknown): boolean {
+    return !(error instanceof SyncStoppedError) && pullsAfterPushFailure(classifySyncError(error))
   }
 
   private async pushAll(): Promise<void> {
-    const { db, transport } = this.options
-    const rounds = Math.ceil((await db.outbox.count()) / maxPushMutations) + 10
+    const { db, maxPushBytes } = this.options
+    // Each round sends at least one mutation or drops entries: bounded.
+    const rounds = (await db.outbox.count()) + 10
     for (let round = 0; round < rounds; round += 1) {
-      const mutations = await freezeNextBatch(db)
+      const mutations = await freezeNextBatch(db, { maxBytes: maxPushBytes })
       if (mutations.length === 0) return
+      await this.pushBatch(mutations)
+    }
+  }
+
+  /**
+   * Sends a batch. A batch refused for its content (400, 413, 422) is
+   * split in two halves, sent in order, until the faulty mutation is
+   * alone; refused alone, it is dropped and its entity listed as not synced
+   * (docs/sync-protocol.md "Lots refusés").
+   */
+  private async pushBatch(mutations: SyncMutation[]): Promise<void> {
+    const { transport } = this.options
+    try {
       const { results } = await this.request(() => transport.push(mutations))
       await applyPushResults(this.resultContext(), results)
+    } catch (error) {
+      if (!isRefusedBatch(error) || this.stopped) throw error
+      const [first] = mutations
+      if (mutations.length === 1 && first) return rejectAlone(this.resultContext(), first)
+      const middle = Math.ceil(mutations.length / 2)
+      await this.pushBatch(mutations.slice(0, middle))
+      await this.pushBatch(mutations.slice(middle))
     }
   }
 

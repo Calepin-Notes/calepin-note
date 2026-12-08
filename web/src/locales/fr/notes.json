@@ -160,7 +160,8 @@
       "bannerBody": "Cette note garde votre version, modifiée sur cet appareil en même temps qu'ailleurs. L'originale contient la version synchronisée.",
       "openOriginal": "Ouvrir l'originale",
       "resolve": "Marquer comme résolu",
-      "originalMissing": "L'originale n'existe plus."
+      "originalMissing": "L'originale n'existe plus.",
+      "originalTrashed": "La note originale est dans la corbeille."
     }
   }
 }

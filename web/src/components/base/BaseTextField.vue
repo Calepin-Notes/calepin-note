@@ -8,6 +8,8 @@ interface Props {
   hint?: string
   error?: string | null
   required?: boolean
+  /** Longest value, in UTF-16 code units (like the server's limits). */
+  maxlength?: number
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -16,6 +18,7 @@ const props = withDefaults(defineProps<Props>(), {
   hint: undefined,
   error: null,
   required: false,
+  maxlength: undefined,
 })
 
 const model = defineModel<string>({ required: true })
@@ -31,6 +34,7 @@ const id = useId()
       :type="props.type"
       :autocomplete="props.autocomplete"
       :required="props.required"
+      :maxlength="props.maxlength"
       :aria-invalid="props.error ? 'true' : undefined"
       :aria-describedby="props.error || props.hint ? `${id}-help` : undefined"
       class="min-h-11 w-full min-w-0 rounded-control border-2 border-outline bg-white px-4 text-base text-cocoa outline-none focus:border-coral aria-[invalid=true]:border-coral-deep"

@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 export const E2E_PASSWORD = 'e2e-password-123'
 
@@ -26,7 +26,25 @@ export async function signIn(page: Page, email: string, { goto = false } = {}): 
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(E2E_PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  const signedIn = page.getByText(`Signed in as ${email}`)
+  const throttled = page.getByText('Too many attempts. Try again later.')
+  await expect(signedIn.or(throttled)).toBeVisible()
+  if (await signedIn.isVisible()) return
+  await retryThrottledSignIn(page, signedIn)
+}
+
+/**
+ * The whole suite signs in more often than the per-address login limit
+ * allows in one minute (30): wait for the window to pass, trying again
+ * every 10 s, with the test's time extended accordingly.
+ */
+async function retryThrottledSignIn(page: Page, signedIn: ReturnType<Page['getByText']>): Promise<void> {
+  test.info().setTimeout(test.info().timeout + 90_000)
+  await expect(async () => {
+    if (await signedIn.isVisible()) return
+    await page.getByRole('button', { name: 'Sign in' }).click({ timeout: 2_000 })
+    await expect(signedIn).toBeVisible({ timeout: 3_000 })
+  }).toPass({ intervals: [10_000], timeout: 80_000 })
 }
 
 /**

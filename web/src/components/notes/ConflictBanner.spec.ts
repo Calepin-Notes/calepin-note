@@ -45,3 +45,16 @@ test('says when the original is gone and offers no way to open it', () => {
   expect(wrapper.text()).toContain('The original no longer exists.')
   expect(wrapper.findAll('button').map((button) => button.text())).toEqual(['Mark as resolved'])
 })
+
+test('says when the original is in the trash and offers no way to open it', async () => {
+  const notes = useNotesStore()
+  const original = await notes.create(inboxId)
+  await notes.trash([original.id])
+  await eventually(() => expect(notes.byId.get(original.id)?.trashed_at).not.toBeNull())
+
+  const wrapper = mountWithStores(ConflictBanner, { conflict: conflictFixture('copy-1', original.id) })
+
+  expect(wrapper.text()).toContain('The original note is in the trash.')
+  expect(wrapper.text()).not.toContain('no longer exists')
+  expect(wrapper.findAll('button').map((button) => button.text())).toEqual(['Mark as resolved'])
+})

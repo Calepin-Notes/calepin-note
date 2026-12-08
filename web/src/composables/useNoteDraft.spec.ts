@@ -20,7 +20,7 @@ afterEach(() => vi.useRealTimers())
 test('loads the note and saves edits after a pause, merged', async () => {
   const save = saved()
   const current = ref<Note | null>(note('a', 'Hello'))
-  const draft = useNoteDraft(current, save, 100)
+  const draft = useNoteDraft(current, save, { delay: 100 })
   expect(draft.title.value).toBe('Hello')
 
   draft.edit({ title: 'Hi' })
@@ -38,7 +38,7 @@ test('loads the note and saves edits after a pause, merged', async () => {
 test('flushes pending edits when another note opens', async () => {
   const save = saved()
   const current = ref<Note | null>(note('a'))
-  const draft = useNoteDraft(current, save, 100)
+  const draft = useNoteDraft(current, save, { delay: 100 })
 
   draft.edit({ title: 'Draft' })
   current.value = note('b', 'Other')
@@ -55,7 +55,7 @@ test('flushes pending edits when another note opens', async () => {
 
 test('does not overwrite typing with stored updates from another tab', async () => {
   const current = ref<Note | null>(note('a', 'Stored'))
-  const draft = useNoteDraft(current, saved(), 100)
+  const draft = useNoteDraft(current, saved(), { delay: 100 })
 
   draft.edit({ title: 'Typing' })
   current.value = note('a', 'Stored again')
@@ -66,7 +66,7 @@ test('does not overwrite typing with stored updates from another tab', async () 
 
 test('ignores edits without an open note', () => {
   const save = vi.fn()
-  const draft = useNoteDraft(ref<Note | null>(null), save, 100)
+  const draft = useNoteDraft(ref<Note | null>(null), save, { delay: 100 })
 
   draft.edit({ title: 'x' })
 
@@ -77,7 +77,7 @@ test('ignores older stored values while a save is in flight', async () => {
   let finishSave: (value: boolean) => void = () => undefined
   const save = vi.fn(() => new Promise<boolean>((resolve) => (finishSave = resolve)))
   const current = ref<Note | null>(note('a', 'Old'))
-  const draft = useNoteDraft(current, save, 100)
+  const draft = useNoteDraft(current, save, { delay: 100 })
 
   draft.edit({ title: 'New' })
   await vi.advanceTimersByTimeAsync(100)
@@ -90,7 +90,7 @@ test('ignores older stored values while a save is in flight', async () => {
 
 test('applies stored values once the save is done', async () => {
   const current = ref<Note | null>(note('a', 'Old'))
-  const draft = useNoteDraft(current, saved(), 100)
+  const draft = useNoteDraft(current, saved(), { delay: 100 })
 
   draft.edit({ title: 'New' })
   await vi.advanceTimersByTimeAsync(100)
@@ -102,7 +102,7 @@ test('applies stored values once the save is done', async () => {
 
 test('saves at once when the page is hidden', async () => {
   const save = saved()
-  const draft = useNoteDraft(ref<Note | null>(note('a')), save, 1000)
+  const draft = useNoteDraft(ref<Note | null>(note('a')), save, { delay: 1000 })
 
   draft.edit({ body: 'Last words' })
   window.dispatchEvent(new Event('pagehide'))
@@ -115,7 +115,7 @@ test('saves at once when the page is hidden', async () => {
 test('takes a server version that replaced the note instead of saving the stale draft over it', async () => {
   const save = saved()
   const current = ref<Note | null>(note('a', 'Title', { revision: 1, body: 'line' }))
-  const draft = useNoteDraft(current, save, 100)
+  const draft = useNoteDraft(current, save, { delay: 100 })
 
   draft.edit({ body: 'my line' })
   current.value = note('a', 'Title', { revision: 2, body: 'their line' })
@@ -129,7 +129,7 @@ test('takes a server version that replaced the note instead of saving the stale 
 test('keeps unsaved edits that merge cleanly with the server version', async () => {
   const save = saved()
   const current = ref<Note | null>(note('a', 'Title', { revision: 1, body: 'a\nb\nc' }))
-  const draft = useNoteDraft(current, save, 100)
+  const draft = useNoteDraft(current, save, { delay: 100 })
 
   draft.edit({ body: 'A\nb\nc' })
   current.value = note('a', 'Title', { revision: 2, body: 'a\nb\nC' })
@@ -146,7 +146,7 @@ test('keeps unsaved edits that merge cleanly with the server version', async () 
 
 test('loads a server version at once when nothing is pending', async () => {
   const current = ref<Note | null>(note('a', 'Title', { revision: 1, body: 'old' }))
-  const draft = useNoteDraft(current, saved(), 100)
+  const draft = useNoteDraft(current, saved(), { delay: 100 })
 
   current.value = note('a', 'Restored', { revision: 3, body: 'restored' })
   await nextTick()
@@ -158,7 +158,7 @@ test('loads a server version at once when nothing is pending', async () => {
 test('an accepted push of the saved content changes nothing', async () => {
   const save = saved()
   const current = ref<Note | null>(note('a', 'Title', { revision: 1, body: 'one' }))
-  const draft = useNoteDraft(current, save, 100)
+  const draft = useNoteDraft(current, save, { delay: 100 })
 
   draft.edit({ body: 'two' })
   await vi.advanceTimersByTimeAsync(100)
@@ -179,7 +179,7 @@ test('a refused save keeps the edits and rebases them once the server version sh
     return true
   })
   const current = ref<Note | null>(stored)
-  const draft = useNoteDraft(current, save, 100)
+  const draft = useNoteDraft(current, save, { delay: 100 })
 
   draft.edit({ body: 'mine' })
   stored = note('a', 'Title', { revision: 2, body: 'theirs' })
@@ -196,7 +196,7 @@ test('a refused save keeps the edits and rebases them once the server version sh
 test('never merges the previous note edits into the next one', async () => {
   const save = vi.fn().mockResolvedValue(undefined)
   const current = ref<Note | null>(note('a'))
-  const draft = useNoteDraft(current, save, 100)
+  const draft = useNoteDraft(current, save, { delay: 100 })
 
   draft.edit({ title: 'For a' })
   current.value = note('b')
@@ -206,4 +206,21 @@ test('never merges the previous note edits into the next one', async () => {
   expect(save).toHaveBeenCalledWith('a', { title: 'For a' }, expect.anything())
   expect(save).toHaveBeenCalledWith('b', { body: 'For b' }, expect.anything())
   expect(save).toHaveBeenCalledTimes(2)
+})
+
+test('tells when every edit is saved', async () => {
+  let finish!: (stored: boolean) => void
+  const save = vi.fn(() => new Promise<boolean>((resolve) => (finish = resolve)))
+  const draft = useNoteDraft(ref<Note | null>(note('a')), save, { delay: 100 })
+  expect(draft.saved.value).toBe(true)
+
+  draft.edit({ body: 'typed' })
+  expect(draft.saved.value).toBe(false)
+  await vi.advanceTimersByTimeAsync(100)
+  expect(save).toHaveBeenCalledOnce()
+  expect(draft.saved.value).toBe(false)
+  finish(true)
+  await vi.advanceTimersByTimeAsync(0)
+
+  expect(draft.saved.value).toBe(true)
 })

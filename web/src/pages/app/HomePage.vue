@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { LogOut } from 'lucide-vue-next'
@@ -100,8 +100,9 @@ async function closeLocalSession(): Promise<void> {
 }
 
 /**
- * The session expired (sync got a 401): back to the login page, keeping
- * the local database and its outbox, pushed once signed in again.
+ * The session expired (sync got a 401) or another account signed in in
+ * this browser (409): back to the login page, keeping the local database
+ * and its outbox, pushed once signed in again.
  */
 async function reconnect() {
   await library.flushPending()
@@ -109,6 +110,21 @@ async function reconnect() {
   auth.forgetSession()
   await router.push({ name: 'login' })
 }
+
+/**
+ * Another tab signed out or signed in as another account: this tab stops
+ * syncing at once (its data belongs to the previous account), saves the
+ * open draft locally and goes to the login page. The outbox stays.
+ */
+watch(
+  () => auth.sessionChangedElsewhere,
+  async () => {
+    // Runs before the editor unmounts (pre-flush watcher): its draft is saved first.
+    await library.flushPending()
+    await closeLocalSession()
+    await router.push({ name: 'login' })
+  }
+)
 </script>
 
 <template>

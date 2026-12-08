@@ -46,7 +46,10 @@ test('pushes local writes, then stores the new revision and the base', async () 
   expect(await a.engine.runCycle()).toBe('synced')
 
   expect(server.row('notes', 'n1')).toMatchObject({ title: 'Hello', revision: 1 })
-  expect(await a.db.notes.get('n1')).toMatchObject({ revision: 1, sync_seq: server.row('notes', 'n1')?.sync_seq })
+  expect(await a.db.notes.get('n1')).toMatchObject({
+    revision: 1,
+    sync_seq: server.row('notes', 'n1')?.sync_seq,
+  })
   expect(await a.db.outbox.count()).toBe(0)
   expect((await a.db.bases.get(['notes', 'n1']))?.record).toMatchObject({ title: 'Hello', revision: 1 })
   expect(a.statuses.at(-1)).toMatchObject({ syncing: false, problem: null })
@@ -103,7 +106,10 @@ test('the conflict copy keeps the tags of the local note', async () => {
   await b.engine.runCycle()
 
   const [conflict] = await b.db.conflicts.toArray()
-  const copyLinks = await b.db.note_tags.where('note_id').equals(conflict?.copy_id ?? '').toArray()
+  const copyLinks = await b.db.note_tags
+    .where('note_id')
+    .equals(conflict?.copy_id ?? '')
+    .toArray()
   expect(copyLinks.map((link) => link.tag_id)).toEqual(['t1'])
   expect(server.all('note_tags')).toHaveLength(2)
 })
@@ -121,7 +127,9 @@ test('replaying a push whose answer was lost duplicates nothing', async () => {
   expect(await a.engine.runCycle()).toBe('synced')
 
   const [first, second] = a.transport.pushCalls
-  expect(second?.map((mutation) => mutation.mutation_id)).toEqual(first?.map((mutation) => mutation.mutation_id))
+  expect(second?.map((mutation) => mutation.mutation_id)).toEqual(
+    first?.map((mutation) => mutation.mutation_id)
+  )
   expect(server.all('notes')).toHaveLength(1)
   expect(server.row('notes', 'n1')?.revision).toBe(1)
   expect(await a.db.notes.get('n1')).toMatchObject({ revision: 1 })
@@ -184,10 +192,13 @@ test('edited on A and deleted on B: the edit wins on B too', async () => {
 })
 
 test('an empty device pulls 5 000 notes page by page', { timeout: 60_000 }, async () => {
-  const notebook = buildNotebook({ userId: 'u', id: 'nb', now: testNow }, { name: 'Inbox', parentId: null, position: 1 })
+  const notebook = buildNotebook(
+    { userId: 'u', id: 'nb', now: testNow },
+    { name: 'Inbox', parentId: null, position: 1 }
+  )
   server.write('notebooks', { ...notebook })
-  Array.from({ length: 5000 }, (_, index) => sampleNote(`n${String(index).padStart(4, '0')}`).note).map((note) =>
-    server.write('notes', { ...note, notebook_id: 'nb', body: `Body ${note.id}` })
+  Array.from({ length: 5000 }, (_, index) => sampleNote(`n${String(index).padStart(4, '0')}`).note).map(
+    (note) => server.write('notes', { ...note, notebook_id: 'nb', body: `Body ${note.id}` })
   )
   const fresh = await client('device-fresh')
   const started = performance.now()
@@ -216,20 +227,48 @@ test('a 401 stops sync without emptying the outbox', async () => {
   expect(a.transport.pushCalls).toHaveLength(1)
 })
 
-test('syncNow after a new sign-in resumes a sync stopped by a 401', async () => {
+test('syncNow does not restart a sync stopped by a 401; a new start does', async () => {
   const a = await client('device-a')
   a.engine.start()
   a.transport.faults.push(401)
   await a.engine.runCycle()
+  const pulls = a.transport.pullCalls
 
-  expect(await a.engine.syncNow()).toBe('synced')
+  expect(await a.engine.syncNow()).toBe('stopped')
+  expect(a.transport.pullCalls).toBe(pulls)
+
+  a.engine.start()
+  expect(await a.engine.runCycle()).toBe('synced')
+  await a.engine.stop()
+})
+
+test('a session of another account stops sync with its own problem, outbox kept', async () => {
+  const a = await client('device-a')
+  const { notebook } = sampleNote('n1')
+  await a.write([{ entity: 'notebooks', record: notebook }])
+  a.engine.start()
+  a.transport.faults.push(409)
+
+  expect(await a.engine.runCycle()).toBe('failed')
+  expect(await a.engine.syncNow()).toBe('stopped')
+
+  expect(a.statuses.at(-1)).toMatchObject({ problem: 'account', syncing: false })
+  expect(await a.db.outbox.count()).toBe(1)
+  expect(a.transport.pushCalls).toHaveLength(1)
+  await a.engine.stop()
 })
 
 test('one cycle at a time: a second request joins the running one, another tab is refused', async () => {
   const a = await client('device-a')
   let open!: () => void
   a.transport.gate = new Promise((resolve) => (open = resolve))
-  const otherTab = new SyncEngine({ db: a.db, userId: 'device-a', transport: a.transport, copyTitle: (t) => t, locks: null })
+  const otherTab = new SyncEngine({
+    db: a.db,
+    userId: 'device-a',
+    transport: a.transport,
+    copyTitle: (t) => t,
+    locks: null,
+  })
 
   const first = a.engine.runCycle()
   const again = a.engine.runCycle()
@@ -279,7 +318,10 @@ test('a pull does not overwrite a note edited locally since', async () => {
 test('two default notebooks created offline end up as one after sync', async () => {
   const [a, b] = [await client('device-a'), await client('device-b')]
   const defaultOf = (id: string) =>
-    buildNotebook({ userId: 'u', id, now: testNow }, { name: 'Inbox', parentId: null, position: 1, isDefault: true })
+    buildNotebook(
+      { userId: 'u', id, now: testNow },
+      { name: 'Inbox', parentId: null, position: 1, isDefault: true }
+    )
   await a.write([{ entity: 'notebooks', record: defaultOf('0190-b') }])
   await b.write([{ entity: 'notebooks', record: defaultOf('0190-a') }])
 
@@ -341,9 +383,11 @@ test('stop abandons a request that never answers and ignores its outcome', async
   expect(a.statuses.at(-1)?.syncing).toBe(true)
 })
 
-test('a rejected mutation leaves the outbox and is logged without content', async () => {
+test('a refused creation leaves the outbox, is listed as not synced and is logged without content', async () => {
   const rejections: unknown[] = []
-  const a = await createTestClient(server, 'device-r', { onRejected: (rejection) => rejections.push(rejection) })
+  const a = await createTestClient(server, 'device-r', {
+    onRejected: (rejection) => rejections.push(rejection),
+  })
   clients.push(a)
   const { note } = sampleNote('n1', { title: 'Private title', body: 'Private body' })
   await a.write([{ entity: 'notes', record: note }])
@@ -353,4 +397,5 @@ test('a rejected mutation leaves the outbox and is logged without content', asyn
   expect(rejections).toEqual([{ entity: 'notes', id: 'n1', op: 'upsert', reason: 'invalid' }])
   expect(await a.db.outbox.count()).toBe(0)
   expect((await a.db.notes.get('n1'))?.body).toBe('Private body')
+  expect(await a.db.sync_failures.toArray()).toMatchObject([{ entity: 'notes', id: 'n1', reason: 'invalid' }])
 })

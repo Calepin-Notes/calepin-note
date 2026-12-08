@@ -27,3 +27,14 @@ export function backoffDelay(failures: number): number {
 export function soonerDelay(requestedMs: number, scheduledMs: number | null): number {
   return scheduledMs === null ? requestedMs : Math.min(requestedMs, scheduledMs)
 }
+
+/**
+ * Delay before the next cycle after one that ended with `outcome`: at once
+ * when a trigger fired meanwhile; soon when another tab held the lock
+ * (`busy`: a write made here must not wait for the periodic cycle);
+ * otherwise the periodic delay.
+ */
+export function delayAfterCycle(outcome: 'synced' | 'busy', rerun: boolean): number {
+  if (rerun) return 0
+  return outcome === 'busy' ? syncTimings.afterWriteMs : syncTimings.intervalMs
+}

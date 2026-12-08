@@ -1,14 +1,20 @@
-import type {
-  SyncEntity,
-  SyncMutation,
-  SyncMutationResult,
-  SyncPullResponse,
-  SyncPushResponse,
+import {
+  syncErrorCodes,
+  type SyncEntity,
+  type SyncMutation,
+  type SyncMutationResult,
+  type SyncPullResponse,
+  type SyncPushResponse,
 } from '@calepin/shared'
 import { ApiError } from '@/api/errors'
 import type { SyncTransport } from '@/api/sync'
 
-type Row = Record<string, unknown> & { id: string; revision: number; sync_seq: number; deleted_at: string | null }
+type Row = Record<string, unknown> & {
+  id: string
+  revision: number
+  sync_seq: number
+  deleted_at: string | null
+}
 
 /** References checked like the server does (`rejected` / `invalid`). */
 const references: Partial<Record<SyncEntity, [field: string, target: SyncEntity][]>> = {
@@ -25,7 +31,8 @@ const serverUserId = 'server-user'
 /**
  * In-memory server of one user implementing docs/sync-protocol.md
  * ("Poussée", "Tirage"): idempotent mutations, revision check, conflicts,
- * `not_found`, `invalid` references and `duplicate` tag names.
+ * `not_found`, `invalid` references and notebook cycles (with the server
+ * version when the entity exists), `duplicate` tag names and note-tag links.
  */
 export class FakeSyncServer {
   private readonly rows = new Map<string, Row>()
@@ -87,12 +94,34 @@ export class FakeSyncServer {
     if (current && current.revision !== mutation.base_revision) {
       return { mutation_id, status: 'conflict', server: { ...current } }
     }
-    if (!this.referencesExist(mutation)) return { mutation_id, status: 'rejected', reason: 'invalid' }
-    const duplicate = this.duplicateTag(mutation)
+    if (!this.referencesExist(mutation) || this.closesCycle(mutation)) return this.invalid(mutation, current)
+    const duplicate = this.duplicateOf(mutation)
     if (duplicate) return { mutation_id, status: 'rejected', reason: 'duplicate', server: { ...duplicate } }
     const deletedAt = mutation.op === 'delete' ? (mutation.data.deleted_at ?? new Date().toISOString()) : null
     const row = this.write(mutation.entity, { ...mutation.data, id: mutation.id, deleted_at: deletedAt })
     return { mutation_id, status: 'accepted', revision: row.revision, sync_seq: row.sync_seq }
+  }
+
+  /** `invalid`, with the server version when the entity exists (docs/sync-protocol.md). */
+  private invalid(mutation: SyncMutation, current: Row | undefined): SyncMutationResult {
+    const result: SyncMutationResult = {
+      mutation_id: mutation.mutation_id,
+      status: 'rejected',
+      reason: 'invalid',
+    }
+    return current ? { ...result, server: { ...current } } : result
+  }
+
+  private closesCycle(mutation: SyncMutation): boolean {
+    if (mutation.entity !== 'notebooks') return false
+    const seen = new Set<string>()
+    let parent = mutation.data.parent_id as string | null | undefined
+    while (typeof parent === 'string' && !seen.has(parent)) {
+      if (parent === mutation.id) return true
+      seen.add(parent)
+      parent = this.row('notebooks', parent)?.parent_id as string | null | undefined
+    }
+    return false
   }
 
   private referencesExist(mutation: SyncMutation): boolean {
@@ -102,13 +131,28 @@ export class FakeSyncServer {
     })
   }
 
-  private duplicateTag(mutation: SyncMutation): Row | undefined {
-    if (mutation.entity !== 'tags' || mutation.op === 'delete') return undefined
-    const name = String(mutation.data.name).toLowerCase()
-    return this.all('tags').find(
-      (tag) => tag.id !== mutation.id && tag.deleted_at === null && String(tag.name).toLowerCase() === name
-    )
+  /** A live tag with the same name, or a live link with the same note and tag. */
+  private duplicateOf(mutation: SyncMutation): Row | undefined {
+    if (mutation.op === 'delete' || mutation.data.deleted_at) return undefined
+    const live = (entity: SyncEntity) =>
+      this.all(entity).filter((row) => row.id !== mutation.id && row.deleted_at === null)
+    if (mutation.entity === 'tags') {
+      const name = String(mutation.data.name).toLowerCase()
+      return live('tags').find((tag) => String(tag.name).toLowerCase() === name)
+    }
+    if (mutation.entity === 'note_tags') {
+      const { note_id, tag_id } = mutation.data
+      return live('note_tags').find((link) => link.note_id === note_id && link.tag_id === tag_id)
+    }
+    return undefined
   }
+}
+
+const faultCodes: Record<number, string> = {
+  401: 'E_UNAUTHORIZED_ACCESS',
+  409: syncErrorCodes.sessionUserMismatch,
+  413: 'E_REQUEST_ENTITY_TOO_LARGE',
+  429: 'E_TOO_MANY_REQUESTS',
 }
 
 /**
@@ -142,7 +186,7 @@ export class FakeTransport implements SyncTransport {
   private async call<T>(handle: () => T): Promise<T> {
     if (this.gate) await this.gate
     const fault = this.faults.shift()
-    if (typeof fault === 'number') throw new ApiError(fault, fault === 401 ? 'E_UNAUTHORIZED_ACCESS' : 'E_UNKNOWN')
+    if (typeof fault === 'number') throw new ApiError(fault, faultCodes[fault] ?? 'E_UNKNOWN')
     if (fault === 'before') throw new ApiError(0, 'E_NETWORK')
     const response = structuredClone(handle())
     if (fault === 'after') throw new ApiError(0, 'E_NETWORK')

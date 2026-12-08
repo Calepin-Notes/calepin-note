@@ -47,7 +47,6 @@ export const useNavigationStore = defineStore('navigation', () => {
     defaultNotebookId: notebooks.defaultNotebook?.id ?? null,
     workspaceId: workspaceScope.value ? workspaceId.value : null,
     workspaceScope: workspaceScope.value,
-    conflictCopyIds: new Set(sync.conflictByCopyId.keys()),
   }))
 
   /** Notebook of a note created from the current view (`null`: none). */

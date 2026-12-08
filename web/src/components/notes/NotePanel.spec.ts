@@ -207,3 +207,18 @@ test('duplicating right after typing the title names the copy after it', async (
   const copyId = useNavigationStore().openNoteId
   expect(useNotesStore().byId.get(copyId ?? '')?.title).toBe('Plan (copy)')
 })
+
+test('limits the title length and tells when the draft is saved', async () => {
+  const wrapper = openNote()
+  await eventually(() => expect(wrapper.find('[data-testid="note-panel"]').exists()).toBe(true))
+
+  expect(titleInput(wrapper).attributes('maxlength')).toBe('1000')
+  expect(wrapper.get('[data-testid="note-panel"]').attributes('data-saved')).toBe('true')
+  await titleInput(wrapper).setValue('Typed')
+  expect(wrapper.get('[data-testid="note-panel"]').attributes('data-saved')).toBe('false')
+
+  await eventually(() =>
+    expect(wrapper.get('[data-testid="note-panel"]').attributes('data-saved')).toBe('true')
+  )
+  await eventually(() => expect(current().title).toBe('Typed'))
+})

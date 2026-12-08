@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { signIn, signUp } from './session'
+import { signIn, signOut, signUp } from './session'
 
 let email: string
 
@@ -73,11 +73,14 @@ test('shows pending changes, then synced, and the edit survives a reload and rea
 test('two devices editing the same line offline end with one conflict copy to resolve', async ({
   browser,
 }) => {
+  // A title of its own: a retry or an earlier run leaves its notes on the account.
+  const title = `Shared plan ${Date.now()}`
+  const conflictCopy = new RegExp(`^${title} \\(conflict on `)
   const first = await openSignedIn(browser)
-  await createNote(first, 'Shared plan', 'line')
+  await createNote(first, title, 'line')
   await expect(syncState(first)).toHaveText('Synced', syncTimeout)
   const second = await openSignedIn(browser)
-  await noteList(second).getByRole('button', { name: 'Shared plan' }).click()
+  await noteList(second).getByRole('button', { name: title }).click()
   await expect(content(second)).toHaveText('line')
 
   await first.context().setOffline(true)
@@ -93,29 +96,25 @@ test('two devices editing the same line offline end with one conflict copy to re
 
   // The original takes the server version; the local one became a copy.
   await expect(content(second)).toHaveText('line from the first device')
-  const conflicts = second.getByRole('button', { name: 'Show unresolved conflicts (1)' })
+  const conflicts = second.getByRole('button', { name: '1 conflict: show them' })
   await expect(conflicts).toHaveText('1 conflict')
   await conflicts.click()
   await expect(second.getByTestId('list-title')).toHaveText('Conflicts')
   await expect(noteList(second).getByTestId('note-item')).toHaveCount(1)
   await expect(noteList(second).getByTestId('conflict-badge')).toHaveText('Conflict')
-  await noteList(second)
-    .getByRole('button', { name: /^Shared plan \(conflict on / })
-    .click()
+  await noteList(second).getByRole('button', { name: conflictCopy }).click()
   await expect(content(second)).toHaveText('line from the second device')
   const banner = second.getByTestId('conflict-banner')
   await expect(banner).toBeVisible()
 
   await banner.getByRole('button', { name: 'Open the original' }).click()
-  await expect(panel(second).getByRole('textbox', { name: 'Title' })).toHaveValue('Shared plan')
+  await expect(panel(second).getByRole('textbox', { name: 'Title' })).toHaveValue(title)
   await expect(second.getByTestId('conflict-banner')).toBeHidden()
   await second
     .getByRole('navigation', { name: 'Sidebar' })
     .getByRole('button', { name: /^Conflicts/ })
     .click()
-  await noteList(second)
-    .getByRole('button', { name: /^Shared plan \(conflict on / })
-    .click()
+  await noteList(second).getByRole('button', { name: conflictCopy }).click()
   await second.getByTestId('conflict-banner').getByRole('button', { name: 'Mark as resolved' }).click()
 
   await expect(second.getByTestId('conflict-banner')).toBeHidden()
@@ -124,7 +123,7 @@ test('two devices editing the same line offline end with one conflict copy to re
   await second.reload()
   await expect(syncState(second)).toHaveText('Synced', syncTimeout)
   await expect(second.getByTestId('sync-conflicts')).toBeHidden()
-  await expect(noteList(second).getByRole('button', { name: /^Shared plan/ })).toHaveCount(2)
+  await expect(noteList(second).getByRole('button', { name: new RegExp(`^${title}`) })).toHaveCount(2)
   await first.context().close()
   await second.context().close()
 })
@@ -161,3 +160,67 @@ test('revision history shows the diff, restores a revision and undoes the restor
   await expect(content(page)).toHaveText('first version')
   await page.context().close()
 })
+
+test('an expired session asks to sign in again, keeps the change and pushes it after signing in', async ({
+  browser,
+}) => {
+  const page = await openSignedIn(browser)
+  const title = `Written while expired ${Date.now()}`
+  // The session cookie disappears: the server no longer knows this tab.
+  await page.context().clearCookies()
+
+  await createNote(page, title, 'kept on this device')
+  const problem = page.getByTestId('sync-problem')
+  await expect(problem).toContainText('Your session has expired', syncTimeout)
+  await expect(syncState(page)).toHaveText('Sync error')
+  await problem.getByRole('button', { name: 'Sign in again' }).click()
+  await expect(page).toHaveURL(/\/login/)
+  await signIn(page, email)
+  // Synced: the outbox, change included, reached the server.
+  await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+  await page.reload()
+  await noteList(page).getByRole('button', { name: title }).click()
+  await expect(content(page)).toHaveText('kept on this device')
+  await page.context().close()
+})
+
+test('signing in as another account in a second tab stops the first one, without losing its changes', async ({
+  browser,
+}) => {
+  const otherEmail = await signUpInNewContext(browser)
+  const first = await openSignedIn(browser)
+  const title = `Pending across tabs ${Date.now()}`
+  // Pushes fail in both tabs: the change stays in the outbox.
+  const refusePush = (page: Page) => page.route('**/api/sync/push', (route) => route.abort())
+  await refusePush(first)
+  await createNote(first, title, 'not pushed yet')
+  await expect(syncState(first)).toHaveText('Offline', syncTimeout)
+
+  const second = await first.context().newPage()
+  await refusePush(second)
+  await second.goto('/')
+  await expect(second.getByText(`Signed in as ${email}`)).toBeVisible()
+  await signOut(second)
+  await expect(first).toHaveURL(/\/login/)
+  await signIn(second, otherEmail)
+  await expect(noteList(second).getByRole('button', { name: title })).toBeHidden()
+  await expect(first).toHaveURL(/\/login/)
+
+  // Back to the first account (signing in is refused while another one is).
+  await signOut(second)
+  await first.unrouteAll()
+  await signIn(first, email)
+  // Synced: the change kept in the outbox reached the server.
+  await expect(syncState(first)).toHaveText('Synced', syncTimeout)
+  await first.reload()
+  await noteList(first).getByRole('button', { name: title }).click()
+  await expect(content(first)).toHaveText('not pushed yet')
+  await first.context().close()
+})
+
+async function signUpInNewContext(browser: Browser): Promise<string> {
+  const context = await browser.newContext()
+  const address = await signUp(await context.newPage(), 'sync-other')
+  await context.close()
+  return address
+}

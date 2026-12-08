@@ -89,7 +89,7 @@ test('shows the diff of the selected revision and switches revisions', async () 
 })
 
 test('restores, announces it, then undoes the restore', async () => {
-  vi.spyOn(useSyncStore(), 'syncNow').mockResolvedValue('synced')
+  vi.spyOn(useSyncStore(), 'syncAfterWrites').mockResolvedValue('synced')
   mockHistory([revision('2', 'now'), revision('1', 'before')])
   const restore = vi.spyOn(notesApi, 'restoreRevision').mockResolvedValue(note)
   const wrapper = mountWithStores(RevisionHistory, { note })
@@ -109,7 +109,7 @@ test('restores, announces it, then undoes the restore', async () => {
 })
 
 test('says when a restore failed', async () => {
-  vi.spyOn(useSyncStore(), 'syncNow').mockResolvedValue('synced')
+  vi.spyOn(useSyncStore(), 'syncAfterWrites').mockResolvedValue('synced')
   mockHistory([revision('2', 'now'), revision('1', 'before')])
   vi.spyOn(notesApi, 'restoreRevision').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
   const wrapper = mountWithStores(RevisionHistory, { note })
@@ -117,5 +117,57 @@ test('says when a restore failed', async () => {
 
   await buttonByText(wrapper, 'Restore this revision').trigger('click')
 
-  await eventually(() => expect(wrapper.text()).toContain('The restore failed.'))
+  await eventually(() => expect(wrapper.text()).toContain('The restore needs a connection.'))
+})
+
+test('says the sync is busy instead of restoring over edits not sent yet', async () => {
+  vi.spyOn(useSyncStore(), 'syncAfterWrites').mockResolvedValue('busy')
+  mockHistory([revision('2', 'now'), revision('1', 'before')])
+  const restore = vi.spyOn(notesApi, 'restoreRevision')
+  const wrapper = mountWithStores(RevisionHistory, { note })
+  await eventually(() => expect(wrapper.find('[data-testid="revision-diff"]').exists()).toBe(true))
+
+  await buttonByText(wrapper, 'Restore this revision').trigger('click')
+
+  await eventually(() =>
+    expect(wrapper.get('[data-testid="restore-problem"]').text()).toContain(
+      'Sync is busy or has changes left to send'
+    )
+  )
+  expect(restore).not.toHaveBeenCalled()
+})
+
+test('says a missing revision is gone from the server', async () => {
+  vi.spyOn(useSyncStore(), 'syncAfterWrites').mockResolvedValue('synced')
+  mockHistory([revision('2', 'now'), revision('1', 'before')])
+  vi.spyOn(notesApi, 'restoreRevision').mockRejectedValue(new ApiError(404, 'E_NOTE_REVISION_NOT_FOUND'))
+  const wrapper = mountWithStores(RevisionHistory, { note })
+  await eventually(() => expect(wrapper.find('[data-testid="revision-diff"]').exists()).toBe(true))
+
+  await buttonByText(wrapper, 'Restore this revision').trigger('click')
+
+  await eventually(() => expect(wrapper.text()).toContain('no longer exists on the server'))
+})
+
+test('shows an error in the panel when a revision body cannot be loaded', async () => {
+  mockHistory([revision('2', 'now'), revision('1', 'before')])
+  vi.mocked(notesApi.revision).mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+  const wrapper = mountWithStores(RevisionHistory, { note })
+
+  await eventually(() => expect(wrapper.text()).toContain('This revision could not be loaded.'))
+  expect(wrapper.find('[data-testid="revision-diff"]').exists()).toBe(false)
+})
+
+test('hides the undo once the note changed after the restore', async () => {
+  vi.spyOn(useSyncStore(), 'syncAfterWrites').mockResolvedValue('synced')
+  mockHistory([revision('2', 'now'), revision('1', 'before')])
+  vi.spyOn(notesApi, 'restoreRevision').mockResolvedValue(note)
+  const wrapper = mountWithStores(RevisionHistory, { note })
+  await eventually(() => expect(wrapper.find('[data-testid="revision-diff"]').exists()).toBe(true))
+  await buttonByText(wrapper, 'Restore this revision').trigger('click')
+  await eventually(() => expect(wrapper.text()).toContain('Undo the restore'))
+
+  await wrapper.setProps({ note: { ...note, body: 'edited', revision: note.revision + 1 } })
+
+  expect(wrapper.text()).not.toContain('Undo the restore')
 })

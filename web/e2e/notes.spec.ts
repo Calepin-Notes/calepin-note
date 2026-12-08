@@ -140,11 +140,13 @@ test('trash, restore and delete forever', async ({ page }) => {
   await noteAction(page, 'Move to trash')
   await expect(page.getByTestId('list-count')).toHaveText('No notes')
 
+  // The trash is the account's: other tests may have left notes in it.
   await sidebar(page).getByRole('button', { name: 'Trash' }).click()
-  await expect(page.getByTestId('list-count')).toHaveText('2 notes')
+  await expect(noteList(page).getByRole('button', { name: 'Old idea' })).toBeVisible()
   await noteList(page).getByRole('button', { name: 'Draft' }).click()
   await noteAction(page, 'Restore')
-  await expect(page.getByTestId('list-count')).toHaveText('1 note')
+  await expect(noteList(page).getByRole('button', { name: 'Draft' })).toBeHidden()
+  await expect(noteList(page).getByRole('button', { name: 'Old idea' })).toBeVisible()
 
   await page.getByRole('button', { name: 'Empty trash' }).click()
   await page

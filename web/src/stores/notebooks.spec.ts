@@ -151,3 +151,14 @@ test('applies the sibling renumbering of a drop', async () => {
   const stored = await useLibraryStore().transact((tx) => tx.all('notebooks'))
   expect(stored.toSorted((x, y) => x.position - y.position).map((n) => n.name)).toEqual(['B', 'A'])
 })
+
+test('clamps notebook names to the server limit', async () => {
+  await startTestLibrary()
+  const notebooks = useNotebooksStore()
+
+  const created = await notebooks.create({ name: 'n'.repeat(250), parentId: null })
+  expect(created.name).toHaveLength(200)
+  await notebooks.update(created.id, { name: `  ${'m'.repeat(300)}` })
+
+  await eventually(() => expect(notebooks.byId.get(created.id)?.name).toBe('m'.repeat(200)))
+})

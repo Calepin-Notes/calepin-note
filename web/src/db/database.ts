@@ -1,5 +1,14 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
-import type { Note, NoteTag, Notebook, SyncEntity, SyncMutation, Tag, Template } from '@calepin/shared'
+import type {
+  Note,
+  NoteTag,
+  Notebook,
+  SyncEntity,
+  SyncMutation,
+  SyncRejectionReason,
+  Tag,
+  Template,
+} from '@calepin/shared'
 import { localDatabaseName } from '@/helpers/local_database'
 import { toOutboxEntryV2 } from '@/helpers/outbox'
 
@@ -14,6 +23,12 @@ export interface OutboxEntry {
   id: string
   mutation_id: string
   payload?: SyncMutation
+  /**
+   * Position of a frozen payload in the batch that froze it (increasing
+   * across batches): a cut push is re-sent in the same order, so a new
+   * entity is still created before what references it.
+   */
+  send_order?: number
 }
 
 /** Last server version known for an entity: the base of three-way merges. */
@@ -44,6 +59,20 @@ export interface ConflictEntry {
 }
 
 /**
+ * Entity the server refused to create (`rejected` with no server version):
+ * it exists on this device only. Shown in the sync indicator until it is
+ * accepted by a later push or deleted locally (docs/sync-protocol.md
+ * "Résultats de poussée").
+ */
+export interface SyncFailureEntry {
+  entity: SyncEntity
+  id: string
+  /** Server reason, or `request` when the request itself kept failing. */
+  reason: SyncRejectionReason | 'request'
+  created_at: string
+}
+
+/**
  * Local database of one user (SPEC §5). Everything the UI shows is read
  * from here, so the app works without the server.
  */
@@ -57,6 +86,7 @@ export class LocalDatabase extends Dexie {
   bases!: Table<BaseEntry, [SyncEntity, string]>
   sync_state!: EntityTable<SyncStateEntry, 'key'>
   conflicts!: EntityTable<ConflictEntry, 'id'>
+  sync_failures!: Table<SyncFailureEntry, [SyncEntity, string]>
 
   constructor(name: string) {
     super(name)
@@ -86,6 +116,8 @@ export class LocalDatabase extends Dexie {
             ref.value = toOutboxEntryV2(entry)
           })
       )
+    // v3: entities the server refused to create, surfaced in the indicator.
+    this.version(3).stores({ sync_failures: '[entity+id]' })
   }
 
   /** Database of a signed-in user (named after their id, SPEC §5). */

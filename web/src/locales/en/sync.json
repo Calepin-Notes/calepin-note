@@ -15,7 +15,9 @@
       "reconnect": "Sign in again",
       "serverError": "The server is not responding properly. Retrying automatically.",
       "conflicts": "No conflicts | {n} conflict | {n} conflicts",
-      "showConflicts": "Show unresolved conflicts ({n})"
+      "showConflicts": "{conflicts}: show them",
+      "otherAccount": "Another account signed in in this browser: sync of this account stopped. Sign in again to resume it. Your changes stay on this device.",
+      "localError": "The storage on this device failed (it may be full). Retrying automatically."
     },
     "history": {
       "title": "Revision history",
@@ -39,8 +41,26 @@
       "undoRestore": "Undo the restore",
       "restored": "Revision restored.",
       "undone": "Restore undone.",
-      "restoreFailed": "The restore failed. Check the connection and try again.",
-      "close": "Close"
+      "restoreFailed": "The restore failed. Try again.",
+      "close": "Close",
+      "restoreBusy": "Sync is busy or has changes left to send: try again in a moment.",
+      "restoreNetwork": "The restore needs a connection. Check it and try again.",
+      "restoreNotFound": "This revision or note no longer exists on the server.",
+      "detailFailed": "This revision could not be loaded. Select it again to retry.",
+      "unchangedLines": "{n} unchanged line | {n} unchanged lines",
+      "showUnchanged": "Show {lines}",
+      "hideUnchanged": "Hide {lines}"
+    },
+    "failures": {
+      "count": "No items could not be synced | {n} item could not be synced | {n} items could not be synced",
+      "explanation": "The server refused them: they stay on this device only. Editing them sends them again.",
+      "kinds": {
+        "notebooks": "Notebook:",
+        "notes": "Note:",
+        "tags": "Tag:",
+        "note_tags": "Tag on a note:",
+        "templates": "Template:"
+      }
     }
   }
 }

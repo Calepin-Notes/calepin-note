@@ -15,7 +15,9 @@
       "reconnect": "Se reconnecter",
       "serverError": "Le serveur ne répond pas correctement. Nouvel essai automatique.",
       "conflicts": "Aucun conflit | {n} conflit | {n} conflits",
-      "showConflicts": "Afficher les conflits non résolus ({n})"
+      "showConflicts": "{conflicts} : les afficher",
+      "otherAccount": "Un autre compte s'est connecté dans ce navigateur : la synchronisation de ce compte est arrêtée. Reconnectez-vous pour la reprendre. Vos modifications restent sur cet appareil.",
+      "localError": "Le stockage de cet appareil a échoué (il est peut-être plein). Nouvel essai automatique."
     },
     "history": {
       "title": "Historique des révisions",
@@ -39,8 +41,26 @@
       "undoRestore": "Annuler la restauration",
       "restored": "Révision restaurée.",
       "undone": "Restauration annulée.",
-      "restoreFailed": "La restauration a échoué. Vérifiez la connexion et réessayez.",
-      "close": "Fermer"
+      "restoreFailed": "La restauration a échoué. Réessayez.",
+      "close": "Fermer",
+      "restoreBusy": "La synchronisation est occupée ou a encore des modifications à envoyer : réessayez dans un instant.",
+      "restoreNetwork": "La restauration nécessite une connexion. Vérifiez-la et réessayez.",
+      "restoreNotFound": "Cette révision ou cette note n'existe plus sur le serveur.",
+      "detailFailed": "Impossible de charger cette révision. Sélectionnez-la de nouveau pour réessayer.",
+      "unchangedLines": "{n} ligne inchangée | {n} ligne inchangée | {n} lignes inchangées",
+      "showUnchanged": "Afficher {lines}",
+      "hideUnchanged": "Masquer {lines}"
+    },
+    "failures": {
+      "count": "Aucun élément non synchronisé | {n} élément n'a pas pu être synchronisé | {n} éléments n'ont pas pu être synchronisés",
+      "explanation": "Le serveur les a refusés : ils restent sur cet appareil uniquement. Les modifier les renvoie.",
+      "kinds": {
+        "notebooks": "Carnet :",
+        "notes": "Note :",
+        "tags": "Tag :",
+        "note_tags": "Tag d'une note :",
+        "templates": "Modèle :"
+      }
     }
   }
 }

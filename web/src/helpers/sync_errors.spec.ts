@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { ApiError } from '@/api/errors'
-import { classifySyncError, isRetryable } from './sync_errors'
+import { classifySyncError, isRefusedBatch, isRetryable, pullsAfterPushFailure } from './sync_errors'
 
 test('a network failure means offline', () => {
   expect(classifySyncError(new ApiError(0, 'E_NETWORK'))).toBe('offline')
@@ -10,19 +10,46 @@ test('a 401 means the session expired', () => {
   expect(classifySyncError(new ApiError(401, 'E_UNAUTHORIZED_ACCESS'))).toBe('auth')
 })
 
-test('a session of another account stops sync like an expired one', () => {
-  expect(classifySyncError(new ApiError(409, 'E_SESSION_USER_MISMATCH'))).toBe('auth')
+test('a session of another account has its own problem', () => {
+  expect(classifySyncError(new ApiError(409, 'E_SESSION_USER_MISMATCH'))).toBe('account')
 })
 
-test('other HTTP errors and unexpected errors are server problems', () => {
+test('other HTTP errors are server problems', () => {
   expect(classifySyncError(new ApiError(503, 'E_UNKNOWN'))).toBe('server')
   expect(classifySyncError(new ApiError(422, 'E_VALIDATION_ERROR'))).toBe('server')
   expect(classifySyncError(new ApiError(409, 'E_CONFLICT'))).toBe('server')
-  expect(classifySyncError(new Error('boom'))).toBe('server')
+  expect(classifySyncError(new ApiError(429, 'E_TOO_MANY_REQUESTS'))).toBe('server')
 })
 
-test('only an expired session stops retries', () => {
+test('an error that is not an API answer comes from the local database', () => {
+  expect(classifySyncError(new Error('QuotaExceededError'))).toBe('local')
+  expect(classifySyncError(undefined)).toBe('local')
+})
+
+test('an expired session or another account stops retries', () => {
   expect(isRetryable('offline')).toBe(true)
   expect(isRetryable('server')).toBe(true)
+  expect(isRetryable('local')).toBe(true)
   expect(isRetryable('auth')).toBe(false)
+  expect(isRetryable('account')).toBe(false)
+})
+
+test('pulls after a server or local push failure, not offline or signed out', () => {
+  expect(pullsAfterPushFailure('server')).toBe(true)
+  expect(pullsAfterPushFailure('local')).toBe(true)
+  expect(pullsAfterPushFailure('offline')).toBe(false)
+  expect(pullsAfterPushFailure('auth')).toBe(false)
+  expect(pullsAfterPushFailure('account')).toBe(false)
+})
+
+test('only 400, 413 and 422 refuse the batch content', () => {
+  expect([400, 413, 422].map((status) => isRefusedBatch(new ApiError(status, 'E')))).toEqual([
+    true,
+    true,
+    true,
+  ])
+  expect([401, 403, 404, 409, 429, 500].map((status) => isRefusedBatch(new ApiError(status, 'E')))).toEqual(
+    Array(6).fill(false)
+  )
+  expect(isRefusedBatch(new Error('boom'))).toBe(false)
 })

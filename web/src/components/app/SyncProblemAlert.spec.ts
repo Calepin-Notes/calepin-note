@@ -18,10 +18,12 @@ afterEach(async () => {
   await cleanUpLibraryTest()
 })
 
-async function failWith(error: ApiError) {
+/** Starts syncing against a pull failing with `error`, until the first cycle ends. */
+async function failWith(error: Error) {
   vi.mocked(syncApi.pull).mockRejectedValue(error)
-  await useSyncStore().start(TEST_USER_ID)
-  await useSyncStore().waitForInitialSync()
+  const sync = useSyncStore()
+  await sync.start(TEST_USER_ID)
+  await eventually(() => expect(sync.problem).not.toBeNull())
 }
 
 test('shows nothing while sync works', async () => {
@@ -62,4 +64,25 @@ test('retries after a server error', async () => {
 
   expect(wrapper.get('button').text()).toBe('Retry')
   expect(syncNow).toHaveBeenCalledOnce()
+})
+
+test('says another account signed in in this browser, distinct from an expired session', async () => {
+  await failWith(new ApiError(409, 'E_SESSION_USER_MISMATCH'))
+  const wrapper = mountWithStores(SyncProblemAlert)
+  await eventually(() => expect(wrapper.find('[data-testid="sync-problem"]').exists()).toBe(true))
+
+  expect(wrapper.text()).toContain('Another account signed in in this browser')
+  expect(wrapper.text()).not.toContain('Your session has expired')
+  await wrapper.get('button').trigger('click')
+
+  expect(wrapper.emitted('reconnect')).toHaveLength(1)
+})
+
+test('says the local storage failed after a local error, and retries', async () => {
+  await failWith(new Error('QuotaExceededError'))
+  const wrapper = mountWithStores(SyncProblemAlert)
+  await eventually(() => expect(wrapper.find('[data-testid="sync-problem"]').exists()).toBe(true))
+
+  expect(wrapper.text()).toContain('storage on this device')
+  expect(wrapper.get('button').text()).toBe('Retry')
 })

@@ -1,17 +1,21 @@
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
+import { computed, toRef, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CloudAlert, CloudCheck, CloudOff, CloudUpload, RefreshCw, TriangleAlert } from 'lucide-vue-next'
 import { useDateFormat } from '@/composables/useDateFormat'
+import { useSyncAnnouncement } from '@/composables/useSyncAnnouncement'
 import { useLayoutStore } from '@/stores/layout'
 import { useNavigationStore } from '@/stores/navigation'
 import { useSyncStore, type SyncState } from '@/stores/sync'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import SyncFailures from './SyncFailures.vue'
 
 /**
- * Sync status (SPEC §6 "Indicateur"): state in a polite live region, last
- * sync, « Synchroniser maintenant », and the unresolved conflicts, which
- * open the list filtered on them.
+ * Sync status (SPEC §6 "Indicateur"): state, last sync, « Synchroniser
+ * maintenant », entities that could not be synced, and the unresolved
+ * conflicts of the whole account, which open the list filtered on them
+ * (leaving the workspace, so every conflict counted is listed). Only an
+ * offline or error state is announced to screen readers.
  */
 const { t } = useI18n()
 const { format } = useDateFormat()
@@ -27,6 +31,7 @@ const icons: Record<SyncState, Component> = {
 }
 
 const stateLabel = computed(() => t(`sync.indicator.${sync.state}`, sync.pendingCount))
+const announcement = useSyncAnnouncement(toRef(sync, 'state'), stateLabel)
 const detail = computed(() => {
   if (sync.syncing) return t('sync.indicator.syncing')
   const last = sync.lastSyncedAt
@@ -34,16 +39,23 @@ const detail = computed(() => {
     ? t('sync.indicator.lastSynced', { date: format(last, 'dateTime') })
     : t('sync.indicator.neverSynced')
 })
+const conflictsText = computed(() => t('sync.indicator.conflicts', sync.conflictCount))
 
-/** Orchestration only: shows the conflicts view, with the list column open. */
+/** Orchestration only: shows every conflict, with the list column open. */
 function showConflicts(): void {
+  if (navigation.workspaceId) navigation.leaveWorkspace()
   navigation.show({ kind: 'conflicts' })
   if (layout.columns.list.collapsed) layout.toggle('list')
 }
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-1" data-testid="sync-indicator">
+  <div
+    role="group"
+    :aria-label="t('sync.indicator.label')"
+    class="flex flex-wrap items-center gap-1"
+    data-testid="sync-indicator"
+  >
     <div class="flex items-center gap-2 rounded-pill bg-butter py-1 pr-4 pl-3 text-sm">
       <component
         :is="icons[sync.state]"
@@ -52,25 +64,27 @@ function showConflicts(): void {
         aria-hidden="true"
       />
       <span class="flex flex-col leading-tight">
-        <span role="status" aria-live="polite" class="font-semibold" data-testid="sync-state">{{
-          stateLabel
-        }}</span>
+        <span class="font-semibold" data-testid="sync-state">{{ stateLabel }}</span>
         <span class="font-mono text-xs text-cocoa-soft">{{ detail }}</span>
       </span>
+      <span role="status" aria-live="polite" class="sr-only" data-testid="sync-announcement">{{
+        announcement
+      }}</span>
     </div>
     <BaseIconButton :label="t('sync.indicator.syncNow')" :aria-busy="sync.syncing" @click="sync.syncNow()">
       <RefreshCw class="size-4" :class="{ 'motion-safe:animate-spin': sync.syncing }" aria-hidden="true" />
     </BaseIconButton>
+    <SyncFailures />
     <button
       v-if="sync.conflictCount > 0"
       type="button"
       class="inline-flex min-h-11 items-center gap-2 rounded-pill bg-rose px-4 text-sm font-semibold text-cocoa transition-colors hover:bg-rose/70"
-      :aria-label="t('sync.indicator.showConflicts', { n: sync.conflictCount })"
+      :aria-label="t('sync.indicator.showConflicts', { conflicts: conflictsText })"
       data-testid="sync-conflicts"
       @click="showConflicts"
     >
       <TriangleAlert class="size-4 text-coral-deep" aria-hidden="true" />
-      {{ t('sync.indicator.conflicts', sync.conflictCount) }}
+      {{ conflictsText }}
     </button>
   </div>
 </template>
