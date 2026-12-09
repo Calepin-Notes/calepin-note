@@ -1,13 +1,13 @@
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
-import type { Note, NoteTag, RenderedTemplate, Tag, Template } from '@calepin/shared'
+import type { Note, Notebook, NoteTag, RenderedTemplate, Tag, Template } from '@calepin/shared'
 import type { EntityWrite } from '@/db/writes'
 import { nowIso } from '@/helpers/clock'
-import { buildNote, buildNoteTag, buildTag, buildTemplate, touch } from '@/helpers/entities'
+import { buildNote, buildNotebook, buildNoteTag, buildTag, buildTemplate, touch } from '@/helpers/entities'
 import { limitNoteText } from '@/helpers/field_limits'
 import { isBlankNote } from '@/helpers/note_text'
-import { findNotebookByPath } from '@/helpers/notebook_tree'
-import { notebookInScope } from '@/helpers/note_placement'
+import { nextChildPosition } from '@/helpers/notebook_tree'
+import { planTemplateNotebook } from '@/helpers/template_notebook'
 import { pastelForId } from '@/helpers/pastel'
 import { resolveTagNames } from '@/helpers/tags'
 import { useLibraryStore } from './library'
@@ -117,9 +117,31 @@ export const useTemplatesStore = defineStore('templates', () => {
   }
 
   /**
+   * Notebook a rendered template names (see `planTemplateNotebook`), with
+   * the writes creating it and its missing parents; `id` is `null` when the
+   * caller's notebook should be used. Needs fresh entity ids (hence here).
+   */
+  function templateNotebook(
+    notebooks: readonly Notebook[],
+    rendered: RenderedTemplate,
+    scope: ReadonlySet<string> | null
+  ): { id: string | null; writes: EntityWrite[] } {
+    const plan = planTemplateNotebook(notebooks, rendered.notebook ?? [], scope)
+    if (!plan) return { id: null, writes: [] }
+    if (plan.kind === 'existing') return { id: plan.id, writes: [] }
+    const chain = plan.names.reduce<Notebook[]>((built, name) => {
+      const parentId = built.at(-1)?.id ?? plan.parentId
+      const position = built.length === 0 ? nextChildPosition(notebooks, parentId) : 1
+      return [...built, buildNotebook(library.newContext(), { name, parentId, position })]
+    }, [])
+    const writes = chain.map((record) => ({ entity: 'notebooks' as const, record }))
+    return { id: chain.at(-1)?.id ?? null, writes }
+  }
+
+  /**
    * New note from a rendered template, with its tags, in the template's
-   * notebook when it exists (and lies in the active workspace `scope`),
-   * otherwise in `fallbackNotebookId`.
+   * notebook (created when missing) when it lies in the active workspace
+   * `scope`, otherwise in `fallbackNotebookId`.
    */
   async function createNote(
     rendered: RenderedTemplate,
@@ -132,18 +154,20 @@ export const useTemplatesStore = defineStore('templates', () => {
       // the Dexie transaction commit early (see `queueWrites`).
       const notebooks = await tx.all('notebooks')
       const known = { tags: await tx.all('tags'), links: [] }
-      const named = findNotebookByPath(notebooks, rendered.notebook ?? [])?.id
-      const notebookId = notebookInScope(named, scope) ?? fallbackNotebookId
+      const placed = templateNotebook(notebooks, rendered, scope)
+      const notebookId = placed.id ?? fallbackNotebookId
       const { title, body } = rendered
       const note = buildNote(context, { notebookId, title, body, status: rendered.status ?? undefined })
-      await tx.put([{ entity: 'notes', record: note }, ...tagWrites(note.id, rendered.tags, known)])
+      const writes = [...placed.writes, { entity: 'notes' as const, record: note }]
+      await tx.put([...writes, ...tagWrites(note.id, rendered.tags, known)])
       return note
     })
   }
 
   /**
    * Fills an empty note from a rendered template, moving it to the
-   * template's notebook when that one lies in the active workspace `scope`;
+   * template's notebook (created when missing) when that one lies in the
+   * active workspace `scope`;
    * returns false when the note is gone, in the trash or no longer empty
    * (nothing is overwritten).
    */
@@ -155,16 +179,16 @@ export const useTemplatesStore = defineStore('templates', () => {
     return library.transact(async (tx) => {
       const note = await tx.get('notes', noteId)
       if (!note || note.trashed_at || !isBlankNote(note)) return false
-      const named = findNotebookByPath(await tx.all('notebooks'), rendered.notebook ?? [])?.id
-      const notebookId = notebookInScope(named, scope)
+      const placed = templateNotebook(await tx.all('notebooks'), rendered, scope)
       const known = { tags: await tx.all('tags'), links: await tx.linksBy('note_id', [noteId]) }
       const changes: Partial<Note> = {
         ...limitNoteText({ title: rendered.title, body: rendered.body }),
         ...(rendered.status ? { status: rendered.status } : {}),
-        ...(notebookId ? { notebook_id: notebookId } : {}),
+        ...(placed.id ? { notebook_id: placed.id } : {}),
       }
       const record = touch(note, changes, nowIso())
-      await tx.put([{ entity: 'notes', record }, ...tagWrites(noteId, rendered.tags, known)])
+      const writes = [...placed.writes, { entity: 'notes' as const, record }]
+      await tx.put([...writes, ...tagWrites(noteId, rendered.tags, known)])
       return true
     })
   }

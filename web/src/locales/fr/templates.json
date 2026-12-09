@@ -25,7 +25,7 @@
       "keys": {
         "title": "titre de la note, variables permises",
         "tags": "liste de tags, créés s'ils n'existent pas",
-        "notebook": "chemin du carnet depuis la racine, ou nom d'un carnet (sinon le carnet affiché)",
+        "notebook": "chemin du carnet depuis la racine, ou nom d'un carnet ; créé s'il n'existe pas (sinon le carnet affiché)",
         "status": "none, active, on_hold, completed ou dropped"
       },
       "placeholders": "Variables, remplacées dans le titre et le contenu :",

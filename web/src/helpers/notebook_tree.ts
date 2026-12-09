@@ -78,7 +78,7 @@ export function notebookPath(notebooks: readonly Notebook[], id: string): Notebo
   return path
 }
 
-function sameName(notebook: Notebook, name: string): boolean {
+export function sameName(notebook: Notebook, name: string): boolean {
   return notebook.name.trim().toLowerCase() === name.trim().toLowerCase()
 }
 

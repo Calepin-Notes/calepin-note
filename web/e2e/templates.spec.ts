@@ -105,3 +105,24 @@ test('creates a note from a template with the keyboard shortcut', async ({ page 
   await page.reload()
   await expect(noteList(page).getByRole('button', { name: title }).first()).toBeVisible()
 })
+
+test('creates the missing notebook a template names and keeps it after a reload', async ({ page }) => {
+  const body = ['---', 'title: Weekly review', 'notebook: [Projects, Reviews]', '---', 'Done this week'].join('\n')
+  await createTemplate(page, 'Weekly review', body)
+  await page.getByRole('link', { name: 'Back to notes' }).click()
+
+  await page.keyboard.press('ControlOrMeta+Alt+t')
+  const picker = page.getByRole('dialog', { name: 'Choose a template' })
+  await picker.getByLabel('Search templates').fill('weekly')
+  await picker.getByRole('button', { name: 'Use this template' }).click()
+
+  await expect(picker).toBeHidden()
+  await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Weekly review')
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+  const tree = page.getByTestId('notebook-tree')
+  await expect(tree.getByText('Projects')).toBeVisible()
+  await page.reload()
+  await tree.getByRole('button', { name: 'Expand Projects' }).click()
+  await tree.getByText('Reviews').click()
+  await expect(noteList(page).getByRole('button', { name: 'Weekly review' })).toBeVisible()
+})

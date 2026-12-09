@@ -129,11 +129,35 @@ test('creates a note from a template with its status, its notebook and its tags'
   expect(tags.all).toHaveLength(2)
 })
 
-test('creates the note in the fallback notebook when the template names a missing one', async () => {
-  const note = await useTemplatesStore().createNote(rendered({ notebook: ['Nowhere'] }), inboxId)
+test('creates the missing notebook a template names, with its missing parents', async () => {
+  const notebooks = useNotebooksStore()
+  const work = await notebooks.create({ name: 'Work', parentId: null })
 
-  expect(note.notebook_id).toBe(inboxId)
+  const note = await useTemplatesStore().createNote(rendered({ notebook: ['Work', 'Clients', 'Acme'] }), inboxId)
+
+  await eventually(() => expect(notebooks.byId.get(note.notebook_id)?.name).toBe('Acme'))
+  const clients = notebooks.byId.get(notebooks.byId.get(note.notebook_id)?.parent_id ?? '')
+  expect(clients).toMatchObject({ name: 'Clients', parent_id: work.id })
   expect(note.status).toBe('none')
+})
+
+test('creates a missing notebook inside the workspace root', async () => {
+  const notebooks = useNotebooksStore()
+
+  const note = await useTemplatesStore().createNote(rendered({ notebook: ['Nowhere'] }), inboxId, new Set([inboxId]))
+
+  await eventually(() => expect(notebooks.byId.get(note.notebook_id)).toMatchObject({ name: 'Nowhere', parent_id: inboxId }))
+})
+
+test('moves a filled note to the missing notebook it creates', async () => {
+  const notebooks = useNotebooksStore()
+  const note = await useNotesStore().create(inboxId)
+
+  await useTemplatesStore().fillNote(note.id, rendered({ notebook: ['Travail'] }))
+
+  await eventually(() => expect(useNotesStore().byId.get(note.id)?.title).toBe('Meeting'))
+  const notebookId = useNotesStore().byId.get(note.id)?.notebook_id ?? ''
+  expect(notebooks.byId.get(notebookId)).toMatchObject({ name: 'Travail', parent_id: null })
 })
 
 test('fills an empty note, adding only the tags it lacks', async () => {

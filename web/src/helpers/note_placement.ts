@@ -29,16 +29,3 @@ export function newNoteNotebookId(view: NoteView, context: PlacementContext): st
   if (view.kind === 'notebook') return view.id
   return fallbackNotebookId(context)
 }
-
-/**
- * A notebook named for a new note (by a template), kept only when it lies
- * in the active workspace (`scope`, `null` outside a workspace): a note
- * created elsewhere would vanish from the current view. `null`: not kept.
- */
-export function notebookInScope(
-  notebookId: string | null | undefined,
-  scope: ReadonlySet<string> | null
-): string | null {
-  if (!notebookId) return null
-  return scope === null || scope.has(notebookId) ? notebookId : null
-}

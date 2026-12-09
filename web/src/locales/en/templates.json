@@ -25,7 +25,7 @@
       "keys": {
         "title": "title of the note, placeholders allowed",
         "tags": "list of tags, created when missing",
-        "notebook": "notebook path from the top level, or a notebook name (otherwise the current notebook)",
+        "notebook": "notebook path from the top level, or a notebook name; created when missing (otherwise the current notebook)",
         "status": "none, active, on_hold, completed or dropped"
       },
       "placeholders": "Placeholders, replaced in the title and the content:",
