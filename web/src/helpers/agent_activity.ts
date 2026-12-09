@@ -1,4 +1,4 @@
-import type { AgentAction, AgentActivity } from '@calepin/shared'
+import type { AgentAction, AgentActivity, RealtimeMessage } from '@calepin/shared'
 
 /** An agent seen recently, newest first in `connectedAgents`. */
 export interface ConnectedAgent {
@@ -83,4 +83,13 @@ export function notesToBlink(
 /** Notes still blinking at `now`, given when each blink ends. */
 export function blinkingNotes(ends: ReadonlyMap<string, number>, now: number): Set<string> {
   return new Set([...ends].filter(([, end]) => end > now).map(([noteId]) => noteId))
+}
+
+/**
+ * Whether a real-time signal should make this tab pull: every signal but
+ * the `changed` its own push caused (`origin` is its sync client id), the
+ * cycle of that push pulling right after it anyway.
+ */
+export function pullsOnSignal(message: RealtimeMessage, ownClientId: string): boolean {
+  return !(message.type === 'changed' && message.origin === ownClientId)
 }

@@ -1,15 +1,17 @@
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { pulledEntities, type PulledEntity } from '@calepin/shared'
+import type { PulledEntity } from '@calepin/shared'
 import type { PulledRow, SyncChangeRow } from '#types/sync'
 import type User from '#models/user'
 import OwnedRepository from '#services/owned_repository'
 import { pulledModel } from '#services/sync_entities'
-import { mergePullPages, type PullPage } from '#helpers/sync_pull'
+import { entitiesToPull, mergePullPages, type PullPage } from '#helpers/sync_pull'
 
 export interface PullCursor {
   since: number
   limit: number
+  /** Also read the pull-only tables (`pullIncludeActivityParam`). */
+  includeActivity?: boolean
 }
 
 /**
@@ -29,7 +31,7 @@ export default class SyncPullService {
       async (trx) => {
         const pages: SyncChangeRow[][] = []
         // One query at a time: they share the snapshot's connection.
-        for (const entity of pulledEntities) {
+        for (const entity of entitiesToPull(cursor.includeActivity ?? false)) {
           pages.push(await this.readTable(trx, { entity, ownerId: user.id, cursor }))
         }
         return mergePullPages(pages, cursor)

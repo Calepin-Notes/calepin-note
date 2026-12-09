@@ -84,7 +84,7 @@ test.group('MCP: create_note', (group) => {
     const { user, agent } = await agentSetup()
 
     const { data } = await callTool(agent, 'create_note', { title: 'From agent' })
-    const response = await pullAs(client, user)
+    const response = await pullAs(client, user, { include_activity: true })
 
     const { changes } = response.body() as SyncPullResponse
     const note = changes.find((change) => change.entity === 'notes')
@@ -324,6 +324,61 @@ test.group('MCP: update_note', (group) => {
     assert.isNotNull(oldLink.deleted_at)
     await agent.close()
   })
+
+  test('writes nothing when the values are the current ones', async ({ assert }) => {
+    const { user, inbox, agent } = await agentSetup()
+    const note = await NoteFactory.merge({
+      userId: user.id,
+      notebookId: inbox.id,
+      title: 'Same',
+      status: 'active',
+    }).create()
+    const tag = await TagFactory.merge({ userId: user.id, name: 'kept' }).create()
+    await NoteTagFactory.merge({ userId: user.id, noteId: note.id, tagId: tag.id }).create()
+    const capture = captureBroadcasts()
+
+    const { data } = await callTool(agent, 'update_note', {
+      id: note.id,
+      base_revision: 1,
+      title: 'Same',
+      status: 'active',
+      tags: ['kept'],
+    })
+    await capture.stop()
+
+    assert.equal(data.revision, 1)
+    const row = await db.from('notes').where('id', note.id).firstOrFail()
+    assert.deepInclude(row, { revision: 1, agent_unread: false })
+    assert.deepEqual(await activityOf(user.id), [
+      { token_name: 'claude-code', tool: 'update_note', action: 'read', note_id: note.id },
+    ])
+    assert.notDeepInclude(
+      capture.messages.map((message) => message.payload),
+      { type: 'changed' }
+    )
+    await agent.close()
+  })
+
+  test('changes only the tags without taking a note revision', async ({ assert }) => {
+    const { user, inbox, agent } = await agentSetup()
+    const note = await NoteFactory.merge({ userId: user.id, notebookId: inbox.id }).create()
+
+    const { data } = await callTool(agent, 'update_note', {
+      id: note.id,
+      base_revision: 1,
+      tags: ['fresh'],
+    })
+
+    assert.equal(data.revision, 1)
+    const row = await db.from('notes').where('id', note.id).firstOrFail()
+    assert.equal(row.revision, 1)
+    const activity = await activityOf(user.id)
+    assert.deepEqual(
+      activity.map((entry) => entry.action),
+      ['write']
+    )
+    await agent.close()
+  })
 })
 
 test.group('MCP: other note tools', (group) => {
@@ -397,6 +452,43 @@ test.group('MCP: other note tools', (group) => {
       action: 'trash',
       note_id: note.id,
     })
+    await agent.close()
+  })
+
+  test('leaves a note already in the trash as it is', async ({ assert }) => {
+    const { user, inbox, agent } = await agentSetup()
+    const note = await NoteFactory.merge({ userId: user.id, notebookId: inbox.id }).create()
+    await callTool(agent, 'trash_note', { id: note.id })
+    const capture = captureBroadcasts()
+
+    const { data } = await callTool(agent, 'trash_note', { id: note.id })
+    await capture.stop()
+
+    assert.equal(data.revision, 2)
+    const activity = await activityOf(user.id)
+    assert.deepEqual(
+      activity.map((entry) => entry.action),
+      ['trash', 'read']
+    )
+    assert.deepEqual(
+      capture.messages.map((message) => message.payload),
+      [{ type: 'agent_activity', action: 'read', note_id: note.id, token_name: 'claude-code' }]
+    )
+    await agent.close()
+  })
+
+  test('writes nothing when the status is already the one asked', async ({ assert }) => {
+    const { user, inbox, agent } = await agentSetup()
+    const note = await NoteFactory.merge({
+      userId: user.id,
+      notebookId: inbox.id,
+      status: 'on_hold',
+    }).create()
+
+    await callTool(agent, 'set_status', { id: note.id, status: 'on_hold' })
+
+    const row = await db.from('notes').where('id', note.id).firstOrFail()
+    assert.deepInclude(row, { revision: 1, agent_unread: false })
     await agent.close()
   })
 

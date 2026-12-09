@@ -47,6 +47,21 @@ export const maxPushBytes = 16 * 1024 * 1024
  */
 export const expectedUserHeader = 'X-Expected-User'
 
+/**
+ * Request header carrying the id (UUID) of the client tab that sends a
+ * push. The `changed` signal that the push broadcasts carries it back as
+ * `origin`, so that the sending tab ignores its own signal: its cycle
+ * pulls right after the push anyway.
+ */
+export const syncClientHeader = 'X-Sync-Client'
+
+/**
+ * Query flag of `GET /api/sync/pull` (`1` or `true`) asking for the
+ * pull-only entities too. Clients built before an entity existed do not
+ * send it, so they never receive rows for a table they do not have.
+ */
+export const pullIncludeActivityParam = 'include_activity'
+
 /** Error codes of the sync and revision APIs (`{ message, code }` bodies). */
 export const syncErrorCodes = {
   /** HTTP 409: `expectedUserHeader` missing or not the session's user. */

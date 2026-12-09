@@ -132,8 +132,8 @@ function registerNoteTools(server: McpServer, context: ToolContext): void {
     },
     (input) =>
       runner.run(caller, write('update_note'), async (trx) => {
-        const note = await notes.update(trx, caller, input)
-        return { data: noteWriteView(note), noteId: note.id }
+        const { note, changed } = await notes.update(trx, caller, input)
+        return { data: noteWriteView(note), noteId: note.id, wrote: changed }
       })
   )
 
@@ -163,8 +163,8 @@ function registerNoteTools(server: McpServer, context: ToolContext): void {
     },
     (input) =>
       runner.run(caller, write('set_status'), async (trx) => {
-        const note = await notes.setStatus(trx, caller, input)
-        return { data: noteWriteView(note), noteId: note.id }
+        const { note, changed } = await notes.setStatus(trx, caller, input)
+        return { data: noteWriteView(note), noteId: note.id, wrote: changed }
       })
   )
 
@@ -178,8 +178,8 @@ function registerNoteTools(server: McpServer, context: ToolContext): void {
     },
     ({ id }) =>
       runner.run(caller, { tool: 'trash_note', action: 'trash', writes: true }, async (trx) => {
-        const note = await notes.trash(trx, caller, id)
-        return { data: noteWriteView(note), noteId: note.id }
+        const { note, changed } = await notes.trash(trx, caller, id)
+        return { data: noteWriteView(note), noteId: note.id, wrote: changed }
       })
   )
 }

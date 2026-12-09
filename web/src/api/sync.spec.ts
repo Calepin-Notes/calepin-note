@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { syncApi, syncTransportFor, unwrapData } from './sync'
+import { syncApi, syncClientId, syncTransportFor, unwrapData } from './sync'
 
 const pulled = { changes: [], next_seq: 7, has_more: false }
 
@@ -14,11 +14,21 @@ afterEach(() => {
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
 })
 
-test('pulls since a cursor with a page size', async () => {
+test('pulls since a cursor with a page size, agent activity included', async () => {
   const fetchMock = mockFetch(pulled)
 
   expect(await syncApi.pull(5, 500, 'u1')).toEqual(pulled)
-  expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/sync/pull?since=5&limit=500')
+  expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/sync/pull?since=5&limit=500&include_activity=true')
+})
+
+test('tags each push with the id of this tab', async () => {
+  const fetchMock = mockFetch({ results: [] })
+
+  await syncApi.push([], 'u1')
+
+  const headers = (fetchMock.mock.calls[0]?.[1] as RequestInit).headers as Record<string, string>
+  expect(headers['X-Sync-Client']).toBe(syncClientId)
+  expect(syncClientId).toMatch(/^[0-9a-f-]{36}$/)
 })
 
 test('pushes mutations with the CSRF header', async () => {

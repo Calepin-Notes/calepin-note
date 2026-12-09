@@ -117,7 +117,7 @@ export function pushAs(client: ApiClient, user: User, mutations: SyncMutation[])
 export function pullAs(
   client: ApiClient,
   user: User,
-  query: { since?: number; limit?: number } = {}
+  query: { since?: number; limit?: number; include_activity?: boolean } = {}
 ) {
   return client.get('/api/sync/pull').qs(query).loginAs(user).header(expectedUserHeader, user.id)
 }

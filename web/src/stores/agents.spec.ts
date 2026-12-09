@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { AgentActivity } from '@calepin/shared'
 import { connectRealtime } from '@/api/realtime'
+import { syncClientId } from '@/api/sync'
 import { useLocalDatabase } from '@/db/session'
 import { TEST_USER_ID } from '@/db/test_database'
 import { eventually, startTestLibrary } from '@/test/library'
@@ -84,6 +85,15 @@ test('only pulls on a change signal', () => {
 
   expect(serverChanged).toHaveBeenCalled()
   expect(agents.blinking.size).toBe(0)
+})
+
+test('ignores the changed signal caused by its own push', () => {
+  const agents = useAgentsStore()
+  const serverChanged = vi.spyOn(useSyncStore(), 'serverChanged')
+
+  agents.receive({ type: 'changed', origin: syncClientId })
+
+  expect(serverChanged).not.toHaveBeenCalled()
 })
 
 test('blinks for fresh pulled activity, not for old rows', async () => {

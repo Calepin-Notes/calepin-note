@@ -10,5 +10,6 @@ export const agentErrorCodes = {
   staleRevision: 'E_STALE_REVISION',
   tagNameTaken: 'E_TAG_NAME_TAKEN',
   fieldTooLong: 'E_FIELD_TOO_LONG',
+  tokenRevoked: 'E_TOKEN_REVOKED',
 } as const
 export type AgentErrorCode = (typeof agentErrorCodes)[keyof typeof agentErrorCodes]

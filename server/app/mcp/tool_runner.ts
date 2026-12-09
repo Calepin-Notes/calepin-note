@@ -8,12 +8,18 @@ import AgentActivityService from '#services/agent_activity_service'
 import RealtimeService from '#services/realtime_service'
 import DomainException from '#exceptions/domain_exception'
 import { StaleNoteRevisionError } from '#exceptions/agent_errors'
+import { recordedAction } from '#helpers/agent_calls'
 import type { AgentCaller } from '#types/agents'
 
 /** What a tool's work returns: the data for the agent and the note it touched. */
 export interface ToolOutcome {
   data: unknown
   noteId: string | null
+  /**
+   * False when a writing tool left everything as it was: the call is
+   * recorded as a read and the apps are not told to pull.
+   */
+  wrote?: boolean
 }
 
 /** How a call is recorded in the activity. */
@@ -54,20 +60,26 @@ export default class ToolRunner {
   ): Promise<CallToolResult> {
     try {
       const outcome = await this.writer.transaction(caller.user.id, async (trx) => {
+        await this.activity.holdToken(trx, caller)
         const result = await work(trx)
-        await this.activity.record(trx, caller, { ...spec, noteId: result.noteId })
+        await this.activity.record(trx, caller, {
+          tool: spec.tool,
+          action: recordedAction(spec.action, result.wrote),
+          noteId: result.noteId,
+        })
         return result
       })
-      this.signal(caller, spec, outcome.noteId)
+      this.signal(caller, spec, outcome)
       return jsonResult(outcome.data)
     } catch (error) {
       return this.failure(caller, spec, error)
     }
   }
 
-  private signal(caller: AgentCaller, spec: ToolCallSpec, noteId: string | null): void {
-    this.activity.announce(caller, { tool: spec.tool, action: spec.action, noteId })
-    if (spec.writes) {
+  private signal(caller: AgentCaller, spec: ToolCallSpec, outcome: ToolOutcome): void {
+    const action = recordedAction(spec.action, outcome.wrote)
+    this.activity.announce(caller, { tool: spec.tool, action, noteId: outcome.noteId })
+    if (spec.writes && outcome.wrote !== false) {
       this.realtime.notify(caller.user.id, { type: 'changed' })
     }
   }

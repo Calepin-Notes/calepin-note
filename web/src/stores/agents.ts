@@ -2,7 +2,14 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { agentBlinkDurationMs, agentConnectedWindowMs, type RealtimeMessage } from '@calepin/shared'
 import { connectRealtime, type RealtimeConnection } from '@/api/realtime'
-import { activityEntries, blinkingNotes, connectedAgents, notesToBlink } from '@/helpers/agent_activity'
+import { syncClientId } from '@/api/sync'
+import {
+  activityEntries,
+  blinkingNotes,
+  connectedAgents,
+  notesToBlink,
+  pullsOnSignal,
+} from '@/helpers/agent_activity'
 import { useLibraryStore } from './library'
 import { useNavigationStore } from './navigation'
 import { useNotesStore } from './notes'
@@ -49,7 +56,7 @@ export const useAgentsStore = defineStore('agents', () => {
   /** A signal of the user channel. */
   function receive(message: RealtimeMessage): void {
     if (message.type === 'agent_activity' && message.note_id) blink([message.note_id])
-    sync.serverChanged()
+    if (pullsOnSignal(message, syncClientId)) sync.serverChanged()
   }
 
   // Pulled activity: blinks for calls the SSE signal did not announce

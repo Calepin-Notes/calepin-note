@@ -10,6 +10,7 @@ import AgentActivityService from '#services/agent_activity_service'
 import EntityWriteService from '#services/entity_write_service'
 import { UserFactory } from '#database/factories/user_factory'
 import { AgentActivityFactory } from '#database/factories/agent_activity_factory'
+import { AgentTokenRevokedError } from '#exceptions/agent_errors'
 import { captureBroadcasts, createAgentToken } from '#tests/utils/agents'
 
 /** Activity rows of two users, created `ageInDays` days ago each. */
@@ -54,6 +55,50 @@ test.group('AgentActivityService', (group) => {
       tool: 'list_tags',
     })
     assert.isAbove(second!.syncSeq, first!.syncSeq)
+  })
+
+  test('holds a live token of the caller', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const { id: tokenId } = await createAgentToken(user, { name: 'agent' })
+    const writer = await app.container.make(EntityWriteService)
+    const service = await app.container.make(AgentActivityService)
+
+    await writer.transaction(user.id, (trx) =>
+      service.holdToken(trx, { user, tokenId, tokenName: 'agent', canWrite: true })
+    )
+
+    assert.lengthOf(await db.from('auth_access_tokens').where('id', tokenId), 1)
+  })
+
+  test('refuses a token revoked since the request was authenticated', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const { id: tokenId } = await createAgentToken(user, { name: 'agent' })
+    await db.from('auth_access_tokens').where('id', tokenId).delete()
+    const writer = await app.container.make(EntityWriteService)
+    const service = await app.container.make(AgentActivityService)
+
+    const error = await writer
+      .transaction(user.id, (trx) =>
+        service.holdToken(trx, { user, tokenId, tokenName: 'agent', canWrite: true })
+      )
+      .catch((caught: unknown) => caught)
+
+    assert.instanceOf(error, AgentTokenRevokedError)
+  })
+
+  test('refuses the token of another user', async ({ assert }) => {
+    const [alice, bob] = await UserFactory.createMany(2)
+    const { id: tokenId } = await createAgentToken(alice!, { name: 'agent' })
+    const writer = await app.container.make(EntityWriteService)
+    const service = await app.container.make(AgentActivityService)
+
+    const error = await writer
+      .transaction(bob!.id, (trx) =>
+        service.holdToken(trx, { user: bob!, tokenId, tokenName: 'agent', canWrite: true })
+      )
+      .catch((caught: unknown) => caught)
+
+    assert.instanceOf(error, AgentTokenRevokedError)
   })
 
   test('announces a call on the user channel', async ({ assert }) => {

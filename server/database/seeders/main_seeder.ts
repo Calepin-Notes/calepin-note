@@ -1,5 +1,4 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
-import db from '@adonisjs/lucid/services/db'
 import { noteStatuses } from '@calepin/shared'
 import { UserFactory } from '#database/factories/user_factory'
 import { NotebookFactory } from '#database/factories/notebook_factory'
@@ -10,6 +9,9 @@ import { TemplateFactory } from '#database/factories/template_factory'
 import { NoteRevisionFactory } from '#database/factories/note_revision_factory'
 import { AgentActivityFactory } from '#database/factories/agent_activity_factory'
 import User from '#models/user'
+
+/** Index of the seeded note written by the seeded agent. */
+const agentNoteIndex = 1
 
 /**
  * Demo data for local development: `node ace db:seed`
@@ -54,12 +56,16 @@ export default class MainSeeder extends BaseSeeder {
       position: 1,
     }).create()
 
+    // The second note is the one the seeded agent wrote (`seedAgent`):
+    // unread, at the revision of its token-authored history entry.
     const notes = await NoteFactory.merge(
       noteStatuses.map((status, index) => ({
         userId: user.id,
         notebookId: index % 2 === 0 ? inbox.id : projects.id,
         status,
         pinned: index === 0,
+        agentUnread: index === agentNoteIndex,
+        revision: index === agentNoteIndex ? 2 : 1,
       }))
     ).createMany(noteStatuses.length)
     await NoteFactory.merge({ userId: user.id, notebookId: inbox.id }).apply('trashed').create()
@@ -81,13 +87,13 @@ export default class MainSeeder extends BaseSeeder {
       body: first!.body,
     }).create()
 
-    await this.seedAgent(user, notes[1]!.id)
+    await this.seedAgent(user, notes[agentNoteIndex]!.id)
   }
 
   /**
    * A read_write MCP token named `claude-code` (its secret is not kept:
-   * create a new token from the settings to connect a real agent), a
-   * note it wrote, still unread, and its activity.
+   * create a new token from the settings to connect a real agent), the
+   * history entry of the note it wrote (created unread) and its activity.
    */
   private async seedAgent(user: User, noteId: string) {
     const token = await User.accessTokens.create(user, ['read_write'], { name: 'claude-code' })
@@ -99,7 +105,6 @@ export default class MainSeeder extends BaseSeeder {
       author: 'claude-code',
       authorKind: 'token',
     }).create()
-    await db.from('notes').where('id', noteId).update({ agent_unread: true })
     await AgentActivityFactory.merge([
       {
         userId: user.id,

@@ -6,6 +6,7 @@ import AgentActivity from '#models/agent_activity'
 import OwnedRepository from '#services/owned_repository'
 import EntityWriteService from '#services/entity_write_service'
 import RealtimeService from '#services/realtime_service'
+import { AgentTokenRevokedError } from '#exceptions/agent_errors'
 import type { AgentCall, AgentCaller } from '#types/agents'
 
 /**
@@ -18,6 +19,26 @@ export default class AgentActivityService {
     private writer: EntityWriteService,
     private realtime: RealtimeService
   ) {}
+
+  /**
+   * Holds the caller's token for the rest of the transaction (row share
+   * lock): a revocation waits for the call to commit, and a token revoked
+   * since the request was authenticated stops the call before anything is
+   * written (its activity row would reference a deleted token). Filtered
+   * on the caller's user: a token is only ever read for its owner.
+   */
+  async holdToken(trx: TransactionClientContract, caller: AgentCaller): Promise<void> {
+    const token = await trx
+      .from('auth_access_tokens')
+      .select('id')
+      .where('id', caller.tokenId)
+      .where('tokenable_id', caller.user.id)
+      .forShare()
+      .first()
+    if (!token) {
+      throw new AgentTokenRevokedError()
+    }
+  }
 
   /**
    * Records a call. Must run inside `EntityWriteService.transaction()`:

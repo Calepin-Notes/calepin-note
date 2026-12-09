@@ -6,7 +6,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 
 `notebooks`, `notes`, `tags`, `note_tags`, `templates` (`syncEntities` dans `shared/src/sync.ts`). Les pièces jointes arrivent en phase 9.
 
-`agent_activity` (phase 7) est **tirée seulement** (`pullOnlyEntities`) : le serveur l'écrit à chaque appel d'outil MCP, sous le même verrou et avec un `sync_seq` comme les autres ; un tirage la renvoie avec les autres changements, une poussée qui la contient est refusée en bloc (422). Le client la range telle quelle dans la table Dexie `agent_activity` (version 4 du schéma), sans base ni file, et supprime les lignes de plus de 30 jours à chaque page tirée ; le serveur purge les siennes avec `node ace agents:purge-activity`.
+`agent_activity` (phase 7) est **tirée seulement** (`pullOnlyEntities`) : le serveur l'écrit à chaque appel d'outil MCP, sous le même verrou et avec un `sync_seq` comme les autres ; un tirage la renvoie avec les autres changements **seulement si le client la demande** (`include_activity=true`, `pullIncludeActivityParam`) : un client construit avant la phase 7 n'a pas cette table et ferait échouer toute sa page ; sans le paramètre, le curseur avance sur les seules entités synchronisées. Une poussée qui la contient est refusée en bloc (422). Le client la range telle quelle dans la table Dexie `agent_activity` (version 4 du schéma), sans base ni file, et supprime les lignes de plus de 30 jours à chaque page tirée ; le serveur purge les siennes avec `node ace agents:purge-activity`.
 
 ## Serveur
 
@@ -250,6 +250,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 
 - Canal SSE par utilisateur `users/<id>` (AdonisJS Transmit, routes `/__transmit/*` derrière la session ; un autre compte ne peut pas s'y abonner).
 - Messages sans contenu de note (`RealtimeMessage`) : `agent_activity` (action, note, nom du jeton) fait clignoter la note ; `changed` signale de nouvelles données. Les deux déclenchent un cycle 300 ms plus tard (`afterServerSignalMs`), sauf pendant un repli après erreur.
-- Le serveur envoie `changed` après une poussée dont au moins une mutation est acceptée, et après chaque outil MCP qui écrit.
+- Le serveur envoie `changed` après une poussée dont au moins une mutation est acceptée, et après chaque outil MCP qui a réellement écrit (un appel qui ne change rien est enregistré comme une lecture, sans `changed`).
+- Chaque poussée porte l'en-tête `X-Sync-Client` (`syncClientHeader`, UUID propre à l'onglet) ; le `changed` qu'elle provoque le renvoie en `origin`, et l'onglet émetteur l'ignore : son cycle tire juste après la poussée.
 - Les données passent toujours par le tirage : un signal manqué ne perd rien, le tirage périodique de 30 s reste en place.
 - Une seule instance de serveur pour l'instant (transport en mémoire) ; plusieurs instances demanderont le transport Redis de Transmit (phase 16).

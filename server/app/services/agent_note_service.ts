@@ -8,13 +8,19 @@ import NoteTag from '#models/note_tag'
 import OwnedRepository from '#services/owned_repository'
 import EntityWriteService from '#services/entity_write_service'
 import AgentLibraryService, { tokenAuthor } from '#services/agent_library_service'
-import { appendToBody, fieldOverLimit, tagLinkChanges } from '#helpers/agent_notes'
+import {
+  appendToBody,
+  changedNoteFields,
+  fieldOverLimit,
+  tagLinkChanges,
+} from '#helpers/agent_notes'
 import { toIsoDateTime, toIsoDateTimeOrNull } from '#helpers/iso_date_time'
 import { NoteNotFoundError } from '#exceptions/note_errors'
 import { FieldTooLongError, StaleNoteRevisionError } from '#exceptions/agent_errors'
 import type {
   AgentCaller,
   AgentNoteView,
+  AgentNoteWrite,
   CreateAgentNoteInput,
   UpdateAgentNoteInput,
 } from '#types/agents'
@@ -133,25 +139,29 @@ export default class AgentNoteService {
 
   /**
    * Changes a note if `base_revision` is still its revision; otherwise
-   * nothing is written and the current version is reported.
+   * nothing is written and the current version is reported. Only the
+   * fields that actually differ are written: a call that changes nothing
+   * takes no revision. Tags live in their own rows: changing only them
+   * leaves the note's revision (and other agents' `base_revision`) as is.
    */
   async update(
     trx: TransactionClientContract,
     caller: AgentCaller,
     input: UpdateAgentNoteInput
-  ): Promise<Note> {
+  ): Promise<AgentNoteWrite> {
     const note = await this.find(trx, caller.user.id, input.id)
     if (note.revision !== input.base_revision) {
       throw new StaleNoteRevisionError(note.revision, await this.view(trx, caller.user.id, note))
     }
-    if (input.tags !== undefined) {
-      await this.setTags(trx, caller, note.id, input.tags)
-    }
-    return this.write(trx, caller, note, {
-      ...(input.title === undefined ? {} : { title: input.title }),
-      ...(input.body === undefined ? {} : { body: input.body }),
-      ...(input.status === undefined ? {} : { status: input.status }),
+    const tagsChanged =
+      input.tags === undefined ? false : await this.setTags(trx, caller, note.id, input.tags)
+    const fields = changedNoteFields(note, {
+      title: input.title,
+      body: input.body,
+      status: input.status,
     })
+    if (Object.keys(fields).length === 0) return { note, changed: tagsChanged }
+    return { note: await this.write(trx, caller, note, fields), changed: true }
   }
 
   /**
@@ -170,20 +180,32 @@ export default class AgentNoteService {
     return this.write(trx, caller, note, { body })
   }
 
+  /** Sets a note's status; nothing is written when it already has it. */
   async setStatus(
     trx: TransactionClientContract,
     caller: AgentCaller,
     input: { id: string; status: NoteStatus }
-  ): Promise<Note> {
+  ): Promise<AgentNoteWrite> {
     const note = await this.find(trx, caller.user.id, input.id)
-    return this.write(trx, caller, note, { status: input.status })
+    if (note.status === input.status) return { note, changed: false }
+    return { note: await this.write(trx, caller, note, { status: input.status }), changed: true }
   }
 
-  /** Moves a note to the trash; it is never deleted for good by an agent. */
-  async trash(trx: TransactionClientContract, caller: AgentCaller, id: string): Promise<Note> {
+  /**
+   * Moves a note to the trash; it is never deleted for good by an agent.
+   * A note already in the trash is left as it is.
+   */
+  async trash(
+    trx: TransactionClientContract,
+    caller: AgentCaller,
+    id: string
+  ): Promise<AgentNoteWrite> {
     const note = await this.find(trx, caller.user.id, id)
-    if (note.trashedAt) return note
-    return this.write(trx, caller, note, { trashedAt: DateTime.now() })
+    if (note.trashedAt) return { note, changed: false }
+    return {
+      note: await this.write(trx, caller, note, { trashedAt: DateTime.now() }),
+      changed: true,
+    }
   }
 
   private async write(
@@ -198,13 +220,16 @@ export default class AgentNoteService {
     })
   }
 
-  /** Makes the note carry exactly these tags (created when missing). */
+  /**
+   * Makes the note carry exactly these tags (created when missing);
+   * whether a link was added or removed.
+   */
   private async setTags(
     trx: TransactionClientContract,
     caller: AgentCaller,
     noteId: string,
     names: readonly string[]
-  ): Promise<void> {
+  ): Promise<boolean> {
     const userId = caller.user.id
     const links = new OwnedRepository(NoteTag, userId, trx)
     const tags = await this.library.ensureTags(trx, caller, names)
@@ -230,6 +255,7 @@ export default class AgentNoteService {
         author: tokenAuthor(caller),
       })
     }
+    return changes.add.length > 0 || changes.remove.length > 0
   }
 
   /**

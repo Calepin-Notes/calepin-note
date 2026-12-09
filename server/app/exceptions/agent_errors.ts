@@ -84,3 +84,16 @@ export class StaleNoteRevisionError extends DomainException {
     )
   }
 }
+
+/**
+ * The token of the call was revoked after the request was authenticated:
+ * nothing is written, the agent must get a new token.
+ */
+export class AgentTokenRevokedError extends DomainException {
+  constructor() {
+    super('This token was revoked while the call was running. Nothing was written.', {
+      status: 401,
+      code: agentErrorCodes.tokenRevoked,
+    })
+  }
+}

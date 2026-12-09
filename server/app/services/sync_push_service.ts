@@ -66,16 +66,22 @@ export default class SyncPushService {
    * rejected as `invalid` instead of failing the whole push.
    *
    * When something was written, the user's other open apps are told to
-   * pull at once (SSE) instead of waiting for their next periodic pull.
+   * pull at once (SSE) instead of waiting for their next periodic pull;
+   * `origin`, the sending tab, comes back in the signal so that it can
+   * ignore it.
    */
-  async push(user: User, mutations: SyncMutation[]): Promise<SyncMutationResult[]> {
+  async push(
+    user: User,
+    mutations: SyncMutation[],
+    origin?: string
+  ): Promise<SyncMutationResult[]> {
     const results: SyncMutationResult[] = []
     // Sequential on purpose: a mutation may depend on the previous ones.
     for (const mutation of mutations) {
       results.push(await this.pushOne(user.id, mutation))
     }
     if (results.some((result) => result.status === 'accepted')) {
-      this.realtime.notify(user.id, { type: 'changed' })
+      this.realtime.notify(user.id, origin ? { type: 'changed', origin } : { type: 'changed' })
     }
     return results
   }

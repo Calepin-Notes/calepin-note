@@ -1,6 +1,12 @@
 import { expect, test } from 'vitest'
 import type { AgentActivity } from '@calepin/shared'
-import { activityEntries, blinkingNotes, connectedAgents, notesToBlink } from './agent_activity'
+import {
+  activityEntries,
+  blinkingNotes,
+  connectedAgents,
+  notesToBlink,
+  pullsOnSignal,
+} from './agent_activity'
 
 const now = Date.parse('2026-12-09T12:00:00.000Z')
 
@@ -88,4 +94,13 @@ test('keeps blinking until each blink ends', () => {
   ])
 
   expect(blinkingNotes(ends, now)).toEqual(new Set(['n1']))
+})
+
+test('pullsOnSignal ignores only the changed signal of this tab own push', () => {
+  expect(pullsOnSignal({ type: 'changed', origin: 'tab-a' }, 'tab-a')).toBe(false)
+  expect(pullsOnSignal({ type: 'changed', origin: 'tab-b' }, 'tab-a')).toBe(true)
+  expect(pullsOnSignal({ type: 'changed' }, 'tab-a')).toBe(true)
+  expect(
+    pullsOnSignal({ type: 'agent_activity', action: 'read', note_id: null, token_name: 'x' }, 'tab-a')
+  ).toBe(true)
 })

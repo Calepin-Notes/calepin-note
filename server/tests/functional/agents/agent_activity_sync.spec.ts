@@ -16,7 +16,7 @@ test.group('Agent activity in the sync', (group) => {
     const notebook = await NotebookFactory.merge({ userId: user.id }).create()
     const activity = await AgentActivityFactory.merge({ userId: user.id }).create()
 
-    const response = await pullAs(client, user)
+    const response = await pullAs(client, user, { include_activity: true })
 
     const { changes } = response.body() as SyncPullResponse
     assert.deepEqual(
@@ -32,9 +32,24 @@ test.group('Agent activity in the sync', (group) => {
     const [alice, bob] = await UserFactory.createMany(2)
     await AgentActivityFactory.merge({ userId: alice!.id }).create()
 
-    const response = await pullAs(client, bob!)
+    const response = await pullAs(client, bob!, { include_activity: true })
 
     assert.deepEqual((response.body() as SyncPullResponse).changes, [])
+  })
+
+  test('is left out for a client that does not ask for it', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    const notebook = await NotebookFactory.merge({ userId: user.id }).create()
+    await AgentActivityFactory.merge({ userId: user.id }).create()
+
+    const response = await pullAs(client, user)
+
+    const body = response.body() as SyncPullResponse
+    assert.deepEqual(
+      body.changes.map((change) => [change.entity, change.data.id]),
+      [['notebooks', notebook.id]]
+    )
+    assert.isFalse(body.has_more)
   })
 
   test('cannot be pushed by a client', async ({ client, assert }) => {

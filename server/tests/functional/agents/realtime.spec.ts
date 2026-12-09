@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { v7 as uuidv7 } from 'uuid'
-import { userChannel } from '@calepin/shared'
+import { expectedUserHeader, syncClientHeader, userChannel } from '@calepin/shared'
 import { setupHttpGroup } from '#tests/utils/http'
 import { UserFactory } from '#database/factories/user_factory'
 import { captureBroadcasts } from '#tests/utils/agents'
@@ -64,6 +64,25 @@ test.group('Realtime channel', (group) => {
 
     assert.deepEqual(capture.messages, [
       { channel: userChannel(user.id), payload: { type: 'changed' } },
+    ])
+  })
+
+  test('names the sending tab in the signal of its push', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    const capture = captureBroadcasts()
+    const origin = uuidv7()
+
+    const id = uuidv7()
+    await client
+      .post('/api/sync/push')
+      .json({ mutations: [mutation({ entity: 'notebooks', id, data: notebookPayload(id) })] })
+      .loginAs(user)
+      .header(expectedUserHeader, user.id)
+      .header(syncClientHeader, origin)
+    await capture.stop()
+
+    assert.deepEqual(capture.messages, [
+      { channel: userChannel(user.id), payload: { type: 'changed', origin } },
     ])
   })
 

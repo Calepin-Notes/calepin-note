@@ -55,7 +55,12 @@ test('tells own revisions from token ones', () => {
 })
 
 test('a token named « user » is still an agent (#12)', () => {
-  expect(isOwnRevision({ author_kind: 'token' })).toBe(false)
+  expect(isOwnRevision({ author: 'user', author_kind: 'token' })).toBe(false)
+})
+
+test('a revision without author kind is told by its author name', () => {
+  expect(isOwnRevision({ author: 'user' })).toBe(true)
+  expect(isOwnRevision({ author: 'Claude laptop' })).toBe(false)
 })
 
 test('compares a revision with the note', () => {

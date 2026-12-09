@@ -6,6 +6,7 @@ import {
   isSyncEntity,
   maxPushBytes,
   pullOnlyEntities,
+  syncClientHeader,
   syncEntities,
   syncErrorCodes,
 } from './sync.js'
@@ -29,6 +30,14 @@ test('the expected-user header is a custom header free of the product name', () 
   expect(words.filter(Boolean).some((word) => expectedUserHeader.toLowerCase().includes(word))).toBe(
     false
   )
+})
+
+test('the sync client header is a custom header free of the product name', () => {
+  const words = [brand.name, brand.shortName, brand.slug, brand.urlScheme].flatMap((value) =>
+    String(value).toLowerCase().split(/\W+/)
+  )
+  expect(syncClientHeader).toMatch(/^X-[A-Za-z-]+$/)
+  expect(words.filter(Boolean).some((word) => syncClientHeader.toLowerCase().includes(word))).toBe(false)
 })
 
 test('error codes follow the E_ convention', () => {

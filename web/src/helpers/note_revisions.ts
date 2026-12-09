@@ -1,4 +1,9 @@
-import { noteErrorCodes, type NoteRevision, type NoteRevisionSummary } from '@calepin/shared'
+import {
+  noteErrorCodes,
+  userRevisionAuthor,
+  type NoteRevision,
+  type NoteRevisionSummary,
+} from '@calepin/shared'
 import { ApiError } from '@/api/errors'
 import type { SyncProblem } from './sync_errors'
 
@@ -17,9 +22,14 @@ export function historyProblemOf(error: unknown): HistoryProblem {
 
 /**
  * A revision written from the apps, not by an MCP token: told by the
- * author kind, so a token named « user » is still an agent (#12).
+ * author kind, so a token named « user » is still an agent (#12). A
+ * revision without author kind (cached, or from an older server) falls
+ * back to the author name.
  */
-export function isOwnRevision(revision: Pick<NoteRevisionSummary, 'author_kind'>): boolean {
+export function isOwnRevision(
+  revision: Pick<NoteRevisionSummary, 'author'> & Partial<Pick<NoteRevisionSummary, 'author_kind'>>
+): boolean {
+  if (revision.author_kind === undefined) return revision.author === userRevisionAuthor
   return revision.author_kind === 'user'
 }
 

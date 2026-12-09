@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import { entityFieldLimits } from '@calepin/shared'
 import {
   appendToBody,
+  changedNoteFields,
   defaultNotebook,
   fieldOverLimit,
   matchNotebook,
@@ -157,5 +158,20 @@ test.group('helpers / agent_notes / fieldOverLimit', () => {
       fieldOverLimit({ notebookPath: ['Work', tooLong(entityFieldLimits.notebookName)] })?.field,
       'notebook'
     )
+  })
+})
+
+test.group('helpers / agent_notes / changedNoteFields', () => {
+  const current = { title: 'Plan', body: 'Text', status: 'todo' }
+
+  test('keeps the fields whose value differs', ({ assert }) => {
+    assert.deepEqual(changedNoteFields(current, { title: 'Plan', body: 'New', status: 'todo' }), {
+      body: 'New',
+    })
+  })
+
+  test('is empty when every value is the current one or absent', ({ assert }) => {
+    assert.deepEqual(changedNoteFields(current, { title: 'Plan', body: undefined }), {})
+    assert.deepEqual(changedNoteFields(current, {}), {})
   })
 })

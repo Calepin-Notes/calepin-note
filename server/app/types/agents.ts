@@ -1,3 +1,4 @@
+import type Note from '#models/note'
 import type User from '#models/user'
 import type { AgentAction, NoteStatus } from '@calepin/shared'
 
@@ -12,6 +13,16 @@ export interface AgentCaller {
   tokenId: number
   tokenName: string
   canWrite: boolean
+}
+
+/**
+ * A note after a tool asked to change it: `changed` is false when the call
+ * left it as it was (same values, already in the trash): nothing was
+ * written, no revision taken.
+ */
+export interface AgentNoteWrite {
+  note: Note
+  changed: boolean
 }
 
 /** One tool call as recorded in `agent_activity`. */

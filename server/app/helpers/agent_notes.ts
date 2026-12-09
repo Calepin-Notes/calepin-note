@@ -157,3 +157,25 @@ export function fieldOverLimit(fields: BoundedNoteFields): FieldOverLimit | null
   ]
   return checks.find(([, over]) => over)?.[0] ?? null
 }
+
+/** Note fields an `update_note` call may set. */
+export interface EditableNoteFields {
+  title?: string
+  body?: string
+  status?: string
+}
+
+/**
+ * The fields of `requested` that differ from the note's current values:
+ * a call that sets a field to its current value changes nothing.
+ */
+export function changedNoteFields<F extends EditableNoteFields>(
+  current: Required<EditableNoteFields>,
+  requested: F
+): Partial<F> {
+  return Object.fromEntries(
+    Object.entries(requested).filter(
+      ([key, value]) => value !== undefined && value !== current[key as keyof EditableNoteFields]
+    )
+  ) as Partial<F>
+}

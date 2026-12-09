@@ -115,8 +115,10 @@ export function userChannel(userId: Uuid): string {
  * itself always comes from a sync pull.
  *
  * - `agent_activity`: an agent is reading or writing a note now (blink);
- * - `changed`: the server data changed, pull now instead of waiting.
+ * - `changed`: the server data changed, pull now instead of waiting;
+ *   `origin` is the client tab whose push caused it (`syncClientHeader`),
+ *   absent when an agent or an older client wrote.
  */
 export type RealtimeMessage =
   | { type: 'agent_activity'; action: AgentAction; note_id: Uuid | null; token_name: string }
-  | { type: 'changed' }
+  | { type: 'changed'; origin?: Uuid }

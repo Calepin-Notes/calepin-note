@@ -1,10 +1,21 @@
 import {
   expectedUserHeader,
+  pullIncludeActivityParam,
+  syncClientHeader,
   type SyncMutation,
   type SyncPullResponse,
   type SyncPushResponse,
 } from '@calepin/shared'
 import { apiRequest } from '@/api/client'
+import { newId } from '@/helpers/clock'
+
+/**
+ * Id of this tab as a sync client, sent with each push
+ * (`syncClientHeader`): the `changed` signal the push causes comes back
+ * with it as `origin`, and this tab ignores it (its cycle pulls anyway).
+ * Module state on purpose: one id per loaded app.
+ */
+export const syncClientId = newId()
 
 /** The two sync endpoints, as used by the sync engine (fakes in tests). */
 export interface SyncTransport {
@@ -35,12 +46,16 @@ export const syncApi = {
         'POST',
         '/api/sync/push',
         { mutations },
-        expectedUserHeaders(expectedUser)
+        { ...expectedUserHeaders(expectedUser), [syncClientHeader]: syncClientId }
       )
     )
   },
   async pull(since: number, limit: number, expectedUser: string): Promise<SyncPullResponse> {
-    const query = new URLSearchParams({ since: String(since), limit: String(limit) })
+    const query = new URLSearchParams({
+      since: String(since),
+      limit: String(limit),
+      [pullIncludeActivityParam]: 'true',
+    })
     return unwrapData(
       await apiRequest<SyncPullResponse | { data: SyncPullResponse }>(
         'GET',
