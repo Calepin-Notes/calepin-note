@@ -4,6 +4,14 @@ import { defineConfig, devices } from '@playwright/test'
 const pwaSpecs = /offline\.spec\.ts$/
 
 /**
+ * The device preset claims to be Windows. Keep the real user agent instead: the
+ * app picks Ctrl or Cmd from it, and `ControlOrMeta` follows the host.
+ */
+const desktopChrome = Object.fromEntries(
+  Object.entries(devices['Desktop Chrome']).filter(([option]) => option !== 'userAgent'),
+)
+
+/**
  * End-to-end tests against the real stack: Postgres + Mailpit from
  * docker/docker-compose.yml, AdonisJS and Vite started by `pnpm dev`.
  * Project "chromium" runs against the Vite dev server (no service worker);
@@ -21,18 +29,20 @@ export default defineConfig({
     {
       name: 'chromium',
       testIgnore: pwaSpecs,
-      use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:5173' },
+      use: { ...desktopChrome, baseURL: 'http://localhost:5173' },
     },
     {
       name: 'pwa',
       testMatch: pwaSpecs,
-      use: { ...devices['Desktop Chrome'], baseURL: 'http://localhost:4173' },
+      use: { ...desktopChrome, baseURL: 'http://localhost:4173' },
     },
   ],
   // Started in order: `pnpm dev` builds @calepin/shared before the web build needs it.
   webServer: [
     {
       command: 'pnpm --dir .. dev',
+      // The suite signs up more accounts per hour than the default limit allows.
+      env: { REGISTRATION_LIMIT_PER_HOUR: '1000' },
       url: 'http://localhost:5173',
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
