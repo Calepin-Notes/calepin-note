@@ -112,7 +112,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Les pastels et le jaune ne portent jamais de texte clair. Ils portent du texte cocoa ou rien.
 - Une information ne repose jamais sur la couleur seule : ajouter un libellé ou une icône (par exemple pour les statuts de note).
 - Proportions indicatives d'un écran : environ 70 % crème et blanc, 15 % beurre, 10 % pastels, 5 % corail.
-- Mode sombre : pas encore défini. Ne pas en inventer un sans validation.
+- Mode sombre (validé en phase 8) : dérivé des mêmes jetons, redéfinis sous `[data-theme='dark']` (`darkColors` dans `shared/src/brand.ts`). Fonds cacao chauds, jamais de noir pur ; les pastels deviennent des teintes profondes qui portent du texte crème clair ; `coral-deep` devient un corail clair pour le texte d'accent. Les mêmes seuils de contraste s'appliquent, vérifiés par les tests de `brand.spec.ts`. Le mode clair reste l'identité de référence (manifeste, exports).
 
 ## 5. Typographie
 
@@ -175,4 +175,4 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 
 - Nom « Calepin Notes » : marques (INPI, EUIPO) et domaines non vérifiés. Le mot « Calepin » est déjà utilisé par d'autres projets, dont au moins une application de notes : risque de confusion à faire évaluer avant la commercialisation.
 - Logo : ressemblance avec des logos existants non vérifiée. Un carré arrondi portant deux lignes est un motif courant.
-- Mode sombre, illustrations, ton rédactionnel et iconographie détaillée : non définis à ce jour.
+- Illustrations, ton rédactionnel et iconographie détaillée : non définis à ce jour.
