@@ -205,6 +205,11 @@ export const useSyncStore = defineStore('sync', () => {
     return engine ? engine.syncNow() : Promise.resolve(null)
   }
 
+  /** The server signalled new data (SSE): a cycle runs shortly. */
+  function serverChanged(): void {
+    engine?.serverChanged()
+  }
+
   /** A cycle started after this call (the latest local writes included). */
   function syncAfterWrites(): Promise<CycleOutcome | null> {
     return engine ? engine.syncAfterWrites() : Promise.resolve(null)
@@ -243,6 +248,7 @@ export const useSyncStore = defineStore('sync', () => {
     stop,
     waitForInitialSync,
     syncNow,
+    serverChanged,
     syncAfterWrites,
     pendingCountOfNote,
     adoptServerNote,

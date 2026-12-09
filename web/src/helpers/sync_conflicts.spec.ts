@@ -109,7 +109,10 @@ test('takes the server version when the local side deleted a modified entity', (
 })
 
 test('last write wins for other entities: the local version goes again on the server revision', () => {
-  const local = { ...buildNotebook({ userId: 'u', id: 'b', now }, { name: 'Local', parentId: null, position: 1 }), revision: 1 }
+  const local = {
+    ...buildNotebook({ userId: 'u', id: 'b', now }, { name: 'Local', parentId: null, position: 1 }),
+    revision: 1,
+  }
   const server = { ...local, name: 'Server', revision: 3, sync_seq: 30 }
 
   const plan = planConflict(input(local as never, server as never, { entity: 'notebooks' }))
@@ -120,4 +123,16 @@ test('last write wins for other entities: the local version goes again on the se
 test('compares notes on their user fields only', () => {
   expect(sameNoteContent(base, { ...base, revision: 9, updated_at: later })).toBe(true)
   expect(sameNoteContent(base, { ...base, status: 'active' })).toBe(false)
+})
+
+test('a conflict copy is never marked as written by an agent (#18)', () => {
+  // The copy holds the user's own local version: the agent's change is on
+  // the server version, which keeps its mark.
+  const local = { ...base, body: 'a\nlocal\nc', agent_unread: true }
+  const server = { ...base, body: 'a\nagent\nc', revision: 2, agent_unread: true }
+
+  const plan = planConflict(input(local, server))
+
+  expect(plan.copy?.note.agent_unread).toBe(false)
+  expect(plan.record).toMatchObject({ agent_unread: true })
 })

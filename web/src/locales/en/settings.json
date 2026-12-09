@@ -25,6 +25,35 @@
         "label": "Export all notes",
         "help": "An archive of your notes, available even offline, just in case."
       }
+    },
+    "agents": {
+      "title": "AI agents",
+      "description": "Let an AI agent (Claude Code or any MCP client) search, read and write your notes. Each agent gets its own token; revoke it at any time.",
+      "empty": "No token yet: no agent can reach your notes.",
+      "new": "New token",
+      "loadFailed": "The tokens cannot be loaded. Check your connection.",
+      "retry": "Try again",
+      "createTitle": "New agent token",
+      "name": "Name",
+      "nameHint": "Shown in the note history and the agent activity.",
+      "ability": "Access",
+      "abilities": {
+        "read_write": "Read and write",
+        "read": "Read only"
+      },
+      "create": "Create",
+      "done": "Done",
+      "shownOnce": "Copy the token now: it will not be shown again.",
+      "secret": "Token",
+      "command": "Claude Code command",
+      "copy": "Copy: {what}",
+      "lastUsedAt": "last used {date}",
+      "neverUsed": "never used",
+      "revoke": "Revoke",
+      "revokeNamed": "Revoke {name}",
+      "revokeTitle": "Revoke {name}?",
+      "revokeBody": "The agent using this token loses access at once.",
+      "details": "{ability} · created {created} · {used}"
     }
   }
 }

@@ -13,7 +13,7 @@ import { runWrite } from '@/db/writes'
 import { reconcileDefaultNotebooks } from '@/helpers/default_notebook'
 import { entityKey } from '@/helpers/outbox'
 import { prepareBatch } from '@/helpers/sync_batch'
-import { planPull } from '@/helpers/sync_pull'
+import { activityCutoff, planPull } from '@/helpers/sync_pull'
 import { serverBase } from '@/helpers/sync_results'
 
 /** `sync_state` keys. */
@@ -31,6 +31,7 @@ export function syncTables(db: LocalDatabase) {
     db.conflicts,
     db.sync_state,
     db.sync_failures,
+    db.agent_activity,
   ]
 }
 
@@ -110,6 +111,8 @@ export async function applyPullPage(db: LocalDatabase, page: SyncPullResponse): 
     const plan = planPull(page.changes, await pendingKeys(db))
     await Promise.all([...plan.records].map(([entity, records]) => db.table(entity).bulkPut(records)))
     await db.bases.bulkPut(plan.bases)
+    await db.agent_activity.bulkPut(plan.activity)
+    await db.agent_activity.where('created_at').below(activityCutoff(new Date())).delete()
     await db.sync_state.put({ key: syncStateKeys.cursor, value: page.next_seq })
   })
 }

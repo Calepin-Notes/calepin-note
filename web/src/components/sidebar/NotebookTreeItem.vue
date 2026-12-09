@@ -39,6 +39,7 @@ const menuItems = computed(() => [
   // One export at a time: the items wait while another one runs.
   { key: 'exportMarkdown', label: t('export.notebook.markdown'), disabled: exports.busy },
   { key: 'exportHtml', label: t('export.notebook.html'), disabled: exports.busy },
+  { key: 'copyId', label: t('common.copyId') },
   ...(subtreeHasDefault(notebooks.all, notebook.value.id)
     ? []
     : [{ key: 'delete', label: t('notes.notebook.delete'), danger: true }]),

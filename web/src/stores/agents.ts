@@ -1,0 +1,95 @@
+import { computed, ref, shallowRef, watch } from 'vue'
+import { defineStore } from 'pinia'
+import { agentBlinkDurationMs, agentConnectedWindowMs, type RealtimeMessage } from '@calepin/shared'
+import { connectRealtime, type RealtimeConnection } from '@/api/realtime'
+import { activityEntries, blinkingNotes, connectedAgents, notesToBlink } from '@/helpers/agent_activity'
+import { useLibraryStore } from './library'
+import { useNavigationStore } from './navigation'
+import { useNotesStore } from './notes'
+import { useSyncStore } from './sync'
+
+/** Lines of the activity panel. */
+export const activityPanelLimit = 20
+
+/** How often the « connected » state and blinks are re-evaluated (ms). */
+const tickMs = 1000
+
+/**
+ * AI agents as the user sees them (SPEC §8.7): connected agents and recent
+ * activity (pulled with the sync), notes blinking while an agent reads or
+ * writes them (SSE signal, or a fresh pulled row), and the « unread » mark
+ * cleared when the note is opened.
+ */
+export const useAgentsStore = defineStore('agents', () => {
+  const library = useLibraryStore()
+  const notes = useNotesStore()
+  const navigation = useNavigationStore()
+  const sync = useSyncStore()
+
+  const now = ref(Date.now())
+  const blinkEnds = shallowRef(new Map<string, number>())
+  let seenActivity = new Set<string>()
+  let connection: RealtimeConnection | null = null
+  let ticker: ReturnType<typeof setInterval> | null = null
+
+  const connected = computed(() => connectedAgents(library.agentActivity, now.value, agentConnectedWindowMs))
+  const titles = computed(() => new Map(library.notes.map((note) => [note.id, note.title])))
+  const recentActivity = computed(() =>
+    activityEntries(library.agentActivity, titles.value, activityPanelLimit)
+  )
+  const blinking = computed(() => blinkingNotes(blinkEnds.value, now.value))
+
+  function blink(noteIds: readonly string[]): void {
+    if (noteIds.length === 0) return
+    const end = Date.now() + agentBlinkDurationMs
+    blinkEnds.value = new Map([...blinkEnds.value, ...noteIds.map((id) => [id, end] as const)])
+    now.value = Date.now()
+  }
+
+  /** A signal of the user channel. */
+  function receive(message: RealtimeMessage): void {
+    if (message.type === 'agent_activity' && message.note_id) blink([message.note_id])
+    sync.serverChanged()
+  }
+
+  // Pulled activity: blinks for calls the SSE signal did not announce
+  // (no connection), each row once.
+  watch(
+    () => library.agentActivity,
+    (rows) => {
+      blink(notesToBlink(rows, seenActivity, Date.now(), agentBlinkDurationMs))
+      seenActivity = new Set(rows.map((row) => row.id))
+    }
+  )
+
+  // Opening a note written by an agent clears its mark (also when the
+  // agent writes again while it is open: the user sees the change).
+  watch(
+    () => navigation.openNote,
+    (note) => {
+      if (note?.agent_unread) void notes.markRead(note.id)
+    }
+  )
+
+  /** Connects the user channel (signed in, library open). */
+  function start(userId: string): void {
+    stop()
+    seenActivity = new Set(library.agentActivity.map((row) => row.id))
+    connection = connectRealtime(userId, receive)
+    ticker = setInterval(() => (now.value = Date.now()), tickMs)
+  }
+
+  function stop(): void {
+    connection?.close()
+    connection = null
+    if (ticker !== null) clearInterval(ticker)
+    ticker = null
+    blinkEnds.value = new Map()
+  }
+
+  function isBlinking(noteId: string): boolean {
+    return blinking.value.has(noteId)
+  }
+
+  return { connected, recentActivity, blinking, isBlinking, receive, start, stop }
+})

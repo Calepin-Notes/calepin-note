@@ -6,6 +6,7 @@ import { sameView } from '@/helpers/note_filters'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import SidebarAgents from './SidebarAgents.vue'
 import SidebarItem from './SidebarItem.vue'
 import SidebarNotebooks from './SidebarNotebooks.vue'
 import SidebarStatuses from './SidebarStatuses.vue'
@@ -66,6 +67,7 @@ const workspace = computed(() =>
     <SidebarNotebooks />
     <SidebarStatuses />
     <SidebarTags />
+    <SidebarAgents />
     <ul class="mt-auto">
       <li>
         <SidebarItem

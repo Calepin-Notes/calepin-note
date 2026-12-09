@@ -2,15 +2,18 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { AuthUser } from '@calepin/shared'
 import { authApi } from '@/api/auth'
+import { accountApi } from '@/api/account'
 import { ApiError } from '@/api/errors'
 import { i18n } from '@/i18n'
 import { useAuthStore } from './auth'
+import { deviceTimeZone } from '@/helpers/time_zone'
 
 const user: AuthUser = {
   id: '0190',
   email: 'a@b.test',
   emailVerified: false,
   locale: 'fr',
+  timeZone: deviceTimeZone() ?? 'UTC',
   plan: 'free',
   createdAt: '2026-12-08T00:00:00.000Z',
 }
@@ -274,4 +277,27 @@ test('sends a pending logout once even when asked twice at the same time', async
   await useAuthStore().load()
 
   expect(logout).toHaveBeenCalledTimes(1)
+})
+
+test('records the device time zone on the account when it differs', async () => {
+  const zone = deviceTimeZone()
+  if (zone === null) return
+  vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, timeZone: 'Pacific/Kiritimati' })
+  const update = vi.spyOn(accountApi, 'update').mockResolvedValue({ ...user, timeZone: zone })
+  const store = useAuthStore()
+
+  await store.load()
+  await vi.waitFor(() => expect(store.user?.timeZone).toBe(zone))
+
+  expect(update).toHaveBeenCalledExactlyOnceWith({ timeZone: zone })
+})
+
+test('records nothing when the account has the device time zone', async () => {
+  vi.spyOn(authApi, 'me').mockResolvedValue(user)
+  const update = vi.spyOn(accountApi, 'update')
+  const store = useAuthStore()
+
+  await store.load()
+
+  expect(update).not.toHaveBeenCalled()
 })

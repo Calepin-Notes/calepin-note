@@ -109,6 +109,7 @@ test('opens when the actions shortcut is requested', async () => {
       'Save as template',
       'Export as Markdown',
       'Export as HTML',
+      'Copy ID',
       'Move to trash',
     ])
   )
@@ -160,4 +161,15 @@ test('disables the export items while another export runs', async () => {
   const disabled = wrapper.findAll('[role="menuitem"][aria-disabled="true"]').map((item) => item.text())
   expect(disabled).toEqual(['Export as Markdown', 'Export as HTML'])
   expect(downloads).toEqual([])
+})
+
+test('copies the note id from its menu', async () => {
+  const writeText = vi.fn(() => Promise.resolve())
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+  const wrapper = mountWithStores(NoteActions, { note: current() })
+
+  await choose(wrapper, 'Copy ID')
+
+  expect(writeText).toHaveBeenCalledWith(noteId)
+  vi.unstubAllGlobals()
 })

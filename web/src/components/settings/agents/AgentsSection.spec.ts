@@ -1,0 +1,137 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import type { AccessTokenSummary } from '@calepin/shared'
+import { tokensApi } from '@/api/tokens'
+import { ApiError } from '@/api/errors'
+import { dialogButton, mountWithStores } from '@/test/components'
+import AgentsSection from './AgentsSection.vue'
+
+const token = (id: number, overrides: Partial<AccessTokenSummary> = {}): AccessTokenSummary => ({
+  id,
+  name: `agent ${id}`,
+  ability: 'read_write',
+  created_at: '2026-12-01T10:00:00.000Z',
+  last_used_at: null,
+  ...overrides,
+})
+
+beforeEach(() => {
+  vi.restoreAllMocks()
+})
+afterEach(() => vi.unstubAllGlobals())
+
+async function mountSection() {
+  const wrapper = mountWithStores(AgentsSection)
+  await flushPromises()
+  return wrapper
+}
+
+test('says when no agent can reach the notes', async () => {
+  vi.spyOn(tokensApi, 'list').mockResolvedValue([])
+
+  const wrapper = await mountSection()
+
+  expect(wrapper.text()).toContain('No token yet')
+})
+
+test('lists the tokens with their access and last use', async () => {
+  vi.spyOn(tokensApi, 'list').mockResolvedValue([
+    token(2, { name: 'laptop', ability: 'read', last_used_at: '2026-12-08T09:00:00.000Z' }),
+    token(1, { name: 'server' }),
+  ])
+
+  const wrapper = await mountSection()
+
+  const rows = wrapper.findAll('[data-testid="token-row"]').map((row) => row.text())
+  expect(rows[0]).toContain('laptop')
+  expect(rows[0]).toContain('Read only')
+  expect(rows[0]).toContain('last used')
+  expect(rows[1]).toContain('Read and write')
+  expect(rows[1]).toContain('never used')
+})
+
+test('shows a load failure with a retry', async () => {
+  const list = vi.spyOn(tokensApi, 'list').mockRejectedValueOnce(new ApiError(0, 'E_NETWORK'))
+  list.mockResolvedValueOnce([token(1)])
+  const wrapper = await mountSection()
+  expect(wrapper.text()).toContain('cannot be loaded')
+
+  const retry = wrapper.findAll('button').find((button) => button.text() === 'Try again')
+  await retry?.trigger('click')
+  await flushPromises()
+
+  expect(wrapper.findAll('[data-testid="token-row"]')).toHaveLength(1)
+})
+
+test('creates a token and shows its secret and the Claude Code command once', async () => {
+  vi.spyOn(tokensApi, 'list').mockResolvedValue([])
+  const create = vi
+    .spyOn(tokensApi, 'create')
+    .mockResolvedValue({ token: token(3, { name: 'cli' }), secret: 'cpn_secret' })
+  const wrapper = await mountSection()
+
+  const open = wrapper.findAll('button').find((button) => button.text() === 'New token')
+  await open?.trigger('click')
+  await wrapper.get('dialog input').setValue('  cli ')
+  await dialogButton(wrapper, 'Create').trigger('click')
+  await flushPromises()
+
+  expect(create).toHaveBeenCalledWith({ name: 'cli', ability: 'read_write' })
+  const values = wrapper.findAll('[data-testid="copyable-value"]').map((value) => value.text())
+  expect(values[0]).toBe('cpn_secret')
+  expect(values[1]).toContain('claude mcp add --transport http')
+  expect(values[1]).toContain('Authorization: Bearer cpn_secret')
+  expect(wrapper.findAll('[data-testid="token-row"]')).toHaveLength(1)
+
+  await dialogButton(wrapper, 'Done').trigger('click')
+  await open?.trigger('click')
+  expect(wrapper.text()).not.toContain('cpn_secret')
+})
+
+test('shows why a creation was refused', async () => {
+  vi.spyOn(tokensApi, 'list').mockResolvedValue([token(1, { name: 'cli' })])
+  vi.spyOn(tokensApi, 'create').mockRejectedValue(new ApiError(409, 'E_TOKEN_NAME_TAKEN'))
+  const wrapper = await mountSection()
+
+  await wrapper
+    .findAll('button')
+    .find((button) => button.text() === 'New token')
+    ?.trigger('click')
+  await wrapper.get('dialog input').setValue('cli')
+  await dialogButton(wrapper, 'Create').trigger('click')
+  await flushPromises()
+
+  expect(wrapper.text()).toContain('You already have a token with this name.')
+})
+
+test('revokes a token after confirmation', async () => {
+  vi.spyOn(tokensApi, 'list').mockResolvedValue([token(1, { name: 'old agent' })])
+  const revoke = vi.spyOn(tokensApi, 'revoke').mockResolvedValue()
+  const wrapper = await mountSection()
+
+  await wrapper.get('button[aria-label="Revoke old agent"]').trigger('click')
+  await dialogButton(wrapper, 'Revoke').trigger('click')
+  await flushPromises()
+
+  expect(revoke).toHaveBeenCalledWith(1)
+  expect(wrapper.findAll('[data-testid="token-row"]')).toHaveLength(0)
+})
+
+test('copies the secret', async () => {
+  const writeText = vi.fn(() => Promise.resolve())
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+  vi.spyOn(tokensApi, 'list').mockResolvedValue([])
+  vi.spyOn(tokensApi, 'create').mockResolvedValue({ token: token(3), secret: 'cpn_secret' })
+  const wrapper = await mountSection()
+  await wrapper
+    .findAll('button')
+    .find((button) => button.text() === 'New token')
+    ?.trigger('click')
+  await wrapper.get('dialog input').setValue('cli')
+  await dialogButton(wrapper, 'Create').trigger('click')
+  await flushPromises()
+
+  await wrapper.get('button[aria-label="Copy: Token"]').trigger('click')
+
+  expect(writeText).toHaveBeenCalledWith('cpn_secret')
+})

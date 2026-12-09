@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Pencil } from 'lucide-vue-next'
 import { sameView } from '@/helpers/note_filters'
 import { countTagUses } from '@/helpers/tags'
 import { useNavigationStore } from '@/stores/navigation'
 import { useTagsStore } from '@/stores/tags'
-import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import BaseMenu from '@/components/base/BaseMenu.vue'
+import { useCopy } from '@/composables/useCopy'
 import PastelTile from '@/components/base/PastelTile.vue'
 import SidebarItem from './SidebarItem.vue'
 import SidebarSection from './SidebarSection.vue'
@@ -15,6 +15,7 @@ import TagDialog from './TagDialog.vue'
 const { t } = useI18n()
 const navigation = useNavigationStore()
 const tags = useTagsStore()
+const { copyId } = useCopy()
 const editedTagId = ref<string | null>(null)
 const dialogOpen = ref(false)
 
@@ -33,6 +34,15 @@ function edit(id: string) {
   editedTagId.value = id
   dialogOpen.value = true
 }
+
+const menuItems = computed(() => [
+  { key: 'edit', label: t('notes.tag.edit') },
+  { key: 'copyId', label: t('common.copyId') },
+])
+const actions: Record<string, (id: string) => void> = {
+  edit,
+  copyId: (id) => void copyId(id),
+}
 </script>
 
 <template>
@@ -50,9 +60,11 @@ function edit(id: string) {
         >
           <template #icon><PastelTile :color="tag.color" size="sm" /></template>
           <template #after>
-            <BaseIconButton :label="t('notes.tag.actions', { name: tag.name })" @click="edit(tag.id)">
-              <Pencil class="size-3.5" aria-hidden="true" />
-            </BaseIconButton>
+            <BaseMenu
+              :label="t('notes.tag.actions', { name: tag.name })"
+              :items="menuItems"
+              @select="actions[$event]?.(tag.id)"
+            />
           </template>
         </SidebarItem>
       </li>

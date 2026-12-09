@@ -2,6 +2,11 @@
 export const syncTimings = {
   /** A cycle runs this long after the last local write. */
   afterWriteMs: 2_000,
+  /**
+   * A cycle runs this long after the server signals a change (SSE): close
+   * signals (an agent writing several notes) share one cycle.
+   */
+  afterServerSignalMs: 300,
   /** Periodic cycle while the app is open. */
   intervalMs: 30_000,
   /** First retry delay after a network or server error. */

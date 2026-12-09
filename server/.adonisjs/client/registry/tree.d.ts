@@ -24,5 +24,22 @@ export interface ApiDefinition {
       restore: typeof routes['notes.revisions.restore']
     }
   }
+  account: {
+    update: typeof routes['account.update']
+  }
+  tokens: {
+    index: typeof routes['tokens.index']
+    store: typeof routes['tokens.store']
+    destroy: typeof routes['tokens.destroy']
+  }
+  mcp: {
+    handle: typeof routes['mcp.handle']
+    sessions: typeof routes['mcp.sessions']
+  }
+  realtime: {
+    events: typeof routes['realtime.events']
+    subscribe: typeof routes['realtime.subscribe']
+    unsubscribe: typeof routes['realtime.unsubscribe']
+  }
   spa: typeof routes['spa']
 }

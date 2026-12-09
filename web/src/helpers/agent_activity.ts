@@ -1,0 +1,86 @@
+import type { AgentAction, AgentActivity } from '@calepin/shared'
+
+/** An agent seen recently, newest first in `connectedAgents`. */
+export interface ConnectedAgent {
+  name: string
+  lastSeenAt: string
+}
+
+/**
+ * Agents (token names) that called a tool in the last `windowMs`: the
+ * agents shown as connected in the sidebar.
+ */
+export function connectedAgents(
+  activity: readonly AgentActivity[],
+  now: number,
+  windowMs: number
+): ConnectedAgent[] {
+  const recent = activity.filter((row) => Date.parse(row.created_at) >= now - windowMs)
+  return [...Map.groupBy(recent, (row) => row.token_name)]
+    .map(([name, rows]) => ({
+      name,
+      lastSeenAt:
+        rows
+          .map((row) => row.created_at)
+          .toSorted()
+          .at(-1) ?? '',
+    }))
+    .toSorted((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt))
+}
+
+/** One line of the activity panel. */
+export interface ActivityEntry {
+  id: string
+  tokenName: string
+  action: AgentAction
+  noteId: string | null
+  /** Title of the note, `null` for a call on no note or a note not (or no longer) here. */
+  noteTitle: string | null
+  createdAt: string
+}
+
+/**
+ * The latest calls on a note, newest first: reads of lists and searches
+ * (no note) are left out of the panel, which shows what happened to notes.
+ */
+export function activityEntries(
+  activity: readonly AgentActivity[],
+  titles: ReadonlyMap<string, string>,
+  limit: number
+): ActivityEntry[] {
+  return activity
+    .filter((row) => row.note_id !== null)
+    .toSorted((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, limit)
+    .map((row) => ({
+      id: row.id,
+      tokenName: row.token_name,
+      action: row.action,
+      noteId: row.note_id,
+      noteTitle: row.note_id === null ? null : (titles.get(row.note_id) ?? null),
+      createdAt: row.created_at,
+    }))
+}
+
+/**
+ * Notes to make blink for activity rows just received: those not seen
+ * before and recent enough (a device opening after a while does not blink
+ * for old calls).
+ */
+export function notesToBlink(
+  rows: readonly AgentActivity[],
+  seen: ReadonlySet<string>,
+  now: number,
+  durationMs: number
+): string[] {
+  return rows
+    .filter(
+      (row) => !seen.has(row.id) && row.note_id !== null && Date.parse(row.created_at) >= now - durationMs
+    )
+    .map((row) => row.note_id as string)
+}
+
+/** Notes still blinking at `now`, given when each blink ends. */
+export function blinkingNotes(ends: ReadonlyMap<string, number>, now: number): Set<string> {
+  return new Set([...ends].filter(([, end]) => end > now).map(([noteId]) => noteId))
+}

@@ -314,6 +314,9 @@ importers:
 
   web:
     dependencies:
+      '@adonisjs/transmit-client':
+        specifier: ^1.1.0
+        version: 1.1.0
       '@calepin/shared':
         specifier: workspace:*
         version: link:../shared
@@ -831,6 +834,10 @@ packages:
     peerDependenciesMeta:
       '@adonisjs/assembler':
         optional: true
+
+  '@adonisjs/transmit-client@1.1.0':
+    resolution: {integrity: sha512-4U3DJ4V2X7S0Js04aX7P3SJOq+3RWmCLZep5aRsB1Eo3S9xgRAlWu5gLFrIM/XVRG3DKjvOckeeGNwPPxXhGEQ==}
+    engines: {node: '>=18.16.0'}
 
   '@adonisjs/transmit@3.0.3':
     resolution: {integrity: sha512-GSghnWeYvITMHDaqOkkIJsO8fDIQ252z0yfdt3NwWs/mHmNxTbKUqydHNY88wXALP3imO+GW/AGlg/0OEXwfJw==}
@@ -6848,6 +6855,8 @@ snapshots:
       '@adonisjs/assembler': 8.6.2(typescript@6.0.3)
     transitivePeerDependencies:
       - supports-color
+
+  '@adonisjs/transmit-client@1.1.0': {}
 
   '@adonisjs/transmit@3.0.3(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))':
     dependencies:

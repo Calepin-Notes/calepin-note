@@ -51,4 +51,5 @@ After editing `shared/src`, rebuild it (`pnpm --filter @calepin/shared build`) o
 - Phase 3 (editor and rendering): done, merged.
 - Phase 4 (sync): done, merged. Design: `docs/sync-protocol.md`.
 - Phase 5 (offline PWA): done, merged.
-- Phase 6 (search, palette, shortcuts, templates): done, pending approval (branch `claude/phase-6-search`).
+- Phase 6 (search, palette, shortcuts, templates): done, merged.
+- Phase 7 (MCP server and tokens): done, pending approval (branch `claude/42-phase-7-mcp`). MCP SDK v2 (`@modelcontextprotocol/server`), Transmit SSE.

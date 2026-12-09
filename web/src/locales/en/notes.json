@@ -11,7 +11,17 @@
       "newNotebook": "New notebook",
       "workspace": "Workspace",
       "leaveWorkspace": "Leave workspace",
-      "conflicts": "Conflicts"
+      "conflicts": "Conflicts",
+      "agents": {
+        "title": "AI agents",
+        "connected": "connected",
+        "unknownNote": "a deleted note",
+        "actions": {
+          "read": "{agent} read {title}",
+          "write": "{agent} wrote {title}",
+          "trash": "{agent} trashed {title}"
+        }
+      }
     },
     "status": {
       "none": "No status",
@@ -69,7 +79,8 @@
       "name": "Name",
       "taken": "Another tag already has this name.",
       "delete": "Delete tag",
-      "deleteBody": "This tag will be removed from every note."
+      "deleteBody": "This tag will be removed from every note.",
+      "edit": "Edit"
     },
     "list": {
       "label": "Note list",
@@ -89,7 +100,8 @@
       "pinned": "Pinned",
       "openPath": "Show notebook {path}",
       "emptyTrashAction": "Empty trash",
-      "emptyConflicts": "No conflicts to resolve."
+      "emptyConflicts": "No conflicts to resolve.",
+      "agentUnread": "Written by an agent"
     },
     "search": {
       "label": "Search notes",

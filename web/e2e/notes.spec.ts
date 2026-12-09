@@ -330,6 +330,7 @@ test('rename and delete a tag', async ({ page }) => {
   await panel(page).getByRole('combobox', { name: 'Tags' }).press('Enter')
 
   await sidebar(page).getByRole('button', { name: 'Actions for tag draft' }).click()
+  await page.getByRole('menuitem', { name: 'Edit' }).click()
   const dialog = page.getByRole('dialog', { name: 'Edit tag' })
   await dialog.getByLabel('Name').fill('final')
   await dialog.getByRole('button', { name: 'Save' }).click()
@@ -339,6 +340,7 @@ test('rename and delete a tag', async ({ page }) => {
   await noteList(page).getByRole('button', { name: 'Tagged' }).click()
   await expect(panel(page).getByTestId('note-tags')).toContainText('#final')
   await sidebar(page).getByRole('button', { name: 'Actions for tag final' }).click()
+  await page.getByRole('menuitem', { name: 'Edit' }).click()
   await dialog.getByRole('button', { name: 'Delete tag' }).click()
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click()
   // Earlier tests' tags sync here too: only this one must be gone.

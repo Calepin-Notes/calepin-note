@@ -2,7 +2,7 @@ import { ref, shallowRef, type ShallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import type { Subscription } from 'dexie'
 import { liveQuery } from 'dexie'
-import type { Note, NoteTag, Notebook, SyncedEntityBase, Tag, Template } from '@calepin/shared'
+import type { AgentActivity, Note, NoteTag, Notebook, SyncedEntityBase, Tag, Template } from '@calepin/shared'
 import type { LocalDatabase } from '@/db/database'
 import { closeLocalDatabase, openLocalDatabase } from '@/db/session'
 import { runWrite, type WriteTransaction } from '@/db/writes'
@@ -14,6 +14,9 @@ import type { EntityContext } from '@/helpers/entities'
  * store reads from here and writes through `write`, so the UI always shows
  * what is stored in Dexie (SPEC §2: everything works without the server).
  */
+/** Agent tool calls kept in memory for the activity panel. */
+export const recentActivityLimit = 200
+
 export const useLibraryStore = defineStore('library', () => {
   const userId = ref<string | null>(null)
   const ready = ref(false)
@@ -29,6 +32,8 @@ export const useLibraryStore = defineStore('library', () => {
   const tags = shallowRef<Tag[]>([])
   const noteTags = shallowRef<NoteTag[]>([])
   const templates = shallowRef<Template[]>([])
+  /** Latest agent tool calls, newest first (`recentActivityLimit` at most). */
+  const agentActivity = shallowRef<AgentActivity[]>([])
   let db: LocalDatabase | null = null
   let subscriptions: Subscription[] = []
   /** Starts and stops run one after the other, never interleaved. */
@@ -54,6 +59,26 @@ export const useLibraryStore = defineStore('library', () => {
           },
           error: (error: unknown) => {
             // After the first emission, rejecting is a no-op: flag it.
+            failed.value = true
+            reject(error)
+          },
+        })
+      )
+    })
+  }
+
+  /** Mirrors the latest agent activity (never soft-deleted, newest first). */
+  function mirrorActivity(opened: LocalDatabase): Promise<void> {
+    return new Promise((resolve, reject) => {
+      subscriptions.push(
+        liveQuery(() =>
+          opened.agent_activity.orderBy('created_at').reverse().limit(recentActivityLimit).toArray()
+        ).subscribe({
+          next: (rows) => {
+            agentActivity.value = rows
+            resolve()
+          },
+          error: (error: unknown) => {
             failed.value = true
             reject(error)
           },
@@ -89,6 +114,7 @@ export const useLibraryStore = defineStore('library', () => {
         mirror(tags, () => opened.tags.toArray()),
         mirror(noteTags, () => opened.note_tags.toArray()),
         mirror(templates, () => opened.templates.toArray()),
+        mirrorActivity(opened),
       ])
       ready.value = true
     } catch (error) {
@@ -119,6 +145,7 @@ export const useLibraryStore = defineStore('library', () => {
     tags.value = []
     noteTags.value = []
     templates.value = []
+    agentActivity.value = []
   }
 
   function start(id: string): Promise<void> {
@@ -167,6 +194,7 @@ export const useLibraryStore = defineStore('library', () => {
     tags,
     noteTags,
     templates,
+    agentActivity,
     start,
     stop,
     onBeforeStop,

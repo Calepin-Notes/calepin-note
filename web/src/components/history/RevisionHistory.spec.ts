@@ -16,13 +16,23 @@ function revision(id: string, body: string): NoteRevision {
     title: '',
     body,
     author: 'user',
+    author_kind: 'user',
     created_at: '2026-12-08T10:00:00.000Z',
   }
 }
 
 function summary(id: string, body: string): NoteRevisionSummary {
-  const { note_id, revision: number, title, author, created_at } = revision(id, body)
-  return { id, note_id, revision: number, title, author, created_at, body_length: [...body].length }
+  const { note_id, revision: number, title, author, author_kind, created_at } = revision(id, body)
+  return {
+    id,
+    note_id,
+    revision: number,
+    title,
+    author,
+    author_kind,
+    created_at,
+    body_length: [...body].length,
+  }
 }
 
 const note = noteFixture({ title: '', body: 'now' })

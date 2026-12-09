@@ -22,12 +22,16 @@ import LogoutDialog from '@/components/app/LogoutDialog.vue'
 import AppShell from '@/components/app/AppShell.vue'
 import { PERSIST_REQUESTED_KEY } from '@/helpers/storage_persistence'
 import HomePage from './HomePage.vue'
+import { deviceTimeZone } from '@/helpers/time_zone'
+
+vi.mock('@/api/realtime', () => ({ connectRealtime: () => ({ close: () => undefined }) }))
 
 const user: AuthUser = {
   id: TEST_USER_ID,
   email: 'alice@example.test',
   emailVerified: true,
   locale: 'en',
+  timeZone: deviceTimeZone() ?? 'UTC',
   plan: 'free',
   createdAt: '2026-01-15T10:00:00.000Z',
 }

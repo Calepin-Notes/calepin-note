@@ -102,6 +102,7 @@ test('hides Set as default and Delete for the default notebook', async () => {
     'Open as workspace',
     'Export as Markdown (ZIP)',
     'Export as HTML (ZIP)',
+    'Copy ID',
   ])
 })
 
@@ -129,6 +130,7 @@ test('offers every action for another notebook', async () => {
     'Open as workspace',
     'Export as Markdown (ZIP)',
     'Export as HTML (ZIP)',
+    'Copy ID',
     'Delete',
   ])
 })

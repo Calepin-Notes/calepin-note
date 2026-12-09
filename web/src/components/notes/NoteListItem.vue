@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Pin } from 'lucide-vue-next'
+import { Bot, Pin } from 'lucide-vue-next'
 import type { Note, Tag } from '@calepin/shared'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { dragTypes, encodeDraggedIds } from '@/helpers/drag'
@@ -28,9 +28,16 @@ interface Props {
   highlight?: HighlightTerms | null
   /** Part of the body around the first search match, shown instead of the excerpt. */
   snippet?: string | null
+  /** An agent is reading or writing the note right now. */
+  blinking?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { conflict: false, highlight: null, snippet: null })
+const props = withDefaults(defineProps<Props>(), {
+  conflict: false,
+  highlight: null,
+  snippet: null,
+  blinking: false,
+})
 const emit = defineEmits<{ open: []; toggleCheck: []; openPath: [] }>()
 const { t } = useI18n()
 const { format } = useDateFormat()
@@ -47,7 +54,11 @@ function onDragStart(event: DragEvent) {
 <template>
   <li
     class="relative flex gap-1 rounded-control border-2 p-1 transition-colors"
-    :class="props.active ? 'border-coral bg-white' : 'border-transparent hover:bg-white'"
+    :class="[
+      props.active ? 'border-coral bg-white' : 'border-transparent hover:bg-white',
+      { 'agent-blink': props.blinking },
+    ]"
+    :data-agent-blink="props.blinking ? 'true' : undefined"
     draggable="true"
     data-testid="note-item"
     @dragstart="onDragStart"
@@ -71,6 +82,14 @@ function onDragStart(event: DragEvent) {
         <Pin v-if="props.note.pinned" class="size-3.5 shrink-0 text-coral-deep" aria-hidden="true" />
         <HighlightedText class="truncate" :text="title" :terms="props.highlight?.title" />
         <span v-if="props.note.pinned" class="sr-only">{{ t('notes.list.pinned') }}</span>
+        <span
+          v-if="props.note.agent_unread"
+          class="ml-auto flex shrink-0 items-center gap-1 rounded-pill bg-butter px-1.5 font-mono text-xs text-cocoa"
+          data-testid="note-agent-unread"
+        >
+          <Bot class="size-3.5" aria-hidden="true" />
+          {{ t('notes.list.agentUnread') }}
+        </span>
       </button>
       <p v-if="excerpt" class="truncate text-sm text-cocoa-soft" data-testid="note-excerpt">
         <HighlightedText :text="excerpt" :terms="props.highlight?.body" />

@@ -10,7 +10,7 @@ import {
   pullsAfterPushFailure,
   type SyncProblem,
 } from '@/helpers/sync_errors'
-import { backoffDelay, delayAfterCycle } from '@/helpers/sync_timing'
+import { backoffDelay, delayAfterCycle, syncTimings } from '@/helpers/sync_timing'
 import {
   applyPullPage,
   freezeNextBatch,
@@ -118,6 +118,15 @@ export class SyncEngine {
     this.stopSignal.fire()
     this.triggers.detach()
     await this.current?.catch(() => undefined)
+  }
+
+  /**
+   * The server signalled new data (SSE): pull soon, unless retrying with
+   * backoff (the server is struggling) or stopped.
+   */
+  serverChanged(): void {
+    if (this.stopped || this.failures > 0) return
+    this.triggers.schedule(syncTimings.afterServerSignalMs)
   }
 
   /** Runs a cycle now (`syncNow` of the store); 'stopped' after an auth stop. */

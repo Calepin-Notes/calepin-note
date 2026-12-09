@@ -59,6 +59,19 @@ export const useNotesStore = defineStore('notes', () => {
   }
 
   /**
+   * Clears the « written by an agent » mark of an opened note (SPEC §8.7),
+   * synced to the other devices. Not an edit: `updated_at` is kept, so the
+   * note does not move in a list sorted by date.
+   */
+  async function markRead(id: string): Promise<void> {
+    await library.transact(async (tx) => {
+      const note = await tx.get('notes', id)
+      if (!note?.agent_unread) return
+      await putNotes(tx, [{ ...note, agent_unread: false }])
+    })
+  }
+
+  /**
    * Saves the editor's draft unless the server replaced the note since the
    * draft loaded it (`isStaleDraft`): then nothing is written and the
    * draft rebases its edits. A note that is gone counts as saved.
@@ -184,6 +197,7 @@ export const useNotesStore = defineStore('notes', () => {
     trashed,
     create,
     update,
+    markRead,
     updateMany,
     saveDraft,
     keepDraftCopy,

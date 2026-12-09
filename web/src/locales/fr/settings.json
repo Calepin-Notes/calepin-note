@@ -25,6 +25,35 @@
         "label": "Exporter toutes les notes",
         "help": "Une archive de vos notes, disponible même hors ligne, en cas de besoin."
       }
+    },
+    "agents": {
+      "title": "Agents IA",
+      "description": "Permettez à un agent IA (Claude Code ou tout client MCP) de chercher, lire et écrire vos notes. Chaque agent reçoit son propre jeton, révocable à tout moment.",
+      "empty": "Aucun jeton pour l'instant : aucun agent n'accède à vos notes.",
+      "new": "Nouveau jeton",
+      "loadFailed": "Impossible de charger les jetons. Vérifiez votre connexion.",
+      "retry": "Réessayer",
+      "createTitle": "Nouveau jeton d'agent",
+      "name": "Nom",
+      "nameHint": "Affiché dans l'historique des notes et l'activité des agents.",
+      "ability": "Accès",
+      "abilities": {
+        "read_write": "Lecture et écriture",
+        "read": "Lecture seule"
+      },
+      "create": "Créer",
+      "done": "Terminé",
+      "shownOnce": "Copiez le jeton maintenant : il ne sera plus affiché.",
+      "secret": "Jeton",
+      "command": "Commande Claude Code",
+      "copy": "Copier : {what}",
+      "lastUsedAt": "utilisé le {date}",
+      "neverUsed": "jamais utilisé",
+      "revoke": "Révoquer",
+      "revokeNamed": "Révoquer {name}",
+      "revokeTitle": "Révoquer {name} ?",
+      "revokeBody": "L'agent qui utilise ce jeton perd l'accès immédiatement.",
+      "details": "{ability} · créé le {created} · {used}"
     }
   }
 }

@@ -54,6 +54,8 @@ const knownCodes = new Set([
   'E_TOO_MANY_REQUESTS',
   'E_BAD_CSRF_TOKEN',
   'E_ALREADY_SIGNED_IN',
+  'E_TOKEN_NAME_TAKEN',
+  'E_TOKEN_NOT_FOUND',
 ])
 
 /**

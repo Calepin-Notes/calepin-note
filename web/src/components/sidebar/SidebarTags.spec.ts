@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
@@ -68,14 +68,32 @@ test('selecting a tag shows its notes', async () => {
   expect(useNavigationStore().view).toEqual({ kind: 'tag', id: tag?.id })
 })
 
-test('the edit button opens the tag dialog', async () => {
+test('the edit action of a tag menu opens the tag dialog', async () => {
   const note = await useNotesStore().create(inboxId)
   await useTagsStore().addToNotes([note.id], 'work')
   const wrapper = mountWithStores(SidebarTags)
   await eventually(() => expect(entries(wrapper)).toHaveLength(1))
 
   await wrapper.get('button[aria-label="Actions for tag work"]').trigger('click')
+  await wrapper.get('[role="menuitem"]').trigger('click')
 
   expect(wrapper.get('dialog h2').text()).toBe('Edit tag')
   expect(wrapper.get<HTMLInputElement>('dialog input').element.value).toBe('work')
+})
+
+test('the tag menu copies the tag id', async () => {
+  const writeText = vi.fn(() => Promise.resolve())
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+  const note = await useNotesStore().create(inboxId)
+  await useTagsStore().addToNotes([note.id], 'work')
+  const wrapper = mountWithStores(SidebarTags)
+  await eventually(() => expect(entries(wrapper)).toHaveLength(1))
+  const tagId = useTagsStore().all[0]?.id
+
+  await wrapper.get('button[aria-label="Actions for tag work"]').trigger('click')
+  const copy = wrapper.findAll('[role="menuitem"]').find((item) => item.text() === 'Copy ID')
+  await copy?.trigger('click')
+
+  expect(writeText).toHaveBeenCalledWith(tagId)
+  vi.unstubAllGlobals()
 })
