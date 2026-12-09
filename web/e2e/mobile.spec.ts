@@ -106,6 +106,26 @@ test.describe('phone', () => {
     await expect(page).not.toHaveURL(/pane=/)
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
   })
+
+  test('choosing a heading in the palette from the list goes to the editor', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await page.getByRole('button', { name: 'New note', exact: true }).tap()
+    await panel(page).getByRole('textbox', { name: 'Title' }).fill('Sections')
+    await content(page).tap()
+    await page.keyboard.insertText('intro\n\n## Wrap-up')
+    await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+    await page.getByRole('button', { name: 'Back to notes' }).tap()
+    await expect(list(page)).toBeVisible()
+
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.getByRole('combobox', { name: /^Search commands/ }).fill('@wrap')
+    await page.keyboard.press('Enter')
+
+    await expect(page).toHaveURL(/pane=editor/)
+    await expect(editorColumn(page)).toBeVisible()
+    await expect(content(page)).toContainText('## Wrap-up')
+  })
 })
 
 test.describe('narrow phone', () => {

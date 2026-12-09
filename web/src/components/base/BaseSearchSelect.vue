@@ -137,7 +137,7 @@ onBeforeUnmount(() => close())
           role="option"
           :aria-selected="index === active"
           :aria-current="option.value === model ? 'true' : undefined"
-          class="flex min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm text-cocoa aria-selected:bg-butter aria-[current=true]:font-semibold hover:bg-butter"
+          class="flex min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm text-cocoa -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral aria-[current=true]:font-semibold hover:bg-butter"
           @mousedown.prevent="choose(option)"
         >
           <BaseFuzzyText :text="option.label" :query="query" />

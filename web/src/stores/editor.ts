@@ -68,10 +68,16 @@ export const useEditorStore = defineStore('editor', () => {
     navigation.openNoteId = currentEntry(next)
   }
 
-  /** Scrolls the open note to a line (1-based) in the editor and the preview. */
+  /**
+   * Scrolls the open note to a line (1-based) in the editor and the
+   * preview. It counts as a request to see the note: on a phone, the stack
+   * goes to the editor (from the list or the sidebar, after the palette).
+   */
   function revealLine(line: number): void {
     const noteId = navigation.openNoteId
-    if (noteId) reveal.value = { noteId, target: { kind: 'lines', from: line, to: line } }
+    if (!noteId) return
+    reveal.value = { noteId, target: { kind: 'lines', from: line, to: line } }
+    navigation.open(noteId)
   }
 
   /** Opens a note from a link, then reveals its target. */

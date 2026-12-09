@@ -88,6 +88,10 @@ export function labelsExtension(labels: EditorLabels, ariaLabel: string): Extens
       spellcheck: 'true',
       'aria-label': ariaLabel,
       'aria-keyshortcuts': 'Alt+F10',
+      // Already in the tab order as an editable region; the explicit tabindex
+      // tells checkers its scroll container holds focusable content (axe
+      // `scrollable-region-focusable`), so it can be scrolled from the keyboard.
+      tabindex: '0',
     }),
   ]
 }

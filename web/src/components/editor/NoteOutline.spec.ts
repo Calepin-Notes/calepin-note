@@ -55,3 +55,17 @@ test('opens when the outline command asks for it', async () => {
   await nextTick()
   expect(wrapper.find('[data-testid="note-outline"]').exists()).toBe(true)
 })
+
+test('moves between the headings with the arrow keys', async () => {
+  const wrapper = await openOutline()
+  await nextTick()
+  const outline = wrapper.get('[data-testid="note-outline"]')
+  const buttons = outline.findAll('button')
+  ;(buttons[0]?.element as HTMLElement).focus()
+
+  await outline.trigger('keydown', { key: 'ArrowDown' })
+  expect(document.activeElement).toBe(buttons[1]?.element)
+  await outline.trigger('keydown', { key: 'End' })
+
+  expect(document.activeElement).toBe(buttons[2]?.element)
+})

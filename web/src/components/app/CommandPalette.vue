@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch, type Component } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Folder, Hash, Heading, ListChecks, Search, Terminal } from 'lucide-vue-next'
 import { isComposingKey } from '@/helpers/keyboard'
 import { parsePaletteQuery, searchPalette, type PaletteKind } from '@/helpers/palette'
 import { useActiveOption } from '@/composables/useActiveOption'
 import { useCommandPalette } from '@/composables/useCommandPalette'
+import { useModalDialog } from '@/composables/useModalDialog'
 import { usePaletteStore } from '@/stores/palette'
 import BaseFuzzyText from '@/components/base/BaseFuzzyText.vue'
 import BaseKbd from '@/components/base/BaseKbd.vue'
@@ -35,18 +36,19 @@ const icons: Record<PaletteKind, Component> = {
   task: ListChecks,
 }
 
-/** Shows or hides the dialog to follow the store (DOM effects, hence kept here). */
-async function follow(open: boolean): Promise<void> {
-  if (!open) return dialog.value?.close()
-  query.value = palette.initialQuery
-  dialog.value?.showModal?.()
-  await nextTick()
-  input.value?.focus()
-}
-
-watch(() => palette.open, follow, { flush: 'post' })
-// Asked for before the shell was on screen: shown as soon as it is.
-onMounted(() => palette.open && follow(true))
+/**
+ * Modal dialog following the store (asked for before the shell was on
+ * screen: shown as soon as it is); the focus goes back where it was.
+ */
+useModalDialog(dialog, {
+  isOpen: () => palette.open,
+  onClosed: () => palette.close(),
+  onShown: async () => {
+    query.value = palette.initialQuery
+    await nextTick()
+    input.value?.focus()
+  },
+})
 // Never left open without a dialog to show it (Ctrl/Cmd+K would do nothing).
 onBeforeUnmount(() => palette.close())
 
@@ -55,7 +57,7 @@ function onKeydown(event: KeyboardEvent): void {
   const item = results.value[active.value]
   if (event.key !== 'Enter' || !item) return
   event.preventDefault()
-  choose(item)
+  void choose(item)
 }
 
 /** Keeps the highlighted option in view while moving with the arrows. */
@@ -71,7 +73,6 @@ watch(active, async (index) => {
     :aria-label="t('commands.palette.title')"
     class="mx-auto mt-16 w-11/12 max-w-2xl rounded-card border-2 border-outline bg-cream p-3 text-cocoa backdrop:bg-scrim/30"
     data-testid="command-palette"
-    @close="palette.close()"
     @click.self="palette.close()"
   >
     <div v-if="palette.open" class="flex flex-col gap-2">
@@ -106,8 +107,8 @@ watch(active, async (index) => {
           :key="item.key"
           role="option"
           :aria-selected="index === active"
-          class="flex min-h-11 cursor-pointer items-center gap-3 rounded-tile px-3 text-sm aria-selected:bg-butter hover:bg-butter"
-          @click="choose(item)"
+          class="flex min-h-11 cursor-pointer items-center gap-3 rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral hover:bg-butter"
+          @click="void choose(item)"
           @mousemove="active = index"
         >
           <component :is="icons[item.kind]" class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />

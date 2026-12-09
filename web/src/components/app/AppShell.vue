@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { columnBounds } from '@/helpers/layout'
+import { mainContentColumn, mainContentId, type ShellColumn } from '@/helpers/skip_link'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { usePhoneStack } from '@/composables/usePhoneStack'
 import { useScreen } from '@/composables/useScreen'
@@ -37,6 +38,10 @@ const showsList = computed(() =>
   isPhone.value ? stack.pane.value === 'list' : !editor.focusMode && !layout.columns.list.collapsed
 )
 const showsEditor = computed(() => !isPhone.value || stack.pane.value === 'editor')
+/** Where the skip link lands: the id and a programmatic focus stop for that column only. */
+const mainColumn = computed(() => mainContentColumn(isPhone.value ? stack.pane.value : null, showsList.value))
+const skipTarget = (column: ShellColumn) =>
+  mainColumn.value === column ? { id: mainContentId, tabindex: -1 } : {}
 
 /**
  * Distraction-free mode belongs to the editor: on a phone it ends as the
@@ -59,6 +64,7 @@ watch(
   >
     <aside
       v-if="showsSidebar"
+      v-bind="skipTarget('sidebar')"
       class="flex min-h-0 shrink-0 flex-col overflow-y-auto rounded-card bg-butter p-3 max-md:flex-1 md:w-(--width)"
       :style="{ '--width': `${layout.columns.sidebar.width}px` }"
       data-testid="sidebar-column"
@@ -75,6 +81,7 @@ watch(
     />
     <section
       v-if="showsList"
+      v-bind="skipTarget('list')"
       :aria-label="t('notes.list.label')"
       class="flex min-h-0 shrink-0 flex-col gap-2 rounded-card border-2 border-outline bg-cream p-3 max-md:flex-1 md:w-(--width)"
       :style="{ '--width': `${layout.columns.list.width}px` }"
@@ -93,6 +100,7 @@ watch(
     />
     <section
       v-if="showsEditor"
+      v-bind="skipTarget('editor')"
       :aria-label="t('notes.editor.label')"
       class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 rounded-card border-2 border-outline bg-white p-3 md:p-4"
       data-testid="editor-column"

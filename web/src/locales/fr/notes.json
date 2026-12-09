@@ -71,7 +71,11 @@
         "shopping-cart": "Chariot",
         "coffee": "Café",
         "leaf": "Feuille"
-      }
+      },
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "moved": "{name} déplacé en position {position} sur {count}",
+      "treeHint": "Flèches pour parcourir, Alt+Haut ou Alt+Bas pour réordonner"
     },
     "tag": {
       "actions": "Actions pour le tag {name}",

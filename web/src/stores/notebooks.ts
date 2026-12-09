@@ -6,7 +6,13 @@ import { nowIso } from '@/helpers/clock'
 import { cleanNotebookName } from '@/helpers/field_limits'
 import { removeNotebook, setDefaultNotebook } from '@/helpers/library_changes'
 import { countByNotebook } from '@/helpers/note_filters'
-import { canMoveNotebook, nextChildPosition, type NotebookPlacement } from '@/helpers/notebook_tree'
+import {
+  canMoveNotebook,
+  nextChildPosition,
+  planSiblingStep,
+  type NotebookPlacement,
+} from '@/helpers/notebook_tree'
+import type { WriteTransaction } from '@/db/writes'
 import { useLibraryStore } from './library'
 
 export interface NotebookChanges {
@@ -82,27 +88,51 @@ export const useNotebooksStore = defineStore('notebooks', () => {
   }
 
   /**
+   * Writes a placement: the notebook and any renumbered siblings, in one
+   * transaction (with their outbox entries).
+   */
+  function place(
+    tx: WriteTransaction,
+    all: readonly Notebook[],
+    id: string,
+    placement: NotebookPlacement
+  ): Promise<void> {
+    const notebook = all.find((item) => item.id === id)
+    if (!notebook || !canMoveNotebook(all, id, placement.parentId)) return Promise.resolve()
+    const now = nowIso()
+    const changes = { parent_id: placement.parentId, position: placement.position }
+    const byId = new Map(all.map((item) => [item.id, item]))
+    const siblings = (placement.renumbered ?? []).flatMap(({ id: siblingId, position }) => {
+      const sibling = byId.get(siblingId)
+      return sibling ? [touch(sibling, { position }, now)] : []
+    })
+    return tx.put(
+      [touch(notebook, changes, now), ...siblings].map((record) => ({
+        entity: 'notebooks' as const,
+        record,
+      }))
+    )
+  }
+
+  /**
    * Drag-and-drop placement. The cycle check runs again on stored data: the
    * plan was made from the UI snapshot, which another tab may have changed.
    */
   async function move(id: string, placement: NotebookPlacement): Promise<void> {
-    await library.transact(async (tx) => {
+    await library.transact(async (tx) => place(tx, await tx.all('notebooks'), id, placement))
+  }
+
+  /**
+   * Moves a notebook one step up or down among its siblings (keyboard
+   * reordering), planned on stored data. Resolves to whether it moved.
+   */
+  async function moveStep(id: string, direction: -1 | 1): Promise<boolean> {
+    return library.transact(async (tx) => {
       const all = await tx.all('notebooks')
-      const notebook = all.find((item) => item.id === id)
-      if (!notebook || !canMoveNotebook(all, id, placement.parentId)) return
-      const now = nowIso()
-      const changes = { parent_id: placement.parentId, position: placement.position }
-      const byId = new Map(all.map((item) => [item.id, item]))
-      const siblings = (placement.renumbered ?? []).flatMap(({ id: siblingId, position }) => {
-        const sibling = byId.get(siblingId)
-        return sibling ? [touch(sibling, { position }, now)] : []
-      })
-      await tx.put(
-        [touch(notebook, changes, now), ...siblings].map((record) => ({
-          entity: 'notebooks' as const,
-          record,
-        }))
-      )
+      const placement = planSiblingStep(all, id, direction)
+      if (!placement) return false
+      await place(tx, all, id, placement)
+      return true
     })
   }
 
@@ -126,5 +156,17 @@ export const useNotebooksStore = defineStore('notebooks', () => {
     })
   }
 
-  return { all, byId, defaultNotebook, noteCounts, ensureDefault, create, update, move, makeDefault, remove }
+  return {
+    all,
+    byId,
+    defaultNotebook,
+    noteCounts,
+    ensureDefault,
+    create,
+    update,
+    move,
+    moveStep,
+    makeDefault,
+    remove,
+  }
 })

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { ArrowLeft } from 'lucide-vue-next'
+import { mainContentId } from '@/helpers/skip_link'
 import BaseButton from '@/components/base/BaseButton.vue'
 import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import AgentsSection from '@/components/settings/agents/AgentsSection.vue'
@@ -16,7 +17,12 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <main class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto" data-testid="settings-page">
+  <main
+    :id="mainContentId"
+    tabindex="-1"
+    class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
+    data-testid="settings-page"
+  >
     <div class="flex flex-wrap items-center gap-4">
       <BaseButton variant="secondary" :to="{ name: 'home' }">
         <ArrowLeft class="size-4" aria-hidden="true" />

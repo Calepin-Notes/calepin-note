@@ -26,6 +26,18 @@
  * from the design tokens only, so a theme just redefines variables.
  */
 @layer components {
+  /*
+   * A focused tree item rings its own row, not the branch of children it
+   * holds (WAI-ARIA tree, sidebar notebooks).
+   */
+  [role='treeitem']:focus-visible {
+    outline: none;
+  }
+  [role='treeitem']:focus-visible > [data-tree-row] {
+    outline: 2px solid var(--color-coral);
+    outline-offset: -2px;
+  }
+
   .reading-narrow {
     --reading-width: 42rem;
   }

@@ -1,0 +1,216 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+import { signIn, signUp } from './session'
+
+/**
+ * Accessibility (SPEC §11, phase 8): automated axe checks (WCAG 2.0 A/AA
+ * and 2.1 AA) on the main screens in both themes, and keyboard-only
+ * journeys (skip link, notebook tree, reordering, dialogs).
+ */
+let email: string
+
+/** One account for the file (registration is rate limited). */
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage()
+  email = await signUp(page, 'a11y')
+  await page.close()
+})
+
+/** Readable list of the violations, so a failure names the rule, the node and the cause. */
+async function violations(page: Page): Promise<string[]> {
+  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
+  return results.violations.flatMap((violation) =>
+    violation.nodes.map(
+      (node) => `${violation.id}: ${node.target.join(' ')} ${node.failureSummary?.replace(/\s+/g, ' ') ?? ''}`
+    )
+  )
+}
+
+const sidebar = (page: Page) => page.getByTestId('sidebar-column')
+const tree = (page: Page) => page.getByRole('tree', { name: 'Notebooks' })
+const treeItem = (page: Page, name: string) =>
+  tree(page).getByRole('treeitem', { name: new RegExp(`^${name}\\b`) })
+const panel = (page: Page) => page.getByTestId('note-panel')
+
+/** A note with a heading, a task, code, a link, a table and a diagram, shown side by side. */
+async function openRichNote(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill('Checked')
+  await panel(page).getByRole('textbox', { name: 'Content' }).click()
+  await page.keyboard.insertText(
+    '# Heading\n\n- [ ] task\n\nSome `code` and a [link](https://example.test).\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n```mermaid\ngraph TD\n  A --> B\n```\n'
+  )
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+  await page.keyboard.press('ControlOrMeta+p')
+  await expect(panel(page).locator('.markdown-preview h1')).toBeVisible()
+}
+
+async function createNotebook(page: Page, name: string): Promise<void> {
+  await sidebar(page).getByRole('button', { name: 'New notebook' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New notebook' })
+  await dialog.getByLabel('Name').fill(name)
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog).toBeHidden()
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`${scheme} theme`, () => {
+    test.use({ colorScheme: scheme })
+
+    test('login and register pages have no violation', async ({ page }) => {
+      await page.goto('/login')
+      await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
+      expect(await violations(page)).toEqual([])
+      await page.goto('/register')
+      await expect(page.getByRole('button', { name: 'Create my account' })).toBeVisible()
+      expect(await violations(page)).toEqual([])
+    })
+
+    test('home with an open note, a menu, the palette and a dialog have no violation', async ({ page }) => {
+      await signIn(page, email, { goto: true })
+      await openRichNote(page)
+      expect(await violations(page)).toEqual([])
+
+      await sidebar(page).getByRole('button', { name: 'Actions for Inbox' }).click()
+      await expect(page.getByRole('menu')).toBeVisible()
+      expect(await violations(page)).toEqual([])
+      await page.keyboard.press('Escape')
+
+      await page.keyboard.press('ControlOrMeta+k')
+      await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible()
+      expect(await violations(page)).toEqual([])
+      await page.keyboard.press('Escape')
+
+      await sidebar(page).getByRole('button', { name: 'New notebook' }).click()
+      await expect(page.getByRole('dialog', { name: 'New notebook' })).toBeVisible()
+      expect(await violations(page)).toEqual([])
+    })
+
+    test('settings page has no violation', async ({ page }) => {
+      await signIn(page, email, { goto: true })
+      await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+      await expect(page.getByTestId('appearance-section')).toBeVisible()
+      expect(await violations(page)).toEqual([])
+    })
+
+    test.describe('phone', () => {
+      test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+      test('each step of the home stack has no violation', async ({ page }) => {
+        await signIn(page, email, { goto: true })
+        expect(await violations(page)).toEqual([])
+        await tree(page).getByText('Inbox').tap()
+        await expect(page.getByTestId('list-column')).toBeVisible()
+        expect(await violations(page)).toEqual([])
+        await page.getByRole('button', { name: 'New note', exact: true }).tap()
+        await expect(page.getByTestId('editor-column')).toBeVisible()
+        expect(await violations(page)).toEqual([])
+      })
+    })
+  })
+}
+
+test('the skip link is the first stop and jumps past the header and the sidebar', async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  await page.reload()
+  await expect(tree(page)).toBeVisible()
+
+  await page.keyboard.press('Tab')
+  const skip = page.getByRole('link', { name: 'Skip to content' })
+  await expect(skip).toBeFocused()
+  await expect(skip).toBeInViewport()
+  await page.keyboard.press('Enter')
+
+  await expect(page.getByTestId('list-column')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByTestId('list-column').locator(':focus')).toHaveCount(1)
+})
+
+test('reorders notebooks from the keyboard alone, and the order survives a reload', async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  const [first, second] = [`Alpha${Date.now()}`, `Beta${Date.now()}`]
+  await createNotebook(page, first)
+  await createNotebook(page, second)
+  const names = () =>
+    tree(page)
+      .getByRole('treeitem')
+      .evaluateAll((items) => items.map((item) => item.dataset.treeId))
+
+  await sidebar(page).getByRole('button', { name: 'New notebook' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(tree(page).getByRole('treeitem').and(page.locator(':focus'))).toHaveCount(1)
+  await page.keyboard.press('End')
+  await expect(treeItem(page, second)).toBeFocused()
+  await page.keyboard.press('ArrowUp')
+  await expect(treeItem(page, first)).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  const before = await names()
+
+  await page.keyboard.press('Alt+ArrowUp')
+
+  await expect(page.getByTestId('notebook-tree-status')).toHaveText(
+    new RegExp(`^${second} moved to position`)
+  )
+  await expect(treeItem(page, second)).toBeFocused()
+  const after = await names()
+  expect(after.indexOf(before.at(-1))).toBe(before.length - 2)
+  await page.keyboard.press('Enter')
+  await expect(page.getByTestId('list-title')).toHaveText(second)
+
+  await page.reload()
+  await expect(treeItem(page, second)).toBeVisible()
+  await expect.poll(names).toEqual(after)
+})
+
+test('a dialog opened from a notebook menu traps nothing behind it and gives the focus back', async ({
+  page,
+}) => {
+  await signIn(page, email, { goto: true })
+  await treeItem(page, 'Inbox').focus()
+
+  await page.keyboard.press('Shift+F10')
+  await expect(page.getByRole('menuitem', { name: 'New subnotebook' })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Edit notebook' })
+  await expect(dialog.getByLabel('Name')).toBeFocused()
+  for (let step = 0; step < 12; step += 1) await page.keyboard.press('Tab')
+  expect(await dialog.locator(':focus').count()).toBe(1)
+
+  await page.keyboard.press('Escape')
+
+  await expect(dialog).toBeHidden()
+  await expect(sidebar(page).getByRole('button', { name: 'Actions for Inbox' })).toBeFocused()
+})
+
+test('the palette closes on Escape and gives the focus back', async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  const trigger = page.getByRole('button', { name: 'New note', exact: true })
+  await trigger.focus()
+
+  await page.keyboard.press('ControlOrMeta+k')
+  await expect(page.getByRole('combobox', { name: /^Search commands/ })).toBeFocused()
+  await page.keyboard.press('Escape')
+
+  await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeHidden()
+  await expect(trigger).toBeFocused()
+})
+
+test('a dialog opened from the palette gives the focus back to where it was before the palette', async ({
+  page,
+}) => {
+  await signIn(page, email, { goto: true })
+  const trigger = page.getByRole('button', { name: 'New note', exact: true })
+  await trigger.focus()
+
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByRole('combobox', { name: /^Search commands/ }).fill('>from template')
+  await page.keyboard.press('Enter')
+  const picker = page.getByRole('dialog', { name: 'Choose a template' })
+  await expect(picker).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  await expect(picker).toBeHidden()
+  await expect(trigger).toBeFocused()
+})

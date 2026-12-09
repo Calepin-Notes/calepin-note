@@ -71,7 +71,11 @@
         "shopping-cart": "Shopping cart",
         "coffee": "Coffee",
         "leaf": "Leaf"
-      }
+      },
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "moved": "{name} moved to position {position} of {count}",
+      "treeHint": "Arrow keys to browse, Alt+Up or Alt+Down to reorder"
     },
     "tag": {
       "actions": "Actions for tag {name}",

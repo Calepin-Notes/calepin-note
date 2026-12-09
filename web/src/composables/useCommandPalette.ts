@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AppCommand } from '@/commands/types'
 import { notebookPathLabels } from '@/helpers/notebook_tree'
@@ -88,10 +88,15 @@ export function useCommandPalette() {
     task: (line) => editor.revealLine(Number(line)),
   }
 
-  /** Closes the palette, then acts (a command may open a dialog of its own). */
-  function choose(item: PaletteItem): void {
+  /**
+   * Closes the palette, then acts once it is closed: a command may open a
+   * dialog of its own, which then gives the focus back to where it was
+   * before the palette, not to the palette's gone field.
+   */
+  async function choose(item: PaletteItem): Promise<void> {
     palette.close()
-    void actions[item.kind](item.target)
+    await nextTick()
+    await actions[item.kind](item.target)
   }
 
   return { items, choose }

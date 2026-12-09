@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'vitest'
 import { eventually, startTestLibrary } from '@/test/library'
+import { useLocalDatabase } from '@/db/session'
 import { useLibraryStore } from './library'
 import { useNotebooksStore } from './notebooks'
 import { useNotesStore } from './notes'
@@ -161,4 +162,35 @@ test('clamps notebook names to the server limit', async () => {
   await notebooks.update(created.id, { name: `  ${'m'.repeat(300)}` })
 
   await eventually(() => expect(notebooks.byId.get(created.id)?.name).toBe('m'.repeat(200)))
+})
+
+test('moves a notebook one step among its siblings and queues the change', async () => {
+  await startTestLibrary()
+  const notebooks = useNotebooksStore()
+  const first = await notebooks.create({ name: 'First', parentId: null })
+  const second = await notebooks.create({ name: 'Second', parentId: null })
+  await eventually(() => expect(notebooks.all).toHaveLength(2))
+  const outboxBefore = await useLocalDatabase().outbox.count()
+
+  const moved = await notebooks.moveStep(second.id, -1)
+
+  expect(moved).toBe(true)
+  await eventually(() =>
+    expect(notebooks.byId.get(second.id)?.position).toBeLessThan(notebooks.byId.get(first.id)?.position ?? 0)
+  )
+  expect(await useLocalDatabase().outbox.count()).toBe(outboxBefore + 1)
+})
+
+test('does not move the first notebook up nor write anything', async () => {
+  await startTestLibrary()
+  const notebooks = useNotebooksStore()
+  const first = await notebooks.create({ name: 'First', parentId: null })
+  await notebooks.create({ name: 'Second', parentId: null })
+  await eventually(() => expect(notebooks.all).toHaveLength(2))
+  const outboxBefore = await useLocalDatabase().outbox.count()
+
+  const moved = await notebooks.moveStep(first.id, -1)
+
+  expect(moved).toBe(false)
+  expect(await useLocalDatabase().outbox.count()).toBe(outboxBefore)
 })

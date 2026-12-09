@@ -224,3 +224,47 @@ test('a tablet shows the columns side by side, the sidebar folded at first', () 
   expect(columns(wrapper)).toEqual({ sidebar: false, list: true, editor: true })
   expect(wrapper.find('button[aria-label="Show sidebar"]').exists()).toBe(true)
 })
+
+test('a phone on the list goes to the editor when a heading of the open note is revealed', async () => {
+  stubScreen(390)
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  await notes.update(note.id, { body: '# Plan' })
+  const navigation = useNavigationStore()
+  navigation.open(note.id)
+  await eventually(() => expect(navigation.openNote?.id).toBe(note.id))
+  const wrapper = mountWithStores(AppShell)
+  await router.replace({ query: { pane: 'list' } })
+  await flushPromises()
+  expect(columns(wrapper)).toEqual({ sidebar: false, list: true, editor: false })
+
+  useEditorStore().revealLine(1)
+  await flushPromises()
+
+  expect(columns(wrapper)).toEqual({ sidebar: false, list: false, editor: true })
+  expect(router.currentRoute.value.query.pane).toBe('editor')
+})
+
+test('marks the note list as the main content side by side', () => {
+  const wrapper = mountWithStores(AppShell)
+
+  expect(wrapper.get('#main-content').attributes('data-testid')).toBe('list-column')
+  expect(wrapper.get('#main-content').attributes('tabindex')).toBe('-1')
+  expect(wrapper.findAll('#main-content')).toHaveLength(1)
+})
+
+test('marks the editor as the main content once the list is hidden', async () => {
+  useLayoutStore().toggle('list')
+  const wrapper = mountWithStores(AppShell)
+  await flushPromises()
+
+  expect(wrapper.get('#main-content').attributes('data-testid')).toBe('editor-column')
+})
+
+test('marks the step shown as the main content on a phone', () => {
+  stubScreen(390)
+
+  const wrapper = mountWithStores(AppShell)
+
+  expect(wrapper.get('#main-content').attributes('data-testid')).toBe('sidebar-column')
+})

@@ -11,6 +11,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
+import SkipLink from '@/components/base/SkipLink.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
@@ -57,12 +58,18 @@ const sampleTags = pastelTokens.map((color) =>
 </script>
 
 <template>
+  <SkipLink />
   <main class="mx-auto flex max-w-4xl flex-col gap-10 p-6">
     <header class="flex items-center justify-between">
       <h1 class="text-4xl font-extrabold">{{ t('design.title') }}</h1>
       <LocaleSwitcher />
     </header>
     <div class="flex items-center gap-6"><BrandLogo /><BrandLogo compact /></div>
+
+    <section class="flex flex-col gap-2">
+      <h2 class="text-2xl font-extrabold">{{ t('design.skipLink') }}</h2>
+      <p class="text-sm text-cocoa-soft">{{ t('design.skipLinkHint') }}</p>
+    </section>
 
     <section class="flex flex-col gap-4">
       <h2 class="text-2xl font-extrabold">{{ t('design.colors') }}</h2>

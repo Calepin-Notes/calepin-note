@@ -47,13 +47,13 @@ test('offers no heading nor task without an open note', () => {
   expect(keysOf(result.items.value, 'task')).toEqual([])
 })
 
-test('runs a chosen command after closing the palette', () => {
+test('runs a chosen command after closing the palette', async () => {
   const { result } = withSetup(useCommandPalette)
   const palette = usePaletteStore()
   palette.show()
   const sidebar = result.items.value.find((item) => item.key === 'command:layout.toggleSidebar')
 
-  if (sidebar) result.choose(sidebar)
+  if (sidebar) await result.choose(sidebar)
 
   expect(palette.open).toBe(false)
   expect(useLayoutStore().columns.sidebar.collapsed).toBe(true)
@@ -65,7 +65,7 @@ test('leaves the workspace to show a notebook outside it', async () => {
   navigation.enterWorkspace(inboxId)
   const { result } = withSetup(useCommandPalette)
 
-  result.choose({ key: `notebook:${other.id}`, kind: 'notebook', target: other.id, label: 'Other' })
+  await result.choose({ key: `notebook:${other.id}`, kind: 'notebook', target: other.id, label: 'Other' })
 
   expect(navigation.workspaceScope).toBeNull()
   expect(navigation.view).toEqual({ kind: 'notebook', id: other.id })
@@ -79,7 +79,22 @@ test('reveals a chosen heading in the editor', async () => {
   const { result } = withSetup(useCommandPalette)
   await eventually(() => expect(keysOf(result.items.value, 'heading')).toEqual(['heading:3']))
 
-  result.choose({ key: 'heading:3', kind: 'heading', target: '3', label: 'Plan' })
+  await result.choose({ key: 'heading:3', kind: 'heading', target: '3', label: 'Plan' })
 
   expect(useEditorStore().reveal).toEqual({ noteId: note.id, target: { kind: 'lines', from: 3, to: 3 } })
+})
+
+test('a chosen heading or task asks to show the note, so a phone goes to the editor', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  await notes.update(note.id, { body: '- [ ] Call back' })
+  const navigation = useNavigationStore()
+  navigation.open(note.id)
+  const before = navigation.noteRequests
+  const { result } = withSetup(useCommandPalette)
+
+  await result.choose({ key: 'task:1', kind: 'task', target: '1', label: 'Call back' })
+
+  expect(navigation.noteRequests).toBe(before + 1)
+  expect(navigation.openNoteId).toBe(note.id)
 })

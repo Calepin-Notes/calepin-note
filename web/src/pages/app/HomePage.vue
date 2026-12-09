@@ -24,6 +24,7 @@ import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
+import SkipLink from '@/components/base/SkipLink.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -149,6 +150,7 @@ watch(
 
 <template>
   <div v-if="auth.user" class="flex h-dvh flex-col gap-2 p-safe md:gap-4">
+    <SkipLink />
     <header v-if="!hidesHeader" class="flex flex-wrap items-center justify-between gap-4">
       <BrandLogo />
       <div class="flex flex-wrap items-center gap-4">
