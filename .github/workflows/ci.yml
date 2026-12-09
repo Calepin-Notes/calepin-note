@@ -1,13 +1,25 @@
 name: CI
 
+# Optimised for billed minutes (private repository, each job rounded up to the minute):
+# - runs only for pull requests that are ready for review, never on push or after a merge;
+# - one job, so install and services are paid once;
+# - converting back to draft or pushing again cancels the run in progress;
+# - documentation-only changes cost nothing.
+# See .claude/rules/ci-minutes.md.
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+    paths-ignore: ['docs/**', '.claude/**', '*.md']
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   checks:
+    if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18-alpine
@@ -43,6 +55,6 @@ jobs:
         run: node ace migration:run --force
         env:
           DB_DATABASE: calepin_test
-      - run: pnpm test:e2e
+      - run: pnpm test:e2e --max-failures=3
         env:
           DB_DATABASE: calepin_test
