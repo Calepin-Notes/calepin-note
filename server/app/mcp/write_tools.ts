@@ -119,7 +119,7 @@ function registerNoteTools(server: McpServer, context: ToolContext): void {
     {
       title: 'Update a note',
       description:
-        'Changes a note. base_revision is the revision you read (read_note): if the note changed since, nothing is written and the current version comes back. tags replaces all the tags.',
+        'Changes a note. base_revision is the revision you read (read_note): if the note changed since, nothing is written and the current version comes back. base_revision covers the title, body and status only: tags replaces all the tags as they are when your call runs (last write wins).',
       inputSchema: z.object({
         id: entityId('note'),
         base_revision: z.number().int().min(1),
@@ -141,7 +141,8 @@ function registerNoteTools(server: McpServer, context: ToolContext): void {
     'append_to_note',
     {
       title: 'Append to a note',
-      description: 'Adds text at the end of a note, on a new line.',
+      description:
+        'Adds text at the end of a note, on a new line. Refused when the note would grow past its size limit.',
       inputSchema: z.object({ id: entityId('note'), text: noteBody }),
       annotations: additive,
     },

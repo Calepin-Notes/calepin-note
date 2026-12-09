@@ -1,7 +1,9 @@
 import { test } from '@japa/runner'
+import { entityFieldLimits } from '@calepin/shared'
 import {
   appendToBody,
   defaultNotebook,
+  fieldOverLimit,
   matchNotebook,
   noteExcerpt,
   tagLinkChanges,
@@ -114,5 +116,46 @@ test.group('helpers / agent_notes / walkNotebookPath', () => {
 
   test('ignores empty names', ({ assert }) => {
     assert.deepEqual(walkNotebookPath([top], ['', 'Work', '  ']), { parent: top, missing: [] })
+  })
+})
+
+test.group('helpers / agent_notes / fieldOverLimit', () => {
+  const tooLong = (limit: number) => 'x'.repeat(limit + 1)
+
+  test('accepts fields at their limits and missing ones', ({ assert }) => {
+    assert.isNull(
+      fieldOverLimit({
+        title: 'x'.repeat(entityFieldLimits.title),
+        tags: ['x'.repeat(entityFieldLimits.tagName)],
+        notebookPath: ['x'.repeat(entityFieldLimits.notebookName)],
+        body: null,
+      })
+    )
+    assert.isNull(fieldOverLimit({}))
+  })
+
+  test('reports the title over its limit', ({ assert }) => {
+    assert.deepEqual(fieldOverLimit({ title: tooLong(entityFieldLimits.title) }), {
+      field: 'title',
+      limit: entityFieldLimits.title,
+    })
+  })
+
+  test('reports the body over its limit', ({ assert }) => {
+    assert.equal(fieldOverLimit({ body: tooLong(entityFieldLimits.body) })?.field, 'body')
+  })
+
+  test('reports a tag name over its limit', ({ assert }) => {
+    assert.deepEqual(fieldOverLimit({ tags: ['ok', tooLong(entityFieldLimits.tagName)] }), {
+      field: 'tags',
+      limit: entityFieldLimits.tagName,
+    })
+  })
+
+  test('reports a notebook name of the path over its limit', ({ assert }) => {
+    assert.equal(
+      fieldOverLimit({ notebookPath: ['Work', tooLong(entityFieldLimits.notebookName)] })?.field,
+      'notebook'
+    )
   })
 })

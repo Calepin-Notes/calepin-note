@@ -73,6 +73,8 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 
 - Au plus 100 mutations par appel (VineJS), traitées dans l'ordre, chacune dans sa propre transaction.
 - Chaque transaction prend un verrou consultatif par utilisateur (`pg_advisory_xact_lock`). Les valeurs de `sync_seq` d'un même utilisateur sont ainsi validées dans l'ordre croissant, et un tirage ne saute jamais une modification validée plus tard avec une valeur plus petite. Les écritures MCP prennent le même verrou, par `EntityWriteService` : révision, `sync_seq`, historique dont l'auteur est le jeton (`author_kind = token`), et `agent_unread = true` sur la note.
+- `update_note` vérifie `base_revision` sur la ligne de la note seulement (titre, corps, statut) : les liens `note_tags` ne changent pas la révision de la note, donc `tags` remplace l'ensemble tel qu'il est au moment de l'appel (dernière écriture gagnante), comme l'indique la description de l'outil.
+- Aucune écriture MCP ne dépasse `entityFieldLimits` : `append_to_note` et les champs d'un modèle (titre, corps, tags, chemin de carnet) sont vérifiés avant d'écrire (`E_FIELD_TOO_LONG`), sinon la note ne pourrait plus être resynchronisée depuis les apps.
 - Pour chaque mutation :
   1. Si `mutation_id` est déjà connu pour cet utilisateur :
      - même empreinte (`fingerprint`) : le résultat enregistré est renvoyé tel quel ;

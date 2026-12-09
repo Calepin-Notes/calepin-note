@@ -8,10 +8,10 @@ import NoteTag from '#models/note_tag'
 import OwnedRepository from '#services/owned_repository'
 import EntityWriteService from '#services/entity_write_service'
 import AgentLibraryService, { tokenAuthor } from '#services/agent_library_service'
-import { appendToBody, tagLinkChanges } from '#helpers/agent_notes'
+import { appendToBody, fieldOverLimit, tagLinkChanges } from '#helpers/agent_notes'
 import { toIsoDateTime, toIsoDateTimeOrNull } from '#helpers/iso_date_time'
 import { NoteNotFoundError } from '#exceptions/note_errors'
-import { StaleNoteRevisionError } from '#exceptions/agent_errors'
+import { FieldTooLongError, StaleNoteRevisionError } from '#exceptions/agent_errors'
 import type {
   AgentCaller,
   AgentNoteView,
@@ -154,14 +154,20 @@ export default class AgentNoteService {
     })
   }
 
-  /** Adds text at the end of a note, on a new line. */
+  /**
+   * Adds text at the end of a note, on a new line. Refused when the body
+   * would outgrow what the apps accept.
+   */
   async append(
     trx: TransactionClientContract,
     caller: AgentCaller,
     input: { id: string; text: string }
   ): Promise<Note> {
     const note = await this.find(trx, caller.user.id, input.id)
-    return this.write(trx, caller, note, { body: appendToBody(note.body, input.text) })
+    const body = appendToBody(note.body, input.text)
+    const over = fieldOverLimit({ body })
+    if (over) throw new FieldTooLongError(over.field, over.limit)
+    return this.write(trx, caller, note, { body })
   }
 
   async setStatus(
@@ -226,7 +232,11 @@ export default class AgentNoteService {
     }
   }
 
-  /** Fields of a new note once its template (if any) is rendered. */
+  /**
+   * Fields of a new note once its template (if any) is rendered. The
+   * template's own fields skip the tool's argument limits: they are
+   * checked here.
+   */
   private async withTemplate(
     trx: TransactionClientContract,
     caller: AgentCaller,
@@ -239,13 +249,16 @@ export default class AgentNoteService {
       locale: caller.user.locale,
       timeZone: caller.user.timeZone,
     })
-    return {
+    const fields: TemplatedFields = {
       title: input.title ?? (rendered.title || template.title),
       body: input.body ?? rendered.body,
       tags: input.tags ?? rendered.tags,
       status: input.status ?? rendered.status ?? undefined,
       notebook: input.notebook,
-      notebookPath: rendered.notebook,
+      notebookPath: input.notebook === undefined ? rendered.notebook : null,
     }
+    const over = fieldOverLimit(fields)
+    if (over) throw new FieldTooLongError(over.field, over.limit, 'template')
+    return fields
   }
 }

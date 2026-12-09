@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
-import type { SyncPullResponse } from '@calepin/shared'
+import { entityFieldLimits, type SyncPullResponse } from '@calepin/shared'
 import { agentErrorCodes } from '#constants/agents'
 import { setupHttpGroup } from '#tests/utils/http'
 import { pullAs } from '#tests/utils/sync'
@@ -200,6 +200,41 @@ test.group('MCP: create_note from a template', (group) => {
     assert.deepEqual([parent.name, notebook.name], ['Work', 'Meetings'])
     const row = await db.from('notes').where('id', data.id).firstOrFail()
     assert.deepEqual([row.title, row.body], ['Kick-off', 'Template body'])
+    await agent.close()
+  })
+
+  test('refuses a template whose tag outgrows the tag limit', async ({ assert }) => {
+    const { user, agent } = await agentSetup()
+    const longTag = 't'.repeat(entityFieldLimits.tagName + 1)
+    const template = await TemplateFactory.merge({
+      userId: user.id,
+      body: `---\ntags: [${longTag}]\n---\nBody`,
+    }).create()
+
+    const { data, isError } = await callTool(agent, 'create_note', { template: template.id })
+
+    assert.isTrue(isError)
+    assert.equal(data.error, agentErrorCodes.fieldTooLong)
+    assert.lengthOf(await db.from('notes').where('user_id', user.id), 0)
+    assert.lengthOf(await db.from('tags').where('user_id', user.id), 0)
+    await agent.close()
+  })
+
+  test('lets the call replace a template field over its limit', async ({ assert }) => {
+    const { user, agent } = await agentSetup()
+    const template = await TemplateFactory.merge({
+      userId: user.id,
+      body: `---\ntitle: "${'T'.repeat(entityFieldLimits.title + 1)}"\n---\nBody`,
+    }).create()
+
+    const { data, isError } = await callTool(agent, 'create_note', {
+      template: template.id,
+      title: 'Short',
+    })
+
+    assert.isFalse(isError)
+    const row = await db.from('notes').where('id', data.id).firstOrFail()
+    assert.equal(row.title, 'Short')
     await agent.close()
   })
 

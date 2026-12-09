@@ -9,5 +9,6 @@ export const agentErrorCodes = {
   templateNotFound: 'E_TEMPLATE_NOT_FOUND',
   staleRevision: 'E_STALE_REVISION',
   tagNameTaken: 'E_TAG_NAME_TAKEN',
+  fieldTooLong: 'E_FIELD_TOO_LONG',
 } as const
 export type AgentErrorCode = (typeof agentErrorCodes)[keyof typeof agentErrorCodes]

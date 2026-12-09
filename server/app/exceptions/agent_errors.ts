@@ -52,6 +52,24 @@ export class TagNameTakenError extends DomainException {
 }
 
 /**
+ * A write that would store a field longer than the apps accept: after an
+ * append, or from a template's front matter. Nothing is written.
+ */
+export class FieldTooLongError extends DomainException {
+  constructor(
+    readonly field: string,
+    readonly limit: number,
+    source: 'result' | 'template' = 'result'
+  ) {
+    const reason =
+      source === 'template'
+        ? `The template sets a ${field} longer than ${limit} characters: pass your own ${field}.`
+        : `The resulting ${field} would be longer than ${limit} characters.`
+    super(`${reason} Nothing was written.`, { status: 422, code: agentErrorCodes.fieldTooLong })
+  }
+}
+
+/**
  * `update_note` with a `base_revision` that is no longer the note's: the
  * agent must read the current version (carried here) and redo its change.
  */

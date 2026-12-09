@@ -1,3 +1,5 @@
+import { entityFieldLimits } from '@calepin/shared'
+
 /**
  * Pure rules of the MCP note tools (SPEC §10).
  */
@@ -112,4 +114,46 @@ export function walkNotebookPath<
     },
     { parent: null, missing: [] }
   )
+}
+
+/** Note fields whose length the sync validators bound. */
+export interface BoundedNoteFields {
+  title?: string | null
+  body?: string | null
+  tags?: readonly string[] | null
+  notebookPath?: readonly string[] | null
+}
+
+/** A field over its limit, as the agent should read it. */
+export interface FieldOverLimit {
+  field: 'title' | 'body' | 'tags' | 'notebook'
+  limit: number
+}
+
+const longerThan = (limit: number) => (value: string) => value.length > limit
+
+/**
+ * The first field longer than the apps accept (`entityFieldLimits`), or
+ * `null`. A note stored past these limits could no longer be synced.
+ */
+export function fieldOverLimit(fields: BoundedNoteFields): FieldOverLimit | null {
+  const checks: [FieldOverLimit, boolean][] = [
+    [
+      { field: 'title', limit: entityFieldLimits.title },
+      longerThan(entityFieldLimits.title)(fields.title ?? ''),
+    ],
+    [
+      { field: 'body', limit: entityFieldLimits.body },
+      longerThan(entityFieldLimits.body)(fields.body ?? ''),
+    ],
+    [
+      { field: 'tags', limit: entityFieldLimits.tagName },
+      (fields.tags ?? []).some(longerThan(entityFieldLimits.tagName)),
+    ],
+    [
+      { field: 'notebook', limit: entityFieldLimits.notebookName },
+      (fields.notebookPath ?? []).some(longerThan(entityFieldLimits.notebookName)),
+    ],
+  ]
+  return checks.find(([, over]) => over)?.[0] ?? null
 }
