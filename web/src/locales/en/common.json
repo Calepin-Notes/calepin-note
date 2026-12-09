@@ -28,6 +28,7 @@
       "minLength": "Must be at least {min} characters.",
       "maxLength": "Must be at most {max} characters."
     },
-    "copyId": "Copy ID"
+    "copyId": "Copy ID",
+    "skipToContent": "Skip to content"
   }
 }

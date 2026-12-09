@@ -51,7 +51,7 @@ const originalNotice = computed(() => {
       <BaseButton
         v-if="originalIsLive"
         variant="secondary"
-        @click="navigation.openNoteId = props.conflict.entity_id"
+        @click="navigation.open(props.conflict.entity_id)"
       >
         {{ t('notes.conflict.openOriginal') }}
       </BaseButton>

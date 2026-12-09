@@ -2,31 +2,10 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { StateCommand } from '@codemirror/state'
-import {
-  Bold,
-  Code,
-  Heading1,
-  Heading2,
-  Heading3,
-  Highlighter,
-  Italic,
-  Link,
-  List,
-  ListOrdered,
-  ListTodo,
-  MessageSquareWarning,
-} from 'lucide-vue-next'
-import {
-  insertAlert,
-  insertLink,
-  setLineKind,
-  toggleBold,
-  toggleCode,
-  toggleHighlight,
-  toggleItalic,
-} from '@/editor/formatting'
+import { formatCommands, formatKeys } from '@/editor/format_actions'
 import { useRovingFocus } from '@/composables/useRovingFocus'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import { formatIcons } from './format_icons'
 
 /**
  * Floating toolbar over a text selection (SPEC §8.2).
@@ -48,21 +27,6 @@ function focusFirst(): void {
 }
 
 defineExpose({ focusFirst })
-
-const buttons = [
-  { key: 'bold', icon: Bold, command: toggleBold },
-  { key: 'italic', icon: Italic, command: toggleItalic },
-  { key: 'code', icon: Code, command: toggleCode },
-  { key: 'link', icon: Link, command: insertLink },
-  { key: 'highlight', icon: Highlighter, command: toggleHighlight },
-  { key: 'h1', icon: Heading1, command: setLineKind('h1') },
-  { key: 'h2', icon: Heading2, command: setLineKind('h2') },
-  { key: 'h3', icon: Heading3, command: setLineKind('h3') },
-  { key: 'bullet', icon: List, command: setLineKind('bullet') },
-  { key: 'ordered', icon: ListOrdered, command: setLineKind('ordered') },
-  { key: 'task', icon: ListTodo, command: setLineKind('task') },
-  { key: 'alert', icon: MessageSquareWarning, command: insertAlert('note') },
-]
 </script>
 
 <template>
@@ -78,12 +42,12 @@ const buttons = [
     @mousedown.prevent
   >
     <BaseIconButton
-      v-for="button in buttons"
-      :key="button.key"
-      :label="t(`editor.toolbar.${button.key}`)"
-      @click="emit('run', button.command)"
+      v-for="key in formatKeys"
+      :key="key"
+      :label="t(`editor.toolbar.${key}`)"
+      @click="emit('run', formatCommands[key])"
     >
-      <component :is="button.icon" class="size-4" aria-hidden="true" />
+      <component :is="formatIcons[key]" class="size-4" aria-hidden="true" />
     </BaseIconButton>
   </div>
 </template>

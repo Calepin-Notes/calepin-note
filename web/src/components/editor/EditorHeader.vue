@@ -12,6 +12,7 @@ import NoteOutline from './NoteOutline.vue'
 /**
  * Header of the editor (SPEC §8.1): back and forward, display modes,
  * outline, display options, distraction-free mode and the actions menu.
+ * Slot `start`: a button placed first (the phone's back button).
  */
 interface Props {
   note: Note
@@ -28,6 +29,7 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
 
 <template>
   <div class="flex flex-wrap items-center gap-1" data-testid="editor-header">
+    <slot name="start" />
     <BaseIconButton :label="t('editor.header.back')" :disabled="!editor.canGoBack" @click="editor.goBack">
       <ArrowLeft class="size-4" aria-hidden="true" />
     </BaseIconButton>
@@ -49,7 +51,7 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
         <component :is="modeIcons[mode]" class="size-4" aria-hidden="true" />
       </BaseIconButton>
     </div>
-    <NoteOutline :body="props.body" />
+    <NoteOutline :note-id="props.note.id" :body="props.body" />
     <EditorOptions />
     <BaseIconButton
       :label="t('editor.header.focusMode')"

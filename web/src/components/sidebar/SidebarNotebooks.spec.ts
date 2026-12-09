@@ -151,3 +151,86 @@ test('copies the notebook id from its menu', async () => {
   expect(writeText).toHaveBeenCalledWith(workId)
   vi.unstubAllGlobals()
 })
+
+function treeItem(wrapper: ReturnType<typeof mountWithStores>, id: string) {
+  return wrapper.get(`[role="treeitem"][data-tree-id="${id}"]`)
+}
+
+function tabStops(wrapper: ReturnType<typeof mountWithStores>) {
+  return wrapper.findAll('[role="treeitem"][tabindex="0"]').map((item) => item.attributes('data-tree-id'))
+}
+
+test('is a labelled tree with a single tab stop, on the first row at first', () => {
+  const wrapper = mountWithStores(SidebarNotebooks)
+
+  expect(wrapper.get('[role="tree"]').attributes('aria-label')).toBe('Notebooks')
+  expect(tabStops(wrapper)).toEqual([inboxId])
+})
+
+test('puts the tab stop on the notebook shown', async () => {
+  useNavigationStore().show({ kind: 'notebook', id: workId })
+  const wrapper = mountWithStores(SidebarNotebooks)
+  await wrapper.vm.$nextTick()
+
+  expect(tabStops(wrapper)).toEqual([workId])
+})
+
+test('moves the focus and the tab stop with the arrow keys', async () => {
+  const wrapper = mountWithStores(SidebarNotebooks)
+  ;(treeItem(wrapper, inboxId).element as HTMLElement).focus()
+
+  await treeItem(wrapper, inboxId).trigger('keydown', { key: 'ArrowDown' })
+
+  expect(document.activeElement).toBe(treeItem(wrapper, workId).element)
+  expect(tabStops(wrapper)).toEqual([workId])
+})
+
+test('expands with Right, goes to the child, and back to the parent with Left', async () => {
+  const navigation = useNavigationStore()
+  const wrapper = mountWithStores(SidebarNotebooks)
+
+  await treeItem(wrapper, workId).trigger('keydown', { key: 'ArrowRight' })
+  expect(navigation.isExpanded(workId)).toBe(true)
+  await treeItem(wrapper, workId).trigger('keydown', { key: 'ArrowRight' })
+  expect(document.activeElement).toBe(treeItem(wrapper, subId).element)
+  await treeItem(wrapper, subId).trigger('keydown', { key: 'ArrowLeft' })
+  expect(document.activeElement).toBe(treeItem(wrapper, workId).element)
+  await treeItem(wrapper, workId).trigger('keydown', { key: 'ArrowLeft' })
+
+  expect(navigation.isExpanded(workId)).toBe(false)
+})
+
+test('shows the notebook on Enter', async () => {
+  const wrapper = mountWithStores(SidebarNotebooks)
+
+  await treeItem(wrapper, workId).trigger('keydown', { key: 'Enter' })
+
+  expect(useNavigationStore().view).toEqual({ kind: 'notebook', id: workId })
+})
+
+test('ignores the keys of the buttons inside a row', async () => {
+  const wrapper = mountWithStores(SidebarNotebooks)
+
+  await wrapper.get('button[aria-label="Actions for Work"]').trigger('keydown', { key: 'Enter' })
+
+  expect(useNavigationStore().view).toEqual({ kind: 'all' })
+})
+
+test('reorders with Alt+Up, keeps the focus on the notebook and announces it', async () => {
+  const wrapper = mountWithStores(SidebarNotebooks)
+
+  await treeItem(wrapper, workId).trigger('keydown', { key: 'ArrowUp', altKey: true })
+
+  await eventually(() => expect(rowNames(wrapper)).toEqual(['Work', 'Inbox']))
+  await eventually(() => expect(document.activeElement).toBe(treeItem(wrapper, workId).element))
+  expect(wrapper.get('[data-testid="notebook-tree-status"]').text()).toBe('Work moved to position 1 of 2')
+})
+
+test('reorders from the menu with Move down', async () => {
+  const wrapper = mountWithStores(SidebarNotebooks)
+
+  await chooseAction(wrapper, 'Inbox', 'Move down')
+
+  await eventually(() => expect(rowNames(wrapper)).toEqual(['Work', 'Inbox']))
+  await eventually(() => expect(document.activeElement).toBe(treeItem(wrapper, inboxId).element))
+})

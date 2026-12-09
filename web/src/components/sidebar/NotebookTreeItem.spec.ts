@@ -60,7 +60,8 @@ test('expanding shows the children and counts only its own notes', async () => {
   expect(wrapper.findAll('[data-testid="notebook-row"]')).toHaveLength(2)
   expect(rowCount(wrapper, 0)).toBe('1')
   expect(rowCount(wrapper, 1)).toBe('2')
-  expect(wrapper.get('button[aria-label="Collapse Work"]').attributes('aria-expanded')).toBe('true')
+  expect(wrapper.get('[role="treeitem"]').attributes('aria-expanded')).toBe('true')
+  expect(wrapper.get('[role="group"]').findAll('[role="treeitem"]')).toHaveLength(1)
 })
 
 test('collapses an expanded notebook', async () => {
@@ -76,7 +77,8 @@ test('collapses an expanded notebook', async () => {
 test('has no expand button without subnotebooks', () => {
   const wrapper = mountItem(inboxId)
 
-  expect(wrapper.find('button[aria-expanded]:not([aria-haspopup])').exists()).toBe(false)
+  expect(wrapper.find('button[aria-label="Expand Inbox"]').exists()).toBe(false)
+  expect(wrapper.get('[role="treeitem"]').attributes('aria-expanded')).toBeUndefined()
   expect(rowCount(wrapper)).toBe('0')
 })
 
@@ -99,6 +101,8 @@ test('hides Set as default and Delete for the default notebook', async () => {
   expect(items.map((item) => item.text())).toEqual([
     'New subnotebook',
     'Edit',
+    'Move up',
+    'Move down',
     'Open as workspace',
     'Export as Markdown (ZIP)',
     'Export as HTML (ZIP)',
@@ -126,6 +130,8 @@ test('offers every action for another notebook', async () => {
   expect(items.map((item) => item.text())).toEqual([
     'New subnotebook',
     'Edit',
+    'Move up',
+    'Move down',
     'Set as default',
     'Open as workspace',
     'Export as Markdown (ZIP)',
@@ -209,4 +215,49 @@ test('enables the export items when no export runs', async () => {
   const items = await openMenu(wrapper, 'Work')
 
   expect(items.some((item) => item.attributes('aria-disabled') === 'true')).toBe(false)
+})
+
+test('is a tree item named by its notebook and count, at its level', () => {
+  useNavigationStore().show({ kind: 'notebook', id: workId })
+  const wrapper = mountItem(workId)
+
+  const item = wrapper.get('[role="treeitem"]')
+  const name = (item.attributes('aria-labelledby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent)
+  expect(name).toEqual(['Work', '3 notes'])
+  expect(item.attributes('aria-level')).toBe('1')
+  expect(item.attributes('aria-selected')).toBe('true')
+  expect(item.attributes('aria-expanded')).toBe('false')
+  expect(item.attributes('data-tree-id')).toBe(workId)
+})
+
+test('names the default notebook with its badge', () => {
+  const wrapper = mountItem(inboxId)
+
+  const ids = (wrapper.get('[role="treeitem"]').attributes('aria-labelledby') ?? '').split(' ')
+  expect(ids.map((id) => document.getElementById(id)?.textContent)).toEqual([
+    'Inbox',
+    'Default notebook',
+    'No notes',
+  ])
+})
+
+test('keeps the inner buttons out of the tab order, the tree item taking the focus', () => {
+  const wrapper = mountItem(workId)
+
+  expect(wrapper.get('[role="treeitem"]').attributes('tabindex')).toBe('0')
+  expect(wrapper.get('button[aria-label="Expand Work"]').attributes('tabindex')).toBe('-1')
+})
+
+test('disables Move up on the first sibling and Move down on the last one', async () => {
+  const first = mountWithStores(NotebookTreeItem, { node: nodeOf(inboxId), isFirst: true })
+  const last = mountWithStores(NotebookTreeItem, { node: nodeOf(workId), isLast: true })
+
+  const disabledOf = async (wrapper: ReturnType<typeof mountItem>, name: string) =>
+    (await openMenu(wrapper, name))
+      .filter((item) => item.attributes('aria-disabled') === 'true')
+      .map((item) => item.text())
+  expect(await disabledOf(first, 'Inbox')).toEqual(['Move up'])
+  expect(await disabledOf(last, 'Work')).toEqual(['Move down'])
 })

@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AppCommand } from '@/commands/types'
 import { notebookPathLabels } from '@/helpers/notebook_tree'
@@ -52,20 +52,24 @@ export function useCommandPalette() {
     ]
   })
 
+  /** Headings and tasks of the open note, once it is read (never the previous note's). */
   const noteItems = computed<PaletteItem[]>(() => {
-    const body = navigation.openNote?.trashed_at === null ? navigation.openNote.body : ''
+    const note = navigation.currentNote
+    if (!note || note.trashed_at !== null) return []
     return [
-      ...noteHeadings(body).map((heading) => ({
+      ...noteHeadings(note.body).map((heading) => ({
         key: `heading:${heading.line}`,
         kind: 'heading' as const,
         target: String(heading.line),
+        noteId: note.id,
         label: heading.text,
         level: heading.level,
       })),
-      ...noteTasks(body).map((task) => ({
+      ...noteTasks(note.body).map((task) => ({
         key: `task:${task.line}`,
         kind: 'task' as const,
         target: String(task.line),
+        noteId: note.id,
         label: task.text,
         done: task.done,
       })),
@@ -80,18 +84,28 @@ export function useCommandPalette() {
     navigation.show({ kind: 'notebook', id })
   }
 
-  const actions: Record<PaletteItem['kind'], (target: string) => unknown> = {
-    command: (id) => (commandsById.get(id) as AppCommand | undefined)?.run(),
-    notebook: showNotebook,
-    tag: (id) => navigation.show({ kind: 'tag', id }),
-    heading: (line) => editor.revealLine(Number(line)),
-    task: (line) => editor.revealLine(Number(line)),
+  /** A heading or a task: its line, in the note it was listed from. */
+  function revealItem(item: PaletteItem): void {
+    if (item.noteId) editor.revealLine(item.noteId, Number(item.target))
   }
 
-  /** Closes the palette, then acts (a command may open a dialog of its own). */
-  function choose(item: PaletteItem): void {
+  const actions: Record<PaletteItem['kind'], (item: PaletteItem) => unknown> = {
+    command: ({ target }) => (commandsById.get(target) as AppCommand | undefined)?.run(),
+    notebook: ({ target }) => showNotebook(target),
+    tag: ({ target }) => navigation.show({ kind: 'tag', id: target }),
+    heading: revealItem,
+    task: revealItem,
+  }
+
+  /**
+   * Closes the palette, then acts once it is closed: a command may open a
+   * dialog of its own, which then gives the focus back to where it was
+   * before the palette, not to the palette's gone field.
+   */
+  async function choose(item: PaletteItem): Promise<void> {
     palette.close()
-    void actions[item.kind](item.target)
+    await nextTick()
+    await actions[item.kind](item)
   }
 
   return { items, choose }

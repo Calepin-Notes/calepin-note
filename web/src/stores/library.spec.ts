@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from 'vitest'
-import { buildNotebook } from '@/helpers/entities'
+import { afterEach, expect, test, vi } from 'vitest'
+import { buildNote, buildNotebook } from '@/helpers/entities'
 import { TEST_USER_ID } from '@/db/test_database'
 import { useLocalDatabase } from '@/db/session'
 import { eventually, startTestLibrary } from '@/test/library'
@@ -65,6 +65,52 @@ test('serializes concurrent starts', async () => {
   await expect(library.transact((tx) => tx.all('notebooks'))).resolves.toEqual([])
 })
 
+test('mirrors notes without their bodies, with an excerpt of the body', async () => {
+  const library = await startTestLibrary()
+  const note = buildNote(library.newContext(), { notebookId: 'nb', title: 'Plan', body: '# Steps\n\nFirst' })
+
+  await library.transact((tx) => tx.put([{ entity: 'notes', record: note }]))
+
+  await eventually(() => expect(library.notes).toHaveLength(1))
+  expect(library.notes[0]).toMatchObject({ id: note.id, title: 'Plan', excerpt: 'Steps' })
+  expect(library.notes[0]).not.toHaveProperty('body')
+})
+
+test('saving a body does not read every note body again', async () => {
+  const library = await startTestLibrary()
+  const notes = ['a', 'b', 'c'].map((id) =>
+    buildNote({ ...library.newContext(), id }, { notebookId: 'nb', body: `Body ${id}` })
+  )
+  await library.transact((tx) => tx.put(notes.map((record) => ({ entity: 'notes' as const, record }))))
+  await eventually(() => expect(library.notes).toHaveLength(3))
+  const readAll = vi.spyOn(useLocalDatabase().notes, 'toArray')
+
+  await library.transact(async (tx) => {
+    const stored = await tx.get('notes', 'a')
+    if (stored) await tx.put([{ entity: 'notes', record: { ...stored, body: 'Edited' } }])
+  })
+
+  await eventually(() => expect(library.notes.find((note) => note.id === 'a')?.excerpt).toBe('Edited'))
+  expect(readAll).not.toHaveBeenCalled()
+})
+
+test('observes one full note, body included, until unsubscribed', async () => {
+  const library = await startTestLibrary()
+  const note = buildNote(library.newContext(), { notebookId: 'nb', body: 'Start' })
+  await library.transact((tx) => tx.put([{ entity: 'notes', record: note }]))
+  const seen: (string | undefined)[] = []
+
+  const stop = library.observeNote(note.id, (row) => seen.push(row?.body))
+  await eventually(() => expect(seen).toEqual(['Start']))
+  await library.transact((tx) => tx.put([{ entity: 'notes', record: { ...note, body: 'Next' } }]))
+  await eventually(() => expect(seen).toEqual(['Start', 'Next']))
+  stop()
+  await library.transact((tx) => tx.put([{ entity: 'notes', record: { ...note, body: 'Unseen' } }]))
+
+  await new Promise((resolve) => setTimeout(resolve, 30))
+  expect(seen).toEqual(['Start', 'Next'])
+})
+
 test('keeps soft-deleted notebooks in the unfiltered rows', async () => {
   const library = await startTestLibrary()
   const record = buildNotebook(library.newContext(), { name: 'Old', parentId: null, position: 1 })
@@ -75,4 +121,21 @@ test('keeps soft-deleted notebooks in the unfiltered rows', async () => {
 
   await eventually(() => expect(library.notebookRows.map((item) => item.id)).toEqual([record.id]))
   expect(library.notebooks).toEqual([])
+})
+
+test('flags a failure reported from outside the mirrors', async () => {
+  const library = await startTestLibrary()
+
+  library.reportFailure()
+
+  expect(library.failed).toBe(true)
+})
+
+test('ignores a failure reported once the library is stopped', async () => {
+  const library = await startTestLibrary()
+  await library.stop()
+
+  library.reportFailure()
+
+  expect(library.failed).toBe(false)
 })

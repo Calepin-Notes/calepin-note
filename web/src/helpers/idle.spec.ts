@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { whenIdle } from './idle'
+import { nextFrame, whenIdle } from './idle'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -42,4 +42,18 @@ test('uses requestIdleCallback with a deadline when the browser has it', () => {
   expect(callback).toHaveBeenCalledOnce()
   expect(request).toHaveBeenCalledWith(expect.any(Function), { timeout: 100 })
   expect(cancel).toHaveBeenCalledWith(7)
+})
+
+test('resolves on the next animation frame', async () => {
+  const frames: (() => void)[] = []
+  vi.stubGlobal('requestAnimationFrame', (run: () => void) => frames.push(run))
+  const resolved = vi.fn()
+
+  const frame = nextFrame().then(resolved)
+  await Promise.resolve()
+  expect(resolved).not.toHaveBeenCalled()
+  frames.shift()?.()
+  await frame
+
+  expect(resolved).toHaveBeenCalledOnce()
 })

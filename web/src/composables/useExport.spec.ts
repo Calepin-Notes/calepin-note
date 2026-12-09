@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { strFromU8, unzipSync } from 'fflate'
 import { brand } from '@calepin/shared'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
-import { eventually } from '@/test/library'
+import { eventually, storedNote } from '@/test/library'
 import { useExportsStore } from '@/stores/exports'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
@@ -26,7 +26,7 @@ async function noteIn(notebookId: string, title: string, body: string): Promise<
   const notes = useNotesStore()
   const note = await notes.create(notebookId, { title })
   await notes.update(note.id, { body })
-  await eventually(() => expect(notes.byId.get(note.id)?.body).toBe(body))
+  await eventually(async () => expect((await storedNote(note.id))?.body).toBe(body))
   return note.id
 }
 

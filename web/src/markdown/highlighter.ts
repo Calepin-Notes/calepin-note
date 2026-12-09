@@ -1,13 +1,14 @@
 import type { HighlighterGeneric } from 'shiki'
 import { BoundedCache } from '@/helpers/bounded_cache'
-import { tokensToHtml } from '@/helpers/code_html'
+import { fromDualTheme, tokensToHtml } from '@/helpers/code_html'
 
 /**
  * Syntax highlighting of the preview's code blocks with Shiki (SPEC §8.3).
  * Shiki and each language grammar load on demand; results are cached so a
  * re-render while typing shows highlighted code at once.
  */
-const theme = 'github-light'
+/** Both themes at once: the dark colors switch in through `--shiki-dark`. */
+const themes = { light: 'github-light', dark: 'github-dark' } as const
 /** About 4 MB of highlighted HTML at most. */
 const cache = new BoundedCache(2_000_000, 500)
 /** Longer blocks stay plain: highlighting them on every pause would lag. */
@@ -24,7 +25,11 @@ async function loadHighlighter(): Promise<AnyHighlighter> {
     import('shiki'),
     import('shiki/engine/javascript'),
   ])
-  return createHighlighter({ themes: [theme], langs: [], engine: createJavaScriptRegexEngine() })
+  return createHighlighter({
+    themes: Object.values(themes),
+    langs: [],
+    engine: createJavaScriptRegexEngine(),
+  })
 }
 
 /** Names and aliases of every language Shiki can highlight. */
@@ -43,7 +48,8 @@ export function cachedHighlight(code: string, lang: string): string | null {
 
 async function highlightOne(instance: AnyHighlighter, code: string, lang: string): Promise<void> {
   if (!instance.getLoadedLanguages().includes(lang)) await instance.loadLanguage(lang)
-  cache.set(keyOf(code, lang), tokensToHtml(instance.codeToTokensBase(code, { lang, theme })))
+  const lines = instance.codeToTokensWithThemes(code, { lang, themes })
+  cache.set(keyOf(code, lang), tokensToHtml(lines.map((tokens) => tokens.map(fromDualTheme))))
 }
 
 /**

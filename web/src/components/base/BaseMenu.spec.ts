@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import BaseMenu from './BaseMenu.vue'
 
 const items = [
@@ -81,4 +81,33 @@ test('keeps a disabled item focusable but inert, and announces it', async () => 
   expect(wrapper.emitted('select')).toBeUndefined()
   expect(wrapper.find('[role="menu"]').exists()).toBe(true)
   wrapper.unmount()
+})
+
+test('opens on Down from its button and focuses the first item', async () => {
+  const wrapper = mount(BaseMenu, { props: { label: 'Actions', items }, attachTo: document.body })
+
+  await wrapper.get('button[aria-haspopup]').trigger('keydown', { key: 'ArrowDown' })
+  await flushPromises()
+
+  expect(wrapper.find('[role="menu"]').exists()).toBe(true)
+  expect(document.activeElement?.textContent?.trim()).toBe('Edit')
+  wrapper.unmount()
+})
+
+test('opens on Up from its button and focuses the last item', async () => {
+  const wrapper = mount(BaseMenu, { props: { label: 'Actions', items }, attachTo: document.body })
+
+  await wrapper.get('button[aria-haspopup]').trigger('keydown', { key: 'ArrowUp' })
+  await flushPromises()
+
+  expect(document.activeElement?.textContent?.trim()).toBe('Delete')
+  wrapper.unmount()
+})
+
+test('leaves its button out of the tab order when not tabbable', () => {
+  const tabbable = mount(BaseMenu, { props: { label: 'Actions', items } })
+  const inTree = mount(BaseMenu, { props: { label: 'Actions', items, tabbable: false } })
+
+  expect(tabbable.get('button[aria-haspopup]').attributes('tabindex')).toBeUndefined()
+  expect(inTree.get('button[aria-haspopup]').attributes('tabindex')).toBe('-1')
 })

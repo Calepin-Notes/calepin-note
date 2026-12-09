@@ -10,7 +10,7 @@ import { useTemplatesStore } from '@/stores/templates'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
-import NotePreview from '@/components/preview/NotePreview.vue'
+import { LazyNotePreview } from '@/components/lazy'
 
 /**
  * Template picker (SPEC §8.6): search, list and preview of the rendered
@@ -127,7 +127,7 @@ async function use(): Promise<void> {
             :key="template.id"
             role="option"
             :aria-selected="index === active"
-            class="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 font-semibold text-cocoa hover:bg-butter aria-selected:bg-butter"
+            class="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 font-semibold text-cocoa -outline-offset-2 hover:bg-butter aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral"
             @click="active = index"
             @dblclick="use"
           >
@@ -143,7 +143,7 @@ async function use(): Promise<void> {
         data-testid="template-preview"
       >
         <h3 class="font-display text-xl font-extrabold text-cocoa">{{ preview.title }}</h3>
-        <NotePreview :source="preview.body" read-only />
+        <LazyNotePreview :source="preview.body" read-only />
       </section>
     </div>
     <template #actions>

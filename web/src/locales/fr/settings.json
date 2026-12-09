@@ -3,6 +3,16 @@
     "title": "Réglages",
     "open": "Réglages",
     "backToNotes": "Retour aux notes",
+    "appearance": {
+      "title": "Apparence",
+      "description": "L'aspect de l'application sur cet appareil.",
+      "theme": "Thème",
+      "themes": {
+        "system": "Comme le système",
+        "light": "Clair",
+        "dark": "Sombre"
+      }
+    },
     "storage": {
       "title": "Stockage et hors ligne",
       "description": "Vos notes sont enregistrées sur cet appareil et restent disponibles sans connexion.",

@@ -1,8 +1,19 @@
 import { expect, test, vi } from 'vitest'
-import { CompletionContext, type Completion } from '@codemirror/autocomplete'
+import {
+  autocompletion,
+  CompletionContext,
+  completionStatus,
+  type Completion,
+} from '@codemirror/autocomplete'
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import { alertCompletions, emojiCompletions, languageCompletions, slashCompletions } from './completions'
+import {
+  alertCompletions,
+  emojiCompletions,
+  languageCompletions,
+  openSlashMenu,
+  slashCompletions,
+} from './completions'
 import { editorLabelsFacet, type EditorLabels } from './facets'
 import { noteLinkCompletions, noteLinkProviderFacet, type NoteLinkProvider } from './note_link_completion'
 
@@ -15,9 +26,10 @@ const labels: EditorLabels = {
 }
 
 const notes = [
-  { id: 'n1', title: 'Plan', body: '# Goals\n## Budget', updated_at: '2026-01-02', trashed_at: null },
-  { id: 'n2', title: 'Planning', body: 'x', updated_at: '2026-01-01', trashed_at: null },
+  { id: 'n1', title: 'Plan', updated_at: '2026-01-02', trashed_at: null },
+  { id: 'n2', title: 'Planning', updated_at: '2026-01-01', trashed_at: null },
 ]
+const bodies: Record<string, string> = { n1: '# Goals\n## Budget\nline 3', n2: 'x' }
 
 function contextAt(doc: string, provider?: NoteLinkProvider) {
   const state = EditorState.create({
@@ -49,6 +61,56 @@ test('a slash command replaces the slash with its markup', () => {
   expect(applyOption('/', task, 0)).toBe('- [ ] ')
 })
 
+function slashView(doc: string, anchor: number, head = anchor): EditorView {
+  return new EditorView({
+    doc,
+    selection: { anchor, head },
+    extensions: [editorLabelsFacet.of(labels), autocompletion({ override: [slashCompletions] })],
+  })
+}
+
+test('opens the slash menu on an empty line', () => {
+  const view = slashView('', 0)
+
+  openSlashMenu(view)
+
+  expect(view.state.doc.toString()).toBe('/')
+  expect(view.state.selection.main.head).toBe(1)
+  expect(completionStatus(view.state)).not.toBeNull()
+  view.destroy()
+})
+
+test('opens the slash menu on a new line after text', () => {
+  const view = slashView('Some text', 9)
+
+  openSlashMenu(view)
+
+  expect(view.state.doc.toString()).toBe('Some text\n/')
+  expect(slashCompletions(new CompletionContext(view.state, view.state.doc.length, false))).not.toBeNull()
+  view.destroy()
+})
+
+test('opens the slash menu after a selection without replacing the selected text', () => {
+  const view = slashView('Some text', 0, 9)
+
+  openSlashMenu(view)
+
+  expect(view.state.doc.toString()).toBe('Some text\n/')
+  expect(view.state.selection.main.empty).toBe(true)
+  expect(view.state.selection.main.head).toBe(11)
+  view.destroy()
+})
+
+test('opens the slash menu at the head of a selection made backwards', () => {
+  const view = slashView('Some text', 9, 0)
+
+  openSlashMenu(view)
+
+  expect(view.state.doc.toString()).toBe('/Some text')
+  expect(view.state.selection.main.head).toBe(1)
+  view.destroy()
+})
+
 test('suggests emoji after a colon and two characters', async () => {
   expect(await emojiCompletions(contextAt('time 10:30'))).toBeNull()
   const result = await emojiCompletions(contextAt('so :smil'))
@@ -77,30 +139,31 @@ test('suggests alert types inside a quote', () => {
 
 const provider = (): NoteLinkProvider => ({
   notes: () => notes,
+  body: vi.fn(async (id: string) => bodies[id] ?? ''),
   create: vi.fn(() => 'new-id'),
   untitled: () => 'Untitled',
 })
 
-test('lists matching notes after [[ and inserts a link', () => {
-  const result = noteLinkCompletions(contextAt('see [[pla', provider()))
+test('lists matching notes after [[ and inserts a link', async () => {
+  const result = await noteLinkCompletions(contextAt('see [[pla', provider()))
   expect(result?.options.map(({ label }) => label)).toEqual(['Plan', 'Planning', 'Create “pla”'])
   expect(applyOption('see [[pla', result?.options[0], 4)).toBe('see [Plan](calepin://note/n1)')
 })
 
-test('links to a line range', () => {
-  const result = noteLinkCompletions(contextAt('[[plan:3-5', provider()))
+test('links to a line range', async () => {
+  const result = await noteLinkCompletions(contextAt('[[plan:3-5', provider()))
   expect(applyOption('[[plan:3-5', result?.options[0], 0)).toBe('[Plan](calepin://note/n1#L3-L5)')
 })
 
-test('lists the headings of a note after #', () => {
-  const result = noteLinkCompletions(contextAt('[[plan#bud', provider()))
+test('lists the headings of a note after #', async () => {
+  const result = await noteLinkCompletions(contextAt('[[plan#bud', provider()))
   expect(result?.options.map(({ label }) => label)).toEqual(['Plan › Budget'])
   expect(applyOption('[[plan#bud', result?.options[0], 0)).toBe('[Budget](calepin://note/n1#budget)')
 })
 
-test('offers to create a missing note and links it at once', () => {
+test('offers to create a missing note and links it at once', async () => {
   const links = provider()
-  const result = noteLinkCompletions(contextAt('[[Ideas', links))
+  const result = await noteLinkCompletions(contextAt('[[Ideas', links))
   const create = result?.options.at(-1)
   expect(create?.label).toBe('Create “Ideas”')
   const view = new EditorView({ doc: '[[Ideas]]', selection: { anchor: 7 } })
@@ -112,9 +175,9 @@ test('offers to create a missing note and links it at once', () => {
   view.destroy()
 })
 
-test('inserts nothing when the note cannot be created', () => {
+test('inserts nothing when the note cannot be created', async () => {
   const links = { ...provider(), create: vi.fn(() => null) }
-  const create = noteLinkCompletions(contextAt('[[Ideas', links))?.options.at(-1)
+  const create = (await noteLinkCompletions(contextAt('[[Ideas', links)))?.options.at(-1)
   const view = new EditorView({ doc: '[[Ideas', selection: { anchor: 7 } })
 
   if (typeof create?.apply === 'function') create.apply(view, create, 0, 7)
@@ -123,7 +186,18 @@ test('inserts nothing when the note cannot be created', () => {
   view.destroy()
 })
 
-test('does not offer creation for an existing title', () => {
-  const result = noteLinkCompletions(contextAt('[[plan', provider()))
+test('does not offer creation for an existing title', async () => {
+  const result = await noteLinkCompletions(contextAt('[[plan', provider()))
   expect(result?.options.map(({ label }) => label)).not.toContain('Create “plan”')
+})
+
+test('previews a note from its body, read only when the preview is shown', async () => {
+  const links = provider()
+  const option = (await noteLinkCompletions(contextAt('[[plan', links)))?.options[0]
+  expect(links.body).not.toHaveBeenCalled()
+
+  const info = typeof option?.info === 'function' ? await option.info(option) : null
+
+  expect(links.body).toHaveBeenCalledWith('n1')
+  expect((info as HTMLElement | null)?.textContent).toBe('# Goals\n## Budget\nline 3')
 })

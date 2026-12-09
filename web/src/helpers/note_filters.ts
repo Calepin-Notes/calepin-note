@@ -1,4 +1,5 @@
-import type { Note, NoteStatus } from '@calepin/shared'
+import type { NoteStatus } from '@calepin/shared'
+import type { ListedNote } from './note_summary'
 
 export type NoteView =
   | { kind: 'all' }
@@ -22,7 +23,7 @@ export interface FilterContext {
   conflictCopyIds: ReadonlySet<string>
 }
 
-type Matcher = (note: Note, view: NoteView, context: FilterContext) => boolean
+type Matcher = (note: ListedNote, view: NoteView, context: FilterContext) => boolean
 
 const matchers: Record<NoteView['kind'], Matcher> = {
   all: () => true,
@@ -38,7 +39,11 @@ const matchers: Record<NoteView['kind'], Matcher> = {
  * Notes visible in a view: trashed notes only appear in the trash, deleted
  * ones never.
  */
-export function filterNotes(notes: readonly Note[], view: NoteView, context: FilterContext): Note[] {
+export function filterNotes<T extends ListedNote>(
+  notes: readonly T[],
+  view: NoteView,
+  context: FilterContext
+): T[] {
   const inTrashView = view.kind === 'trash'
   return notes.filter(
     (note) =>
@@ -49,7 +54,7 @@ export function filterNotes(notes: readonly Note[], view: NoteView, context: Fil
   )
 }
 
-const comparators: Record<SortMode, (a: Note, b: Note) => number> = {
+const comparators: Record<SortMode, (a: ListedNote, b: ListedNote) => number> = {
   updated: (a, b) => b.updated_at.localeCompare(a.updated_at),
   created: (a, b) => b.created_at.localeCompare(a.created_at),
   title: (a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }),
@@ -58,14 +63,14 @@ const comparators: Record<SortMode, (a: Note, b: Note) => number> = {
 /**
  * Pinned notes first, then the chosen order.
  */
-export function sortNotes(notes: readonly Note[], mode: SortMode): Note[] {
+export function sortNotes<T extends ListedNote>(notes: readonly T[], mode: SortMode): T[] {
   return notes.toSorted((a, b) => Number(b.pinned) - Number(a.pinned) || comparators[mode](a, b))
 }
 
 /**
  * Number of live (not trashed) notes per notebook.
  */
-export function countByNotebook(notes: readonly Note[]): Map<string, number> {
+export function countByNotebook(notes: readonly ListedNote[]): Map<string, number> {
   const live = notes.filter((note) => note.deleted_at === null && note.trashed_at === null)
   return new Map([...Map.groupBy(live, (note) => note.notebook_id)].map(([id, group]) => [id, group.length]))
 }

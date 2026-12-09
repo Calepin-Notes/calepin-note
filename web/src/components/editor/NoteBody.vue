@@ -6,8 +6,9 @@ import type { NoteLink, NoteLinkTarget } from '@/helpers/note_links'
 import { toggleTaskLine } from '@/helpers/task_toggle'
 import { useEditorStore } from '@/stores/editor'
 import { useSearchStore } from '@/stores/search'
-import NotePreview from '@/components/preview/NotePreview.vue'
-import NoteEditor from './NoteEditor.vue'
+import type NotePreview from '@/components/preview/NotePreview.vue'
+import { LazyNoteEditor, LazyNotePreview } from '@/components/lazy'
+import type NoteEditor from './NoteEditor.vue'
 
 /**
  * Body of the open note in the chosen mode (SPEC §8.2): editor, preview,
@@ -66,10 +67,16 @@ function targetLines(target: NoteLinkTarget): { from: number; to: number } | nul
   return heading ? { from: heading.line, to: heading.line } : null
 }
 
+/** The editor and the preview load on demand: a reveal waits for the panes shown. */
+const panesReady = computed(
+  () =>
+    (!showsEditor.value || editorPane.value !== null) && (!showsPreview.value || previewPane.value !== null)
+)
+
 watch(
-  () => [editor.reveal, props.note.id] as const,
-  async ([reveal, noteId]) => {
-    if (!reveal || reveal.noteId !== noteId) return
+  () => [editor.reveal, props.note.id, panesReady.value] as const,
+  async ([reveal, noteId, ready]) => {
+    if (!reveal || reveal.noteId !== noteId || !ready) return
     await nextTick()
     const lines = targetLines(reveal.target)
     editor.reveal = null
@@ -83,7 +90,7 @@ watch(
 
 <template>
   <div class="flex min-h-0 flex-1 gap-4" :class="{ 'flex-col md:flex-row': editor.mode === 'split' }">
-    <NoteEditor
+    <LazyNoteEditor
       v-if="showsEditor"
       ref="editorPane"
       :note-id="props.note.id"
@@ -95,7 +102,7 @@ watch(
       @scroll="onScroll"
       @cursor="editor.activeLine = $event"
     />
-    <NotePreview
+    <LazyNotePreview
       v-if="showsPreview"
       ref="previewPane"
       :source="props.body"

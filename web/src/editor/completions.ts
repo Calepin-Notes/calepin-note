@@ -2,7 +2,7 @@ import type { Completion, CompletionContext, CompletionResult } from '@codemirro
 import { startCompletion } from '@codemirror/autocomplete'
 import { languages } from '@codemirror/language-data'
 import type { StateCommand } from '@codemirror/state'
-import type { EditorView } from '@codemirror/view'
+import type { Command, EditorView } from '@codemirror/view'
 import { searchEmoji, type EmojiEntry } from '@/helpers/emoji'
 import { alertTypes } from '@/markdown/env'
 import { editorLabelsFacet } from './facets'
@@ -56,8 +56,33 @@ export function slashCompletions(context: CompletionContext): CompletionResult |
   if (!labels || !/^\s*\/[\p{L}\d-]*$/u.test(before)) return null
   return {
     from: line.from + before.indexOf('/'),
-    options: slashItems.map((item) => ({ label: `/${labels.slash[item.key] ?? item.key}`, apply: slashApply(item) })),
+    options: slashItems.map((item) => ({
+      label: `/${labels.slash[item.key] ?? item.key}`,
+      apply: slashApply(item),
+    })),
   }
+}
+
+/**
+ * Opens the slash menu at the cursor without a keyboard « / » (the edit bar
+ * above a phone's keyboard): types « / », on a new line unless the cursor
+ * starts an empty one, then shows the suggestions. With a selection, the
+ * slash goes at its head (where the cursor is) and the selected text stays.
+ */
+export const openSlashMenu: Command = (view) => {
+  const { state } = view
+  const { head } = state.selection.main
+  const before = state.sliceDoc(state.doc.lineAt(head).from, head)
+  const insert = /^\s*$/.test(before) ? '/' : '\n/'
+  view.dispatch(
+    state.update({
+      changes: { from: head, insert },
+      selection: { anchor: head + insert.length },
+      userEvent: 'input.type',
+    })
+  )
+  startCompletion(view)
+  return true
 }
 
 let emojiEntries: Promise<EmojiEntry[]> | null = null
@@ -75,12 +100,18 @@ export async function emojiCompletions(context: CompletionContext): Promise<Comp
   return {
     from,
     filter: false,
-    options: matches.map(({ emoji, name }) => ({ label: `:${name}:`, displayLabel: `${emoji}  :${name}:`, apply: emoji })),
+    options: matches.map(({ emoji, name }) => ({
+      label: `:${name}:`,
+      displayLabel: `${emoji}  :${name}:`,
+      apply: emoji,
+    })),
   }
 }
 
 const languageNames = [
-  ...new Set(languages.flatMap((language) => [language.name, ...language.alias].map((name) => name.toLowerCase()))),
+  ...new Set(
+    languages.flatMap((language) => [language.name, ...language.alias].map((name) => name.toLowerCase()))
+  ),
 ].filter((name) => /^[\w+#-]+$/.test(name))
 
 export function languageCompletions(context: CompletionContext): CompletionResult | null {

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useCopy } from '@/composables/useCopy'
-import { computed, ref } from 'vue'
+import { computed, provide, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus } from 'lucide-vue-next'
-import { buildTree } from '@/helpers/notebook_tree'
+import { buildTree, canStepInTree, visibleTreeIds } from '@/helpers/notebook_tree'
 import { useExport } from '@/composables/useExport'
+import { useNotebookReorder } from '@/composables/useNotebookReorder'
+import { treeItemFocusKey, useTreeKeyboard } from '@/composables/useTreeKeyboard'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
@@ -23,6 +25,19 @@ const tree = computed(() =>
   buildTree(notebooks.all, navigation.workspaceScope ? navigation.workspaceId : null)
 )
 const dialog = ref({ open: false, notebookId: null as string | null, parentId: null as string | null })
+const hintId = useId()
+const treeRoot = ref<HTMLElement | null>(null)
+const keyboard = useTreeKeyboard(treeRoot, {
+  visibleIds: computed(() => visibleTreeIds(tree.value, navigation.isExpanded)),
+  activeId: computed(() => (navigation.view.kind === 'notebook' ? navigation.view.id : null)),
+  select: (id) => navigation.show({ kind: 'notebook', id }),
+  setExpanded: (id, expanded) => {
+    if (navigation.isExpanded(id) !== expanded) navigation.toggleExpanded(id)
+  },
+  move: (id, direction) => void reorder.step(id, direction),
+})
+provide(treeItemFocusKey, { tabbableId: keyboard.tabbableId })
+const reorder = useNotebookReorder(keyboard.focusRow, () => tree.value)
 const deleting = ref<{ open: boolean; id: string | null }>({ open: false, id: null })
 const deletingName = computed(() =>
   deleting.value.id ? (notebooks.byId.get(deleting.value.id)?.name ?? '') : ''
@@ -39,6 +54,8 @@ const actions: Record<string, (id: string) => void> = {
   exportMarkdown: (id) => void exportNotebook(id, 'markdown'),
   exportHtml: (id) => void exportNotebook(id, 'html'),
   copyId: (id) => void copyId(id),
+  moveUp: (id) => void reorder.step(id, -1),
+  moveDown: (id) => void reorder.step(id, 1),
 }
 
 function onAction(key: string, id: string) {
@@ -67,9 +84,26 @@ function onSaved(id: string) {
       </BaseIconButton>
     </template>
     <ExportNotice :scopes="['notebook']" />
-    <ul data-testid="notebook-tree">
-      <NotebookTreeItem v-for="node in tree" :key="node.notebook.id" :node="node" @action="onAction" />
+    <ul
+      ref="treeRoot"
+      role="tree"
+      :aria-label="t('notes.sidebar.notebooks')"
+      :aria-describedby="hintId"
+      data-testid="notebook-tree"
+      @keydown="keyboard.onKeydown"
+      @focusin="keyboard.onFocusin"
+    >
+      <NotebookTreeItem
+        v-for="node in tree"
+        :key="node.notebook.id"
+        :node="node"
+        :is-first="!canStepInTree(tree, node.notebook.id, -1)"
+        :is-last="!canStepInTree(tree, node.notebook.id, 1)"
+        @action="onAction"
+      />
     </ul>
+    <p :id="hintId" class="sr-only">{{ t('notes.notebook.treeHint') }}</p>
+    <p class="sr-only" role="status" data-testid="notebook-tree-status">{{ reorder.announcement.value }}</p>
     <NotebookDialog
       v-model:open="dialog.open"
       :notebook-id="dialog.notebookId"

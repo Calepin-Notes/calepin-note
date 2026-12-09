@@ -11,5 +11,8 @@ import './styles/main.css'
 import App from './App.vue'
 import { i18n } from './i18n'
 import { router } from './router'
+import { useTheme } from './composables/useTheme'
 
+// Before the mount: the first paint already has the chosen theme.
+useTheme()
 createApp(App).use(createPinia()).use(i18n).use(router).mount('#app')

@@ -3,12 +3,15 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Pin, Settings2 } from 'lucide-vue-next'
 import { noteStatuses } from '@calepin/shared'
-import { colors, pastelTokens } from '@calepin/shared/brand'
+import { lightColors, pastelTokens, type ThemeToken } from '@calepin/shared/brand'
+import BaseRadioGroup from '@/components/base/BaseRadioGroup.vue'
+import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import { buildTag } from '@/helpers/entities'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
+import SkipLink from '@/components/base/SkipLink.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
@@ -35,6 +38,8 @@ const { t } = useI18n()
 const sample = ref('')
 const pinned = ref(false)
 const choice = ref('a')
+/** Swatches read the variables: they show the theme in use. */
+const themeTokens = Object.keys(lightColors) as ThemeToken[]
 const checked = ref(true)
 const dialogOpen = ref(false)
 const wideDialogOpen = ref(false)
@@ -53,6 +58,7 @@ const sampleTags = pastelTokens.map((color) =>
 </script>
 
 <template>
+  <SkipLink />
   <main class="mx-auto flex max-w-4xl flex-col gap-10 p-6">
     <header class="flex items-center justify-between">
       <h1 class="text-4xl font-extrabold">{{ t('design.title') }}</h1>
@@ -60,14 +66,29 @@ const sampleTags = pastelTokens.map((color) =>
     </header>
     <div class="flex items-center gap-6"><BrandLogo /><BrandLogo compact /></div>
 
+    <section class="flex flex-col gap-2">
+      <h2 class="text-2xl font-extrabold">{{ t('design.skipLink') }}</h2>
+      <p class="text-sm text-cocoa-soft">{{ t('design.skipLinkHint') }}</p>
+    </section>
+
     <section class="flex flex-col gap-4">
       <h2 class="text-2xl font-extrabold">{{ t('design.colors') }}</h2>
       <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <li v-for="(hex, token) in colors" :key="token" class="flex items-center gap-3">
-          <span class="size-10 rounded-tile border-2 border-outline" :style="{ backgroundColor: hex }" />
+        <li v-for="token in themeTokens" :key="token" class="flex items-center gap-3">
+          <span
+            class="size-10 rounded-tile border-2 border-outline"
+            :style="{ backgroundColor: `var(--color-${token})` }"
+          />
           <span class="font-mono text-xs">{{ token }}</span>
         </li>
       </ul>
+      <AppearanceSection />
+    </section>
+
+    <section class="flex max-w-md flex-col gap-4">
+      <h2 class="text-2xl font-extrabold">{{ t('design.radioGroups') }}</h2>
+      <BaseRadioGroup v-model="choice" :legend="t('design.sampleSelect')" :options="selectOptions" />
+      <BaseRadioGroup v-model="choice" :legend="t('design.disabled')" :options="selectOptions" disabled />
     </section>
 
     <section class="flex flex-col gap-4">

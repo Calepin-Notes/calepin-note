@@ -1,0 +1,209 @@
+import { expect, test, type Page } from '@playwright/test'
+import { signIn, signUp } from './session'
+
+/**
+ * Phone and tablet layouts (SPEC §8.1): one column at a time on a phone,
+ * with real history entries and the edit bar above the keyboard; three
+ * columns on a tablet, the sidebar folded at first.
+ */
+let email: string
+
+/**
+ * One account for the file (registration is rate limited), signed up on a
+ * desktop-sized page (the runner would otherwise apply the group's device).
+ */
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage({
+    viewport: { width: 1280, height: 720 },
+    isMobile: false,
+    hasTouch: false,
+  })
+  email = await signUp(page, 'mobile')
+  await page.close()
+})
+
+const sidebar = (page: Page) => page.getByTestId('sidebar-column')
+const list = (page: Page) => page.getByTestId('list-column')
+const editorColumn = (page: Page) => page.getByTestId('editor-column')
+const panel = (page: Page) => page.getByTestId('note-panel')
+const content = (page: Page) => panel(page).getByRole('textbox', { name: 'Content' })
+const editBar = (page: Page) => page.getByTestId('keyboard-edit-bar')
+
+/** No horizontal page scroll. */
+async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+  )
+  expect(overflow).toBeLessThanOrEqual(0)
+}
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('goes down the stack, back with the browser, edits from the edit bar and keeps the note', async ({
+    page,
+  }) => {
+    await signIn(page, email, { goto: true })
+    await expect(sidebar(page)).toBeVisible()
+    await expect(list(page)).toBeHidden()
+
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await expect(page).toHaveURL(/pane=list/)
+    await expect(list(page)).toBeVisible()
+    await expect(sidebar(page)).toBeHidden()
+
+    await page.getByRole('button', { name: 'New note', exact: true }).tap()
+    await expect(page).toHaveURL(/pane=editor/)
+    await expect(list(page)).toBeHidden()
+    await panel(page).getByRole('textbox', { name: 'Title' }).fill('Pocket')
+    await expect(editBar(page)).toBeHidden()
+    await content(page).tap()
+    await expect(editBar(page)).toBeVisible()
+
+    await page.keyboard.insertText('make this bold')
+    await page.keyboard.press('Shift+Home')
+    await editBar(page).getByRole('button', { name: 'Bold' }).tap()
+    await expect(content(page)).toHaveText('**make this bold**')
+    await expect(content(page)).toBeFocused()
+
+    await page.keyboard.press('End')
+    await page.keyboard.press('Enter')
+    await page.keyboard.insertText('marked')
+    await page.keyboard.press('Shift+Home')
+    await editBar(page).getByRole('button', { name: 'Highlight' }).tap()
+    await expect(content(page)).toContainText('<mark>marked</mark>')
+    await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+
+    await page.goBack()
+    await expect(list(page)).toBeVisible()
+    await expect(page.getByTestId('note-list').getByRole('button', { name: 'Pocket' })).toBeVisible()
+    await page.goBack()
+    await expect(sidebar(page)).toBeVisible()
+    await expect(list(page)).toBeHidden()
+
+    await page.reload()
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await page.getByTestId('note-list').getByRole('button', { name: 'Pocket' }).tap()
+    await expect(content(page)).toContainText('**make this bold**')
+    await expect(content(page)).toContainText('<mark>marked</mark>')
+  })
+
+  test('the back buttons of the headers go down the stack, leaving distraction-free mode', async ({
+    page,
+  }) => {
+    await signIn(page, email, { goto: true })
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await page.getByRole('button', { name: 'New note', exact: true }).tap()
+    await expect(editorColumn(page)).toBeVisible()
+    await page.getByRole('button', { name: 'Distraction-free mode' }).tap()
+    await expect(page.getByRole('banner')).toBeHidden()
+
+    await page.getByRole('button', { name: 'Back to notes' }).tap()
+    await expect(list(page)).toBeVisible()
+    await expect(page.getByRole('banner')).toBeVisible()
+    await page.getByRole('button', { name: 'Back to notebooks' }).tap()
+    await expect(sidebar(page)).toBeVisible()
+    await expect(page).not.toHaveURL(/pane=/)
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+  })
+
+  test('choosing a heading in the palette from the list goes to the editor', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await page.getByRole('button', { name: 'New note', exact: true }).tap()
+    await panel(page).getByRole('textbox', { name: 'Title' }).fill('Sections')
+    await content(page).tap()
+    await page.keyboard.insertText('intro\n\n## Wrap-up')
+    await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+    await page.getByRole('button', { name: 'Back to notes' }).tap()
+    await expect(list(page)).toBeVisible()
+
+    await page.keyboard.press('ControlOrMeta+k')
+    await page.getByRole('combobox', { name: /^Search commands/ }).fill('@wrap')
+    await page.keyboard.press('Enter')
+
+    await expect(page).toHaveURL(/pane=editor/)
+    await expect(editorColumn(page)).toBeVisible()
+    await expect(content(page)).toContainText('## Wrap-up')
+  })
+
+  test('going back to the previous note from the list goes to the editor', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    for (const title of ['History one', 'History two']) {
+      await page.getByRole('button', { name: 'New note', exact: true }).tap()
+      await panel(page).getByRole('textbox', { name: 'Title' }).fill(title)
+      await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+      await page.getByRole('button', { name: 'Back to notes' }).tap()
+      await expect(list(page)).toBeVisible()
+    }
+
+    await page.keyboard.press('ControlOrMeta+[')
+
+    await expect(page).toHaveURL(/pane=editor/)
+    await expect(editorColumn(page)).toBeVisible()
+    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('History one')
+    await page.goto('/')
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await expect(page.getByTestId('note-list').getByRole('button', { name: 'History one' })).toBeVisible()
+    await expect(page.getByTestId('note-list').getByRole('button', { name: 'History two' })).toBeVisible()
+  })
+})
+
+test.describe('narrow phone', () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true })
+
+  test('never scrolls the page sideways', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    await expectNoSidewaysScroll(page)
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await expectNoSidewaysScroll(page)
+    await page.getByRole('button', { name: 'New note', exact: true }).tap()
+    await content(page).tap()
+    await expect(editBar(page)).toBeVisible()
+    await expectNoSidewaysScroll(page)
+  })
+
+  test('formats a selected word as inline code from the edit bar and keeps it', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await page.getByRole('button', { name: 'New note', exact: true }).tap()
+    await panel(page).getByRole('textbox', { name: 'Title' }).fill('Snippet')
+    await content(page).tap()
+    await page.keyboard.insertText('run npm')
+    await page.keyboard.press('Shift+ArrowLeft')
+    await page.keyboard.press('Shift+ArrowLeft')
+    await page.keyboard.press('Shift+ArrowLeft')
+
+    await editBar(page).getByRole('button', { name: 'Code', exact: true }).tap()
+
+    await expect(content(page)).toHaveText('run `npm`')
+    await expect(content(page)).toBeFocused()
+    await expectNoSidewaysScroll(page)
+    await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+    // A full reload on the first step: the note comes back from the local database.
+    await page.goto('/')
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await page.getByTestId('note-list').getByRole('button', { name: 'Snippet' }).tap()
+    await expect(content(page)).toHaveText('run `npm`')
+  })
+})
+
+test.describe('tablet', () => {
+  test.use({ viewport: { width: 820, height: 1180 }, hasTouch: true })
+
+  test('shows three columns with the sidebar folded at first, then remembers it unfolded', async ({
+    page,
+  }) => {
+    await signIn(page, email, { goto: true })
+    await expect(list(page)).toBeVisible()
+    await expect(editorColumn(page)).toBeVisible()
+    await expect(sidebar(page)).toBeHidden()
+
+    await page.getByRole('button', { name: 'Show sidebar' }).click()
+    await expect(sidebar(page)).toBeVisible()
+    await page.reload()
+
+    await expect(sidebar(page)).toBeVisible()
+  })
+})

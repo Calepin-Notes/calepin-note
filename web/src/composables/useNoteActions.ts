@@ -29,7 +29,7 @@ export function useNoteActions() {
       const tag = tags.byId.get(view.id)
       if (tag) await tags.addToNotes([note.id], tag.name)
     }
-    navigation.openNoteId = note.id
+    navigation.open(note.id)
   }
 
   /**
@@ -41,7 +41,7 @@ export function useNoteActions() {
     const copy = await notes.duplicate(id, (title) =>
       t('notes.editor.copyTitle', { title: title.trim() || t('notes.list.untitled') })
     )
-    if (copy) navigation.openNoteId = copy.id
+    if (copy) navigation.open(copy.id)
   }
 
   async function restoreNotes(ids: Iterable<string>): Promise<void> {

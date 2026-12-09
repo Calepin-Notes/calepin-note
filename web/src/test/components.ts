@@ -7,6 +7,7 @@ import { mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import type { Note, Tag } from '@calepin/shared'
 import type { ConflictEntry } from '@/db/database'
 import { buildNote, buildTag } from '@/helpers/entities'
+import { noteSummary, type NoteSummary } from '@/helpers/note_summary'
 import { useLibraryStore } from '@/stores/library'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { eventually, startTestLibrary } from './library'
@@ -97,6 +98,13 @@ export function noteFixture(overrides: Partial<Note> = {}): Note {
     ),
     ...overrides,
   }
+}
+
+/**
+ * Summary (list row) of a detached note: `body` sets its excerpt.
+ */
+export function summaryFixture(overrides: Partial<Note> = {}): NoteSummary {
+  return noteSummary(noteFixture(overrides))
 }
 
 /**

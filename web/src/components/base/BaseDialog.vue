@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, ref, useId, watch } from 'vue'
+import { ref, useId } from 'vue'
+import { useModalDialog } from '@/composables/useModalDialog'
 
 interface Props {
   title: string
@@ -17,27 +18,18 @@ const dialog = ref<HTMLDialogElement | null>(null)
 const titleId = useId()
 
 /**
- * Native modal <dialog>: focus trap, Escape and backdrop come from the browser.
+ * Native modal <dialog>: focus trap, Escape and backdrop come from the
+ * browser; the focus goes back to the trigger once closed.
  */
-function sync(isOpen: boolean) {
-  const element = dialog.value
-  if (!element) return
-  if (isOpen && !element.open) element.showModal?.()
-  if (!isOpen && element.open) element.close()
-}
-
-/** After render, so the browser focuses the first field of the content. */
-watch(open, sync, { flush: 'post' })
-onMounted(() => sync(open.value))
+useModalDialog(dialog, { isOpen: () => open.value, onClosed: () => (open.value = false) })
 </script>
 
 <template>
   <dialog
     ref="dialog"
     :aria-labelledby="titleId"
-    class="m-auto rounded-card border-2 border-outline bg-cream p-6 text-cocoa backdrop:bg-cocoa/30"
+    class="m-auto rounded-card border-2 border-outline bg-cream p-6 text-cocoa backdrop:bg-scrim/30"
     :class="widths[props.size]"
-    @close="open = false"
   >
     <form v-if="open" method="dialog" class="flex flex-col gap-5" @submit.prevent>
       <h2 :id="titleId" class="text-xl font-extrabold">{{ props.title }}</h2>

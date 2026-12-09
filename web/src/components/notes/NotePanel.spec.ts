@@ -2,7 +2,6 @@
 // jsdom: happy-dom drops the first element DOMPurify returns, which breaks the preview.
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { EditorView } from '@codemirror/view'
-import type { Note } from '@calepin/shared'
 import {
   cleanUpLibraryTest,
   conflictFixture,
@@ -10,7 +9,8 @@ import {
   startLibraryWithInbox,
 } from '@/test/components'
 import { useLocalDatabase } from '@/db/session'
-import { eventually } from '@/test/library'
+import { eventually, storedNote } from '@/test/library'
+import type { NoteSummary } from '@/helpers/note_summary'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
@@ -28,10 +28,15 @@ beforeEach(async () => {
 })
 afterEach(cleanUpLibraryTest)
 
-function current(): Note {
+function current(): NoteSummary {
   const note = useNotesStore().byId.get(noteId)
   if (!note) throw new Error('note missing')
   return note
+}
+
+/** Stored body of the note (the live list holds summaries). */
+async function storedBody(id = noteId): Promise<string | undefined> {
+  return (await storedNote(id))?.body
 }
 
 function titleInput(wrapper: ReturnType<typeof mountWithStores>) {
@@ -50,9 +55,12 @@ async function chooseDuplicate(wrapper: ReturnType<typeof mountWithStores>): Pro
   await item?.trigger('click')
 }
 
-function openNote() {
+/** Opens the note and waits until it is shown (`ready`: the editor, by default). */
+async function openNote(ready = '.cm-editor') {
   useNavigationStore().openNoteId = noteId
-  return mountWithStores(NotePanel)
+  const wrapper = mountWithStores(NotePanel)
+  await eventually(() => expect(wrapper.find(ready).exists()).toBe(true))
+  return wrapper
 }
 
 test('shows an empty state without an open note', () => {
@@ -74,14 +82,14 @@ test('shows the open note', async () => {
   await useNotesStore().update(noteId, { title: 'Plan', body: 'Steps' })
   await eventually(() => expect(current().title).toBe('Plan'))
 
-  const wrapper = openNote()
+  const wrapper = await openNote()
 
   expect(titleInput(wrapper).element.value).toBe('Plan')
   expect(editorView(wrapper).state.doc.toString()).toBe('Steps')
 })
 
 test('saves the typed title after a pause', async () => {
-  const wrapper = openNote()
+  const wrapper = await openNote()
 
   await titleInput(wrapper).setValue('Shopping')
 
@@ -90,17 +98,17 @@ test('saves the typed title after a pause', async () => {
 })
 
 test('saves the typed body after a pause', async () => {
-  const wrapper = openNote()
+  const wrapper = await openNote()
 
   const view = editorView(wrapper)
   view.dispatch({ changes: { from: 0, insert: 'Milk' }, userEvent: 'input.type' })
 
-  await eventually(() => expect(current().body).toBe('Milk'))
+  await eventually(async () => expect(await storedBody()).toBe('Milk'))
 })
 
 test('moves the note with the searchable notebook menu', async () => {
   const work = await useNotebooksStore().create({ name: 'Work', parentId: null })
-  const wrapper = openNote()
+  const wrapper = await openNote()
   await wrapper.get('button[aria-haspopup="listbox"]').trigger('click')
   await wrapper.get('input[aria-autocomplete="list"]').setValue('wrk')
   await eventually(() => expect(wrapper.findAll('[role="listbox"] [role="option"]')).toHaveLength(1))
@@ -111,7 +119,7 @@ test('moves the note with the searchable notebook menu', async () => {
 })
 
 test('changes the status with the status select', async () => {
-  const wrapper = openNote()
+  const wrapper = await openNote()
 
   await wrapper.get('select').setValue('on_hold')
 
@@ -122,7 +130,7 @@ test('is read-only when the note is in the trash', async () => {
   await useNotesStore().trash([noteId])
   await eventually(() => expect(current().trashed_at).not.toBeNull())
 
-  const wrapper = openNote()
+  const wrapper = await openNote()
 
   expect(titleInput(wrapper).attributes('readonly')).toBeDefined()
   expect(editorView(wrapper).state.readOnly).toBe(true)
@@ -143,8 +151,8 @@ test('focuses the title of a blank note once opened', async () => {
 
 test('shows the preview instead of the editor in preview mode', async () => {
   await useNotesStore().update(noteId, { body: '# Heading' })
-  await eventually(() => expect(current().body).toBe('# Heading'))
-  const wrapper = openNote()
+  await eventually(async () => expect(await storedBody()).toBe('# Heading'))
+  const wrapper = await openNote()
 
   await wrapper.get('button[aria-label="Preview only (Ctrl/Cmd+E)"]').trigger('click')
 
@@ -154,19 +162,19 @@ test('shows the preview instead of the editor in preview mode', async () => {
 
 test('checks a task from the preview', async () => {
   await useNotesStore().update(noteId, { body: '- [ ] milk' })
-  await eventually(() => expect(current().body).toBe('- [ ] milk'))
-  const wrapper = openNote()
+  await eventually(async () => expect(await storedBody()).toBe('- [ ] milk'))
+  const wrapper = await openNote()
   await wrapper.get('button[aria-label="Side by side (Ctrl/Cmd+P)"]').trigger('click')
 
   await eventually(() => expect(wrapper.find('.markdown-preview input[type="checkbox"]').exists()).toBe(true))
   await wrapper.get('.markdown-preview input[type="checkbox"]').trigger('click')
 
-  await eventually(() => expect(current().body).toBe('- [x] milk'))
+  await eventually(async () => expect(await storedBody()).toBe('- [x] milk'))
   expect(editorView(wrapper).state.doc.toString()).toBe('- [x] milk')
 })
 
 test('shows the conflict banner on a conflict copy only', async () => {
-  const wrapper = openNote()
+  const wrapper = await openNote()
   expect(wrapper.find('[data-testid="conflict-banner"]').exists()).toBe(false)
 
   useSyncStore().conflicts = [conflictFixture(noteId)]
@@ -176,8 +184,8 @@ test('shows the conflict banner on a conflict copy only', async () => {
 
 test('takes a server version that replaced the note and does not save the stale draft over it', async () => {
   await useNotesStore().update(noteId, { body: 'line' })
-  await eventually(() => expect(current().body).toBe('line'))
-  const wrapper = openNote()
+  await eventually(async () => expect(await storedBody()).toBe('line'))
+  const wrapper = await openNote()
 
   editorView(wrapper).dispatch({ changes: { from: 0, to: 4, insert: 'my line' }, userEvent: 'input.type' })
   // A pull (or a conflict, or a restore) replaces the note before the typing pause ends.
@@ -185,24 +193,24 @@ test('takes a server version that replaced the note and does not save the stale 
 
   await eventually(() => expect(editorView(wrapper).state.doc.toString()).toBe('their line'))
   await new Promise((resolve) => setTimeout(resolve, 600))
-  expect(current().body).toBe('their line')
+  expect(await storedBody()).toBe('their line')
 })
 
 test('duplicating right after typing copies the last edits', async () => {
-  const wrapper = openNote()
+  const wrapper = await openNote()
   editorView(wrapper).dispatch({ changes: { from: 0, insert: 'Milk' }, userEvent: 'input.type' })
-  expect(current().body).toBe('')
+  expect(await storedBody()).toBe('')
 
   await chooseDuplicate(wrapper)
 
   await eventually(() => expect(useNotesStore().all).toHaveLength(2))
   const copyId = useNavigationStore().openNoteId
   expect(copyId).not.toBe(noteId)
-  expect(useNotesStore().byId.get(copyId ?? '')?.body).toBe('Milk')
+  expect(await storedBody(copyId ?? '')).toBe('Milk')
 })
 
 test('duplicating right after typing the title names the copy after it', async () => {
-  const wrapper = openNote()
+  const wrapper = await openNote()
   await titleInput(wrapper).setValue('Plan')
 
   await chooseDuplicate(wrapper)
@@ -213,7 +221,7 @@ test('duplicating right after typing the title names the copy after it', async (
 })
 
 test('limits the title length and tells when the draft is saved', async () => {
-  const wrapper = openNote()
+  const wrapper = await openNote()
   await eventually(() => expect(wrapper.find('[data-testid="note-panel"]').exists()).toBe(true))
 
   expect(titleInput(wrapper).attributes('maxlength')).toBe('1000')
@@ -228,7 +236,7 @@ test('limits the title length and tells when the draft is saved', async () => {
 })
 
 test('offers a template on an empty note until something is typed', async () => {
-  const wrapper = openNote()
+  const wrapper = await openNote()
   await eventually(() => expect(wrapper.find('[data-testid="empty-note-template"]').exists()).toBe(true))
 
   await wrapper.get('[data-testid="empty-note-template"]').trigger('click')

@@ -46,7 +46,7 @@ function describe(entry: ActivityEntry): string {
           type="button"
           class="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-control pl-2 text-left text-xs transition-colors hover:bg-white/60 disabled:cursor-default"
           :disabled="entry.noteTitle === null"
-          @click="navigation.openNoteId = entry.noteId"
+          @click="entry.noteId && navigation.open(entry.noteId)"
         >
           <component :is="icons[entry.action]" class="size-3.5 shrink-0 text-cocoa-soft" aria-hidden="true" />
           <span class="min-w-0 flex-1 truncate">{{ describe(entry) }}</span>

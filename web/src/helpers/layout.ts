@@ -38,9 +38,41 @@ function parseColumn(column: ColumnId, value: unknown): ColumnState {
 }
 
 /**
- * Reads a stored layout, falling back to defaults for anything invalid.
+ * Screen classes (SPEC §8.1), on Tailwind's `md` (48rem) and `lg` (64rem)
+ * breakpoints so that the markup and the scripts agree: a phone shows one
+ * column at a time, a tablet three columns with the sidebar folded at first.
  */
-export function parseLayout(raw: string | null): LayoutState {
+export const screenQueries = {
+  tablet: '(min-width: 48rem)',
+  desktop: '(min-width: 64rem)',
+} as const
+
+/** A touch screen is the main pointer (phones, tablets). */
+export const coarsePointerQuery = '(pointer: coarse)'
+
+export type ScreenClass = 'phone' | 'tablet' | 'desktop'
+
+export function screenClass(matches: { tablet: boolean; desktop: boolean }): ScreenClass {
+  if (matches.desktop) return 'desktop'
+  return matches.tablet ? 'tablet' : 'phone'
+}
+
+/**
+ * Layout of a first visit, before the user folds or unfolds anything: a
+ * tablet starts with its sidebar folded to leave room for the note.
+ */
+export function initialLayout(screen: ScreenClass): LayoutState {
+  const layout = defaultLayout()
+  layout.sidebar.collapsed = screen === 'tablet'
+  return layout
+}
+
+/**
+ * Reads a stored layout, falling back to defaults for anything invalid.
+ * Nothing stored yet: the first-visit layout of the screen.
+ */
+export function parseLayout(raw: string | null, screen: ScreenClass = 'desktop'): LayoutState {
+  if (raw === null) return initialLayout(screen)
   let value: unknown = null
   try {
     value = JSON.parse(raw ?? 'null')

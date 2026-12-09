@@ -194,7 +194,11 @@ export interface NotebookPlacement {
 /** Below this gap, halving again would soon give two equal positions. */
 const MIN_POSITION_GAP = 1e-6
 
-function siblingsOf(notebooks: readonly Notebook[], parentId: string | null, excludedId: string): Notebook[] {
+function siblingsOf(
+  notebooks: readonly Notebook[],
+  parentId: string | null,
+  excludedId: string | null = null
+): Notebook[] {
   return notebooks
     .filter((notebook) => notebook.parent_id === parentId && notebook.id !== excludedId)
     .toSorted(bySiblingOrder)
@@ -270,4 +274,71 @@ export function notebookOptions(
       value: notebook.id,
       label: labels.get(notebook.id) ?? notebook.name,
     }))
+}
+
+/**
+ * Placement one step up (`-1`) or down (`1`) among a notebook's siblings
+ * (keyboard reordering, SPEC §8.4), the same as dropping it before the
+ * previous sibling or after the next one. `null` at the end of the line.
+ */
+export function planSiblingStep(
+  notebooks: readonly Notebook[],
+  id: string,
+  direction: -1 | 1
+): NotebookPlacement | null {
+  const notebook = notebooks.find((item) => item.id === id)
+  if (!notebook) return null
+  const siblings = siblingsOf(notebooks, notebook.parent_id)
+  const neighbour = siblings[siblings.findIndex((item) => item.id === id) + direction]
+  if (!neighbour) return null
+  return planNotebookDrop(notebooks, id, { id: neighbour.id, zone: direction === -1 ? 'before' : 'after' })
+}
+
+/** Place (1-based) of a notebook among its siblings, and how many they are. */
+export function siblingRank(
+  notebooks: readonly Notebook[],
+  id: string
+): { position: number; count: number } | null {
+  const notebook = notebooks.find((item) => item.id === id)
+  if (!notebook) return null
+  const siblings = siblingsOf(notebooks, notebook.parent_id)
+  return { position: siblings.indexOf(notebook) + 1, count: siblings.length }
+}
+
+/** The nodes a tree shows next to a notebook, itself included (`null` when it is not shown). */
+function shownSiblings(nodes: readonly NotebookNode[], id: string): readonly NotebookNode[] | null {
+  if (nodes.some((node) => node.notebook.id === id)) return nodes
+  // Early exit: the first subtree that shows the notebook.
+  for (const node of nodes) {
+    const found = shownSiblings(node.children, id)
+    if (found) return found
+  }
+  return null
+}
+
+/**
+ * Whether a notebook can move one step up (-1) or down (+1) among the
+ * siblings a tree shows: the first one cannot go up, the last one down,
+ * and a workspace root, shown alone, moves neither way (its siblings are
+ * hidden). The menu and the keyboard share this rule.
+ */
+export function canStepInTree(nodes: readonly NotebookNode[], id: string, direction: -1 | 1): boolean {
+  const siblings = shownSiblings(nodes, id)
+  if (!siblings) return false
+  const index = siblings.findIndex((node) => node.notebook.id === id)
+  return siblings[index + direction] !== undefined
+}
+
+/**
+ * Ids of the rows a tree shows, in order: the children of a collapsed
+ * notebook are hidden.
+ */
+export function visibleTreeIds(
+  nodes: readonly NotebookNode[],
+  isExpanded: (id: string) => boolean
+): string[] {
+  return nodes.flatMap((node) => [
+    node.notebook.id,
+    ...(isExpanded(node.notebook.id) ? visibleTreeIds(node.children, isExpanded) : []),
+  ])
 }

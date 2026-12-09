@@ -11,6 +11,7 @@ import { useShortcutsStore } from '@/stores/shortcuts'
 import { useSyncStore } from '@/stores/sync'
 import { useTemplatesStore } from '@/stores/templates'
 import { useNoteActions } from './useNoteActions'
+import { useTheme } from './useTheme'
 
 /**
  * The command registry (SPEC §8.5, §8.9): app and list commands bound to
@@ -29,6 +30,7 @@ export function useCommands() {
     search: useSearchStore(),
     templates: useTemplatesStore(),
     router,
+    theme: useTheme(),
     createNote,
     duplicateNote,
   })

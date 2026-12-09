@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ListTree } from 'lucide-vue-next'
 import { currentHeadingIndex, outlineDepths } from '@/helpers/outline'
+import { useRovingFocus } from '@/composables/useRovingFocus'
 import { noteHeadings } from '@/markdown/headings'
 import { useEditorStore } from '@/stores/editor'
 import BasePopover from '@/components/base/BasePopover.vue'
@@ -13,6 +14,8 @@ import BasePopover from '@/components/base/BasePopover.vue'
  * section holding the cursor (or the top of the view) is marked.
  */
 interface Props {
+  /** Note the body belongs to: a chosen heading is revealed in it. */
+  noteId: string
   body: string
 }
 
@@ -20,6 +23,9 @@ const props = defineProps<Props>()
 const { t } = useI18n()
 const editor = useEditorStore()
 const popover = ref<InstanceType<typeof BasePopover> | null>(null)
+const list = ref<HTMLElement | null>(null)
+/** Up, Down, Home and End move between the headings. */
+const onArrows = useRovingFocus(list, 'button', 'vertical')
 
 const headings = computed(() => noteHeadings(props.body))
 const depths = computed(() => outlineDepths(headings.value))
@@ -38,9 +44,11 @@ watch(
     <p v-if="headings.length === 0" class="text-sm text-cocoa-soft">{{ t('editor.outline.empty') }}</p>
     <nav
       v-else
+      ref="list"
       :aria-label="t('editor.outline.label')"
       class="-mx-2 max-h-96 overflow-y-auto"
       data-testid="note-outline"
+      @keydown="onArrows"
     >
       <ul class="flex flex-col">
         <li v-for="(heading, index) in headings" :key="`${heading.line}-${heading.slug}`">
@@ -49,7 +57,7 @@ watch(
             class="flex min-h-11 w-full items-center rounded-tile pr-3 text-left text-sm text-cocoa hover:bg-butter aria-[current=location]:bg-butter aria-[current=location]:font-semibold"
             :class="indents[Math.min(depths[index] ?? 0, indents.length - 1)]"
             :aria-current="index === current ? 'location' : undefined"
-            @click="editor.revealLine(heading.line)"
+            @click="editor.revealLine(props.noteId, heading.line)"
           >
             <span class="truncate">{{ heading.text || t('editor.outline.untitled') }}</span>
           </button>

@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { parseSearchQuery, type Note } from '@calepin/shared'
-import { highlightTerms, keepMatches, matchingNoteIds, targetsNotebooks } from './note_search'
+import { highlightTerms, keepMatches, matchingNoteIds, searchQueryKey, targetsNotebooks } from './note_search'
 import { NoteSearchIndex } from './search_index'
+import type { NotePredicate } from './search_filters'
 
 function note(id: string, title: string, body: string, status: Note['status'] = 'none'): Note {
   return { id, title, body, status, updated_at: '1', revision: 1 } as Note
@@ -15,7 +16,7 @@ const notes = [
 const index = new NoteSearchIndex()
 index.update(notes)
 
-function search(input: string, predicates = [] as ((item: Note) => boolean)[]): string[] {
+function search(input: string, predicates = [] as NotePredicate[]): string[] {
   return [...matchingNoteIds({ notes, index, query: parseSearchQuery(input), predicates })].toSorted()
 }
 
@@ -59,4 +60,16 @@ test('highlights the words of a term with punctuation, as the index matched them
     title: ['foo', 'bar', 'a-b'],
     body: ['foo', 'bar', 'a-b'],
   })
+})
+
+test('gives the same key to inputs parsed the same way', () => {
+  expect(searchQueryKey(parseSearchQuery('  launch  TAG:home '))).toBe(
+    searchQueryKey(parseSearchQuery('launch tag:home '))
+  )
+})
+
+test('gives another key to another query or a term still being typed', () => {
+  const key = searchQueryKey(parseSearchQuery('launch '))
+  expect(searchQueryKey(parseSearchQuery('drinks '))).not.toBe(key)
+  expect(searchQueryKey(parseSearchQuery('launch'))).not.toBe(key)
 })

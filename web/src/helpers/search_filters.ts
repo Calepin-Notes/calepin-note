@@ -1,12 +1,6 @@
-import {
-  noteStatuses,
-  type Note,
-  type NoteStatus,
-  type Notebook,
-  type SearchFilter,
-  type Tag,
-} from '@calepin/shared'
+import { noteStatuses, type NoteStatus, type Notebook, type SearchFilter, type Tag } from '@calepin/shared'
 import { foldText } from './text_fold'
+import type { ListedNote } from './note_summary'
 import { descendantIds } from './notebook_tree'
 
 /**
@@ -23,7 +17,7 @@ export interface FilterSources {
   statusNames: ReadonlyMap<string, NoteStatus>
 }
 
-export type NotePredicate = (note: Note) => boolean
+export type NotePredicate = (note: ListedNote) => boolean
 
 /** Name comparison key: folded, without spaces, `_`, `-` or a leading `#`. */
 export function nameKey(name: string): string {
@@ -79,6 +73,6 @@ const builders: Record<SearchFilter['kind'], (value: string, sources: FilterSour
 export function filterPredicates(filters: readonly SearchFilter[], sources: FilterSources): NotePredicate[] {
   return filters.map((filter) => {
     const matches = builders[filter.kind](filter.value, sources)
-    return filter.negated ? (note: Note) => !matches(note) : matches
+    return filter.negated ? (note: ListedNote) => !matches(note) : matches
   })
 }

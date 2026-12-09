@@ -71,7 +71,11 @@
         "shopping-cart": "Chariot",
         "coffee": "Café",
         "leaf": "Feuille"
-      }
+      },
+      "moveUp": "Monter",
+      "moveDown": "Descendre",
+      "moved": "{name} déplacé en position {position} sur {count}",
+      "treeHint": "Flèches pour parcourir, Alt+Haut ou Alt+Bas pour réordonner"
     },
     "tag": {
       "actions": "Actions pour le tag {name}",
@@ -108,7 +112,8 @@
       "placeholder": "Rechercher",
       "hint": "Affinez avec book:, tag:, status:, title: ou body:. Mettez une expression entre guillemets, un signe moins devant un mot pour l’exclure.",
       "clear": "Effacer la recherche",
-      "noResults": "Aucune note ne correspond à « {query} »."
+      "noResults": "Aucune note ne correspond à « {query} ».",
+      "searching": "Recherche…"
     },
     "bulk": {
       "label": "Actions sur les notes sélectionnées",
@@ -162,7 +167,9 @@
       "hideList": "Masquer la liste des notes",
       "showList": "Afficher la liste des notes",
       "resizeSidebar": "Redimensionner la barre latérale",
-      "resizeList": "Redimensionner la liste des notes"
+      "resizeList": "Redimensionner la liste des notes",
+      "backToSidebar": "Retour aux carnets",
+      "backToList": "Retour aux notes"
     },
     "logout": {
       "title": "Se déconnecter",

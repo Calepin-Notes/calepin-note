@@ -3,7 +3,12 @@ import { mount } from '@vue/test-utils'
 import { testI18n } from '@/test/i18n'
 import SidebarItem from './SidebarItem.vue'
 
-function mountItem(props: { label: string; count?: number | null; active?: boolean }) {
+function mountItem(props: {
+  label: string
+  count?: number | null
+  active?: boolean
+  treeIdPrefix?: string | null
+}) {
   return mount(SidebarItem, { props, global: { plugins: [testI18n()] } })
 }
 
@@ -44,4 +49,14 @@ test('emits select on click', async () => {
   await wrapper.get('button').trigger('click')
   expect(wrapper.emitted('select')).toHaveLength(1)
   expect(wrapper.get('button').attributes('aria-current')).toBeUndefined()
+})
+
+test('in a tree, leaves the focus to the tree item and names its label and count', () => {
+  const wrapper = mountItem({ label: 'Work', count: 2, active: true, treeIdPrefix: 'row' })
+
+  const button = wrapper.get('button')
+  expect(button.attributes('tabindex')).toBe('-1')
+  expect(button.attributes('aria-current')).toBeUndefined()
+  expect(wrapper.get('#row-label').text()).toBe('Work')
+  expect(wrapper.get('#row-count').text()).toBe('2 notes')
 })

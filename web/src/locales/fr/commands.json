@@ -43,7 +43,8 @@
     },
     "app": {
       "settings": "Ouvrir les réglages",
-      "shortcuts": "Raccourcis clavier"
+      "shortcuts": "Raccourcis clavier",
+      "toggleTheme": "Basculer entre thème clair et sombre"
     },
     "format": {
       "bold": "Gras",

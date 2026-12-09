@@ -25,6 +25,12 @@ import BaseIconButton from '@/components/base/BaseIconButton.vue'
  * Table toolbar, shown while the cursor is in a table (SPEC §8.2): align
  * the column, add, delete and move rows and columns, tidy the table.
  */
+interface Props {
+  /** One row that scrolls sideways (the phone's edit bar) rather than wrapping. */
+  scrolls?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), { scrolls: false })
 const emit = defineEmits<{ run: [command: StateCommand]; escape: [] }>()
 const { t } = useI18n()
 const toolbar = ref<HTMLElement | null>(null)
@@ -59,7 +65,8 @@ const buttons = [
     ref="toolbar"
     role="toolbar"
     :aria-label="t('editor.table.label')"
-    class="flex flex-wrap items-center rounded-control border-2 border-outline bg-butter p-0.5"
+    class="flex items-center rounded-control border-2 border-outline bg-butter p-0.5"
+    :class="props.scrolls ? 'overflow-x-auto' : 'flex-wrap'"
     data-testid="table-toolbar"
     @keydown="onArrows"
     @keydown.escape.prevent="emit('escape')"

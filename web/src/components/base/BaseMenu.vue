@@ -15,9 +15,14 @@ interface Props {
   /** Accessible name of the trigger button. */
   label: string
   items: readonly MenuItem[]
+  /**
+   * Whether the trigger is a tab stop (`false` inside a composite widget
+   * such as a tree, whose focused row makes it reachable).
+   */
+  tabbable?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { tabbable: true })
 const emit = defineEmits<{ select: [key: string] }>()
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
@@ -42,12 +47,21 @@ function onFocusOut(event: FocusEvent) {
   if (next && !root.value?.contains(next)) close()
 }
 
-async function toggle() {
+/** Opens or closes the menu; opening focuses its first item (or its last one). */
+async function toggle(focus: 'first' | 'last' = 'first') {
   if (open.value) return close()
   open.value = true
   document.addEventListener('pointerdown', onDocumentPointer)
   await nextTick()
-  root.value?.querySelector<HTMLButtonElement>('[role="menuitem"]')?.focus()
+  const items = root.value?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
+  items?.[focus === 'first' ? 0 : items.length - 1]?.focus()
+}
+
+/** Down and Up on the closed menu's button open it (WAI-ARIA menu button). */
+function onTriggerArrow(event: KeyboardEvent) {
+  if (open.value || event.altKey || event.ctrlKey || event.metaKey) return
+  event.preventDefault()
+  void toggle(event.key === 'ArrowUp' ? 'last' : 'first')
 }
 
 function choose(item: MenuItem) {
@@ -82,8 +96,11 @@ defineExpose({ show })
       aria-haspopup="menu"
       :aria-expanded="open"
       :aria-controls="open ? menuId : undefined"
+      :tabindex="props.tabbable ? undefined : -1"
       class="inline-flex size-11 items-center justify-center rounded-pill text-cocoa-soft hover:bg-white hover:text-cocoa"
-      @click="toggle"
+      @click="toggle()"
+      @keydown.down="onTriggerArrow"
+      @keydown.up="onTriggerArrow"
     >
       <Ellipsis class="size-4" aria-hidden="true" />
     </button>
@@ -98,7 +115,7 @@ defineExpose({ show })
           type="button"
           role="menuitem"
           :aria-disabled="item.disabled ? 'true' : undefined"
-          class="flex min-h-11 w-full items-center rounded-tile px-3 text-left text-sm hover:bg-butter focus:bg-butter focus:outline-none aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+          class="flex min-h-11 w-full items-center rounded-tile px-3 text-left text-sm hover:bg-butter focus:bg-butter focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
           :class="item.danger ? 'text-coral-deep' : 'text-cocoa'"
           @click="choose(item)"
         >

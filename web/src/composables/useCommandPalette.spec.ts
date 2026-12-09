@@ -47,13 +47,13 @@ test('offers no heading nor task without an open note', () => {
   expect(keysOf(result.items.value, 'task')).toEqual([])
 })
 
-test('runs a chosen command after closing the palette', () => {
+test('runs a chosen command after closing the palette', async () => {
   const { result } = withSetup(useCommandPalette)
   const palette = usePaletteStore()
   palette.show()
   const sidebar = result.items.value.find((item) => item.key === 'command:layout.toggleSidebar')
 
-  if (sidebar) result.choose(sidebar)
+  if (sidebar) await result.choose(sidebar)
 
   expect(palette.open).toBe(false)
   expect(useLayoutStore().columns.sidebar.collapsed).toBe(true)
@@ -65,7 +65,7 @@ test('leaves the workspace to show a notebook outside it', async () => {
   navigation.enterWorkspace(inboxId)
   const { result } = withSetup(useCommandPalette)
 
-  result.choose({ key: `notebook:${other.id}`, kind: 'notebook', target: other.id, label: 'Other' })
+  await result.choose({ key: `notebook:${other.id}`, kind: 'notebook', target: other.id, label: 'Other' })
 
   expect(navigation.workspaceScope).toBeNull()
   expect(navigation.view).toEqual({ kind: 'notebook', id: other.id })
@@ -79,7 +79,61 @@ test('reveals a chosen heading in the editor', async () => {
   const { result } = withSetup(useCommandPalette)
   await eventually(() => expect(keysOf(result.items.value, 'heading')).toEqual(['heading:3']))
 
-  result.choose({ key: 'heading:3', kind: 'heading', target: '3', label: 'Plan' })
+  const heading = result.items.value.find((item) => item.key === 'heading:3')
+  if (heading) await result.choose(heading)
 
   expect(useEditorStore().reveal).toEqual({ noteId: note.id, target: { kind: 'lines', from: 3, to: 3 } })
+})
+
+test('a chosen heading or task asks to show the note, so a phone goes to the editor', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  await notes.update(note.id, { body: '- [ ] Call back' })
+  const navigation = useNavigationStore()
+  navigation.open(note.id)
+  const before = navigation.noteRequests
+  const { result } = withSetup(useCommandPalette)
+
+  await eventually(() => expect(keysOf(result.items.value, 'task')).toEqual(['task:1']))
+  const task = result.items.value.find((item) => item.key === 'task:1')
+  if (task) await result.choose(task)
+
+  expect(navigation.noteRequests).toBe(before + 1)
+  expect(navigation.openNoteId).toBe(note.id)
+})
+
+test('offers no heading of the previous note while another one opens', async () => {
+  const notes = useNotesStore()
+  const first = await notes.create(inboxId)
+  const second = await notes.create(inboxId)
+  await notes.update(first.id, { body: '# First' })
+  await notes.update(second.id, { body: 'intro\n\n# Second' })
+  const navigation = useNavigationStore()
+  navigation.open(first.id)
+  const { result } = withSetup(useCommandPalette)
+  await eventually(() => expect(keysOf(result.items.value, 'heading')).toEqual(['heading:1']))
+
+  navigation.open(second.id)
+
+  expect(navigation.openNote?.id).toBe(first.id)
+  expect(keysOf(result.items.value, 'heading')).toEqual([])
+  await eventually(() => expect(keysOf(result.items.value, 'heading')).toEqual(['heading:3']))
+})
+
+test('reveals a chosen heading in the note it was listed from', async () => {
+  const notes = useNotesStore()
+  const first = await notes.create(inboxId)
+  const second = await notes.create(inboxId)
+  await notes.update(first.id, { body: 'intro\n\n# Plan' })
+  const navigation = useNavigationStore()
+  navigation.open(first.id)
+  const { result } = withSetup(useCommandPalette)
+  await eventually(() => expect(keysOf(result.items.value, 'heading')).toEqual(['heading:3']))
+  const heading = result.items.value.find((item) => item.key === 'heading:3')
+  navigation.open(second.id)
+
+  if (heading) await result.choose(heading)
+
+  expect(useEditorStore().reveal).toEqual({ noteId: first.id, target: { kind: 'lines', from: 3, to: 3 } })
+  expect(navigation.openNoteId).toBe(first.id)
 })

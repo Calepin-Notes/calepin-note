@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
   buttonByText,
   cleanUpLibraryTest,
@@ -7,6 +7,10 @@ import {
   startLibraryWithInbox,
 } from '@/test/components'
 import { eventually } from '@/test/library'
+import { TEST_USER_ID } from '@/db/test_database'
+import { useLocalDatabase } from '@/db/session'
+import { buildNote } from '@/helpers/entities'
+import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import { useSearchStore } from '@/stores/search'
@@ -27,6 +31,92 @@ async function createNotes(titles: string[]) {
   await eventually(() => expect(notes.all.filter((note) => note.title !== '')).toHaveLength(titles.length))
   return created.map((note) => note.id)
 }
+
+/** Stores many notes at once ("Note 000"…, the newest first in the list). */
+async function storeManyNotes(count: number): Promise<void> {
+  const notes = Array.from({ length: count }, (_, index) => {
+    const number = String(index).padStart(3, '0')
+    const now = new Date(Date.UTC(2026, 0, 1, 0, index)).toISOString()
+    return buildNote(
+      { userId: TEST_USER_ID, id: `note-${number}`, now },
+      { notebookId: inboxId, title: `Note ${number}` }
+    )
+  })
+  await useLocalDatabase().notes.bulkPut(notes)
+  await eventually(() => expect(useNotesStore().all).toHaveLength(count))
+}
+
+function renderedRows(wrapper: ReturnType<typeof mountWithStores>) {
+  return wrapper.findAll('[data-testid="note-item"]')
+}
+
+/**
+ * The test DOM has no layout: the scroller gets a height, room to scroll
+ * and a scroll position that `scrollTo` sets and that fires `scroll`.
+ */
+function emulateScrolling(wrapper: ReturnType<typeof mountWithStores>): void {
+  const scroller = wrapper.get('[data-testid="note-list-scroller"]').element as HTMLElement
+  let top = 0
+  Object.defineProperty(scroller, 'scrollTop', { get: () => top, configurable: true })
+  Object.defineProperty(scroller, 'clientHeight', { get: () => 960, configurable: true })
+  Object.defineProperty(scroller, 'scrollHeight', { get: () => 100_000, configurable: true })
+  scroller.scrollTo = ((options: ScrollToOptions) => {
+    top = options.top ?? top
+    scroller.dispatchEvent(new Event('scroll'))
+  }) as typeof scroller.scrollTo
+}
+
+async function mountLongList(): Promise<ReturnType<typeof mountWithStores>> {
+  await storeManyNotes(300)
+  const wrapper = mountWithStores(NoteList)
+  await eventually(() => expect(renderedRows(wrapper).length).toBeGreaterThan(0))
+  emulateScrolling(wrapper)
+  return wrapper
+}
+
+test('renders only the rows in view of a long list, each with its place in the whole', async () => {
+  await storeManyNotes(300)
+
+  const wrapper = mountWithStores(NoteList)
+
+  await eventually(() => expect(renderedRows(wrapper).length).toBeGreaterThan(0))
+  const rows = renderedRows(wrapper)
+  expect(rows.length).toBeLessThan(40)
+  expect(rows[0]?.attributes()).toMatchObject({ 'aria-setsize': '300', 'aria-posinset': '1' })
+  expect(rows[0]?.text()).toContain('Note 299')
+})
+
+test('moves the focus to the next row and to the last one with the keyboard', async () => {
+  const wrapper = await mountLongList()
+  const first = wrapper.get('[data-index="0"] [data-note-open]')
+
+  await first.trigger('keydown', { key: 'ArrowDown' })
+  await eventually(() =>
+    expect(document.activeElement).toBe(wrapper.get('[data-index="1"] [data-note-open]').element)
+  )
+  await wrapper.get('[data-index="1"] [data-note-open]').trigger('keydown', { key: 'End' })
+
+  await eventually(() =>
+    expect(document.activeElement?.closest('[data-index]')?.getAttribute('data-index')).toBe('299')
+  )
+  expect(wrapper.get('[data-index="299"]').text()).toContain('Note 000')
+})
+
+test('renders the open note when it is opened from elsewhere (palette, history)', async () => {
+  const wrapper = await mountLongList()
+
+  useNavigationStore().openNoteId = 'note-000'
+
+  await eventually(() => expect(wrapper.find('[data-index="299"] [aria-current="true"]').exists()).toBe(true))
+})
+
+test('shows the stored excerpt of each note', async () => {
+  const [id] = await createNotes(['First'])
+  await useNotesStore().update(id ?? '', { body: '# Heading\nmore' })
+  const wrapper = mountWithStores(NoteList)
+
+  await eventually(() => expect(wrapper.get('[data-testid="note-excerpt"]').text()).toBe('Heading'))
+})
 
 test('shows the empty state without notes', () => {
   const wrapper = mountWithStores(NoteList)
@@ -135,4 +225,24 @@ test('lists the search results, and says when there are none', async () => {
 
   useSearchStore().query = 'nothing-here '
   await eventually(() => expect(wrapper.text()).toContain('No notes match “nothing-here”.'))
+})
+
+test('says the search is running, not that nothing matches, while the index is read', async () => {
+  await createNotes(['Groceries', 'Roadmap'])
+  const library = useLibraryStore()
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => (release = resolve))
+  const read = library.readNotes.bind(library)
+  vi.spyOn(library, 'readNotes').mockImplementation(async (ids) => {
+    await gate
+    return read(ids)
+  })
+  const wrapper = mountWithStores(NoteList)
+
+  useSearchStore().query = 'groceries'
+  await eventually(() => expect(wrapper.get('[data-testid="note-list-empty"]').text()).toBe('Searching…'))
+
+  expect(wrapper.findAll('[data-testid="note-item"]')).toHaveLength(0)
+  release()
+  await eventually(() => expect(wrapper.findAll('[data-testid="note-item"]')).toHaveLength(1))
 })

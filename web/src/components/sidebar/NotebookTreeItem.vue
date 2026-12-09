@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { BadgeCheck, ChevronDown, ChevronRight } from 'lucide-vue-next'
 import { countInScope, sameView } from '@/helpers/note_filters'
 import { notebookIconComponent } from '@/helpers/notebook_icons'
 import { pastelForId } from '@/helpers/pastel'
-import { subtreeHasDefault, type NotebookNode } from '@/helpers/notebook_tree'
+import { canStepInTree, subtreeHasDefault, type NotebookNode } from '@/helpers/notebook_tree'
 import { useNotebookDrop } from '@/composables/useNotebookDrop'
+import { useTreeItemFocus } from '@/composables/useTreeKeyboard'
 import { useNavigationStore } from '@/stores/navigation'
 import { useExportsStore } from '@/stores/exports'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -16,24 +17,37 @@ import SidebarItem from './SidebarItem.vue'
 
 interface Props {
   node: NotebookNode
+  /** Place among its shown siblings (see `canStepInTree`): the first one cannot move up, the last one down. */
+  isFirst?: boolean
+  isLast?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { isFirst: false, isLast: false })
 const emit = defineEmits<{ action: [key: string, id: string] }>()
 const { t } = useI18n()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
 const exports = useExportsStore()
 const drop = useNotebookDrop(() => props.node.notebook.id)
+const tabbable = useTreeItemFocus(() => props.node.notebook.id)
+const idPrefix = useId()
 
 const notebook = computed(() => props.node.notebook)
 const hasChildren = computed(() => props.node.children.length > 0)
 const expanded = computed(() => hasChildren.value && navigation.isExpanded(notebook.value.id))
 const count = computed(() => countInScope(notebooks.noteCounts, navigation.scopeOf(notebook.value.id)))
 const active = computed(() => sameView(navigation.view, { kind: 'notebook', id: notebook.value.id }))
+/** The tree item's name: the notebook, its default badge, its count (not its children's). */
+const labelledBy = computed(() =>
+  [`${idPrefix}-label`, notebook.value.is_default ? `${idPrefix}-badge` : null, `${idPrefix}-count`]
+    .filter(Boolean)
+    .join(' ')
+)
 const menuItems = computed(() => [
   { key: 'create', label: t('notes.notebook.newSub') },
   { key: 'edit', label: t('notes.notebook.edit') },
+  { key: 'moveUp', label: t('notes.notebook.moveUp'), disabled: props.isFirst },
+  { key: 'moveDown', label: t('notes.notebook.moveDown'), disabled: props.isLast },
   ...(notebook.value.is_default ? [] : [{ key: 'default', label: t('notes.notebook.makeDefault') }]),
   { key: 'workspace', label: t('notes.notebook.openWorkspace') },
   // One export at a time: the items wait while another one runs.
@@ -48,9 +62,18 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
 </script>
 
 <template>
-  <li>
+  <li
+    role="treeitem"
+    :data-tree-id="notebook.id"
+    :aria-level="props.node.depth + 1"
+    :aria-expanded="hasChildren ? expanded : undefined"
+    :aria-selected="active"
+    :aria-labelledby="labelledBy"
+    :tabindex="tabbable ? 0 : -1"
+  >
     <div
       draggable="true"
+      data-tree-row
       class="rounded-control border-2 border-transparent"
       :class="drop.zone.value ? zoneClasses[drop.zone.value] : ''"
       :style="{ paddingLeft: `${props.node.depth * 0.75}rem` }"
@@ -64,13 +87,14 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
         :label="notebook.name"
         :count="count"
         :active="active"
+        :tree-id-prefix="idPrefix"
         @select="navigation.show({ kind: 'notebook', id: notebook.id })"
       >
         <template #before>
           <button
             v-if="hasChildren"
             type="button"
-            :aria-expanded="expanded"
+            tabindex="-1"
             class="relative inline-flex size-8 shrink-0 items-center justify-center rounded-pill text-cocoa-soft before:absolute before:-inset-1.5 hover:bg-white"
             :aria-label="
               expanded
@@ -91,23 +115,26 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
         <template v-if="notebook.is_default" #badge>
           <span class="inline-flex shrink-0 text-coral-deep" :title="t('notes.notebook.isDefault')">
             <BadgeCheck class="size-3.5" aria-hidden="true" />
-            <span class="sr-only">{{ t('notes.notebook.isDefault') }}</span>
+            <span :id="`${idPrefix}-badge`" class="sr-only">{{ t('notes.notebook.isDefault') }}</span>
           </span>
         </template>
         <template #after>
           <BaseMenu
             :label="t('notes.notebook.actions', { name: notebook.name })"
             :items="menuItems"
+            :tabbable="tabbable"
             @select="emit('action', $event, notebook.id)"
           />
         </template>
       </SidebarItem>
     </div>
-    <ul v-if="expanded">
+    <ul v-if="expanded" role="group">
       <NotebookTreeItem
         v-for="child in props.node.children"
         :key="child.notebook.id"
         :node="child"
+        :is-first="!canStepInTree(props.node.children, child.notebook.id, -1)"
+        :is-last="!canStepInTree(props.node.children, child.notebook.id, 1)"
         @action="(key, id) => emit('action', key, id)"
       />
     </ul>

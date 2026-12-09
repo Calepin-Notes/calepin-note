@@ -2,6 +2,7 @@ import { escapeHtml } from '@/helpers/code_html'
 import type { PreviewLabels } from './env'
 import { renderDiagram } from './diagrams'
 import { cachedHighlight, highlightBlocks } from './highlighter'
+import { loadMath } from './math'
 import { renderMarkdown } from './renderer'
 
 /**
@@ -54,10 +55,11 @@ export async function staticExportHtml(
 }
 
 /**
- * Rendered body of a note: highlighting is awaited (unknown languages and
+ * Rendered body of a note: KaTeX and highlighting are awaited (unknown languages and
  * a failed Shiki load leave plain code), then the HTML is made static.
  */
 export async function renderExportHtml(body: string, options: ExportHtmlOptions): Promise<string> {
+  await loadMath()
   const first = renderMarkdown(body, { labels: options.labels, highlight: cachedHighlight })
   const highlighted = await highlightBlocks(first.codeBlocks).catch(() => false)
   const html = highlighted

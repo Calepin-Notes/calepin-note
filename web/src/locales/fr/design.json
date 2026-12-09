@@ -11,6 +11,7 @@
     "sampleError": "Message d'erreur",
     "cards": "Cartes",
     "cardBody": "Une carte blanche avec une bordure de 2 px.",
+    "radioGroups": "Choix exclusifs",
     "colors": "Couleurs",
     "alerts": "Messages",
     "info": "Message d'information",
@@ -42,6 +43,8 @@
     "popoverLabel": "Réglages",
     "openWideDialog": "Ouvrir une boîte de dialogue large",
     "menuDisabled": "Élément indisponible",
-    "buttonLink": "Lien en forme de bouton"
+    "buttonLink": "Lien en forme de bouton",
+    "skipLink": "Lien d'évitement",
+    "skipLinkHint": "Appuyez sur Tab en haut de la page : le premier arrêt saute au contenu principal."
   }
 }

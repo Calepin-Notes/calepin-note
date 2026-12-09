@@ -15,6 +15,7 @@ test('highlights a block once and caches the result', async () => {
   const html = cachedHighlight(block.code, block.lang)
   expect(html).toContain('<span class="line">')
   expect(html).toContain('style="color:#')
+  expect(html).toMatch(/--shiki-dark:#[0-9a-f]+/i)
   expect(await highlightBlocks([block])).toBe(false)
 })
 

@@ -1,6 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
-import { Annotation, EditorSelection, EditorState, Transaction, type StateCommand } from '@codemirror/state'
-import { EditorView, type KeyBinding, type ViewUpdate } from '@codemirror/view'
+import { Annotation, EditorSelection, EditorState, Transaction } from '@codemirror/state'
+import { EditorView, type Command, type KeyBinding, type ViewUpdate } from '@codemirror/view'
 import type { EditorLabels } from '@/editor/facets'
 import type { NoteLinkProvider } from '@/editor/note_link_completion'
 import {
@@ -125,7 +125,8 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
 
   onBeforeUnmount(() => view.value?.destroy())
 
-  function run(command: StateCommand): void {
+  /** Runs an editor command (a state command too), then gives the focus back to the editor. */
+  function run(command: Command): void {
     const current = view.value
     if (!current) return
     command(current)

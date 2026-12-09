@@ -6,6 +6,8 @@ import { isLocale } from '@/i18n'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
+import SkipLink from '@/components/base/SkipLink.vue'
+import { mainContentId } from '@/helpers/skip_link'
 
 interface Props {
   title: string
@@ -17,12 +19,13 @@ const tagline = computed(() => (isLocale(locale.value) ? brand.tagline[locale.va
 </script>
 
 <template>
+  <SkipLink />
   <main class="flex min-h-dvh flex-col items-center justify-center gap-8 px-4 py-10">
     <div class="flex flex-col items-center gap-3 text-center">
       <BrandLogo />
       <p class="text-cocoa-soft">{{ tagline }}</p>
     </div>
-    <BaseCard class="w-full max-w-md">
+    <BaseCard :id="mainContentId" tabindex="-1" class="w-full max-w-md">
       <h1 class="mb-6 text-2xl font-extrabold">{{ props.title }}</h1>
       <slot />
     </BaseCard>

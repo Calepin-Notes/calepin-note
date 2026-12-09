@@ -90,3 +90,49 @@ test('keeps agent activity in its own table, indexed by date', async () => {
   expect(await db.agent_activity.where('created_at').above(now).count()).toBe(1)
   db.close()
 })
+
+test('upgrades v1 notes with their summaries, without bodies', async () => {
+  await seedVersion1()
+
+  const db = new LocalDatabase(name)
+  await db.open()
+
+  const summaries = await db.note_summaries.toArray()
+  expect(summaries).toMatchObject([{ id: 'n1', title: 'Kept', excerpt: '' }])
+  expect(summaries[0]).not.toHaveProperty('body')
+  db.close()
+})
+
+test('upgrades a v4 database: notes get summaries, the outbox and sync state are kept', async () => {
+  const v4 = new Dexie(name)
+  v4.version(4).stores({
+    notebooks: 'id, parent_id',
+    notes: 'id, notebook_id, updated_at',
+    tags: 'id',
+    note_tags: 'id, note_id, tag_id',
+    templates: 'id',
+    outbox: '++seq, [entity+id]',
+    bases: '[entity+id]',
+    sync_state: 'key',
+    conflicts: 'id, entity_id, copy_id',
+    sync_failures: '[entity+id]',
+    agent_activity: 'id, created_at',
+  })
+  const note = buildNote(
+    { userId: 'u', id: 'n1', now },
+    { notebookId: 'nb', title: 'Offline', body: 'Unsynced\nedit' }
+  )
+  await v4.table('notes').put(note)
+  await v4.table('outbox').add({ entity: 'notes', id: 'n1', mutation_id: 'm1' })
+  await v4.table('sync_state').put({ key: 'last_seq', value: 42 })
+  v4.close()
+
+  const db = new LocalDatabase(name)
+  await db.open()
+
+  expect(await db.note_summaries.get('n1')).toMatchObject({ title: 'Offline', excerpt: 'Unsynced' })
+  expect(await db.notes.get('n1')).toEqual(note)
+  expect(await db.outbox.count()).toBe(1)
+  expect((await db.sync_state.get('last_seq'))?.value).toBe(42)
+  db.close()
+})

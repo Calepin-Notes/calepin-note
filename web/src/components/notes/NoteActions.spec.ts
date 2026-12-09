@@ -3,7 +3,8 @@ import { notesApi } from '@/api/notes'
 import { nextTick } from 'vue'
 import type { Note } from '@calepin/shared'
 import { cleanUpLibraryTest, dialogButton, mountWithStores, startLibraryWithInbox } from '@/test/components'
-import { eventually } from '@/test/library'
+import { eventually, storedNote } from '@/test/library'
+import type { NoteSummary } from '@/helpers/note_summary'
 import { useEditorStore } from '@/stores/editor'
 import { useExportsStore } from '@/stores/exports'
 import { useNavigationStore } from '@/stores/navigation'
@@ -25,8 +26,15 @@ beforeEach(async () => {
 })
 afterEach(cleanUpLibraryTest)
 
-function current(): Note {
+function current(): NoteSummary {
   const note = useNotesStore().byId.get(noteId)
+  if (!note) throw new Error('note missing')
+  return note
+}
+
+/** The note as stored, body included (what the open note panel passes). */
+async function full(): Promise<Note> {
+  const note = await storedNote(noteId)
   if (!note) throw new Error('note missing')
   return note
 }
@@ -45,7 +53,7 @@ function itemLabels(wrapper: Wrapper): string[] {
 }
 
 test('pins an unpinned note', async () => {
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
   await choose(wrapper, 'Pin to the top')
   await eventually(() => expect(current().pinned).toBe(true))
 })
@@ -53,19 +61,19 @@ test('pins an unpinned note', async () => {
 test('unpins a pinned note', async () => {
   await useNotesStore().update(noteId, { pinned: true })
   await eventually(() => expect(current().pinned).toBe(true))
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
   await choose(wrapper, 'Unpin')
   await eventually(() => expect(current().pinned).toBe(false))
 })
 
 test('moves the note to the trash', async () => {
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
   await choose(wrapper, 'Move to trash')
   await eventually(() => expect(current().trashed_at).not.toBeNull())
 })
 
 test('duplicates the note and opens the copy', async () => {
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
   await choose(wrapper, 'Duplicate')
   await eventually(() => expect(useNotesStore().all).toHaveLength(2))
   expect(useNavigationStore().openNoteId).not.toBe(noteId)
@@ -74,7 +82,7 @@ test('duplicates the note and opens the copy', async () => {
 test('offers only restore and delete forever for a trashed note', async () => {
   await useNotesStore().trash([noteId])
   await eventually(() => expect(current().trashed_at).not.toBeNull())
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
   await wrapper.get('button[aria-haspopup]').trigger('click')
   expect(itemLabels(wrapper)).toEqual(['Restore', 'Delete forever'])
 })
@@ -82,7 +90,7 @@ test('offers only restore and delete forever for a trashed note', async () => {
 test('restores a trashed note', async () => {
   await useNotesStore().trash([noteId])
   await eventually(() => expect(current().trashed_at).not.toBeNull())
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
   await choose(wrapper, 'Restore')
   await eventually(() => expect(current().trashed_at).toBeNull())
 })
@@ -90,7 +98,7 @@ test('restores a trashed note', async () => {
 test('deletes a trashed note forever after confirmation', async () => {
   await useNotesStore().trash([noteId])
   await eventually(() => expect(current().trashed_at).not.toBeNull())
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
   await choose(wrapper, 'Delete forever')
   expect(wrapper.text()).toContain('This note will be permanently deleted.')
   await dialogButton(wrapper, 'Delete forever').trigger('click')
@@ -98,7 +106,7 @@ test('deletes a trashed note forever after confirmation', async () => {
 })
 
 test('opens when the actions shortcut is requested', async () => {
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
   useEditorStore().requestActions()
   await nextTick()
   await eventually(() =>
@@ -118,7 +126,7 @@ test('opens when the actions shortcut is requested', async () => {
 test('saves the note as a template', async () => {
   await useNotesStore().update(noteId, { title: 'Weekly', body: '# Week' })
   await eventually(() => expect(current().title).toBe('Weekly'))
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
 
   await choose(wrapper, 'Save as template')
 
@@ -131,7 +139,7 @@ test('saves the note as a template', async () => {
 
 test('opens the revision history in a dialog', async () => {
   vi.spyOn(notesApi, 'revisions').mockResolvedValue([])
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
 
   await choose(wrapper, 'Revision history')
 
@@ -144,7 +152,7 @@ test('exports the note as Markdown and as HTML', async () => {
   downloads.length = 0
   await useNotesStore().update(noteId, { title: 'Plan' })
   await eventually(() => expect(current().title).toBe('Plan'))
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
   await choose(wrapper, 'Export as Markdown')
   await eventually(() => expect(downloads).toEqual(['Plan.md']))
   await choose(wrapper, 'Export as HTML')
@@ -154,7 +162,7 @@ test('exports the note as Markdown and as HTML', async () => {
 test('disables the export items while another export runs', async () => {
   downloads.length = 0
   useExportsStore().busy = true
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
 
   await choose(wrapper, 'Export as Markdown')
 
@@ -166,7 +174,7 @@ test('disables the export items while another export runs', async () => {
 test('copies the note id from its menu', async () => {
   const writeText = vi.fn(() => Promise.resolve())
   vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
-  const wrapper = mountWithStores(NoteActions, { note: current() })
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
 
   await choose(wrapper, 'Copy ID')
 

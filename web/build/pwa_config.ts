@@ -3,8 +3,10 @@ import { brand, themeColors } from '@calepin/shared/brand'
 import { defaultLocale } from '@calepin/shared'
 
 /**
- * Largest file the service worker precaches. The biggest chunks (Mermaid's
- * ELK layout, the notes screen) weigh about 1.5 MB; anything bigger makes
+ * Largest file the service worker precaches. The biggest chunk is Mermaid's
+ * ELK layout (about 1.5 MB); the notes screen stays far below since its
+ * editor (CodeMirror) and KaTeX load on demand (`components/lazy.ts`,
+ * `markdown/math.ts`, about 0.6 and 0.26 MB). Anything bigger makes
  * the build fail (vite-plugin-pwa throws on Workbox's size warning), so a
  * chunk can never silently drop out of the offline app shell.
  */
@@ -43,6 +45,8 @@ export function pwaManifest(): Partial<ManifestOptions> {
     start_url: '/',
     scope: '/',
     display: 'standalone',
+    // The manifest has no standard dark field: it keeps the light identity,
+    // and the app's theme-color metas tint the chrome in dark mode.
     theme_color: themeColors.light.theme,
     background_color: themeColors.light.background,
     icons: [

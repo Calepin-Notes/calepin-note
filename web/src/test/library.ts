@@ -1,6 +1,8 @@
 import { createPinia, setActivePinia } from 'pinia'
 import { vi } from 'vitest'
+import type { Note } from '@calepin/shared'
 import { freshTestDatabase, TEST_USER_ID } from '@/db/test_database'
+import { useLocalDatabase } from '@/db/session'
 import { useLibraryStore } from '@/stores/library'
 
 /**
@@ -18,6 +20,13 @@ export async function startTestLibrary() {
 /**
  * Waits until live queries reflect the last write.
  */
-export async function eventually(assertion: () => void): Promise<void> {
+export async function eventually(assertion: () => void | Promise<void>): Promise<void> {
   await vi.waitFor(assertion, { timeout: 2000, interval: 10 })
+}
+
+/**
+ * A note as stored, body included (the live list holds summaries only).
+ */
+export function storedNote(id: string): Promise<Note | undefined> {
+  return useLocalDatabase().notes.get(id)
 }

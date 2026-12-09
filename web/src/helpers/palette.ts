@@ -16,6 +16,8 @@ export interface PaletteItem {
   kind: PaletteKind
   /** What the item points to: a command id, a notebook or tag id, a line number. */
   target: string
+  /** Note a heading or a task was listed from: its line is revealed there. */
+  noteId?: string
   label: string
   /** Bindings in effect for a command. */
   bindings?: readonly string[]

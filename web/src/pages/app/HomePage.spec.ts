@@ -23,6 +23,7 @@ import AppShell from '@/components/app/AppShell.vue'
 import { PERSIST_REQUESTED_KEY } from '@/helpers/storage_persistence'
 import HomePage from './HomePage.vue'
 import { deviceTimeZone } from '@/helpers/time_zone'
+import { stubScreen } from '@/test/media'
 
 vi.mock('@/api/realtime', () => ({ connectRealtime: () => ({ close: () => undefined }) }))
 
@@ -55,6 +56,7 @@ afterEach(async () => {
   await useLibraryStore().stop()
   // After the engine stopped: its last cycle must not reach the real API.
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 let router: ReturnType<typeof createRouter>
@@ -358,6 +360,25 @@ test('editor shortcuts still work on the notes screen', async () => {
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'd', ctrlKey: true, shiftKey: true }))
 
   expect(useEditorStore().focusMode).toBe(true)
+})
+
+test('a phone keeps the account and language in the header on the sidebar step', async () => {
+  stubScreen(390)
+  const page = await mountReady()
+
+  expect(page.find('header').text()).toContain('Signed in as alice@example.test')
+  expect(page.find('header select').exists()).toBe(true)
+})
+
+test('a phone past the sidebar keeps only the logo and the sync status in the header', async () => {
+  stubScreen(390)
+  const page = await mountReady()
+
+  useNavigationStore().show({ kind: 'all' })
+
+  await eventually(() => expect(router.currentRoute.value.query.pane).toBe('list'))
+  await eventually(() => expect(page.find('header').text()).not.toContain('Signed in as'))
+  expect(page.find('header [role="group"]').exists()).toBe(true)
 })
 
 test('keeps the header on the settings page even in focus mode', async () => {

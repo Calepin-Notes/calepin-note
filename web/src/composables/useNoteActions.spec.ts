@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
-import { eventually } from '@/test/library'
+import { eventually, storedNote } from '@/test/library'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -105,7 +105,7 @@ test('duplicateNote saves the pending draft first, so the copy has the last edit
 
   await result.duplicateNote(source.id)
 
-  await eventually(() => expect(openedNote()?.body).toBe('last words'))
+  await eventually(async () => expect((await storedNote(openedNote()?.id ?? ''))?.body).toBe('last words'))
 })
 
 test('duplicateNote ignores a trashed note', async () => {

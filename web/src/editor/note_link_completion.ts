@@ -9,18 +9,21 @@ import { editorLabelsFacet } from './facets'
 /**
  * Links between notes by « [[ » (SPEC §8.2): matching notes with a preview,
  * headings after « # », lines after « : », and a choice to create the note
- * when it does not exist (it is created, linked and opened).
+ * when it does not exist (it is created, linked and opened). The notes come
+ * without their bodies (the note list's summaries): a body is read only for
+ * the preview being shown or the headings asked for.
  */
 export interface LinkableNote {
   id: string
   title: string
-  body: string
   updated_at: string
   trashed_at: string | null
 }
 
 export interface NoteLinkProvider {
   notes: () => readonly LinkableNote[]
+  /** Stored body of a note (empty when it is gone). */
+  body: (id: string) => Promise<string>
   /**
    * Starts creating a note with this title (it opens once saved) and returns
    * its id at once, or `null` when no notebook can hold it. Knowing the id
@@ -46,11 +49,11 @@ function insertLink(view: EditorView, from: number, to: number, markdown: string
   })
 }
 
-function previewElement(body: string): () => HTMLElement {
-  return () => {
+function previewElement(body: () => Promise<string>): () => Promise<HTMLElement> {
+  return async () => {
     const element = document.createElement('div')
     element.className = 'cm-note-preview'
-    element.textContent = body.split('\n').slice(0, 8).join('\n')
+    element.textContent = (await body()).split('\n').slice(0, 8).join('\n')
     return element
   }
 }
@@ -59,25 +62,30 @@ function targetOf(query: LinkQuery): NoteLinkTarget {
   return query.lines ? { kind: 'lines', ...query.lines } : { kind: 'note' }
 }
 
-function noteOption(note: LinkableNote, query: LinkQuery, untitled: string): Completion {
-  const title = note.title || untitled
+function noteOption(note: LinkableNote, query: LinkQuery, provider: NoteLinkProvider): Completion {
+  const title = note.title || provider.untitled()
   return {
     label: title,
     detail: query.lines ? `:${query.lines.from}` : undefined,
-    info: previewElement(note.body),
+    info: previewElement(() => provider.body(note.id)),
     apply: (view, _completion, from, to) =>
       insertLink(view, from, to, noteLinkMarkdown(title, { noteId: note.id, target: targetOf(query) })),
   }
 }
 
-function headingOptions(note: LinkableNote, query: LinkQuery, untitled: string): Completion[] {
+function headingOptions(note: LinkableNote, body: string, query: LinkQuery, untitled: string): Completion[] {
   const wanted = (query.heading ?? '').toLowerCase()
-  return noteHeadings(note.body)
+  return noteHeadings(body)
     .filter((heading) => heading.text.toLowerCase().includes(wanted))
     .map((heading) => ({
       label: `${note.title || untitled} › ${heading.text}`,
       apply: (view: EditorView, _completion: Completion, from: number, to: number) =>
-        insertLink(view, from, to, noteLinkMarkdown(heading.text, { noteId: note.id, target: { kind: 'heading', slug: heading.slug } })),
+        insertLink(
+          view,
+          from,
+          to,
+          noteLinkMarkdown(heading.text, { noteId: note.id, target: { kind: 'heading', slug: heading.slug } })
+        ),
     }))
 }
 
@@ -92,7 +100,13 @@ function createOption(provider: NoteLinkProvider, title: string, label: string):
   }
 }
 
-export function noteLinkCompletions(context: CompletionContext): CompletionResult | null {
+/** Headings of the best match, read from its stored body. */
+async function headingsOf(provider: NoteLinkProvider, query: LinkQuery): Promise<Completion[]> {
+  const [note] = rankNotes(provider.notes(), query.title, 1)
+  return note ? headingOptions(note, await provider.body(note.id), query, provider.untitled()) : []
+}
+
+export async function noteLinkCompletions(context: CompletionContext): Promise<CompletionResult | null> {
   const provider = context.state.facet(noteLinkProviderFacet)
   const match = context.matchBefore(/\[\[[^\]\n]*$/)
   if (!provider || !match) return null
@@ -100,8 +114,8 @@ export function noteLinkCompletions(context: CompletionContext): CompletionResul
   const notes = provider.notes()
   const options =
     query.heading === null
-      ? rankNotes(notes, query.title).map((note) => noteOption(note, query, provider.untitled()))
-      : rankNotes(notes, query.title, 1).flatMap((note) => headingOptions(note, query, provider.untitled()))
+      ? rankNotes(notes, query.title).map((note) => noteOption(note, query, provider))
+      : await headingsOf(provider, query)
   const labels = context.state.facet(editorLabelsFacet)
   const canCreate = query.heading === null && query.title !== '' && !hasExactTitle(notes, query.title)
   if (canCreate && labels) options.push(createOption(provider, query.title, labels.createNote(query.title)))

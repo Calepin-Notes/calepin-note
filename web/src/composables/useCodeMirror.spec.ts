@@ -34,7 +34,7 @@ function mountEditor(doc: string) {
           labels: ref(labels),
           ariaLabel: state.ariaLabel,
           keyBindings: state.keyBindings,
-          links: { notes: () => [], create: () => null, untitled: () => '' },
+          links: { notes: () => [], body: async () => '', create: () => null, untitled: () => '' },
           onChange: state.onChange,
         })
         return () => h('div', { ref: host })
