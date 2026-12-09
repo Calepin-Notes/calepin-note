@@ -1,32 +1,20 @@
 import { indentLess, indentMore, redo, undo } from '@codemirror/commands'
 import type { Command } from '@codemirror/view'
 import { openSlashMenu } from './completions'
-import { insertLink, toggleBold, toggleHighlight, toggleItalic } from './formatting'
+import { formatCommands, formatKeys } from './format_actions'
 
 /**
  * Buttons of the edit bar above a phone's keyboard (SPEC §8.1), in order.
- * They run the editor's own commands: those of the keyboard shortcuts, of
- * the selection toolbar, of Tab and Shift+Tab in lists, and the slash menu.
+ * They run the editor's own commands: the slash menu, every action of the
+ * selection toolbar (which the bar replaces), Tab and Shift+Tab in lists,
+ * undo and redo.
  */
-export const editBarKeys = [
-  'slash',
-  'bold',
-  'italic',
-  'link',
-  'highlight',
-  'outdent',
-  'indent',
-  'undo',
-  'redo',
-] as const
+export const editBarKeys = ['slash', ...formatKeys, 'outdent', 'indent', 'undo', 'redo'] as const
 export type EditBarKey = (typeof editBarKeys)[number]
 
 export const editBarCommands: Record<EditBarKey, Command> = {
   slash: openSlashMenu,
-  bold: toggleBold,
-  italic: toggleItalic,
-  link: insertLink,
-  highlight: toggleHighlight,
+  ...formatCommands,
   outdent: indentLess,
   indent: indentMore,
   undo,

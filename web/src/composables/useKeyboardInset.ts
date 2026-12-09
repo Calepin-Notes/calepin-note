@@ -14,7 +14,12 @@ export function useKeyboardInset(): Ref<number> {
   function measure(): void {
     inset.value = keyboardInset(
       viewport
-        ? { layoutHeight: window.innerHeight, height: viewport.height, offsetTop: viewport.offsetTop }
+        ? {
+            layoutHeight: window.innerHeight,
+            height: viewport.height,
+            offsetTop: viewport.offsetTop,
+            scale: viewport.scale,
+          }
         : null
     )
   }

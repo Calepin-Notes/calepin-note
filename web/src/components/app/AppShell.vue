@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { columnBounds } from '@/helpers/layout'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
@@ -37,6 +37,19 @@ const showsList = computed(() =>
   isPhone.value ? stack.pane.value === 'list' : !editor.focusMode && !layout.columns.list.collapsed
 )
 const showsEditor = computed(() => !isPhone.value || stack.pane.value === 'editor')
+
+/**
+ * Distraction-free mode belongs to the editor: on a phone it ends as the
+ * stack leaves the editor, else it would keep hiding the app header (and
+ * its account and sign-out buttons) over the list and the sidebar.
+ */
+watch(
+  () => editor.focusMode && isPhone.value && stack.pane.value !== 'editor',
+  (outsideEditor) => {
+    if (outsideEditor) editor.focusMode = false
+  },
+  { immediate: true }
+)
 </script>
 
 <template>

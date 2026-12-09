@@ -60,10 +60,10 @@ test('a slash command replaces the slash with its markup', () => {
   expect(applyOption('/', task, 0)).toBe('- [ ] ')
 })
 
-function slashView(doc: string, anchor: number): EditorView {
+function slashView(doc: string, anchor: number, head = anchor): EditorView {
   return new EditorView({
     doc,
-    selection: { anchor },
+    selection: { anchor, head },
     extensions: [editorLabelsFacet.of(labels), autocompletion({ override: [slashCompletions] })],
   })
 }
@@ -86,6 +86,27 @@ test('opens the slash menu on a new line after text', () => {
 
   expect(view.state.doc.toString()).toBe('Some text\n/')
   expect(slashCompletions(new CompletionContext(view.state, view.state.doc.length, false))).not.toBeNull()
+  view.destroy()
+})
+
+test('opens the slash menu after a selection without replacing the selected text', () => {
+  const view = slashView('Some text', 0, 9)
+
+  openSlashMenu(view)
+
+  expect(view.state.doc.toString()).toBe('Some text\n/')
+  expect(view.state.selection.main.empty).toBe(true)
+  expect(view.state.selection.main.head).toBe(11)
+  view.destroy()
+})
+
+test('opens the slash menu at the head of a selection made backwards', () => {
+  const view = slashView('Some text', 9, 0)
+
+  openSlashMenu(view)
+
+  expect(view.state.doc.toString()).toBe('/Some text')
+  expect(view.state.selection.main.head).toBe(1)
   view.destroy()
 })
 

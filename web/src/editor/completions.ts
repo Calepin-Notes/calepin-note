@@ -66,17 +66,18 @@ export function slashCompletions(context: CompletionContext): CompletionResult |
 /**
  * Opens the slash menu at the cursor without a keyboard « / » (the edit bar
  * above a phone's keyboard): types « / », on a new line unless the cursor
- * starts an empty one, then shows the suggestions.
+ * starts an empty one, then shows the suggestions. With a selection, the
+ * slash goes at its head (where the cursor is) and the selected text stays.
  */
 export const openSlashMenu: Command = (view) => {
   const { state } = view
-  const range = state.selection.main
-  const before = state.sliceDoc(state.doc.lineAt(range.from).from, range.from)
+  const { head } = state.selection.main
+  const before = state.sliceDoc(state.doc.lineAt(head).from, head)
   const insert = /^\s*$/.test(before) ? '/' : '\n/'
   view.dispatch(
     state.update({
-      changes: { from: range.from, to: range.to, insert },
-      selection: { anchor: range.from + insert.length },
+      changes: { from: head, insert },
+      selection: { anchor: head + insert.length },
       userEvent: 'input.type',
     })
   )

@@ -68,3 +68,23 @@ test('takes the Mermaid colors from the theme tokens', () => {
   })
   expect(mermaidConfig('dark').securityLevel).toBe('strict')
 })
+
+test('draws two diagrams of different themes at once, each with its own theme', async () => {
+  // The theme Mermaid is configured with, read when the drawing starts and when it ends.
+  const darkNow = () => initialize.mock.lastCall?.[0]?.themeVariables?.darkMode === true
+  const drawing = async (id: string) => {
+    const atStart = darkNow()
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    return { svg: `<svg id="${id}"><g data-dark="${atStart}-${darkNow()}"></g></svg>` }
+  }
+  render.mockImplementationOnce(drawing).mockImplementationOnce(drawing)
+
+  const [light, dark] = await Promise.all([
+    renderDiagram('graph TD\n  L --> M', 'light'),
+    renderDiagram('graph TD\n  N --> O', 'dark'),
+  ])
+
+  expect(light).toContain('data-dark="false-false"')
+  expect(dark).toContain('data-dark="true-true"')
+  expect(cachedDiagram('graph TD\n  L --> M', 'light')).toContain('data-dark="false-false"')
+})

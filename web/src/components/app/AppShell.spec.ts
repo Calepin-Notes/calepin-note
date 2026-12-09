@@ -185,6 +185,34 @@ test('a phone keeps its back button in distraction-free mode', async () => {
   expect(wrapper.find('button[aria-label="Back to notes"]').exists()).toBe(true)
 })
 
+test('a phone leaves distraction-free mode when it goes back from the editor', async () => {
+  stubScreen(390)
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  await eventually(() => expect(notes.byId.has(note.id)).toBe(true))
+  const wrapper = mountWithStores(AppShell)
+  useNavigationStore().open(note.id)
+  await flushPromises()
+  useEditorStore().toggleFocusMode()
+  await flushPromises()
+
+  await wrapper.get('button[aria-label="Back to notes"]').trigger('click')
+  await flushPromises()
+
+  expect(columns(wrapper)).toEqual({ sidebar: false, list: true, editor: false })
+  expect(useEditorStore().focusMode).toBe(false)
+})
+
+test('a phone never turns distraction-free mode on away from the editor', async () => {
+  stubScreen(390)
+  mountWithStores(AppShell)
+
+  useEditorStore().toggleFocusMode()
+  await flushPromises()
+
+  expect(useEditorStore().focusMode).toBe(false)
+})
+
 test('a tablet shows the columns side by side, the sidebar folded at first', () => {
   stubScreen(820)
 

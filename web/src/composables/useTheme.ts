@@ -1,13 +1,4 @@
-import {
-  computed,
-  effectScope,
-  onScopeDispose,
-  ref,
-  watch,
-  type ComputedRef,
-  type EffectScope,
-  type Ref,
-} from 'vue'
+import { computed, effectScope, watch, type ComputedRef, type EffectScope, type Ref } from 'vue'
 import type { ThemeName } from '@calepin/shared/brand'
 import {
   browserThemeColor,
@@ -18,6 +9,7 @@ import {
   themeStorageKey,
   type ThemePreference,
 } from '@/helpers/theme'
+import { useMediaQuery } from './useMediaQuery'
 import { useStoredRef } from './useStoredRef'
 
 /**
@@ -49,21 +41,9 @@ function applyTheme(theme: ThemeName, preference: ThemePreference): void {
   }
 }
 
-/** Whether the system prefers a dark scheme, kept up to date. */
-function useSystemDark(): Ref<boolean> {
-  const media = typeof window.matchMedia === 'function' ? window.matchMedia(darkSchemeQuery) : null
-  const dark = ref(media?.matches ?? false)
-  const onChange = (event: MediaQueryListEvent) => {
-    dark.value = event.matches
-  }
-  media?.addEventListener('change', onChange)
-  onScopeDispose(() => media?.removeEventListener('change', onChange))
-  return dark
-}
-
 function createState(): ThemeState {
   const preference = useStoredRef(themeStorageKey, parseThemePreference)
-  const systemDark = useSystemDark()
+  const systemDark = useMediaQuery(darkSchemeQuery)
   const theme = computed(() => effectiveTheme(preference.value, systemDark.value))
   watch([theme, preference], ([shown, chosen]) => applyTheme(shown, chosen), { immediate: true })
   return {

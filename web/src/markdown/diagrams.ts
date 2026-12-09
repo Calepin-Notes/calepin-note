@@ -1,13 +1,16 @@
 import { fontStacks, themePalettes, type ThemeName } from '@calepin/shared'
 import type { MermaidConfig } from 'mermaid'
 import { BoundedCache } from '@/helpers/bounded_cache'
+import { createSerialQueue } from '@/helpers/serial_queue'
 import { sanitizeSvg } from './sanitize'
 
 /**
  * Mermaid diagrams (SPEC §8.3). Mermaid loads on first use, runs with its
  * strict security level, and its SVG is sanitized before it reaches the
  * page. Rendered diagrams are cached by theme and source: Mermaid draws
- * its colors into the SVG, so each theme has its own drawing.
+ * its colors into the SVG, so each theme has its own drawing. Mermaid's
+ * configuration is global: drawings run one at a time, each initialized
+ * with its own theme, so that two themes drawn at once never mix.
  */
 type Mermaid = (typeof import('mermaid'))['default']
 
@@ -16,6 +19,8 @@ const cache = new BoundedCache(4_000_000, 100)
 let mermaid: Promise<Mermaid> | null = null
 /** Theme Mermaid was last initialized with. */
 let initializedTheme: ThemeName | null = null
+/** Initialization and drawing of one diagram, never interleaved with another. */
+const exclusively = createSerialQueue()
 let counter = 0
 
 const keyOf = (source: string, theme: ThemeName) => `${theme}\u0000${source}`
@@ -78,9 +83,11 @@ export function cachedDiagram(source: string, theme: ThemeName = 'light'): strin
 export async function renderDiagram(source: string, theme: ThemeName = 'light'): Promise<string> {
   const cached = cachedDiagram(source, theme)
   if (cached) return cached
-  const instance = await mermaidFor(theme)
   const id = nextId()
-  const { svg } = await instance.render(id, source)
+  const svg = await exclusively(async () => {
+    const instance = await mermaidFor(theme)
+    return (await instance.render(id, source)).svg
+  })
   const safe = sanitizeSvg(svg)
   cache.set(keyOf(source, theme), `${id}\n${safe}`)
   return safe

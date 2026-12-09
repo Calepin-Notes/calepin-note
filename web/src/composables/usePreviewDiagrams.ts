@@ -18,7 +18,9 @@ import { useTheme } from './useTheme'
  * Ctrl/Cmd+wheel), drag to pan and full screen. Each render replaces the
  * preview's HTML, so zoom and pan are kept by diagram source and put back,
  * and `fullscreen` tells the preview to hold its renders meanwhile.
- * Diagrams follow the theme: they are drawn again when it changes.
+ * Diagrams follow the theme: they are drawn again when it changes (once
+ * full screen closes, if a diagram is in it), and a drawing that ends after
+ * the theme changed again is dropped.
  */
 export function usePreviewDiagrams(
   root: Ref<HTMLElement | null>,
@@ -32,6 +34,8 @@ export function usePreviewDiagrams(
   function showError(canvas: HTMLElement, error: unknown): void {
     const message = document.createElement('p')
     message.className = 'diagram-error'
+    // Drawn again after a theme change: one message, not one per attempt.
+    canvas.querySelector('.diagram-error')?.remove()
     message.textContent = t('editor.preview.diagramError', {
       message: error instanceof Error ? error.message : '',
     })
@@ -46,12 +50,15 @@ export function usePreviewDiagrams(
     const shown = theme.value
     const cached = cachedDiagram(source, shown)
     try {
-      canvas.innerHTML = cached ?? (await renderDiagram(source, shown))
+      const svg = cached ?? (await renderDiagram(source, shown))
+      // The theme changed while drawing: the drawing for the new one wins.
+      if (shown !== theme.value) return
+      canvas.innerHTML = svg
       canvas.dataset.drawn = 'true'
       const kept = transforms.get(source)
       if (diagram && kept) apply(diagram, () => kept)
     } catch (error) {
-      showError(canvas, error)
+      if (shown === theme.value) showError(canvas, error)
     }
   }
 
@@ -67,9 +74,23 @@ export function usePreviewDiagrams(
     { immediate: true, flush: 'post' }
   )
 
-  watch(theme, async () => {
-    const canvases = [...(root.value?.querySelectorAll<HTMLElement>('.diagram-canvas[data-drawn]') ?? [])]
+  /** A theme change seen while a diagram was full screen: drawn once it closes. */
+  let themeChanged = false
+
+  /**
+   * Draws every diagram in the theme shown, those still drawing included
+   * (their drawing in the previous theme is dropped when it ends).
+   */
+  async function drawInTheme(): Promise<void> {
+    themeChanged = fullscreen.value
+    if (themeChanged) return
+    const canvases = [...(root.value?.querySelectorAll<HTMLElement>('.diagram-canvas') ?? [])]
     await Promise.all(canvases.map(draw))
+  }
+
+  watch(theme, drawInTheme)
+  watch(fullscreen, async (shown) => {
+    if (!shown && themeChanged) await drawInTheme()
   })
 
   function apply(diagram: HTMLElement, change: (transform: DiagramTransform) => DiagramTransform): void {

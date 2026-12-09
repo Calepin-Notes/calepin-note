@@ -88,17 +88,23 @@ test.describe('phone', () => {
     await expect(content(page)).toContainText('<mark>marked</mark>')
   })
 
-  test('the back buttons of the headers go down the stack', async ({ page }) => {
+  test('the back buttons of the headers go down the stack, leaving distraction-free mode', async ({
+    page,
+  }) => {
     await signIn(page, email, { goto: true })
     await page.getByTestId('notebook-tree').getByText('Inbox').tap()
     await page.getByRole('button', { name: 'New note', exact: true }).tap()
     await expect(editorColumn(page)).toBeVisible()
+    await page.getByRole('button', { name: 'Distraction-free mode' }).tap()
+    await expect(page.getByRole('banner')).toBeHidden()
 
     await page.getByRole('button', { name: 'Back to notes' }).tap()
     await expect(list(page)).toBeVisible()
+    await expect(page.getByRole('banner')).toBeVisible()
     await page.getByRole('button', { name: 'Back to notebooks' }).tap()
     await expect(sidebar(page)).toBeVisible()
     await expect(page).not.toHaveURL(/pane=/)
+    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
   })
 })
 
@@ -114,6 +120,30 @@ test.describe('narrow phone', () => {
     await content(page).tap()
     await expect(editBar(page)).toBeVisible()
     await expectNoSidewaysScroll(page)
+  })
+
+  test('formats a selected word as inline code from the edit bar and keeps it', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await page.getByRole('button', { name: 'New note', exact: true }).tap()
+    await panel(page).getByRole('textbox', { name: 'Title' }).fill('Snippet')
+    await content(page).tap()
+    await page.keyboard.insertText('run npm')
+    await page.keyboard.press('Shift+ArrowLeft')
+    await page.keyboard.press('Shift+ArrowLeft')
+    await page.keyboard.press('Shift+ArrowLeft')
+
+    await editBar(page).getByRole('button', { name: 'Code', exact: true }).tap()
+
+    await expect(content(page)).toHaveText('run `npm`')
+    await expect(content(page)).toBeFocused()
+    await expectNoSidewaysScroll(page)
+    await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+    // A full reload on the first step: the note comes back from the local database.
+    await page.goto('/')
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await page.getByTestId('note-list').getByRole('button', { name: 'Snippet' }).tap()
+    await expect(content(page)).toHaveText('run `npm`')
   })
 })
 

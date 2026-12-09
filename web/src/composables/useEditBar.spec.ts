@@ -5,7 +5,7 @@ import { useEditBar } from './useEditBar'
 
 /** A visual viewport with an on-screen keyboard of `keyboard` pixels. */
 function stubKeyboard(keyboard: number): void {
-  const viewport = Object.assign(new EventTarget(), { height: 844 - keyboard, offsetTop: 0 })
+  const viewport = Object.assign(new EventTarget(), { height: 844 - keyboard, offsetTop: 0, scale: 1 })
   vi.stubGlobal('visualViewport', viewport)
   vi.stubGlobal('innerHeight', 844)
 }

@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { history } from '@codemirror/commands'
 import { EditorView } from '@codemirror/view'
 import { editBarCommands, editBarKeys } from './edit_bar'
+import { formatKeys } from './format_actions'
 import { stateOf, show } from './test_state'
 
 /** Runs an edit bar button on a document (`|` cursor, `[`…`]` selection) in a real view. */
@@ -20,6 +21,26 @@ test('has a command for every button', () => {
 test('bold and italic wrap the selection', () => {
   expect(press('bold', '[word]')).toBe('**[word]**')
   expect(press('italic', '[word]')).toBe('*[word]*')
+})
+
+test('offers every action of the selection toolbar', () => {
+  expect(editBarKeys).toEqual(expect.arrayContaining([...formatKeys]))
+})
+
+test('inline code wraps the selection in backticks', () => {
+  expect(press('code', '[word]')).toBe('`[word]`')
+})
+
+test('headings, lists and tasks change the kind of the line', () => {
+  expect(press('h1', 'Title|')).toBe('# Title|')
+  expect(press('h3', 'Title|')).toBe('### Title|')
+  expect(press('bullet', 'item|')).toBe('- item|')
+  expect(press('ordered', 'item|')).toBe('1. item|')
+  expect(press('task', 'item|')).toBe('- [ ] item|')
+})
+
+test('the alert button inserts a note alert', () => {
+  expect(press('alert', '|')).toContain('> [!NOTE]')
 })
 
 test('highlight wraps the selection in a mark tag', () => {

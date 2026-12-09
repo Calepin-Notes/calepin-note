@@ -6,8 +6,12 @@ import { useKeyboardInset } from './useKeyboardInset'
 class FakeVisualViewport extends EventTarget {
   height = 844
   offsetTop = 0
+  scale = 1
 
-  change(next: { height?: number; offsetTop?: number }, event: 'resize' | 'scroll' = 'resize'): void {
+  change(
+    next: { height?: number; offsetTop?: number; scale?: number },
+    event: 'resize' | 'scroll' = 'resize'
+  ): void {
     Object.assign(this, next)
     this.dispatchEvent(new Event(event))
   }
@@ -52,6 +56,17 @@ test('follows the visual viewport scrolling', () => {
   viewport.change({ offsetTop: 200 }, 'scroll')
 
   expect(result.value).toBe(144)
+})
+
+test('stays at zero while the page is pinch-zoomed, then measures again', () => {
+  stubViewport()
+  const { result } = withSetup(useKeyboardInset)
+
+  viewport.change({ height: 422, scale: 2 })
+  expect(result.value).toBe(0)
+
+  viewport.change({ height: 500, scale: 1 })
+  expect(result.value).toBe(344)
 })
 
 test('stops listening once its scope is gone', () => {

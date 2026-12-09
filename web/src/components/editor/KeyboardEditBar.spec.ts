@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { editBarCommands } from '@/editor/edit_bar'
-import { insertLink, toggleBold, toggleHighlight } from '@/editor/formatting'
+import { formatCommands } from '@/editor/format_actions'
+import { insertLink, toggleBold, toggleCode, toggleHighlight } from '@/editor/formatting'
 import { tableCommands } from '@/editor/tables'
 import { testI18n } from '@/test/i18n'
 import KeyboardEditBar from './KeyboardEditBar.vue'
@@ -21,8 +22,16 @@ test('offers the edit bar buttons in a labelled toolbar', () => {
     'Insert (slash commands)',
     'Bold',
     'Italic',
+    'Code',
     'Link',
     'Highlight',
+    'Heading 1',
+    'Heading 2',
+    'Heading 3',
+    'Bulleted list',
+    'Numbered list',
+    'Task',
+    'Alert',
     'Outdent',
     'Indent',
     'Undo',
@@ -34,6 +43,13 @@ test.each([
   ['Bold', toggleBold],
   ['Link', insertLink],
   ['Highlight', toggleHighlight],
+  ['Code', toggleCode],
+  ['Heading 1', formatCommands.h1],
+  ['Heading 3', formatCommands.h3],
+  ['Bulleted list', formatCommands.bullet],
+  ['Numbered list', formatCommands.ordered],
+  ['Task', formatCommands.task],
+  ['Alert', formatCommands.alert],
   ['Insert (slash commands)', editBarCommands.slash],
   ['Indent', editBarCommands.indent],
   ['Undo', editBarCommands.undo],
@@ -43,6 +59,14 @@ test.each([
   await wrapper.get(`button[aria-label="${label}"]`).trigger('click')
 
   expect(wrapper.emitted('run')?.[0]?.[0]).toBe(command)
+})
+
+test('scrolls sideways rather than wrapping its buttons on a narrow screen', () => {
+  const wrapper = mountBar()
+
+  expect(wrapper.get('[role="toolbar"][aria-label="Editing"]').classes()).toEqual(
+    expect.arrayContaining(['flex', 'overflow-x-auto'])
+  )
 })
 
 test('sits right above the keyboard', () => {

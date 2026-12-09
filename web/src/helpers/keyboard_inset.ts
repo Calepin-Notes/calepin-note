@@ -9,15 +9,29 @@ export interface ViewportBox {
   height: number
   /** `visualViewport.offsetTop`. */
   offsetTop: number
+  /** `visualViewport.scale`: above 1 while the page is pinch-zoomed. */
+  scale: number
+}
+
+/** Pinch-zoom factors this close to 1 are rounding, not a zoom. */
+const unzoomedTolerance = 0.01
+
+export function isZoomed(scale: number): boolean {
+  return Math.abs(scale - 1) > unzoomedTolerance
 }
 
 /**
  * Height hidden at the bottom of the layout viewport by the on-screen
  * keyboard. 0 when the keyboard resizes the page itself, or without a
  * visual viewport (`null`): the bottom of the page is then above it.
+ *
+ * Also 0 while the page is pinch-zoomed: the visual viewport then shrinks
+ * by the zoom too, so its size no longer tells a keyboard apart, and a
+ * fixed bar cannot follow a zoomed viewport anyway. Measuring resumes once
+ * the zoom is back to 1; the bar meanwhile sits at the bottom of the page.
  */
 export function keyboardInset(box: ViewportBox | null): number {
-  if (!box) return 0
+  if (!box || isZoomed(box.scale)) return 0
   return Math.max(0, Math.round(box.layoutHeight - box.height - box.offsetTop))
 }
 

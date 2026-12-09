@@ -1,26 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Command } from '@codemirror/view'
-import {
-  Bold,
-  Highlighter,
-  ListIndentDecrease,
-  ListIndentIncrease,
-  Italic,
-  Link,
-  Redo2,
-  SquareSlash,
-  Undo2,
-} from 'lucide-vue-next'
+import { ListIndentDecrease, ListIndentIncrease, Redo2, SquareSlash, Undo2 } from 'lucide-vue-next'
 import { editBarCommands, editBarKeys, type EditBarKey } from '@/editor/edit_bar'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import TableToolbar from './TableToolbar.vue'
+import { formatIcons } from './format_icons'
 
 /**
  * Edit bar above a phone's on-screen keyboard (SPEC §8.1): slash commands,
- * bold, italic, link, highlight, list indentation, undo and redo, plus the
- * table tools while the cursor is in a table. Fixed `bottom` pixels above
+ * the selection toolbar's formatting (inline styles, link, headings, lists,
+ * alert), list indentation, undo and redo, plus the table tools while the
+ * cursor is in a table. Fixed `bottom` pixels above
  * the bottom of the window (the keyboard's height); scrolls sideways when
  * it overflows. Pressing a button never takes the focus from the editor, so
  * the keyboard stays open.
@@ -35,12 +27,9 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ run: [command: Command] }>()
 const { t } = useI18n()
 
-const icons: Record<EditBarKey, typeof Bold> = {
+const icons: Record<EditBarKey, Component> = {
   slash: SquareSlash,
-  bold: Bold,
-  italic: Italic,
-  link: Link,
-  highlight: Highlighter,
+  ...formatIcons,
   outdent: ListIndentDecrease,
   indent: ListIndentIncrease,
   undo: Undo2,
