@@ -50,4 +50,5 @@ After editing `shared/src`, rebuild it (`pnpm --filter @calepin/shared build`) o
 - Phase 2 (local data): done, merged.
 - Phase 3 (editor and rendering): done, merged.
 - Phase 4 (sync): done, merged. Design: `docs/sync-protocol.md`.
-- Phase 5 (offline PWA): done, pending approval (PR on `claude/phase-5-pwa`).
+- Phase 5 (offline PWA): done, merged.
+- Phase 6 (search, palette, shortcuts, templates): done, pending approval (branch `claude/phase-6-search`).
