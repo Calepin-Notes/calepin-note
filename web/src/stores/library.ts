@@ -209,6 +209,14 @@ export const useLibraryStore = defineStore('library', () => {
   }
 
   /**
+   * Flags the open database as no longer working, for a failure found
+   * outside the mirrors (reads of the search index that keep failing).
+   */
+  function reportFailure(): void {
+    if (db) failed.value = true
+  }
+
+  /**
    * Context of a new entity: owner, fresh UUID v7 and current time.
    */
   function newContext(): EntityContext {
@@ -241,6 +249,7 @@ export const useLibraryStore = defineStore('library', () => {
     flushPending,
     observeNote,
     readNotes,
+    reportFailure,
     newContext,
     transact,
   }

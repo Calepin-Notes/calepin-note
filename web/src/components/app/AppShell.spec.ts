@@ -238,7 +238,31 @@ test('a phone on the list goes to the editor when a heading of the open note is 
   await flushPromises()
   expect(columns(wrapper)).toEqual({ sidebar: false, list: true, editor: false })
 
-  useEditorStore().revealLine(1)
+  useEditorStore().revealLine(note.id, 1)
+  await flushPromises()
+
+  expect(columns(wrapper)).toEqual({ sidebar: false, list: false, editor: true })
+  expect(router.currentRoute.value.query.pane).toBe('editor')
+})
+
+test('a phone on the list goes to the editor when going back to the previous note', async () => {
+  stubScreen(390)
+  const editor = useEditorStore()
+  const notes = useNotesStore()
+  const first = await notes.create(inboxId)
+  const second = await notes.create(inboxId)
+  const navigation = useNavigationStore()
+  navigation.open(first.id)
+  await eventually(() => expect(navigation.openNote?.id).toBe(first.id))
+  navigation.open(second.id)
+  await eventually(() => expect(navigation.openNote?.id).toBe(second.id))
+  const wrapper = mountWithStores(AppShell)
+  await router.replace({ query: { pane: 'list' } })
+  await flushPromises()
+  expect(columns(wrapper)).toEqual({ sidebar: false, list: true, editor: false })
+
+  editor.goBack()
+  await eventually(() => expect(navigation.openNote?.id).toBe(first.id))
   await flushPromises()
 
   expect(columns(wrapper)).toEqual({ sidebar: false, list: false, editor: true })

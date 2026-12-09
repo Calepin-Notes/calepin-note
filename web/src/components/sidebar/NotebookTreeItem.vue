@@ -5,7 +5,7 @@ import { BadgeCheck, ChevronDown, ChevronRight } from 'lucide-vue-next'
 import { countInScope, sameView } from '@/helpers/note_filters'
 import { notebookIconComponent } from '@/helpers/notebook_icons'
 import { pastelForId } from '@/helpers/pastel'
-import { subtreeHasDefault, type NotebookNode } from '@/helpers/notebook_tree'
+import { canStepInTree, subtreeHasDefault, type NotebookNode } from '@/helpers/notebook_tree'
 import { useNotebookDrop } from '@/composables/useNotebookDrop'
 import { useTreeItemFocus } from '@/composables/useTreeKeyboard'
 import { useNavigationStore } from '@/stores/navigation'
@@ -17,7 +17,7 @@ import SidebarItem from './SidebarItem.vue'
 
 interface Props {
   node: NotebookNode
-  /** Place among its siblings: the first one cannot move up, the last one down. */
+  /** Place among its shown siblings (see `canStepInTree`): the first one cannot move up, the last one down. */
   isFirst?: boolean
   isLast?: boolean
 }
@@ -130,11 +130,11 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
     </div>
     <ul v-if="expanded" role="group">
       <NotebookTreeItem
-        v-for="(child, index) in props.node.children"
+        v-for="child in props.node.children"
         :key="child.notebook.id"
         :node="child"
-        :is-first="index === 0"
-        :is-last="index === props.node.children.length - 1"
+        :is-first="!canStepInTree(props.node.children, child.notebook.id, -1)"
+        :is-last="!canStepInTree(props.node.children, child.notebook.id, 1)"
         @action="(key, id) => emit('action', key, id)"
       />
     </ul>

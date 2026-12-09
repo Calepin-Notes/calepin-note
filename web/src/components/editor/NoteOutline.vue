@@ -14,6 +14,8 @@ import BasePopover from '@/components/base/BasePopover.vue'
  * section holding the cursor (or the top of the view) is marked.
  */
 interface Props {
+  /** Note the body belongs to: a chosen heading is revealed in it. */
+  noteId: string
   body: string
 }
 
@@ -55,7 +57,7 @@ watch(
             class="flex min-h-11 w-full items-center rounded-tile pr-3 text-left text-sm text-cocoa hover:bg-butter aria-[current=location]:bg-butter aria-[current=location]:font-semibold"
             :class="indents[Math.min(depths[index] ?? 0, indents.length - 1)]"
             :aria-current="index === current ? 'location' : undefined"
-            @click="editor.revealLine(heading.line)"
+            @click="editor.revealLine(props.noteId, heading.line)"
           >
             <span class="truncate">{{ heading.text || t('editor.outline.untitled') }}</span>
           </button>

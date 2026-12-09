@@ -47,11 +47,12 @@ const rendered = computed(() =>
     return note ? [{ row, note }] : []
   })
 )
-const emptyMessage = computed(() =>
-  search.active
+const emptyMessage = computed(() => {
+  if (search.pending) return t('notes.search.searching')
+  return search.active
     ? t('notes.search.noResults', { query: search.query.trim() })
     : t(emptyKeys[navigation.view.kind] ?? 'notes.list.empty')
-)
+})
 const highlight = computed(() => (search.active ? search.highlights : null))
 /** Snippets of the rendered results, computed when they or the query change, not on every render. */
 const snippets = computed(() =>

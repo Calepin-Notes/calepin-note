@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
   buttonByText,
   cleanUpLibraryTest,
@@ -10,6 +10,7 @@ import { eventually } from '@/test/library'
 import { TEST_USER_ID } from '@/db/test_database'
 import { useLocalDatabase } from '@/db/session'
 import { buildNote } from '@/helpers/entities'
+import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import { useSearchStore } from '@/stores/search'
@@ -224,4 +225,24 @@ test('lists the search results, and says when there are none', async () => {
 
   useSearchStore().query = 'nothing-here '
   await eventually(() => expect(wrapper.text()).toContain('No notes match “nothing-here”.'))
+})
+
+test('says the search is running, not that nothing matches, while the index is read', async () => {
+  await createNotes(['Groceries', 'Roadmap'])
+  const library = useLibraryStore()
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => (release = resolve))
+  const read = library.readNotes.bind(library)
+  vi.spyOn(library, 'readNotes').mockImplementation(async (ids) => {
+    await gate
+    return read(ids)
+  })
+  const wrapper = mountWithStores(NoteList)
+
+  useSearchStore().query = 'groceries'
+  await eventually(() => expect(wrapper.get('[data-testid="note-list-empty"]').text()).toBe('Searching…'))
+
+  expect(wrapper.findAll('[data-testid="note-item"]')).toHaveLength(0)
+  release()
+  await eventually(() => expect(wrapper.findAll('[data-testid="note-item"]')).toHaveLength(1))
 })

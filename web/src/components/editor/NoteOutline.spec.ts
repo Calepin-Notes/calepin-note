@@ -3,15 +3,20 @@ import { nextTick } from 'vue'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { useEditorStore } from '@/stores/editor'
 import { useNavigationStore } from '@/stores/navigation'
+import { useNotesStore } from '@/stores/notes'
 import NoteOutline from './NoteOutline.vue'
 
 const body = '# Intro\n\ntext\n\n## Details\n\nmore\n\n# End'
 
-beforeEach(startLibraryWithInbox)
+let inboxId: string
+
+beforeEach(async () => {
+  inboxId = await startLibraryWithInbox()
+})
 afterEach(cleanUpLibraryTest)
 
-async function openOutline(source = body) {
-  const wrapper = mountWithStores(NoteOutline, { body: source })
+async function openOutline(source = body, noteId = 'n1') {
+  const wrapper = mountWithStores(NoteOutline, { noteId, body: source })
   await wrapper.get('button[aria-label="Note outline"]').trigger('click')
   return wrapper
 }
@@ -34,13 +39,17 @@ test('marks the section holding the active line', async () => {
   expect(current.map((button) => button.text())).toEqual(['Details'])
 })
 
-test('jumps to a heading of the open note', async () => {
-  useNavigationStore().openNoteId = 'n1'
-  const wrapper = await openOutline()
+test('jumps to a heading of its note, even once another one is opening', async () => {
+  const notes = useNotesStore()
+  const shown = await notes.create(inboxId)
+  const next = await notes.create(inboxId)
+  useNavigationStore().open(next.id)
+  const wrapper = await openOutline(body, shown.id)
 
   await wrapper.findAll('[data-testid="note-outline"] button')[2]?.trigger('click')
 
-  expect(useEditorStore().reveal).toEqual({ noteId: 'n1', target: { kind: 'lines', from: 9, to: 9 } })
+  expect(useEditorStore().reveal).toEqual({ noteId: shown.id, target: { kind: 'lines', from: 9, to: 9 } })
+  expect(useNavigationStore().openNoteId).toBe(shown.id)
 })
 
 test('says when the note has no headings', async () => {
@@ -49,7 +58,7 @@ test('says when the note has no headings', async () => {
 })
 
 test('opens when the outline command asks for it', async () => {
-  const wrapper = mountWithStores(NoteOutline, { body })
+  const wrapper = mountWithStores(NoteOutline, { noteId: 'n1', body })
   useEditorStore().requestOutline()
   await nextTick()
   await nextTick()

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { parseSearchQuery, type Note } from '@calepin/shared'
-import { highlightTerms, keepMatches, matchingNoteIds, targetsNotebooks } from './note_search'
+import { highlightTerms, keepMatches, matchingNoteIds, searchQueryKey, targetsNotebooks } from './note_search'
 import { NoteSearchIndex } from './search_index'
 import type { NotePredicate } from './search_filters'
 
@@ -60,4 +60,16 @@ test('highlights the words of a term with punctuation, as the index matched them
     title: ['foo', 'bar', 'a-b'],
     body: ['foo', 'bar', 'a-b'],
   })
+})
+
+test('gives the same key to inputs parsed the same way', () => {
+  expect(searchQueryKey(parseSearchQuery('  launch  TAG:home '))).toBe(
+    searchQueryKey(parseSearchQuery('launch tag:home '))
+  )
+})
+
+test('gives another key to another query or a term still being typed', () => {
+  const key = searchQueryKey(parseSearchQuery('launch '))
+  expect(searchQueryKey(parseSearchQuery('drinks '))).not.toBe(key)
+  expect(searchQueryKey(parseSearchQuery('launch'))).not.toBe(key)
 })

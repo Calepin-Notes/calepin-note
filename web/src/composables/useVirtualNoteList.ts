@@ -1,5 +1,6 @@
 import { computed, watch, type ComponentPublicInstance, type Ref } from 'vue'
 import { observeElementRect, useVirtualizer, type Rect, type Virtualizer } from '@tanstack/vue-virtual'
+import { nextFrame } from '@/helpers/idle'
 import { nextFocusIndex } from '@/helpers/roving_focus'
 import { listPadding, rowIndexOf, viewportRect } from '@/helpers/virtual_list'
 
@@ -29,11 +30,6 @@ export const noteRowOverscan = 6
 const initialRect = { width: 320, height: 960 }
 /** Selector of the control that opens a row's note. */
 const openSelector = '[data-note-open]'
-
-/** Waits for the next frame: a scroll renders its rows then. */
-function nextFrame(): Promise<void> {
-  return new Promise((resolve) => requestAnimationFrame(() => resolve()))
-}
 
 export function useVirtualNoteList({ scroller, ids, activeId }: VirtualNoteListOptions) {
   const virtualizer = useVirtualizer<HTMLElement, Element>(

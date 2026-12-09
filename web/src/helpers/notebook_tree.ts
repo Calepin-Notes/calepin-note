@@ -305,6 +305,30 @@ export function siblingRank(
   return { position: siblings.indexOf(notebook) + 1, count: siblings.length }
 }
 
+/** The nodes a tree shows next to a notebook, itself included (`null` when it is not shown). */
+function shownSiblings(nodes: readonly NotebookNode[], id: string): readonly NotebookNode[] | null {
+  if (nodes.some((node) => node.notebook.id === id)) return nodes
+  // Early exit: the first subtree that shows the notebook.
+  for (const node of nodes) {
+    const found = shownSiblings(node.children, id)
+    if (found) return found
+  }
+  return null
+}
+
+/**
+ * Whether a notebook can move one step up (-1) or down (+1) among the
+ * siblings a tree shows: the first one cannot go up, the last one down,
+ * and a workspace root, shown alone, moves neither way (its siblings are
+ * hidden). The menu and the keyboard share this rule.
+ */
+export function canStepInTree(nodes: readonly NotebookNode[], id: string, direction: -1 | 1): boolean {
+  const siblings = shownSiblings(nodes, id)
+  if (!siblings) return false
+  const index = siblings.findIndex((node) => node.notebook.id === id)
+  return siblings[index + direction] !== undefined
+}
+
 /**
  * Ids of the rows a tree shows, in order: the children of a collapsed
  * notebook are hidden.

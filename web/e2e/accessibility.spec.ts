@@ -162,6 +162,35 @@ test('reorders notebooks from the keyboard alone, and the order survives a reloa
   await expect.poll(names).toEqual(after)
 })
 
+test('a workspace root keeps its place among the notebooks its view hides', async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  const name = `Gamma${Date.now()}`
+  await createNotebook(page, name)
+  const names = () =>
+    tree(page)
+      .getByRole('treeitem')
+      .evaluateAll((items) => items.map((item) => item.dataset.treeId))
+  await expect(treeItem(page, name)).toBeVisible()
+  const before = await names()
+  await sidebar(page)
+    .getByRole('button', { name: `Actions for ${name}` })
+    .click()
+  await page.getByRole('menuitem', { name: 'Open as workspace' }).click()
+  await expect(page.getByTestId('workspace-banner')).toContainText(name)
+  await treeItem(page, name).focus()
+
+  await page.keyboard.press('Alt+ArrowUp')
+  await page.keyboard.press('Alt+ArrowDown')
+
+  await expect(page.getByTestId('notebook-tree-status')).toHaveText('')
+  await sidebar(page).getByRole('button', { name: 'Leave workspace' }).click()
+  await expect(treeItem(page, 'Inbox')).toBeVisible()
+  expect(await names()).toEqual(before)
+  await page.reload()
+  await expect(treeItem(page, name)).toBeVisible()
+  await expect.poll(names).toEqual(before)
+})
+
 test('a dialog opened from a notebook menu traps nothing behind it and gives the focus back', async ({
   page,
 }) => {

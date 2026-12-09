@@ -34,6 +34,14 @@ export function matchingNoteIds({ notes, index, query, predicates }: SearchInput
   return ordered.reduce((ids, term) => (ids.size === 0 ? ids : applyTerm(ids, term, index)), filtered)
 }
 
+/**
+ * Identity of a parsed query: two inputs parsed the same way (extra spaces,
+ * case of a qualifier) give the same results, so they share a key.
+ */
+export function searchQueryKey(query: SearchQuery): string {
+  return JSON.stringify(query)
+}
+
 /** The notes of a list that are in the results (all of them when no search is active). */
 export function keepMatches<T extends ListedNote>(notes: readonly T[], ids: ReadonlySet<string> | null): T[] {
   return ids === null ? [...notes] : notes.filter((note) => ids.has(note.id))

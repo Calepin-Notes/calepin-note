@@ -112,7 +112,8 @@
       "placeholder": "Search notes",
       "hint": "Narrow with book:, tag:, status:, title: or body:. Quote a phrase, put a minus before a word to exclude it.",
       "clear": "Clear search",
-      "noResults": "No notes match “{query}”."
+      "noResults": "No notes match “{query}”.",
+      "searching": "Searching…"
     },
     "bulk": {
       "label": "Actions on selected notes",

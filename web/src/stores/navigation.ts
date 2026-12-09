@@ -120,6 +120,12 @@ export const useNavigationStore = defineStore('navigation', () => {
    * editor is never torn down in between; `null` when it is gone.
    */
   const openNote = shallowRef<Note | null>(null)
+  /**
+   * The open note once it is read: `null` while another one opens (and
+   * `openNote` still holds the previous one). What combines the body with
+   * `openNoteId` (palette headings and tasks) reads this one.
+   */
+  const currentNote = computed(() => (openNote.value?.id === openNoteId.value ? openNote.value : null))
   let stopObserving: (() => void) | null = null
   watch(
     [openNoteId, () => library.ready],
@@ -210,6 +216,7 @@ export const useNavigationStore = defineStore('navigation', () => {
     view,
     openNoteId,
     openNote,
+    currentNote,
     noteRequests,
     viewRequests,
     checkedIds,

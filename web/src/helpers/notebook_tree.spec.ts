@@ -4,6 +4,7 @@ import { buildNotebook } from './entities'
 import {
   buildTree,
   canMoveNotebook,
+  canStepInTree,
   descendantIds,
   dropZone,
   findNotebookByPath,
@@ -209,4 +210,20 @@ test('lists the visible rows of a tree, skipping collapsed children', () => {
   expect(visibleTreeIds(tree, () => false)).toEqual(['home', 'work', 'orphan'])
   expect(visibleTreeIds(tree, (id) => id === 'work')).toEqual(['home', 'work', 'projects', 'orphan'])
   expect(visibleTreeIds(tree, () => true)).toEqual(['home', 'work', 'projects', 'calepin', 'orphan'])
+})
+
+test('lets a shown notebook step between its shown siblings only', () => {
+  const tree = buildTree(notebooks)
+  expect(canStepInTree(tree, 'home', -1)).toBe(false)
+  expect(canStepInTree(tree, 'home', 1)).toBe(true)
+  expect(canStepInTree(tree, 'orphan', 1)).toBe(false)
+  expect(canStepInTree(tree, 'projects', -1)).toBe(false)
+  expect(canStepInTree(tree, 'projects', 1)).toBe(false)
+})
+
+test('never steps a workspace root, nor a notebook the tree does not show', () => {
+  const workspace = buildTree(notebooks, 'work')
+  expect(canStepInTree(workspace, 'work', -1)).toBe(false)
+  expect(canStepInTree(workspace, 'work', 1)).toBe(false)
+  expect(canStepInTree(workspace, 'home', 1)).toBe(false)
 })

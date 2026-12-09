@@ -122,3 +122,20 @@ test('keeps soft-deleted notebooks in the unfiltered rows', async () => {
   await eventually(() => expect(library.notebookRows.map((item) => item.id)).toEqual([record.id]))
   expect(library.notebooks).toEqual([])
 })
+
+test('flags a failure reported from outside the mirrors', async () => {
+  const library = await startTestLibrary()
+
+  library.reportFailure()
+
+  expect(library.failed).toBe(true)
+})
+
+test('ignores a failure reported once the library is stopped', async () => {
+  const library = await startTestLibrary()
+  await library.stop()
+
+  library.reportFailure()
+
+  expect(library.failed).toBe(false)
+})

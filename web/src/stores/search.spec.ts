@@ -193,11 +193,9 @@ test('keeps snippets in step with the index after an edit', async () => {
   await eventually(() => expect(note && search.snippetOf(note)).toBe('A zebra crossing'))
 })
 
-test('keeps the previous results while the index reads new bodies', async () => {
-  const search = useSearchStore()
+/** Holds every body read of the library until `release` is called. */
+function gateReads(): () => void {
   const library = useLibraryStore()
-  search.query = 'launch'
-  await eventually(() => expect(visibleTitles()).toEqual(['Roadmap', 'Weekly meeting']))
   const read = library.readNotes.bind(library)
   let release: () => void = () => {}
   const gate = new Promise<void>((resolve) => {
@@ -207,14 +205,81 @@ test('keeps the previous results while the index reads new bodies', async () => 
     await gate
     return read(noteIds)
   })
+  return release
+}
 
+/** Adds a note while the reads are held, so the index has to read it before searching. */
+async function addLaunchNoteDuringBuild(): Promise<void> {
   const notes = useNotesStore()
   const launch = await notes.create(inboxId, { title: 'Launch party' })
   await notes.update(launch.id, { body: 'Launch drinks' })
-  await eventually(() => expect(search.building).toBe(true))
-  search.query = 'drinks'
+  await eventually(() => expect(useSearchStore().building).toBe(true))
+}
+
+test('keeps the results of the same query while the index reads new bodies', async () => {
+  const search = useSearchStore()
+  search.query = 'launch'
+  await eventually(() => expect(visibleTitles()).toEqual(['Roadmap', 'Weekly meeting']))
+  const release = gateReads()
+
+  await addLaunchNoteDuringBuild()
 
   expect(visibleTitles()).toEqual(['Roadmap', 'Weekly meeting'])
+  expect(search.pending).toBe(false)
+  release()
+  await eventually(() => expect(visibleTitles()).toEqual(['Launch party', 'Roadmap', 'Weekly meeting']))
+})
+
+test('shows no result but a pending search when the query changes during a build', async () => {
+  const search = useSearchStore()
+  search.query = 'launch'
+  await eventually(() => expect(visibleTitles()).toEqual(['Roadmap', 'Weekly meeting']))
+  const release = gateReads()
+  await addLaunchNoteDuringBuild()
+
+  search.query = 'drinks'
+
+  expect(search.matchingIds).toEqual(new Set())
+  expect(search.pending).toBe(true)
   release()
   await eventually(() => expect(visibleTitles()).toEqual(['Launch party']))
+  expect(search.pending).toBe(false)
+})
+
+test('shows no note but a pending search when the first search waits for a cold index', async () => {
+  const release = gateReads()
+  const search = useSearchStore()
+
+  search.query = 'launch'
+
+  expect(search.building).toBe(true)
+  expect(search.matchingIds).toEqual(new Set())
+  expect(search.pending).toBe(true)
+  expect(visibleTitles()).toEqual([])
+  release()
+  await eventually(() => expect(visibleTitles()).toEqual(['Roadmap', 'Weekly meeting']))
+  expect(search.pending).toBe(false)
+})
+
+test('holds the results and reports the library failure when the index reads keep failing', async () => {
+  const search = useSearchStore()
+  const library = useLibraryStore()
+  search.query = 'launch'
+  await eventually(() => expect(visibleTitles()).toEqual(['Roadmap', 'Weekly meeting']))
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.spyOn(library, 'readNotes').mockRejectedValue(new Error('read failed'))
+
+  try {
+    await addLaunchNoteDuringBuild()
+    search.query = 'drinks'
+    await vi.advanceTimersByTimeAsync(1000 + 2000)
+    expect(search.pending).toBe(true)
+    expect(library.failed).toBe(false)
+    await vi.advanceTimersByTimeAsync(4000)
+
+    await eventually(() => expect(library.failed).toBe(true))
+    expect(search.matchingIds).toEqual(new Set())
+  } finally {
+    vi.useRealTimers()
+  }
 })

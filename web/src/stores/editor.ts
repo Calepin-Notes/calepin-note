@@ -65,17 +65,20 @@ export const useEditorStore = defineStore('editor', () => {
     const next = step(history.value, delta, exists)
     if (next === history.value) return
     history.value = next
-    navigation.openNoteId = currentEntry(next)
+    const id = currentEntry(next)
+    // A request like any other: on a phone, the stack goes to the editor.
+    if (id) navigation.open(id)
   }
 
   /**
-   * Scrolls the open note to a line (1-based) in the editor and the
-   * preview. It counts as a request to see the note: on a phone, the stack
-   * goes to the editor (from the list or the sidebar, after the palette).
+   * Scrolls a note to a line (1-based) in the editor and the preview. The
+   * note is the one the line was read from (an outline, the palette), not
+   * whatever is open by then: it is opened again if another one was. It
+   * counts as a request to see the note: on a phone, the stack goes to the
+   * editor (from the list or the sidebar, after the palette).
    */
-  function revealLine(line: number): void {
-    const noteId = navigation.openNoteId
-    if (!noteId) return
+  function revealLine(noteId: string, line: number): void {
+    if (!exists(noteId)) return
     reveal.value = { noteId, target: { kind: 'lines', from: line, to: line } }
     navigation.open(noteId)
   }

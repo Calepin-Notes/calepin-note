@@ -1,4 +1,5 @@
 import { onBeforeUnmount, onMounted, watch, type Ref } from 'vue'
+import { focusIsLost } from '@/helpers/focus'
 
 /**
  * Native modal `<dialog>` following an open state: the browser traps the
@@ -16,19 +17,13 @@ export interface ModalDialogOptions {
   onShown?: () => void | Promise<void>
 }
 
-/** Whether the focus was lost (on the page itself) rather than moved somewhere on purpose. */
-function focusIsLost(): boolean {
-  const active = document.activeElement
-  return active === null || active === document.body
-}
-
 export function useModalDialog(dialog: Ref<HTMLDialogElement | null>, options: ModalDialogOptions) {
   let returnTo: HTMLElement | null = null
 
   function restoreFocus(): void {
     const target = returnTo
     returnTo = null
-    if (target?.isConnected && focusIsLost()) target.focus()
+    if (target?.isConnected && focusIsLost(document)) target.focus()
   }
 
   async function show(element: HTMLDialogElement): Promise<void> {

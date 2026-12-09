@@ -103,32 +103,56 @@ test('leaves distraction-free mode when no note is open any more', async () => {
   expect(editor.focusMode).toBe(false)
 })
 
-test('reveals a line of the open note', async () => {
+test('reveals a line of a note', async () => {
   const editor = useEditorStore()
   const [id] = await openNotes(1)
 
-  editor.revealLine(7)
+  editor.revealLine(id ?? '', 7)
 
   expect(editor.reveal).toEqual({ noteId: id, target: { kind: 'lines', from: 7, to: 7 } })
 })
 
-test('revealing a line counts as a request to show the open note', async () => {
+test('revealing a line counts as a request to show its note', async () => {
   const editor = useEditorStore()
   const navigation = useNavigationStore()
-  await openNotes(1)
+  const [id] = await openNotes(1)
   const before = navigation.noteRequests
 
-  editor.revealLine(2)
+  editor.revealLine(id ?? '', 2)
 
   expect(navigation.noteRequests).toBe(before + 1)
 })
 
-test('reveals nothing without an open note', () => {
+test('reveals a line in the note it was read from, opening it again', async () => {
   const editor = useEditorStore()
   const navigation = useNavigationStore()
-  editor.revealLine(3)
+  const [first, second] = await openNotes(2)
+  expect(navigation.openNoteId).toBe(second)
+
+  editor.revealLine(first ?? '', 4)
+
+  expect(editor.reveal).toEqual({ noteId: first, target: { kind: 'lines', from: 4, to: 4 } })
+  expect(navigation.openNoteId).toBe(first)
+})
+
+test('reveals nothing in a note that does not exist', () => {
+  const editor = useEditorStore()
+  const navigation = useNavigationStore()
+  editor.revealLine('missing', 3)
   expect(editor.reveal).toBeNull()
   expect(navigation.noteRequests).toBe(0)
+})
+
+test('going back or forward counts as a request to show the note', async () => {
+  const editor = useEditorStore()
+  const navigation = useNavigationStore()
+  await openNotes(2)
+  const before = navigation.noteRequests
+
+  editor.goBack()
+  editor.goForward()
+
+  expect(navigation.noteRequests).toBe(before + 2)
 })
 
 test('asks for the outline and follows the active line, reset on another note', async () => {

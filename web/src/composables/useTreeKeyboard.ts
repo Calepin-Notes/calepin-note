@@ -1,5 +1,5 @@
 import { computed, inject, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
-import { treeKeyAction, type TreeKeyAction, type TreeRow } from '@/helpers/tree_navigation'
+import { readTreeRows, treeKeyAction, type TreeKeyAction } from '@/helpers/tree_navigation'
 
 /**
  * Keyboard of a tree view (WAI-ARIA tree pattern) with a roving tabindex:
@@ -26,18 +26,6 @@ export interface TreeItemFocus {
 export const treeItemFocusKey: InjectionKey<TreeItemFocus> = Symbol('treeItemFocus')
 
 const rowSelector = '[role="treeitem"]'
-
-/** Rows of a tree as the keyboard helper reads them (the DOM holds the visible rows only). */
-function readRows(elements: readonly HTMLElement[]): TreeRow[] {
-  return elements.map((element) => {
-    const expanded = element.getAttribute('aria-expanded')
-    return {
-      id: element.dataset.treeId ?? '',
-      level: Number(element.getAttribute('aria-level') ?? 1),
-      expanded: expanded === null ? null : expanded === 'true',
-    }
-  })
-}
 
 export function useTreeKeyboard(root: Ref<HTMLElement | null>, options: TreeKeyboardOptions) {
   const focusedId = ref<string | null>(null)
@@ -82,7 +70,7 @@ export function useTreeKeyboard(root: Ref<HTMLElement | null>, options: TreeKeyb
     const rows = rowElements()
     const index = rows.findIndex((row) => row === event.target)
     if (index < 0) return
-    const action = treeKeyAction(readRows(rows), index, event)
+    const action = treeKeyAction(readTreeRows(rows), index, event)
     if (!action) return
     event.preventDefault()
     run(action, rows, index)

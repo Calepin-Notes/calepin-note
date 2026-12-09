@@ -51,7 +51,7 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
         <component :is="modeIcons[mode]" class="size-4" aria-hidden="true" />
       </BaseIconButton>
     </div>
-    <NoteOutline :body="props.body" />
+    <NoteOutline :note-id="props.note.id" :body="props.body" />
     <EditorOptions />
     <BaseIconButton
       :label="t('editor.header.focusMode')"

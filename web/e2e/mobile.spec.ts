@@ -126,6 +126,28 @@ test.describe('phone', () => {
     await expect(editorColumn(page)).toBeVisible()
     await expect(content(page)).toContainText('## Wrap-up')
   })
+
+  test('going back to the previous note from the list goes to the editor', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    for (const title of ['History one', 'History two']) {
+      await page.getByRole('button', { name: 'New note', exact: true }).tap()
+      await panel(page).getByRole('textbox', { name: 'Title' }).fill(title)
+      await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+      await page.getByRole('button', { name: 'Back to notes' }).tap()
+      await expect(list(page)).toBeVisible()
+    }
+
+    await page.keyboard.press('ControlOrMeta+[')
+
+    await expect(page).toHaveURL(/pane=editor/)
+    await expect(editorColumn(page)).toBeVisible()
+    await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('History one')
+    await page.goto('/')
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await expect(page.getByTestId('note-list').getByRole('button', { name: 'History one' })).toBeVisible()
+    await expect(page.getByTestId('note-list').getByRole('button', { name: 'History two' })).toBeVisible()
+  })
 })
 
 test.describe('narrow phone', () => {

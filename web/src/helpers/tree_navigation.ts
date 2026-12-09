@@ -11,6 +11,22 @@ export interface TreeRow {
   expanded: boolean | null
 }
 
+/**
+ * Rows of a tree as the keyboard reads them from its `[role="treeitem"]`
+ * elements (the page holds the visible rows only): `data-tree-id`,
+ * `aria-level` (1 when missing) and `aria-expanded` (none: a leaf).
+ */
+export function readTreeRows(elements: readonly HTMLElement[]): TreeRow[] {
+  return elements.map((element) => {
+    const expanded = element.getAttribute('aria-expanded')
+    return {
+      id: element.dataset.treeId ?? '',
+      level: Number(element.getAttribute('aria-level') ?? 1),
+      expanded: expanded === null ? null : expanded === 'true',
+    }
+  })
+}
+
 /** The key pressed, with its modifiers. */
 export interface TreeKey {
   key: string

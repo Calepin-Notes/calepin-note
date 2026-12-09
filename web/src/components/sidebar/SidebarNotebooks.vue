@@ -3,7 +3,7 @@ import { useCopy } from '@/composables/useCopy'
 import { computed, provide, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus } from 'lucide-vue-next'
-import { buildTree, visibleTreeIds } from '@/helpers/notebook_tree'
+import { buildTree, canStepInTree, visibleTreeIds } from '@/helpers/notebook_tree'
 import { useExport } from '@/composables/useExport'
 import { useNotebookReorder } from '@/composables/useNotebookReorder'
 import { treeItemFocusKey, useTreeKeyboard } from '@/composables/useTreeKeyboard'
@@ -37,7 +37,7 @@ const keyboard = useTreeKeyboard(treeRoot, {
   move: (id, direction) => void reorder.step(id, direction),
 })
 provide(treeItemFocusKey, { tabbableId: keyboard.tabbableId })
-const reorder = useNotebookReorder(keyboard.focusRow)
+const reorder = useNotebookReorder(keyboard.focusRow, () => tree.value)
 const deleting = ref<{ open: boolean; id: string | null }>({ open: false, id: null })
 const deletingName = computed(() =>
   deleting.value.id ? (notebooks.byId.get(deleting.value.id)?.name ?? '') : ''
@@ -94,11 +94,11 @@ function onSaved(id: string) {
       @focusin="keyboard.onFocusin"
     >
       <NotebookTreeItem
-        v-for="(node, index) in tree"
+        v-for="node in tree"
         :key="node.notebook.id"
         :node="node"
-        :is-first="index === 0"
-        :is-last="index === tree.length - 1"
+        :is-first="!canStepInTree(tree, node.notebook.id, -1)"
+        :is-last="!canStepInTree(tree, node.notebook.id, 1)"
         @action="onAction"
       />
     </ul>

@@ -151,3 +151,17 @@ test('entering or leaving a workspace and automatic fallbacks are not view reque
 
   expect(navigation.viewRequests).toBe(before + 1)
 })
+
+test('keeps the previous note open while another one is read, but not as the current note', async () => {
+  const navigation = useNavigationStore()
+  const [first, second] = useNotesStore().all
+  navigation.open(first?.id ?? '')
+  await eventually(() => expect(navigation.currentNote?.id).toBe(first?.id))
+
+  navigation.open(second?.id ?? '')
+
+  expect(navigation.openNote?.id).toBe(first?.id)
+  expect(navigation.currentNote).toBeNull()
+  await eventually(() => expect(navigation.currentNote?.id).toBe(second?.id))
+  expect(navigation.openNote?.id).toBe(second?.id)
+})

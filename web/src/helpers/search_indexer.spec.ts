@@ -1,7 +1,7 @@
 import { expect, test, vi } from 'vitest'
 import type { Note } from '@calepin/shared'
 import { NoteSearchIndex } from './search_index'
-import { createSearchIndexer } from './search_indexer'
+import { createSearchIndexer, retryDelay } from './search_indexer'
 
 function note(id: number): Note {
   return { id: `n${id}`, title: `Note ${id}`, body: 'text', updated_at: '1', revision: 1 } as Note
@@ -117,4 +117,110 @@ test('reports no change when the index is up to date', async () => {
 
   expect(onChange).not.toHaveBeenCalled()
   expect(read).not.toHaveBeenCalled()
+})
+
+/** An indexer whose reads fail until `heal` is called; retries are run by the test. */
+function failingIndexer(notes: readonly Note[]) {
+  const index = new NoteSearchIndex()
+  const onBuilding = vi.fn()
+  const onFailure = vi.fn()
+  let broken = true
+  const read = vi.fn(async (ids: readonly string[]) => {
+    if (broken) throw new Error('read failed')
+    return notes.filter((item) => ids.includes(item.id))
+  })
+  const retries: (() => void)[] = []
+  const attempts: number[] = []
+  const retry = vi.fn((callback: () => void, attempt: number) => {
+    retries.push(callback)
+    attempts.push(attempt)
+    return () => retries.splice(retries.indexOf(callback), 1)
+  })
+  const summaries = notes.map(({ id, revision, updated_at }) => ({ id, revision, updated_at }))
+  const subject = createSearchIndexer({
+    index,
+    notes: () => summaries,
+    read,
+    onChange: vi.fn(),
+    onBuilding,
+    onFailure,
+    retry,
+    maxRetries: 2,
+  })
+  /** Runs the pending retry and lets its read settle. */
+  async function runRetry() {
+    retries.shift()?.()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+  return {
+    index,
+    onBuilding,
+    onFailure,
+    read,
+    attempts,
+    retries,
+    runRetry,
+    heal: () => (broken = false),
+    indexer: subject,
+  }
+}
+
+test('stays building while a failed read waits for its retry', async () => {
+  const { index, onBuilding, indexer: subject } = failingIndexer(many.slice(0, 3))
+
+  await subject.refresh(true)
+
+  expect(index.size).toBe(0)
+  expect(onBuilding).toHaveBeenLastCalledWith(true)
+})
+
+test('retries a failed read with a growing delay, then indexes the notes', async () => {
+  const { index, onBuilding, attempts, runRetry, heal, indexer: subject } = failingIndexer(many.slice(0, 3))
+  await subject.refresh(true)
+  await runRetry()
+  expect(attempts).toEqual([1, 2])
+
+  heal()
+  await runRetry()
+
+  expect(index.size).toBe(3)
+  expect(onBuilding).toHaveBeenLastCalledWith(false)
+})
+
+test('reports the failure once the retries are spent, and stays building', async () => {
+  const { onBuilding, onFailure, retries, runRetry, indexer: subject } = failingIndexer(many.slice(0, 3))
+  await subject.refresh(true)
+  await runRetry()
+  expect(onFailure).not.toHaveBeenCalled()
+
+  await runRetry()
+
+  expect(onFailure).toHaveBeenCalledOnce()
+  expect(retries).toHaveLength(0)
+  expect(onBuilding).toHaveBeenLastCalledWith(true)
+})
+
+test('keeps the notes of a failed read for the next refresh', async () => {
+  const { index, onBuilding, heal, indexer: subject } = failingIndexer(many.slice(0, 3))
+  await subject.refresh(false)
+
+  heal()
+  await subject.refresh(false)
+
+  expect(index.size).toBe(3)
+  expect(onBuilding).toHaveBeenLastCalledWith(false)
+})
+
+test('forgets a failure and its retry on stop', async () => {
+  const { onBuilding, retries, indexer: subject } = failingIndexer(many.slice(0, 3))
+  await subject.refresh(true)
+
+  subject.stop()
+
+  expect(retries).toHaveLength(0)
+  expect(onBuilding).toHaveBeenLastCalledWith(false)
+})
+
+test('waits longer before each retry', () => {
+  expect([1, 2, 3].map(retryDelay)).toEqual([1000, 2000, 4000])
 })

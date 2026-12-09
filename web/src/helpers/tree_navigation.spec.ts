@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { treeKeyAction, type TreeRow } from './tree_navigation'
+import { readTreeRows, treeKeyAction, type TreeRow } from './tree_navigation'
 
 /**
  * Work (open)
@@ -89,4 +89,31 @@ test('ignores keys with ctrl or meta, other alt keys and unknown keys', () => {
 test('does nothing without a row at the index', () => {
   expect(treeKeyAction([], 0, { key: 'ArrowDown' })).toBeNull()
   expect(treeKeyAction(rows, -1, { key: 'Enter' })).toBeNull()
+})
+
+/** A tree item element as the sidebar renders it. */
+function treeItem(attributes: Record<string, string>): HTMLElement {
+  const element = document.createElement('li')
+  element.setAttribute('role', 'treeitem')
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value)
+  return element
+}
+
+test('reads the rows from the tree items: id, level and expanded state', () => {
+  const elements = [
+    treeItem({ 'data-tree-id': 'work', 'aria-level': '1', 'aria-expanded': 'true' }),
+    treeItem({ 'data-tree-id': 'projects', 'aria-level': '2', 'aria-expanded': 'false' }),
+    treeItem({ 'data-tree-id': 'notes', 'aria-level': '2' }),
+  ]
+
+  expect(readTreeRows(elements)).toEqual([
+    { id: 'work', level: 1, expanded: true },
+    { id: 'projects', level: 2, expanded: false },
+    { id: 'notes', level: 2, expanded: null },
+  ])
+})
+
+test('reads a row without id nor level as an empty id at the top level', () => {
+  expect(readTreeRows([treeItem({})])).toEqual([{ id: '', level: 1, expanded: null }])
+  expect(readTreeRows([])).toEqual([])
 })

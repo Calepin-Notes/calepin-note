@@ -2,7 +2,7 @@ import { computed, markRaw, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { isBlankSearch, parseSearchQuery } from '@calepin/shared'
 import { messages } from '@/locales'
-import { highlightTerms, matchingNoteIds, targetsNotebooks } from '@/helpers/note_search'
+import { highlightTerms, matchingNoteIds, searchQueryKey, targetsNotebooks } from '@/helpers/note_search'
 import type { ListedNote } from '@/helpers/note_summary'
 import { filterPredicates, statusNames } from '@/helpers/search_filters'
 import { NoteSearchIndex } from '@/helpers/search_index'
@@ -10,6 +10,14 @@ import { createSearchIndexer } from '@/helpers/search_indexer'
 import { matchSnippet } from '@/helpers/search_text'
 import { useLibraryStore } from './library'
 import { useTagsStore } from './tags'
+
+/** Results held for one query (see `complete`). */
+interface HeldMatches {
+  key: string
+  ids: ReadonlySet<string>
+}
+
+const noMatches: ReadonlySet<string> = new Set()
 
 /** `status:` accepts the keys and the labels of every language. */
 const acceptedStatusNames = statusNames(Object.values(messages).map((locale) => locale.notes.status))
@@ -32,7 +40,10 @@ export const useSearchStore = defineStore('search', () => {
   const index = markRaw(new NoteSearchIndex())
   /** Bumped whenever the index changes, to recompute the results. */
   const indexVersion = ref(0)
-  /** A search is waiting for the index to finish: its results would be partial. */
+  /**
+   * A search is waiting for the index to finish (or for a failed read to be
+   * retried): its results would be partial.
+   */
   const building = ref(false)
   const indexer = createSearchIndexer({
     index,
@@ -42,6 +53,8 @@ export const useSearchStore = defineStore('search', () => {
     onBuilding: (value) => {
       building.value = value
     },
+    // Reads that keep failing: the database no longer works, say so.
+    onFailure: () => library.reportFailure(),
   })
 
   const parsed = computed(() => parseSearchQuery(query.value))
@@ -59,26 +72,38 @@ export const useSearchStore = defineStore('search', () => {
     })
   )
 
+  const queryKey = computed(() => searchQueryKey(parsed.value))
+
   /**
-   * Ids of the matching notes, or `null` when no search is active. While
-   * the index is completed (bodies read from Dexie), the previous results
-   * stay: they are never computed from a partial index.
+   * Latest results computed from a complete index, with the query they
+   * belong to. While the index is completed (bodies read from Dexie), they
+   * are held: results are never computed from a partial index.
    */
-  let lastMatches: ReadonlySet<string> | null = null
-  const matchingIds = computed<ReadonlySet<string> | null>(() => {
+  const complete = computed<HeldMatches | null>((previous) => {
     void indexVersion.value
-    if (building.value && active.value) return lastMatches
-    if (!active.value) {
-      lastMatches = null
-      return null
-    }
-    lastMatches = matchingNoteIds({
+    if (!active.value) return null
+    if (building.value) return previous ?? null
+    const ids = matchingNoteIds({
       notes: library.notes,
       index,
       query: parsed.value,
       predicates: predicates.value,
     })
-    return lastMatches
+    return { key: queryKey.value, ids }
+  })
+
+  /**
+   * The active search waits for the index: no results of its own yet (a
+   * first search, or a query changed during a build). The list says so
+   * rather than showing every note, or the results of another query.
+   */
+  const pending = computed(() => active.value && complete.value?.key !== queryKey.value)
+
+  /** Ids of the matching notes (none while `pending`), or `null` when no search is active. */
+  const matchingIds = computed<ReadonlySet<string> | null>(() => {
+    if (!active.value) return null
+    if (pending.value || !complete.value) return noMatches
+    return complete.value.ids
   })
 
   /**
@@ -130,6 +155,7 @@ export const useSearchStore = defineStore('search', () => {
     query,
     focusPending,
     building,
+    pending,
     parsed,
     active,
     highlights,

@@ -11,3 +11,8 @@ export function whenIdle(callback: () => void, timeout = 500): () => void {
   const handle = setTimeout(callback, 0)
   return () => clearTimeout(handle)
 }
+
+/** Resolves on the next animation frame (a scroll renders its rows then). */
+export function nextFrame(): Promise<void> {
+  return new Promise((resolve) => requestAnimationFrame(() => resolve()))
+}
