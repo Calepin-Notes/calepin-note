@@ -30,6 +30,7 @@ Les chemins sous `web/src/` (`pages/`, `components/base/`, `stores/`, `api/`, `l
 | `i18n.md` | fr/en via vue-i18n, aucun texte en dur, parité des clés, dates par un formatteur commun. |
 | `local-first-data-access.md` | L'UI lit et écrit Dexie ; réseau par le moteur de sync ou un client API unique ; navigation par Vue Router. |
 | `git-workflow.md` | Une issue = une branche = une PR, commits en anglais, `Closes #n`, pas de `--no-verify`, changelog par fichier. |
+| `ci-minutes.md` | PR ouverte en draft, passée en ready seulement quand tout est prêt ; pas de CI après le merge. |
 
 ## Agents (`.claude/agents/`)
 
