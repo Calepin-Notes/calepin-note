@@ -4,11 +4,13 @@ import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { testI18n } from '@/test/i18n'
 import { useStorageStore } from '@/stores/storage'
+import { resetTheme } from '@/composables/useTheme'
 import SettingsPage from './SettingsPage.vue'
 
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'storage')
   localStorage.clear()
+  resetTheme()
 })
 
 async function mountPage(pinia: Pinia = createPinia()) {
@@ -25,12 +27,12 @@ async function mountPage(pinia: Pinia = createPinia()) {
   return { wrapper, router }
 }
 
-test('shows its title, the storage and the templates sections', async () => {
+test('shows its title, the appearance, storage and templates sections', async () => {
   const { wrapper } = await mountPage()
 
   expect(wrapper.get('h1').text()).toBe('Settings')
   expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(
-    expect.arrayContaining(['Storage and offline', 'Templates'])
+    expect.arrayContaining(['Appearance', 'Storage and offline', 'Templates'])
   )
 })
 

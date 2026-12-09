@@ -25,6 +25,7 @@ beforeEach(async () => {
     search: useSearchStore(),
     templates: useTemplatesStore(),
     router: { push: vi.fn() },
+    theme: { toggle: vi.fn() },
     createNote: vi.fn(async () => undefined),
     duplicateNote: vi.fn(async () => undefined),
   }
@@ -136,4 +137,13 @@ test('asks the header for the outline and the actions menu', () => {
 test('cannot go back or forward without history', () => {
   expect(command('history.back').enabled?.()).toBe(false)
   expect(command('history.forward').enabled?.()).toBe(false)
+})
+
+test('switches between the light and dark themes from the palette', () => {
+  const toggleTheme = command('app.toggleTheme')
+
+  toggleTheme.run()
+
+  expect(deps.theme.toggle).toHaveBeenCalledOnce()
+  expect(toggleTheme.inPalette ?? true).toBe(true)
 })

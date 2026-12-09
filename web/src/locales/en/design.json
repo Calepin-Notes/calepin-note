@@ -11,6 +11,7 @@
     "sampleError": "Error message",
     "cards": "Cards",
     "cardBody": "A white card with a 2 px outline border.",
+    "radioGroups": "Radio groups",
     "colors": "Colors",
     "alerts": "Messages",
     "info": "Information message",

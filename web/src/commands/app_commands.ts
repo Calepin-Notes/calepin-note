@@ -7,6 +7,7 @@ import type { usePaletteStore } from '@/stores/palette'
 import type { useSearchStore } from '@/stores/search'
 import type { useSyncStore } from '@/stores/sync'
 import type { useTemplatesStore } from '@/stores/templates'
+import type { ThemeState } from '@/composables/useTheme'
 import type { AppCommand } from './types'
 
 /**
@@ -22,6 +23,7 @@ export interface AppCommandDeps {
   search: ReturnType<typeof useSearchStore>
   templates: ReturnType<typeof useTemplatesStore>
   router: Pick<Router, 'push'>
+  theme: Pick<ThemeState, 'toggle'>
   createNote: () => Promise<void>
   duplicateNote: (id: string) => Promise<void>
 }
@@ -193,6 +195,13 @@ export function appCommands(deps: AppCommandDeps): AppCommand[] {
       context: 'app',
       bindings: ['?'],
       run: () => deps.router.push(shortcutsRoute),
+    },
+    {
+      id: 'app.toggleTheme',
+      label: 'commands.app.toggleTheme',
+      context: 'app',
+      bindings: [],
+      run: () => deps.theme.toggle(),
     },
   ]
 }

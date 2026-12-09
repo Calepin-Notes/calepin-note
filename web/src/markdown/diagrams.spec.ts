@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 // jsdom: happy-dom drops the first element DOMPurify returns.
 import { expect, test, vi } from 'vitest'
-import { cachedDiagram, renderDiagram } from './diagrams'
+import { darkColors, lightColors } from '@calepin/shared'
+import { cachedDiagram, mermaidConfig, renderDiagram } from './diagrams'
 
 const render = vi.fn(async (id: string) => ({
   svg: `<svg id="${id}"><style>#${id} .node{fill:red}</style>\n<g class="node"></g></svg>`,
 }))
 
-vi.mock('mermaid', () => ({ default: { initialize: vi.fn(), render: (id: string) => render(id) } }))
+const initialize = vi.hoisted(() => vi.fn())
+
+vi.mock('mermaid', () => ({ default: { initialize, render: (id: string) => render(id) } }))
 
 test('renders a diagram once, then serves it from the cache', async () => {
   const svg = await renderDiagram('graph TD\n  A --> B')
@@ -31,4 +34,37 @@ test('gives each copy of a cached diagram its own id, styles included', async ()
 
 test('knows nothing of a diagram never drawn', () => {
   expect(cachedDiagram('graph TD\n  X')).toBeNull()
+})
+
+test('draws a diagram again for another theme, initialized with its colors', async () => {
+  const source = 'graph TD\n  T --> U'
+  await renderDiagram(source)
+  const callsBefore = render.mock.calls.length
+
+  await renderDiagram(source, 'dark')
+
+  expect(render.mock.calls.length).toBe(callsBefore + 1)
+  expect(initialize).toHaveBeenLastCalledWith(mermaidConfig('dark'))
+  expect(cachedDiagram(source, 'dark')).not.toBeNull()
+  expect(cachedDiagram(source, 'light')).not.toBeNull()
+})
+
+test('keeps the light theme for a diagram drawn without a theme (exports)', async () => {
+  await renderDiagram('graph TD\n  V --> W')
+
+  expect(cachedDiagram('graph TD\n  V --> W', 'dark')).toBeNull()
+})
+
+test('takes the Mermaid colors from the theme tokens', () => {
+  expect(mermaidConfig('light').themeVariables).toMatchObject({
+    primaryColor: lightColors.butter,
+    primaryTextColor: lightColors.cocoa,
+    darkMode: false,
+  })
+  expect(mermaidConfig('dark').themeVariables).toMatchObject({
+    primaryColor: darkColors.butter,
+    primaryTextColor: darkColors.cocoa,
+    darkMode: true,
+  })
+  expect(mermaidConfig('dark').securityLevel).toBe('strict')
 })

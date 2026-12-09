@@ -35,7 +35,7 @@ onMounted(() => sync(open.value))
   <dialog
     ref="dialog"
     :aria-labelledby="titleId"
-    class="m-auto rounded-card border-2 border-outline bg-cream p-6 text-cocoa backdrop:bg-cocoa/30"
+    class="m-auto rounded-card border-2 border-outline bg-cream p-6 text-cocoa backdrop:bg-scrim/30"
     :class="widths[props.size]"
     @close="open = false"
   >

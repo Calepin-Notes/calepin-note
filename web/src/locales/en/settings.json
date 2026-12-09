@@ -3,6 +3,16 @@
     "title": "Settings",
     "open": "Settings",
     "backToNotes": "Back to notes",
+    "appearance": {
+      "title": "Appearance",
+      "description": "The look of the app on this device.",
+      "theme": "Theme",
+      "themes": {
+        "system": "Match system",
+        "light": "Light",
+        "dark": "Dark"
+      }
+    },
     "storage": {
       "title": "Storage and offline",
       "description": "Your notes are stored on this device and stay available without a connection.",

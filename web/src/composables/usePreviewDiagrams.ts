@@ -10,6 +10,7 @@ import {
   type DiagramTransform,
 } from '@/helpers/diagram_transform'
 import { cachedDiagram, renderDiagram } from '@/markdown/diagrams'
+import { useTheme } from './useTheme'
 
 /**
  * Mermaid diagrams of the preview (SPEC §8.3): drawn after each render
@@ -17,25 +18,35 @@ import { cachedDiagram, renderDiagram } from '@/markdown/diagrams'
  * Ctrl/Cmd+wheel), drag to pan and full screen. Each render replaces the
  * preview's HTML, so zoom and pan are kept by diagram source and put back,
  * and `fullscreen` tells the preview to hold its renders meanwhile.
+ * Diagrams follow the theme: they are drawn again when it changes.
  */
-export function usePreviewDiagrams(root: Ref<HTMLElement | null>, html: Ref<string>, fullscreen: Ref<boolean>) {
+export function usePreviewDiagrams(
+  root: Ref<HTMLElement | null>,
+  html: Ref<string>,
+  fullscreen: Ref<boolean>
+) {
   const { t } = useI18n()
+  const { theme } = useTheme()
   const transforms = new Map<string, DiagramTransform>()
 
   function showError(canvas: HTMLElement, error: unknown): void {
     const message = document.createElement('p')
     message.className = 'diagram-error'
-    message.textContent = t('editor.preview.diagramError', { message: error instanceof Error ? error.message : '' })
+    message.textContent = t('editor.preview.diagramError', {
+      message: error instanceof Error ? error.message : '',
+    })
     canvas.append(message)
   }
 
   async function draw(canvas: HTMLElement): Promise<void> {
-    const source = canvas.querySelector('.diagram-source')?.textContent ?? ''
     const diagram = canvas.closest<HTMLElement>('.diagram')
+    // Drawn once already (theme change): the source element was replaced.
+    const source = canvas.querySelector('.diagram-source')?.textContent ?? diagram?.dataset.source ?? ''
     if (diagram) diagram.dataset.source = source
-    const cached = cachedDiagram(source)
+    const shown = theme.value
+    const cached = cachedDiagram(source, shown)
     try {
-      canvas.innerHTML = cached ?? (await renderDiagram(source))
+      canvas.innerHTML = cached ?? (await renderDiagram(source, shown))
       canvas.dataset.drawn = 'true'
       const kept = transforms.get(source)
       if (diagram && kept) apply(diagram, () => kept)
@@ -48,11 +59,18 @@ export function usePreviewDiagrams(root: Ref<HTMLElement | null>, html: Ref<stri
     html,
     async () => {
       await nextTick()
-      const canvases = [...(root.value?.querySelectorAll<HTMLElement>('.diagram-canvas:not([data-drawn])') ?? [])]
+      const canvases = [
+        ...(root.value?.querySelectorAll<HTMLElement>('.diagram-canvas:not([data-drawn])') ?? []),
+      ]
       await Promise.all(canvases.map(draw))
     },
     { immediate: true, flush: 'post' }
   )
+
+  watch(theme, async () => {
+    const canvases = [...(root.value?.querySelectorAll<HTMLElement>('.diagram-canvas[data-drawn]') ?? [])]
+    await Promise.all(canvases.map(draw))
+  })
 
   function apply(diagram: HTMLElement, change: (transform: DiagramTransform) => DiagramTransform): void {
     const next = change(parseTransform(diagram.dataset.transform))

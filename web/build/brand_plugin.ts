@@ -1,22 +1,46 @@
 import { writeFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
-import { brand, brandCssVariables, themeColors } from '@calepin/shared/brand'
+import { brand, brandCssVariables, themeColors, themeCssVariables } from '@calepin/shared/brand'
+
+function declarations(vars: Record<string, string>, indent: string): string[] {
+  return Object.entries(vars).map(([name, value]) => `${indent}${name}: ${value};`)
+}
 
 /**
  * Builds the Tailwind 4 theme from shared/src/brand.ts, so the brand file
  * stays the single source of colors, fonts and radii. The default Tailwind
- * palette is cleared: only brand tokens (plus white) exist.
+ * palette is cleared: only the theme tokens exist.
+ *
+ * The dark theme redefines the same variables (SPEC §8.9, §8 bis): every
+ * utility keeps working. It applies when `<html data-theme="dark">` (set by
+ * the app from the user's choice or the system), and before the app has
+ * set the attribute, when the system prefers a dark scheme.
  */
 export function renderBrandTheme(): string {
-  const declarations = Object.entries(brandCssVariables())
-    .map(([name, value]) => `  ${name}: ${value};`)
-    .join('\n')
+  const dark = themeCssVariables('dark')
   return [
     '/* Generated from shared/src/brand.ts by build/brand_plugin.ts: do not edit. */',
     '@theme {',
     '  --color-*: initial;',
-    '  --color-white: #ffffff;',
-    declarations,
+    ...declarations(brandCssVariables(), '  '),
+    '}',
+    '',
+    '@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));',
+    '',
+    '@layer base {',
+    '  :root {',
+    '    color-scheme: light;',
+    '  }',
+    "  [data-theme='dark'] {",
+    ...declarations(dark, '    '),
+    '    color-scheme: dark;',
+    '  }',
+    '  @media (prefers-color-scheme: dark) {',
+    '    :root:not([data-theme]) {',
+    ...declarations(dark, '      '),
+    '      color-scheme: dark;',
+    '    }',
+    '  }',
     '}',
     '',
   ].join('\n')

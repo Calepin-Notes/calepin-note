@@ -11,12 +11,38 @@ const editorTheme = EditorView.theme({
   '&': { height: '100%', fontSize: '0.95rem', color: 'var(--color-cocoa)', backgroundColor: 'transparent' },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.7' },
-  '.cm-content': { padding: '0.5rem 0', caretColor: 'var(--color-coral)', maxWidth: 'var(--reading-width, none)', margin: '0 auto' },
+  '.cm-content': {
+    padding: '0.5rem 0',
+    caretColor: 'var(--color-coral)',
+    maxWidth: 'var(--reading-width, none)',
+    margin: '0 auto',
+  },
   '.cm-gutters': { backgroundColor: 'transparent', border: 'none', color: 'var(--color-cocoa-soft)' },
   '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--color-cocoa)' },
-  '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
-    backgroundColor: 'color-mix(in srgb, var(--color-sun) 45%, transparent)',
+  // As specific as CodeMirror's light base rule, which would win otherwise.
+  '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection':
+    {
+      background: 'color-mix(in srgb, var(--color-sun) 45%, transparent)',
+    },
+  // CodeMirror's base theme is light: its panels, fields and marks follow the tokens instead.
+  '.cm-panels': { backgroundColor: 'var(--color-butter)', color: 'var(--color-cocoa)' },
+  '.cm-panels-top': { borderBottom: '2px solid var(--color-outline)' },
+  '.cm-panels-bottom': { borderTop: '2px solid var(--color-outline)' },
+  '.cm-textfield': {
+    backgroundColor: 'var(--color-white)',
+    border: '2px solid var(--color-outline)',
+    borderRadius: '6px',
   },
+  '.cm-button': {
+    backgroundImage: 'none',
+    backgroundColor: 'var(--color-white)',
+    border: '2px solid var(--color-outline)',
+    borderRadius: '6px',
+    color: 'var(--color-cocoa)',
+  },
+  '.cm-searchMatch-selected': { backgroundColor: 'color-mix(in srgb, var(--color-coral) 40%, transparent)' },
+  '.cm-snippetField': { backgroundColor: 'color-mix(in srgb, var(--color-lavender) 50%, transparent)' },
+  '.cm-specialChar': { color: 'var(--color-coral-deep)' },
   '.cm-cursor': { borderLeftColor: 'var(--color-coral)' },
   '.cm-nowrap': { whiteSpace: 'pre' },
   '.cm-task-done': { textDecoration: 'line-through', color: 'var(--color-cocoa-soft)' },
@@ -35,9 +61,23 @@ const editorTheme = EditorView.theme({
     cursor: 'pointer',
   },
   '.cm-code-copy:hover': { color: 'var(--color-cocoa)', backgroundColor: 'var(--color-butter)' },
-  '.cm-tooltip': { border: '2px solid var(--color-outline)', borderRadius: '12px', backgroundColor: 'white' },
-  '.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--color-butter)', color: 'var(--color-cocoa)' },
-  '.cm-note-preview': { whiteSpace: 'pre-wrap', maxWidth: '22rem', maxHeight: '12rem', overflow: 'hidden', fontSize: '0.8rem' },
+  '.cm-tooltip': {
+    border: '2px solid var(--color-outline)',
+    borderRadius: '12px',
+    backgroundColor: 'var(--color-white)',
+    color: 'var(--color-cocoa)',
+  },
+  '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
+    backgroundColor: 'var(--color-butter)',
+    color: 'var(--color-cocoa)',
+  },
+  '.cm-note-preview': {
+    whiteSpace: 'pre-wrap',
+    maxWidth: '22rem',
+    maxHeight: '12rem',
+    overflow: 'hidden',
+    fontSize: '0.8rem',
+  },
   '.cm-searchMatch': { backgroundColor: 'color-mix(in srgb, var(--color-sun) 50%, transparent)' },
 })
 
@@ -53,9 +93,15 @@ const markdownHighlight = HighlightStyle.define([
   { tag: tags.monospace, backgroundColor: 'var(--color-butter)', borderRadius: '4px' },
   { tag: tags.quote, color: 'var(--color-cocoa-soft)' },
   { tag: [tags.keyword, tags.operatorKeyword], color: 'var(--color-coral-deep)' },
-  { tag: [tags.string, tags.special(tags.string)], color: 'color-mix(in srgb, var(--color-mint) 35%, var(--color-cocoa))' },
+  {
+    tag: [tags.string, tags.special(tags.string)],
+    color: 'color-mix(in srgb, var(--color-mint) 35%, var(--color-cocoa))',
+  },
   { tag: tags.comment, color: 'var(--color-cocoa-soft)', fontStyle: 'italic' },
-  { tag: [tags.number, tags.bool, tags.atom], color: 'color-mix(in srgb, var(--color-lavender) 40%, var(--color-cocoa))' },
+  {
+    tag: [tags.number, tags.bool, tags.atom],
+    color: 'color-mix(in srgb, var(--color-lavender) 40%, var(--color-cocoa))',
+  },
 ])
 
 export function editorLook(): Extension {

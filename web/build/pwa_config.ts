@@ -43,6 +43,8 @@ export function pwaManifest(): Partial<ManifestOptions> {
     start_url: '/',
     scope: '/',
     display: 'standalone',
+    // The manifest has no standard dark field: it keeps the light identity,
+    // and the app's theme-color metas tint the chrome in dark mode.
     theme_color: themeColors.light.theme,
     background_color: themeColors.light.background,
     icons: [

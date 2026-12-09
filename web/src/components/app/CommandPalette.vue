@@ -69,7 +69,7 @@ watch(active, async (index) => {
   <dialog
     ref="dialog"
     :aria-label="t('commands.palette.title')"
-    class="mx-auto mt-16 w-11/12 max-w-2xl rounded-card border-2 border-outline bg-cream p-3 text-cocoa backdrop:bg-cocoa/30"
+    class="mx-auto mt-16 w-11/12 max-w-2xl rounded-card border-2 border-outline bg-cream p-3 text-cocoa backdrop:bg-scrim/30"
     data-testid="command-palette"
     @close="palette.close()"
     @click.self="palette.close()"

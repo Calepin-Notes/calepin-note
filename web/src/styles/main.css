@@ -203,6 +203,14 @@
       user-select: none;
     }
   }
+  /*
+   * Shiki writes the light color inline and the dark one in `--shiki-dark`
+   * (helpers/code_html.ts). Exports keep the light colors: their sheet has
+   * no dark theme.
+   */
+  [data-theme='dark'] .code-block .line span[style*='--shiki-dark'] {
+    color: var(--shiki-dark) !important;
+  }
   .code-block-header {
     display: flex;
     align-items: center;

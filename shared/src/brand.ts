@@ -77,26 +77,75 @@ export const radii = {
   pill: '999px',
 } as const
 
-/**
- * Colors used by the browser chrome and the PWA manifest. The manifest
- * holds one pair (light, the reference identity); the dark pair only tints
- * the browser chrome when the system prefers a dark scheme, until the dark
- * mode is derived from the tokens (SPEC §8 bis).
- */
-export const themeColors = {
-  light: { background: colors.cream, theme: colors.cream },
-  dark: { background: colors.cocoa, theme: colors.cocoa },
-} as const
+/** Color themes of the apps: light is the reference identity (SPEC §8 bis). */
+export const themeNames = ['light', 'dark'] as const
+export type ThemeName = (typeof themeNames)[number]
 
 /**
- * CSS custom properties for every token, consumed by the web app's Tailwind
- * theme and by HTML e-mails.
+ * Tokens a theme defines: the brand colors, plus `white` (cards, fields,
+ * menus) and `scrim` (the veil behind dialogs), which only themes need.
+ */
+export type ThemeToken = ColorToken | 'white' | 'scrim'
+export type ThemePalette = Readonly<Record<ThemeToken, string>>
+
+/** The reference identity, as designed in the brief. */
+export const lightColors: ThemePalette = {
+  ...colors,
+  white: '#FFFFFF',
+  scrim: colors.cocoa,
+}
+
+/**
+ * Dark mode derived from the tokens (SPEC §8.9, §8 bis): same token names,
+ * warm cocoa-based surfaces (never pure black), light cocoa text, deep
+ * pastels that light text sits on, and a lighter coral so that accents stay
+ * legible. `coral-deep` is light here: as a fill it carries `cream` text,
+ * which turns dark, so the pair keeps its contrast.
+ */
+export const darkColors: ThemePalette = {
+  'coral': '#F06A4B',
+  'coral-deep': '#FF8A6E',
+  'sun': '#6B5418',
+  'mint': '#22533F',
+  'lavender': '#463C74',
+  'rose': '#6B3343',
+  'butter': '#2E2519',
+  'outline': '#5A4728',
+  'cream': '#1E1812',
+  'cocoa': '#F7EFE1',
+  'cocoa-soft': '#CDBB98',
+  'white': '#2A221A',
+  'scrim': '#0F0B07',
+}
+
+export const themePalettes: Readonly<Record<ThemeName, ThemePalette>> = {
+  light: lightColors,
+  dark: darkColors,
+}
+
+/**
+ * Colors of the browser chrome (`<meta name="theme-color">`) for each
+ * theme. The PWA manifest only has one pair and no standard dark field: it
+ * keeps the light pair, the reference identity.
+ */
+export const themeColors = {
+  light: { background: lightColors.cream, theme: lightColors.cream },
+  dark: { background: darkColors.cream, theme: darkColors.cream },
+} as const
+
+/** `--color-<token>` custom properties of a theme. */
+export function themeCssVariables(theme: ThemeName): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(themePalettes[theme]).map(([token, value]) => [`--color-${token}`, value])
+  )
+}
+
+/**
+ * CSS custom properties for every token (light theme), fonts and radii,
+ * consumed by the web app's Tailwind theme.
  */
 export function brandCssVariables(): Record<string, string> {
-  const vars: Record<string, string> = {}
-  for (const [token, value] of Object.entries(colors)) {
-    vars[`--color-${token}`] = value
-  }
+  const vars: Record<string, string> = themeCssVariables('light')
   vars['--font-display'] = fontStacks.display
   vars['--font-body'] = fontStacks.body
   vars['--font-mono'] = fontStacks.mono

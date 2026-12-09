@@ -11,6 +11,7 @@
     "sampleError": "Message d'erreur",
     "cards": "Cartes",
     "cardBody": "Une carte blanche avec une bordure de 2 px.",
+    "radioGroups": "Choix exclusifs",
     "colors": "Couleurs",
     "alerts": "Messages",
     "info": "Message d'information",
