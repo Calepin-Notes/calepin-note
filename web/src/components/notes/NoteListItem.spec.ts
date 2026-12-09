@@ -1,14 +1,15 @@
 import { expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import type { Note, Tag } from '@calepin/shared'
+import type { Tag } from '@calepin/shared'
+import type { NoteSummary } from '@/helpers/note_summary'
 import type { HighlightTerms } from '@/helpers/note_search'
 import { dragTypes } from '@/helpers/drag'
-import { noteFixture, tagFixture } from '@/test/components'
+import { summaryFixture, tagFixture } from '@/test/components'
 import { testI18n } from '@/test/i18n'
 import NoteListItem from './NoteListItem.vue'
 
 interface ItemProps {
-  note?: Note
+  note?: NoteSummary
   tags?: readonly Tag[]
   path?: string | null
   active?: boolean
@@ -22,7 +23,7 @@ interface ItemProps {
 function mountItem(props: ItemProps = {}) {
   return mount(NoteListItem, {
     props: {
-      note: noteFixture({ title: 'Groceries' }),
+      note: summaryFixture({ title: 'Groceries' }),
       tags: [],
       path: null,
       active: false,
@@ -45,26 +46,26 @@ test('shows the title', () => {
 })
 
 test('falls back to "Untitled" for a blank title', () => {
-  const wrapper = mountItem({ note: noteFixture({ title: '   ' }) })
+  const wrapper = mountItem({ note: summaryFixture({ title: '   ' }) })
 
   expect(titleButton(wrapper).text()).toBe('Untitled')
   expect(wrapper.get('input[type="checkbox"]').attributes('aria-label')).toBe('Select Untitled')
 })
 
 test('shows an excerpt of the body', () => {
-  const wrapper = mountItem({ note: noteFixture({ body: '# Heading\nmore' }) })
+  const wrapper = mountItem({ note: summaryFixture({ body: '# Heading\nmore' }) })
 
   expect(wrapper.find('p').text()).toBe('Heading')
 })
 
 test('shows no excerpt for an empty body', () => {
-  const wrapper = mountItem({ note: noteFixture({ body: '' }) })
+  const wrapper = mountItem({ note: summaryFixture({ body: '' }) })
 
   expect(wrapper.find('p').exists()).toBe(false)
 })
 
 test('tells a pinned note with a hidden icon and screen reader text', () => {
-  const wrapper = mountItem({ note: noteFixture({ title: 'Groceries', pinned: true }) })
+  const wrapper = mountItem({ note: summaryFixture({ title: 'Groceries', pinned: true }) })
 
   expect(titleButton(wrapper).get('svg').attributes('aria-hidden')).toBe('true')
   expect(titleButton(wrapper).get('.sr-only').text()).toBe('Pinned')
@@ -79,7 +80,7 @@ test('has no pin icon for an unpinned note', () => {
 
 test('shows its tags and status', () => {
   const wrapper = mountItem({
-    note: noteFixture({ status: 'active' }),
+    note: summaryFixture({ status: 'active' }),
     tags: [tagFixture({ id: 't1', name: 'work' }), tagFixture({ id: 't2', name: 'home' })],
   })
 
@@ -162,7 +163,7 @@ test('shows no conflict badge by default', () => {
 test('shows the conflict badge on a conflict copy', () => {
   const wrapper = mount(NoteListItem, {
     props: {
-      note: noteFixture(),
+      note: summaryFixture(),
       tags: [],
       path: null,
       active: false,
@@ -184,7 +185,7 @@ test('marks the search terms in the title', () => {
 
 test('shows the search snippet instead of the excerpt, with its terms marked', () => {
   const wrapper = mountItem({
-    note: noteFixture({ body: '# Heading\nthe needle' }),
+    note: summaryFixture({ body: '# Heading\nthe needle' }),
     snippet: 'the needle',
     highlight: { title: [], body: ['needle'] },
   })
@@ -194,13 +195,13 @@ test('shows the search snippet instead of the excerpt, with its terms marked', (
 })
 
 test('marks a note written by an agent with an icon and a label', () => {
-  const wrapper = mountItem({ note: noteFixture({ title: 'Plan', agent_unread: true }) })
+  const wrapper = mountItem({ note: summaryFixture({ title: 'Plan', agent_unread: true }) })
 
   expect(wrapper.get('[data-testid="note-agent-unread"]').text()).toBe('Written by an agent')
 })
 
 test('has no agent mark once read', () => {
-  const wrapper = mountItem({ note: noteFixture({ agent_unread: false }) })
+  const wrapper = mountItem({ note: summaryFixture({ agent_unread: false }) })
 
   expect(wrapper.find('[data-testid="note-agent-unread"]').exists()).toBe(false)
 })

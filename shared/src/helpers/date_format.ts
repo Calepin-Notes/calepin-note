@@ -18,6 +18,30 @@ export const dateStyles = {
 export type DateStyle = keyof typeof dateStyles;
 
 /**
+ * Formatters already built: creating an `Intl.DateTimeFormat` costs far
+ * more than formatting with one, and a long note list formats a date per
+ * row (SPEC §12).
+ */
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
+
+function dateFormat(
+  locale: Locale,
+  style: DateStyle,
+  timeZone: string | undefined,
+): Intl.DateTimeFormat {
+  const key = `${locale}|${style}|${timeZone ?? ""}`;
+  let format = dateFormats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, {
+      ...dateStyles[style],
+      timeZone,
+    });
+    dateFormats.set(key, format);
+  }
+  return format;
+}
+
+/**
  * Formats an ISO timestamp in the application's locale (never the browser's),
  * in `timeZone` (IANA name) or the device's time zone when it is omitted.
  */
@@ -31,7 +55,7 @@ export function formatDate(
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  return new Intl.DateTimeFormat(locale, { ...dateStyles[style], timeZone }).format(date);
+  return dateFormat(locale, style, timeZone).format(date);
 }
 
 /** Time zone used when a user has none recorded yet. */
@@ -42,7 +66,11 @@ export const maxTimeZoneLength = 64;
 
 /** Whether `value` is an IANA time zone name known to the runtime. */
 export function isTimeZone(value: unknown): value is string {
-  if (typeof value !== "string" || value === "" || value.length > maxTimeZoneLength) {
+  if (
+    typeof value !== "string" ||
+    value === "" ||
+    value.length > maxTimeZoneLength
+  ) {
     return false;
   }
   try {

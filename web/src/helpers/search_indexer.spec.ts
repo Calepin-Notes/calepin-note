@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import type { Note } from '@calepin/shared'
 import { NoteSearchIndex } from './search_index'
 import { createSearchIndexer } from './search_indexer'
@@ -9,68 +9,112 @@ function note(id: number): Note {
 
 const many = Array.from({ length: 25 }, (_, id) => note(id))
 
-beforeEach(() => vi.useFakeTimers())
-afterEach(() => vi.useRealTimers())
+/** Idle callbacks, run by the test one at a time. */
+function idleQueue() {
+  const pending: (() => void)[] = []
+  return {
+    pending,
+    schedule: (callback: () => void) => {
+      pending.push(callback)
+      return () => pending.splice(pending.indexOf(callback), 1)
+    },
+    /** Runs the next idle callback and lets its read settle. */
+    async runNext() {
+      pending.shift()?.()
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    },
+  }
+}
 
 function indexer(notes: readonly Note[]) {
   const index = new NoteSearchIndex()
   const onChange = vi.fn()
-  return {
+  const onBuilding = vi.fn()
+  const byId = new Map(notes.map((item) => [item.id, item]))
+  const read = vi.fn(async (ids: readonly string[]) =>
+    ids.map((id) => byId.get(id)).filter((item) => item !== undefined)
+  )
+  // The list holds summaries: the indexer must not need their bodies.
+  const summaries = notes.map(({ id, revision, updated_at }) => ({ id, revision, updated_at }))
+  const idle = idleQueue()
+  const subject = createSearchIndexer({
     index,
+    notes: () => summaries,
+    read,
     onChange,
-    indexer: createSearchIndexer({ index, notes: () => notes, onChange, batchSize: 10 }),
-  }
+    onBuilding,
+    batchSize: 10,
+    schedule: idle.schedule,
+  })
+  return { index, onChange, onBuilding, read, idle, indexer: subject }
 }
 
-test('indexes a few changed notes at once', () => {
-  const { index, onChange, indexer: subject } = indexer(many.slice(0, 5))
+test('indexes a few changed notes at once, reading their bodies', async () => {
+  const { index, onChange, read, indexer: subject } = indexer(many.slice(0, 5))
 
-  subject.refresh(false)
+  await subject.refresh(false)
 
   expect(index.size).toBe(5)
+  expect(read).toHaveBeenCalledWith(['n0', 'n1', 'n2', 'n3', 'n4'])
+  expect(index.body('n0')).toBe('text')
   expect(onChange).toHaveBeenCalledOnce()
 })
 
-test('indexes many notes in idle batches', () => {
-  const { index, onChange, indexer: subject } = indexer(many)
+test('indexes many notes in idle batches', async () => {
+  const { index, onChange, idle, indexer: subject } = indexer(many)
 
-  subject.refresh(false)
+  await subject.refresh(false)
   expect(index.size).toBe(0)
-  vi.advanceTimersToNextTimer()
+  await idle.runNext()
   expect(index.size).toBe(10)
-  vi.runAllTimers()
+  await idle.runNext()
+  await idle.runNext()
 
+  expect(idle.pending).toHaveLength(0)
   expect(index.size).toBe(25)
   expect(onChange).toHaveBeenCalledTimes(3)
 })
 
-test('finishes the build at once when a search needs it', () => {
-  const { index, indexer: subject } = indexer(many)
-  subject.refresh(false)
-  vi.advanceTimersToNextTimer()
+test('finishes the build at once when a search needs it, flagged while it runs', async () => {
+  const { index, onBuilding, idle, indexer: subject } = indexer(many)
+  await subject.refresh(false)
+  await idle.runNext()
 
-  subject.refresh(true)
+  const done = subject.refresh(true)
+  expect(onBuilding).toHaveBeenLastCalledWith(true)
+  await done
 
   expect(index.size).toBe(25)
-  expect(vi.getTimerCount()).toBe(0)
+  expect(onBuilding).toHaveBeenLastCalledWith(false)
+  expect(idle.pending).toHaveLength(0)
 })
 
-test('schedules one batch at a time and cancels it on stop', () => {
-  const { index, indexer: subject } = indexer(many)
+test('schedules one batch at a time and cancels it on stop', async () => {
+  const { index, idle, indexer: subject } = indexer(many)
 
-  subject.refresh(false)
-  subject.refresh(false)
-  expect(vi.getTimerCount()).toBe(1)
+  await subject.refresh(false)
+  await subject.refresh(false)
+  expect(idle.pending).toHaveLength(1)
   subject.stop()
-  vi.runAllTimers()
 
   expect(index.size).toBe(0)
 })
 
-test('reports no change when the index is up to date', () => {
-  const { onChange, indexer: subject } = indexer([])
+test('drops what a read started before stop returns', async () => {
+  const { index, indexer: subject } = indexer(many.slice(0, 3))
 
-  subject.refresh(true)
+  const done = subject.refresh(true)
+  subject.stop()
+  await done
+
+  expect(index.size).toBe(0)
+})
+
+test('reports no change when the index is up to date', async () => {
+  const { onChange, read, indexer: subject } = indexer([])
+
+  await subject.refresh(true)
 
   expect(onChange).not.toHaveBeenCalled()
+  expect(read).not.toHaveBeenCalled()
 })

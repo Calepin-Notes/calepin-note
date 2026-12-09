@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { expect, test } from 'vitest'
+import { beforeAll, expect, test } from 'vitest'
+import { loadMath } from './math'
 import { renderMarkdown } from './renderer'
 import type { PreviewLabels } from './env'
 
@@ -11,6 +12,8 @@ const labels: PreviewLabels = {
   fullscreen: 'Full screen',
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
 }
+
+beforeAll(loadMath)
 
 const render = (source: string, highlight?: (code: string, lang: string) => string | null) =>
   renderMarkdown(source, { labels, highlight })
@@ -72,7 +75,10 @@ test('renders code blocks with a title, a copy button and numbered lines', () =>
 })
 
 test('uses cached highlighting when available', () => {
-  const html = render('```js\nx\n```', () => '<span class="line"><span style="color:#123456">x</span></span>').html
+  const html = render(
+    '```js\nx\n```',
+    () => '<span class="line"><span style="color:#123456">x</span></span>'
+  ).html
   expect(html).toContain('color:#123456')
 })
 
@@ -113,7 +119,9 @@ test('removes inline styles from raw HTML but keeps those it generates', () => {
 })
 
 test('drops the attributes the preview acts on from raw HTML', () => {
-  const root = dom(render('<span data-source-line="12" data-action="copy-code" data-note-id="x">a</span>').html)
+  const root = dom(
+    render('<span data-source-line="12" data-action="copy-code" data-note-id="x">a</span>').html
+  )
   const span = root.querySelector('span')
   expect(span?.attributes).toHaveLength(0)
 })
@@ -135,7 +143,9 @@ test('marks note links and opens external links in a new tab', () => {
 })
 
 test('strips scripts, event handlers and javascript URLs', () => {
-  const html = render('<script>alert(1)</script>\n\n<img src=x onerror="alert(1)">\n\n[x](javascript:alert(1)) <a href="javascript:alert(1)">y</a>').html
+  const html = render(
+    '<script>alert(1)</script>\n\n<img src=x onerror="alert(1)">\n\n[x](javascript:alert(1)) <a href="javascript:alert(1)">y</a>'
+  ).html
   expect(html).not.toContain('<script')
   expect(html).not.toContain('onerror')
   expect(html).not.toContain('href="javascript:')

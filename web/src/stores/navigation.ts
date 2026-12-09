@@ -1,10 +1,11 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import type { Note } from '@calepin/shared'
 import { useStoredRef } from '@/composables/useStoredRef'
 import { filterNotes, sortNotes, type FilterContext, type NoteView } from '@/helpers/note_filters'
 import { descendantIds } from '@/helpers/notebook_tree'
 import { keepMatches } from '@/helpers/note_search'
+import type { NoteSummary } from '@/helpers/note_summary'
 import { fallbackNotebookId, newNoteNotebookId, type PlacementContext } from '@/helpers/note_placement'
 import { parseIdList, parseOptionalId, parseSortMode, preferenceKey } from '@/helpers/preferences'
 import { useLibraryStore } from './library'
@@ -93,7 +94,7 @@ export const useNavigationStore = defineStore('navigation', () => {
   )
 
   /** Notes of the view, narrowed by the active search; the sort order stays the user's. */
-  const visibleNotes = computed<Note[]>(() =>
+  const visibleNotes = computed<NoteSummary[]>(() =>
     sortNotes(
       keepMatches(filterNotes(notes.all, searchedView.value, filterContext.value), search.matchingIds),
       sortMode.value
@@ -112,7 +113,29 @@ export const useNavigationStore = defineStore('navigation', () => {
   /** The list mixes several notebooks: show each note's path. */
   const showsPaths = computed(() => new Set(visibleNotes.value.map((note) => note.notebook_id)).size > 1)
 
-  const openNote = computed(() => (openNoteId.value ? (notes.byId.get(openNoteId.value) ?? null) : null))
+  /**
+   * The open note, body included, from its own live query: it changes only
+   * when that note does, while the list holds summaries (SPEC §12). Opening
+   * another note keeps the previous one until the new one is read, so the
+   * editor is never torn down in between; `null` when it is gone.
+   */
+  const openNote = shallowRef<Note | null>(null)
+  let stopObserving: (() => void) | null = null
+  watch(
+    [openNoteId, () => library.ready],
+    ([id, ready]) => {
+      stopObserving?.()
+      stopObserving = null
+      if (!id || !ready) {
+        openNote.value = null
+        return
+      }
+      stopObserving = library.observeNote(id, (row) => {
+        openNote.value = row && row.deleted_at === null ? row : null
+      })
+    },
+    { immediate: true, flush: 'sync' }
+  )
 
   function applyView(next: NoteView): void {
     view.value = next

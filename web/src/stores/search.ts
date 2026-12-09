@@ -1,8 +1,9 @@
 import { computed, markRaw, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
-import { isBlankSearch, parseSearchQuery, type Note } from '@calepin/shared'
+import { isBlankSearch, parseSearchQuery } from '@calepin/shared'
 import { messages } from '@/locales'
 import { highlightTerms, matchingNoteIds, targetsNotebooks } from '@/helpers/note_search'
+import type { ListedNote } from '@/helpers/note_summary'
 import { filterPredicates, statusNames } from '@/helpers/search_filters'
 import { NoteSearchIndex } from '@/helpers/search_index'
 import { createSearchIndexer } from '@/helpers/search_indexer'
@@ -31,10 +32,16 @@ export const useSearchStore = defineStore('search', () => {
   const index = markRaw(new NoteSearchIndex())
   /** Bumped whenever the index changes, to recompute the results. */
   const indexVersion = ref(0)
+  /** A search is waiting for the index to finish: its results would be partial. */
+  const building = ref(false)
   const indexer = createSearchIndexer({
     index,
     notes: () => library.notes,
+    read: (ids) => library.readNotes(ids),
     onChange: () => indexVersion.value++,
+    onBuilding: (value) => {
+      building.value = value
+    },
   })
 
   const parsed = computed(() => parseSearchQuery(query.value))
@@ -52,16 +59,26 @@ export const useSearchStore = defineStore('search', () => {
     })
   )
 
-  /** Ids of the matching notes, or `null` when no search is active. */
+  /**
+   * Ids of the matching notes, or `null` when no search is active. While
+   * the index is completed (bodies read from Dexie), the previous results
+   * stay: they are never computed from a partial index.
+   */
+  let lastMatches: ReadonlySet<string> | null = null
   const matchingIds = computed<ReadonlySet<string> | null>(() => {
     void indexVersion.value
-    if (!active.value) return null
-    return matchingNoteIds({
+    if (building.value && active.value) return lastMatches
+    if (!active.value) {
+      lastMatches = null
+      return null
+    }
+    lastMatches = matchingNoteIds({
       notes: library.notes,
       index,
       query: parsed.value,
       predicates: predicates.value,
     })
+    return lastMatches
   })
 
   /**
@@ -71,8 +88,8 @@ export const useSearchStore = defineStore('search', () => {
    */
   watch(
     [() => library.notes, active],
-    ([, isActive]) => indexer.refresh(isActive),
-    // Synchronous: results read right after a change never see a stale index.
+    ([, isActive]) => void indexer.refresh(isActive),
+    // Synchronous: a search started right after a change waits for the index.
     { immediate: true, flush: 'sync' }
   )
   // Another account: its own search, from an empty field. Its notes replace
@@ -87,11 +104,12 @@ export const useSearchStore = defineStore('search', () => {
   )
 
   /** Part of the body around the first match, for the result's preview. */
-  function snippetOf(note: Note): string | null {
+  function snippetOf(note: Pick<ListedNote, 'id'>): string | null {
     void indexVersion.value
     const folded = index.folded(note.id)
-    if (!active.value || !folded || highlights.value.body.length === 0) return null
-    return matchSnippet(note.body, folded.body, highlights.value.body)
+    const body = index.body(note.id)
+    if (!active.value || !folded || body === undefined || highlights.value.body.length === 0) return null
+    return matchSnippet(body, folded.body, highlights.value.body)
   }
 
   function clear(): void {
@@ -111,6 +129,7 @@ export const useSearchStore = defineStore('search', () => {
   return {
     query,
     focusPending,
+    building,
     parsed,
     active,
     highlights,

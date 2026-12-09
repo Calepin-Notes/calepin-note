@@ -1,0 +1,19 @@
+import { defineAsyncComponent } from 'vue'
+import { loadMath } from '@/markdown/math'
+
+/**
+ * The heaviest parts of the notes screen, loaded when first shown (#27):
+ * CodeMirror with its languages, and the preview with KaTeX. Each is its
+ * own chunk, far below the 2 MiB precache limit, and precached by the
+ * service worker like every chunk (SPEC §7): offline, they load from the
+ * cache. Refs on them reach the loaded component (`defineExpose`).
+ */
+export const LazyNoteEditor = defineAsyncComponent(() =>
+  import('@/components/editor/NoteEditor.vue').then((module) => module.default)
+)
+
+/** The preview renders math at once: KaTeX is loaded with it. */
+export const LazyNotePreview = defineAsyncComponent(async () => {
+  const [preview] = await Promise.all([import('@/components/preview/NotePreview.vue'), loadMath()])
+  return preview.default
+})

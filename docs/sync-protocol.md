@@ -181,6 +181,13 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 - Une entité qui a encore une entrée dans la file n'est pas écrasée, et sa base n'est pas changée : le conflit sera traité à la poussée.
 - Les autres entités sont écrites dans leur table et dans `bases`, dans une seule transaction Dexie par lot, avec le curseur.
 
+### Résumés de notes (table locale `note_summaries`, phase 8)
+
+- La table Dexie `note_summaries` (version 5 du schéma) garde, pour chaque note, tous ses champs sauf `body`, plus `excerpt` (première ligne utile du corps). Elle est **purement locale** : jamais poussée, jamais tirée, sans base ni entrée de file. La table `notes` reste la seule source de la sync, inchangée.
+- Elle suit `notes` automatiquement : un middleware DBCore de Dexie (`web/src/db/note_summaries.ts`) ajoute `note_summaries` à toute transaction en écriture qui touche `notes`, et répète chaque écriture ou suppression réussie de `notes` sur les résumés, dans la même transaction. Écritures locales, tirages, résultats de poussée et copies de conflit la tiennent donc à jour sans code particulier ; une transaction annulée n'en laisse aucune trace.
+- La mise à niveau vers la version 5 remplit la table à partir des notes stockées : les données hors ligne (file d'attente, curseur, bases) des utilisateurs existants ne changent pas.
+- La liste de notes ne lit que les résumés : enregistrer un brouillon ne relit plus le corps de toutes les notes (SPEC §12). La note ouverte a sa propre requête en direct (`observeNote`), et la recherche plein texte lit les corps dans Dexie à la demande (`readNotes`) pour son index.
+
 ### Résultats de poussée
 
 - `accepted` :

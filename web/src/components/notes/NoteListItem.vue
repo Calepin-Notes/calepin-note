@@ -2,10 +2,10 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Bot, Pin } from 'lucide-vue-next'
-import type { Note, Tag } from '@calepin/shared'
+import type { Tag } from '@calepin/shared'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { dragTypes, encodeDraggedIds } from '@/helpers/drag'
-import { noteExcerpt } from '@/helpers/note_text'
+import type { NoteSummary } from '@/helpers/note_summary'
 import type { HighlightTerms } from '@/helpers/note_search'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import ConflictBadge from './ConflictBadge.vue'
@@ -14,7 +14,7 @@ import NoteStatusBadge from './NoteStatusBadge.vue'
 import TagChip from './TagChip.vue'
 
 interface Props {
-  note: Note
+  note: NoteSummary
   tags: readonly Tag[]
   /** Notebook path, shown when the list mixes notebooks. */
   path: string | null
@@ -43,7 +43,7 @@ const { t } = useI18n()
 const { format } = useDateFormat()
 
 const title = computed(() => props.note.title.trim() || t('notes.list.untitled'))
-const excerpt = computed(() => props.snippet ?? noteExcerpt(props.note.body))
+const excerpt = computed(() => props.snippet ?? props.note.excerpt)
 
 function onDragStart(event: DragEvent) {
   event.dataTransfer?.setData(dragTypes.notes, encodeDraggedIds(props.dragIds))
@@ -74,6 +74,7 @@ function onDragStart(event: DragEvent) {
            card opens the note; the checkbox and path button sit above it. -->
       <button
         type="button"
+        data-note-open
         class="flex min-h-11 min-w-0 items-center gap-2 text-left after:absolute after:inset-0 after:rounded-control"
         :class="props.active ? 'font-extrabold' : 'font-medium'"
         :aria-current="props.active ? 'true' : undefined"

@@ -11,7 +11,9 @@ import type {
   Template,
 } from '@calepin/shared'
 import { localDatabaseName } from '@/helpers/local_database'
+import { noteSummary, type NoteSummary } from '@/helpers/note_summary'
 import { toOutboxEntryV2 } from '@/helpers/outbox'
+import { noteSummariesMiddleware } from './note_summaries'
 
 /**
  * Pending local write of one entity, pushed in `seq` order by the sync
@@ -80,6 +82,8 @@ export interface SyncFailureEntry {
 export class LocalDatabase extends Dexie {
   notebooks!: EntityTable<Notebook, 'id'>
   notes!: EntityTable<Note, 'id'>
+  /** Local projection of `notes` without bodies, for the note list (never pushed). */
+  note_summaries!: EntityTable<NoteSummary, 'id'>
   tags!: EntityTable<Tag, 'id'>
   note_tags!: EntityTable<NoteTag, 'id'>
   templates!: EntityTable<Template, 'id'>
@@ -122,6 +126,15 @@ export class LocalDatabase extends Dexie {
     this.version(3).stores({ sync_failures: '[entity+id]' })
     // v4 (phase 7): agent activity, pulled from the server, never pushed.
     this.version(4).stores({ agent_activity: 'id, created_at' })
+    // v5 (phase 8): note summaries (no body) for the note list, filled from
+    // the stored notes, then kept in step by `noteSummariesMiddleware`.
+    this.version(5)
+      .stores({ note_summaries: 'id' })
+      .upgrade(async (tx) => {
+        const notes: Note[] = await tx.table('notes').toArray()
+        await tx.table('note_summaries').bulkPut(notes.map(noteSummary))
+      })
+    this.use(noteSummariesMiddleware)
   }
 
   /** Database of a signed-in user (named after their id, SPEC §5). */

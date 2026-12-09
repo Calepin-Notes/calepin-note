@@ -2,6 +2,7 @@ import { expect, test } from 'vitest'
 import { parseSearchQuery, type Note } from '@calepin/shared'
 import { highlightTerms, keepMatches, matchingNoteIds, targetsNotebooks } from './note_search'
 import { NoteSearchIndex } from './search_index'
+import type { NotePredicate } from './search_filters'
 
 function note(id: string, title: string, body: string, status: Note['status'] = 'none'): Note {
   return { id, title, body, status, updated_at: '1', revision: 1 } as Note
@@ -15,7 +16,7 @@ const notes = [
 const index = new NoteSearchIndex()
 index.update(notes)
 
-function search(input: string, predicates = [] as ((item: Note) => boolean)[]): string[] {
+function search(input: string, predicates = [] as NotePredicate[]): string[] {
   return [...matchingNoteIds({ notes, index, query: parseSearchQuery(input), predicates })].toSorted()
 }
 

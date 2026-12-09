@@ -115,7 +115,7 @@ test('creates a note from the chosen template and opens it', async () => {
   await eventually(() => expect(navigation.openNoteId).not.toBeNull())
   await eventually(() =>
     expect(useNotesStore().byId.get(navigation.openNoteId ?? '')).toMatchObject({
-      body: '# Today',
+      excerpt: 'Today',
       status: 'active',
     })
   )

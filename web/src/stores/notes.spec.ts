@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { entityFieldLimits } from '@calepin/shared'
-import { eventually, startTestLibrary } from '@/test/library'
+import { eventually, startTestLibrary, storedNote } from '@/test/library'
 import { useLocalDatabase } from '@/db/session'
 import { useLibraryStore } from './library'
 import { useNotebooksStore } from './notebooks'
@@ -26,8 +26,9 @@ test('creates and edits a note', async () => {
   await notes.update(note.id, { body: 'World' })
 
   await eventually(() =>
-    expect(notes.byId.get(note.id)).toMatchObject({ title: 'Hello', body: 'World', pinned: true })
+    expect(notes.byId.get(note.id)).toMatchObject({ title: 'Hello', excerpt: 'World', pinned: true })
   )
+  expect((await storedNote(note.id))?.body).toBe('World')
 })
 
 test('saves a draft over the version it was loaded from', async () => {
@@ -37,7 +38,7 @@ test('saves a draft over the version it was loaded from', async () => {
   const saved = await notes.saveDraft(note.id, { body: 'Draft' }, { revision: 0, expected: { body: '' } })
 
   expect(saved).toBe(true)
-  await eventually(() => expect(notes.byId.get(note.id)?.body).toBe('Draft'))
+  expect((await storedNote(note.id))?.body).toBe('Draft')
 })
 
 test('refuses a draft when the server replaced the note meanwhile', async () => {
@@ -107,7 +108,7 @@ test('duplicates a note with its tags', async () => {
   const copy = await notes.duplicate(note.id, () => 'Copy')
 
   await eventually(() => expect(notes.all).toHaveLength(2))
-  expect(notes.byId.get(copy?.id ?? '')).toMatchObject({ title: 'Copy', body: 'Body' })
+  expect(notes.byId.get(copy?.id ?? '')).toMatchObject({ title: 'Copy', excerpt: 'Body' })
   expect(tags.tagsOf(copy?.id ?? '').map((t) => t.name)).toEqual(['idea'])
 })
 

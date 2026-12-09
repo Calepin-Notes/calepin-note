@@ -30,7 +30,7 @@ beforeEach(async () => {
   await notes.update(meeting.id, { body: 'Launch agenda' })
   await useTagsStore().addToNotes([groceries.id], 'home')
   ids = { roadmap: roadmap.id, groceries: groceries.id, meeting: meeting.id }
-  await eventually(() => expect(notes.all.filter((note) => note.body !== '')).toHaveLength(3))
+  await eventually(() => expect(notes.all.filter((note) => note.excerpt !== '')).toHaveLength(3))
   await eventually(() => expect(useTagsStore().tagsOf(groceries.id)).toHaveLength(1))
 })
 afterEach(() => useLibraryStore().stop())
@@ -49,41 +49,41 @@ test('finds nothing to narrow without a query', () => {
   expect(visibleTitles()).toHaveLength(3)
 })
 
-test('narrows the list to the notes matching every term, accents ignored', () => {
+test('narrows the list to the notes matching every term, accents ignored', async () => {
   useSearchStore().query = 'cafe launch'
 
-  expect(visibleTitles()).toEqual(['Roadmap'])
+  await eventually(() => expect(visibleTitles()).toEqual(['Roadmap']))
 })
 
-test('excludes terms and filters with a minus', () => {
+test('excludes terms and filters with a minus', async () => {
   useSearchStore().query = 'launch -book:Projects'
 
-  expect(visibleTitles()).toEqual(['Weekly meeting'])
+  await eventually(() => expect(visibleTitles()).toEqual(['Weekly meeting']))
 })
 
-test('combines tag: and status: with the text', () => {
+test('combines tag: and status: with the text', async () => {
   const search = useSearchStore()
 
   search.query = 'tag:home café'
-  expect(visibleTitles()).toEqual(['Groceries'])
+  await eventually(() => expect(visibleTitles()).toEqual(['Groceries']))
   search.query = 'status:active'
-  expect(visibleTitles()).toEqual(['Roadmap'])
+  await eventually(() => expect(visibleTitles()).toEqual(['Roadmap']))
 })
 
-test('searches within the current view', () => {
+test('searches within the current view', async () => {
   useNavigationStore().show({ kind: 'notebook', id: inboxId })
 
   useSearchStore().query = 'café'
 
-  expect(visibleTitles()).toEqual(['Groceries'])
+  await eventually(() => expect(visibleTitles()).toEqual(['Groceries']))
 })
 
-test('book: replaces the notebook of a notebook view, subnotebooks included', () => {
+test('book: replaces the notebook of a notebook view, subnotebooks included', async () => {
   useNavigationStore().show({ kind: 'notebook', id: inboxId })
 
   useSearchStore().query = 'book:work'
 
-  expect(visibleTitles()).toEqual(['Roadmap', 'Weekly meeting'])
+  await eventually(() => expect(visibleTitles()).toEqual(['Roadmap', 'Weekly meeting']))
 })
 
 test('keeps the query when the view changes', () => {
@@ -103,27 +103,27 @@ test('searches the trash from the trash view', async () => {
 
   useSearchStore().query = 'coffee'
 
-  expect(visibleTitles()).toEqual(['Groceries'])
+  await eventually(() => expect(visibleTitles()).toEqual(['Groceries']))
 })
 
 test('follows edits of the notes', async () => {
   const search = useSearchStore()
   search.query = 'zebra'
-  expect(visibleTitles()).toEqual([])
+  await eventually(() => expect(visibleTitles()).toEqual([]))
 
   await useNotesStore().update(ids.meeting ?? '', { body: 'A zebra crossing' })
 
   await eventually(() => expect(visibleTitles()).toEqual(['Weekly meeting']))
 })
 
-test('gives a snippet of the body around the first match', () => {
+test('gives a snippet of the body around the first match', async () => {
   const search = useSearchStore()
   const note = useNotesStore().byId.get(ids.roadmap ?? '')
   if (!note) throw new Error('missing note')
 
   expect(search.snippetOf(note)).toBeNull()
   search.query = 'cafe'
-  expect(search.snippetOf(note)).toBe('Plan the launch of the café app')
+  await eventually(() => expect(search.snippetOf(note)).toBe('Plan the launch of the café app'))
 })
 
 test('clears the query', () => {
@@ -159,10 +159,10 @@ test('indexes the changes made while no search is active', async () => {
   const search = useSearchStore()
 
   await useNotesStore().update(ids.groceries ?? '', { body: 'Launch party' })
-  await eventually(() => expect(useNotesStore().byId.get(ids.groceries ?? '')?.body).toBe('Launch party'))
+  await eventually(() => expect(useNotesStore().byId.get(ids.groceries ?? '')?.excerpt).toBe('Launch party'))
   search.query = 'launch'
 
-  expect(visibleTitles()).toEqual(['Groceries', 'Roadmap', 'Weekly meeting'])
+  await eventually(() => expect(visibleTitles()).toEqual(['Groceries', 'Roadmap', 'Weekly meeting']))
 })
 
 test("drops the previous account's notes from the index on account change", async () => {
@@ -170,12 +170,12 @@ test("drops the previous account's notes from the index on account change", asyn
   await deleteLocalDatabase(otherUser)
   const search = useSearchStore()
   search.query = 'launch'
-  expect(search.matchingIds?.size).toBe(2)
+  await eventually(() => expect(search.matchingIds?.size).toBe(2))
 
   await useLibraryStore().start(otherUser)
   search.query = 'launch'
 
-  expect(search.matchingIds).toEqual(new Set())
+  await eventually(() => expect(search.matchingIds).toEqual(new Set()))
   await useLibraryStore().stop()
   await deleteLocalDatabase(otherUser)
 })
@@ -185,8 +185,10 @@ test('keeps snippets in step with the index after an edit', async () => {
   search.query = 'zebra'
 
   await useNotesStore().update(ids.meeting ?? '', { body: 'A zebra crossing' })
-  await eventually(() => expect(useNotesStore().byId.get(ids.meeting ?? '')?.body).toBe('A zebra crossing'))
+  await eventually(() =>
+    expect(useNotesStore().byId.get(ids.meeting ?? '')?.excerpt).toBe('A zebra crossing')
+  )
   const note = useNotesStore().byId.get(ids.meeting ?? '')
 
-  expect(note && search.snippetOf(note)).toBe('A zebra crossing')
+  await eventually(() => expect(note && search.snippetOf(note)).toBe('A zebra crossing'))
 })

@@ -8,6 +8,7 @@ import { closeLocalDatabase, openLocalDatabase } from '@/db/session'
 import { runWrite, type WriteTransaction } from '@/db/writes'
 import { newId, nowIso } from '@/helpers/clock'
 import type { EntityContext } from '@/helpers/entities'
+import type { NoteSummary } from '@/helpers/note_summary'
 
 /**
  * Live, in-memory view of the signed-in user's local database. Every other
@@ -28,7 +29,12 @@ export const useLibraryStore = defineStore('library', () => {
   const notebooks = shallowRef<Notebook[]>([])
   /** Notebooks including soft-deleted ones (to place trashed notes). */
   const notebookRows = shallowRef<Notebook[]>([])
-  const notes = shallowRef<Note[]>([])
+  /**
+   * Live notes without their bodies (`note_summaries`): saving a draft
+   * never reads every body again (SPEC §12). A full note, body included,
+   * comes from `observeNote` or a read in `transact`.
+   */
+  const notes = shallowRef<NoteSummary[]>([])
   const tags = shallowRef<Tag[]>([])
   const noteTags = shallowRef<NoteTag[]>([])
   const templates = shallowRef<Template[]>([])
@@ -36,6 +42,8 @@ export const useLibraryStore = defineStore('library', () => {
   const agentActivity = shallowRef<AgentActivity[]>([])
   let db: LocalDatabase | null = null
   let subscriptions: Subscription[] = []
+  /** `observeNote` subscriptions, ended when the database closes. */
+  const noteObservers = new Set<Subscription>()
   /** Starts and stops run one after the other, never interleaved. */
   let lifecycle: Promise<void> = Promise.resolve()
   const flushers = new Set<() => Promise<void>>()
@@ -110,7 +118,7 @@ export const useLibraryStore = defineStore('library', () => {
       })
       await Promise.all([
         mirror(notebooks, () => opened.notebooks.toArray(), notebookRows),
-        mirror(notes, () => opened.notes.toArray()),
+        mirror(notes, () => opened.note_summaries.toArray()),
         mirror(tags, () => opened.tags.toArray()),
         mirror(noteTags, () => opened.note_tags.toArray()),
         mirror(templates, () => opened.templates.toArray()),
@@ -132,8 +140,9 @@ export const useLibraryStore = defineStore('library', () => {
 
   async function close(): Promise<void> {
     await flushPending()
-    for (const subscription of subscriptions) subscription.unsubscribe()
+    for (const subscription of [...subscriptions, ...noteObservers]) subscription.unsubscribe()
     subscriptions = []
+    noteObservers.clear()
     closeLocalDatabase()
     db = null
     userId.value = null
@@ -169,6 +178,37 @@ export const useLibraryStore = defineStore('library', () => {
   }
 
   /**
+   * Follows one stored note, body included (the open note): `next` gets
+   * the row (soft-deleted ones too, `undefined` when missing) now and after
+   * each change of that note only. Returns the function that stops it;
+   * closing the database stops it too.
+   */
+  function observeNote(id: string, next: (note: Note | undefined) => void): () => void {
+    if (!db) throw new Error('Library is not started')
+    const opened = db
+    const subscription = liveQuery(() => opened.notes.get(id)).subscribe({
+      next,
+      error: () => {
+        failed.value = true
+      },
+    })
+    noteObservers.add(subscription)
+    return () => {
+      subscription.unsubscribe()
+      noteObservers.delete(subscription)
+    }
+  }
+
+  /**
+   * Reads stored notes, bodies included, outside any write (search index,
+   * « [[ » previews); missing ones are left out.
+   */
+  async function readNotes(ids: readonly string[]): Promise<Note[]> {
+    if (!db) return []
+    return (await db.notes.bulkGet([...ids])).filter((note) => note !== undefined)
+  }
+
+  /**
    * Context of a new entity: owner, fresh UUID v7 and current time.
    */
   function newContext(): EntityContext {
@@ -199,6 +239,8 @@ export const useLibraryStore = defineStore('library', () => {
     stop,
     onBeforeStop,
     flushPending,
+    observeNote,
+    readNotes,
     newContext,
     transact,
   }

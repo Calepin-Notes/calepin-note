@@ -18,7 +18,7 @@ vi.mock('@/db/session', async (importOriginal) => {
       const db = await original.openLocalDatabase(userId)
       if (failure.nextRead) {
         failure.nextRead = false
-        vi.spyOn(db.notes, 'toArray').mockRejectedValueOnce(new Error('quota exceeded'))
+        vi.spyOn(db.note_summaries, 'toArray').mockRejectedValueOnce(new Error('quota exceeded'))
       }
       return db
     },

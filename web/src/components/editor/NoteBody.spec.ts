@@ -31,15 +31,31 @@ beforeEach(() => {
   scrollToLine.mockClear()
 })
 
-const mountBody = () =>
-  mount(NoteBody, { props: { note, body, readOnly: false }, global: { plugins: [testI18n()] } })
+/** The panes of the current mode, once loaded (the editor and the preview are lazy). */
+async function panesLoaded(wrapper: ReturnType<typeof mount>): Promise<void> {
+  const mode = useEditorStore().mode
+  await vi.waitFor(() => {
+    if (mode !== 'preview') expect(wrapper.find('[data-testid="editor-stub"]').exists()).toBe(true)
+    if (mode !== 'editor') expect(wrapper.find('[data-testid="preview-stub"]').exists()).toBe(true)
+  })
+}
+
+async function mountBody() {
+  const wrapper = mount(NoteBody, {
+    props: { note, body, readOnly: false },
+    global: { plugins: [testI18n()] },
+  })
+  await panesLoaded(wrapper)
+  return wrapper
+}
 
 test('shows the panes of the chosen mode', async () => {
-  const wrapper = mountBody()
+  const wrapper = await mountBody()
   expect(wrapper.find('[data-testid="preview-stub"]').exists()).toBe(false)
 
   useEditorStore().setMode('split')
   await nextTick()
+  await panesLoaded(wrapper)
 
   expect(wrapper.find('[data-testid="editor-stub"]').exists()).toBe(true)
   expect(wrapper.find('[data-testid="preview-stub"]').exists()).toBe(true)
@@ -47,7 +63,7 @@ test('shows the panes of the chosen mode', async () => {
 
 test('rewrites the body when a task is checked in the preview', async () => {
   useEditorStore().setMode('preview')
-  const wrapper = mountBody()
+  const wrapper = await mountBody()
 
   wrapper.findComponent(NotePreview).vm.$emit('toggleTask', 3)
 
@@ -56,7 +72,7 @@ test('rewrites the body when a task is checked in the preview', async () => {
 
 test('keeps the preview in step with the editor in split mode', async () => {
   useEditorStore().setMode('split')
-  const wrapper = mountBody()
+  const wrapper = await mountBody()
 
   wrapper.findComponent(NoteEditor).vm.$emit('scroll', 5)
 
@@ -65,19 +81,17 @@ test('keeps the preview in step with the editor in split mode', async () => {
 
 test('reveals the heading a link points to', async () => {
   useEditorStore().setMode('split')
-  mountBody()
+  await mountBody()
 
   useEditorStore().reveal = { noteId: 'note-1', target: { kind: 'heading', slug: 'details' } }
-  await nextTick()
-  await nextTick()
 
-  expect(revealLines).toHaveBeenCalledWith(5, 5)
+  await vi.waitFor(() => expect(revealLines).toHaveBeenCalledWith(5, 5))
   expect(scrollToLine).toHaveBeenCalledWith(5)
   expect(useEditorStore().reveal).toBeNull()
 })
 
-test('follows the editor cursor and scroll for the outline', () => {
-  const wrapper = mountBody()
+test('follows the editor cursor and scroll for the outline', async () => {
+  const wrapper = await mountBody()
 
   wrapper.findComponent(NoteEditor).vm.$emit('cursor', 6)
   expect(useEditorStore().activeLine).toBe(6)
@@ -87,15 +101,24 @@ test('follows the editor cursor and scroll for the outline', () => {
 
 test('follows the preview scroll only when it is shown alone', async () => {
   useEditorStore().setMode('split')
-  const wrapper = mountBody()
+  const wrapper = await mountBody()
   wrapper.findComponent(NotePreview).vm.$emit('scroll', 9)
   expect(useEditorStore().activeLine).toBe(1)
 
   useEditorStore().setMode('preview')
-  await nextTick()
-  await nextTick()
-  expect(useEditorStore().activeLine).toBe(4)
+  await vi.waitFor(() => expect(useEditorStore().activeLine).toBe(4))
 
   wrapper.findComponent(NotePreview).vm.$emit('scroll', 9)
   expect(useEditorStore().activeLine).toBe(9)
+})
+
+test('reveals a link target once the lazy panes are loaded, on a first open', async () => {
+  useEditorStore().setMode('split')
+  useEditorStore().reveal = { noteId: 'note-1', target: { kind: 'lines', from: 3, to: 4 } }
+
+  await mountBody()
+
+  await vi.waitFor(() => expect(revealLines).toHaveBeenCalledWith(3, 4))
+  expect(scrollToLine).toHaveBeenCalledWith(3)
+  expect(useEditorStore().reveal).toBeNull()
 })

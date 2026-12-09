@@ -104,6 +104,27 @@ test('indexes at most the given number of changed notes, and counts the rest', (
   expect(index.staleCount(notes)).toBe(0)
 })
 
+test('lists stale notes from summaries and indexes full notes put later', () => {
+  const index = indexOf([notes[0] as Note])
+  const summaries = notes.map(({ id, revision, updated_at }) => ({ id, revision, updated_at }))
+
+  expect(index.staleIds(summaries)).toEqual(['b', 'c'])
+  index.put([notes[1] as Note])
+
+  expect(index.staleIds(summaries)).toEqual(['c'])
+  expect(index.body('b')).toBe('Bread, milk and coffee for the meeting')
+})
+
+test('prunes the notes no longer listed, bodies included', () => {
+  const index = indexOf(notes)
+
+  expect(index.prune([{ id: 'a', revision: 1, updated_at: '1' }])).toBe(true)
+
+  expect(index.size).toBe(1)
+  expect(index.body('b')).toBeUndefined()
+  expect(index.prune([{ id: 'a', revision: 1, updated_at: '1' }])).toBe(false)
+})
+
 test('splits a term into the words the index looks for', () => {
   expect(searchWords({ text: 'foo-bar', phrase: false })).toEqual(['foo', 'bar'])
   expect(searchWords({ text: 'foo-bar', phrase: true })).toEqual(['foo-bar'])

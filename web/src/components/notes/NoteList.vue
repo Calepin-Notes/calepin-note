@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { NoteView } from '@/helpers/note_filters'
 import { notebookPathLabels } from '@/helpers/notebook_tree'
 import { useNoteActions } from '@/composables/useNoteActions'
+import { useVirtualNoteList } from '@/composables/useVirtualNoteList'
 import { useNavigationStore } from '@/stores/navigation'
 import { useSearchStore } from '@/stores/search'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -32,15 +33,29 @@ const emptyKeys: Partial<Record<NoteView['kind'], string>> = {
 }
 
 const list = computed(() => navigation.visibleNotes)
+const ids = computed(() => list.value.map((note) => note.id))
+const scroller = ref<HTMLElement | null>(null)
+const { rows, padding, measure, onKeydown } = useVirtualNoteList({
+  scroller,
+  ids,
+  activeId: toRef(navigation, 'openNoteId'),
+})
+/** The notes of the rendered rows only. */
+const rendered = computed(() =>
+  rows.value.flatMap((row) => {
+    const note = list.value[row.index]
+    return note ? [{ row, note }] : []
+  })
+)
 const emptyMessage = computed(() =>
   search.active
     ? t('notes.search.noResults', { query: search.query.trim() })
     : t(emptyKeys[navigation.view.kind] ?? 'notes.list.empty')
 )
 const highlight = computed(() => (search.active ? search.highlights : null))
-/** Snippets of the listed results, computed when the list or the query changes, not on every render. */
+/** Snippets of the rendered results, computed when they or the query change, not on every render. */
 const snippets = computed(() =>
-  search.active ? new Map(list.value.map((note) => [note.id, search.snippetOf(note)])) : null
+  search.active ? new Map(rendered.value.map(({ note }) => [note.id, search.snippetOf(note)])) : null
 )
 const checkedCount = computed(() => navigation.checkedIds.size)
 const allChecked = computed(() => list.value.length > 0 && checkedCount.value === list.value.length)
@@ -67,25 +82,43 @@ function dragIdsFor(id: string): string[] {
     <p v-if="list.length === 0" class="text-sm text-cocoa-soft" data-testid="note-list-empty">
       {{ emptyMessage }}
     </p>
-    <ul v-else class="-mx-1 flex min-h-24 flex-1 flex-col gap-1 overflow-y-auto px-1" data-testid="note-list">
-      <NoteListItem
-        v-for="note in list"
-        :key="note.id"
-        :note="note"
-        :tags="tags.tagsOf(note.id)"
-        :path="paths?.get(note.notebook_id) ?? null"
-        :active="navigation.openNoteId === note.id"
-        :checked="navigation.checkedIds.has(note.id)"
-        :drag-ids="dragIdsFor(note.id)"
-        :conflict="sync.conflictByCopyId.has(note.id)"
-        :highlight="highlight"
-        :snippet="snippets?.get(note.id) ?? null"
-        :blinking="agents.blinking.has(note.id)"
-        @open="navigation.open(note.id)"
-        @toggle-check="navigation.toggleChecked(note.id)"
-        @open-path="navigation.show({ kind: 'notebook', id: note.notebook_id })"
-      />
-    </ul>
+    <!-- Virtualized (SPEC §12): only the rows in view are rendered, between
+         two spacers; each row tells its place in the whole list. -->
+    <div
+      v-else
+      ref="scroller"
+      class="-mx-1 min-h-24 flex-1 overflow-y-auto px-1"
+      data-testid="note-list-scroller"
+    >
+      <ul
+        class="flex flex-col gap-1"
+        :style="{ paddingTop: `${padding.top}px`, paddingBottom: `${padding.bottom}px` }"
+        data-testid="note-list"
+        @keydown="onKeydown"
+      >
+        <NoteListItem
+          v-for="{ row, note } in rendered"
+          :key="note.id"
+          :ref="measure"
+          :data-index="row.index"
+          :aria-setsize="list.length"
+          :aria-posinset="row.index + 1"
+          :note="note"
+          :tags="tags.tagsOf(note.id)"
+          :path="paths?.get(note.notebook_id) ?? null"
+          :active="navigation.openNoteId === note.id"
+          :checked="navigation.checkedIds.has(note.id)"
+          :drag-ids="dragIdsFor(note.id)"
+          :conflict="sync.conflictByCopyId.has(note.id)"
+          :highlight="highlight"
+          :snippet="snippets?.get(note.id) ?? null"
+          :blinking="agents.blinking.has(note.id)"
+          @open="navigation.open(note.id)"
+          @toggle-check="navigation.toggleChecked(note.id)"
+          @open-path="navigation.show({ kind: 'notebook', id: note.notebook_id })"
+        />
+      </ul>
+    </div>
     <ConfirmDialog
       v-model:open="confirmEmptyTrash"
       :title="t('notes.confirm.emptyTrashTitle')"

@@ -7,7 +7,7 @@ import { useEditorStore } from '@/stores/editor'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
-import NoteEditor from '@/components/editor/NoteEditor.vue'
+import { LazyNoteEditor } from '@/components/lazy'
 
 /**
  * Name and Markdown content of a template, edited with the note editor.
@@ -59,7 +59,7 @@ function save(): void {
     <div class="flex flex-col gap-1.5">
       <span class="text-sm font-semibold">{{ t('templates.settings.body') }}</span>
       <div class="flex h-80 rounded-control border-2 border-outline bg-white p-2" data-testid="template-body">
-        <NoteEditor
+        <LazyNoteEditor
           :note-id="props.template?.id ?? 'new-template'"
           :body="body"
           :preferences="editor.preferences"

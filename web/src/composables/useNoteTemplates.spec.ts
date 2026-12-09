@@ -58,7 +58,7 @@ test('creates a note in the viewed notebook, opens it and closes the picker', as
   await eventually(() =>
     expect(useNotesStore().byId.get(noteId ?? '')).toMatchObject({
       title: 'Meeting 2026-12-08',
-      body: '# Meeting 2026-12-08',
+      excerpt: 'Meeting 2026-12-08',
       notebook_id: work.id,
     })
   )

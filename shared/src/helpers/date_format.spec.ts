@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import {
   formatDate,
   formatDayStamp,
@@ -49,6 +49,19 @@ test("formats a moment in the requested time zone", () => {
   expect(formatDate(iso, "en", "date", "Asia/Tokyo")).toBe("Dec 9, 2026");
 });
 
+test("builds a formatter once per locale, style and time zone", () => {
+  const built = vi.spyOn(Intl, "DateTimeFormat");
+  const other = "2026-12-09T08:00:00Z";
+
+  formatDate(iso, "en", "short", "Europe/Paris");
+  formatDate(other, "en", "short", "Europe/Paris");
+  formatDate(other, "fr", "short", "Europe/Paris");
+
+  expect(built).toHaveBeenCalledTimes(2);
+  expect(formatDate(other, "en", "short", "Europe/Paris")).toBe("12/9/26");
+  built.mockRestore();
+});
+
 test("accepts known IANA time zones and rejects anything else", () => {
   expect(isTimeZone("Europe/Paris")).toBe(true);
   expect(isTimeZone("UTC")).toBe(true);
@@ -79,5 +92,12 @@ test("reads midnight as hour 0 in a time zone", () => {
 test("uses the device's figures without a time zone", () => {
   const date = new Date(2026, 0, 2, 3, 4, 5);
 
-  expect(zonedParts(date)).toEqual({ year: 2026, month: 1, day: 2, hour: 3, minute: 4, second: 5 });
+  expect(zonedParts(date)).toEqual({
+    year: 2026,
+    month: 1,
+    day: 2,
+    hour: 3,
+    minute: 4,
+    second: 5,
+  });
 });

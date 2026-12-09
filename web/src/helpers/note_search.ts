@@ -1,4 +1,5 @@
-import type { Note, SearchQuery, SearchTerm } from '@calepin/shared'
+import type { SearchQuery, SearchTerm } from '@calepin/shared'
+import type { ListedNote } from './note_summary'
 import { searchWords, type NoteSearchIndex } from './search_index'
 import type { NotePredicate } from './search_filters'
 
@@ -8,7 +9,7 @@ import type { NotePredicate } from './search_filters'
  * and filters remove notes.
  */
 export interface SearchInput {
-  notes: readonly Note[]
+  notes: readonly ListedNote[]
   index: NoteSearchIndex
   query: SearchQuery
   predicates: readonly NotePredicate[]
@@ -34,7 +35,7 @@ export function matchingNoteIds({ notes, index, query, predicates }: SearchInput
 }
 
 /** The notes of a list that are in the results (all of them when no search is active). */
-export function keepMatches(notes: readonly Note[], ids: ReadonlySet<string> | null): Note[] {
+export function keepMatches<T extends ListedNote>(notes: readonly T[], ids: ReadonlySet<string> | null): T[] {
   return ids === null ? [...notes] : notes.filter((note) => ids.has(note.id))
 }
 
