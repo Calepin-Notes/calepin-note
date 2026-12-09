@@ -2,7 +2,13 @@ import { defineStore } from 'pinia'
 import type { CommandInfo } from '@/commands/types'
 import { useStoredRef } from '@/composables/useStoredRef'
 import { preferenceKey } from '@/helpers/preferences'
-import { parseShortcutOverrides, usableOverride, withOverride } from '@/helpers/shortcuts'
+import {
+  defaultsConflict,
+  parseShortcutOverrides,
+  usableOverride,
+  withOverride,
+  type BoundCommand,
+} from '@/helpers/shortcuts'
 import { useLibraryStore } from './library'
 
 /**
@@ -32,13 +38,24 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     overrides.value = withOverride(overrides.value, id, bindings)
   }
 
+  /**
+   * Back to the command's defaults (`command.bindings`), unless another
+   * command now uses one of them (`commands`: bindings in effect): restoring
+   * would then give one key to two commands. Whether it was reset.
+   */
+  function reset(command: CommandInfo, commands: readonly BoundCommand[]): boolean {
+    if (defaultsConflict(command, commands)) return false
+    overrides.value = withOverride(overrides.value, command.id, null)
+    return true
+  }
+
   return {
     overrides,
     bindingsOf,
     isCustomized,
     setBindings,
     disable: (id: string) => setBindings(id, []),
-    reset: (id: string) => (overrides.value = withOverride(overrides.value, id, null)),
+    reset,
     resetAll: () => (overrides.value = {}),
   }
 })

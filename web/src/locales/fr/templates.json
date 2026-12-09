@@ -16,6 +16,8 @@
       "confirmDeleteTitle": "Supprimer ce modèle ?",
       "confirmDeleteBody": "« {title} » sera supprimé sur tous vos appareils. Les notes créées à partir de lui sont conservées.",
       "confirmDelete": "Supprimer",
+      "saveFailed": "Le modèle n'a pas pu être enregistré. Vos modifications sont conservées : réessayez.",
+      "deleteFailed": "Le modèle n'a pas pu être supprimé. Réessayez.",
       "actionsFor": "Actions pour {title}"
     },
     "help": {
@@ -24,7 +26,7 @@
       "frontMatter": "Un bloc facultatif entre deux lignes ---, tout au début, remplit les champs de la nouvelle note ; il n'est pas recopié dans la note :",
       "keys": {
         "title": "titre de la note, variables permises",
-        "tags": "liste de tags, créés s'ils n'existent pas",
+        "tags": "liste de tags, créés s'ils n'existent pas ; le # devant un tag est facultatif ([#réunion] ou [réunion]), mais un # suivi d'une espace commence un commentaire",
         "notebook": "chemin du carnet depuis la racine, ou nom d'un carnet ; créé s'il n'existe pas (sinon le carnet affiché)",
         "status": "none, active, on_hold, completed ou dropped"
       },

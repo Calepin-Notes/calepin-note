@@ -33,8 +33,19 @@ test('changes, disables and resets a command, kept per user on this device', asy
   shortcuts.disable('note.duplicate')
   expect(shortcuts.bindingsOf(duplicate)).toEqual([])
 
-  shortcuts.reset('note.duplicate')
+  expect(shortcuts.reset(duplicate, [])).toBe(true)
   expect(shortcuts.bindingsOf(duplicate)).toEqual(['mod+d'])
+})
+
+test('does not reset a command whose default another command now uses', () => {
+  const shortcuts = useShortcutsStore()
+  shortcuts.setBindings('note.duplicate', ['g d'])
+  const taken = [{ id: 'view.trash', context: 'app' as const, bindings: ['mod+d'] }]
+
+  const done = shortcuts.reset(duplicate, taken)
+
+  expect(done).toBe(false)
+  expect(shortcuts.bindingsOf(duplicate)).toEqual(['g d'])
 })
 
 test('restores every default at once', () => {

@@ -2,6 +2,7 @@ import MiniSearch from 'minisearch'
 import type { Note } from '@calepin/shared'
 import type { SearchTerm, SearchTextField } from '@calepin/shared'
 import { containsPhrase } from './search_text'
+import type { SearchPattern } from './text_search'
 import { foldText, foldWithOffsets, type FoldedText } from './text_fold'
 
 /**
@@ -17,7 +18,7 @@ interface IndexedNote {
   body: string
 }
 
-/** Folded copies for phrase matching and snippets (see `foldWithOffsets`). */
+/** Folded copies for phrase matching (see `foldWithOffsets`). */
 export interface FoldedNote {
   title: FoldedText
   body: FoldedText
@@ -42,6 +43,17 @@ const tokenizeText = MiniSearch.getDefault('tokenize') as (text: string) => stri
 export function searchWords(term: Pick<SearchTerm, 'text' | 'phrase'>): string[] {
   if (term.phrase || !hasWord.test(term.text)) return [term.text]
   return tokenizeText(term.text).filter((word) => word !== '')
+}
+
+/**
+ * How the parts of a term are matched by `idsFor`, for highlights and
+ * snippets: words whole, or as prefixes while the term is being typed;
+ * phrases and terms without words anywhere in the text.
+ */
+export function searchPatterns(term: Pick<SearchTerm, 'text' | 'phrase' | 'partial'>): SearchPattern[] {
+  if (term.phrase || !hasWord.test(term.text)) return [{ text: term.text, mode: 'text' }]
+  const mode = term.partial ? 'prefix' : 'word'
+  return searchWords(term).map((text) => ({ text, mode }))
 }
 
 /** What tells two versions of a note apart: its revision and its modification time. */

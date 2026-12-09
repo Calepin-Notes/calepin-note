@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import type { RenderedTemplate } from '@calepin/shared'
+import { parseTemplate, type RenderedTemplate } from '@calepin/shared'
 // Loaded first: the test library installs fake-indexeddb before Dexie is used.
 import { eventually, startTestLibrary } from '@/test/library'
 import { useLocalDatabase } from '@/db/session'
@@ -133,7 +133,10 @@ test('creates the missing notebook a template names, with its missing parents', 
   const notebooks = useNotebooksStore()
   const work = await notebooks.create({ name: 'Work', parentId: null })
 
-  const note = await useTemplatesStore().createNote(rendered({ notebook: ['Work', 'Clients', 'Acme'] }), inboxId)
+  const note = await useTemplatesStore().createNote(
+    rendered({ notebook: ['Work', 'Clients', 'Acme'] }),
+    inboxId
+  )
 
   await eventually(() => expect(notebooks.byId.get(note.notebook_id)?.name).toBe('Acme'))
   const clients = notebooks.byId.get(notebooks.byId.get(note.notebook_id)?.parent_id ?? '')
@@ -144,9 +147,33 @@ test('creates the missing notebook a template names, with its missing parents', 
 test('creates a missing notebook inside the workspace root', async () => {
   const notebooks = useNotebooksStore()
 
-  const note = await useTemplatesStore().createNote(rendered({ notebook: ['Nowhere'] }), inboxId, new Set([inboxId]))
+  const note = await useTemplatesStore().createNote(
+    rendered({ notebook: ['Nowhere'] }),
+    inboxId,
+    new Set([inboxId])
+  )
 
-  await eventually(() => expect(notebooks.byId.get(note.notebook_id)).toMatchObject({ name: 'Nowhere', parent_id: inboxId }))
+  await eventually(() =>
+    expect(notebooks.byId.get(note.notebook_id)).toMatchObject({ name: 'Nowhere', parent_id: inboxId })
+  )
+})
+
+test('reuses the notebook a template created inside the workspace when applied again', async () => {
+  const notebooks = useNotebooksStore()
+  const templates = useTemplatesStore()
+  const scope = new Set([inboxId])
+  const first = await templates.createNote(rendered({ notebook: ['Projects', 'Reviews'] }), inboxId, scope)
+  await eventually(() => expect(notebooks.byId.get(first.notebook_id)?.name).toBe('Reviews'))
+  const created = useLibraryStore().notebooks.map((notebook) => notebook.id)
+
+  const second = await templates.createNote(
+    rendered({ notebook: ['Projects', 'Reviews'] }),
+    inboxId,
+    new Set([...scope, ...created])
+  )
+
+  expect(second.notebook_id).toBe(first.notebook_id)
+  expect(useLibraryStore().notebooks.filter((notebook) => notebook.name === 'Reviews')).toHaveLength(1)
 })
 
 test('moves a filled note to the missing notebook it creates', async () => {
@@ -197,4 +224,15 @@ test('saves a note as a template, naming an untitled one', async () => {
 
   expect(template).toMatchObject({ title: 'Untitled', body: '- [ ] task' })
   expect(await templates.createFromNote('missing', 'Untitled')).toBeNull()
+})
+
+test('saves a note whose body starts with a rule so the template gives back the same body', async () => {
+  const notes = useNotesStore()
+  const body = '---\nstatus: active\n---\nText'
+  const note = await notes.create(inboxId)
+  await notes.update(note.id, { title: 'Rules', body })
+
+  const template = await useTemplatesStore().createFromNote(note.id, 'Untitled')
+
+  expect(parseTemplate(template?.body ?? '')).toMatchObject({ fields: { status: null }, body })
 })

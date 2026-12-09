@@ -1,6 +1,16 @@
 import { expect, test, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
+import type { SearchPattern } from '@/helpers/text_search'
 import { usePreviewSearch } from './usePreviewSearch'
+
+const word = (text: string): SearchPattern => ({ text, mode: 'word' })
+
+/** Stand-in for the CSS Custom Highlight API, missing from jsdom. */
+class FakeHighlight extends Set<Range> {
+  constructor(...ranges: Range[]) {
+    super(ranges)
+  }
+}
 
 async function settle() {
   await nextTick()
@@ -97,7 +107,7 @@ test('opens the find field on the first term of the list search', async () => {
   const root = document.createElement('div')
   root.innerHTML = '<p>alpha beta alpha</p>'
   const scope = effectScope()
-  const search = scope.run(() => usePreviewSearch(ref(root), ref(''), ref(['alpha', 'beta'])))
+  const search = scope.run(() => usePreviewSearch(ref(root), ref(''), ref([word('alpha'), word('beta')])))
   if (!search) throw new Error('no scope')
 
   search.open.value = true
@@ -111,7 +121,7 @@ test('opens the find field on the first term of the list search', async () => {
 test('keeps what the user typed in the find field', async () => {
   const root = document.createElement('div')
   const scope = effectScope()
-  const search = scope.run(() => usePreviewSearch(ref(root), ref(''), ref(['alpha'])))
+  const search = scope.run(() => usePreviewSearch(ref(root), ref(''), ref([word('alpha')])))
   if (!search) throw new Error('no scope')
 
   search.query.value = 'mine'
@@ -120,4 +130,41 @@ test('keeps what the user typed in the find field', async () => {
 
   expect(search.query.value).toBe('mine')
   scope.stop()
+})
+
+test("never clears or deletes another preview's search marks", async () => {
+  const registry = new Map<string, { size: number }>()
+  vi.stubGlobal('CSS', { highlights: registry })
+  vi.stubGlobal('Highlight', FakeHighlight)
+  const noteRoot = document.createElement('div')
+  noteRoot.innerHTML = '<p>launch day</p>'
+  const notePreview = effectScope()
+  notePreview.run(() => usePreviewSearch(ref(noteRoot), ref(''), ref([word('launch')])))
+  await settle()
+  const pickerPreview = effectScope()
+  pickerPreview.run(() => usePreviewSearch(ref(document.createElement('div')), ref('')))
+  await settle()
+  expect(registry.get('note-search')?.size).toBe(1)
+
+  pickerPreview.stop()
+
+  expect(registry.get('note-search')?.size).toBe(1)
+  notePreview.stop()
+  vi.unstubAllGlobals()
+})
+
+test('marks the list search terms as whole words', async () => {
+  const registry = new Map<string, { size: number }>()
+  vi.stubGlobal('CSS', { highlights: registry })
+  vi.stubGlobal('Highlight', FakeHighlight)
+  const root = document.createElement('div')
+  root.innerHTML = '<p>cat concat</p>'
+  const scope = effectScope()
+
+  scope.run(() => usePreviewSearch(ref(root), ref(''), ref([word('cat')])))
+  await settle()
+
+  expect(registry.get('note-search')?.size).toBe(1)
+  scope.stop()
+  vi.unstubAllGlobals()
 })

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { Note, SearchTerm } from '@calepin/shared'
-import { NoteSearchIndex, noteVersion, searchWords } from './search_index'
+import { NoteSearchIndex, noteVersion, searchPatterns, searchWords } from './search_index'
 
 function note(id: string, title: string, body: string, updatedAt = '1', revision = 1): Note {
   return { id, title, body, updated_at: updatedAt, revision } as Note
@@ -74,8 +74,8 @@ test('skips notes whose version did not change', () => {
 
 test('keeps folded copies for phrase matching and snippets', () => {
   expect(indexOf(notes).folded('a')).toEqual({
-    title: { folded: 'weekly meeting', offsets: null, sourceLength: 14 },
-    body: { folded: 'agenda for the cafe', offsets: null, sourceLength: 19 },
+    title: { folded: 'weekly meeting', runs: null, sourceLength: 14 },
+    body: { folded: 'agenda for the cafe', runs: null, sourceLength: 19 },
   })
 })
 
@@ -108,4 +108,20 @@ test('splits a term into the words the index looks for', () => {
   expect(searchWords({ text: 'foo-bar', phrase: false })).toEqual(['foo', 'bar'])
   expect(searchWords({ text: 'foo-bar', phrase: true })).toEqual(['foo-bar'])
   expect(searchWords({ text: '->', phrase: false })).toEqual(['->'])
+})
+
+test('matches complete words whole and the word being typed as a prefix', () => {
+  expect(searchPatterns({ text: 'c#', phrase: false, partial: false })).toEqual([{ text: 'c', mode: 'word' }])
+  expect(searchPatterns({ text: 'laun', phrase: false, partial: true })).toEqual([
+    { text: 'laun', mode: 'prefix' },
+  ])
+})
+
+test('matches phrases and terms without words anywhere in the text', () => {
+  expect(searchPatterns({ text: 'a b', phrase: true, partial: false })).toEqual([
+    { text: 'a b', mode: 'text' },
+  ])
+  expect(searchPatterns({ text: '->', phrase: false, partial: false })).toEqual([
+    { text: '->', mode: 'text' },
+  ])
 })

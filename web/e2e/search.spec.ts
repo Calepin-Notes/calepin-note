@@ -123,3 +123,112 @@ test('the search shortcut puts the focus in the search field', async ({ page }) 
   await page.keyboard.press('ControlOrMeta+Shift+f')
   await expect(searchField(page)).toBeFocused()
 })
+
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Sidebar' })
+const noteItems = (page: Page) => page.getByTestId('note-item')
+
+async function createNotebook(page: Page, name: string): Promise<void> {
+  await sidebar(page).getByRole('button', { name: 'New notebook' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New notebook' })
+  await dialog.getByLabel('Name').fill(name)
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog).toBeHidden()
+  await expect(page.getByTestId('list-title')).toHaveText(name)
+}
+
+async function noteAction(page: Page, name: string): Promise<void> {
+  await panel(page).getByRole('button', { name: 'Note actions' }).click()
+  await page.getByRole('menuitem', { name }).click()
+}
+
+test('filters by status, kept after a reload', async ({ page }) => {
+  const word = uniqueWord()
+  await createNote(page, `${word} ongoing`, 'Some work')
+  await panel(page).getByLabel('Status').selectOption({ label: 'Active' })
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+  await createNote(page, `${word} idle`, 'Nothing yet')
+
+  await searchField(page).fill(`${word} status:active`)
+  await expect(noteItems(page)).toHaveCount(1)
+  await expect(listedTitles(page)).toContainText(`${word} ongoing`)
+  await searchField(page).fill(`${word} -status:active`)
+  await expect(noteItems(page)).toHaveCount(1)
+  await expect(listedTitles(page)).toContainText(`${word} idle`)
+
+  await page.reload()
+  await searchField(page).fill(`${word} status:active`)
+  await expect(noteItems(page)).toHaveCount(1)
+  await expect(listedTitles(page)).toContainText(`${word} ongoing`)
+})
+
+test('book: searches the named notebook, even from another notebook view', async ({ page }) => {
+  const word = uniqueWord()
+  const shelf = `Shelf${word}`
+  await createNotebook(page, shelf)
+  await createNote(page, `${word} shelved`, 'Kept on the shelf')
+  await page
+    .getByTestId('notebook-tree')
+    .getByRole('button', { name: /^Inbox/ })
+    .click()
+  await createNote(page, `${word} inboxed`, 'Kept in the inbox')
+
+  await searchField(page).fill(word)
+  await expect(noteItems(page)).toHaveCount(1)
+  await expect(listedTitles(page)).toContainText(`${word} inboxed`)
+  await searchField(page).fill(`${word} book:${shelf}`)
+  await expect(noteItems(page)).toHaveCount(1)
+  await expect(listedTitles(page)).toContainText(`${word} shelved`)
+
+  await page.reload()
+  await searchField(page).fill(`${word} book:${shelf.toLowerCase()}`)
+  await expect(noteItems(page)).toHaveCount(1)
+  await expect(listedTitles(page)).toContainText(`${word} shelved`)
+})
+
+test('title: and body: look in one field only and highlight there', async ({ page }) => {
+  const word = uniqueWord()
+  await createNote(page, `${word} apple`, 'A ripe banana')
+  await createNote(page, `${word} banana`, 'A green apple')
+
+  await searchField(page).fill(`${word} title:apple`)
+  await expect(noteItems(page)).toHaveCount(1)
+  await expect(listedTitles(page)).toContainText(`${word} apple`)
+  await expect(listedTitles(page).getByTestId('search-highlight')).toHaveText([word, 'apple'])
+
+  await searchField(page).fill(`${word} body:apple`)
+  await expect(noteItems(page)).toHaveCount(1)
+  await expect(listedTitles(page)).toContainText(`${word} banana`)
+  await expect(noteList(page).getByTestId('note-excerpt').getByTestId('search-highlight')).toHaveText([
+    'apple',
+  ])
+
+  await page.reload()
+  await searchField(page).fill(`${word} body:banana`)
+  await expect(noteItems(page)).toHaveCount(1)
+  await expect(listedTitles(page)).toContainText(`${word} apple`)
+})
+
+test('updates the results when a matching note is edited or trashed during a search', async ({ page }) => {
+  const word = uniqueWord()
+  await createNote(page, `${word} fruit`, 'A kiwi here')
+  await searchField(page).fill(`${word} kiwi`)
+  await expect(noteItems(page)).toHaveCount(1)
+
+  await panel(page).getByRole('textbox', { name: 'Content' }).fill('A mango here')
+  await expect(page.getByTestId('note-list-empty')).toBeVisible()
+  await panel(page).getByRole('textbox', { name: 'Content' }).fill('A kiwi again')
+  await expect(noteItems(page)).toHaveCount(1)
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+
+  await noteAction(page, 'Move to trash')
+  await expect(page.getByTestId('note-list-empty')).toBeVisible()
+
+  await page.reload()
+  await searchField(page).fill(`${word} kiwi`)
+  await expect(page.getByTestId('note-list-empty')).toBeVisible()
+  await sidebar(page)
+    .getByRole('button', { name: /^Trash/ })
+    .click()
+  await expect(noteItems(page)).toHaveCount(1)
+  await expect(listedTitles(page)).toContainText(`${word} fruit`)
+})

@@ -24,12 +24,12 @@ test('gives each command the bindings in effect', () => {
 
 test('tells whether an app command can run now', () => {
   const { result } = withSetup(useCommands)
-  const duplicate = result.app.find((command) => command.id === 'note.duplicate')
+  const preview = result.app.find((command) => command.id === 'editor.togglePreview')
   const sidebar = result.app.find((command) => command.id === 'layout.toggleSidebar')
-  if (!duplicate || !sidebar) throw new Error('missing commands')
+  if (!preview || !sidebar) throw new Error('missing commands')
 
-  expect(result.isEnabled(duplicate)).toBe(false)
+  expect(result.isEnabled(preview)).toBe(false)
   useNavigationStore().openNoteId = 'n1'
-  expect(result.isEnabled(duplicate)).toBe(true)
+  expect(result.isEnabled(preview)).toBe(true)
   expect(result.isEnabled(sidebar)).toBe(true)
 })

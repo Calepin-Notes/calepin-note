@@ -49,14 +49,32 @@ test('a positive book: targets notebooks, a negated one does not', () => {
 
 test('highlights the wanted terms in their fields only', () => {
   expect(highlightTerms(parseSearchQuery('plan title:road body:"due date" -old'))).toEqual({
-    title: ['plan', 'road'],
-    body: ['plan', 'due date'],
+    title: [
+      { text: 'plan', mode: 'word' },
+      { text: 'road', mode: 'word' },
+    ],
+    body: [
+      { text: 'plan', mode: 'word' },
+      { text: 'due date', mode: 'text' },
+    ],
   })
 })
 
 test('highlights the words of a term with punctuation, as the index matched them', () => {
   expect(highlightTerms(parseSearchQuery('foo-bar "a-b"'))).toEqual({
-    title: ['foo', 'bar', 'a-b'],
-    body: ['foo', 'bar', 'a-b'],
+    title: [
+      { text: 'foo', mode: 'word' },
+      { text: 'bar', mode: 'word' },
+      { text: 'a-b', mode: 'text' },
+    ],
+    body: [
+      { text: 'foo', mode: 'word' },
+      { text: 'bar', mode: 'word' },
+      { text: 'a-b', mode: 'text' },
+    ],
   })
+})
+
+test('highlights the term being typed as a word prefix', () => {
+  expect(highlightTerms(parseSearchQuery('title:laun')).title).toEqual([{ text: 'laun', mode: 'prefix' }])
 })

@@ -26,10 +26,18 @@ test('follows the user changes', () => {
   expect(keys).not.toContain('Mod-k')
 })
 
-test('claims Mod-[ only while there is history to go back through', () => {
+test('claims Mod-Alt-o only while there is history to go back through', () => {
   const { result } = withSetup(useEditorKeymap)
-  const back = result.value.find((binding) => binding.key === 'Mod-[')
+  const back = result.value.find((binding) => binding.key === 'Mod-Alt-o')
   const view = { state: EditorState.create({ doc: '' }), dispatch: () => undefined } as never
 
   expect(back?.run?.(view)).toBe(false)
+})
+
+test('leaves Mod-[, Mod-] and Mod-\\ to CodeMirror (indentation, AltGr keys on AZERTY)', () => {
+  const { result } = withSetup(useEditorKeymap)
+
+  const keys = result.value.map((binding) => binding.key ?? '')
+
+  expect(keys.filter((key) => ['Mod-[', 'Mod-]', 'Mod-\\'].includes(key))).toEqual([])
 })

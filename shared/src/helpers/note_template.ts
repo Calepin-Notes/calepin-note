@@ -11,7 +11,8 @@ import { formatDate, type DateStyle } from './date_format.js'
  *   name) and `status` (`none`, `active`, `on_hold`, `completed`,
  *   `dropped`). Unknown keys are ignored; the block is not copied into the
  *   note. Only scalars and flat lists are read: quoted (`"…"`, `'…'`) or
- *   plain strings, `[a, b]` or `- a` lists.
+ *   plain strings, `[a, b]` or `- a` lists. A plain tag may keep its hash
+ *   (`[#meeting]`, `- #idea`); elsewhere `#` starts a comment, as in YAML.
  * - Placeholders: `{{date}}`, `{{time}}`, `{{datetime}}` in the app locale;
  *   `{{date:YYYY-MM-DD}}` with the tokens `YYYY`, `MM`, `DD`, `HH`, `mm`,
  *   `ss`, `dddd` (weekday name) and `MMMM` (month name), other characters
@@ -71,7 +72,14 @@ const keyLine = /^([A-Za-z_][\w-]*)[ \t]*:(?:[ \t]+(.*))?$/
 const listItemLine = /^[ \t]*-(?:[ \t]+(.*))?$/
 const doubleQuoted = /^"((?:[^"\\]|\\.)*)"/
 const singleQuoted = /^'((?:[^']|'')*)'/
-const flowItem = /"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,]+/g
+/**
+ * An item of a `[a, b]` list: a quoted string (white space before it
+ * allowed, so `[a, "b, c"]` keeps its comma) or plain text up to the next
+ * comma. Each quote stops at its closing quote: linear on any input.
+ */
+const flowItem = /[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*')|[^,]+/g
+/** A plain tag written with its hash, `#idea` (a `#` then no space). */
+const hashTag = /^#\S/
 const escapeSequence = /\\(u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|x[0-9A-Fa-f]{2}|.)/g
 
 const shortUnescapes: Record<string, string> = {
@@ -103,16 +111,34 @@ export function readYamlScalar(raw: string): string {
   return text.replace(/(?:^|[ \t])#.*$/, '').trim()
 }
 
-function readFlowList(inline: string): string[] {
+/**
+ * A tag item: like `readYamlScalar`, except that a plain item starting
+ * with `#` and no space after it is the tag written with its hash, which is
+ * dropped (`#idea` → `idea`, only one `#`). A `#` followed by a space stays
+ * a comment (`# none yet`, `idea # from the inbox`); a quoted item is kept
+ * as written (`"#hash"`, as exported).
+ */
+export function readTagScalar(raw: string): string {
+  const text = raw.trim()
+  return readYamlScalar(hashTag.test(text) ? text.slice(1) : text)
+}
+
+type ScalarReader = (raw: string) => string
+
+/** Keys whose items are read by their own rule, the others by `readYamlScalar`. */
+const scalarReaders = new Map<string, ScalarReader>([['tags', readTagScalar]])
+
+function readFlowList(inline: string, readScalar: ScalarReader): string[] {
   const end = inline.lastIndexOf(']')
   const inner = inline.slice(1, end === -1 ? undefined : end)
-  return (inner.match(flowItem) ?? []).map(readYamlScalar)
+  return (inner.match(flowItem) ?? []).map(readScalar)
 }
 
 function readValue(entry: YamlEntry): YamlValue {
-  if (entry.inline.startsWith('[')) return readFlowList(entry.inline)
-  if (entry.inline === '') return entry.items.map(readYamlScalar)
-  return readYamlScalar(entry.inline)
+  const readScalar = scalarReaders.get(entry.key) ?? readYamlScalar
+  if (entry.inline.startsWith('[')) return readFlowList(entry.inline, readScalar)
+  if (entry.inline === '') return entry.items.map(readScalar)
+  return readScalar(entry.inline)
 }
 
 /** `key: value` lines, each with the `- item` lines that follow it. */
@@ -155,6 +181,16 @@ export function splitFrontMatter(source: string): { yaml: string[] | null; body:
     yaml: lines.slice(1, end).map((line) => line.replace(/\r$/, '')),
     body: lines.slice(end + 1).join('\n'),
   }
+}
+
+/**
+ * Template source holding a note's body as it is: a body starting with a
+ * `---` line would be read as a front matter, so an empty front matter is
+ * put before it (used by « Save as template »).
+ */
+export function templateSourceFromNote(body: string): string {
+  const firstLine = body.replace(/^\uFEFF/, '').split('\n', 1)[0] ?? ''
+  return firstLine.trimEnd() === '---' ? `---\n---\n${body}` : body
 }
 
 function asText(value: YamlValue | undefined): string | null {

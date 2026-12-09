@@ -16,6 +16,8 @@
       "confirmDeleteTitle": "Delete this template?",
       "confirmDeleteBody": "« {title} » will be deleted on all your devices. Notes created from it are kept.",
       "confirmDelete": "Delete",
+      "saveFailed": "The template could not be saved. Your changes are kept: try again.",
+      "deleteFailed": "The template could not be deleted. Try again.",
       "actionsFor": "Actions for {title}"
     },
     "help": {
@@ -24,7 +26,7 @@
       "frontMatter": "An optional block between two --- lines, at the very start, sets the new note's fields; it is not copied into the note:",
       "keys": {
         "title": "title of the note, placeholders allowed",
-        "tags": "list of tags, created when missing",
+        "tags": "list of tags, created when missing; the # before a tag is optional ([#meeting] or [meeting]), but a # followed by a space starts a comment",
         "notebook": "notebook path from the top level, or a notebook name; created when missing (otherwise the current notebook)",
         "status": "none, active, on_hold, completed or dropped"
       },

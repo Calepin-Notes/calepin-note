@@ -41,14 +41,14 @@ test('claims app shortcuts with Ctrl/Cmd ahead of the editor, leaving plain sequ
 })
 
 test('claims the key of an app command that can run, for the app to run it', () => {
-  const [back] = editorKeyBindings({ ...defaults, appCommands: [app(['mod+['])] })
+  const [back] = editorKeyBindings({ ...defaults, appCommands: [app(['mod+alt+o'])] })
   const state = EditorState.create({ doc: 'line' })
-  expect(back?.key).toBe('Mod-[')
+  expect(back?.key).toBe('Mod-Alt-o')
   expect(back?.run?.({ state, dispatch: () => undefined } as never)).toBe(true)
 })
 
-test('leaves the key to CodeMirror while the app command cannot run (Mod-[ indents)', () => {
-  const [back] = editorKeyBindings({ ...defaults, appCommands: [app(['mod+['], false)] })
+test('leaves the key to CodeMirror while the app command cannot run', () => {
+  const [back] = editorKeyBindings({ ...defaults, appCommands: [app(['mod+alt+o'], false)] })
   const state = EditorState.create({ doc: 'line' })
   expect(back?.run?.({ state, dispatch: () => undefined } as never)).toBe(false)
 })

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { highlightSegments } from '@/helpers/search_text'
+import type { SearchPattern } from '@/helpers/text_search'
 
 /**
  * A text with the parts matching the search marked (SPEC §8.5). The mark
@@ -8,7 +9,7 @@ import { highlightSegments } from '@/helpers/search_text'
  */
 interface Props {
   text: string
-  terms?: readonly string[]
+  terms?: readonly SearchPattern[]
 }
 
 const props = withDefaults(defineProps<Props>(), { terms: () => [] })

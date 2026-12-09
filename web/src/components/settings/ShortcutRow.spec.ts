@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { nextTick } from 'vue'
 import { mount } from '@vue/test-utils'
 import type { CommandInfo } from '@/commands/types'
 import { testI18n } from '@/test/i18n'
@@ -14,10 +15,11 @@ const bold: CommandInfo & { customized: boolean } = {
 
 function mountRow(
   command: Partial<typeof bold> = {},
-  problemOf: (binding: string) => string | null = () => null
+  problemOf: (binding: string) => string | null = () => null,
+  resetProblem: string | null = null
 ) {
   return mount(ShortcutRow, {
-    props: { command: { ...bold, ...command }, problemOf },
+    props: { command: { ...bold, ...command }, problemOf, resetProblem },
     global: { plugins: [testI18n()] },
     attachTo: document.body,
   })
@@ -77,5 +79,40 @@ test('passes the problem check to the recorder, and cancelling closes it', async
   await button(wrapper, 'Cancel')?.trigger('click')
   expect(wrapper.find('[data-testid="shortcut-recorder"]').exists()).toBe(false)
   expect(wrapper.emitted('save')).toBeUndefined()
+  wrapper.unmount()
+})
+
+test('gives the focus back to Change after saving', async () => {
+  const wrapper = mountRow()
+  await button(wrapper, 'Change')?.trigger('click')
+  await wrapper.get('input').trigger('keydown', { key: 'y', ctrlKey: true, altKey: true, code: 'KeyY' })
+
+  await button(wrapper, 'Save')?.trigger('click')
+  await nextTick()
+
+  expect(document.activeElement).toBe(button(wrapper, 'Change')?.element)
+  wrapper.unmount()
+})
+
+test('gives the focus back to Change after cancelling', async () => {
+  const wrapper = mountRow()
+  await button(wrapper, 'Change')?.trigger('click')
+
+  await button(wrapper, 'Cancel')?.trigger('click')
+  await nextTick()
+
+  expect(document.activeElement).toBe(button(wrapper, 'Change')?.element)
+  wrapper.unmount()
+})
+
+test('disables Restore and says why when the defaults are taken', () => {
+  const wrapper = mountRow({ customized: true }, () => null, 'Cannot restore')
+
+  const restore = button(wrapper, 'Restore')
+
+  expect(restore?.attributes('disabled')).toBeDefined()
+  expect(wrapper.text()).toContain('Cannot restore')
+  const described = restore?.attributes('aria-describedby') ?? ''
+  expect(wrapper.find(`[id="${described}"]`).text()).toBe('Cannot restore')
   wrapper.unmount()
 })

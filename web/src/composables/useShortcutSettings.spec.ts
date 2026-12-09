@@ -66,3 +66,35 @@ test('disables, resets one and resets every shortcut', () => {
   result.resetAll()
   expect(shortcuts.overrides).toEqual({})
 })
+
+test('refuses a key kept for editing or the browser', () => {
+  const { result } = withSetup(useShortcutSettings)
+  expect(result.problemMessage(commandOf(result, 'format.bold'), 'mod+c')).toContain('kept for editing')
+})
+
+test('says why a command cannot go back to a default another command took', () => {
+  const { result } = withSetup(useShortcutSettings)
+  result.save('note.duplicate', 'g d')
+  result.save('view.trash', 'mod+d')
+
+  expect(result.resetProblem('note.duplicate')).toBe(
+    'Cannot restore: its default shortcut is now used by “Go to the trash” (Everywhere). Change or disable that one first.'
+  )
+})
+
+test('does not restore a default another command took', () => {
+  const { result } = withSetup(useShortcutSettings)
+  result.save('note.duplicate', 'g d')
+  result.save('view.trash', 'mod+d')
+
+  result.reset('note.duplicate')
+
+  expect(commandOf(result, 'note.duplicate').bindings).toEqual(['g d'])
+})
+
+test('has no reset problem while the defaults are free', () => {
+  const { result } = withSetup(useShortcutSettings)
+  result.save('note.duplicate', 'g d')
+
+  expect(result.resetProblem('note.duplicate')).toBeNull()
+})

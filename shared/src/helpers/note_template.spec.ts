@@ -4,11 +4,13 @@ import {
   fillPlaceholders,
   formatDatePattern,
   parseTemplate,
+  readTagScalar,
   readYamlScalar,
   removeAgentBlocks,
   renderTemplate,
   splitFrontMatter,
   templateAgentInstructions,
+  templateSourceFromNote,
 } from './note_template.js'
 
 /** 8 December 2026, 09:05:07 in the device's time zone. */
@@ -95,6 +97,70 @@ test('reads quoted, escaped and commented scalars', () => {
   expect(readYamlScalar('plain value # comment')).toBe('plain value')
   expect(readYamlScalar('"unterminated')).toBe('"unterminated')
   expect(readYamlScalar('"\\U00110000"')).toBe('\uFFFD')
+})
+
+test('reads tags written with a leading hash in a flow list, a block list or alone', () => {
+  const tagsOf = (yaml: string) => parseTemplate(`---\n${yaml}\n---\n`).fields.tags
+
+  expect(tagsOf('tags: [#meeting, idea]')).toEqual(['meeting', 'idea'])
+  expect(tagsOf('tags:\n  - #idea\n  - todo')).toEqual(['idea', 'todo'])
+  expect(tagsOf('tags: #meeting')).toEqual(['meeting'])
+})
+
+test('strips only one leading hash from a plain tag and keeps a quoted one', () => {
+  const tagsOf = (yaml: string) => parseTemplate(`---\n${yaml}\n---\n`).fields.tags
+
+  expect(tagsOf('tags: [#c#, "#hash"]')).toEqual(['c#', '#hash'])
+})
+
+test('still reads a hash followed by a space as a comment in tags', () => {
+  const tagsOf = (yaml: string) => parseTemplate(`---\n${yaml}\n---\n`).fields.tags
+
+  expect(tagsOf('tags: # none yet')).toEqual([])
+  expect(tagsOf('tags:\n  - idea # from the inbox\n  - # nothing')).toEqual(['idea'])
+})
+
+test('keeps a hash at the start of a title as a comment, as in YAML', () => {
+  expect(parseTemplate('---\ntitle: #1\n---\n').fields.title).toBe('')
+})
+
+test('reads a tag scalar with or without its hash', () => {
+  expect(readTagScalar(' #idea ')).toBe('idea')
+  expect(readTagScalar('idea')).toBe('idea')
+  expect(readTagScalar('# comment')).toBe('')
+  expect(readTagScalar("'#kept'")).toBe('#kept')
+})
+
+test('reads a quoted flow item that follows a comma and a space', () => {
+  const parsed = parseTemplate('---\nnotebook: [Work, "R&D, Ops"]\ntags: [a,  \'b, c\' ]\n---\n')
+
+  expect(parsed.fields.notebook).toEqual(['Work', 'R&D, Ops'])
+  expect(parsed.fields.tags).toEqual(['a', 'b, c'])
+})
+
+test('splits an empty front matter from a body that starts with a rule', () => {
+  expect(splitFrontMatter('---\n---\n---\ntitle: kept\n---\nText')).toEqual({
+    yaml: [],
+    body: '---\ntitle: kept\n---\nText',
+  })
+})
+
+test('protects a note body that starts with a rule behind an empty front matter', () => {
+  const body = '---\ntitle: kept\n---\nText'
+
+  const source = templateSourceFromNote(body)
+
+  expect(source).toBe(`---\n---\n${body}`)
+  expect(parseTemplate(source)).toEqual({
+    fields: { title: null, tags: [], notebook: null, status: null },
+    body,
+  })
+})
+
+test('keeps a note body that does not start with a rule as it is', () => {
+  expect(templateSourceFromNote('# Day\n---\nmore')).toBe('# Day\n---\nmore')
+  expect(templateSourceFromNote('')).toBe('')
+  expect(templateSourceFromNote('----\nText')).toBe('----\nText')
 })
 
 test('splits a front matter closed by dots and drops a byte order mark', () => {
@@ -189,6 +255,12 @@ test('handles repeated unclosed placeholder openings in linear time', () => {
   expect(timed(() => fillPlaceholders('{{a:'.repeat(250_000), context))).toBeLessThan(200)
   expect(timed(() => fillPlaceholders('{{date:'.repeat(150_000), context))).toBeLessThan(200)
   expect(timed(() => fillPlaceholders('{{title '.repeat(125_000), context))).toBeLessThan(200)
+})
+
+test('handles a megabyte flow list of unclosed quotes in linear time', () => {
+  const source = `---\ntags: [${' "a, \'b,'.repeat(megabyte / 8)}\n---\n`
+
+  expect(timed(() => parseTemplate(source))).toBeLessThan(200)
 })
 
 test('does not let a placeholder format span braces or lines', () => {

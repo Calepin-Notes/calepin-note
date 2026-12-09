@@ -84,6 +84,54 @@ export function findConflict(
   return clash ?? null
 }
 
+/**
+ * The first default binding of a command that would clash, once restored,
+ * with a binding another command has now (the user gave that key away).
+ */
+export function defaultsConflict(
+  command: { id: string; context: ShortcutContext; bindings: readonly string[] },
+  commands: readonly BoundCommand[]
+): ShortcutConflict | null {
+  const clashes = command.bindings.map((binding) => findConflict(binding, command, commands))
+  return clashes.find((clash) => clash !== null) ?? null
+}
+
+/**
+ * Chords left to the browser, the text fields and the editor whatever the
+ * context, so that no shortcut takes them away:
+ * - editing everyone relies on: clipboard, select all, undo and redo, find;
+ * - CodeMirror's own line keys (delete line, toggle comment);
+ * - tabs and windows (new, close, quit): browsers never hand them to the page;
+ * - on Apple platforms, the Ctrl (⌃) line-editing keys of every text field.
+ */
+export const reservedChords: ReadonlySet<string> = new Set([
+  'mod+c',
+  'mod+v',
+  'mod+x',
+  'mod+a',
+  'mod+z',
+  'mod+shift+z',
+  'mod+y',
+  'mod+f',
+  'mod+shift+k',
+  'mod+/',
+  'mod+w',
+  'mod+shift+w',
+  'mod+n',
+  'mod+shift+n',
+  'mod+shift+t',
+  'mod+q',
+  'ctrl+a',
+  'ctrl+b',
+  'ctrl+d',
+  'ctrl+e',
+  'ctrl+f',
+  'ctrl+h',
+  'ctrl+k',
+  'ctrl+n',
+  'ctrl+p',
+])
+
 /** Keys that move the focus, activate or edit: never a shortcut on their own. */
 const navigationKeys = new Set([
   'enter',
@@ -102,18 +150,20 @@ const navigationKeys = new Set([
   'pagedown',
 ])
 
+export type BindingProblem = 'reserved' | 'needsModifier' | 'navigationKey'
+
 /**
  * Why a binding cannot be given to a command of this context, or `null`:
+ * - `reserved`: it starts with a chord kept for editing or the browser
+ *   (`reservedChords`); a second chord is free, as the first one goes first;
  * - `needsModifier`: in the editor, a key without Ctrl/Cmd or Alt types text;
  * - `navigationKey`: elsewhere, a sequence cannot start with a bare key that
  *   moves the focus or activates a control (Enter, Tab, arrows…), Shift
  *   included (Shift+Tab, Shift+arrows).
  */
-export function bindingProblem(
-  binding: string,
-  context: ShortcutContext
-): 'needsModifier' | 'navigationKey' | null {
+export function bindingProblem(binding: string, context: ShortcutContext): BindingProblem | null {
   const first = binding.split(' ')[0] ?? ''
+  if (reservedChords.has(first)) return 'reserved'
   if (hasCommandModifier(first)) return null
   if (context === 'editor') return 'needsModifier'
   return navigationKeys.has(first.split('+').at(-1) ?? '') ? 'navigationKey' : null

@@ -1,13 +1,10 @@
 import { fuzzyMatch } from './fuzzy'
+import type { TextSegment } from './text_search'
 
 /**
  * Pieces of a text with the characters a fuzzy query matched marked, for
  * highlighting results of the palette and the filterable menus (SPEC §8.5).
  */
-export interface TextSegment {
-  text: string
-  matched: boolean
-}
 
 /** Characters with the combining marks following them, and the index of each. */
 const characters = /\p{M}+|[^\p{M}]\p{M}*/gsu
@@ -21,11 +18,11 @@ export function matchedSegments(text: string, positions: readonly number[]): Tex
   return Array.from(text.matchAll(characters)).reduce<TextSegment[]>((segments, match) => {
     const isMatch = matched.has(match.index)
     const last = segments.at(-1)
-    if (last && last.matched === isMatch) {
+    if (last && last.match === isMatch) {
       last.text += match[0]
       return segments
     }
-    segments.push({ text: match[0], matched: isMatch })
+    segments.push({ text: match[0], match: isMatch })
     return segments
   }, [])
 }

@@ -49,6 +49,8 @@ function showSearch({ editor, layout, search }: AppCommandDeps): void {
 export function appCommands(deps: AppCommandDeps): AppCommand[] {
   const { editor, navigation, layout, palette } = deps
   const hasNote = () => navigation.openNoteId !== null
+  // A note in the trash cannot be duplicated: its keys are left alone.
+  const hasLiveNote = () => navigation.openNote?.trashed_at === null
   return [
     {
       id: 'palette.open',
@@ -67,11 +69,12 @@ export function appCommands(deps: AppCommandDeps): AppCommand[] {
       run: deps.createNote,
     },
     {
-      // Browsers keep Ctrl/Cmd+T for a new tab: the second binding works there.
+      // Browsers keep Ctrl/Cmd+T for a new tab: the first binding (shown in
+      // the palette) works there, the second one in the desktop app.
       id: 'template.new',
       label: 'commands.template.new',
       context: 'app',
-      bindings: ['mod+t', 'mod+alt+t'],
+      bindings: ['mod+alt+t', 'mod+t'],
       run: () => deps.templates.openPicker(),
     },
     {
@@ -86,14 +89,18 @@ export function appCommands(deps: AppCommandDeps): AppCommand[] {
       label: 'commands.note.duplicate',
       context: 'list',
       bindings: ['mod+d'],
-      enabled: hasNote,
+      enabled: hasLiveNote,
       run: () => (navigation.openNoteId ? deps.duplicateNote(navigation.openNoteId) : undefined),
     },
     {
+      // O then P, side by side on QWERTY and AZERTY alike: back, forward.
+      // Letters, since punctuation needs AltGr on some layouts; not arrows,
+      // as Cmd+Option+arrows switch tabs on macOS and Ctrl+Alt+arrows
+      // switch workspaces on GNOME, before the page ever sees them.
       id: 'history.back',
       label: 'commands.history.back',
       context: 'app',
-      bindings: ['mod+['],
+      bindings: ['mod+alt+o'],
       enabled: () => editor.canGoBack,
       run: editor.goBack,
     },
@@ -101,7 +108,7 @@ export function appCommands(deps: AppCommandDeps): AppCommand[] {
       id: 'history.forward',
       label: 'commands.history.forward',
       context: 'app',
-      bindings: ['mod+]'],
+      bindings: ['mod+alt+p'],
       enabled: () => editor.canGoForward,
       run: editor.goForward,
     },
@@ -146,10 +153,11 @@ export function appCommands(deps: AppCommandDeps): AppCommand[] {
       run: editor.requestOutline,
     },
     {
+      // Ctrl/Cmd+B is bold in the editor: B for the bar, with Alt.
       id: 'layout.toggleSidebar',
       label: 'commands.layout.toggleSidebar',
       context: 'app',
-      bindings: ['mod+\\'],
+      bindings: ['mod+alt+b'],
       run: () => layout.toggle('sidebar'),
     },
     {

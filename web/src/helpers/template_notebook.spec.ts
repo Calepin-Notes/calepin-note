@@ -16,7 +16,10 @@ const notebooks = [
 const homeScope = new Set(['home', 'recipes'])
 
 test('uses an existing notebook outside any workspace', () => {
-  expect(planTemplateNotebook(notebooks, ['work', 'clients'], null)).toEqual({ kind: 'existing', id: 'clients' })
+  expect(planTemplateNotebook(notebooks, ['work', 'clients'], null)).toEqual({
+    kind: 'existing',
+    id: 'clients',
+  })
 })
 
 test('uses an existing notebook inside the workspace', () => {
@@ -85,4 +88,39 @@ test('keeps the caller notebook when the existing part of the path lies outside 
 
 test('keeps the caller notebook when the workspace root is unknown', () => {
   expect(planTemplateNotebook(notebooks, ['Garden'], new Set(['gone']))).toBeNull()
+})
+
+test('uses the existing path below the workspace root when the template is applied again', () => {
+  const grown = [...notebooks, notebook('garden', 'home', 'Garden'), notebook('herbs', 'garden', 'Herbs')]
+
+  expect(planTemplateNotebook(grown, ['Garden', 'Herbs'], homeScope)).toEqual({
+    kind: 'existing',
+    id: 'herbs',
+  })
+})
+
+test('uses the existing path below a nested workspace root, its own name included', () => {
+  const grown = [...notebooks, notebook('acme', 'clients', 'Acme')]
+
+  expect(planTemplateNotebook(grown, ['Clients', 'Acme'], new Set(['clients', 'acme']))).toEqual({
+    kind: 'existing',
+    id: 'acme',
+  })
+})
+
+test('prefers the same-name notebook of the workspace over a top-level one', () => {
+  const twins = [notebook('other-recipes', null, 'Recipes'), ...notebooks]
+
+  expect(planTemplateNotebook(twins, ['Recipes'], homeScope)).toEqual({ kind: 'existing', id: 'recipes' })
+})
+
+test('finds a single name deep inside the workspace before one outside it', () => {
+  const twins = [
+    notebook('top-ideas', null, 'Ideas'),
+    ...notebooks,
+    notebook('home-ideas', 'recipes', 'Ideas'),
+  ]
+  const scope = new Set([...homeScope, 'home-ideas'])
+
+  expect(planTemplateNotebook(twins, ['Ideas'], scope)).toEqual({ kind: 'existing', id: 'home-ideas' })
 })

@@ -11,7 +11,7 @@ test('keeps the offsets implicit when no character changes length', () => {
   const folded = foldWithOffsets(text)
 
   expect(folded.folded).toBe('ecrire ca 😀 한')
-  expect(folded.offsets).toBeNull()
+  expect(folded.runs).toBeNull()
   expect(sourceIndex(folded, 3)).toBe(3)
   expect(sourceIndex(folded, 99)).toBe(text.length)
 })
@@ -36,5 +36,31 @@ test('drops stray marks at the start of a text', () => {
 })
 
 test('folds an empty text to an empty one', () => {
-  expect(foldWithOffsets('')).toEqual({ folded: '', offsets: null, sourceLength: 0 })
+  expect(foldWithOffsets('')).toEqual({ folded: '', runs: null, sourceLength: 0 })
+})
+
+test('folds a run of white space into one space, as the search query does', () => {
+  expect(foldText('launch  \n\tparty')).toBe('launch party')
+})
+
+test('maps indexes after a collapsed run of white space back to the original text', () => {
+  const text = 'one  \n two three'
+
+  const folded = foldWithOffsets(text)
+
+  expect(folded.folded).toBe('one two three')
+  expect(text.slice(sourceIndex(folded, 4), sourceIndex(folded, 7))).toBe('two')
+  expect(text.slice(sourceIndex(folded, 8), sourceIndex(folded, 13))).toBe('three')
+  expect(sourceIndex(folded, 3)).toBe(3)
+})
+
+test('maps indexes when accents and runs of white space both shorten the text', () => {
+  const text = 'Cafe\u0301\n\nmenu  du jour'
+
+  const folded = foldWithOffsets(text)
+
+  expect(folded.folded).toBe('cafe menu du jour')
+  expect(text.slice(sourceIndex(folded, 0), sourceIndex(folded, 4))).toBe('Cafe\u0301')
+  expect(text.slice(sourceIndex(folded, 5), sourceIndex(folded, 9))).toBe('menu')
+  expect(text.slice(sourceIndex(folded, 13), sourceIndex(folded, 17))).toBe('jour')
 })

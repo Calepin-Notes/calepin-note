@@ -107,7 +107,9 @@ test('creates a note from a template with the keyboard shortcut', async ({ page 
 })
 
 test('creates the missing notebook a template names and keeps it after a reload', async ({ page }) => {
-  const body = ['---', 'title: Weekly review', 'notebook: [Projects, Reviews]', '---', 'Done this week'].join('\n')
+  const body = ['---', 'title: Weekly review', 'notebook: [Projects, Reviews]', '---', 'Done this week'].join(
+    '\n'
+  )
   await createTemplate(page, 'Weekly review', body)
   await page.getByRole('link', { name: 'Back to notes' }).click()
 
@@ -125,4 +127,62 @@ test('creates the missing notebook a template names and keeps it after a reload'
   await tree.getByRole('button', { name: 'Expand Projects' }).click()
   await tree.getByText('Reviews').click()
   await expect(noteList(page).getByRole('button', { name: 'Weekly review' })).toBeVisible()
+})
+
+const templateRow = (page: Page, name: string) =>
+  settings(page).getByTestId('template-row').getByRole('button', { name, exact: true })
+
+async function openSettings(page: Page): Promise<void> {
+  await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+  await expect(settings(page)).toBeVisible()
+}
+
+test('saves a note as a template and keeps it after a reload', async ({ page }) => {
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill('Standup notes')
+  await panel(page).getByRole('textbox', { name: 'Content' }).fill('## Yesterday\n\n## Today')
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+
+  await panel(page).getByRole('button', { name: 'Note actions' }).click()
+  await page.getByRole('menuitem', { name: 'Save as template' }).click()
+
+  await openSettings(page)
+  await expect(templateRow(page, 'Standup notes')).toBeVisible()
+  await page.reload()
+  await templateRow(page, 'Standup notes').click()
+  const dialog = page.getByRole('dialog', { name: 'Edit template' })
+  await expect(dialog.getByLabel('Name')).toHaveValue('Standup notes')
+  await expect(dialog.getByRole('textbox', { name: 'Content' })).toContainText('## Today')
+})
+
+test('edits a template and keeps the changes after a reload', async ({ page }) => {
+  await createTemplate(page, 'Retro', 'Went well')
+
+  await templateRow(page, 'Retro').click()
+  const dialog = page.getByRole('dialog', { name: 'Edit template' })
+  await dialog.getByLabel('Name').fill('Retrospective')
+  await dialog.getByRole('textbox', { name: 'Content' }).fill('Went well\n\nTo improve')
+  await dialog.getByRole('button', { name: 'Save' }).click()
+
+  await expect(dialog).toBeHidden()
+  await expect(templateRow(page, 'Retrospective')).toBeVisible()
+  await expect(templateRow(page, 'Retro')).toHaveCount(0)
+  await page.reload()
+  await templateRow(page, 'Retrospective').click()
+  await expect(dialog.getByRole('textbox', { name: 'Content' })).toContainText('To improve')
+})
+
+test('deletes a template and keeps it deleted after a reload', async ({ page }) => {
+  await createTemplate(page, 'Obsolete', 'Old structure')
+
+  await settings(page).getByRole('button', { name: 'Actions for Obsolete' }).click()
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  const confirm = page.getByRole('dialog', { name: 'Delete this template?' })
+  await confirm.getByRole('button', { name: 'Delete' }).click()
+
+  await expect(confirm).toBeHidden()
+  await expect(templateRow(page, 'Obsolete')).toHaveCount(0)
+  await page.reload()
+  await expect(settings(page)).toBeVisible()
+  await expect(templateRow(page, 'Obsolete')).toHaveCount(0)
 })

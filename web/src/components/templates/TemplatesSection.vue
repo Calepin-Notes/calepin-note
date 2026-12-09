@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { FileText, Plus } from 'lucide-vue-next'
 import type { Template } from '@calepin/shared'
 import { useTemplatesStore } from '@/stores/templates'
+import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseMenu, { type MenuItem } from '@/components/base/BaseMenu.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
@@ -21,6 +22,7 @@ const editorOpen = ref(false)
 const editing = ref<Template | null>(null)
 const deleting = ref<Template | null>(null)
 const confirmOpen = ref(false)
+const deleteFailed = ref(false)
 
 const menuItems = computed<MenuItem[]>(() => [
   { key: 'edit', label: t('templates.settings.edit') },
@@ -39,14 +41,22 @@ function onSelect(template: Template, key: string): void {
   confirmOpen.value = true
 }
 
+/** Stores the edited template; a failure is shown by the editor, which stays open. */
 async function save(fields: { title: string; body: string }): Promise<void> {
   if (editing.value) await templates.update(editing.value.id, fields)
   else await templates.create(fields.title, fields.body)
 }
 
+/** Deletes the confirmed template; a failure is shown above the list. */
 async function confirmDelete(): Promise<void> {
   const template = deleting.value
-  if (template) await templates.remove(template.id)
+  if (!template) return
+  deleteFailed.value = false
+  try {
+    await templates.remove(template.id)
+  } catch {
+    deleteFailed.value = true
+  }
 }
 </script>
 
@@ -57,6 +67,7 @@ async function confirmDelete(): Promise<void> {
     :description="t('templates.settings.description')"
   >
     <div class="flex flex-col gap-3" data-testid="templates-settings">
+      <BaseAlert v-if="deleteFailed" tone="error">{{ t('templates.settings.deleteFailed') }}</BaseAlert>
       <p v-if="templates.all.length === 0" class="text-sm text-cocoa-soft">
         {{ t('templates.settings.empty') }}
       </p>
@@ -90,7 +101,7 @@ async function confirmDelete(): Promise<void> {
       </div>
       <TemplateSyntaxHelp />
     </div>
-    <TemplateEditorDialog v-model:open="editorOpen" :template="editing" @save="save" />
+    <TemplateEditorDialog v-model:open="editorOpen" :template="editing" :submit="save" />
     <ConfirmDialog
       v-model:open="confirmOpen"
       :title="t('templates.settings.confirmDeleteTitle')"

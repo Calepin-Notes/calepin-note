@@ -82,26 +82,57 @@ export function sameName(notebook: Notebook, name: string): boolean {
   return notebook.name.trim().toLowerCase() === name.trim().toLowerCase()
 }
 
+/** Same-name notebooks in a stable order: lowest position, then id. */
+function byPositionThenId(a: Notebook, b: Notebook): number {
+  return a.position - b.position || a.id.localeCompare(b.id)
+}
+
+/**
+ * Children of `parentId` (the top level when `null`) named `name`, in a
+ * stable order whatever the order of the list.
+ */
+export function namedChildren(
+  notebooks: readonly Notebook[],
+  parentId: string | null,
+  name: string
+): Notebook[] {
+  return notebooks
+    .filter((item) => item.parent_id === parentId && sameName(item, name))
+    .toSorted(byPositionThenId)
+}
+
+/**
+ * Notebook named `name` anywhere: the shallowest first, then the lowest
+ * position, then the id (same result whatever the order of the list).
+ */
+function shallowestNamed(notebooks: readonly Notebook[], name: string): Notebook | null {
+  const matches = notebooks.filter((item) => sameName(item, name))
+  const depths = new Map(matches.map((item) => [item.id, notebookPath(notebooks, item.id).length]))
+  const depthOf = (notebook: Notebook) => depths.get(notebook.id) ?? 0
+  return matches.toSorted((a, b) => depthOf(a) - depthOf(b) || byPositionThenId(a, b))[0] ?? null
+}
+
 /**
  * Notebook at a path of names from the top level (`["Work", "Projects"]`,
- * case-insensitive), as written in an export or a template front matter. A
- * single name not found at the top level matches a notebook of that name
- * anywhere.
+ * case-insensitive), as written in an export or a template front matter.
+ * Same-name siblings are all followed, the lowest position first, so the
+ * result never depends on the order of the list. A single name not found
+ * at the top level matches a notebook of that name anywhere (see
+ * `shallowestNamed`).
  */
 export function findNotebookByPath(
   notebooks: readonly Notebook[],
   names: readonly string[]
 ): Notebook | null {
   if (names.length === 0) return null
-  const found = names.reduce<Notebook | null>((parent, name, index) => {
-    if (index > 0 && parent === null) return null
-    return notebooks.find((item) => item.parent_id === (parent?.id ?? null) && sameName(item, name)) ?? null
-  }, null)
+  const ends = names.reduce<(Notebook | null)[]>(
+    (parents, name) => parents.flatMap((parent) => namedChildren(notebooks, parent?.id ?? null, name)),
+    [null]
+  )
+  const [found] = ends
   if (found) return found
   const [only] = names
-  return names.length === 1 && only !== undefined
-    ? (notebooks.find((item) => sameName(item, only)) ?? null)
-    : null
+  return names.length === 1 && only !== undefined ? shallowestNamed(notebooks, only) : null
 }
 
 /**

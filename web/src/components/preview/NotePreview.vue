@@ -11,6 +11,7 @@ import { useEditorLabels } from '@/composables/useEditorLabels'
 import { usePreviewDiagrams } from '@/composables/usePreviewDiagrams'
 import { usePreviewHtml } from '@/composables/usePreviewHtml'
 import { usePreviewSearch } from '@/composables/usePreviewSearch'
+import type { SearchPattern } from '@/helpers/text_search'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import PreviewSearch from './PreviewSearch.vue'
 
@@ -22,7 +23,7 @@ interface Props {
   source: string
   readOnly?: boolean
   /** Terms of the note list's search, marked in the preview. */
-  highlightTerms?: readonly string[]
+  highlightTerms?: readonly SearchPattern[]
 }
 
 const props = withDefaults(defineProps<Props>(), { readOnly: false, highlightTerms: () => [] })

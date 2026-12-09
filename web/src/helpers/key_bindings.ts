@@ -98,11 +98,16 @@ function readsKeyFromCode(event: ChordEvent): boolean {
   return commandHeld && isNonAsciiCharacter(event.key) && !typesCharacter(event)
 }
 
+/**
+ * The key name of a press. The physical key is tried first: on macOS,
+ * Option makes a dead key of some letters (Cmd+Option+N gives `Dead`, the
+ * tilde), which still makes `mod+alt+n`.
+ */
 function eventKeyName(event: ChordEvent): string | null {
-  if (unusableKeys.has(event.key) || event.key === '') return null
   const fromCode = readsKeyFromCode(event) ? keyFromCode(event.code) : null
-  const key = fromCode ?? keyAliases[event.key] ?? event.key
-  return key.toLowerCase()
+  if (fromCode) return fromCode
+  if (unusableKeys.has(event.key) || event.key === '') return null
+  return (keyAliases[event.key] ?? event.key).toLowerCase()
 }
 
 function joinChord(modifiers: ReadonlySet<Modifier>, key: string): string {

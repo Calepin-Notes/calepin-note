@@ -7,6 +7,7 @@ import {
   descendantIds,
   dropZone,
   findNotebookByPath,
+  namedChildren,
   nextChildPosition,
   notebookOptions,
   notebookPath,
@@ -160,4 +161,46 @@ test('finds a notebook by a single name anywhere, but not a wrong path', () => {
   expect(findNotebookByPath(notebooks, ['home', 'projects'])).toBeNull()
   expect(findNotebookByPath(notebooks, ['nowhere'])).toBeNull()
   expect(findNotebookByPath(notebooks, [])).toBeNull()
+})
+
+test('finds a path through the same-name sibling that holds it', () => {
+  const twins = [
+    notebook('work-a', null, 1, 'Work'),
+    notebook('work-b', null, 2, 'Work'),
+    notebook('reviews', 'work-b', 1),
+  ]
+
+  expect(findNotebookByPath(twins, ['Work', 'Reviews'])?.id).toBe('reviews')
+})
+
+test('prefers the lowest position among same-name siblings, whatever the list order', () => {
+  const twins = [notebook('late', null, 3, 'Ideas'), notebook('early', null, 1, 'Ideas')]
+
+  expect(findNotebookByPath(twins, ['Ideas'])?.id).toBe('early')
+})
+
+test('finds a single name at the shallowest depth first, then the lowest position', () => {
+  const nested = [
+    notebook('deep', 'projects', 1, 'Ideas'),
+    notebook('second', 'home', 2, 'Ideas'),
+    notebook('first', 'work', 1, 'Ideas'),
+    ...notebooks,
+  ]
+
+  expect(findNotebookByPath(nested, ['ideas'])?.id).toBe('first')
+})
+
+test('lists the same-name children of a parent by position, then id', () => {
+  const twins = [
+    notebook('b', 'work', 2, 'Ideas'),
+    notebook('c', 'work', 1, 'IDEAS'),
+    notebook('a', 'work', 2, 'Ideas'),
+  ]
+
+  expect(namedChildren([...notebooks, ...twins], 'work', 'ideas').map((item) => item.id)).toEqual([
+    'c',
+    'a',
+    'b',
+  ])
+  expect(namedChildren(twins, null, 'ideas')).toEqual([])
 })

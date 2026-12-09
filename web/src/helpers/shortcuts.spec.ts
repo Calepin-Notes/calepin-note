@@ -1,12 +1,15 @@
 import { expect, test } from 'vitest'
+import { normalizeBinding } from './key_bindings'
 import {
   usableOverride,
   bindingProblem,
   bindingsClash,
   contextsOverlap,
+  defaultsConflict,
   dispatchEntries,
   findConflict,
   parseShortcutOverrides,
+  reservedChords,
   withOverride,
   type BoundCommand,
 } from './shortcuts'
@@ -78,7 +81,7 @@ test('requires Ctrl/Cmd or Alt for an editor binding', () => {
   expect(bindingProblem('x', 'editor')).toBe('needsModifier')
   expect(bindingProblem('shift+x', 'editor')).toBe('needsModifier')
   expect(bindingProblem('alt+x', 'editor')).toBeNull()
-  expect(bindingProblem('mod+x', 'editor')).toBeNull()
+  expect(bindingProblem('mod+j', 'editor')).toBeNull()
   expect(bindingProblem('ctrl+x', 'editor')).toBeNull()
 })
 
@@ -95,6 +98,45 @@ test('accepts plain keys, sequences and navigation keys with a modifier outside 
   expect(bindingProblem('g enter', 'list')).toBeNull()
   expect(bindingProblem('mod+enter', 'app')).toBeNull()
   expect(bindingProblem('alt+arrowup', 'list')).toBeNull()
+})
+
+test('refuses the clipboard, undo, select all and find keys in every context', () => {
+  expect(bindingProblem('mod+c', 'editor')).toBe('reserved')
+  expect(bindingProblem('mod+v', 'app')).toBe('reserved')
+  expect(bindingProblem('mod+z', 'list')).toBe('reserved')
+  expect(bindingProblem('mod+shift+z', 'app')).toBe('reserved')
+  expect(bindingProblem('mod+f', 'editor')).toBe('reserved')
+})
+
+test('refuses the line-editing Ctrl keys of macOS text fields', () => {
+  expect(bindingProblem('ctrl+a', 'app')).toBe('reserved')
+  expect(bindingProblem('ctrl+e', 'editor')).toBe('reserved')
+})
+
+test('refuses a sequence starting with a reserved chord, not one ending with it', () => {
+  expect(bindingProblem('mod+c g', 'app')).toBe('reserved')
+  expect(bindingProblem('mod+k mod+c', 'app')).toBeNull()
+})
+
+test('keeps reserved chords in canonical form', () => {
+  expect([...reservedChords].every((chord) => normalizeBinding(chord) === chord)).toBe(true)
+})
+
+test('ignores a stored override using a reserved chord', () => {
+  expect(usableOverride({ a: ['mod+c'] }, { id: 'a', context: 'app' })).toBeNull()
+})
+
+test('finds the command that took a default binding away', () => {
+  const taken: BoundCommand[] = [...commands, { id: 'view.trash', context: 'app', bindings: ['mod+d'] }]
+  const duplicate = { id: 'note.duplicate', context: 'list' as const, bindings: ['mod+d'] }
+
+  expect(defaultsConflict(duplicate, taken)).toEqual({ commandId: 'view.trash', binding: 'mod+d' })
+})
+
+test('reports no conflict when the default bindings are free', () => {
+  const duplicate = { id: 'note.duplicate', context: 'list' as const, bindings: ['mod+d'] }
+
+  expect(defaultsConflict(duplicate, commands)).toBeNull()
 })
 
 test('uses a stored override only when every binding is allowed in its context', () => {

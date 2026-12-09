@@ -1,5 +1,6 @@
 import type { Note, SearchQuery, SearchTerm } from '@calepin/shared'
-import { searchWords, type NoteSearchIndex } from './search_index'
+import { searchPatterns, type NoteSearchIndex } from './search_index'
+import type { SearchPattern } from './text_search'
 import type { NotePredicate } from './search_filters'
 
 /**
@@ -47,18 +48,18 @@ export function targetsNotebooks(query: SearchQuery): boolean {
 }
 
 export interface HighlightTerms {
-  title: string[]
-  body: string[]
+  title: SearchPattern[]
+  body: SearchPattern[]
 }
 
 /**
- * Texts to highlight in a result's title and body: the terms looked for
- * there, split into words like the index splits them (`foo-bar` matched
- * "foo bar", so both words are marked).
+ * What to highlight in a result's title and body: the terms looked for
+ * there, split into words and matched like the index matches them
+ * (`foo-bar` matched the words "foo" and "bar", so both are marked).
  */
 export function highlightTerms(query: SearchQuery): HighlightTerms {
   const wanted = query.terms.filter((term) => !term.negated)
   const textsIn = (field: 'title' | 'body') =>
-    wanted.filter((term) => term.field === 'any' || term.field === field).flatMap(searchWords)
+    wanted.filter((term) => term.field === 'any' || term.field === field).flatMap(searchPatterns)
   return { title: textsIn('title'), body: textsIn('body') }
 }

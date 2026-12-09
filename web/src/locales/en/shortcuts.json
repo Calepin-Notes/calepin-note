@@ -13,7 +13,9 @@
     "reset": "Restore",
     "resetFor": "Restore the default shortcut of “{command}”",
     "conflict": "Already used by “{command}” ({context}). Change or disable that one first.",
+    "resetConflict": "Cannot restore: its default shortcut is now used by “{command}” ({context}). Change or disable that one first.",
     "problems": {
+      "reserved": "This key is kept for editing or by the browser (copy, paste, undo, find…): choose another one.",
       "needsModifier": "In the editor, a shortcut needs Ctrl, ⌘ or Alt: other keys type text.",
       "navigationKey": "This key moves around or activates buttons: add Ctrl, ⌘ or Alt, or start with another key."
     },

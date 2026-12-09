@@ -80,6 +80,39 @@ test('does nothing behind an open dialog', () => {
   dialog.remove()
 })
 
+test('closes the open palette with its own chord, keeping it from the browser', () => {
+  usePaletteStore().show()
+  const dialog = document.createElement('dialog')
+  dialog.setAttribute('open', '')
+  document.body.append(dialog)
+
+  const event = press('k')
+
+  expect(event.defaultPrevented).toBe(true)
+  expect(usePaletteStore().open).toBe(false)
+  dialog.remove()
+})
+
+test('leaves other keys alone while the palette is open', () => {
+  usePaletteStore().show()
+  const dialog = document.createElement('dialog')
+  dialog.setAttribute('open', '')
+  document.body.append(dialog)
+
+  const event = press('e')
+
+  expect(event.defaultPrevented).toBe(false)
+  expect(usePaletteStore().open).toBe(true)
+  dialog.remove()
+})
+
+test('toggles the sidebar with Ctrl/Cmd+Alt+B', () => {
+  const event = press('b', { altKey: true, code: 'KeyB' })
+
+  expect(event.defaultPrevented).toBe(true)
+  expect(useLayoutStore().columns.sidebar.collapsed).toBe(true)
+})
+
 test('asks for the actions menu with Ctrl/Cmd+J', () => {
   useNavigationStore().openNoteId = 'n1'
   press('j')
@@ -201,7 +234,7 @@ test('ignores sequences without Ctrl/Cmd while typing in a field', () => {
 test('uses the bindings the user chose instead of the defaults', () => {
   useShortcutsStore().setBindings('layout.toggleSidebar', ['mod+shift+y'])
 
-  expect(press('\\').defaultPrevented).toBe(false)
+  expect(press('b', { altKey: true, code: 'KeyB' }).defaultPrevented).toBe(false)
   press('Y', { shiftKey: true })
 
   expect(useLayoutStore().columns.sidebar.collapsed).toBe(true)

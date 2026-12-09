@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { shortcutContexts, type CommandInfo, type ShortcutContext } from '@/commands/types'
 import { fuzzyFilter } from '@/helpers/fuzzy'
-import { bindingProblem, findConflict } from '@/helpers/shortcuts'
+import { bindingProblem, defaultsConflict, findConflict, type ShortcutConflict } from '@/helpers/shortcuts'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { useCommands } from './useCommands'
 
@@ -46,22 +46,44 @@ export function useShortcutSettings() {
 
   /** Message naming the command that already uses `binding`, or `null`. */
   function conflictMessage(command: CommandInfo, binding: string): string | null {
-    const conflict = findConflict(binding, command, commands.value)
+    return describeConflict(findConflict(binding, command, commands.value), 'shortcuts.conflict')
+  }
+
+  /** `message` (an i18n key) naming the command of the conflict, or `null`. */
+  function describeConflict(conflict: ShortcutConflict | null, message: string): string | null {
     const other = conflict ? all.find((candidate) => candidate.id === conflict.commandId) : undefined
     if (!other) return null
-    return t('shortcuts.conflict', {
+    return t(message, {
       command: t(other.label),
       context: t(`shortcuts.contexts.${other.context}`),
     })
+  }
+
+  const defaultsOf = (id: string) => all.find((candidate) => candidate.id === id)
+
+  /**
+   * Why `command` cannot go back to its defaults, or `null`: another command
+   * took one of its default keys meanwhile.
+   */
+  function resetProblem(id: string): string | null {
+    const defaults = defaultsOf(id)
+    if (!defaults) return null
+    return describeConflict(defaultsConflict(defaults, commands.value), 'shortcuts.resetConflict')
+  }
+
+  function reset(id: string): void {
+    const defaults = defaultsOf(id)
+    if (defaults) shortcuts.reset(defaults, commands.value)
   }
 
   return {
     filter,
     groups,
     problemMessage,
+    resetProblem,
     save: (id: string, binding: string) => shortcuts.setBindings(id, [binding]),
     disable: shortcuts.disable,
-    reset: shortcuts.reset,
+    reset,
     resetAll: shortcuts.resetAll,
   }
 }

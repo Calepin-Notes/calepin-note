@@ -75,7 +75,7 @@ export interface EditorKeymapSource {
  * command can run: CodeMirror then does nothing with the key, which goes on
  * to the app's handler on `window` (`useKeyboardShortcuts`, which runs it:
  * running it here too would run it twice). Otherwise CodeMirror keeps its
- * own binding (Mod-[ and Mod-] indent without history to go through).
+ * own binding (Mod-Alt-o and Mod-Alt-p, history keys, do nothing there).
  */
 export function editorKeyBindings(source: EditorKeymapSource): KeyBinding[] {
   const claimed = source.appCommands.flatMap((command) =>

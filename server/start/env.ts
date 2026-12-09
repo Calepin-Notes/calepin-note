@@ -9,6 +9,7 @@
 */
 
 import { Env } from '@adonisjs/core/env'
+import { optionalPositiveInteger } from '#helpers/env_rules'
 
 export default await Env.create(new URL('../', import.meta.url), {
   // Node
@@ -43,5 +44,6 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   // Rate limiting
   LIMITER_STORE: Env.schema.enum(['database', 'memory'] as const),
-  REGISTRATION_LIMIT_PER_HOUR: Env.schema.number.optional(),
+  // At least 1: 0 or a negative value would refuse every sign-up.
+  REGISTRATION_LIMIT_PER_HOUR: optionalPositiveInteger,
 })

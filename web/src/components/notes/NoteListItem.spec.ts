@@ -176,7 +176,7 @@ test('shows the conflict badge on a conflict copy', () => {
 })
 
 test('marks the search terms in the title', () => {
-  const wrapper = mountItem({ highlight: { title: ['groc'], body: [] } })
+  const wrapper = mountItem({ highlight: { title: [{ text: 'groc', mode: 'prefix' }], body: [] } })
 
   expect(titleButton(wrapper).get('mark').text()).toBe('Groc')
 })
@@ -185,7 +185,7 @@ test('shows the search snippet instead of the excerpt, with its terms marked', (
   const wrapper = mountItem({
     note: noteFixture({ body: '# Heading\nthe needle' }),
     snippet: 'the needle',
-    highlight: { title: [], body: ['needle'] },
+    highlight: { title: [], body: [{ text: 'needle', mode: 'word' }] },
   })
 
   expect(wrapper.get('[data-testid="note-excerpt"]').text()).toBe('the needle')

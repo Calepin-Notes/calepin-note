@@ -96,6 +96,31 @@ test('is not typing without AltGr', () => {
   expect(typesCharacter(key('ś', { altKey: true, code: 'KeyS' }))).toBe(false)
 })
 
+test('reads the physical letter when Option makes a dead key (macOS Cmd+Option+N)', () => {
+  expect(chordFromEvent(key('Dead', { altKey: true, metaKey: true, code: 'KeyN' }), apple)).toBe('mod+alt+n')
+})
+
+test('ignores a dead key without Alt', () => {
+  expect(chordFromEvent(key('Dead', { ctrlKey: true, code: 'BracketLeft' }), pc)).toBeNull()
+})
+
+test('cannot make Ctrl+[ on AZERTY, where AltGr types the bracket', () => {
+  expect(chordFromEvent(altGraph('[', 'Digit5'), pc)).toBe('[')
+  expect(chordFromEvent(altGraph('\\', 'Digit8'), pc)).toBe('\\')
+})
+
+test('makes the history and sidebar chords with Ctrl+Alt on AZERTY (Windows)', () => {
+  expect(chordFromEvent(altGraph('o', 'KeyO'), pc)).toBe('mod+alt+o')
+  expect(chordFromEvent(altGraph('p', 'KeyP'), pc)).toBe('mod+alt+p')
+  expect(chordFromEvent(altGraph('b', 'KeyB'), pc)).toBe('mod+alt+b')
+})
+
+test('makes the history and sidebar chords with Cmd+Option on AZERTY (macOS)', () => {
+  expect(chordFromEvent(key('œ', { altKey: true, metaKey: true, code: 'KeyO' }), apple)).toBe('mod+alt+o')
+  expect(chordFromEvent(key('π', { altKey: true, metaKey: true, code: 'KeyP' }), apple)).toBe('mod+alt+p')
+  expect(chordFromEvent(key('ß', { altKey: true, metaKey: true, code: 'KeyB' }), apple)).toBe('mod+alt+b')
+})
+
 test('ignores lone modifiers and unidentified keys', () => {
   expect(chordFromEvent(key('Control', { ctrlKey: true }), pc)).toBeNull()
   expect(chordFromEvent(key('Dead'), pc)).toBeNull()

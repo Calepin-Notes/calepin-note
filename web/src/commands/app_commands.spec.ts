@@ -1,21 +1,25 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { startLibraryWithInbox } from '@/test/components'
+import { eventually } from '@/test/library'
 import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
+import { useNotesStore } from '@/stores/notes'
 import { usePaletteStore } from '@/stores/palette'
 import { useSearchStore } from '@/stores/search'
 import { useSyncStore } from '@/stores/sync'
 import { useTemplatesStore } from '@/stores/templates'
 import { normalizeBinding } from '@/helpers/key_bindings'
+import { reservedChords } from '@/helpers/shortcuts'
 import { messages } from '@/locales'
 import { appCommands, shortcutsRoute, type AppCommandDeps } from './app_commands'
 
 let deps: AppCommandDeps
+let inboxId: string
 
 beforeEach(async () => {
-  await startLibraryWithInbox()
+  inboxId = await startLibraryWithInbox()
   deps = {
     editor: useEditorStore(),
     navigation: useNavigationStore(),
@@ -92,15 +96,54 @@ test('opens the palette', () => {
   expect(usePaletteStore().open).toBe(true)
 })
 
+/** Opens a new note of the inbox, once the library shows it. */
+async function openNewNote(): Promise<string> {
+  const note = await useNotesStore().create(inboxId)
+  useNavigationStore().openNoteId = note.id
+  await eventually(() => expect(useNavigationStore().openNote?.id).toBe(note.id))
+  return note.id
+}
+
 test('needs an open note to duplicate it, and duplicates the open one', async () => {
   const duplicate = command('note.duplicate')
   expect(duplicate.enabled?.()).toBe(false)
+  const id = await openNewNote()
 
-  useNavigationStore().openNoteId = 'n1'
   await duplicate.run()
 
   expect(duplicate.enabled?.()).toBe(true)
-  expect(deps.duplicateNote).toHaveBeenCalledWith('n1')
+  expect(deps.duplicateNote).toHaveBeenCalledWith(id)
+})
+
+test('cannot duplicate a note in the trash, leaving its keys alone', async () => {
+  const id = await openNewNote()
+
+  await useNotesStore().trash([id])
+
+  await eventually(() => expect(command('note.duplicate').enabled?.()).toBe(false))
+})
+
+test('shows a template binding browsers do not keep for a new tab first', () => {
+  expect(command('template.new').bindings[0]).toBe('mod+alt+t')
+})
+
+test('uses no default chord that needs AltGr on AZERTY', () => {
+  const altGrKeys = new Set(['[', ']', '\\', '{', '}', '|', '@', '#', '~', '`', '^'])
+  const chords = appCommands(deps).flatMap((item) => item.bindings.flatMap((binding) => binding.split(' ')))
+
+  expect(chords.filter((chord) => altGrKeys.has(chord.split('+').at(-1) ?? ''))).toEqual([])
+})
+
+test('uses no chord kept for editing or by the browser by default', () => {
+  const chords = appCommands(deps).flatMap((item) => item.bindings.map((binding) => binding.split(' ')[0]))
+
+  expect(chords.filter((chord) => reservedChords.has(chord ?? ''))).toEqual([])
+})
+
+test('uses letter chords for history and the sidebar', () => {
+  expect(command('history.back').bindings).toEqual(['mod+alt+o'])
+  expect(command('history.forward').bindings).toEqual(['mod+alt+p'])
+  expect(command('layout.toggleSidebar').bindings).toEqual(['mod+alt+b'])
 })
 
 test('creates notes only in views that allow it', () => {

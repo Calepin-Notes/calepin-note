@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { flushPromises } from '@vue/test-utils'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
   buttonByText,
   cleanUpLibraryTest,
@@ -85,4 +86,34 @@ test('deletes a template after confirmation', async () => {
   await dialogButton(wrapper, 'Delete').trigger('click')
 
   await eventually(() => expect(titles()).toEqual([]))
+})
+
+test('keeps the editor open with an alert when the template cannot be saved', async () => {
+  vi.spyOn(useTemplatesStore(), 'create').mockRejectedValue(new Error('storage full'))
+  const wrapper = mountWithStores(TemplatesSection)
+
+  await buttonByText(wrapper, 'New template').trigger('click')
+  await wrapper.get('dialog input').setValue('Journal')
+  await dialogButton(wrapper, 'Save').trigger('click')
+  await flushPromises()
+
+  expect(wrapper.find('dialog form').exists()).toBe(true)
+  expect(wrapper.get('[role="alert"]').text()).toContain('The template could not be saved.')
+  expect(wrapper.get<HTMLInputElement>('dialog input').element.value).toBe('Journal')
+})
+
+test('shows an alert and keeps the template when it cannot be deleted', async () => {
+  await stored('Daily')
+  vi.spyOn(useTemplatesStore(), 'remove').mockRejectedValue(new Error('storage full'))
+  const wrapper = mountWithStores(TemplatesSection)
+  await eventually(() => expect(rowTitles(wrapper)).toEqual(['Daily']))
+
+  await wrapper.get('button[aria-label="Actions for Daily"]').trigger('click')
+  const remove = wrapper.findAll('[role="menuitem"]').find((item) => item.text() === 'Delete')
+  await remove?.trigger('click')
+  await dialogButton(wrapper, 'Delete').trigger('click')
+  await flushPromises()
+
+  expect(wrapper.get('[role="alert"]').text()).toContain('The template could not be deleted.')
+  expect(rowTitles(wrapper)).toEqual(['Daily'])
 })

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { findMatches, stepMatch } from './text_search'
+import { findMatches, foldedMatches, stepMatch } from './text_search'
 
 test('finds every occurrence, ignoring case', () => {
   expect(findMatches('Abc abc ABC', 'abc')).toEqual([
@@ -36,4 +36,37 @@ test('matches a phrase across a line break, as the search does', () => {
   const text = 'weekly\nreunion'
 
   expect(findMatches(text, 'Weekly Réunion')).toEqual([{ start: 0, end: text.length }])
+})
+
+test('matches a complete word only as a whole word', () => {
+  expect(findMatches('cat concat cats cat.', 'cat', 'word')).toEqual([
+    { start: 0, end: 3 },
+    { start: 16, end: 19 },
+  ])
+})
+
+test('matches the word being typed at the start of words only', () => {
+  expect(findMatches('cat concat cats', 'cat', 'prefix')).toEqual([
+    { start: 0, end: 3 },
+    { start: 11, end: 14 },
+  ])
+})
+
+test('never matches a word inside another one, for one letter either', () => {
+  expect(findMatches('c# and code', 'c', 'word')).toEqual([{ start: 0, end: 1 }])
+})
+
+test('takes punctuation as a word boundary, like the index', () => {
+  expect(findMatches("l'été (cat)", 'ete', 'word')).toEqual([{ start: 2, end: 5 }])
+  expect(findMatches("l'été (cat)", 'cat', 'word')).toEqual([{ start: 7, end: 10 }])
+})
+
+test('matches a text with regular expression characters literally', () => {
+  expect(foldedMatches('a (b)* c', { text: '(b)*', mode: 'text' })).toEqual([{ start: 2, end: 6 }])
+})
+
+test('matches a phrase across a run of white space', () => {
+  const text = 'launch  \nparty'
+
+  expect(findMatches(text, 'launch party')).toEqual([{ start: 0, end: text.length }])
 })

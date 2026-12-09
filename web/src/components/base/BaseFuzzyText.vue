@@ -19,7 +19,7 @@ const segments = computed(() => fuzzySegments(props.text, props.query))
 <template>
   <span
     ><template v-for="(segment, index) in segments" :key="index"
-      ><mark v-if="segment.matched" class="bg-transparent font-bold text-coral-deep underline">{{
+      ><mark v-if="segment.match" class="bg-transparent font-bold text-coral-deep underline">{{
         segment.text
       }}</mark
       ><template v-else>{{ segment.text }}</template></template

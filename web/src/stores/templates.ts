@@ -1,6 +1,14 @@
 import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
-import type { Note, Notebook, NoteTag, RenderedTemplate, Tag, Template } from '@calepin/shared'
+import {
+  templateSourceFromNote,
+  type Note,
+  type Notebook,
+  type NoteTag,
+  type RenderedTemplate,
+  type Tag,
+  type Template,
+} from '@calepin/shared'
 import type { EntityWrite } from '@/db/writes'
 import { nowIso } from '@/helpers/clock'
 import { buildNote, buildNotebook, buildNoteTag, buildTag, buildTemplate, touch } from '@/helpers/entities'
@@ -63,14 +71,17 @@ export const useTemplatesStore = defineStore('templates', () => {
 
   /**
    * New template holding a note's stored title and body (`untitled` names
-   * it when the note has no title); `null` when the note is gone.
+   * it when the note has no title; a body starting with `---` is kept out
+   * of the front matter, see `templateSourceFromNote`); `null` when the
+   * note is gone.
    */
   async function createFromNote(noteId: string, untitled: string): Promise<Template | null> {
     const context = library.newContext()
     return library.transact(async (tx) => {
       const note = await tx.get('notes', noteId)
       if (!note) return null
-      const record = buildTemplate(context, { title: note.title.trim() || untitled, body: note.body })
+      const body = templateSourceFromNote(note.body)
+      const record = buildTemplate(context, { title: note.title.trim() || untitled, body })
       await tx.put([{ entity: 'templates', record }])
       return record
     })

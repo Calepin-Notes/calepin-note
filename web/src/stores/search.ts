@@ -86,12 +86,10 @@ export const useSearchStore = defineStore('search', () => {
     }
   )
 
-  /** Part of the body around the first match, for the result's preview. */
+  /** Part of the body's plain text around the first match, for the result's preview. */
   function snippetOf(note: Note): string | null {
-    void indexVersion.value
-    const folded = index.folded(note.id)
-    if (!active.value || !folded || highlights.value.body.length === 0) return null
-    return matchSnippet(note.body, folded.body, highlights.value.body)
+    if (!active.value || highlights.value.body.length === 0) return null
+    return matchSnippet(note.body, highlights.value.body)
   }
 
   function clear(): void {
