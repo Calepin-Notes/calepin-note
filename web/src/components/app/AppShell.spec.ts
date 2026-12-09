@@ -153,6 +153,7 @@ test('a phone goes from the sidebar to the list, then to the editor', async () =
   expect(wrapper.find('button[aria-label="Back to notebooks"]').exists()).toBe(true)
 
   useNavigationStore().open(note.id)
+  await eventually(() => expect(useNavigationStore().openNote?.id).toBe(note.id))
   await flushPromises()
   expect(columns(wrapper)).toEqual({ sidebar: false, list: false, editor: true })
   expect(router.currentRoute.value.query.pane).toBe('editor')
@@ -177,6 +178,7 @@ test('a phone keeps its back button in distraction-free mode', async () => {
   await eventually(() => expect(notes.byId.has(note.id)).toBe(true))
   const wrapper = mountWithStores(AppShell)
   useNavigationStore().open(note.id)
+  await eventually(() => expect(useNavigationStore().openNote?.id).toBe(note.id))
   await flushPromises()
 
   useEditorStore().toggleFocusMode()
@@ -192,6 +194,7 @@ test('a phone leaves distraction-free mode when it goes back from the editor', a
   await eventually(() => expect(notes.byId.has(note.id)).toBe(true))
   const wrapper = mountWithStores(AppShell)
   useNavigationStore().open(note.id)
+  await eventually(() => expect(useNavigationStore().openNote?.id).toBe(note.id))
   await flushPromises()
   useEditorStore().toggleFocusMode()
   await flushPromises()

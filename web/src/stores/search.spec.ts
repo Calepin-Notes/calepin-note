@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 // Loaded first: the test library installs fake-indexeddb before Dexie is used.
 import { eventually, startTestLibrary } from '@/test/library'
 import { deleteLocalDatabase } from '@/db/session'
@@ -191,4 +191,30 @@ test('keeps snippets in step with the index after an edit', async () => {
   const note = useNotesStore().byId.get(ids.meeting ?? '')
 
   await eventually(() => expect(note && search.snippetOf(note)).toBe('A zebra crossing'))
+})
+
+test('keeps the previous results while the index reads new bodies', async () => {
+  const search = useSearchStore()
+  const library = useLibraryStore()
+  search.query = 'launch'
+  await eventually(() => expect(visibleTitles()).toEqual(['Roadmap', 'Weekly meeting']))
+  const read = library.readNotes.bind(library)
+  let release: () => void = () => {}
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  vi.spyOn(library, 'readNotes').mockImplementation(async (noteIds) => {
+    await gate
+    return read(noteIds)
+  })
+
+  const notes = useNotesStore()
+  const launch = await notes.create(inboxId, { title: 'Launch party' })
+  await notes.update(launch.id, { body: 'Launch drinks' })
+  await eventually(() => expect(search.building).toBe(true))
+  search.query = 'drinks'
+
+  expect(visibleTitles()).toEqual(['Roadmap', 'Weekly meeting'])
+  release()
+  await eventually(() => expect(visibleTitles()).toEqual(['Launch party']))
 })
