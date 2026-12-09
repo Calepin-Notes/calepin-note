@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
 import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
@@ -12,7 +12,10 @@ beforeEach(async () => {
   noteId = (await useNotesStore().create(inboxId)).id
   await eventually(() => expect(useNotesStore().byId.has(noteId)).toBe(true))
 })
-afterEach(cleanUpLibraryTest)
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await cleanUpLibraryTest()
+})
 
 function pressCtrlD(target: EventTarget = window): KeyboardEvent {
   const event = new KeyboardEvent('keydown', { key: 'd', ctrlKey: true, bubbles: true, cancelable: true })
@@ -35,7 +38,8 @@ test('Ctrl+D duplicates the open note', async () => {
   await eventually(() => expect(useNotesStore().all).toHaveLength(2))
 })
 
-test('Cmd+D duplicates the open note too', async () => {
+test('Cmd+D duplicates the open note on Apple platforms', async () => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0)')
   useNavigationStore().openNoteId = noteId
   withSetup(useKeyboardShortcuts)
 

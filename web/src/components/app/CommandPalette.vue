@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch, type Component } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Folder, Hash, Heading, ListChecks, Search, Terminal } from 'lucide-vue-next'
+import { isComposingKey } from '@/helpers/keyboard'
 import { parsePaletteQuery, searchPalette, type PaletteKind } from '@/helpers/palette'
 import { useActiveOption } from '@/composables/useActiveOption'
 import { useCommandPalette } from '@/composables/useCommandPalette'
@@ -24,7 +25,7 @@ const query = ref('')
 
 const results = computed(() => searchPalette(items.value, query.value))
 const searched = computed(() => parsePaletteQuery(query.value).text)
-const { active, onArrow } = useActiveOption(results)
+const { active, onArrow } = useActiveOption(results, { keyOf: (item) => item.key, resetOn: query })
 
 const icons: Record<PaletteKind, Component> = {
   command: Terminal,
@@ -34,20 +35,23 @@ const icons: Record<PaletteKind, Component> = {
   task: ListChecks,
 }
 
-watch(
-  () => palette.open,
-  async (open) => {
-    if (!open) return dialog.value?.close()
-    query.value = palette.initialQuery
-    dialog.value?.showModal?.()
-    await nextTick()
-    input.value?.focus()
-  },
-  { flush: 'post' }
-)
+/** Shows or hides the dialog to follow the store (DOM effects, hence kept here). */
+async function follow(open: boolean): Promise<void> {
+  if (!open) return dialog.value?.close()
+  query.value = palette.initialQuery
+  dialog.value?.showModal?.()
+  await nextTick()
+  input.value?.focus()
+}
+
+watch(() => palette.open, follow, { flush: 'post' })
+// Asked for before the shell was on screen: shown as soon as it is.
+onMounted(() => palette.open && follow(true))
+// Never left open without a dialog to show it (Ctrl/Cmd+K would do nothing).
+onBeforeUnmount(() => palette.close())
 
 function onKeydown(event: KeyboardEvent): void {
-  if (onArrow(event)) return
+  if (isComposingKey(event) || onArrow(event)) return
   const item = results.value[active.value]
   if (event.key !== 'Enter' || !item) return
   event.preventDefault()

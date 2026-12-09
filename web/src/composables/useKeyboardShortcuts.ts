@@ -1,8 +1,9 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import type { AppCommand } from '@/commands/types'
 import { chordFromEvent } from '@/helpers/key_bindings'
-import { createSequenceMatcher } from '@/helpers/key_sequences'
-import { isTextEntryTarget } from '@/helpers/keyboard'
+import { isApplePlatform } from '@/helpers/key_display'
+import { createSequenceMatcher, resolveSequence } from '@/helpers/key_sequences'
+import { isComposingKey, isTextEntryTarget } from '@/helpers/keyboard'
 import { dispatchEntries } from '@/helpers/shortcuts'
 import { useCommands } from './useCommands'
 
@@ -13,37 +14,57 @@ import { useCommands } from './useCommands'
  * page never triggers them.
  *
  * - a modal dialog has the keyboard: nothing changes behind it;
- * - while typing in a field, only `app` bindings holding Ctrl/Cmd fire;
+ * - while typing in a field, or with a popover open, only `app` bindings
+ *   holding Ctrl/Cmd fire;
+ * - keys of an input method composition are never shortcuts;
+ * - a held key runs its command once (its repeats are swallowed);
  * - a command that cannot run now (no open note…) leaves its keys to the
  *   browser (Ctrl/Cmd+P prints without a note).
  */
 export function useKeyboardShortcuts() {
   const { app, bound, isEnabled } = useCommands()
   const matcher = createSequenceMatcher()
+  const apple = isApplePlatform(navigator)
+
+  function entriesFor(target: EventTarget | null) {
+    const available = bound(app.filter((command) => isEnabled(command)))
+    return dispatchEntries(available, isTextEntryTarget(target) || isPopoverOpen(target))
+  }
 
   function onKeydown(event: KeyboardEvent): void {
-    if (isDialogOpen(event.target)) return matcher.reset()
-    const chord = chordFromEvent(event)
+    if (isComposingKey(event)) return
+    if (isModalOpen(event.target)) return matcher.reset()
+    const chord = chordFromEvent(event, apple)
     if (!chord) return
-    const available = bound(app.filter((command) => isEnabled(command)))
-    const result = matcher.press<AppCommand>(
-      chord,
-      dispatchEntries(available, isTextEntryTarget(event.target))
-    )
+    if (event.repeat) return swallowRepeat(event, chord)
+    const result = matcher.press<AppCommand>(chord, entriesFor(event.target))
     if (result.kind === 'none') return
     event.preventDefault()
     if (result.kind === 'match') void result.value.run()
+  }
+
+  /** A held shortcut does not run again, nor reach the browser (Ctrl+P would print). */
+  function swallowRepeat(event: KeyboardEvent, chord: string): void {
+    if (resolveSequence([chord], entriesFor(event.target)).kind === 'match') event.preventDefault()
   }
 
   onMounted(() => window.addEventListener('keydown', onKeydown))
   onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 }
 
-/**
- * Whether a modal dialog is open or the key was pressed inside one. Reads the
- * live document, hence kept here rather than in a pure helper.
+/*
+ * The two checks below read the live document, hence kept here rather than
+ * in a pure helper.
  */
-function isDialogOpen(target: EventTarget | null): boolean {
+
+/** Whether a modal dialog is open or the key was pressed inside one. */
+function isModalOpen(target: EventTarget | null): boolean {
   const insideDialog = target instanceof Element && target.closest('dialog') !== null
   return insideDialog || document.querySelector('dialog[open]') !== null
+}
+
+/** Whether a non-modal popover (`BasePopover`) is open or has the focus. */
+function isPopoverOpen(target: EventTarget | null): boolean {
+  const insidePopover = target instanceof Element && target.closest('[role="dialog"]') !== null
+  return insidePopover || document.querySelector('[role="dialog"]') !== null
 }

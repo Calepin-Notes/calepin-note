@@ -9,11 +9,12 @@ import BaseButton from '@/components/base/BaseButton.vue'
 /**
  * Records a new binding (SPEC §8.9): the keys pressed in the field, one
  * chord or a sequence of two. Escape cancels, Tab leaves the field; a
- * binding already used elsewhere is named and cannot be saved.
+ * binding the command may not use (a bare navigation key, a key that types
+ * in the editor) or already used elsewhere is explained and cannot be saved.
  */
 interface Props {
-  /** Message naming the command already using a binding, or `null`. */
-  conflictOf: (binding: string) => string | null
+  /** Why a binding cannot be saved (forbidden key, conflict), or `null`. */
+  problemOf: (binding: string) => string | null
 }
 
 const props = defineProps<Props>()
@@ -27,7 +28,7 @@ const apple = isApplePlatform(navigator)
 
 const binding = computed(() => chords.value.join(' '))
 const display = computed(() => (binding.value ? formatBinding(binding.value, apple).join(' ') : ''))
-const conflict = computed(() => (binding.value ? props.conflictOf(binding.value) : null))
+const problem = computed(() => (binding.value ? props.problemOf(binding.value) : null))
 
 /** Captures the keys (DOM event handling, hence kept here). */
 function onKeydown(event: KeyboardEvent): void {
@@ -35,7 +36,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (event.key === 'Tab' && plain) return
   event.preventDefault()
   if (event.key === 'Escape' && plain) return emit('cancel')
-  const chord = chordFromEvent(event)
+  const chord = chordFromEvent(event, apple)
   if (!chord) return
   chords.value = recordChord(chords.value, chord, event.timeStamp - lastAt)
   lastAt = event.timeStamp
@@ -54,20 +55,20 @@ onMounted(() => field.value?.focus())
       readonly
       :placeholder="t('shortcuts.record.placeholder')"
       :aria-describedby="`${id}-help`"
-      :aria-invalid="conflict ? 'true' : undefined"
+      :aria-invalid="problem ? 'true' : undefined"
       class="min-h-11 w-full rounded-control border-2 border-outline bg-white px-3 font-mono text-sm text-cocoa outline-none focus:border-coral aria-[invalid=true]:border-coral-deep"
       @keydown="onKeydown"
     />
     <p
       :id="`${id}-help`"
       class="text-sm"
-      :class="conflict ? 'text-coral-deep' : 'text-cocoa-soft'"
+      :class="problem ? 'text-coral-deep' : 'text-cocoa-soft'"
       role="status"
     >
-      {{ conflict ?? t('shortcuts.record.help') }}
+      {{ problem ?? t('shortcuts.record.help') }}
     </p>
     <div class="flex flex-wrap gap-2">
-      <BaseButton :disabled="!binding || conflict !== null" @click="emit('save', binding)">{{
+      <BaseButton :disabled="!binding || problem !== null" @click="emit('save', binding)">{{
         t('shortcuts.record.save')
       }}</BaseButton>
       <BaseButton variant="secondary" @click="emit('cancel')">{{ t('shortcuts.record.cancel') }}</BaseButton>

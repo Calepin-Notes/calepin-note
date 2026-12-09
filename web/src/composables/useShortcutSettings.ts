@@ -2,7 +2,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { shortcutContexts, type CommandInfo, type ShortcutContext } from '@/commands/types'
 import { fuzzyFilter } from '@/helpers/fuzzy'
-import { findConflict } from '@/helpers/shortcuts'
+import { bindingProblem, findConflict } from '@/helpers/shortcuts'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { useCommands } from './useCommands'
 
@@ -35,6 +35,15 @@ export function useShortcutSettings() {
       .filter((group) => group.commands.length > 0)
   })
 
+  /**
+   * Why `binding` cannot be saved for `command`, or `null`: a key it may
+   * not use in its context, or the command that already uses it.
+   */
+  function problemMessage(command: CommandInfo, binding: string): string | null {
+    const problem = bindingProblem(binding, command.context)
+    return problem ? t(`shortcuts.problems.${problem}`) : conflictMessage(command, binding)
+  }
+
   /** Message naming the command that already uses `binding`, or `null`. */
   function conflictMessage(command: CommandInfo, binding: string): string | null {
     const conflict = findConflict(binding, command, commands.value)
@@ -49,7 +58,7 @@ export function useShortcutSettings() {
   return {
     filter,
     groups,
-    conflictMessage,
+    problemMessage,
     save: (id: string, binding: string) => shortcuts.setBindings(id, [binding]),
     disable: shortcuts.disable,
     reset: shortcuts.reset,

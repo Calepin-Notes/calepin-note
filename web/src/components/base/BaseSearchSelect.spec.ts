@@ -77,3 +77,16 @@ test('does not open when disabled and shows the placeholder without a value', as
   expect(wrapper.find('[role="listbox"]').exists()).toBe(false)
   wrapper.unmount()
 })
+
+test('leaves Enter to the input method while composing', async () => {
+  const wrapper = mountSelect()
+  await wrapper.get('button').trigger('click')
+  const input = wrapper.get('input[role="combobox"]')
+
+  await input.trigger('keydown', { key: 'Enter', isComposing: true })
+  await input.trigger('keydown', { key: 'Enter', keyCode: 229 })
+
+  expect(wrapper.emitted('update:modelValue')).toBeUndefined()
+  expect(wrapper.find('[role="listbox"]').exists()).toBe(true)
+  wrapper.unmount()
+})

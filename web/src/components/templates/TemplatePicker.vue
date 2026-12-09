@@ -4,27 +4,27 @@ import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { FileText } from 'lucide-vue-next'
 import { fuzzyFilter } from '@/helpers/fuzzy'
-import { nextFocusIndex } from '@/helpers/roving_focus'
+import { isComposingKey } from '@/helpers/keyboard'
+import { useActiveOption } from '@/composables/useActiveOption'
 import { useNoteTemplates } from '@/composables/useNoteTemplates'
 import { useTemplatesStore } from '@/stores/templates'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
-import BaseTextField from '@/components/base/BaseTextField.vue'
 import NotePreview from '@/components/preview/NotePreview.vue'
 
 /**
  * Template picker (SPEC §8.6): search, list and preview of the rendered
  * note. Opened by Ctrl/Cmd+T (a new note) or by an empty note's button
- * (that note is filled), through `templates.openPicker`.
+ * (that note is filled), through `templates.openPicker`. The search field
+ * is a combobox: the focus stays in it, arrows move the highlighted option.
  */
 const { t } = useI18n()
 const router = useRouter()
 const templates = useTemplatesStore()
 const { render, applyTemplate } = useNoteTemplates()
 const query = ref('')
-const selectedId = ref<string | null>(null)
 const applying = ref(false)
-const listId = useId()
+const id = useId()
 
 const open = computed({
   get: () => templates.pickerOpen,
@@ -32,30 +32,21 @@ const open = computed({
 })
 
 const matches = computed(() => fuzzyFilter(templates.all, query.value, (template) => template.title))
-const selected = computed(
-  () => matches.value.find((template) => template.id === selectedId.value) ?? matches.value[0] ?? null
-)
+const { active, onArrow } = useActiveOption(matches, { keyOf: (template) => template.id, resetOn: query })
+const selected = computed(() => matches.value[active.value] ?? null)
 const preview = computed(() => (selected.value ? render(selected.value) : null))
 
 watch(open, (isOpen) => {
   if (!isOpen) return
   query.value = ''
-  selectedId.value = null
+  active.value = 0
 })
 
-/** Up and down arrows move the selection while typing; Enter uses it. */
+/** Up and down arrows move the selection while typing; Enter uses it (not while composing text). */
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Enter') {
-    event.preventDefault()
-    void use()
-    return
-  }
-  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
-  const current = matches.value.findIndex((template) => template.id === selected.value?.id)
-  const next = nextFocusIndex(current, matches.value.length, event.key, 'vertical')
-  if (next === null) return
+  if (onArrow(event) || event.key !== 'Enter' || isComposingKey(event)) return
   event.preventDefault()
-  selectedId.value = matches.value[next]?.id ?? null
+  void use()
 }
 
 async function use(): Promise<void> {
@@ -88,23 +79,40 @@ async function use(): Promise<void> {
       </BaseButton>
     </div>
     <div v-else class="flex flex-col gap-4 md:flex-row" data-testid="template-picker">
-      <div class="flex flex-col gap-3 md:w-72 md:shrink-0" @keydown="onKeydown">
-        <BaseTextField v-model="query" :label="t('templates.picker.search')" />
+      <div class="flex flex-col gap-3 md:w-72 md:shrink-0">
+        <div class="flex min-w-0 flex-col gap-1.5">
+          <label :for="`${id}-search`" class="text-sm font-semibold">{{
+            t('templates.picker.search')
+          }}</label>
+          <input
+            :id="`${id}-search`"
+            v-model="query"
+            role="combobox"
+            autocomplete="off"
+            aria-autocomplete="list"
+            :aria-expanded="matches.length > 0"
+            :aria-controls="`${id}-list`"
+            :aria-activedescendant="selected ? `${id}-option-${active}` : undefined"
+            class="min-h-11 w-full min-w-0 rounded-control border-2 border-outline bg-white px-4 text-base text-cocoa outline-none focus:border-coral"
+            @keydown="onKeydown"
+          />
+        </div>
         <p v-if="matches.length === 0" class="text-sm text-cocoa-soft">{{ t('templates.picker.noMatch') }}</p>
         <ul
           v-else
-          :id="listId"
+          :id="`${id}-list`"
           role="listbox"
           :aria-label="t('templates.picker.list')"
           class="flex flex-col gap-1"
         >
           <li
-            v-for="template in matches"
+            v-for="(template, index) in matches"
+            :id="`${id}-option-${index}`"
             :key="template.id"
             role="option"
-            :aria-selected="template.id === selected?.id"
+            :aria-selected="index === active"
             class="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 font-semibold text-cocoa hover:bg-butter aria-selected:bg-butter"
-            @click="selectedId = template.id"
+            @click="active = index"
             @dblclick="use"
           >
             <FileText class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />

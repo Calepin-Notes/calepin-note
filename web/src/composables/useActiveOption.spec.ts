@@ -34,3 +34,37 @@ test('stays put on an empty list', () => {
   expect(onArrow(key('ArrowDown'))).toBe(true)
   expect(active.value).toBe(0)
 })
+
+test('keeps the highlighted option when the list recomputes around it', async () => {
+  const options = ref(['a', 'b', 'c'])
+  const { active, onArrow } = useActiveOption(options, { keyOf: (option) => option })
+  onArrow(key('ArrowDown'))
+  onArrow(key('ArrowDown'))
+
+  options.value = ['new', 'a', 'b', 'c']
+  await nextTick()
+
+  expect(active.value).toBe(3)
+})
+
+test('goes back to the first option when the highlighted one is gone', async () => {
+  const options = ref(['a', 'b'])
+  const { active, onArrow } = useActiveOption(options, { keyOf: (option) => option })
+  onArrow(key('ArrowDown'))
+  options.value = ['a', 'c']
+  await nextTick()
+  expect(active.value).toBe(0)
+})
+
+test('goes back to the first option when the query changes', async () => {
+  const options = ref(['a', 'b'])
+  const query = ref('')
+  const { active, onArrow } = useActiveOption(options, { keyOf: (option) => option, resetOn: query })
+  onArrow(key('ArrowDown'))
+
+  query.value = 'x'
+  options.value = ['a', 'b']
+  await nextTick()
+
+  expect(active.value).toBe(0)
+})

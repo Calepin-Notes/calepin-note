@@ -1,10 +1,11 @@
-import { computed, markRaw, ref, shallowRef, watch } from 'vue'
+import { computed, markRaw, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { isBlankSearch, parseSearchQuery, type Note } from '@calepin/shared'
 import { messages } from '@/locales'
 import { highlightTerms, matchingNoteIds, targetsNotebooks } from '@/helpers/note_search'
 import { filterPredicates, statusNames } from '@/helpers/search_filters'
 import { NoteSearchIndex } from '@/helpers/search_index'
+import { createSearchIndexer } from '@/helpers/search_indexer'
 import { matchSnippet } from '@/helpers/search_text'
 import { useLibraryStore } from './library'
 import { useTagsStore } from './tags'
@@ -24,9 +25,14 @@ export const useSearchStore = defineStore('search', () => {
   const query = ref('')
   /** Bumped by `focusSearch`; the search field watches it. */
   const focusRequests = ref(0)
-  const index = shallowRef(markRaw(new NoteSearchIndex()))
+  const index = markRaw(new NoteSearchIndex())
   /** Bumped whenever the index changes, to recompute the results. */
   const indexVersion = ref(0)
+  const indexer = createSearchIndexer({
+    index,
+    notes: () => library.notes,
+    onChange: () => indexVersion.value++,
+  })
 
   const parsed = computed(() => parseSearchQuery(query.value))
   const active = computed(() => !isBlankSearch(parsed.value))
@@ -49,34 +55,37 @@ export const useSearchStore = defineStore('search', () => {
     if (!active.value) return null
     return matchingNoteIds({
       notes: library.notes,
-      index: index.value,
+      index,
       query: parsed.value,
       predicates: predicates.value,
     })
   })
 
   /**
-   * The index is built at the first search of the session (not at start-up:
-   * a large library takes a moment to index), then follows every change.
+   * The index follows the library: a large one (opening it, a big sync
+   * pull) is indexed in idle time, a few changed notes at once, and a
+   * search finishes the build at once, so its results are never partial.
    */
   watch(
     [() => library.notes, active],
-    ([notes, isActive]) => {
-      if (!isActive && index.value.size === 0) return
-      if (index.value.update(notes)) indexVersion.value++
-    },
+    ([, isActive]) => indexer.refresh(isActive),
     // Synchronous: results read right after a change never see a stale index.
     { immediate: true, flush: 'sync' }
   )
-  // Another account: its own search, from an empty field.
+  // Another account: its own search, from an empty field. Its notes replace
+  // the previous account's in the index (those are dropped with the library's).
   watch(
     () => library.userId,
-    () => clear()
+    () => {
+      indexer.stop()
+      clear()
+    }
   )
 
   /** Part of the body around the first match, for the result's preview. */
   function snippetOf(note: Note): string | null {
-    const folded = index.value.folded(note.id)
+    void indexVersion.value
+    const folded = index.folded(note.id)
     if (!active.value || !folded || highlights.value.body.length === 0) return null
     return matchSnippet(note.body, folded.body, highlights.value.body)
   }

@@ -1,14 +1,15 @@
 import MiniSearch from 'minisearch'
 import type { Note } from '@calepin/shared'
 import type { SearchTerm, SearchTextField } from '@calepin/shared'
-import { foldText } from './note_link_query'
-import { containsPhrase, foldKeepingOffsets } from './search_text'
+import { containsPhrase } from './search_text'
+import { foldText, foldWithOffsets, type FoldedText } from './text_fold'
 
 /**
  * Full-text index of the local notes (SPEC §8.5), MiniSearch over the
  * title and the body, case and accents ignored. Kept up to date note by
- * note (`update` only re-indexes notes whose `updated_at` changed), so that
- * typing in a note or a sync pull never rebuilds it all (SPEC §12: 5,000 notes).
+ * note (`update` only re-indexes notes whose version changed), so that
+ * typing in a note or a sync pull never rebuilds it all (SPEC §12: 5,000
+ * notes); `update` also takes a batch size, to build it in idle chunks.
  */
 interface IndexedNote {
   id: string
@@ -16,10 +17,10 @@ interface IndexedNote {
   body: string
 }
 
-/** Folded copies for phrase matching and snippets (see `foldKeepingOffsets`). */
+/** Folded copies for phrase matching and snippets (see `foldWithOffsets`). */
 export interface FoldedNote {
-  title: string
-  body: string
+  title: FoldedText
+  body: FoldedText
 }
 
 const indexedFields: Record<SearchTextField, string[]> = {
@@ -31,20 +32,41 @@ const indexedFields: Record<SearchTextField, string[]> = {
 /** A term without letters or digits (`#`, `->`) gives MiniSearch no token: it is matched as text. */
 const hasWord = /[\p{L}\p{N}]/u
 
+const tokenizeText = MiniSearch.getDefault('tokenize') as (text: string) => string[]
+
+/**
+ * Words the index looks for in a term: MiniSearch's own tokens (`foo-bar`
+ * is `foo` and `bar`), or the whole text for a phrase or a term without
+ * words. Highlights and snippets use them too, so they show what matched.
+ */
+export function searchWords(term: Pick<SearchTerm, 'text' | 'phrase'>): string[] {
+  if (term.phrase || !hasWord.test(term.text)) return [term.text]
+  return tokenizeText(term.text).filter((word) => word !== '')
+}
+
+/** What tells two versions of a note apart: its revision and its modification time. */
+export function noteVersion(note: Pick<Note, 'revision' | 'updated_at'>): string {
+  return `${note.revision}:${note.updated_at}`
+}
+
 export class NoteSearchIndex {
   readonly #index = new MiniSearch<IndexedNote>({
     fields: ['title', 'body'],
+    tokenize: tokenizeText,
     processTerm: (term) => foldText(term),
   })
-  /** `updated_at` of each indexed note. */
+  /** Version (`noteVersion`) of each indexed note. */
   readonly #versions = new Map<string, string>()
   readonly #folded = new Map<string, FoldedNote>()
 
-  /** Brings the index to `notes`; returns whether anything changed. */
-  update(notes: readonly Note[]): boolean {
+  /**
+   * Brings the index to `notes`, re-indexing at most `limit` changed notes
+   * (removed ones always go); returns whether anything changed.
+   */
+  update(notes: readonly Note[], limit = Infinity): boolean {
     const live = new Set(notes.map((note) => note.id))
     const removed = [...this.#versions.keys()].filter((id) => !live.has(id))
-    const changed = notes.filter((note) => this.#versions.get(note.id) !== note.updated_at)
+    const changed = this.#stale(notes).slice(0, limit)
     this.#index.discardAll(removed)
     for (const id of removed) {
       this.#versions.delete(id)
@@ -54,12 +76,21 @@ export class NoteSearchIndex {
     return removed.length > 0 || changed.length > 0
   }
 
+  /** How many of `notes` are missing from the index or indexed in an older version. */
+  staleCount(notes: readonly Note[]): number {
+    return this.#stale(notes).length
+  }
+
+  #stale(notes: readonly Note[]): Note[] {
+    return notes.filter((note) => this.#versions.get(note.id) !== noteVersion(note))
+  }
+
   #put(note: Note): void {
     const document = { id: note.id, title: note.title, body: note.body }
     if (this.#versions.has(note.id)) this.#index.replace(document)
     else this.#index.add(document)
-    this.#versions.set(note.id, note.updated_at)
-    this.#folded.set(note.id, { title: foldKeepingOffsets(note.title), body: foldKeepingOffsets(note.body) })
+    this.#versions.set(note.id, noteVersion(note))
+    this.#folded.set(note.id, { title: foldWithOffsets(note.title), body: foldWithOffsets(note.body) })
   }
 
   get size(): number {
@@ -88,7 +119,7 @@ export class NoteSearchIndex {
     const fields = indexedFields[term.field] as (keyof FoldedNote)[]
     return new Set(
       [...this.#folded]
-        .filter(([, folded]) => fields.some((field) => containsPhrase(folded[field], term.text)))
+        .filter(([, folded]) => fields.some((field) => containsPhrase(folded[field].folded, term.text)))
         .map(([id]) => id)
     )
   }

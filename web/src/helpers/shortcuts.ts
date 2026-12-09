@@ -1,5 +1,5 @@
 import type { ShortcutContext } from '@/commands/types'
-import { normalizeBinding, startsWithModKey } from './key_bindings'
+import { hasCommandModifier, normalizeBinding, startsWithModKey } from './key_bindings'
 import type { SequenceEntry } from './key_sequences'
 
 /**
@@ -82,6 +82,41 @@ export function findConflict(
     .flatMap((command) => command.bindings.map((bound) => ({ commandId: command.id, binding: bound })))
     .find((candidate) => bindingsClash(candidate.binding, binding))
   return clash ?? null
+}
+
+/** Keys that move the focus, activate or edit: never a shortcut on their own. */
+const navigationKeys = new Set([
+  'enter',
+  'space',
+  'tab',
+  'escape',
+  'backspace',
+  'delete',
+  'arrowup',
+  'arrowdown',
+  'arrowleft',
+  'arrowright',
+  'home',
+  'end',
+  'pageup',
+  'pagedown',
+])
+
+/**
+ * Why a binding cannot be given to a command of this context, or `null`:
+ * - `needsModifier`: in the editor, a key without Ctrl/Cmd or Alt types text;
+ * - `navigationKey`: elsewhere, a sequence cannot start with a bare key that
+ *   moves the focus or activates a control (Enter, Tab, arrows…), Shift
+ *   included (Shift+Tab, Shift+arrows).
+ */
+export function bindingProblem(
+  binding: string,
+  context: ShortcutContext
+): 'needsModifier' | 'navigationKey' | null {
+  const first = binding.split(' ')[0] ?? ''
+  if (hasCommandModifier(first)) return null
+  if (context === 'editor') return 'needsModifier'
+  return navigationKeys.has(first.split('+').at(-1) ?? '') ? 'navigationKey' : null
 }
 
 /**

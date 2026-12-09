@@ -74,6 +74,39 @@ test('opens the picker for a new note or for an empty note, and closes it', () =
   expect([templates.pickerOpen, templates.pickerNoteId]).toEqual([false, null])
 })
 
+test('closes the picker when the account changes', async () => {
+  const templates = useTemplatesStore()
+  templates.openPicker('note-1')
+
+  await useLibraryStore().stop()
+
+  await eventually(() => expect([templates.pickerOpen, templates.pickerNoteId]).toEqual([false, null]))
+})
+
+test('creates the note in the fallback notebook when the template names one outside the workspace', async () => {
+  const notebooks = useNotebooksStore()
+  const work = await notebooks.create({ name: 'Work', parentId: null })
+
+  const note = await useTemplatesStore().createNote(
+    rendered({ notebook: ['Work'] }),
+    inboxId,
+    new Set([inboxId])
+  )
+
+  expect(note.notebook_id).toBe(inboxId)
+  expect(work.id).not.toBe(inboxId)
+})
+
+test('leaves a filled note in its notebook when the template names one outside the workspace', async () => {
+  await useNotebooksStore().create({ name: 'Work', parentId: null })
+  const note = await useNotesStore().create(inboxId)
+
+  await useTemplatesStore().fillNote(note.id, rendered({ notebook: ['Work'] }), new Set([inboxId]))
+
+  await eventually(() => expect(useNotesStore().byId.get(note.id)?.title).toBe('Meeting'))
+  expect(useNotesStore().byId.get(note.id)?.notebook_id).toBe(inboxId)
+})
+
 test('creates a note from a template with its status, its notebook and its tags', async () => {
   const notebooks = useNotebooksStore()
   const work = await notebooks.create({ name: 'Work', parentId: null })

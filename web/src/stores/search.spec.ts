@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
+// Loaded first: the test library installs fake-indexeddb before Dexie is used.
 import { eventually, startTestLibrary } from '@/test/library'
+import { deleteLocalDatabase } from '@/db/session'
 import { useLibraryStore } from './library'
 import { useNavigationStore } from './navigation'
 import { useNotebooksStore } from './notebooks'
@@ -151,15 +153,38 @@ test('forgets the query when the library stops (sign-out)', async () => {
   expect(search.query).toBe('')
 })
 
-test('builds the index only once a search starts, then keeps it', async () => {
+test('indexes the changes made while no search is active', async () => {
   const search = useSearchStore()
-  search.query = 'launch'
-  expect(visibleTitles()).toEqual(['Roadmap', 'Weekly meeting'])
-  search.clear()
 
   await useNotesStore().update(ids.groceries ?? '', { body: 'Launch party' })
   await eventually(() => expect(useNotesStore().byId.get(ids.groceries ?? '')?.body).toBe('Launch party'))
   search.query = 'launch'
 
   expect(visibleTitles()).toEqual(['Groceries', 'Roadmap', 'Weekly meeting'])
+})
+
+test("drops the previous account's notes from the index on account change", async () => {
+  const otherUser = '0190c0de-0000-7000-8000-000000000002'
+  await deleteLocalDatabase(otherUser)
+  const search = useSearchStore()
+  search.query = 'launch'
+  expect(search.matchingIds?.size).toBe(2)
+
+  await useLibraryStore().start(otherUser)
+  search.query = 'launch'
+
+  expect(search.matchingIds).toEqual(new Set())
+  await useLibraryStore().stop()
+  await deleteLocalDatabase(otherUser)
+})
+
+test('keeps snippets in step with the index after an edit', async () => {
+  const search = useSearchStore()
+  search.query = 'zebra'
+
+  await useNotesStore().update(ids.meeting ?? '', { body: 'A zebra crossing' })
+  await eventually(() => expect(useNotesStore().byId.get(ids.meeting ?? '')?.body).toBe('A zebra crossing'))
+  const note = useNotesStore().byId.get(ids.meeting ?? '')
+
+  expect(note && search.snippetOf(note)).toBe('A zebra crossing')
 })

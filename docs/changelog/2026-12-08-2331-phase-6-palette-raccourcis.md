@@ -51,3 +51,16 @@
 - `web/src/components/app/CommandPalette.vue`, `web/src/components/editor/NoteOutline.vue`, `web/src/components/settings/{ShortcutsSection,ShortcutRow,ShortcutRecorder}.vue`
 - `web/src/locales/{fr,en}/{commands,shortcuts}.json`
 - Tests de bout en bout : `web/e2e/{palette,shortcuts,outline}.spec.ts`
+
+## Correctifs de revue
+
+- **Ctrl sur Mac** : sur les plateformes Apple, `mod` correspond uniquement à Cmd (comme le `Mod-` de CodeMirror). Ctrl y devient un modificateur distinct `ctrl` (affiché ⌃, `Ctrl-` pour CodeMirror), que l'on peut enregistrer : Ctrl+E, Ctrl+P ou Ctrl+K restent les touches d'édition de ligne des champs de texte. Sous Windows et Linux, Ctrl reste `mod` et les combinaisons avec la touche Windows/Super sont laissées au système.
+- **AltGr / Ctrl+Alt** (dispositions européennes sous Windows) : la frappe n'est considérée comme la saisie d'un caractère que si AltGr produit un caractère propre (`ś` en polonais, `€` en AZERTY) ; Ctrl+Alt+N ou Ctrl+Alt+T déclenchent de nouveau `mod+alt+n` / `mod+alt+t` (helper `typesCharacter`).
+- **Palette de commandes** : fermée quand le shell est démonté et quand le compte change (sinon Ctrl/Cmd+K ne l'affichait plus) ; affichée au montage si elle a été demandée avant.
+- **Raccourcis personnalisés vérifiés** : dans l'éditeur, Ctrl/Cmd ou Alt est obligatoire ; ailleurs, une séquence ne peut pas commencer par une touche de navigation ou d'activation seule (Entrée, Espace, Tab, Échap, flèches, Retour arrière…). Message dédié dans l'enregistreur (`shortcuts.problems.*`, fr et en ; helper `bindingProblem`).
+- **Saisie IME et répétition** : les frappes d'une composition IME (`isComposing`, code 229) sont ignorées par la palette, `BaseSearchSelect` et les raccourcis globaux (helper `isComposingKey`) ; une touche maintenue n'exécute pas de nouveau sa commande (la répétition est absorbée).
+- **Éditeur** : un raccourci de l'application n'est réservé dans CodeMirror que si sa commande peut s'exécuter ; sinon CodeMirror garde sa touche (Ctrl/Cmd+[ et ] indentent quand l'historique est vide).
+- **Séquences limitées à deux touches** partout (`maxChords`, enregistreur et lecture des raccourcis enregistrés).
+- **Popovers** : une fenêtre `BasePopover` ouverte (ou qui a le focus) bloque les raccourcis sans Ctrl/Cmd, comme un champ de saisie.
+- **Liste de la palette** : l'option surlignée est conservée (par clé) quand la liste se recalcule sans changement de recherche (synchronisation de la note ouverte).
+- Tests ajoutés : `ShortcutRow.spec.ts`, `useCommandPalette.spec.ts`, `useShortcutSettings.spec.ts`, et tests de non-régression pour chaque correctif.

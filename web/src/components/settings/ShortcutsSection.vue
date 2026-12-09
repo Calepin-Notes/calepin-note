@@ -14,7 +14,7 @@ import ShortcutRow from './ShortcutRow.vue'
  */
 const { t } = useI18n()
 const route = useRoute()
-const { filter, groups, conflictMessage, save, disable, reset, resetAll } = useShortcutSettings()
+const { filter, groups, problemMessage, save, disable, reset, resetAll } = useShortcutSettings()
 const root = ref<HTMLElement | null>(null)
 
 /** Opened from the palette or the `?` key: brought into view. */
@@ -41,7 +41,7 @@ onMounted(() => {
             v-for="command in group.commands"
             :key="command.id"
             :command="command"
-            :conflict-of="(binding) => conflictMessage(command, binding)"
+            :problem-of="(binding) => problemMessage(command, binding)"
             @save="save(command.id, $event)"
             @disable="disable(command.id)"
             @reset="reset(command.id)"

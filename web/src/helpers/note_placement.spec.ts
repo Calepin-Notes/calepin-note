@@ -1,5 +1,10 @@
 import { expect, test } from 'vitest'
-import { fallbackNotebookId, newNoteNotebookId, type PlacementContext } from './note_placement'
+import {
+  fallbackNotebookId,
+  newNoteNotebookId,
+  notebookInScope,
+  type PlacementContext,
+} from './note_placement'
 
 const outside: PlacementContext = { defaultNotebookId: 'inbox', workspaceId: null, workspaceScope: null }
 const workspace: PlacementContext = {
@@ -39,4 +44,14 @@ test('creates nothing from the trash', () => {
 
 test('creates nothing from the conflicts', () => {
   expect(newNoteNotebookId({ kind: 'conflicts' }, outside)).toBeNull()
+})
+
+test('keeps a named notebook inside the workspace or outside any workspace', () => {
+  expect(notebookInScope('sub', new Set(['work', 'sub']))).toBe('sub')
+  expect(notebookInScope('other', null)).toBe('other')
+})
+
+test('drops a named notebook outside the workspace, or a missing one', () => {
+  expect(notebookInScope('other', new Set(['work']))).toBeNull()
+  expect(notebookInScope(undefined, null)).toBeNull()
 })

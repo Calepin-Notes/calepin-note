@@ -79,6 +79,39 @@ test('fills the empty note the picker was opened for', async () => {
   expect(useNotesStore().all).toHaveLength(1)
 })
 
+test('creates a new note when the empty note got content meanwhile', async () => {
+  const note = await useNotesStore().create(inboxId, { title: 'Typed meanwhile' })
+  const id = await storedTemplate()
+  const templates = useTemplatesStore()
+  templates.openPicker(note.id)
+  const { result } = withSetup(useNoteTemplates)
+
+  const noteId = await result.applyTemplate(id)
+
+  expect(noteId).not.toBeNull()
+  expect(noteId).not.toBe(note.id)
+  expect(useNavigationStore().openNoteId).toBe(noteId)
+  expect(templates.pickerOpen).toBe(false)
+  await eventually(() => expect(useNotesStore().byId.get(noteId ?? '')?.title).toBe('Meeting 2026-12-08'))
+  expect(useNotesStore().byId.get(note.id)?.title).toBe('Typed meanwhile')
+})
+
+test('keeps a new note in the workspace when the template names a notebook outside it', async () => {
+  const notebooks = useNotebooksStore()
+  const work = await notebooks.create({ name: 'Work', parentId: null })
+  await notebooks.create({ name: 'Elsewhere', parentId: null })
+  await eventually(() => expect(notebooks.byId.has(work.id)).toBe(true))
+  const navigation = useNavigationStore()
+  navigation.enterWorkspace(work.id)
+  const id = await storedTemplate('---\nnotebook: Elsewhere\n---\nBody')
+  useTemplatesStore().openPicker()
+  const { result } = withSetup(useNoteTemplates)
+
+  const noteId = await result.applyTemplate(id)
+
+  await eventually(() => expect(useNotesStore().byId.get(noteId ?? '')?.notebook_id).toBe(work.id))
+})
+
 test('does nothing for a template that is gone', async () => {
   const { result } = withSetup(useNoteTemplates)
 

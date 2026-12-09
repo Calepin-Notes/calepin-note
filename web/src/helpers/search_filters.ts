@@ -6,7 +6,7 @@ import {
   type SearchFilter,
   type Tag,
 } from '@calepin/shared'
-import { foldText } from './note_link_query'
+import { foldText } from './text_fold'
 import { descendantIds } from './notebook_tree'
 
 /**

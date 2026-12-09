@@ -55,23 +55,34 @@ export const editorCommands: readonly EditorCommand[] = [
   },
 ]
 
+/** An app-wide command as the editor sees it: its bindings, and whether it can run now. */
+export interface ClaimedAppCommand {
+  bindings: readonly string[]
+  enabled: () => boolean
+}
+
 export interface EditorKeymapSource {
   /** Bindings in effect for a command (defaults or the user's). */
   bindingsOf: (command: CommandInfo) => readonly string[]
   locale: () => string
-  /** Bindings of app-wide commands holding Ctrl/Cmd: they win over the editor's own keys. */
-  appBindings: readonly string[]
+  /** App-wide commands: their bindings holding Ctrl/Cmd win over the editor's own keys. */
+  appCommands: readonly ClaimedAppCommand[]
 }
 
 /**
- * The editor's keymap: app-wide shortcuts first, claimed so that
- * CodeMirror does nothing with them (the app runs them), then the
- * editor commands with the user's bindings.
+ * The editor's keymap: app-wide shortcuts first, then the editor commands
+ * with the user's bindings. An app shortcut is claimed only while its
+ * command can run: CodeMirror then does nothing with the key, which goes on
+ * to the app's handler on `window` (`useKeyboardShortcuts`, which runs it:
+ * running it here too would run it twice). Otherwise CodeMirror keeps its
+ * own binding (Mod-[ and Mod-] indent without history to go through).
  */
 export function editorKeyBindings(source: EditorKeymapSource): KeyBinding[] {
-  const claimed = source.appBindings
-    .filter(startsWithModKey)
-    .map((binding) => ({ key: codeMirrorKey(binding), run: () => true }))
+  const claimed = source.appCommands.flatMap((command) =>
+    command.bindings
+      .filter(startsWithModKey)
+      .map((binding) => ({ key: codeMirrorKey(binding), run: () => command.enabled() }))
+  )
   const own = editorCommands.flatMap((command) =>
     source
       .bindingsOf(command)

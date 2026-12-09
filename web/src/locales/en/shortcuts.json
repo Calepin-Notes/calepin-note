@@ -13,6 +13,10 @@
     "reset": "Restore",
     "resetFor": "Restore the default shortcut of “{command}”",
     "conflict": "Already used by “{command}” ({context}). Change or disable that one first.",
+    "problems": {
+      "needsModifier": "In the editor, a shortcut needs Ctrl, ⌘ or Alt: other keys type text.",
+      "navigationKey": "This key moves around or activates buttons: add Ctrl, ⌘ or Alt, or start with another key."
+    },
     "contexts": {
       "app": "Everywhere",
       "list": "Note list",

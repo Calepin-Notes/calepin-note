@@ -36,6 +36,10 @@ const emptyMessage = computed(() =>
     : t(emptyKeys[navigation.view.kind] ?? 'notes.list.empty')
 )
 const highlight = computed(() => (search.active ? search.highlights : null))
+/** Snippets of the listed results, computed when the list or the query changes, not on every render. */
+const snippets = computed(() =>
+  search.active ? new Map(list.value.map((note) => [note.id, search.snippetOf(note)])) : null
+)
 const checkedCount = computed(() => navigation.checkedIds.size)
 const allChecked = computed(() => list.value.length > 0 && checkedCount.value === list.value.length)
 const paths = computed(() => (navigation.showsPaths ? notebookPathLabels(notebooks.all) : null))
@@ -73,7 +77,7 @@ function dragIdsFor(id: string): string[] {
         :drag-ids="dragIdsFor(note.id)"
         :conflict="sync.conflictByCopyId.has(note.id)"
         :highlight="highlight"
-        :snippet="search.snippetOf(note)"
+        :snippet="snippets?.get(note.id) ?? null"
         @open="navigation.openNoteId = note.id"
         @toggle-check="navigation.toggleChecked(note.id)"
         @open-path="navigation.show({ kind: 'notebook', id: note.notebook_id })"

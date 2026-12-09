@@ -78,3 +78,40 @@ test('moves with the arrows and says when nothing matches', async () => {
   await input.setValue('zzzz')
   expect(wrapper.text()).toContain('No match')
 })
+
+test('leaves Enter to the input method while composing', async () => {
+  const wrapper = await openPalette('>sidebar')
+  await wrapper.get('input[role="combobox"]').trigger('keydown', { key: 'Enter', isComposing: true })
+  expect(useLayoutStore().columns.sidebar.collapsed).toBe(false)
+  expect(usePaletteStore().open).toBe(true)
+})
+
+test('closes when unmounted, so that Ctrl/Cmd+K can open it again', async () => {
+  const wrapper = await openPalette()
+  wrapper.unmount()
+  expect(usePaletteStore().open).toBe(false)
+})
+
+test('shows itself when mounted while already asked to open', async () => {
+  usePaletteStore().show('>')
+  const wrapper = mountWithStores(CommandPalette)
+  await nextTick()
+  await nextTick()
+  expect(wrapper.find('input[role="combobox"]').exists()).toBe(true)
+  expect(wrapper.get<HTMLInputElement>('input[role="combobox"]').element.value).toBe('>')
+})
+
+test('keeps the highlighted item when the open note changes behind it', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  await notes.update(note.id, { body: '# One\n\n# Two' })
+  useNavigationStore().openNoteId = note.id
+  await eventually(() => expect(useNavigationStore().openNote?.body).toContain('Two'))
+  const wrapper = await openPalette('@')
+  await wrapper.get('input[role="combobox"]').trigger('keydown', { key: 'ArrowDown' })
+
+  await notes.update(note.id, { body: '# One\n\n# Two\n\n# Three' })
+  await eventually(() => expect(options(wrapper)).toHaveLength(3))
+
+  expect(wrapper.findAll('[role="option"]')[1]?.attributes('aria-selected')).toBe('true')
+})

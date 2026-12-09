@@ -24,3 +24,10 @@ test('highlights the characters a fuzzy query matched', () => {
 test('leaves the text unmarked when the query does not match', () => {
   expect(fuzzySegments('Tags', 'zz')).toEqual([{ text: 'Tags', matched: false }])
 })
+
+test('keeps a decomposed accent with its letter and indexes after an emoji', () => {
+  expect(fuzzySegments('😀 Cafe\u0301', 'e')).toEqual([
+    { text: '😀 Caf', matched: false },
+    { text: 'e\u0301', matched: true },
+  ])
+})

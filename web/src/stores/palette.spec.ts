@@ -1,5 +1,7 @@
 import { beforeEach, expect, test } from 'vitest'
+import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
+import { useLibraryStore } from './library'
 import { usePaletteStore } from './palette'
 
 beforeEach(() => setActivePinia(createPinia()))
@@ -20,4 +22,14 @@ test('opens with an empty query by default', () => {
   palette.show('#')
   palette.show()
   expect(palette.initialQuery).toBe('')
+})
+
+test('closes when the account changes', async () => {
+  const palette = usePaletteStore()
+  palette.show()
+
+  useLibraryStore().userId = 'another-user'
+  await nextTick()
+
+  expect(palette.open).toBe(false)
 })

@@ -29,7 +29,9 @@ export function useNoteTemplates() {
   /**
    * Uses a template from the picker: fills the empty note it was opened
    * for, or creates a note in the current view's notebook (unless the
-   * template names another one); then opens the note and closes the picker.
+   * template names another one in the workspace); then opens the note and
+   * closes the picker. When the empty note got content meanwhile, it is
+   * left as it is and a new note is created instead, so nothing is lost.
    * Returns the note id, or `null` when nothing was written.
    */
   async function applyTemplate(templateId: string): Promise<string | null> {
@@ -46,14 +48,15 @@ export function useNoteTemplates() {
   }
 
   async function fillTarget(noteId: string, rendered: RenderedTemplate): Promise<string | null> {
-    return (await templates.fillNote(noteId, rendered)) ? noteId : null
+    if (await templates.fillNote(noteId, rendered, navigation.workspaceScope)) return noteId
+    return createFrom(rendered)
   }
 
   async function createFrom(rendered: RenderedTemplate): Promise<string | null> {
     // From the trash or the conflicts (no new note there): the default notebook.
     const fallback = navigation.newNoteNotebook ?? navigation.restoreNotebook
     if (!fallback) return null
-    return (await templates.createNote(rendered, fallback)).id
+    return (await templates.createNote(rendered, fallback, navigation.workspaceScope)).id
   }
 
   /**

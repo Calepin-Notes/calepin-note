@@ -12,17 +12,29 @@ import { useKeyboardShortcuts } from './useKeyboardShortcuts'
 
 let wrapper: VueWrapper
 
+function mountShortcuts(): VueWrapper {
+  return mount(defineComponent({ setup: () => (useKeyboardShortcuts(), () => h('div')) }), {
+    global: { plugins: testPlugins() },
+  })
+}
+
 beforeEach(() => {
   localStorage.clear()
   setActivePinia(createPinia())
-  wrapper = mount(defineComponent({ setup: () => (useKeyboardShortcuts(), () => h('div')) }), {
-    global: { plugins: testPlugins() },
-  })
+  wrapper = mountShortcuts()
 })
 afterEach(() => {
   wrapper.unmount()
   vi.useRealTimers()
+  vi.restoreAllMocks()
 })
+
+/** Mounts the shortcuts again as on a Mac (the platform is read once, at setup). */
+function onApplePlatform(): void {
+  wrapper.unmount()
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0)')
+  wrapper = mountShortcuts()
+}
 
 function press(key: string, options: KeyboardEventInit = {}): KeyboardEvent {
   const event = new KeyboardEvent('keydown', { key, ctrlKey: true, cancelable: true, ...options })
@@ -70,8 +82,68 @@ test('does nothing behind an open dialog', () => {
 
 test('asks for the actions menu with Ctrl/Cmd+J', () => {
   useNavigationStore().openNoteId = 'n1'
+  press('j')
+  expect(useEditorStore().actionsRequest).toBe(1)
+})
+
+test('runs mod shortcuts with Cmd on Apple platforms', () => {
+  onApplePlatform()
+  useNavigationStore().openNoteId = 'n1'
   press('j', { metaKey: true, ctrlKey: false })
   expect(useEditorStore().actionsRequest).toBe(1)
+})
+
+test('leaves Ctrl+E and Ctrl+K to the text field on Apple platforms', () => {
+  onApplePlatform()
+  useNavigationStore().openNoteId = 'n1'
+
+  const toggle = press('e')
+  const palette = press('k')
+
+  expect(toggle.defaultPrevented).toBe(false)
+  expect(palette.defaultPrevented).toBe(false)
+  expect(useEditorStore().mode).toBe('editor')
+  expect(usePaletteStore().open).toBe(false)
+})
+
+test('leaves Windows/Super key chords to the system', () => {
+  expect(press('k', { metaKey: true, ctrlKey: false }).defaultPrevented).toBe(false)
+  expect(usePaletteStore().open).toBe(false)
+})
+
+test('ignores key presses of an input method composition', () => {
+  const composing = press('k', { isComposing: true })
+  const legacy = press('k', { keyCode: 229 })
+  expect(composing.defaultPrevented).toBe(false)
+  expect(legacy.defaultPrevented).toBe(false)
+  expect(usePaletteStore().open).toBe(false)
+})
+
+test('runs a held shortcut once, swallowing its repeats', () => {
+  useNavigationStore().openNoteId = 'n1'
+  press('e')
+  const repeat = press('e', { repeat: true })
+  expect(repeat.defaultPrevented).toBe(true)
+  expect(useEditorStore().mode).toBe('preview')
+})
+
+test('leaves the repeats of unbound keys alone', () => {
+  expect(press('z', { repeat: true }).defaultPrevented).toBe(false)
+})
+
+test('ignores sequences without Ctrl/Cmd while a popover is open, not Ctrl/Cmd shortcuts', () => {
+  useNavigationStore().show({ kind: 'trash' })
+  const popover = document.createElement('div')
+  popover.setAttribute('role', 'dialog')
+  document.body.append(popover)
+
+  press('g', { ctrlKey: false })
+  press('a', { ctrlKey: false })
+  press('k')
+
+  expect(useNavigationStore().view).toEqual({ kind: 'trash' })
+  expect(usePaletteStore().open).toBe(true)
+  popover.remove()
 })
 
 test('still works when the editor already handled the key', () => {

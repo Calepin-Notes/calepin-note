@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import { EditorState } from '@codemirror/state'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { useEditorKeymap } from './useEditorKeymap'
@@ -23,4 +24,12 @@ test('follows the user changes', () => {
   expect(keys).toContain('Mod-Shift-b')
   expect(keys).not.toContain('Mod-b')
   expect(keys).not.toContain('Mod-k')
+})
+
+test('claims Mod-[ only while there is history to go back through', () => {
+  const { result } = withSetup(useEditorKeymap)
+  const back = result.value.find((binding) => binding.key === 'Mod-[')
+  const view = { state: EditorState.create({ doc: '' }), dispatch: () => undefined } as never
+
+  expect(back?.run?.(view)).toBe(false)
 })

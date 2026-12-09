@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown } from 'lucide-vue-next'
 import { fuzzyFilter } from '@/helpers/fuzzy'
+import { isComposingKey } from '@/helpers/keyboard'
 import { useActiveOption } from '@/composables/useActiveOption'
 import type { SelectOption } from './BaseSelect.vue'
 import BaseFuzzyText from './BaseFuzzyText.vue'
@@ -32,7 +33,7 @@ const trigger = ref<HTMLButtonElement | null>(null)
 const input = ref<HTMLInputElement | null>(null)
 
 const matches = computed(() => fuzzyFilter(props.options, query.value, (option) => option.label))
-const { active, onArrow } = useActiveOption(matches)
+const { active, onArrow } = useActiveOption(matches, { keyOf: (option) => option.value, resetOn: query })
 const current = computed(
   () => props.options.find((option) => option.value === model.value)?.label ?? props.placeholder
 )
@@ -63,7 +64,7 @@ function choose(option: SelectOption | undefined) {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (onArrow(event)) return
+  if (isComposingKey(event) || onArrow(event)) return
   if (event.key === 'Enter') {
     event.preventDefault()
     choose(matches.value[active.value])

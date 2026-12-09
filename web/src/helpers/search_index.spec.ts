@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import type { Note, SearchTerm } from '@calepin/shared'
-import { NoteSearchIndex } from './search_index'
+import { NoteSearchIndex, noteVersion, searchWords } from './search_index'
 
-function note(id: string, title: string, body: string, updatedAt = '1'): Note {
-  return { id, title, body, updated_at: updatedAt } as Note
+function note(id: string, title: string, body: string, updatedAt = '1', revision = 1): Note {
+  return { id, title, body, updated_at: updatedAt, revision } as Note
 }
 
 function term(text: string, overrides: Partial<SearchTerm> = {}): SearchTerm {
@@ -73,5 +73,39 @@ test('skips notes whose version did not change', () => {
 })
 
 test('keeps folded copies for phrase matching and snippets', () => {
-  expect(indexOf(notes).folded('a')).toEqual({ title: 'weekly meeting', body: 'agenda for the cafe' })
+  expect(indexOf(notes).folded('a')).toEqual({
+    title: { folded: 'weekly meeting', offsets: null, sourceLength: 14 },
+    body: { folded: 'agenda for the cafe', offsets: null, sourceLength: 19 },
+  })
+})
+
+test('re-indexes a note whose revision changed with the same modification time', () => {
+  const index = indexOf(notes)
+
+  const changed = index.update([note('a', 'Pulled', 'from the server', '1', 2), ...notes.slice(1)])
+
+  expect(changed).toBe(true)
+  expect([...index.idsFor(term('pulled'))]).toEqual(['a'])
+})
+
+test('tells versions apart by revision and modification time', () => {
+  expect(noteVersion({ revision: 2, updated_at: '1' })).not.toBe(
+    noteVersion({ revision: 1, updated_at: '1' })
+  )
+})
+
+test('indexes at most the given number of changed notes, and counts the rest', () => {
+  const index = new NoteSearchIndex()
+
+  expect(index.update(notes, 2)).toBe(true)
+  expect(index.size).toBe(2)
+  expect(index.staleCount(notes)).toBe(1)
+  index.update(notes, 2)
+  expect(index.staleCount(notes)).toBe(0)
+})
+
+test('splits a term into the words the index looks for', () => {
+  expect(searchWords({ text: 'foo-bar', phrase: false })).toEqual(['foo', 'bar'])
+  expect(searchWords({ text: 'foo-bar', phrase: true })).toEqual(['foo-bar'])
+  expect(searchWords({ text: '->', phrase: false })).toEqual(['->'])
 })

@@ -9,18 +9,23 @@ export interface TextSegment {
   matched: boolean
 }
 
-/** Splits `text` into runs of matched and unmatched characters. */
+/** Characters with the combining marks following them, and the index of each. */
+const characters = /\p{M}+|[^\p{M}]\p{M}*/gsu
+
+/**
+ * Splits `text` into runs of matched and unmatched characters; `positions`
+ * are UTF-16 indexes of matched characters (a character keeps its marks).
+ */
 export function matchedSegments(text: string, positions: readonly number[]): TextSegment[] {
   const matched = new Set(positions)
-  const chars = Array.from(text)
-  return chars.reduce<TextSegment[]>((segments, char, index) => {
-    const isMatch = matched.has(index)
+  return Array.from(text.matchAll(characters)).reduce<TextSegment[]>((segments, match) => {
+    const isMatch = matched.has(match.index)
     const last = segments.at(-1)
     if (last && last.matched === isMatch) {
-      last.text += char
+      last.text += match[0]
       return segments
     }
-    segments.push({ text: char, matched: isMatch })
+    segments.push({ text: match[0], matched: isMatch })
     return segments
   }, [])
 }

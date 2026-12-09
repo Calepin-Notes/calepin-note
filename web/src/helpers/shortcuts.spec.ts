@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  bindingProblem,
   bindingsClash,
   contextsOverlap,
   dispatchEntries,
@@ -17,7 +18,7 @@ const commands: BoundCommand[] = [
 ]
 
 test('parses stored overrides, normalizing bindings and dropping invalid entries', () => {
-  const raw = JSON.stringify({ a: ['Mod+Shift+D'], b: [], c: ['ctrl+x'], d: 'mod+d', e: [3] })
+  const raw = JSON.stringify({ a: ['Mod+Shift+D'], b: [], c: ['cmd+x'], f: ['g a b'], d: 'mod+d', e: [3] })
   expect(parseShortcutOverrides(raw)).toEqual({ a: ['mod+shift+d'], b: [] })
 })
 
@@ -70,4 +71,27 @@ test('dispatches app and list bindings outside text fields', () => {
 test('keeps only app bindings with Ctrl/Cmd while typing', () => {
   const entries = dispatchEntries(commands, true)
   expect(entries.map((entry) => entry.value.id)).toEqual(['palette.open'])
+})
+
+test('requires Ctrl/Cmd or Alt for an editor binding', () => {
+  expect(bindingProblem('x', 'editor')).toBe('needsModifier')
+  expect(bindingProblem('shift+x', 'editor')).toBe('needsModifier')
+  expect(bindingProblem('alt+x', 'editor')).toBeNull()
+  expect(bindingProblem('mod+x', 'editor')).toBeNull()
+  expect(bindingProblem('ctrl+x', 'editor')).toBeNull()
+})
+
+test('refuses a bare navigation or activation key to start an app or list binding', () => {
+  expect(bindingProblem('enter', 'list')).toBe('navigationKey')
+  expect(bindingProblem('space x', 'app')).toBe('navigationKey')
+  expect(bindingProblem('shift+tab', 'list')).toBe('navigationKey')
+  expect(bindingProblem('arrowdown', 'app')).toBe('navigationKey')
+  expect(bindingProblem('backspace', 'list')).toBe('navigationKey')
+})
+
+test('accepts plain keys, sequences and navigation keys with a modifier outside the editor', () => {
+  expect(bindingProblem('g x', 'list')).toBeNull()
+  expect(bindingProblem('g enter', 'list')).toBeNull()
+  expect(bindingProblem('mod+enter', 'app')).toBeNull()
+  expect(bindingProblem('alt+arrowup', 'list')).toBeNull()
 })

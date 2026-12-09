@@ -15,8 +15,9 @@ export function isApplePlatform(nav: NavigatorLike): boolean {
   return /mac|iphone|ipad|ipod/i.test(platform)
 }
 
-const appleModifiers: Record<Modifier, string> = { mod: '⌘', alt: '⌥', shift: '⇧' }
-const otherModifiers: Record<Modifier, string> = { mod: 'Ctrl', alt: 'Alt', shift: 'Shift' }
+/** On Apple platforms `ctrl` is the Control key (⌃), apart from Cmd (⌘). */
+const appleModifiers: Record<Modifier, string> = { ctrl: '⌃', mod: '⌘', alt: '⌥', shift: '⇧' }
+const otherModifiers: Record<Modifier, string> = { ctrl: 'Ctrl', mod: 'Ctrl', alt: 'Alt', shift: 'Shift' }
 
 const keySymbols: Record<string, string> = {
   space: '␣',
@@ -54,7 +55,13 @@ export function formatBinding(binding: string, apple: boolean): string[] {
   return binding.split(' ').map((chord) => formatChord(chord, apple))
 }
 
-const codeMirrorModifiers: Record<Modifier, string> = { mod: 'Mod', alt: 'Alt', shift: 'Shift' }
+/** `mod` is CodeMirror's `Mod-` (Cmd on Apple platforms, Ctrl elsewhere); `ctrl` its `Ctrl-`. */
+const codeMirrorModifiers: Record<Modifier, string> = {
+  ctrl: 'Ctrl',
+  mod: 'Mod',
+  alt: 'Alt',
+  shift: 'Shift',
+}
 
 const codeMirrorKeys: Record<string, string> = {
   space: 'Space',

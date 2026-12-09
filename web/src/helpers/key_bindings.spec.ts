@@ -1,12 +1,15 @@
 import { expect, test } from 'vitest'
 import {
   chordFromEvent,
+  hasCommandModifier,
   hasModKey,
+  maxChords,
   isModifierKey,
   normalizeBinding,
   normalizeChord,
   parseBinding,
   startsWithModKey,
+  typesCharacter,
   type ChordEvent,
 } from './key_bindings'
 
@@ -14,47 +17,73 @@ function key(value: string, options: Partial<ChordEvent> = {}): ChordEvent {
   return { key: value, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...options }
 }
 
-test('turns Ctrl and Cmd into the same mod chord', () => {
-  expect(chordFromEvent(key('d', { ctrlKey: true }))).toBe('mod+d')
-  expect(chordFromEvent(key('d', { metaKey: true }))).toBe('mod+d')
+const apple = true
+const pc = false
+
+test('turns Ctrl into mod on Windows and Linux', () => {
+  expect(chordFromEvent(key('d', { ctrlKey: true }), pc)).toBe('mod+d')
+})
+
+test('turns Cmd, and only Cmd, into mod on Apple platforms', () => {
+  expect(chordFromEvent(key('d', { metaKey: true }), apple)).toBe('mod+d')
+  expect(chordFromEvent(key('e', { ctrlKey: true }), apple)).toBe('ctrl+e')
+  expect(chordFromEvent(key('k', { ctrlKey: true, metaKey: true }), apple)).toBe('ctrl+mod+k')
+})
+
+test('leaves the Windows/Super key to the system', () => {
+  expect(chordFromEvent(key('d', { metaKey: true }), pc)).toBeNull()
 })
 
 test('keeps shift with letters, in canonical modifier order', () => {
-  expect(chordFromEvent(key('D', { shiftKey: true, ctrlKey: true, altKey: true, code: 'KeyD' }))).toBe(
+  expect(chordFromEvent(key('D', { shiftKey: true, ctrlKey: true, altKey: true, code: 'KeyD' }), pc)).toBe(
     'mod+alt+shift+d'
   )
 })
 
 test('drops shift when it is part of the character typed', () => {
-  expect(chordFromEvent(key('?', { shiftKey: true }))).toBe('?')
+  expect(chordFromEvent(key('?', { shiftKey: true }), pc)).toBe('?')
 })
 
 test('keeps shift with named keys', () => {
-  expect(chordFromEvent(key('ArrowUp', { shiftKey: true }))).toBe('shift+arrowup')
+  expect(chordFromEvent(key('ArrowUp', { shiftKey: true }), pc)).toBe('shift+arrowup')
 })
 
 test('names space and plus keys', () => {
-  expect(chordFromEvent(key(' ', { ctrlKey: true }))).toBe('mod+space')
-  expect(chordFromEvent(key('+', { ctrlKey: true }))).toBe('mod+plus')
+  expect(chordFromEvent(key(' ', { ctrlKey: true }), pc)).toBe('mod+space')
+  expect(chordFromEvent(key('+', { ctrlKey: true }), pc)).toBe('mod+plus')
 })
 
 test('reads the physical letter when Alt changes the character (macOS)', () => {
-  expect(chordFromEvent(key('∆', { altKey: true, metaKey: true, code: 'KeyJ' }))).toBe('mod+alt+j')
+  expect(chordFromEvent(key('∆', { altKey: true, metaKey: true, code: 'KeyJ' }), apple)).toBe('mod+alt+j')
 })
 
-test('treats AltGr as typing a character, not as a shortcut', () => {
-  const altGr = key('ó', {
-    ctrlKey: true,
-    altKey: true,
-    code: 'KeyO',
-    getModifierState: (name) => name === 'AltGraph',
-  })
-  expect(chordFromEvent(altGr)).toBe('ó')
+const altGraph = (value: string, code: string) =>
+  key(value, { ctrlKey: true, altKey: true, code, getModifierState: (name) => name === 'AltGraph' })
+
+test('treats AltGr typing a character as typing, not as a shortcut', () => {
+  expect(chordFromEvent(altGraph('ó', 'KeyO'), pc)).toBe('ó')
+  expect(typesCharacter(altGraph('ś', 'KeyS'))).toBe(true)
+  expect(typesCharacter(altGraph('€', 'KeyE'))).toBe(true)
+  expect(typesCharacter(altGraph('@', 'Digit0'))).toBe(true)
+})
+
+test('reads Ctrl+Alt as a shortcut when AltGr types nothing on that key (Polish)', () => {
+  expect(typesCharacter(altGraph('t', 'KeyT'))).toBe(false)
+  expect(chordFromEvent(altGraph('t', 'KeyT'), pc)).toBe('mod+alt+t')
+})
+
+test('reads Ctrl+Alt as a shortcut on AZERTY, where letters sit on other key codes', () => {
+  expect(chordFromEvent(altGraph('n', 'KeyN'), pc)).toBe('mod+alt+n')
+  expect(chordFromEvent(altGraph('a', 'KeyQ'), pc)).toBe('mod+alt+a')
+})
+
+test('is not typing without AltGr', () => {
+  expect(typesCharacter(key('ś', { altKey: true, code: 'KeyS' }))).toBe(false)
 })
 
 test('ignores lone modifiers and unidentified keys', () => {
-  expect(chordFromEvent(key('Control', { ctrlKey: true }))).toBeNull()
-  expect(chordFromEvent(key('Dead'))).toBeNull()
+  expect(chordFromEvent(key('Control', { ctrlKey: true }), pc)).toBeNull()
+  expect(chordFromEvent(key('Dead'), pc)).toBeNull()
   expect(isModifierKey('Shift')).toBe(true)
   expect(isModifierKey('a')).toBe(false)
 })
@@ -63,14 +92,16 @@ test('normalizes chords and rejects invalid ones', () => {
   expect(normalizeChord('Shift+Mod+D')).toBe('mod+shift+d')
   expect(normalizeChord('mod+')).toBeNull()
   expect(normalizeChord('mod+shift')).toBeNull()
-  expect(normalizeChord('ctrl+d')).toBeNull()
+  expect(normalizeChord('mod+ctrl+d')).toBe('ctrl+mod+d')
+  expect(normalizeChord('cmd+d')).toBeNull()
   expect(normalizeChord('mod+mod+d')).toBeNull()
 })
 
-test('parses sequences of up to three chords', () => {
+test('parses sequences of up to two chords, as many as the recorder takes', () => {
+  expect(maxChords).toBe(2)
   expect(parseBinding('g  n')).toEqual(['g', 'n'])
   expect(normalizeBinding(' Mod+K  mod+s ')).toBe('mod+k mod+s')
-  expect(parseBinding('a b c d')).toBeNull()
+  expect(parseBinding('a b c')).toBeNull()
   expect(parseBinding('')).toBeNull()
 })
 
@@ -79,4 +110,11 @@ test('tells whether a binding starts with Ctrl/Cmd', () => {
   expect(startsWithModKey('mod+k mod+s')).toBe(true)
   expect(startsWithModKey('g n')).toBe(false)
   expect(startsWithModKey('alt+n')).toBe(false)
+  expect(startsWithModKey('ctrl+e')).toBe(true)
+})
+
+test('tells whether a chord holds Ctrl/Cmd or Alt', () => {
+  expect(hasCommandModifier('alt+n')).toBe(true)
+  expect(hasCommandModifier('ctrl+e')).toBe(true)
+  expect(hasCommandModifier('shift+n')).toBe(false)
 })

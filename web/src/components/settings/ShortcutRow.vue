@@ -12,7 +12,8 @@ import ShortcutRecorder from './ShortcutRecorder.vue'
  */
 interface Props {
   command: CommandInfo & { customized: boolean }
-  conflictOf: (binding: string) => string | null
+  /** Why a binding cannot be saved (forbidden key, conflict), or `null`. */
+  problemOf: (binding: string) => string | null
 }
 
 const props = defineProps<Props>()
@@ -45,7 +46,7 @@ function save(binding: string): void {
     </div>
     <ShortcutRecorder
       v-if="recording"
-      :conflict-of="props.conflictOf"
+      :problem-of="props.problemOf"
       @save="save"
       @cancel="recording = false"
     />

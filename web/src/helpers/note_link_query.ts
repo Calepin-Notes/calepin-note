@@ -1,3 +1,5 @@
+import { foldText } from './text_fold'
+
 /**
  * What the user types after `[[` to link a note (SPEC §8.2):
  * `title`, `title#heading` for a heading, `title:12` or `title:12-20` for
@@ -30,14 +32,6 @@ export function parseLinkQuery(raw: string): LinkQuery {
     heading: null,
     lines: { from: Math.min(from, to), to: Math.max(from, to) },
   }
-}
-
-/** Lower case without accents, for matching. */
-export function foldText(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
 }
 
 /** 0: exact title, 1: title starts with the query, 2: contains it, null: no match. */

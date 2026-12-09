@@ -1,12 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { foldText, fuzzyFilter, fuzzyMatch } from './fuzzy'
-
-describe('foldText', () => {
-  test('lowercases and strips accents while keeping the length', () => {
-    expect(foldText('Écrire Ça')).toBe('ecrire ca')
-    expect(foldText('Écrire Ça')).toHaveLength('Écrire Ça'.length)
-  })
-})
+import { fuzzyFilter, fuzzyMatch } from './fuzzy'
 
 describe('fuzzyMatch', () => {
   test('matches characters in order and reports their positions', () => {
@@ -20,6 +13,14 @@ describe('fuzzyMatch', () => {
 
   test('ignores case, accents and spaces in the query', () => {
     expect(fuzzyMatch('ECR c', 'écrire ça')).not.toBeNull()
+  })
+
+  test('gives positions in the original text after an emoji or a decomposed accent', () => {
+    const text = '😀 Cafe\u0301 bar'
+
+    const positions = fuzzyMatch('eb', text)?.positions ?? []
+
+    expect(positions.map((index) => text.charAt(index))).toEqual(['e', 'b'])
   })
 
   test('matches everything with an empty query', () => {

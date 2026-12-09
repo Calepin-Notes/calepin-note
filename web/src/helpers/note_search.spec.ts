@@ -4,7 +4,7 @@ import { highlightTerms, keepMatches, matchingNoteIds, targetsNotebooks } from '
 import { NoteSearchIndex } from './search_index'
 
 function note(id: string, title: string, body: string, status: Note['status'] = 'none'): Note {
-  return { id, title, body, status, updated_at: '1' } as Note
+  return { id, title, body, status, updated_at: '1', revision: 1 } as Note
 }
 
 const notes = [
@@ -51,5 +51,12 @@ test('highlights the wanted terms in their fields only', () => {
   expect(highlightTerms(parseSearchQuery('plan title:road body:"due date" -old'))).toEqual({
     title: ['plan', 'road'],
     body: ['plan', 'due date'],
+  })
+})
+
+test('highlights the words of a term with punctuation, as the index matched them', () => {
+  expect(highlightTerms(parseSearchQuery('foo-bar "a-b"'))).toEqual({
+    title: ['foo', 'bar', 'a-b'],
+    body: ['foo', 'bar', 'a-b'],
   })
 })

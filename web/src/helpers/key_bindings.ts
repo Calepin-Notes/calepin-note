@@ -1,14 +1,23 @@
 /**
  * Key binding strings of the customisable shortcuts (SPEC §8.9). A binding
- * is one or more chords separated by spaces (`g n`, `mod+k mod+s`); a chord
- * is optional modifiers then one key, joined by `+` (`mod+shift+d`). `mod`
- * is Ctrl on Windows and Linux, Cmd on macOS. Shift only shows with letters
- * and named keys: for `?` or `!` it is part of the character itself, so a
- * binding works whatever the keyboard layout needs to type it.
+ * is one chord or a sequence of two separated by a space (`g n`,
+ * `mod+k mod+s`); a chord is optional modifiers then one key, joined by `+`
+ * (`mod+shift+d`). Shift only shows with letters and named keys: for `?` or
+ * `!` it is part of the character itself, so a binding works whatever the
+ * keyboard layout needs to type it.
+ *
+ * `mod` follows CodeMirror's `Mod-`: Ctrl on Windows and Linux, Cmd (and
+ * only Cmd) on Apple platforms. There, Ctrl is a key of its own, `ctrl`
+ * (⌃): Ctrl+E or Ctrl+K are line-editing keys of every text field and must
+ * not run Cmd shortcuts. Elsewhere, `ctrl` is never produced (Ctrl is `mod`)
+ * and the Windows/Super key is left to the system.
  */
-export type Modifier = 'mod' | 'alt' | 'shift'
+export type Modifier = 'ctrl' | 'mod' | 'alt' | 'shift'
 
-const modifierOrder: readonly Modifier[] = ['mod', 'alt', 'shift']
+const modifierOrder: readonly Modifier[] = ['ctrl', 'mod', 'alt', 'shift']
+
+/** Longest sequence a binding may hold (`mod+k mod+s`), recorder included. */
+export const maxChords = 2
 
 /** Keys that only modify others: pressing one alone is not a chord. */
 const modifierKeyNames = new Set([
@@ -37,7 +46,7 @@ export interface ChordEvent {
   metaKey: boolean
   altKey: boolean
   shiftKey: boolean
-  /** AltGr held (Windows reports it as Ctrl+Alt) means the user is typing a character. */
+  /** AltGr held (Windows reports it as Ctrl+Alt): the user may be typing a character. */
   getModifierState?: (key: string) => boolean
 }
 
@@ -63,6 +72,18 @@ function isAltGraph(event: ChordEvent): boolean {
   return event.getModifierState?.('AltGraph') ?? false
 }
 
+/**
+ * Whether AltGr (or Ctrl+Alt, the same on Windows) typed a character of its
+ * own (`ś` on Polish, `€` on AZERTY) rather than making a shortcut. The key
+ * is a plain letter or digit when the layout has nothing on AltGr for it:
+ * the one of its physical key, or any ASCII one (AZERTY's A sits on `KeyQ`).
+ */
+export function typesCharacter(event: ChordEvent): boolean {
+  if (!isAltGraph(event)) return false
+  const key = event.key.toLowerCase()
+  return key !== keyFromCode(event.code) && !/^[a-z0-9]$/.test(key)
+}
+
 function eventKeyName(event: ChordEvent): string | null {
   if (unusableKeys.has(event.key) || event.key === '') return null
   const fromCode = event.altKey && !isAltGraph(event) ? keyFromCode(event.code) : null
@@ -74,18 +95,27 @@ function joinChord(modifiers: ReadonlySet<Modifier>, key: string): string {
   return [...modifierOrder.filter((modifier) => modifiers.has(modifier)), key].join('+')
 }
 
+/** Ctrl, Cmd and Alt held, as modifiers of the platform (see `Modifier`). */
+function commandModifiers(event: ChordEvent, apple: boolean): Modifier[] {
+  if (typesCharacter(event)) return []
+  const held: Record<Exclude<Modifier, 'shift'>, boolean> = {
+    ctrl: apple && event.ctrlKey,
+    mod: apple ? event.metaKey : event.ctrlKey,
+    alt: event.altKey,
+  }
+  return modifierOrder.filter((modifier) => modifier !== 'shift' && held[modifier])
+}
+
 /**
- * The chord a key press makes, or `null` for a lone modifier or a key that
- * cannot be identified.
+ * The chord a key press makes on the platform (`apple`: macOS, iOS), or
+ * `null` for a lone modifier, a key that cannot be identified, or the
+ * Windows/Super key, left to the system.
  */
-export function chordFromEvent(event: ChordEvent): string | null {
-  if (isModifierKey(event.key)) return null
+export function chordFromEvent(event: ChordEvent, apple: boolean): string | null {
+  if (isModifierKey(event.key) || (!apple && event.metaKey)) return null
   const key = eventKeyName(event)
   if (!key) return null
-  const typing = isAltGraph(event)
-  const modifiers = new Set<Modifier>()
-  if (!typing && (event.ctrlKey || event.metaKey)) modifiers.add('mod')
-  if (!typing && event.altKey) modifiers.add('alt')
+  const modifiers = new Set(commandModifiers(event, apple))
   if (event.shiftKey && keepsShift(key)) modifiers.add('shift')
   return joinChord(modifiers, key)
 }
@@ -107,7 +137,7 @@ export function normalizeChord(text: string): string | null {
 /** Chords of a binding in canonical form, or `null` when it is invalid. */
 export function parseBinding(text: string): string[] | null {
   const chords = text.trim().split(/\s+/).map(normalizeChord)
-  if (chords.length === 0 || chords.length > 3) return null
+  if (chords.length === 0 || chords.length > maxChords) return null
   return chords.every((chord): chord is string => chord !== null) ? chords : null
 }
 
@@ -116,9 +146,18 @@ export function normalizeBinding(text: string): string | null {
   return parseBinding(text)?.join(' ') ?? null
 }
 
-/** Whether a chord holds Ctrl/Cmd (it can fire while typing without inserting text). */
+/**
+ * Whether a chord holds Ctrl/Cmd (`mod`, or `ctrl` on Apple platforms): it
+ * can fire while typing without inserting text.
+ */
 export function hasModKey(chord: string): boolean {
-  return chord.split('+').includes('mod')
+  const parts = chord.split('+')
+  return parts.includes('mod') || parts.includes('ctrl')
+}
+
+/** Whether a chord holds Ctrl/Cmd or Alt (needed to bind a key inside the editor). */
+export function hasCommandModifier(chord: string): boolean {
+  return hasModKey(chord) || chord.split('+').includes('alt')
 }
 
 /** Whether a binding begins with a chord holding Ctrl/Cmd. */

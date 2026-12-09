@@ -31,3 +31,9 @@ test('steps through matches with wrap-around', () => {
   expect(stepMatch(-1, 3, 1)).toBe(0)
   expect(stepMatch(0, 0, 1)).toBe(-1)
 })
+
+test('matches a phrase across a line break, as the search does', () => {
+  const text = 'weekly\nreunion'
+
+  expect(findMatches(text, 'Weekly Réunion')).toEqual([{ start: 0, end: text.length }])
+})

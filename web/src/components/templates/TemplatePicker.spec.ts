@@ -119,3 +119,41 @@ test('creates a note from the chosen template and opens it', async () => {
   )
   expect(useTemplatesStore().pickerOpen).toBe(false)
 })
+
+test('exposes the search field as a combobox pointing at the highlighted option', async () => {
+  await addTemplates(['Daily', '# Day'], ['Weekly', '# Week'])
+  const picker = await mountPicker()
+  const input = picker.get('input')
+
+  await input.trigger('keydown', { key: 'ArrowDown' })
+
+  expect(input.attributes('role')).toBe('combobox')
+  expect(input.attributes('aria-expanded')).toBe('true')
+  const list = picker.get('[role="listbox"]')
+  expect(input.attributes('aria-controls')).toBe(list.attributes('id'))
+  const active = picker.get(`#${input.attributes('aria-activedescendant')}`)
+  expect(active.text()).toBe('Weekly')
+  expect(active.attributes('aria-selected')).toBe('true')
+  expect(picker.get(`label[for="${input.attributes('id')}"]`).text()).toBe('Search templates')
+})
+
+test('highlights a template when it is clicked', async () => {
+  await addTemplates(['Daily', '# Day'], ['Weekly', '# Week'])
+  const picker = await mountPicker()
+
+  await picker.findAll('[role="option"]')[1]?.trigger('click')
+
+  expect(selectedTitle(picker)).toBe('Weekly')
+})
+
+test('ignores Enter while an input method is composing text', async () => {
+  await addTemplates(['Daily', '# Day'])
+  const picker = await mountPicker()
+
+  await picker.get('input').trigger('keydown', { key: 'Enter', isComposing: true })
+  await picker.get('input').trigger('keydown', { key: 'Enter', keyCode: 229 })
+  await flushPromises()
+
+  expect(useTemplatesStore().pickerOpen).toBe(true)
+  expect(useNotesStore().all).toEqual([])
+})

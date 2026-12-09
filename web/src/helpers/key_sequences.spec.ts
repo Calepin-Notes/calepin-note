@@ -57,7 +57,7 @@ test('starts over after a match and after a reset', () => {
   expect(matcher.press('t', entries).kind).toBe('none')
 })
 
-test('records up to two chords, starting over after a pause or a full sequence', () => {
+test('records up to maxChords chords, starting over after a pause or a full sequence', () => {
   expect(recordChord([], 'mod+k', 0)).toEqual(['mod+k'])
   expect(recordChord(['mod+k'], 'mod+s', 200)).toEqual(['mod+k', 'mod+s'])
   expect(recordChord(['mod+k'], 'mod+s', sequenceTimeout + 1)).toEqual(['mod+s'])

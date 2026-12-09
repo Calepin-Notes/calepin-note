@@ -1,3 +1,5 @@
+import { maxChords } from './key_bindings'
+
 /**
  * Multi-key sequences (SPEC §8.9): `g n` means G, then N within a short
  * delay. The matcher remembers the chords pressed so far and tells whether
@@ -74,14 +76,12 @@ export function createSequenceMatcher(
   }
 }
 
-/** Longest sequence the shortcut recorder takes (`mod+k mod+s`). */
-export const maxRecordedChords = 2
-
 /**
  * Chords recorded so far once `chord` is pressed `elapsed` ms after the
- * previous one: a pause, or a full sequence, starts a new recording.
+ * previous one: a pause, or a full sequence (`maxChords`, the longest
+ * binding `parseBinding` takes), starts a new recording.
  */
 export function recordChord(recorded: readonly string[], chord: string, elapsed: number): string[] {
-  const restart = recorded.length >= maxRecordedChords || elapsed > sequenceTimeout
+  const restart = recorded.length >= maxChords || elapsed > sequenceTimeout
   return restart ? [chord] : [...recorded, chord]
 }

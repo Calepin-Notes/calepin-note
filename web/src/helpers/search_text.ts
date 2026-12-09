@@ -1,45 +1,31 @@
 import { findMatches } from './text_search'
+import { foldText, sourceIndex, type FoldedText } from './text_fold'
 
 /**
  * Text side of the note search (SPEC §8.5): phrase matching, the snippet
- * shown under a result and the highlighted parts of a text.
+ * shown under a result and the highlighted parts of a text. Every part
+ * folds texts the same way (`text_fold`), so what matches is highlighted.
  */
 export interface TextSegment {
   text: string
   match: boolean
 }
 
-/** One unit in, one unit out (`İ`.toLowerCase() would give two). */
-function foldUnit(unit: string): string {
-  return unit.normalize('NFD').charAt(0).toLowerCase().charAt(0) || unit
-}
-
-/**
- * Lower case without accents and with every white space as a plain space,
- * keeping one UTF-16 unit per unit: an index in the folded text is the same
- * index in the original (unlike `foldText`, which may shorten it).
- */
-export function foldKeepingOffsets(text: string): string {
-  return text
-    .replace(/\s/g, ' ')
-    .replace(/[A-Z]/g, (letter) => letter.toLowerCase())
-    .replace(/[\u00c0-\ud7ff\ue000-\uffff]/g, foldUnit)
-}
-
 /** Whether a folded text holds a phrase (case, accents and kind of spaces ignored). */
 export function containsPhrase(foldedText: string, phrase: string): boolean {
-  const needle = foldKeepingOffsets(phrase)
+  const needle = foldText(phrase)
   return needle !== '' && foldedText.includes(needle)
 }
 
-/** Offset of the first occurrence of any of the terms, or -1. */
-export function firstMatchIndex(foldedText: string, terms: readonly string[]): number {
-  return terms
-    .map((term) => foldKeepingOffsets(term))
+/** Offset in the original text of the first occurrence of any of the terms, or -1. */
+export function firstMatchIndex(text: FoldedText, terms: readonly string[]): number {
+  const first = terms
+    .map((term) => foldText(term))
     .filter((needle) => needle !== '')
-    .map((needle) => foldedText.indexOf(needle))
+    .map((needle) => text.folded.indexOf(needle))
     .filter((index) => index >= 0)
-    .reduce((first, index) => (first < 0 ? index : Math.min(first, index)), -1)
+    .reduce((earliest, index) => (earliest < 0 ? index : Math.min(earliest, index)), -1)
+  return first < 0 ? -1 : sourceIndex(text, first)
 }
 
 /** Start of the snippet: on a word boundary unless the match is near the beginning. */
@@ -56,7 +42,7 @@ function snippetStart(body: string, index: number, radius: number): number {
  */
 export function matchSnippet(
   body: string,
-  foldedBody: string,
+  foldedBody: FoldedText,
   terms: readonly string[],
   radius = 40
 ): string | null {

@@ -1,0 +1,85 @@
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
+import { eventually } from '@/test/library'
+import type { PaletteItem } from '@/helpers/palette'
+import { useEditorStore } from '@/stores/editor'
+import { useLayoutStore } from '@/stores/layout'
+import { useNavigationStore } from '@/stores/navigation'
+import { useNotebooksStore } from '@/stores/notebooks'
+import { useNotesStore } from '@/stores/notes'
+import { usePaletteStore } from '@/stores/palette'
+import { useTagsStore } from '@/stores/tags'
+import { useCommandPalette } from './useCommandPalette'
+
+let inboxId: string
+
+beforeEach(async () => {
+  inboxId = await startLibraryWithInbox()
+})
+afterEach(cleanUpLibraryTest)
+
+const keysOf = (items: readonly PaletteItem[], kind: PaletteItem['kind']) =>
+  items.filter((item) => item.kind === kind).map((item) => item.key)
+
+test('offers the runnable commands, but not the palette itself', () => {
+  const { result } = withSetup(useCommandPalette)
+  const commands = keysOf(result.items.value, 'command')
+  expect(commands).toContain('command:layout.toggleSidebar')
+  expect(commands).not.toContain('command:palette.open')
+  expect(commands).not.toContain('command:editor.togglePreview')
+})
+
+test('offers notebooks with their path and live tags', async () => {
+  const notebooks = useNotebooksStore()
+  const child = await notebooks.create({ name: 'Child', parentId: inboxId })
+  const note = await useNotesStore().create(inboxId)
+  await useTagsStore().addToNotes([note.id], 'idea')
+  const { result } = withSetup(useCommandPalette)
+
+  await eventually(() => expect(keysOf(result.items.value, 'tag')).toHaveLength(1))
+  const childItem = result.items.value.find((item) => item.key === `notebook:${child.id}`)
+  expect(childItem?.label).toBe('Inbox / Child')
+})
+
+test('offers no heading nor task without an open note', () => {
+  const { result } = withSetup(useCommandPalette)
+  expect(keysOf(result.items.value, 'heading')).toEqual([])
+  expect(keysOf(result.items.value, 'task')).toEqual([])
+})
+
+test('runs a chosen command after closing the palette', () => {
+  const { result } = withSetup(useCommandPalette)
+  const palette = usePaletteStore()
+  palette.show()
+  const sidebar = result.items.value.find((item) => item.key === 'command:layout.toggleSidebar')
+
+  if (sidebar) result.choose(sidebar)
+
+  expect(palette.open).toBe(false)
+  expect(useLayoutStore().columns.sidebar.collapsed).toBe(true)
+})
+
+test('leaves the workspace to show a notebook outside it', async () => {
+  const other = await useNotebooksStore().create({ name: 'Other', parentId: null })
+  const navigation = useNavigationStore()
+  navigation.enterWorkspace(inboxId)
+  const { result } = withSetup(useCommandPalette)
+
+  result.choose({ key: `notebook:${other.id}`, kind: 'notebook', target: other.id, label: 'Other' })
+
+  expect(navigation.workspaceScope).toBeNull()
+  expect(navigation.view).toEqual({ kind: 'notebook', id: other.id })
+})
+
+test('reveals a chosen heading in the editor', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  await notes.update(note.id, { body: 'intro\n\n## Plan' })
+  useNavigationStore().openNoteId = note.id
+  const { result } = withSetup(useCommandPalette)
+  await eventually(() => expect(keysOf(result.items.value, 'heading')).toEqual(['heading:3']))
+
+  result.choose({ key: 'heading:3', kind: 'heading', target: '3', label: 'Plan' })
+
+  expect(useEditorStore().reveal).toEqual({ noteId: note.id, target: { kind: 'lines', from: 3, to: 3 } })
+})

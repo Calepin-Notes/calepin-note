@@ -13,6 +13,10 @@
     "reset": "Rétablir",
     "resetFor": "Rétablir le raccourci par défaut de « {command} »",
     "conflict": "Déjà utilisé par « {command} » ({context}). Changez ou désactivez d'abord celui-ci.",
+    "problems": {
+      "needsModifier": "Dans l'éditeur, un raccourci demande Ctrl, ⌘ ou Alt : les autres touches saisissent du texte.",
+      "navigationKey": "Cette touche sert à se déplacer ou à activer les boutons : ajoutez Ctrl, ⌘ ou Alt, ou commencez par une autre touche."
+    },
     "contexts": {
       "app": "Partout",
       "list": "Liste de notes",
