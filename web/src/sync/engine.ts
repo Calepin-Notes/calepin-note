@@ -162,7 +162,8 @@ export class SyncEngine {
     this.setStatus({ syncing: false, problem: null, lastSyncedAt })
     const delay = delayAfterCycle(outcome, this.rerun)
     this.rerun = false
-    this.triggers.reschedule(delay)
+    // `schedule`, not `reschedule`: a write made during the cycle keeps its sooner run.
+    this.triggers.schedule(delay)
     return outcome
   }
 
