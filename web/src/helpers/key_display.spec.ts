@@ -1,0 +1,38 @@
+import { expect, test } from 'vitest'
+import { codeMirrorKey, formatBinding, formatChord, isApplePlatform } from './key_display'
+
+test('detects Apple platforms from client hints or the user agent', () => {
+  expect(isApplePlatform({ userAgent: 'x', userAgentData: { platform: 'macOS' } })).toBe(true)
+  expect(isApplePlatform({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)' })).toBe(true)
+  expect(isApplePlatform({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' })).toBe(false)
+})
+
+test('shows symbols on macOS and names elsewhere', () => {
+  expect(formatChord('mod+shift+d', true)).toBe('⌘⇧D')
+  expect(formatChord('mod+shift+d', false)).toBe('Ctrl+Shift+D')
+  expect(formatChord('alt+arrowleft', false)).toBe('Alt+←')
+})
+
+test('shows the Control key of Apple platforms apart from Cmd', () => {
+  expect(formatChord('ctrl+e', true)).toBe('⌃E')
+  expect(formatChord('ctrl+mod+k', true)).toBe('⌃⌘K')
+  expect(formatChord('ctrl+e', false)).toBe('Ctrl+E')
+})
+
+test('shows each chord of a sequence apart', () => {
+  expect(formatBinding('g n', false)).toEqual(['G', 'N'])
+  expect(formatBinding('mod+k mod+s', true)).toEqual(['⌘K', '⌘S'])
+})
+
+test('capitalizes unknown named keys', () => {
+  expect(formatChord('f5', false)).toBe('F5')
+})
+
+test('converts bindings to CodeMirror notation', () => {
+  expect(codeMirrorKey('mod+alt+j')).toBe('Mod-Alt-j')
+  expect(codeMirrorKey('mod+shift+arrowup')).toBe('Mod-Shift-ArrowUp')
+  expect(codeMirrorKey('mod+k mod+s')).toBe('Mod-k Mod-s')
+  expect(codeMirrorKey('f2')).toBe('F2')
+  expect(codeMirrorKey('mod+space')).toBe('Mod-Space')
+  expect(codeMirrorKey('ctrl+mod+k')).toBe('Ctrl-Mod-k')
+})

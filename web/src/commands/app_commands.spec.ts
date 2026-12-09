@@ -1,0 +1,139 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { startLibraryWithInbox } from '@/test/components'
+import { useEditorStore } from '@/stores/editor'
+import { useLayoutStore } from '@/stores/layout'
+import { useLibraryStore } from '@/stores/library'
+import { useNavigationStore } from '@/stores/navigation'
+import { usePaletteStore } from '@/stores/palette'
+import { useSearchStore } from '@/stores/search'
+import { useSyncStore } from '@/stores/sync'
+import { useTemplatesStore } from '@/stores/templates'
+import { normalizeBinding } from '@/helpers/key_bindings'
+import { messages } from '@/locales'
+import { appCommands, shortcutsRoute, type AppCommandDeps } from './app_commands'
+
+let deps: AppCommandDeps
+
+beforeEach(async () => {
+  await startLibraryWithInbox()
+  deps = {
+    editor: useEditorStore(),
+    navigation: useNavigationStore(),
+    layout: useLayoutStore(),
+    palette: usePaletteStore(),
+    sync: useSyncStore(),
+    search: useSearchStore(),
+    templates: useTemplatesStore(),
+    router: { push: vi.fn() },
+    createNote: vi.fn(async () => undefined),
+    duplicateNote: vi.fn(async () => undefined),
+  }
+})
+afterEach(() => useLibraryStore().stop())
+
+function command(id: string) {
+  const found = appCommands(deps).find((candidate) => candidate.id === id)
+  if (!found) throw new Error(`No command ${id}`)
+  return found
+}
+
+function labelExists(key: string): boolean {
+  const value = key
+    .split('.')
+    .reduce<unknown>((node, part) => (node as Record<string, unknown>)?.[part], messages.en)
+  return typeof value === 'string'
+}
+
+test('has unique ids, translated labels and valid default bindings', () => {
+  const commands = appCommands(deps)
+  expect(new Set(commands.map((item) => item.id)).size).toBe(commands.length)
+  expect(commands.every((item) => labelExists(item.label))).toBe(true)
+  expect(
+    commands.flatMap((item) => item.bindings).every((binding) => normalizeBinding(binding) === binding)
+  ).toBe(true)
+})
+
+test('opens the template picker for a new note', () => {
+  command('template.new').run()
+  expect(useTemplatesStore().pickerOpen).toBe(true)
+  expect(useTemplatesStore().pickerNoteId).toBeNull()
+})
+
+test('asks the search field to take the focus', () => {
+  command('search.focus').run()
+  expect(useSearchStore().focusPending).toBe(true)
+})
+
+test('shows the collapsed note list before focusing its search field', () => {
+  useLayoutStore().toggle('list')
+
+  command('search.focus').run()
+
+  expect(useLayoutStore().columns.list.collapsed).toBe(false)
+  expect(useSearchStore().focusPending).toBe(true)
+})
+
+test('leaves distraction-free mode to focus the search field', () => {
+  useEditorStore().focusMode = true
+
+  command('search.focus').run()
+
+  expect(useEditorStore().focusMode).toBe(false)
+  expect(useLayoutStore().columns.list.collapsed).toBe(false)
+})
+
+test('leaves a visible note list as it is', () => {
+  command('search.focus').run()
+  expect(useLayoutStore().columns.list.collapsed).toBe(false)
+})
+
+test('opens the palette', () => {
+  command('palette.open').run()
+  expect(usePaletteStore().open).toBe(true)
+})
+
+test('needs an open note to duplicate it, and duplicates the open one', async () => {
+  const duplicate = command('note.duplicate')
+  expect(duplicate.enabled?.()).toBe(false)
+
+  useNavigationStore().openNoteId = 'n1'
+  await duplicate.run()
+
+  expect(duplicate.enabled?.()).toBe(true)
+  expect(deps.duplicateNote).toHaveBeenCalledWith('n1')
+})
+
+test('creates notes only in views that allow it', () => {
+  const create = command('note.new')
+  expect(create.enabled?.()).toBe(true)
+  useNavigationStore().show({ kind: 'trash' })
+  expect(create.enabled?.()).toBe(false)
+})
+
+test('goes to views and toggles the columns', () => {
+  command('view.trash').run()
+  expect(useNavigationStore().view).toEqual({ kind: 'trash' })
+  command('view.allNotes').run()
+  expect(useNavigationStore().view).toEqual({ kind: 'all' })
+  command('layout.toggleList').run()
+  expect(useLayoutStore().columns.list.collapsed).toBe(true)
+})
+
+test('opens the settings and the shortcut list', () => {
+  command('app.settings').run()
+  command('app.shortcuts').run()
+  expect(deps.router.push).toHaveBeenCalledWith({ name: 'settings' })
+  expect(deps.router.push).toHaveBeenCalledWith(shortcutsRoute)
+})
+
+test('asks the header for the outline and the actions menu', () => {
+  command('editor.outline').run()
+  command('editor.actions').run()
+  expect(useEditorStore().outlineRequest).toBe(1)
+  expect(useEditorStore().actionsRequest).toBe(1)
+})
+
+test('cannot go back or forward without history', () => {
+  expect(command('history.back').enabled?.()).toBe(false)
+  expect(command('history.forward').enabled?.()).toBe(false)
+})

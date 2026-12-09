@@ -17,6 +17,11 @@
       "duplicate": "Dupliquer",
       "trash": "Mettre à la corbeille"
     },
+    "outline": {
+      "label": "Plan de la note",
+      "empty": "Cette note n’a pas encore de titre de section.",
+      "untitled": "Titre sans texte"
+    },
     "options": {
       "label": "Options d’affichage",
       "lineNumbers": "Numéros de ligne",

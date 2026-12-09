@@ -35,3 +35,12 @@ export function isTextEntryTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false
   return target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName)
 }
+
+/**
+ * Whether a key press belongs to an input method composition (Japanese,
+ * Chinese, Korean…): it picks a character, so it is never a shortcut nor a
+ * list action. Some browsers only say so with key code 229.
+ */
+export function isComposingKey(event: { isComposing?: boolean; keyCode?: number }): boolean {
+  return event.isComposing === true || event.keyCode === 229
+}

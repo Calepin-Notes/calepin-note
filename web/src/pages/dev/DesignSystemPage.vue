@@ -19,6 +19,9 @@ import BaseMenu from '@/components/base/BaseMenu.vue'
 import BasePopover from '@/components/base/BasePopover.vue'
 import BaseToggle from '@/components/base/BaseToggle.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
+import BaseFuzzyText from '@/components/base/BaseFuzzyText.vue'
+import BaseKbd from '@/components/base/BaseKbd.vue'
+import BaseSearchSelect from '@/components/base/BaseSearchSelect.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import PastelTile from '@/components/base/PastelTile.vue'
 import ConflictBadge from '@/components/notes/ConflictBadge.vue'
@@ -89,6 +92,15 @@ const sampleTags = pastelTokens.map((color) =>
       <h2 class="text-2xl font-extrabold">{{ t('design.selects') }}</h2>
       <BaseSelect v-model="choice" :label="t('design.sampleSelect')" :options="selectOptions" />
       <BaseSelect v-model="choice" :label="t('design.disabled')" :options="selectOptions" disabled />
+      <BaseSearchSelect v-model="choice" :label="t('design.searchSelect')" :options="selectOptions" />
+      <BaseSearchSelect v-model="choice" :label="t('design.disabled')" :options="selectOptions" disabled />
+      <p class="text-sm"><BaseFuzzyText :text="t('design.optionA')" :query="t('design.fuzzyQuery')" /></p>
+      <p class="flex flex-wrap items-center gap-3 text-sm">
+        {{ t('design.shortcuts') }}
+        <BaseKbd binding="mod+shift+d" />
+        <BaseKbd binding="g a" />
+        <BaseKbd binding="mod+k mod+s" />
+      </p>
       <div class="flex items-center gap-2">
         <BaseCheckbox v-model="checked" :label="t('design.checkbox')" />
         <span class="text-sm">{{ t('design.checkbox') }}</span>

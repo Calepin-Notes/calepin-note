@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import env from '#start/env'
+import { registrationLimitPerHour } from '#start/limiter'
 import User from '#models/user'
 import AuthLinkMail from '#mails/auth_link_mail'
 import { fakeMailer, setupHttpGroup } from '#tests/utils/http'
@@ -73,7 +74,7 @@ test.group('POST /api/auth/register', (group) => {
   })
 
   test('is rate limited per IP address', async ({ client }) => {
-    const attempts = Array.from({ length: 10 }, (_, index) =>
+    const attempts = Array.from({ length: registrationLimitPerHour }, (_, index) =>
       client.post('/api/auth/register').json({ ...validPayload, email: `u${index}@example.test` })
     )
     await Promise.all(attempts)

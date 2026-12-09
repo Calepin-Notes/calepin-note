@@ -1,4 +1,9 @@
-import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
+import {
+  autocompletion,
+  closeBrackets,
+  closeBracketsKeymap,
+  completionKeymap,
+} from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
@@ -9,6 +14,7 @@ import {
   EditorView,
   keymap,
   lineNumbers,
+  type KeyBinding,
   rectangularSelection,
   type ViewUpdate,
 } from '@codemirror/view'
@@ -16,8 +22,6 @@ import type { WrapMode } from '@/helpers/editor_preferences'
 import { alertCompletions, emojiCompletions, languageCompletions, slashCompletions } from './completions'
 import { markdownDecorationsPlugin } from './decorations'
 import { editorLabelsFacet, wrapModeFacet, type EditorLabels } from './facets'
-import { toggleBold, toggleItalic } from './formatting'
-import { cycleCase, joinSelectedLines, sortSelectedLines } from './line_commands'
 import { listEditing } from './lists'
 import { markdownSupport } from './markdown_support'
 import { noteLinkCompletions, noteLinkProviderFacet, type NoteLinkProvider } from './note_link_completion'
@@ -32,8 +36,9 @@ import { editorLook } from './theme'
 export interface EditorSetup {
   labels: EditorLabels
   ariaLabel: string
-  locale: () => string
   links: NoteLinkProvider
+  /** Customisable shortcuts (SPEC §8.9), see `editorKeyBindings`. */
+  keyBindings: readonly KeyBinding[]
   onUpdate: (update: ViewUpdate) => void
 }
 
@@ -48,6 +53,7 @@ export const compartments = {
   lineNumbers: new Compartment(),
   wrap: new Compartment(),
   labels: new Compartment(),
+  shortcuts: new Compartment(),
 }
 
 export function readOnlyExtension(readOnly: boolean): Extension {
@@ -58,13 +64,13 @@ export function lineNumbersExtension(show: boolean): Extension {
   return show ? lineNumbers() : []
 }
 
-function editorKeymap(setup: EditorSetup): Extension {
+/** The user's shortcuts, reconfigured when they change; ahead of the built-in keys. */
+export function shortcutsExtension(bindings: readonly KeyBinding[]): Extension {
+  return keymap.of(bindings)
+}
+
+function editorKeymap(): Extension {
   return keymap.of([
-    { key: 'Mod-b', run: toggleBold },
-    { key: 'Mod-i', run: toggleItalic },
-    { key: 'Mod-Alt-j', run: joinSelectedLines },
-    { key: 'Mod-Alt-s', run: sortSelectedLines(setup.locale) },
-    { key: 'Mod-Alt-u', run: cycleCase(setup.locale) },
     ...closeBracketsKeymap,
     ...defaultKeymap,
     ...searchKeymap,
@@ -78,7 +84,11 @@ export function labelsExtension(labels: EditorLabels, ariaLabel: string): Extens
   return [
     editorLabelsFacet.of(labels),
     // Alt+F10 reaches the formatting and table toolbars (WAI-ARIA toolbar pattern).
-    EditorView.contentAttributes.of({ spellcheck: 'true', 'aria-label': ariaLabel, 'aria-keyshortcuts': 'Alt+F10' }),
+    EditorView.contentAttributes.of({
+      spellcheck: 'true',
+      'aria-label': ariaLabel,
+      'aria-keyshortcuts': 'Alt+F10',
+    }),
   ]
 }
 
@@ -95,10 +105,17 @@ export function editorExtensions(setup: EditorSetup, options: EditorOptions): Ex
     highlightSelectionMatches(),
     closeBrackets(),
     autocompletion({
-      override: [slashCompletions, emojiCompletions, languageCompletions, alertCompletions, noteLinkCompletions],
+      override: [
+        slashCompletions,
+        emojiCompletions,
+        languageCompletions,
+        alertCompletions,
+        noteLinkCompletions,
+      ],
     }),
     listEditing(),
-    editorKeymap(setup),
+    compartments.shortcuts.of(shortcutsExtension(setup.keyBindings)),
+    editorKeymap(),
     linkPaste,
     markdownDecorationsPlugin,
     EditorView.lineWrapping,

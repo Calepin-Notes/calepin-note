@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { isTextEntryTarget, matchesShortcut } from './keyboard'
+import { isComposingKey, isTextEntryTarget, matchesShortcut } from './keyboard'
 
 const key = (k: string, extra: Partial<KeyboardEventInit> = {}) => ({
   key: k,
@@ -26,4 +26,11 @@ test('detects text entry targets', () => {
   expect(isTextEntryTarget(document.createElement('textarea'))).toBe(true)
   expect(isTextEntryTarget(document.createElement('button'))).toBe(false)
   expect(isTextEntryTarget(null)).toBe(false)
+})
+
+test('tells a key press of an input method composition', () => {
+  expect(isComposingKey({ isComposing: true, keyCode: 13 })).toBe(true)
+  expect(isComposingKey({ isComposing: false, keyCode: 229 })).toBe(true)
+  expect(isComposingKey({ isComposing: false, keyCode: 13 })).toBe(false)
+  expect(isComposingKey({})).toBe(false)
 })

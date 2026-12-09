@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue'
+import { computed, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { StateCommand } from '@codemirror/state'
 import type { EditorPreferences } from '@/helpers/editor_preferences'
 import { useCodeMirror } from '@/composables/useCodeMirror'
+import { useEditorKeymap } from '@/composables/useEditorKeymap'
 import { useEditorLabels } from '@/composables/useEditorLabels'
 import { useNoteLinkProvider } from '@/composables/useNoteLinkProvider'
 import SelectionToolbar from './SelectionToolbar.vue'
@@ -21,8 +22,8 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), { readOnly: false })
-const emit = defineEmits<{ change: [body: string]; scroll: [line: number] }>()
-const { t, locale } = useI18n()
+const emit = defineEmits<{ change: [body: string]; scroll: [line: number]; cursor: [line: number] }>()
+const { t } = useI18n()
 const { editorLabels } = useEditorLabels()
 const wrapper = ref<HTMLElement | null>(null)
 const host = ref<HTMLElement | null>(null)
@@ -39,10 +40,12 @@ const editor = useCodeMirror(host, {
   options,
   labels: editorLabels,
   ariaLabel: computed(() => t('editor.content')),
-  locale: () => locale.value,
+  keyBindings: useEditorKeymap(),
   links: useNoteLinkProvider(),
   onChange: (body) => emit('change', body),
 })
+
+watch(editor.cursorLine, (line) => emit('cursor', line))
 
 /**
  * Focus in the editor or in one of its toolbars: the toolbars stay while

@@ -6,6 +6,7 @@ import {
   canMoveNotebook,
   descendantIds,
   dropZone,
+  findNotebookByPath,
   nextChildPosition,
   notebookOptions,
   notebookPath,
@@ -147,4 +148,16 @@ test('renumbers the siblings when two neighbours are too close to split', () => 
       { id: 'y', position: 3 },
     ],
   })
+})
+
+test('finds a notebook by its path of names, case-insensitively', () => {
+  expect(findNotebookByPath(notebooks, ['Work', 'PROJECTS'])?.id).toBe('projects')
+  expect(findNotebookByPath(notebooks, ['work', 'projects', 'calepin'])?.id).toBe('calepin')
+})
+
+test('finds a notebook by a single name anywhere, but not a wrong path', () => {
+  expect(findNotebookByPath(notebooks, ['calepin'])?.id).toBe('calepin')
+  expect(findNotebookByPath(notebooks, ['home', 'projects'])).toBeNull()
+  expect(findNotebookByPath(notebooks, ['nowhere'])).toBeNull()
+  expect(findNotebookByPath(notebooks, [])).toBeNull()
 })

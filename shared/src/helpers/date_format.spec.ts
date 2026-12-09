@@ -16,6 +16,13 @@ test("supports several styles", () => {
   );
 });
 
+test("formats the time, the weekday and the month name", () => {
+  const local = new Date(2026, 11, 8, 14, 5).toISOString();
+  expect(formatDate(local, "fr", "time")).toBe("14:05");
+  expect(formatDate(local, "en", "weekday")).toBe("Tuesday");
+  expect(formatDate(local, "fr", "month")).toBe("décembre");
+});
+
 test("returns an empty string for an invalid date", () => {
   expect(formatDate("nope", "en")).toBe("");
 });

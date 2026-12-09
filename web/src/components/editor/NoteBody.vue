@@ -5,6 +5,7 @@ import { noteHeadings } from '@/markdown/headings'
 import type { NoteLink, NoteLinkTarget } from '@/helpers/note_links'
 import { toggleTaskLine } from '@/helpers/task_toggle'
 import { useEditorStore } from '@/stores/editor'
+import { useSearchStore } from '@/stores/search'
 import NotePreview from '@/components/preview/NotePreview.vue'
 import NoteEditor from './NoteEditor.vue'
 
@@ -22,6 +23,7 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{ change: [body: string] }>()
 const editor = useEditorStore()
+const search = useSearchStore()
 const editorPane = ref<InstanceType<typeof NoteEditor> | null>(null)
 const previewPane = ref<InstanceType<typeof NotePreview> | null>(null)
 
@@ -29,8 +31,24 @@ const showsEditor = computed(() => editor.mode !== 'preview')
 const showsPreview = computed(() => editor.mode !== 'editor')
 
 function onScroll(line: number): void {
+  editor.activeLine = line
   if (editor.mode === 'split') previewPane.value?.scrollToLine(line)
 }
+
+/** The preview drives the outline only when it is shown alone (in split mode it follows the editor). */
+function onPreviewScroll(line: number): void {
+  if (editor.mode === 'preview') editor.activeLine = line
+}
+
+/** Shown alone, the preview tells where the reader is (it may keep the split view's scroll). */
+watch(
+  () => editor.mode,
+  async (mode) => {
+    if (mode !== 'preview') return
+    await nextTick()
+    editor.activeLine = previewPane.value?.topLine() ?? 1
+  }
+)
 
 function onToggleTask(line: number): void {
   emit('change', toggleTaskLine(props.body, line))
@@ -75,16 +93,22 @@ watch(
       class="md:basis-1/2"
       @change="emit('change', $event)"
       @scroll="onScroll"
+      @cursor="editor.activeLine = $event"
     />
     <NotePreview
       v-if="showsPreview"
       ref="previewPane"
       :source="props.body"
       :read-only="props.readOnly"
-      :class="[`reading-${editor.preferences.readingWidth}`, { 'border-outline md:border-l-2 md:pl-4': editor.mode === 'split' }]"
+      :highlight-terms="search.active ? search.highlights.body : []"
+      :class="[
+        `reading-${editor.preferences.readingWidth}`,
+        { 'border-outline md:border-l-2 md:pl-4': editor.mode === 'split' },
+      ]"
       class="md:basis-1/2"
       @toggle-task="onToggleTask"
       @open-link="onOpenLink"
+      @scroll="onPreviewScroll"
     />
   </div>
 </template>

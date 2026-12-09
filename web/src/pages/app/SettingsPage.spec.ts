@@ -25,11 +25,13 @@ async function mountPage(pinia: Pinia = createPinia()) {
   return { wrapper, router }
 }
 
-test('shows its title and the storage section', async () => {
+test('shows its title, the storage and the templates sections', async () => {
   const { wrapper } = await mountPage()
 
   expect(wrapper.get('h1').text()).toBe('Settings')
-  expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(['Storage and offline'])
+  expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(
+    expect.arrayContaining(['Storage and offline', 'Templates'])
+  )
 })
 
 test('leads back to the notes', async () => {

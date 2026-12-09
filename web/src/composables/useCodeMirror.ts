@@ -1,6 +1,6 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
 import { Annotation, EditorSelection, EditorState, Transaction, type StateCommand } from '@codemirror/state'
-import { EditorView, type ViewUpdate } from '@codemirror/view'
+import { EditorView, type KeyBinding, type ViewUpdate } from '@codemirror/view'
 import type { EditorLabels } from '@/editor/facets'
 import type { NoteLinkProvider } from '@/editor/note_link_completion'
 import {
@@ -9,6 +9,7 @@ import {
   labelsExtension,
   lineNumbersExtension,
   readOnlyExtension,
+  shortcutsExtension,
   type EditorOptions,
 } from '@/editor/setup'
 import { tableAt, type TableContext } from '@/editor/tables'
@@ -26,7 +27,8 @@ export interface CodeMirrorBinding {
   options: Ref<EditorOptions>
   labels: Ref<EditorLabels>
   ariaLabel: Ref<string>
-  locale: () => string
+  /** Customisable shortcuts of the editor (SPEC §8.9). */
+  keyBindings: Ref<readonly KeyBinding[]>
   links: NoteLinkProvider
   onChange: (doc: string) => void
 }
@@ -45,6 +47,8 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
   const selection = ref<SelectionInfo>({ empty: true, top: 0, left: 0 })
   const table = shallowRef<TableContext | null>(null)
   const focused = ref(false)
+  /** Line (1-based) of the main cursor. */
+  const cursorLine = ref(1)
 
   function readSelection(target: EditorView): SelectionInfo {
     const main = target.state.selection.main
@@ -60,13 +64,15 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
       selection.value = readSelection(update.view)
       table.value = tableAt(update.state)
     }
+    if (update.selectionSet || update.docChanged)
+      cursorLine.value = update.state.doc.lineAt(update.state.selection.main.head).number
   }
 
   function createState(doc: string): EditorState {
     const setup = {
       labels: binding.labels.value,
       ariaLabel: binding.ariaLabel.value,
-      locale: binding.locale,
+      keyBindings: binding.keyBindings.value,
       links: binding.links,
       onUpdate,
     }
@@ -90,7 +96,10 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
     const current = view.value
     const change = current ? minimalChange(current.state.doc.toString(), doc) : null
     if (!current || !change) return
-    current.dispatch({ changes: change, annotations: [external.of(true), Transaction.addToHistory.of(false)] })
+    current.dispatch({
+      changes: change,
+      annotations: [external.of(true), Transaction.addToHistory.of(false)],
+    })
   })
 
   watch(
@@ -104,6 +113,10 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
         ],
       }),
     { deep: true }
+  )
+
+  watch(binding.keyBindings, (bindings) =>
+    view.value?.dispatch({ effects: compartments.shortcuts.reconfigure(shortcutsExtension(bindings)) })
   )
 
   watch([binding.labels, binding.ariaLabel], ([labels, ariaLabel]) =>
@@ -145,5 +158,5 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
     view.value?.focus()
   }
 
-  return { view, selection, table, focused, run, focus, revealLines, topLine }
+  return { view, selection, table, focused, cursorLine, run, focus, revealLines, topLine }
 }

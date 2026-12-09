@@ -1,0 +1,64 @@
+{
+  "commands": {
+    "palette": {
+      "open": "Open the command palette",
+      "title": "Command palette",
+      "search": "Search commands, notebooks, tags and sections",
+      "placeholder": "Search… (> commands, / notebooks, # tags, {'@'} sections)",
+      "results": "Results",
+      "hint": "↑ ↓ to move, Enter to choose, Esc to close",
+      "kinds": {
+        "command": "Command",
+        "notebook": "Notebook",
+        "tag": "Tag",
+        "heading": "Heading",
+        "task": "Task"
+      }
+    },
+    "note": {
+      "new": "New note",
+      "duplicate": "Duplicate the note"
+    },
+    "history": {
+      "back": "Back to the previous note",
+      "forward": "Forward to the next note"
+    },
+    "editor": {
+      "togglePreview": "Toggle preview",
+      "toggleSplit": "Toggle side by side",
+      "toggleFocus": "Toggle distraction-free mode",
+      "actions": "Open the note's actions",
+      "outline": "Show the note outline"
+    },
+    "layout": {
+      "toggleSidebar": "Show or hide the sidebar",
+      "toggleList": "Show or hide the note list"
+    },
+    "view": {
+      "allNotes": "Go to all notes",
+      "trash": "Go to the trash"
+    },
+    "sync": {
+      "now": "Sync now"
+    },
+    "app": {
+      "settings": "Open the settings",
+      "shortcuts": "Keyboard shortcuts"
+    },
+    "format": {
+      "bold": "Bold",
+      "italic": "Italic"
+    },
+    "lines": {
+      "join": "Join lines",
+      "sort": "Sort lines",
+      "cycleCase": "Change case"
+    },
+    "template": {
+      "new": "New note from template"
+    },
+    "search": {
+      "focus": "Search notes"
+    }
+  }
+}

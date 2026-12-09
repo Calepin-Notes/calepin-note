@@ -20,7 +20,7 @@ beforeEach(async () => {
 })
 afterEach(cleanUpLibraryTest)
 
-const mountHeader = () => mountWithStores(EditorHeader, { note: notes[1] })
+const mountHeader = () => mountWithStores(EditorHeader, { note: notes[1], body: '' })
 
 test('switches the display mode and shows which one is active', async () => {
   const wrapper = mountHeader()
@@ -29,7 +29,9 @@ test('switches the display mode and shows which one is active', async () => {
   await wrapper.get('button[aria-label="Side by side (Ctrl/Cmd+P)"]').trigger('click')
 
   expect(useEditorStore().mode).toBe('split')
-  expect(wrapper.get('button[aria-label="Side by side (Ctrl/Cmd+P)"]').attributes('aria-pressed')).toBe('true')
+  expect(wrapper.get('button[aria-label="Side by side (Ctrl/Cmd+P)"]').attributes('aria-pressed')).toBe(
+    'true'
+  )
 })
 
 test('goes back to the previously opened note', async () => {
@@ -51,7 +53,9 @@ test('toggles distraction-free mode', async () => {
   const wrapper = mountHeader()
   await wrapper.get('button[aria-label="Distraction-free mode (Ctrl/Cmd+Shift+D)"]').trigger('click')
   expect(useEditorStore().focusMode).toBe(true)
-  expect(wrapper.get('button[aria-label="Distraction-free mode (Ctrl/Cmd+Shift+D)"]').attributes('aria-pressed')).toBe('true')
+  expect(
+    wrapper.get('button[aria-label="Distraction-free mode (Ctrl/Cmd+Shift+D)"]').attributes('aria-pressed')
+  ).toBe('true')
 })
 
 test('changes the display options', async () => {
@@ -63,5 +67,9 @@ test('changes the display options', async () => {
   await width?.setValue('narrow')
   await wrap?.setValue('prose')
 
-  expect(useEditorStore().preferences).toMatchObject({ lineNumbers: true, readingWidth: 'narrow', wrap: 'prose' })
+  expect(useEditorStore().preferences).toMatchObject({
+    lineNumbers: true,
+    readingWidth: 'narrow',
+    wrap: 'prose',
+  })
 })

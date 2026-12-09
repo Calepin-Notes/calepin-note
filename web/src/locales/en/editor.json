@@ -17,6 +17,11 @@
       "duplicate": "Duplicate",
       "trash": "Move to trash"
     },
+    "outline": {
+      "label": "Note outline",
+      "empty": "No headings in this note yet.",
+      "untitled": "Untitled heading"
+    },
     "options": {
       "label": "Display options",
       "lineNumbers": "Line numbers",

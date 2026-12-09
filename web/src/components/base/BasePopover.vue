@@ -43,6 +43,13 @@ async function toggle() {
 }
 
 onBeforeUnmount(() => close())
+
+/** Opens the panel from outside (a keyboard shortcut or a command). */
+async function show() {
+  if (!open.value) await toggle()
+}
+
+defineExpose({ show })
 </script>
 
 <template>

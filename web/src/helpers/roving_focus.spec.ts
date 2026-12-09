@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { nextFocusIndex } from './roving_focus'
+import { keptActiveIndex, nextFocusIndex } from './roving_focus'
 
 test('moves along the axis and wraps around', () => {
   expect(nextFocusIndex(0, 3, 'ArrowRight', 'horizontal')).toBe(1)
@@ -21,4 +21,11 @@ test('ignores keys across the axis and other keys', () => {
 test('starts from an end when nothing is focused yet', () => {
   expect(nextFocusIndex(-1, 3, 'ArrowDown', 'vertical')).toBe(0)
   expect(nextFocusIndex(-1, 3, 'ArrowUp', 'vertical')).toBe(2)
+})
+
+test('keeps the highlighted option by key, or goes back to the first one', () => {
+  expect(keptActiveIndex('b', ['x', 'a', 'b'])).toBe(2)
+  expect(keptActiveIndex('gone', ['x', 'a'])).toBe(0)
+  expect(keptActiveIndex(undefined, ['x'])).toBe(0)
+  expect(keptActiveIndex('a', [])).toBe(0)
 })

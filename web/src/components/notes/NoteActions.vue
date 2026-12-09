@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Note } from '@calepin/shared'
 import { useExport } from '@/composables/useExport'
 import { useNoteActions } from '@/composables/useNoteActions'
+import { useNoteTemplates } from '@/composables/useNoteTemplates'
 import { useEditorStore } from '@/stores/editor'
 import { useExportsStore } from '@/stores/exports'
 import { useNotesStore } from '@/stores/notes'
@@ -28,6 +29,7 @@ const editor = useEditorStore()
 const exports = useExportsStore()
 const { duplicateNote, restoreNotes } = useNoteActions()
 const { exportNote } = useExport()
+const { saveNoteAsTemplate } = useNoteTemplates()
 const confirmDelete = ref(false)
 const historyOpen = ref(false)
 const menu = ref<InstanceType<typeof BaseMenu> | null>(null)
@@ -42,6 +44,7 @@ const items = computed<MenuItem[]>(() =>
         { key: 'pin', label: props.note.pinned ? t('notes.editor.unpin') : t('notes.editor.pin') },
         { key: 'duplicate', label: t('notes.editor.duplicate') },
         { key: 'history', label: t('notes.editor.history') },
+        { key: 'saveAsTemplate', label: t('templates.saveAsTemplate') },
         // One export at a time: the items wait while another one runs.
         { key: 'exportMarkdown', label: t('export.note.markdown'), disabled: exports.busy },
         { key: 'exportHtml', label: t('export.note.html'), disabled: exports.busy },
@@ -55,6 +58,7 @@ const actions: Record<string, () => unknown> = {
   pin: () => notes.update(props.note.id, { pinned: !props.note.pinned }),
   duplicate: () => duplicateNote(props.note.id),
   history: () => (historyOpen.value = true),
+  saveAsTemplate: () => saveNoteAsTemplate(props.note.id),
   exportMarkdown: () => exportNote(props.note.id, 'markdown'),
   exportHtml: () => exportNote(props.note.id, 'html'),
   trash: () => notes.trash([props.note.id]),

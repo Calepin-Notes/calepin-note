@@ -3,6 +3,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { undo } from '@codemirror/commands'
 import { EditorSelection } from '@codemirror/state'
+import { runScopeHandlers, type KeyBinding } from '@codemirror/view'
 import type { EditorLabels } from '@/editor/facets'
 import { useCodeMirror } from './useCodeMirror'
 
@@ -18,6 +19,7 @@ function mountEditor(doc: string) {
   const state = {
     doc: ref(doc),
     ariaLabel: ref('Note content'),
+    keyBindings: ref<KeyBinding[]>([]),
     onChange: vi.fn(),
     editor: null as ReturnType<typeof useCodeMirror> | null,
   }
@@ -31,7 +33,7 @@ function mountEditor(doc: string) {
           options: ref({ readOnly: false, lineNumbers: false, wrap: 'smart' as const }),
           labels: ref(labels),
           ariaLabel: state.ariaLabel,
-          locale: () => 'en',
+          keyBindings: state.keyBindings,
           links: { notes: () => [], create: () => null, untitled: () => '' },
           onChange: state.onChange,
         })
@@ -77,4 +79,30 @@ test('updates its accessible name when the language changes', async () => {
   await nextTick()
 
   expect(editor?.view.value?.contentDOM.getAttribute('aria-label')).toBe('Contenu de la note')
+})
+
+test('tracks the line of the cursor', () => {
+  const { editor } = mountEditor('one\ntwo\nthree')
+  editor?.view.value?.dispatch({ selection: EditorSelection.cursor(9) })
+  expect(editor?.cursorLine.value).toBe(3)
+})
+
+test('runs the key bindings it is given, and the new ones once they change', async () => {
+  const { editor, keyBindings } = mountEditor('text')
+  const first = vi.fn(() => true)
+  const second = vi.fn(() => true)
+  const view = editor?.view.value
+  if (!view) throw new Error('no editor')
+  const press = () =>
+    runScopeHandlers(view, new KeyboardEvent('keydown', { key: 'y', ctrlKey: true }), 'editor')
+
+  keyBindings.value = [{ key: 'Ctrl-y', run: first }]
+  await nextTick()
+  press()
+  keyBindings.value = [{ key: 'Ctrl-y', run: second }]
+  await nextTick()
+  press()
+
+  expect(first).toHaveBeenCalledTimes(1)
+  expect(second).toHaveBeenCalledTimes(1)
 })

@@ -20,3 +20,12 @@ export function nextFocusIndex(current: number, count: number, key: string, axis
   if (current < 0) return step === 1 ? 0 : count - 1
   return (current + step + count) % count
 }
+
+/**
+ * Index of the highlighted option once its list changed: the same option
+ * (by key) when it is still there, the first one otherwise.
+ */
+export function keptActiveIndex(previousKey: string | undefined, keys: readonly string[]): number {
+  const index = previousKey === undefined ? -1 : keys.indexOf(previousKey)
+  return Math.max(index, 0)
+}

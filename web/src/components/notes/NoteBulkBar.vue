@@ -9,6 +9,7 @@ import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
 import { useTagsStore } from '@/stores/tags'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseSearchSelect from '@/components/base/BaseSearchSelect.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
@@ -73,7 +74,7 @@ async function addTag() {
       </div>
     </template>
     <template v-else>
-      <BaseSelect
+      <BaseSearchSelect
         :model-value="moveTarget"
         :label="t('notes.bulk.moveTo')"
         :options="moveOptions"
