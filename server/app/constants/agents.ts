@@ -1,0 +1,13 @@
+/**
+ * Error codes of the MCP tools. Agents read them in the tool result text;
+ * the apps never see them, so they stay on the server.
+ */
+export const agentErrorCodes = {
+  notebookNotFound: 'E_NOTEBOOK_NOT_FOUND',
+  notebookAmbiguous: 'E_NOTEBOOK_AMBIGUOUS',
+  noNotebook: 'E_NO_NOTEBOOK',
+  templateNotFound: 'E_TEMPLATE_NOT_FOUND',
+  staleRevision: 'E_STALE_REVISION',
+  tagNameTaken: 'E_TAG_NAME_TAKEN',
+} as const
+export type AgentErrorCode = (typeof agentErrorCodes)[keyof typeof agentErrorCodes]

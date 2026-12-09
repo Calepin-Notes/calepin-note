@@ -10,4 +10,7 @@
 import '#start/routes/auth'
 import '#start/routes/sync'
 import '#start/routes/notes'
+import '#start/routes/account'
+import '#start/routes/tokens'
+import '#start/routes/mcp'
 import '#start/routes/spa'

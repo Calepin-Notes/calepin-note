@@ -1,7 +1,7 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { maxNoteRevisions } from '@calepin/shared'
+import { maxNoteRevisions, type RevisionAuthor } from '@calepin/shared'
 import type { SyncedModel, SyncedRow } from '#types/sync'
 import Note from '#models/note'
 import NoteRevision from '#models/note_revision'
@@ -17,8 +17,8 @@ export const syncLockNamespace = 4127
 export interface EntityWriteInput {
   /** Model attributes (camelCase) to set. */
   attributes: Record<string, unknown>
-  /** `user`, or the MCP token name, recorded in the note history. */
-  author: string
+  /** The user (apps) or an MCP token, recorded in the note history. */
+  author: RevisionAuthor
   /** Record a history row even when the title and body are unchanged. */
   forceHistory?: boolean
 }
@@ -104,19 +104,24 @@ export default class EntityWriteService {
     return trx
   }
 
-  private async nextSyncSeq(trx: TransactionClientContract): Promise<number> {
+  /**
+   * Next value of the global `sync_seq` sequence. Only call it inside
+   * `transaction()`: rows must commit in `sync_seq` order per user.
+   */
+  async nextSyncSeq(trx: TransactionClientContract): Promise<number> {
     const result = await trx.rawQuery(`SELECT nextval('sync_seq') AS seq`)
     return Number(result.rows[0].seq)
   }
 
-  private async recordRevision(trx: TransactionClientContract, note: Note, author: string) {
+  private async recordRevision(trx: TransactionClientContract, note: Note, author: RevisionAuthor) {
     const revisions = new OwnedRepository(NoteRevision, note.userId, trx)
     await revisions.create({
       noteId: note.id,
       revision: note.revision,
       title: note.title,
       body: note.body,
-      author,
+      author: author.name,
+      authorKind: author.kind,
       createdAt: DateTime.now(),
     })
     // One statement: the subquery selects the ids beyond the latest

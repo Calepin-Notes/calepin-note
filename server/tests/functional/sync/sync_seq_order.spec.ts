@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import { v7 as uuidv7 } from 'uuid'
 import app from '@adonisjs/core/services/app'
-import { userRevisionAuthor } from '@calepin/shared'
+import { appRevisionAuthor } from '@calepin/shared'
 import Note from '#models/note'
 import type User from '#models/user'
 import OwnedRepository from '#services/owned_repository'
@@ -28,7 +28,7 @@ function pausedCreation(writer: EntityWriteService, user: User, notebookId: stri
       const now = DateTime.now()
       const note = await writer.create(new OwnedRepository(Note, user.id, trx), {
         attributes: { id: uuidv7(), notebookId, createdAt: now, updatedAt: now },
-        author: userRevisionAuthor,
+        author: appRevisionAuthor,
       })
       reportSeq()
       await released

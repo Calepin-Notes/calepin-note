@@ -30,6 +30,7 @@ test.group('NoteRevisionSummaryTransformer', () => {
       revision: 7,
       title: revision.title,
       author: 'user',
+      author_kind: 'user',
       created_at: '2026-03-04T05:06:07.089Z',
       body_length: 16,
     })

@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { isPostgresDataError } from '#helpers/pg_errors'
+import { isPostgresDataError, isUniqueViolation } from '#helpers/pg_errors'
 
 test.group('helpers / pg_errors', () => {
   test('recognizes data exceptions and integrity violations', ({ assert }) => {
@@ -16,5 +16,12 @@ test.group('helpers / pg_errors', () => {
     assert.isFalse(isPostgresDataError(new Error('boom')))
     assert.isFalse(isPostgresDataError(null))
     assert.isFalse(isPostgresDataError('22021'))
+  })
+
+  test('recognizes unique violations only', ({ assert }) => {
+    assert.isTrue(isUniqueViolation({ code: '23505' }))
+    assert.isFalse(isUniqueViolation({ code: '23514' }))
+    assert.isFalse(isUniqueViolation(new Error('duplicate')))
+    assert.isFalse(isUniqueViolation(null))
   })
 })

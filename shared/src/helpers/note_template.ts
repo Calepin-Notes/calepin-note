@@ -1,5 +1,5 @@
 import { noteStatuses, type Locale, type NoteStatus } from '../entities.js'
-import { formatDate, type DateStyle } from './date_format.js'
+import { formatDate, zonedParts, type DateStyle } from './date_format.js'
 
 /**
  * Note templates (SPEC §8.6). A template is plain Markdown; nothing in it is
@@ -43,6 +43,11 @@ export interface ParsedTemplate {
 export interface TemplateContext {
   now: Date
   locale: Locale
+  /**
+   * IANA time zone the dates are written in; the device's time zone when
+   * omitted (the SPA). The MCP server passes the user's time zone.
+   */
+  timeZone?: string
 }
 
 export interface PlaceholderContext extends TemplateContext {
@@ -263,19 +268,25 @@ const pad = (value: number) => String(value).padStart(2, '0')
 
 /**
  * A moment written with the pattern tokens (`YYYY-MM-DD`, `dddd DD MMMM`…),
- * names in `locale`, figures in the device's time zone.
+ * names in `locale`, figures in `timeZone` (the device's when omitted).
  */
-export function formatDatePattern(date: Date, pattern: string, locale: Locale): string {
+export function formatDatePattern(
+  date: Date,
+  pattern: string,
+  locale: Locale,
+  timeZone?: string
+): string {
   const iso = date.toISOString()
+  const parts = zonedParts(date, timeZone)
   const values: Record<string, () => string> = {
-    YYYY: () => String(date.getFullYear()),
-    MMMM: () => formatDate(iso, locale, 'month'),
-    MM: () => pad(date.getMonth() + 1),
-    DD: () => pad(date.getDate()),
-    dddd: () => formatDate(iso, locale, 'weekday'),
-    HH: () => pad(date.getHours()),
-    mm: () => pad(date.getMinutes()),
-    ss: () => pad(date.getSeconds()),
+    YYYY: () => String(parts.year),
+    MMMM: () => formatDate(iso, locale, 'month', timeZone),
+    MM: () => pad(parts.month),
+    DD: () => pad(parts.day),
+    dddd: () => formatDate(iso, locale, 'weekday', timeZone),
+    HH: () => pad(parts.hour),
+    mm: () => pad(parts.minute),
+    ss: () => pad(parts.second),
   }
   return pattern.replace(patternTokens, (token) => values[token]?.() ?? token)
 }
@@ -304,8 +315,8 @@ function placeholderValue(
   const style = dateStylesByName.get(key)
   if (!style) return null
   const pattern = format?.trim() ?? ''
-  if (pattern !== '') return formatDatePattern(context.now, pattern, context.locale)
-  return formatDate(context.now.toISOString(), context.locale, style)
+  if (pattern !== '') return formatDatePattern(context.now, pattern, context.locale, context.timeZone)
+  return formatDate(context.now.toISOString(), context.locale, style, context.timeZone)
 }
 
 /** Replaces the known placeholders; unknown ones are left as they are. */

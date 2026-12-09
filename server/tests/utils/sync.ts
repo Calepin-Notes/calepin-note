@@ -170,10 +170,16 @@ export async function exhaustLimiterForTestClient(input: { name: string; limit: 
  * just been made: the next request through it answers 429. Same options as
  * the limiter definition, so the same store is used.
  */
-export async function exhaustLimiter(input: { name: string; key: string; limit: number }) {
+export async function exhaustLimiter(input: {
+  name: string
+  key: string
+  limit: number
+  duration?: string
+}) {
+  const duration = input.duration ?? rateLimitWindow
   await limiter
-    .use({ requests: input.limit, duration: rateLimitWindow })
-    .set(`${input.name}_${input.key}`, input.limit, rateLimitWindow)
+    .use({ requests: input.limit, duration })
+    .set(`${input.name}_${input.key}`, input.limit, duration)
 }
 
 /**

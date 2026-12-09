@@ -12,6 +12,7 @@ export default class AuthUserTransformer extends BaseTransformer<User> {
       email: this.resource.email,
       emailVerified: this.resource.isEmailVerified,
       locale: this.resource.locale,
+      timeZone: this.resource.timeZone,
       plan: this.resource.plan,
       createdAt: this.resource.createdAt.toISO()!,
     }

@@ -1,7 +1,7 @@
-import type { SyncEntity } from '@calepin/shared'
+import type { PulledEntity } from '@calepin/shared'
 
 export interface PulledChange<Row extends { syncSeq: number }> {
-  entity: SyncEntity
+  entity: PulledEntity
   row: Row
 }
 

@@ -1,6 +1,8 @@
 import { existsSync } from 'node:fs'
 import app from '@adonisjs/core/services/app'
 import router from '@adonisjs/core/services/router'
+// Registered before the catch-all below (Transmit routes resolve asynchronously).
+import '#start/routes/realtime'
 
 /**
  * Production: AdonisJS serves the SPA build (web/dist, copied into public/).

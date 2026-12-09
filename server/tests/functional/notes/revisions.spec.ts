@@ -48,6 +48,7 @@ test.group('Note revisions: list', (group) => {
     )
     assert.deepEqual(Object.keys(revisions[0]!).sort(), [
       'author',
+      'author_kind',
       'body_length',
       'created_at',
       'id',
@@ -160,6 +161,7 @@ test.group('Note revisions: show', (group) => {
       title: 'Before',
       body: 'Old body',
       author: userRevisionAuthor,
+      author_kind: 'user',
       created_at: revision.createdAt.toUTC().toISO()!,
     })
   })

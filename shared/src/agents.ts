@@ -1,0 +1,122 @@
+/**
+ * Contracts of the AI agents features (SPEC §8.7, §9, §10): MCP access
+ * tokens managed from the settings, agent activity pulled by the clients
+ * and the real-time signals sent over the per-user SSE channel.
+ */
+import { brand } from './brand.js'
+import type { IsoDateTime, Uuid } from './entities.js'
+
+/** `read` tokens only see the read tools of the MCP server. */
+export const tokenAbilities = ['read', 'read_write'] as const
+export type TokenAbility = (typeof tokenAbilities)[number]
+
+export function isTokenAbility(value: unknown): value is TokenAbility {
+  return typeof value === 'string' && (tokenAbilities as readonly string[]).includes(value)
+}
+
+/** Longest token name (characters), unique per account. */
+export const maxTokenNameLength = 100
+
+/** Prefix of every MCP token secret, so that a leaked token is recognizable. */
+export const accessTokenPrefix = 'cpn_'
+
+/** A token as listed in the settings: never its secret nor its hash. */
+export interface AccessTokenSummary {
+  id: number
+  name: string
+  ability: TokenAbility
+  created_at: IsoDateTime
+  last_used_at: IsoDateTime | null
+}
+
+/** Body of `POST /api/tokens`. */
+export interface CreateAccessTokenInput {
+  name: string
+  ability: TokenAbility
+}
+
+/** Answer of `GET /api/tokens`, most recent first. */
+export interface AccessTokensResponse {
+  tokens: AccessTokenSummary[]
+}
+
+/** Answer of `POST /api/tokens`: the secret is shown this one time only. */
+export interface CreatedAccessTokenResponse {
+  token: AccessTokenSummary
+  secret: string
+}
+
+/** Error codes of the tokens API (`{ message, code }` bodies). */
+export const tokenErrorCodes = {
+  /** HTTP 404: missing token, or a token of another account. */
+  tokenNotFound: 'E_TOKEN_NOT_FOUND',
+  /** HTTP 409: the account already has a token with this name. */
+  tokenNameTaken: 'E_TOKEN_NAME_TAKEN',
+} as const
+export type TokenErrorCode = (typeof tokenErrorCodes)[keyof typeof tokenErrorCodes]
+
+/** Path of the MCP endpoint (Streamable HTTP, stateless). */
+export const mcpPath = '/mcp'
+
+/** Name under which the connection command registers the server. */
+export const mcpServerName = brand.slug
+
+/**
+ * Claude Code command connecting an agent to the MCP server
+ * (SPEC §8.7, §10).
+ */
+export function mcpConnectCommand(input: { origin: string; secret: string }): string {
+  const url = `${input.origin.replace(/\/+$/, '')}${mcpPath}`
+  return `claude mcp add --transport http ${mcpServerName} ${url} --header "Authorization: Bearer ${input.secret}"`
+}
+
+/** Kind of agent action shown in the activity panel (SPEC §5). */
+export const agentActions = ['read', 'write', 'trash'] as const
+export type AgentAction = (typeof agentActions)[number]
+
+/**
+ * One MCP tool call, kept 30 days (`agentActivityRetentionDays`). Pulled
+ * by the clients like a synced entity, never pushed.
+ */
+export interface AgentActivity {
+  id: Uuid
+  user_id: Uuid
+  sync_seq: number
+  /** `null` once the token is revoked. */
+  token_id: number | null
+  /** Name of the token at the time of the call. */
+  token_name: string
+  /** MCP tool name (`read_note`, `search_notes`…). */
+  tool: string
+  action: AgentAction
+  /** Note the call read or wrote; `null` for calls on no single note. */
+  note_id: Uuid | null
+  created_at: IsoDateTime
+}
+
+export const agentActivityRetentionDays = 30
+
+/**
+ * A note blinks in the list this long after an agent read or wrote it
+ * (milliseconds).
+ */
+export const agentBlinkDurationMs = 3000
+
+/** An agent counts as connected when it called a tool this recently (ms). */
+export const agentConnectedWindowMs = 5 * 60 * 1000
+
+/** Per-user SSE channel of the real-time signals. */
+export function userChannel(userId: Uuid): string {
+  return `users/${userId}`
+}
+
+/**
+ * Messages of the user channel. They carry no note content: the data
+ * itself always comes from a sync pull.
+ *
+ * - `agent_activity`: an agent is reading or writing a note now (blink);
+ * - `changed`: the server data changed, pull now instead of waiting.
+ */
+export type RealtimeMessage =
+  | { type: 'agent_activity'; action: AgentAction; note_id: Uuid | null; token_name: string }
+  | { type: 'changed' }

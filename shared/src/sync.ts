@@ -11,6 +11,21 @@ export function isSyncEntity(value: unknown): value is SyncEntity {
   return typeof value === 'string' && (syncEntities as readonly string[]).includes(value)
 }
 
+/**
+ * Entities a pull returns but a push never accepts: they are written by
+ * the server only (agent activity, SPEC §5).
+ */
+export const pullOnlyEntities = ['agent_activity'] as const
+export type PullOnlyEntity = (typeof pullOnlyEntities)[number]
+
+/** Every entity a pull may return. */
+export const pulledEntities = [...syncEntities, ...pullOnlyEntities] as const
+export type PulledEntity = (typeof pulledEntities)[number]
+
+export function isPulledEntity(value: unknown): value is PulledEntity {
+  return typeof value === 'string' && (pulledEntities as readonly string[]).includes(value)
+}
+
 /** Most mutations accepted by one push. */
 export const maxPushMutations = 100
 /** Default and largest page size of a pull. */
@@ -82,7 +97,7 @@ export interface SyncPushResponse {
 }
 
 export interface SyncChange {
-  entity: SyncEntity
+  entity: PulledEntity
   data: Record<string, unknown>
 }
 
@@ -103,6 +118,7 @@ export interface NoteRevisionSummary {
   title: string
   /** `user`, or the name of the MCP token that wrote it. */
   author: string
+  author_kind: RevisionAuthorKind
   created_at: IsoDateTime
   /** Length of the body in characters (Unicode code points). */
   body_length: number
@@ -120,6 +136,7 @@ export interface NoteRevision {
   body: string
   /** `user`, or the name of the MCP token that wrote it. */
   author: string
+  author_kind: RevisionAuthorKind
   created_at: IsoDateTime
 }
 
@@ -141,6 +158,22 @@ export const maxNoteRevisions = 50
 
 /** Author of a revision written from the apps (MCP writes use the token name). */
 export const userRevisionAuthor = 'user'
+
+/**
+ * Who wrote a revision: the user from an app, or an MCP token (whose name
+ * is the `author`). A token named `user` is thus never taken for the user.
+ */
+export const revisionAuthorKinds = ['user', 'token'] as const
+export type RevisionAuthorKind = (typeof revisionAuthorKinds)[number]
+
+/** Author of a revision as recorded by the server. */
+export interface RevisionAuthor {
+  kind: RevisionAuthorKind
+  name: string
+}
+
+/** The author of every write made from the apps. */
+export const appRevisionAuthor: RevisionAuthor = { kind: 'user', name: userRevisionAuthor }
 
 /** Error codes of the notes API (`{ message, code }` bodies, HTTP 404). */
 export const noteErrorCodes = {

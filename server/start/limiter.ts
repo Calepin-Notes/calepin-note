@@ -51,6 +51,17 @@ export const apiRateLimits = {
   syncPerIp: 1200,
   revisionsPerUser: 60,
   revisionsPerIp: 300,
+  /** Token creations per account and per hour (free plan, phase 13 scales it). */
+  tokenCreationsPerHour: 30,
+  /** Token and account management requests of an address. */
+  tokensPerIp: 300,
+  accountPerUser: 30,
+  /**
+   * MCP requests per account and per IP (free plan limits; PlanService
+   * will raise them for paid plans in phase 13).
+   */
+  mcpPerUser: 120,
+  mcpPerIp: 600,
 } as const
 
 export const rateLimitWindow = '1 minute'
@@ -88,4 +99,41 @@ export const throttleRevisionsIp = limiter.define('revisions_ip', (ctx) => {
     .allowRequests(apiRateLimits.revisionsPerIp)
     .every(rateLimitWindow)
     .usingKey(`ip:${ctx.request.ip()}`)
+})
+
+export const throttleTokenCreation = limiter.define('token_creation', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.tokenCreationsPerHour)
+    .every('1 hour')
+    .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
+})
+
+export const throttleTokensIp = limiter.define('tokens_ip', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.tokensPerIp)
+    .every(rateLimitWindow)
+    .usingKey(`ip:${ctx.request.ip()}`)
+})
+
+export const throttleAccount = limiter.define('account', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.accountPerUser)
+    .every(rateLimitWindow)
+    .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
+})
+
+export const throttleMcpIp = limiter.define('mcp_ip', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.mcpPerIp)
+    .every(rateLimitWindow)
+    .usingKey(`ip:${ctx.request.ip()}`)
+})
+
+/** Runs after `McpAuthMiddleware`, which resolves the token's user. */
+export const throttleMcp = limiter.define('mcp', (ctx) => {
+  const userId = ctx.agentCaller?.user.id ?? ctx.auth.getUserOrFail().id
+  return limiter
+    .allowRequests(apiRateLimits.mcpPerUser)
+    .every(rateLimitWindow)
+    .usingKey(`user:${userId}`)
 })

@@ -4,7 +4,7 @@ import { v7 as uuidv7 } from 'uuid'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
-import { maxNoteRevisions, userRevisionAuthor } from '@calepin/shared'
+import { maxNoteRevisions, appRevisionAuthor } from '@calepin/shared'
 import Note from '#models/note'
 import Notebook from '#models/notebook'
 import OwnedRepository from '#services/owned_repository'
@@ -24,7 +24,7 @@ test.group('EntityWriteService', (group) => {
     const notebook = await writer.transaction(user.id, (trx) =>
       writer.create(new OwnedRepository(Notebook, user.id, trx), {
         attributes: { id: uuidv7(), name: 'Inbox', createdAt: now, updatedAt: now },
-        author: userRevisionAuthor,
+        author: appRevisionAuthor,
       })
     )
 
@@ -42,7 +42,7 @@ test.group('EntityWriteService', (group) => {
     const updated = await writer.transaction(user.id, (trx) =>
       writer.update(new OwnedRepository(Note, user.id, trx), note, {
         attributes: { pinned: !note.pinned },
-        author: userRevisionAuthor,
+        author: appRevisionAuthor,
       })
     )
 
@@ -58,15 +58,15 @@ test.group('EntityWriteService', (group) => {
     await writer.transaction(user.id, (trx) =>
       writer.update(new OwnedRepository(Note, user.id, trx), note, {
         attributes: { body: 'changed' },
-        author: 'claude-code',
+        author: { kind: 'token', name: 'claude-code' },
       })
     )
 
     const rows = await db.from('note_revisions').where('note_id', note.id)
     assert.lengthOf(rows, 1)
     assert.deepEqual(
-      [rows[0].revision, rows[0].body, rows[0].author],
-      [2, 'changed', 'claude-code']
+      [rows[0].revision, rows[0].body, rows[0].author, rows[0].author_kind],
+      [2, 'changed', 'claude-code', 'token']
     )
   })
 
@@ -81,13 +81,13 @@ test.group('EntityWriteService', (group) => {
     await writer.transaction(user.id, (trx) =>
       writer.update(repository.withTransaction(trx), note, {
         attributes: { title: note.title, status: 'active' },
-        author: userRevisionAuthor,
+        author: appRevisionAuthor,
       })
     )
     await writer.transaction(user.id, (trx) =>
       writer.update(repository.withTransaction(trx), note, {
         attributes: {},
-        author: userRevisionAuthor,
+        author: appRevisionAuthor,
         forceHistory: true,
       })
     )
@@ -114,7 +114,7 @@ test.group('EntityWriteService', (group) => {
     await writer.transaction(user.id, (trx) =>
       writer.update(new OwnedRepository(Note, user.id, trx), note, {
         attributes: { title: 'newest' },
-        author: userRevisionAuthor,
+        author: appRevisionAuthor,
       })
     )
 
@@ -158,7 +158,7 @@ test.group('EntityWriteService', (group) => {
     await writer.transaction(user.id, (trx) =>
       writer.update(new OwnedRepository(Note, user.id, trx), note!, {
         attributes: { body: 'one more' },
-        author: userRevisionAuthor,
+        author: appRevisionAuthor,
       })
     )
 

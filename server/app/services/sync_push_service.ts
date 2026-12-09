@@ -3,12 +3,13 @@ import logger from '@adonisjs/core/services/logger'
 import { DateTime } from 'luxon'
 import { errors as vineErrors } from '@vinejs/vine'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { userRevisionAuthor, type SyncMutation, type SyncMutationResult } from '@calepin/shared'
+import { appRevisionAuthor, type SyncMutation, type SyncMutationResult } from '@calepin/shared'
 import type { SyncedEntityDefinition, SyncedRow, ValidatedPayload } from '#types/sync'
 import type User from '#models/user'
 import SyncMutationRecord from '#models/sync_mutation'
 import OwnedRepository from '#services/owned_repository'
 import EntityWriteService from '#services/entity_write_service'
+import RealtimeService from '#services/realtime_service'
 import SyncIntegrityService from '#services/sync_integrity_service'
 import { syncedEntities } from '#services/sync_entities'
 import { decideMutation, type MutationDecision } from '#helpers/sync_decision'
@@ -51,7 +52,8 @@ interface MutationContext extends MutationScope {
 export default class SyncPushService {
   constructor(
     private writer: EntityWriteService,
-    private integrity: SyncIntegrityService
+    private integrity: SyncIntegrityService,
+    private realtime: RealtimeService
   ) {}
 
   /**
@@ -62,12 +64,18 @@ export default class SyncPushService {
    * `mutation_id` is rejected as `invalid`, the stored row left untouched.
    * A mutation the database refuses (data or constraint error) is
    * rejected as `invalid` instead of failing the whole push.
+   *
+   * When something was written, the user's other open apps are told to
+   * pull at once (SSE) instead of waiting for their next periodic pull.
    */
   async push(user: User, mutations: SyncMutation[]): Promise<SyncMutationResult[]> {
     const results: SyncMutationResult[] = []
     // Sequential on purpose: a mutation may depend on the previous ones.
     for (const mutation of mutations) {
       results.push(await this.pushOne(user.id, mutation))
+    }
+    if (results.some((result) => result.status === 'accepted')) {
+      this.realtime.notify(user.id, { type: 'changed' })
     }
     return results
   }
@@ -177,7 +185,7 @@ export default class SyncPushService {
     }
     const row = await this.writer.create(context.repository, {
       attributes: { ...toModelAttributes(payload), id: mutation.id, deletedAt },
-      author: userRevisionAuthor,
+      author: appRevisionAuthor,
     })
     return acceptedResult(mutation.mutation_id, row)
   }
@@ -203,7 +211,7 @@ export default class SyncPushService {
     delete attributes.createdAt
     const row = await this.writer.update(context.repository, current, {
       attributes: { ...attributes, deletedAt },
-      author: userRevisionAuthor,
+      author: appRevisionAuthor,
     })
     return acceptedResult(mutation.mutation_id, row)
   }
@@ -214,7 +222,7 @@ export default class SyncPushService {
   ): Promise<SyncMutationResult> {
     const row = await this.writer.update(context.repository, current, {
       attributes: { deletedAt: DateTime.now() },
-      author: userRevisionAuthor,
+      author: appRevisionAuthor,
     })
     return acceptedResult(context.mutation.mutation_id, row)
   }
