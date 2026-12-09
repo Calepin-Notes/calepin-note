@@ -140,3 +140,14 @@ test('shows a failed notebook export above the tree', async () => {
   const wrapper = mountWithStores(SidebarNotebooks)
   await eventually(() => expect(wrapper.get('[role="alert"]').text()).toContain('disk full'))
 })
+
+test('copies the notebook id from its menu', async () => {
+  const writeText = vi.fn(() => Promise.resolve())
+  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+  const wrapper = mountWithStores(SidebarNotebooks)
+
+  await chooseAction(wrapper, 'Work', 'Copy ID')
+
+  expect(writeText).toHaveBeenCalledWith(workId)
+  vi.unstubAllGlobals()
+})

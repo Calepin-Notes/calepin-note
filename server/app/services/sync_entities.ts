@@ -1,5 +1,7 @@
-import type { SyncEntity } from '@calepin/shared'
-import type { SyncedEntityDefinition } from '#types/sync'
+import type { PulledEntity, PullOnlyEntity, SyncEntity } from '@calepin/shared'
+import type { PulledModel, PulledRow, SyncedEntityDefinition } from '#types/sync'
+import AgentActivity from '#models/agent_activity'
+import AgentActivityTransformer from '#transformers/agent_activity_transformer'
 import Notebook from '#models/notebook'
 import Note from '#models/note'
 import Tag from '#models/tag'
@@ -76,4 +78,34 @@ export const syncedEntities: Record<SyncEntity, SyncedEntityDefinition> = {
     validate: (data) => templateDataValidator.validate(data),
     toWire: (row) => new TemplateTransformer(row as Template).toObject(),
   },
+}
+
+/**
+ * Entities written by the server only: pulled like the others, never
+ * accepted by a push (SPEC §5).
+ */
+const pullOnlyEntities: Record<
+  PullOnlyEntity,
+  { model: PulledModel; toWire(row: PulledRow): object }
+> = {
+  agent_activity: {
+    model: AgentActivity,
+    toWire: (row) => new AgentActivityTransformer(row as AgentActivity).toObject(),
+  },
+}
+
+function isPullOnly(entity: PulledEntity): entity is PullOnlyEntity {
+  return Object.hasOwn(pullOnlyEntities, entity)
+}
+
+/** Model a pull reads for an entity. */
+export function pulledModel(entity: PulledEntity): PulledModel {
+  return isPullOnly(entity) ? pullOnlyEntities[entity].model : syncedEntities[entity].model
+}
+
+/** Wire shape of a pulled row. */
+export function toPulledWire(entity: PulledEntity, row: PulledRow): object {
+  return isPullOnly(entity)
+    ? pullOnlyEntities[entity].toWire(row)
+    : syncedEntities[entity].toWire(row as Parameters<SyncedEntityDefinition['toWire']>[0])
 }

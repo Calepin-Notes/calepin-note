@@ -18,13 +18,16 @@
       "E_EMAIL_TAKEN": "Un compte existe déjà avec cet e-mail.",
       "E_TOO_MANY_REQUESTS": "Trop de tentatives. Réessayez plus tard.",
       "E_BAD_CSRF_TOKEN": "Votre session a expiré. Rechargez la page et réessayez.",
-      "E_ALREADY_SIGNED_IN": "Un autre compte est déjà connecté dans ce navigateur. Déconnectez-le d'abord."
+      "E_ALREADY_SIGNED_IN": "Un autre compte est déjà connecté dans ce navigateur. Déconnectez-le d'abord.",
+      "E_TOKEN_NAME_TAKEN": "Vous avez déjà un jeton portant ce nom.",
+      "E_TOKEN_NOT_FOUND": "Ce jeton n'existe plus."
     },
     "validation": {
       "required": "Ce champ est obligatoire.",
       "email": "Saisissez une adresse e-mail valide.",
       "minLength": "Au moins {min} caractères.",
       "maxLength": "Au plus {max} caractères."
-    }
+    },
+    "copyId": "Copier l'identifiant"
   }
 }

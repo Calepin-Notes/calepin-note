@@ -224,3 +224,20 @@ test('renders a note from a template', () => {
 test('renders an empty title when the template sets none', () => {
   expect(renderTemplate('Body {{title}}', context)).toMatchObject({ title: '', body: 'Body ' })
 })
+
+test('writes the dates in the requested time zone', () => {
+  const moment = new Date('2026-12-08T23:30:00Z')
+  const source = '{{date:YYYY-MM-DD HH:mm}} {{date:dddd}} {{date}}'
+
+  const tokyo = renderTemplate(source, { now: moment, locale: 'en', timeZone: 'Asia/Tokyo' })
+  const newYork = renderTemplate(source, { now: moment, locale: 'en', timeZone: 'America/New_York' })
+
+  expect(tokyo.body).toBe('2026-12-09 08:30 Wednesday Dec 9, 2026')
+  expect(newYork.body).toBe('2026-12-08 18:30 Tuesday Dec 8, 2026')
+})
+
+test('formats a pattern in the requested time zone', () => {
+  const moment = new Date('2026-12-31T23:00:00Z')
+
+  expect(formatDatePattern(moment, 'YYYY MMMM', 'fr', 'Europe/Paris')).toBe('2027 janvier')
+})

@@ -86,6 +86,8 @@ export interface AuthUser {
   email: string
   emailVerified: boolean
   locale: Locale
+  /** IANA time zone, used by the server to render templates (MCP). */
+  timeZone: string
   plan: Plan
   createdAt: IsoDateTime
 }

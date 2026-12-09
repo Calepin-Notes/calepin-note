@@ -11,7 +11,17 @@
       "newNotebook": "Nouveau carnet",
       "workspace": "Espace de travail",
       "leaveWorkspace": "Quitter l'espace de travail",
-      "conflicts": "Conflits"
+      "conflicts": "Conflits",
+      "agents": {
+        "title": "Agents IA",
+        "connected": "connecté",
+        "unknownNote": "une note supprimée",
+        "actions": {
+          "read": "{agent} a lu {title}",
+          "write": "{agent} a écrit {title}",
+          "trash": "{agent} a mis {title} à la corbeille"
+        }
+      }
     },
     "status": {
       "none": "Sans statut",
@@ -69,7 +79,8 @@
       "name": "Nom",
       "taken": "Un autre tag porte déjà ce nom.",
       "delete": "Supprimer le tag",
-      "deleteBody": "Ce tag sera retiré de toutes les notes."
+      "deleteBody": "Ce tag sera retiré de toutes les notes.",
+      "edit": "Modifier"
     },
     "list": {
       "label": "Liste des notes",
@@ -89,7 +100,8 @@
       "pinned": "Épinglée",
       "openPath": "Afficher le carnet {path}",
       "emptyTrashAction": "Vider la corbeille",
-      "emptyConflicts": "Aucun conflit à résoudre."
+      "emptyConflicts": "Aucun conflit à résoudre.",
+      "agentUnread": "Écrite par un agent"
     },
     "search": {
       "label": "Rechercher dans les notes",

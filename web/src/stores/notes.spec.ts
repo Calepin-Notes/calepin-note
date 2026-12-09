@@ -195,3 +195,33 @@ test('keeps a clashing draft as a conflict copy of the note, with its tags', asy
   await notes.keepDraftCopy('missing', { title: '', body: 'x' })
   expect(await db.conflicts.count()).toBe(1)
 })
+
+test('marks a note written by an agent as read, keeping its date', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  const db = useLocalDatabase()
+  await db.notes.update(note.id, { agent_unread: true, updated_at: '2026-01-01T00:00:00.000Z' })
+  const outboxBefore = await db.outbox.count()
+
+  await notes.markRead(note.id)
+
+  await eventually(() =>
+    expect(notes.byId.get(note.id)).toMatchObject({
+      agent_unread: false,
+      updated_at: '2026-01-01T00:00:00.000Z',
+    })
+  )
+  expect(await db.outbox.count()).toBe(outboxBefore + 1)
+})
+
+test('writes nothing when marking a read note as read', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  const db = useLocalDatabase()
+  const outboxBefore = await db.outbox.count()
+
+  await notes.markRead(note.id)
+  await notes.markRead('missing')
+
+  expect(await db.outbox.count()).toBe(outboxBefore)
+})

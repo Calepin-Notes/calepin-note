@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
-import { mergePullPages } from '#helpers/sync_pull'
+import { pullOnlyEntities, syncEntities } from '@calepin/shared'
+import { entitiesToPull, mergePullPages } from '#helpers/sync_pull'
 
 const change = (entity: 'notes' | 'tags', syncSeq: number) => ({ entity, row: { syncSeq } })
 
@@ -38,5 +39,10 @@ test.group('helpers / sync_pull', () => {
       nextSeq: 42,
       hasMore: false,
     })
+  })
+
+  test('reads the pull-only tables only when the client asks for them', ({ assert }) => {
+    assert.deepEqual(entitiesToPull(false), syncEntities)
+    assert.deepEqual(entitiesToPull(true), [...syncEntities, ...pullOnlyEntities])
   })
 })

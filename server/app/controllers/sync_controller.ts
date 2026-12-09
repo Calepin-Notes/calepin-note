@@ -1,6 +1,7 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import { defaultPullLimit } from '@calepin/shared'
+import { defaultPullLimit, pullIncludeActivityParam, syncClientHeader } from '@calepin/shared'
+import { syncClientOrigin } from '#helpers/realtime'
 import SyncPushService from '#services/sync_push_service'
 import SyncPullService from '#services/sync_pull_service'
 import { syncPullValidator, syncPushValidator } from '#validators/sync'
@@ -19,7 +20,8 @@ export default class SyncController {
 
   async push({ auth, request, serialize }: HttpContext) {
     const { mutations } = await request.validateUsing(syncPushValidator)
-    const results = await this.pushService.push(auth.getUserOrFail(), mutations)
+    const origin = syncClientOrigin(request.header(syncClientHeader))
+    const results = await this.pushService.push(auth.getUserOrFail(), mutations, origin)
     return serialize.withoutWrapping({ results })
   }
 
@@ -28,6 +30,7 @@ export default class SyncController {
     const page = await this.pullService.pull(auth.getUserOrFail(), {
       since: query.since ?? 0,
       limit: query.limit ?? defaultPullLimit,
+      includeActivity: query[pullIncludeActivityParam] ?? false,
     })
     return serialize.withoutWrapping({
       changes: SyncChangeTransformer.transform(page.changes),

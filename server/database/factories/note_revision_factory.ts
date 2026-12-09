@@ -1,5 +1,5 @@
 import factory from '@adonisjs/lucid/factories'
-import { userRevisionAuthor } from '@calepin/shared'
+import { appRevisionAuthor } from '@calepin/shared'
 import NoteRevision from '#models/note_revision'
 import { NoteFactory } from '#database/factories/note_factory'
 import { ensureOwner, onSameClient } from '#database/factories/synced_defaults'
@@ -13,7 +13,8 @@ export const NoteRevisionFactory = factory
     revision: 1,
     title: faker.lorem.sentence({ min: 2, max: 6 }),
     body: faker.lorem.paragraphs(2),
-    author: userRevisionAuthor,
+    author: appRevisionAuthor.name,
+    authorKind: appRevisionAuthor.kind,
   }))
   .before('create', async (_, revision, ctx) => {
     const userId = await ensureOwner(revision, ctx)

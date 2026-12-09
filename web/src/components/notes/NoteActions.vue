@@ -11,6 +11,7 @@ import { useNotesStore } from '@/stores/notes'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseMenu, { type MenuItem } from '@/components/base/BaseMenu.vue'
+import { useCopy } from '@/composables/useCopy'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import RevisionHistory from '@/components/history/RevisionHistory.vue'
 
@@ -30,6 +31,7 @@ const exports = useExportsStore()
 const { duplicateNote, restoreNotes } = useNoteActions()
 const { exportNote } = useExport()
 const { saveNoteAsTemplate } = useNoteTemplates()
+const { copyId } = useCopy()
 const confirmDelete = ref(false)
 const historyOpen = ref(false)
 const menu = ref<InstanceType<typeof BaseMenu> | null>(null)
@@ -48,6 +50,7 @@ const items = computed<MenuItem[]>(() =>
         // One export at a time: the items wait while another one runs.
         { key: 'exportMarkdown', label: t('export.note.markdown'), disabled: exports.busy },
         { key: 'exportHtml', label: t('export.note.html'), disabled: exports.busy },
+        { key: 'copyId', label: t('common.copyId') },
         { key: 'trash', label: t('notes.editor.trash'), danger: true },
       ]
 )
@@ -62,6 +65,7 @@ const actions: Record<string, () => unknown> = {
   exportMarkdown: () => exportNote(props.note.id, 'markdown'),
   exportHtml: () => exportNote(props.note.id, 'html'),
   trash: () => notes.trash([props.note.id]),
+  copyId: () => copyId(props.note.id),
 }
 
 watch(

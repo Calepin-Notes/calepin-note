@@ -64,6 +64,26 @@ test('applies an outside change without moving the cursor or entering the undo h
   expect(undo(view)).toBe(false)
 })
 
+test('an agent edit elsewhere in the note keeps the cursor and the user’s own undo', async () => {
+  const { doc, editor, wrapper } = mountEditor('Title\n\nmy text')
+  mounted = wrapper
+  const view = editor?.view.value
+  if (!view) throw new Error('no view')
+  view.dispatch({
+    changes: { from: 14, insert: '!' },
+    selection: EditorSelection.cursor(15),
+    userEvent: 'input.type',
+  })
+
+  // The agent appends a line at the end while the user types above it.
+  doc.value = 'Title\n\nmy text!\nAgent line'
+  await nextTick()
+
+  expect(view.state.selection.main.head).toBe(15)
+  expect(undo(view)).toBe(true)
+  expect(view.state.doc.toString()).toBe('Title\n\nmy text\nAgent line')
+})
+
 test('reports the user’s own edits', () => {
   const { editor, onChange, wrapper } = mountEditor('a')
   mounted = wrapper

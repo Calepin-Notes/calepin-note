@@ -16,6 +16,7 @@ interface ItemProps {
   dragIds?: readonly string[]
   highlight?: HighlightTerms | null
   snippet?: string | null
+  blinking?: boolean
 }
 
 function mountItem(props: ItemProps = {}) {
@@ -190,4 +191,24 @@ test('shows the search snippet instead of the excerpt, with its terms marked', (
 
   expect(wrapper.get('[data-testid="note-excerpt"]').text()).toBe('the needle')
   expect(wrapper.get('[data-testid="note-excerpt"] mark').text()).toBe('needle')
+})
+
+test('marks a note written by an agent with an icon and a label', () => {
+  const wrapper = mountItem({ note: noteFixture({ title: 'Plan', agent_unread: true }) })
+
+  expect(wrapper.get('[data-testid="note-agent-unread"]').text()).toBe('Written by an agent')
+})
+
+test('has no agent mark once read', () => {
+  const wrapper = mountItem({ note: noteFixture({ agent_unread: false }) })
+
+  expect(wrapper.find('[data-testid="note-agent-unread"]').exists()).toBe(false)
+})
+
+test('blinks while an agent works on the note', () => {
+  const blinking = mountItem({ blinking: true })
+  const still = mountItem()
+
+  expect(blinking.get('li').classes()).toContain('agent-blink')
+  expect(still.get('li').classes()).not.toContain('agent-blink')
 })

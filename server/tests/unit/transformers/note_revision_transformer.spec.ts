@@ -22,6 +22,7 @@ test.group('NoteRevisionTransformer', () => {
       title: revision.title,
       body: revision.body,
       author: 'user',
+      author_kind: 'user',
       created_at: '2026-03-04T05:06:07.089Z',
     })
     assert.notInclude(JSON.stringify(output), '0190c0de-0000-7000-8000-000000000004')

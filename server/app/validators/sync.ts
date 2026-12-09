@@ -1,5 +1,11 @@
 import vine from '@vinejs/vine'
-import { maxPullLimit, maxPushMutations, syncEntities, syncOps } from '@calepin/shared'
+import {
+  maxPullLimit,
+  maxPushMutations,
+  pullIncludeActivityParam,
+  syncEntities,
+  syncOps,
+} from '@calepin/shared'
 
 /**
  * Envelope of a push (SPEC §6). The entity payload (`data`) is checked
@@ -22,9 +28,11 @@ export const syncPushValidator = vine.create({
 })
 
 /**
- * Query string of a pull: cursor and page size.
+ * Query string of a pull: cursor, page size and whether the pull-only
+ * tables are wanted (`pullIncludeActivityParam`).
  */
 export const syncPullValidator = vine.create({
+  [pullIncludeActivityParam]: vine.boolean().optional(),
   since: vine.number().withoutDecimals().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   limit: vine.number().withoutDecimals().range([1, maxPullLimit]).optional(),
 })

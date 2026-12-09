@@ -18,8 +18,10 @@ test.group('AuthUserTransformer', (group) => {
       'id',
       'locale',
       'plan',
+      'timeZone',
     ])
     assert.equal(output.locale, 'fr')
+    assert.equal(output.timeZone, 'UTC')
     assert.isTrue(output.emailVerified)
   })
 

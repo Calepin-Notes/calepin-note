@@ -10,10 +10,12 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useStorageStore } from '@/stores/storage'
 import { useSyncStore } from '@/stores/sync'
+import { useAgentsStore } from '@/stores/agents'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useEditorStore } from '@/stores/editor'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
+import CopyNotice from '@/components/app/CopyNotice.vue'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
 import SyncIndicator from '@/components/app/SyncIndicator.vue'
 import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
@@ -29,6 +31,7 @@ const library = useLibraryStore()
 const notebooks = useNotebooksStore()
 const navigation = useNavigationStore()
 const sync = useSyncStore()
+const agents = useAgentsStore()
 const storage = useStorageStore()
 const { pending, errorKey, submit } = useFormSubmit()
 const logoutOpen = ref(false)
@@ -51,6 +54,7 @@ async function openLibrary(): Promise<void> {
   try {
     await library.start(auth.user.id)
     await sync.start(auth.user.id)
+    agents.start(auth.user.id)
     await sync.waitForInitialSync()
     if (library.ready) await notebooks.ensureDefault(t('notes.notebook.defaultName'))
   } catch {
@@ -62,6 +66,7 @@ async function openLibrary(): Promise<void> {
 async function retry(): Promise<void> {
   retrying.value = true
   try {
+    agents.stop()
     await sync.stop().catch(() => undefined)
     await library.stop().catch(() => undefined)
     await openLibrary()
@@ -96,6 +101,7 @@ async function logout(wipe: boolean) {
 }
 
 async function closeLocalSession(): Promise<void> {
+  agents.stop()
   await sync.stop()
   await library.stop()
   navigation.reset()
@@ -151,6 +157,7 @@ watch(
     <LibraryLoadError v-if="loadFailed || library.failed" :pending="retrying" @retry="retry" />
     <p v-else-if="!library.ready" class="text-sm text-cocoa-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />
+    <CopyNotice />
     <LogoutDialog v-model:open="logoutOpen" :pending="pending" :error-key="errorKey" @logout="logout" />
   </div>
 </template>

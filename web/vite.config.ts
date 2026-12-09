@@ -20,6 +20,8 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3333', changeOrigin: false },
+      // Real-time signals (SSE, Transmit).
+      '/__transmit': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3333', changeOrigin: false },
     },
   },
   /**

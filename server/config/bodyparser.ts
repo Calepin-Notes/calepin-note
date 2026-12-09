@@ -37,7 +37,8 @@ const bodyParserConfig = defineConfig({
     trimWhitespaces: false,
 
     /**
-     * Every JSON route but the sync push: see `largeJsonBody`.
+     * Every JSON route but the sync push and the MCP endpoint: see
+     * `largeJsonBody`.
      */
     limit: '1mb',
 
@@ -92,7 +93,7 @@ const bodyParserConfig = defineConfig({
  * rounding. Applied by `#middleware/body_parser_middleware`.
  */
 export const largeJsonBody = {
-  routes: ['sync.push'],
+  routes: ['sync.push', 'mcp.handle'],
   limit: '20mb',
 } as const
 

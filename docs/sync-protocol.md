@@ -4,7 +4,9 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 
 ## Entités synchronisées
 
-`notebooks`, `notes`, `tags`, `note_tags`, `templates` (`syncEntities` dans `shared/src/sync.ts`). Les pièces jointes arrivent en phase 9, `agent_activity` en phase 7.
+`notebooks`, `notes`, `tags`, `note_tags`, `templates` (`syncEntities` dans `shared/src/sync.ts`). Les pièces jointes arrivent en phase 9.
+
+`agent_activity` (phase 7) est **tirée seulement** (`pullOnlyEntities`) : le serveur l'écrit à chaque appel d'outil MCP, sous le même verrou et avec un `sync_seq` comme les autres ; un tirage la renvoie avec les autres changements **seulement si le client la demande** (`include_activity=true`, `pullIncludeActivityParam`) : un client construit avant la phase 7 n'a pas cette table et ferait échouer toute sa page ; sans le paramètre, le curseur avance sur les seules entités synchronisées. Une poussée qui la contient est refusée en bloc (422). Le client la range telle quelle dans la table Dexie `agent_activity` (version 4 du schéma), sans base ni file, et supprime les lignes de plus de 30 jours à chaque page tirée ; le serveur purge les siennes avec `node ace agents:purge-activity`.
 
 ## Serveur
 
@@ -70,7 +72,9 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 ### Poussée `POST /api/sync/push`
 
 - Au plus 100 mutations par appel (VineJS), traitées dans l'ordre, chacune dans sa propre transaction.
-- Chaque transaction prend un verrou consultatif par utilisateur (`pg_advisory_xact_lock`). Les valeurs de `sync_seq` d'un même utilisateur sont ainsi validées dans l'ordre croissant, et un tirage ne saute jamais une modification validée plus tard avec une valeur plus petite. Les écritures MCP (phase 7) prendront le même verrou.
+- Chaque transaction prend un verrou consultatif par utilisateur (`pg_advisory_xact_lock`). Les valeurs de `sync_seq` d'un même utilisateur sont ainsi validées dans l'ordre croissant, et un tirage ne saute jamais une modification validée plus tard avec une valeur plus petite. Les écritures MCP prennent le même verrou, par `EntityWriteService` : révision, `sync_seq`, historique dont l'auteur est le jeton (`author_kind = token`), et `agent_unread = true` sur la note.
+- `update_note` vérifie `base_revision` sur la ligne de la note seulement (titre, corps, statut) : les liens `note_tags` ne changent pas la révision de la note, donc `tags` remplace l'ensemble tel qu'il est au moment de l'appel (dernière écriture gagnante), comme l'indique la description de l'outil.
+- Aucune écriture MCP ne dépasse `entityFieldLimits` : `append_to_note` et les champs d'un modèle (titre, corps, tags, chemin de carnet) sont vérifiés avant d'écrire (`E_FIELD_TOO_LONG`), sinon la note ne pourrait plus être resynchronisée depuis les apps.
 - Pour chaque mutation :
   1. Si `mutation_id` est déjà connu pour cet utilisateur :
      - même empreinte (`fingerprint`) : le résultat enregistré est renvoyé tel quel ;
@@ -238,6 +242,15 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 
 ### Pertes connues
 
-- Une copie de conflit ne garde pas `agent_unread` (phase 7) : elle part comme une note ordinaire.
+- Une copie de conflit ne porte jamais `agent_unread` (décision de l'issue #18) : elle contient la version locale de l'utilisateur ; la modification de l'agent est dans la version serveur, qui garde sa marque.
 - Une note remise en état par `restore_local` (suppression locale contre modification serveur) ne retrouve pas les liens note-tag que le serveur a supprimés entre-temps.
 - Un renommage de tag sur un nom pris par un tag que l'on renomme ou supprime ensuite reste en échec jusqu'à la prochaine modification du tag (pas d'échange de noms automatique).
+
+## Signaux temps réel (phase 7)
+
+- Canal SSE par utilisateur `users/<id>` (AdonisJS Transmit, routes `/__transmit/*` derrière la session ; un autre compte ne peut pas s'y abonner).
+- Messages sans contenu de note (`RealtimeMessage`) : `agent_activity` (action, note, nom du jeton) fait clignoter la note ; `changed` signale de nouvelles données. Les deux déclenchent un cycle 300 ms plus tard (`afterServerSignalMs`), sauf pendant un repli après erreur.
+- Le serveur envoie `changed` après une poussée dont au moins une mutation est acceptée, et après chaque outil MCP qui a réellement écrit (un appel qui ne change rien est enregistré comme une lecture, sans `changed`).
+- Chaque poussée porte l'en-tête `X-Sync-Client` (`syncClientHeader`, UUID propre à l'onglet) ; le `changed` qu'elle provoque le renvoie en `origin`, et l'onglet émetteur l'ignore : son cycle tire juste après la poussée.
+- Les données passent toujours par le tirage : un signal manqué ne perd rien, le tirage périodique de 30 s reste en place.
+- Une seule instance de serveur pour l'instant (transport en mémoire) ; plusieurs instances demanderont le transport Redis de Transmit (phase 16).

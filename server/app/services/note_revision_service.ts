@@ -2,7 +2,7 @@ import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { maxNoteRevisions, userRevisionAuthor } from '@calepin/shared'
+import { maxNoteRevisions, appRevisionAuthor } from '@calepin/shared'
 import type User from '#models/user'
 import Note from '#models/note'
 import NoteRevision from '#models/note_revision'
@@ -16,7 +16,16 @@ import { NoteNotFoundError, NoteRevisionNotFoundError } from '#exceptions/note_e
  * answers 404, as does a revision of another note.
  */
 /** Columns of a history listing: everything but the body. */
-const summaryColumns = ['id', 'user_id', 'note_id', 'revision', 'title', 'author', 'created_at']
+const summaryColumns = [
+  'id',
+  'user_id',
+  'note_id',
+  'revision',
+  'title',
+  'author',
+  'author_kind',
+  'created_at',
+]
 
 @inject()
 export default class NoteRevisionService {
@@ -57,7 +66,7 @@ export default class NoteRevisionService {
       const revision = await this.findRevision({ ownerId: user.id, noteId, revisionId, trx })
       return this.writer.update(new OwnedRepository(Note, user.id, trx), note, {
         attributes: { title: revision.title, body: revision.body, updatedAt: DateTime.now() },
-        author: userRevisionAuthor,
+        author: appRevisionAuthor,
         forceHistory: true,
       })
     })

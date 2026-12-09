@@ -2,6 +2,8 @@ import { computed, onScopeDispose, ref } from 'vue'
 import { defineStore } from 'pinia'
 import type { AuthUser, LoginInput, RegisterInput } from '@calepin/shared'
 import { authApi } from '@/api/auth'
+import { accountApi } from '@/api/account'
+import { deviceTimeZone, timeZoneToRecord } from '@/helpers/time_zone'
 import { ApiError } from '@/api/errors'
 import { setLocale } from '@/i18n'
 import {
@@ -87,6 +89,23 @@ export const useAuthStore = defineStore('auth', () => {
     if (next) {
       setPendingLogout(localStorage, false)
       setLocale(next.locale)
+      void recordTimeZone(next)
+    }
+  }
+
+  /**
+   * Records the device time zone on the account when it differs (the MCP
+   * server writes template dates in it). Best effort: retried at the next
+   * sign-in or page load.
+   */
+  async function recordTimeZone(current: AuthUser): Promise<void> {
+    const zone = timeZoneToRecord(current.timeZone, deviceTimeZone())
+    if (zone === null) return
+    try {
+      const updated = await accountApi.update({ timeZone: zone })
+      if (user.value?.id === updated.id) setUser(updated)
+    } catch {
+      // Offline or refused: the account keeps its previous zone for now.
     }
   }
 

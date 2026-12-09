@@ -33,9 +33,9 @@ const { format } = useDateFormat()
           format(revision.created_at, 'dateTime')
         }}</time>
         <span class="text-xs text-cocoa-soft">{{
-          t('sync.history.byAuthor', {
-            author: isOwnRevision(revision) ? t('sync.history.you') : revision.author,
-          })
+          isOwnRevision(revision)
+            ? t('sync.history.byAuthor', { author: t('sync.history.you') })
+            : t('sync.history.byAgent', { name: revision.author })
         }}</span>
       </button>
     </li>

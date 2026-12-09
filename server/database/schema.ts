@@ -5,9 +5,32 @@
  */
 
 import { BaseModel, column } from '@adonisjs/lucid/orm'
+import type { AgentAction, RevisionAuthorKind, NoteStatus, SyncMutationResult, Locale, Plan } from '@calepin/shared'
 import { DateTime } from 'luxon'
-import type { NoteStatus, SyncMutationResult, Locale, Plan } from '@calepin/shared'
 import type { UserTokenType } from '#constants/user_tokens'
+
+export class AgentActivitySchema extends BaseModel {
+  static $columns = ['action', 'createdAt', 'id', 'noteId', 'syncSeq', 'tokenId', 'tokenName', 'tool', 'userId'] as const
+  $columns = AgentActivitySchema.$columns
+  @column()
+  declare action: AgentAction
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare noteId: string | null
+  @column()
+  declare syncSeq: number
+  @column()
+  declare tokenId: number | null
+  @column()
+  declare tokenName: string
+  @column()
+  declare tool: string
+  @column()
+  declare userId: string
+}
 
 export class AuthAccessTokenSchema extends BaseModel {
   static $columns = ['abilities', 'createdAt', 'expiresAt', 'hash', 'id', 'lastUsedAt', 'name', 'tokenableId', 'type', 'updatedAt'] as const
@@ -35,10 +58,12 @@ export class AuthAccessTokenSchema extends BaseModel {
 }
 
 export class NoteRevisionSchema extends BaseModel {
-  static $columns = ['author', 'body', 'createdAt', 'id', 'noteId', 'revision', 'title', 'userId'] as const
+  static $columns = ['author', 'authorKind', 'body', 'createdAt', 'id', 'noteId', 'revision', 'title', 'userId'] as const
   $columns = NoteRevisionSchema.$columns
   @column()
   declare author: string
+  @column()
+  declare authorKind: RevisionAuthorKind
   @column()
   declare body: string
   @column.dateTime({ autoCreate: true })
@@ -245,7 +270,7 @@ export class UserTokenSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'email', 'emailVerifiedAt', 'id', 'locale', 'password', 'plan', 'planExpiresAt', 'recoveryCodes', 'storageUsedBytes', 'totpSecret', 'updatedAt'] as const
+  static $columns = ['createdAt', 'deletedAt', 'email', 'emailVerifiedAt', 'id', 'locale', 'password', 'plan', 'planExpiresAt', 'recoveryCodes', 'storageUsedBytes', 'timeZone', 'totpSecret', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -269,6 +294,8 @@ export class UserSchema extends BaseModel {
   declare recoveryCodes: string[] | null
   @column()
   declare storageUsedBytes: number
+  @column()
+  declare timeZone: string
   @column({ serializeAs: null })
   declare totpSecret: string | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

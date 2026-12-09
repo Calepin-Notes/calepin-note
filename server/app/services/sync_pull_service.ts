@@ -1,15 +1,17 @@
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { syncEntities, type SyncEntity } from '@calepin/shared'
-import type { SyncChangeRow, SyncedRow } from '#types/sync'
+import type { PulledEntity } from '@calepin/shared'
+import type { PulledRow, SyncChangeRow } from '#types/sync'
 import type User from '#models/user'
 import OwnedRepository from '#services/owned_repository'
-import { syncedEntities } from '#services/sync_entities'
-import { mergePullPages, type PullPage } from '#helpers/sync_pull'
+import { pulledModel } from '#services/sync_entities'
+import { entitiesToPull, mergePullPages, type PullPage } from '#helpers/sync_pull'
 
 export interface PullCursor {
   since: number
   limit: number
+  /** Also read the pull-only tables (`pullIncludeActivityParam`). */
+  includeActivity?: boolean
 }
 
 /**
@@ -24,12 +26,12 @@ export default class SyncPullService {
    * through the owner scope on its `(user_id, sync_seq)` index, `limit + 1`
    * rows at most, then the pages are merged.
    */
-  async pull(user: User, cursor: PullCursor): Promise<PullPage<SyncedRow>> {
+  async pull(user: User, cursor: PullCursor): Promise<PullPage<PulledRow>> {
     return db.transaction(
       async (trx) => {
         const pages: SyncChangeRow[][] = []
         // One query at a time: they share the snapshot's connection.
-        for (const entity of syncEntities) {
+        for (const entity of entitiesToPull(cursor.includeActivity ?? false)) {
           pages.push(await this.readTable(trx, { entity, ownerId: user.id, cursor }))
         }
         return mergePullPages(pages, cursor)
@@ -40,9 +42,9 @@ export default class SyncPullService {
 
   private async readTable(
     trx: TransactionClientContract,
-    input: { entity: SyncEntity; ownerId: string; cursor: PullCursor }
+    input: { entity: PulledEntity; ownerId: string; cursor: PullCursor }
   ): Promise<SyncChangeRow[]> {
-    const { model } = syncedEntities[input.entity]
+    const model = pulledModel(input.entity)
     const rows = await new OwnedRepository(model, input.ownerId, trx)
       .query()
       .where(`${model.table}.sync_seq`, '>', input.cursor.since)

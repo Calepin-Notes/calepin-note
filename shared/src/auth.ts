@@ -29,6 +29,15 @@ export interface ResetPasswordInput {
   password: string
 }
 
+/**
+ * Body of `PATCH /api/account`. Phase 7 only takes the time zone (IANA
+ * name), recorded by the SPA from the browser; e-mail, password and
+ * language come with the account settings (phase 13).
+ */
+export interface UpdateAccountInput {
+  timeZone: string
+}
+
 /** Error payload returned by the API for expected (domain) errors. */
 export interface ApiErrorBody {
   message: string

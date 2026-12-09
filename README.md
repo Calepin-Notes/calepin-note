@@ -45,6 +45,25 @@ pnpm test:e2e                             # Playwright
 - **Stockage persistant** : demandé au premier lancement ; le résultat, l'espace utilisé et le bouton « Exporter toutes les notes » sont dans **Réglages › Stockage et hors ligne**.
 - **Tester** : `pnpm test:e2e` (projet `pwa`) coupe le réseau, recharge l'application, crée et modifie une note, vérifie le rendu du code, des formules et des diagrammes, puis la synchronisation au retour du réseau.
 
+## Agents IA (serveur MCP)
+
+Le serveur MCP (SPEC §10) répond sur `POST /mcp` (Streamable HTTP, sans état), authentifié par un jeton `Authorization: Bearer`.
+
+1. Dans **Réglages › Agents IA**, créer un jeton (nom de l'agent, accès « Lecture et écriture » ou « Lecture seule »). Le jeton n'est affiché qu'une fois.
+2. Copier la commande proposée, par exemple :
+
+```bash
+claude mcp add --transport http calepin-notes https://notes.example.com/mcp --header "Authorization: Bearer cpn_…"
+```
+
+En local, l'adresse est `http://localhost:3333/mcp`. Un jeton se révoque depuis les mêmes réglages ; il cesse de fonctionner immédiatement.
+
+- **Outils** : `search_notes`, `read_note`, `list_notebooks`, `list_tags`, `list_templates` (tous les jetons) ; `create_note` (avec `template` facultatif), `update_note` (refusé si `base_revision` est périmée, la version actuelle est renvoyée), `append_to_note`, `set_status`, `trash_note`, `create_notebook`, `rename_notebook`, `create_tag` (jetons « Lecture et écriture » seulement). Aucun outil ne supprime définitivement : `trash_note` met à la corbeille.
+- **Dates des modèles** : écrites dans le fuseau horaire du compte, relevé automatiquement depuis le navigateur.
+- **Limites** : 120 requêtes par minute et par compte, 600 par adresse IP ; 30 créations de jeton par heure.
+- **Activité** : chaque appel est journalisé 30 jours (`agent_activity`), visible dans la barre latérale ; une note lue ou écrite clignote, une note écrite porte la marque « Écrite par un agent » jusqu'à son ouverture. Purge : `node ace agents:purge-activity` (à planifier chaque jour en production).
+- **Temps réel** : les applications ouvertes reçoivent un signal SSE (`/__transmit`, AdonisJS Transmit) et tirent la synchronisation aussitôt ; sans ce signal, le tirage périodique de 30 s prend le relais. Une seule instance de serveur pour l'instant (le transport Redis viendra au déploiement).
+
 ## Variables d'environnement
 
 Voir `server/.env.example`. Notables : `APP_URL` (liens des e-mails), `REGISTRATION_OPEN` (fermer l'inscription publique), `MAIL_MAILER` (`smtp` en local, `resend` en production avec `RESEND_API_KEY`).

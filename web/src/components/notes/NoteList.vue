@@ -8,6 +8,7 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useSearchStore } from '@/stores/search'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useSyncStore } from '@/stores/sync'
+import { useAgentsStore } from '@/stores/agents'
 import { useTagsStore } from '@/stores/tags'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
@@ -20,6 +21,7 @@ const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
 const tags = useTagsStore()
 const sync = useSyncStore()
+const agents = useAgentsStore()
 const search = useSearchStore()
 const { createNote, emptyTrash } = useNoteActions()
 const confirmEmptyTrash = ref(false)
@@ -78,6 +80,7 @@ function dragIdsFor(id: string): string[] {
         :conflict="sync.conflictByCopyId.has(note.id)"
         :highlight="highlight"
         :snippet="snippets?.get(note.id) ?? null"
+        :blinking="agents.blinking.has(note.id)"
         @open="navigation.openNoteId = note.id"
         @toggle-check="navigation.toggleChecked(note.id)"
         @open-path="navigation.show({ kind: 'notebook', id: note.notebook_id })"

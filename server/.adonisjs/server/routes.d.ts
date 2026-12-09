@@ -17,6 +17,15 @@ export type ScannedRoutes = {
     'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notes.revisions.show': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
     'notes.revisions.restore': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
+    'account.update': { paramsTuple?: []; params?: {} }
+    'tokens.index': { paramsTuple?: []; params?: {} }
+    'tokens.store': { paramsTuple?: []; params?: {} }
+    'tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mcp.handle': { paramsTuple?: []; params?: {} }
+    'mcp.sessions': { paramsTuple?: []; params?: {} }
+    'realtime.events': { paramsTuple?: []; params?: {} }
+    'realtime.subscribe': { paramsTuple?: []; params?: {} }
+    'realtime.unsubscribe': { paramsTuple?: []; params?: {} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
   POST: {
@@ -29,12 +38,19 @@ export type ScannedRoutes = {
     'auth.verifyEmail.resend': { paramsTuple?: []; params?: {} }
     'sync.push': { paramsTuple?: []; params?: {} }
     'notes.revisions.restore': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
+    'tokens.store': { paramsTuple?: []; params?: {} }
+    'mcp.handle': { paramsTuple?: []; params?: {} }
+    'realtime.subscribe': { paramsTuple?: []; params?: {} }
+    'realtime.unsubscribe': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'auth.me': { paramsTuple?: []; params?: {} }
     'sync.pull': { paramsTuple?: []; params?: {} }
     'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notes.revisions.show': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
+    'tokens.index': { paramsTuple?: []; params?: {} }
+    'mcp.sessions': { paramsTuple?: []; params?: {} }
+    'realtime.events': { paramsTuple?: []; params?: {} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
   HEAD: {
@@ -42,7 +58,16 @@ export type ScannedRoutes = {
     'sync.pull': { paramsTuple?: []; params?: {} }
     'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notes.revisions.show': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
+    'tokens.index': { paramsTuple?: []; params?: {} }
+    'realtime.events': { paramsTuple?: []; params?: {} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
+  }
+  PATCH: {
+    'account.update': { paramsTuple?: []; params?: {} }
+  }
+  DELETE: {
+    'tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mcp.sessions': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {

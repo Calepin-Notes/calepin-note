@@ -6,14 +6,16 @@ import { beforeCreate, beforeSave, column } from '@adonisjs/lucid/orm'
 import { normalizeEmail } from '#helpers/email'
 import { withAuthFinder } from '@adonisjs/auth/mixins/lucid'
 import { type AccessToken, DbAccessTokensProvider } from '@adonisjs/auth/access_tokens'
+import { accessTokenPrefix, defaultTimeZone } from '@calepin/shared'
 
 export default class User extends compose(UserSchema, withAuthFinder(hash)) {
   static selfAssignPrimaryKey = true
 
   /**
-   * MCP bearer tokens (phase 7).
+   * MCP bearer tokens (SPEC §10): stored hashed, shown once. Read and
+   * written only through `AccessTokenService`.
    */
-  static accessTokens = DbAccessTokensProvider.forModel(User)
+  static accessTokens = DbAccessTokensProvider.forModel(User, { prefix: accessTokenPrefix })
   declare currentAccessToken?: AccessToken
 
   /**
@@ -28,6 +30,8 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
   @beforeCreate()
   static assignId(user: User) {
     user.id ??= uuidv7()
+    // Same as the column default, but known to the model right after create.
+    user.timeZone ??= defaultTimeZone
   }
 
   @beforeSave()

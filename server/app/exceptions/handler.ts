@@ -2,7 +2,14 @@ import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import { errors as limiterErrors } from '@adonisjs/limiter'
 import { errors as lucidErrors } from '@adonisjs/lucid'
-import { authErrorCodes, noteErrorCodes, syncErrorCodes, type ApiErrorBody } from '@calepin/shared'
+import { agentErrorCodes } from '#constants/agents'
+import {
+  authErrorCodes,
+  noteErrorCodes,
+  syncErrorCodes,
+  type ApiErrorBody,
+  tokenErrorCodes,
+} from '@calepin/shared'
 import DomainException from '#exceptions/domain_exception'
 
 export default class HttpExceptionHandler extends ExceptionHandler {
@@ -22,6 +29,8 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     ...Object.values(authErrorCodes),
     ...Object.values(noteErrorCodes),
     ...Object.values(syncErrorCodes),
+    ...Object.values(tokenErrorCodes),
+    ...Object.values(agentErrorCodes),
   ]
 
   async handle(error: unknown, ctx: HttpContext) {

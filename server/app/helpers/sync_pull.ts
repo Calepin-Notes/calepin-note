@@ -1,7 +1,7 @@
-import type { SyncEntity } from '@calepin/shared'
+import { pulledEntities, syncEntities, type PulledEntity } from '@calepin/shared'
 
 export interface PulledChange<Row extends { syncSeq: number }> {
-  entity: SyncEntity
+  entity: PulledEntity
   row: Row
 }
 
@@ -27,4 +27,13 @@ export function mergePullPages<Row extends { syncSeq: number }>(
     nextSeq: changes.at(-1)?.row.syncSeq ?? cursor.since,
     hasMore: merged.length > cursor.limit,
   }
+}
+
+/**
+ * Tables a pull reads: the pull-only ones (agent activity) only when the
+ * client asked for them, so that a client built before they existed never
+ * receives rows for a table it does not have.
+ */
+export function entitiesToPull(includeActivity: boolean): readonly PulledEntity[] {
+  return includeActivity ? pulledEntities : syncEntities
 }

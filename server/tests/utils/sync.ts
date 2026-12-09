@@ -117,7 +117,7 @@ export function pushAs(client: ApiClient, user: User, mutations: SyncMutation[])
 export function pullAs(
   client: ApiClient,
   user: User,
-  query: { since?: number; limit?: number } = {}
+  query: { since?: number; limit?: number; include_activity?: boolean } = {}
 ) {
   return client.get('/api/sync/pull').qs(query).loginAs(user).header(expectedUserHeader, user.id)
 }
@@ -170,10 +170,16 @@ export async function exhaustLimiterForTestClient(input: { name: string; limit: 
  * just been made: the next request through it answers 429. Same options as
  * the limiter definition, so the same store is used.
  */
-export async function exhaustLimiter(input: { name: string; key: string; limit: number }) {
+export async function exhaustLimiter(input: {
+  name: string
+  key: string
+  limit: number
+  duration?: string
+}) {
+  const duration = input.duration ?? rateLimitWindow
   await limiter
-    .use({ requests: input.limit, duration: rateLimitWindow })
-    .set(`${input.name}_${input.key}`, input.limit, rateLimitWindow)
+    .use({ requests: input.limit, duration })
+    .set(`${input.name}_${input.key}`, input.limit, duration)
 }
 
 /**

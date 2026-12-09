@@ -6,6 +6,12 @@
     "library": {
       "loadError": "Impossible d'ouvrir vos notes sur cet appareil. Réessayez.",
       "retry": "Réessayer"
+    },
+    "copy": {
+      "id": "Identifiant copié",
+      "secret": "Jeton copié",
+      "command": "Commande copiée",
+      "failed": "Impossible de copier l'identifiant"
     }
   }
 }

@@ -1,6 +1,7 @@
 import type { DateTime } from 'luxon'
 import type { LucidModel, LucidRow } from '@adonisjs/lucid/types/model'
-import type { SyncEntity, SyncedEntityBase } from '@calepin/shared'
+import type { PulledEntity, SyncEntity, SyncedEntityBase } from '@calepin/shared'
+import type AgentActivity from '#models/agent_activity'
 import type { SyncedRowFields } from '#helpers/synced_wire'
 
 /**
@@ -48,8 +49,14 @@ export interface SyncedEntityDefinition {
   toWire(row: SyncedRow): SyncedEntityBase
 }
 
+/** A row a pull may return: a synced entity, or a pull-only one. */
+export type PulledRow = SyncedRow | AgentActivity
+
 /** Answer of a pull before serialization: rows tagged with their entity. */
 export interface SyncChangeRow {
-  entity: SyncEntity
-  row: SyncedRow
+  entity: PulledEntity
+  row: PulledRow
 }
+
+/** A model a pull reads, owner-scoped, in `sync_seq` order. */
+export type PulledModel = LucidModel & { new (): PulledRow & { userId: string } }

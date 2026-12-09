@@ -13,3 +13,8 @@ export function isPostgresDataError(error: unknown): boolean {
   const { code } = error
   return typeof code === 'string' && /^2[23][0-9A-Z]{3}$/.test(code)
 }
+
+/** Whether an error is a PostgreSQL unique violation (SQLSTATE 23505). */
+export function isUniqueViolation(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === '23505'
+}

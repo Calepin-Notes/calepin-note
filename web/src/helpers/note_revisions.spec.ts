@@ -15,12 +15,31 @@ import {
 } from './note_revisions'
 
 function revision(id: string, body: string, author = 'user'): NoteRevision {
-  return { id, note_id: 'n', revision: 1, title: 'T', body, author, created_at: '2026-12-08T10:00:00.000Z' }
+  const author_kind = author === 'user' ? 'user' : 'token'
+  return {
+    id,
+    note_id: 'n',
+    revision: 1,
+    title: 'T',
+    body,
+    author,
+    author_kind,
+    created_at: '2026-12-08T10:00:00.000Z',
+  }
 }
 
 function summary(id: string, body: string): NoteRevisionSummary {
-  const { title, author, created_at } = revision(id, body)
-  return { id, note_id: 'n', revision: 1, title, author, created_at, body_length: [...body].length }
+  const { title, author, author_kind, created_at } = revision(id, body)
+  return {
+    id,
+    note_id: 'n',
+    revision: 1,
+    title,
+    author,
+    author_kind,
+    created_at,
+    body_length: [...body].length,
+  }
 }
 
 test('classifies history errors', () => {
@@ -33,6 +52,15 @@ test('classifies history errors', () => {
 test('tells own revisions from token ones', () => {
   expect(isOwnRevision(revision('a', ''))).toBe(true)
   expect(isOwnRevision(revision('a', '', 'Claude laptop'))).toBe(false)
+})
+
+test('a token named « user » is still an agent (#12)', () => {
+  expect(isOwnRevision({ author: 'user', author_kind: 'token' })).toBe(false)
+})
+
+test('a revision without author kind is told by its author name', () => {
+  expect(isOwnRevision({ author: 'user' })).toBe(true)
+  expect(isOwnRevision({ author: 'Claude laptop' })).toBe(false)
 })
 
 test('compares a revision with the note', () => {

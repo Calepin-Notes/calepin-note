@@ -30,6 +30,7 @@
       "revision": "Revision {n}",
       "you": "you",
       "byAuthor": "by {author}",
+      "byAgent": "by agent {name}",
       "diffLabel": "Differences between the revision and the current note",
       "legendRemoved": "− only in the revision",
       "legendAdded": "+ only in the current note",

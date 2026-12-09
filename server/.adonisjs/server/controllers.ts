@@ -4,7 +4,10 @@
  */
 
 export const controllers = {
+  AccessTokens: () => import('#controllers/access_tokens_controller'),
+  Account: () => import('#controllers/account_controller'),
   EmailVerification: () => import('#controllers/email_verification_controller'),
+  Mcp: () => import('#controllers/mcp_controller'),
   NoteRevisions: () => import('#controllers/note_revisions_controller'),
   PasswordReset: () => import('#controllers/password_reset_controller'),
   Registration: () => import('#controllers/registration_controller'),

@@ -405,3 +405,28 @@ test('a refused creation leaves the outbox, is listed as not synced and is logge
   expect((await a.db.notes.get('n1'))?.body).toBe('Private body')
   expect(await a.db.sync_failures.toArray()).toMatchObject([{ entity: 'notes', id: 'n1', reason: 'invalid' }])
 })
+
+test('a server signal pulls shortly instead of waiting for the next 30 s cycle', async () => {
+  const a = await client('device-a')
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+  const startedAt = Date.now()
+  const pulls: number[] = []
+  const pull = a.transport.pull.bind(a.transport)
+  a.transport.pull = (since, limit) => {
+    pulls.push(Date.now() - startedAt)
+    return pull(since, limit)
+  }
+
+  a.engine.start()
+  const first = nextIdle(a)
+  await vi.advanceTimersByTimeAsync(0)
+  await first
+  a.engine.serverChanged()
+  const second = nextIdle(a)
+  await vi.advanceTimersByTimeAsync(300)
+  await second
+  await a.engine.stop()
+  vi.useRealTimers()
+
+  expect(pulls).toEqual([0, 300])
+})

@@ -18,18 +18,101 @@ export const dateStyles = {
 export type DateStyle = keyof typeof dateStyles;
 
 /**
- * Formats an ISO timestamp in the application's locale (never the browser's).
+ * Formats an ISO timestamp in the application's locale (never the browser's),
+ * in `timeZone` (IANA name) or the device's time zone when it is omitted.
  */
 export function formatDate(
   iso: string,
   locale: Locale,
   style: DateStyle = "date",
+  timeZone?: string,
 ): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) {
     return "";
   }
-  return new Intl.DateTimeFormat(locale, dateStyles[style]).format(date);
+  return new Intl.DateTimeFormat(locale, { ...dateStyles[style], timeZone }).format(date);
+}
+
+/** Time zone used when a user has none recorded yet. */
+export const defaultTimeZone = "UTC";
+
+/** Longest IANA time zone name accepted. */
+export const maxTimeZoneLength = 64;
+
+/** Whether `value` is an IANA time zone name known to the runtime. */
+export function isTimeZone(value: unknown): value is string {
+  if (typeof value !== "string" || value === "" || value.length > maxTimeZoneLength) {
+    return false;
+  }
+  try {
+    new Intl.DateTimeFormat("en", { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Calendar and clock figures of a moment. */
+export interface ZonedParts {
+  year: number;
+  /** 1 to 12. */
+  month: number;
+  day: number;
+  hour: number;
+  minute: number;
+  second: number;
+}
+
+const zonedFormats = new Map<string, Intl.DateTimeFormat>();
+
+function zonedFormat(timeZone: string): Intl.DateTimeFormat {
+  let format = zonedFormats.get(timeZone);
+  if (!format) {
+    format = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+      hourCycle: "h23",
+    });
+    zonedFormats.set(timeZone, format);
+  }
+  return format;
+}
+
+/**
+ * Figures of `date` in `timeZone` (IANA name), or in the device's time zone
+ * when it is omitted.
+ */
+export function zonedParts(date: Date, timeZone?: string): ZonedParts {
+  if (timeZone === undefined) {
+    return {
+      year: date.getFullYear(),
+      month: date.getMonth() + 1,
+      day: date.getDate(),
+      hour: date.getHours(),
+      minute: date.getMinutes(),
+      second: date.getSeconds(),
+    };
+  }
+  const parts = Object.fromEntries(
+    zonedFormat(timeZone)
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+  const figure = (type: string) => Number.parseInt(parts[type] ?? "0", 10);
+  return {
+    year: figure("year"),
+    month: figure("month"),
+    day: figure("day"),
+    hour: figure("hour"),
+    minute: figure("minute"),
+    second: figure("second"),
+  };
 }
 
 /**

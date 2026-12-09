@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useCopy } from '@/composables/useCopy'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus } from 'lucide-vue-next'
@@ -27,6 +28,8 @@ const deletingName = computed(() =>
   deleting.value.id ? (notebooks.byId.get(deleting.value.id)?.name ?? '') : ''
 )
 
+const { copyId } = useCopy()
+
 const actions: Record<string, (id: string) => void> = {
   create: (id) => (dialog.value = { open: true, notebookId: null, parentId: id }),
   edit: (id) => (dialog.value = { open: true, notebookId: id, parentId: null }),
@@ -35,6 +38,7 @@ const actions: Record<string, (id: string) => void> = {
   delete: (id) => (deleting.value = { open: true, id }),
   exportMarkdown: (id) => void exportNotebook(id, 'markdown'),
   exportHtml: (id) => void exportNotebook(id, 'html'),
+  copyId: (id) => void copyId(id),
 }
 
 function onAction(key: string, id: string) {

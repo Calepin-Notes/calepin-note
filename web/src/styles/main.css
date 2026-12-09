@@ -283,3 +283,26 @@
   background-color: var(--color-coral-deep);
   color: var(--color-cream);
 }
+
+/*
+ * A note an agent is reading or writing (SPEC §8.7): its card pulses on
+ * butter. Without motion, a steady highlight says the same.
+ */
+@layer components {
+  .agent-blink {
+    animation: agent-blink 1s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .agent-blink {
+      animation: none;
+      background-color: var(--color-butter);
+    }
+  }
+}
+
+@keyframes agent-blink {
+  50% {
+    background-color: var(--color-butter);
+  }
+}

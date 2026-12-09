@@ -68,3 +68,25 @@ test('stores sync failures under an entity and id compound key', async () => {
   expect(await db.sync_failures.get(['notes', 'n1'])).toMatchObject({ reason: 'invalid' })
   db.close()
 })
+
+test('keeps agent activity in its own table, indexed by date', async () => {
+  const db = new LocalDatabase(name)
+  await db.open()
+
+  await db.agent_activity.bulkPut([
+    {
+      id: 'a1',
+      user_id: 'u',
+      sync_seq: 1,
+      token_id: null,
+      token_name: 'agent',
+      tool: 'read_note',
+      action: 'read',
+      note_id: null,
+      created_at: '2026-01-02T00:00:00.000Z',
+    },
+  ])
+
+  expect(await db.agent_activity.where('created_at').above(now).count()).toBe(1)
+  db.close()
+})

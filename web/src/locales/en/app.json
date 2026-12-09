@@ -6,6 +6,12 @@
     "library": {
       "loadError": "Your notes could not be opened on this device. Try again.",
       "retry": "Try again"
+    },
+    "copy": {
+      "id": "ID copied",
+      "secret": "Token copied",
+      "command": "Command copied",
+      "failed": "Could not copy the ID"
     }
   }
 }

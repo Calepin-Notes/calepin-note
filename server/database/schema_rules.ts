@@ -67,6 +67,29 @@ export default {
     tags: syncedTable,
     note_tags: syncedTable,
     templates: syncedTable,
+    note_revisions: {
+      columns: {
+        author_kind: {
+          tsType: 'RevisionAuthorKind',
+          decorators: [{ name: '@column' }],
+          imports: [{ source: '@calepin/shared', typeImports: ['RevisionAuthorKind'] }],
+        },
+      },
+    },
+    agent_activity: {
+      columns: {
+        sync_seq: { tsType: 'number', decorators: [{ name: '@column' }] },
+        action: {
+          tsType: 'AgentAction',
+          decorators: [{ name: '@column' }],
+          imports: [{ source: '@calepin/shared', typeImports: ['AgentAction'] }],
+        },
+        created_at: {
+          tsType: 'DateTime',
+          decorators: [{ name: '@column.dateTime', args: { autoCreate: true } }],
+        },
+      },
+    },
     sync_mutations: {
       columns: {
         result: {

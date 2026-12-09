@@ -16,6 +16,7 @@ export default class NoteRevisionTransformer extends BaseTransformer<NoteRevisio
       title: this.resource.title,
       body: this.resource.body,
       author: this.resource.author,
+      author_kind: this.resource.authorKind,
       created_at: toIsoDateTime(this.resource.createdAt),
     }
   }

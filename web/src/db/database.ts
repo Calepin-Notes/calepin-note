@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type {
+  AgentActivity,
   Note,
   NoteTag,
   Notebook,
@@ -87,6 +88,7 @@ export class LocalDatabase extends Dexie {
   sync_state!: EntityTable<SyncStateEntry, 'key'>
   conflicts!: EntityTable<ConflictEntry, 'id'>
   sync_failures!: Table<SyncFailureEntry, [SyncEntity, string]>
+  agent_activity!: EntityTable<AgentActivity, 'id'>
 
   constructor(name: string) {
     super(name)
@@ -118,6 +120,8 @@ export class LocalDatabase extends Dexie {
       )
     // v3: entities the server refused to create, surfaced in the indicator.
     this.version(3).stores({ sync_failures: '[entity+id]' })
+    // v4 (phase 7): agent activity, pulled from the server, never pushed.
+    this.version(4).stores({ agent_activity: 'id, created_at' })
   }
 
   /** Database of a signed-in user (named after their id, SPEC §5). */

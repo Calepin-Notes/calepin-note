@@ -20,9 +20,17 @@ export function historyProblemOf(error: unknown): HistoryProblem {
   return error.code === noteErrorCodes.noteNotFound ? 'notOnServer' : 'error'
 }
 
-/** A revision written from the apps (not by an MCP token). */
-export function isOwnRevision(revision: Pick<NoteRevisionSummary, 'author'>): boolean {
-  return revision.author === userRevisionAuthor
+/**
+ * A revision written from the apps, not by an MCP token: told by the
+ * author kind, so a token named « user » is still an agent (#12). A
+ * revision without author kind (cached, or from an older server) falls
+ * back to the author name.
+ */
+export function isOwnRevision(
+  revision: Pick<NoteRevisionSummary, 'author'> & Partial<Pick<NoteRevisionSummary, 'author_kind'>>
+): boolean {
+  if (revision.author_kind === undefined) return revision.author === userRevisionAuthor
+  return revision.author_kind === 'user'
 }
 
 interface NoteContent {
