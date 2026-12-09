@@ -9,6 +9,7 @@ import {
 import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
+import { useSearchStore } from '@/stores/search'
 import { useSyncStore } from '@/stores/sync'
 import NoteList from './NoteList.vue'
 
@@ -121,4 +122,17 @@ test('lists only conflict copies, with their badge, in the conflicts view', asyn
   await eventually(() => expect(wrapper.findAll('[data-testid="note-item"]')).toHaveLength(1))
   expect(wrapper.get('[data-testid="note-item"]').text()).toContain('Copy')
   expect(wrapper.get('[data-testid="conflict-badge"]').text()).toBe('Conflict')
+})
+
+test('lists the search results, and says when there are none', async () => {
+  await createNotes(['Groceries', 'Roadmap'])
+  const wrapper = mountWithStores(NoteList)
+  await eventually(() => expect(wrapper.findAll('[data-testid="note-item"]')).toHaveLength(2))
+
+  useSearchStore().query = 'title:groc'
+  await eventually(() => expect(wrapper.findAll('[data-testid="note-item"]')).toHaveLength(1))
+  expect(wrapper.get('[data-testid="note-item"] mark').text()).toBe('Groc')
+
+  useSearchStore().query = 'nothing-here '
+  await eventually(() => expect(wrapper.text()).toContain('No notes match “nothing-here”.'))
 })

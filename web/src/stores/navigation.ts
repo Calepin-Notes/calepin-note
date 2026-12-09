@@ -4,11 +4,13 @@ import type { Note } from '@calepin/shared'
 import { useStoredRef } from '@/composables/useStoredRef'
 import { filterNotes, sortNotes, type FilterContext, type NoteView } from '@/helpers/note_filters'
 import { descendantIds } from '@/helpers/notebook_tree'
+import { keepMatches } from '@/helpers/note_search'
 import { fallbackNotebookId, newNoteNotebookId, type PlacementContext } from '@/helpers/note_placement'
 import { parseIdList, parseOptionalId, parseSortMode, preferenceKey } from '@/helpers/preferences'
 import { useLibraryStore } from './library'
 import { useNotebooksStore } from './notebooks'
 import { useNotesStore } from './notes'
+import { useSearchStore } from './search'
 import { useSyncStore } from './sync'
 import { useTagsStore } from './tags'
 
@@ -22,6 +24,7 @@ export const useNavigationStore = defineStore('navigation', () => {
   const notes = useNotesStore()
   const tags = useTagsStore()
   const sync = useSyncStore()
+  const search = useSearchStore()
 
   const view = ref<NoteView>({ kind: 'all' })
   const openNoteId = ref<string | null>(null)
@@ -74,8 +77,20 @@ export const useNavigationStore = defineStore('navigation', () => {
     conflictCopyIds: new Set(sync.conflictByCopyId.keys()),
   }))
 
+  /**
+   * View whose notes are searched: a `book:` qualifier picks the notebooks
+   * itself, so a notebook view then searches every note (SPEC §8.5).
+   */
+  const searchedView = computed<NoteView>(() =>
+    search.replacesNotebookScope && view.value.kind === 'notebook' ? { kind: 'all' } : view.value
+  )
+
+  /** Notes of the view, narrowed by the active search; the sort order stays the user's. */
   const visibleNotes = computed<Note[]>(() =>
-    sortNotes(filterNotes(notes.all, view.value, filterContext.value), sortMode.value)
+    sortNotes(
+      keepMatches(filterNotes(notes.all, searchedView.value, filterContext.value), search.matchingIds),
+      sortMode.value
+    )
   )
 
   /** Notes of the workspace (or all live notes), for sidebar counts. */

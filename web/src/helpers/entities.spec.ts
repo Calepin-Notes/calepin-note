@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { buildNote, buildNotebook, buildTag, touch } from './entities'
+import { buildNote, buildNotebook, buildTag, buildTemplate, touch } from './entities'
 
 const context = { userId: 'u1', id: 'n1', now: '2026-12-08T10:00:00.000Z' }
 
@@ -41,4 +41,16 @@ test('touch updates fields and timestamp but never identity', () => {
     title: 'Hi',
     updated_at: '2026-12-09T00:00:00.000Z',
   })
+})
+
+test('builds a never-synced template with a trimmed title', () => {
+  expect(buildTemplate(context, { title: '  Meeting ', body: '# Agenda' })).toMatchObject({
+    id: 'n1',
+    user_id: 'u1',
+    title: 'Meeting',
+    body: '# Agenda',
+    revision: 0,
+    deleted_at: null,
+  })
+  expect(buildTemplate(context, { title: 'Empty' }).body).toBe('')
 })

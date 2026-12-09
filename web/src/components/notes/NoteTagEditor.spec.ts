@@ -33,13 +33,13 @@ test('shows no applied tags and a closed suggestion list at first', () => {
   expect(wrapper.get('[role="combobox"]').attributes('aria-expanded')).toBe('false')
 })
 
-test('suggests existing tags for a partial name', async () => {
+test('suggests existing tags for a partial name by fuzzy search, prefix matches first', async () => {
   const wrapper = mountWithStores(NoteTagEditor, { noteId })
 
   await wrapper.get('[role="combobox"]').setValue('pro')
 
   const options = wrapper.findAll('[role="option"]')
-  expect(options.map((option) => option.text())).toEqual(['#project'])
+  expect(options.map((option) => option.text())).toEqual(['#project', '#personal'])
   expect(wrapper.get('[role="combobox"]').attributes('aria-expanded')).toBe('true')
 })
 
@@ -63,7 +63,7 @@ test('ArrowDown then Enter adds the highlighted suggestion', async () => {
   expect(wrapper.findAll('[role="option"]')[0]?.attributes('aria-selected')).toBe('true')
   await input.trigger('keydown', { key: 'Enter' })
 
-  await eventually(() => expect(appliedNames()).toEqual(['personal']))
+  await eventually(() => expect(appliedNames()).toEqual(['project']))
 })
 
 test('clicking a suggestion adds it', async () => {

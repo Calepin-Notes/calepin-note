@@ -25,13 +25,20 @@ export const useEditorStore = defineStore('editor', () => {
   const navigation = useNavigationStore()
   const notes = useNotesStore()
 
-  const preferences = useStoredRef(() => preferenceKey(library.userId, 'editor.preferences'), parseEditorPreferences)
+  const preferences = useStoredRef(
+    () => preferenceKey(library.userId, 'editor.preferences'),
+    parseEditorPreferences
+  )
   const focusMode = ref(false)
   const history = ref(emptyHistory)
   /** Where to scroll once the open note is shown (a line range or a heading). */
   const reveal = ref<{ noteId: string; target: NoteLinkTarget } | null>(null)
   /** Asks the header to open its actions menu (Ctrl/Cmd+J). */
   const actionsRequest = ref(0)
+  /** Asks the header to open the note outline. */
+  const outlineRequest = ref(0)
+  /** Line (1-based) of the cursor or at the top of the view, for the outline (SPEC §8.5). */
+  const activeLine = ref(1)
 
   const mode = computed(() => preferences.value.mode)
   const exists = (id: string) => Boolean(notes.byId.get(id))
@@ -47,6 +54,7 @@ export const useEditorStore = defineStore('editor', () => {
   watch(
     () => navigation.openNoteId,
     (id) => {
+      activeLine.value = 1
       if (id) history.value = visit(history.value, id)
       // Distraction-free mode hides every way out but the editor's header.
       else focusMode.value = false
@@ -60,6 +68,12 @@ export const useEditorStore = defineStore('editor', () => {
     navigation.openNoteId = currentEntry(next)
   }
 
+  /** Scrolls the open note to a line (1-based) in the editor and the preview. */
+  function revealLine(line: number): void {
+    const noteId = navigation.openNoteId
+    if (noteId) reveal.value = { noteId, target: { kind: 'lines', from: line, to: line } }
+  }
+
   /** Opens a note from a link, then reveals its target. */
   function openLink(noteId: string, target: NoteLinkTarget): void {
     if (!exists(noteId)) return
@@ -71,6 +85,7 @@ export const useEditorStore = defineStore('editor', () => {
     history.value = emptyHistory
     reveal.value = null
     focusMode.value = false
+    activeLine.value = 1
   }
 
   return {
@@ -80,6 +95,8 @@ export const useEditorStore = defineStore('editor', () => {
     history,
     reveal,
     actionsRequest,
+    outlineRequest,
+    activeLine,
     canGoBack: computed(() => canStep(history.value, -1, exists)),
     canGoForward: computed(() => canStep(history.value, 1, exists)),
     setMode,
@@ -88,6 +105,8 @@ export const useEditorStore = defineStore('editor', () => {
     toggleSplit: () => setMode(toggleSplit(mode.value)),
     toggleFocusMode: () => (focusMode.value = !focusMode.value),
     requestActions: () => (actionsRequest.value += 1),
+    requestOutline: () => (outlineRequest.value += 1),
+    revealLine,
     goBack: () => go(-1),
     goForward: () => go(1),
     openLink,

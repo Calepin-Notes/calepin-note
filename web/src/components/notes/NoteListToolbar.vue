@@ -7,6 +7,7 @@ import { useViewTitle } from '@/composables/useViewTitle'
 import { useNavigationStore } from '@/stores/navigation'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
+import NoteSearchField from './NoteSearchField.vue'
 
 const emit = defineEmits<{ create: []; emptyTrash: [] }>()
 const { t } = useI18n()
@@ -38,6 +39,7 @@ const count = computed(() => navigation.visibleNotes.length)
         {{ t('notes.list.emptyTrashAction') }}
       </BaseButton>
     </div>
+    <NoteSearchField />
     <BaseSelect
       v-model="navigation.sortMode"
       :label="t('notes.list.sort')"

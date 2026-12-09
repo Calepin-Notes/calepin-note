@@ -91,6 +91,13 @@
       "emptyTrashAction": "Vider la corbeille",
       "emptyConflicts": "Aucun conflit à résoudre."
     },
+    "search": {
+      "label": "Rechercher dans les notes",
+      "placeholder": "Rechercher",
+      "hint": "Affinez avec book:, tag:, status:, title: ou body:. Mettez une expression entre guillemets, un signe moins devant un mot pour l’exclure.",
+      "clear": "Effacer la recherche",
+      "noResults": "Aucune note ne correspond à « {query} »."
+    },
     "bulk": {
       "label": "Actions sur les notes sélectionnées",
       "selected": "{n} sélectionnée | {n} sélectionnées",

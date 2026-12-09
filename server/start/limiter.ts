@@ -11,9 +11,19 @@
 */
 
 import limiter from '@adonisjs/limiter/services/main'
+import env from '#start/env'
+
+/**
+ * Accounts one IP address may create per hour. Raised only by the end-to-end
+ * run in CI, which signs up more accounts than a person ever would.
+ */
+export const registrationLimitPerHour = env.get('REGISTRATION_LIMIT_PER_HOUR') ?? 10
 
 export const throttleRegistration = limiter.define('registration', (ctx) => {
-  return limiter.allowRequests(10).every('1 hour').usingKey(`ip:${ctx.request.ip()}`)
+  return limiter
+    .allowRequests(registrationLimitPerHour)
+    .every('1 hour')
+    .usingKey(`ip:${ctx.request.ip()}`)
 })
 
 export const throttleAuth = limiter.define('auth', (ctx) => {

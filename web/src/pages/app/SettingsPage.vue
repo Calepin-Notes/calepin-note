@@ -2,7 +2,9 @@
 import { useI18n } from 'vue-i18n'
 import { ArrowLeft } from 'lucide-vue-next'
 import BaseButton from '@/components/base/BaseButton.vue'
+import ShortcutsSection from '@/components/settings/ShortcutsSection.vue'
 import StorageSection from '@/components/settings/StorageSection.vue'
+import TemplatesSection from '@/components/templates/TemplatesSection.vue'
 
 /**
  * Settings, one section component per topic (later phases add theirs).
@@ -22,6 +24,8 @@ const { t } = useI18n()
     </div>
     <div class="flex max-w-3xl flex-col gap-4">
       <StorageSection />
+      <TemplatesSection />
+      <ShortcutsSection />
     </div>
   </main>
 </template>

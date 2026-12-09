@@ -1,5 +1,9 @@
 import { expect, test } from 'vitest'
-import { fallbackNotebookId, newNoteNotebookId, type PlacementContext } from './note_placement'
+import {
+  fallbackNotebookId,
+  newNoteNotebookId,
+  type PlacementContext,
+} from './note_placement'
 
 const outside: PlacementContext = { defaultNotebookId: 'inbox', workspaceId: null, workspaceScope: null }
 const workspace: PlacementContext = {

@@ -2,7 +2,7 @@ import { ref, shallowRef, type ShallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import type { Subscription } from 'dexie'
 import { liveQuery } from 'dexie'
-import type { Note, NoteTag, Notebook, SyncedEntityBase, Tag } from '@calepin/shared'
+import type { Note, NoteTag, Notebook, SyncedEntityBase, Tag, Template } from '@calepin/shared'
 import type { LocalDatabase } from '@/db/database'
 import { closeLocalDatabase, openLocalDatabase } from '@/db/session'
 import { runWrite, type WriteTransaction } from '@/db/writes'
@@ -28,6 +28,7 @@ export const useLibraryStore = defineStore('library', () => {
   const notes = shallowRef<Note[]>([])
   const tags = shallowRef<Tag[]>([])
   const noteTags = shallowRef<NoteTag[]>([])
+  const templates = shallowRef<Template[]>([])
   let db: LocalDatabase | null = null
   let subscriptions: Subscription[] = []
   /** Starts and stops run one after the other, never interleaved. */
@@ -87,6 +88,7 @@ export const useLibraryStore = defineStore('library', () => {
         mirror(notes, () => opened.notes.toArray()),
         mirror(tags, () => opened.tags.toArray()),
         mirror(noteTags, () => opened.note_tags.toArray()),
+        mirror(templates, () => opened.templates.toArray()),
       ])
       ready.value = true
     } catch (error) {
@@ -116,6 +118,7 @@ export const useLibraryStore = defineStore('library', () => {
     notes.value = []
     tags.value = []
     noteTags.value = []
+    templates.value = []
   }
 
   function start(id: string): Promise<void> {
@@ -163,6 +166,7 @@ export const useLibraryStore = defineStore('library', () => {
     notes,
     tags,
     noteTags,
+    templates,
     start,
     stop,
     onBeforeStop,

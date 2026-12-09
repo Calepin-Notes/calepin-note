@@ -1,4 +1,4 @@
-import type { Note, NoteStatus, NoteTag, Notebook, SyncedEntityBase, Tag } from '@calepin/shared'
+import type { Note, NoteStatus, NoteTag, Notebook, SyncedEntityBase, Tag, Template } from '@calepin/shared'
 import type { PastelToken } from '@calepin/shared/brand'
 import { cleanNotebookName, limitNoteText } from './field_limits'
 import { cleanTagName } from './tags'
@@ -61,6 +61,10 @@ export function buildTag(context: EntityContext, name: string, color: PastelToke
 
 export function buildNoteTag(context: EntityContext, noteId: string, tagId: string): NoteTag {
   return { ...baseFields(context), note_id: noteId, tag_id: tagId }
+}
+
+export function buildTemplate(context: EntityContext, input: { title: string; body?: string }): Template {
+  return { ...baseFields(context), ...limitNoteText({ title: input.title.trim(), body: input.body ?? '' }) }
 }
 
 /**

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import { buildNoteTag, buildNotebook, buildTag } from '@/helpers/entities'
 import { FakeSyncServer } from '@/test/fake_sync_server'
 import { createTestClient, sampleNote, testNow, type TestClient } from '@/test/sync_client'
@@ -56,6 +56,12 @@ test('pushes local writes, then stores the new revision and the base', async () 
 })
 
 test('two devices editing the same lines offline lose nothing: one conflict copy', async () => {
+  // The copy title carries the day: a fixed clock keeps the test true on any date.
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 8, 12))
+  onTestFinished(() => {
+    vi.useRealTimers()
+  })
   const { a, b } = await sharedNote()
   await a.editNote('n1', { body: 'one\nfrom A\nthree' })
   await b.editNote('n1', { body: 'one\nfrom B\nthree' })

@@ -5,7 +5,7 @@ import { Search } from 'lucide-vue-next'
 import 'katex/dist/katex.min.css'
 import { matchesShortcut } from '@/helpers/keyboard'
 import { decodeFragment, parseNoteLink, type NoteLink } from '@/helpers/note_links'
-import { blockIndexForLine } from '@/helpers/source_lines'
+import { blockIndexForLine, lineAtScroll } from '@/helpers/source_lines'
 import { anchorId } from '@/markdown/sanitize'
 import { useEditorLabels } from '@/composables/useEditorLabels'
 import { usePreviewDiagrams } from '@/composables/usePreviewDiagrams'
@@ -21,10 +21,12 @@ import PreviewSearch from './PreviewSearch.vue'
 interface Props {
   source: string
   readOnly?: boolean
+  /** Terms of the note list's search, marked in the preview. */
+  highlightTerms?: readonly string[]
 }
 
-const props = withDefaults(defineProps<Props>(), { readOnly: false })
-const emit = defineEmits<{ toggleTask: [line: number]; openLink: [link: NoteLink] }>()
+const props = withDefaults(defineProps<Props>(), { readOnly: false, highlightTerms: () => [] })
+const emit = defineEmits<{ toggleTask: [line: number]; openLink: [link: NoteLink]; scroll: [line: number] }>()
 const { t } = useI18n()
 const { previewLabels } = useEditorLabels()
 const root = ref<HTMLElement | null>(null)
@@ -32,7 +34,7 @@ const scroller = ref<HTMLElement | null>(null)
 const fullscreen = ref(false)
 const { html } = usePreviewHtml(toRef(props, 'source'), previewLabels, { paused: fullscreen })
 const diagrams = usePreviewDiagrams(root, html, fullscreen)
-const search = usePreviewSearch(root, html)
+const search = usePreviewSearch(root, html, toRef(props, 'highlightTerms'))
 const isEmpty = computed(() => props.source.trim() === '')
 
 function copyCode(button: HTMLElement): void {
@@ -61,7 +63,8 @@ function onClick(event: MouseEvent): void {
   const button = target.closest<HTMLElement>('[data-action]')
   if (button?.dataset.action === 'copy-code') return copyCode(button)
   if (button?.dataset.action && diagrams.onAction(button.dataset.action, button)) return
-  if (target instanceof HTMLInputElement && target.classList.contains('task-list-item-checkbox')) return onTask(target, event)
+  if (target instanceof HTMLInputElement && target.classList.contains('task-list-item-checkbox'))
+    return onTask(target, event)
   const href = target.closest('a')?.getAttribute('href') ?? ''
   if (href.startsWith('#')) return onAnchor(href.slice(1), event)
   const link = parseNoteLink(href)
@@ -79,17 +82,38 @@ function onKeydown(event: KeyboardEvent): void {
 /** Scrolls so that the block holding a source line (1-based) is at the top. */
 function scrollToLine(line: number, smooth = false): void {
   const blocks = [...(root.value?.querySelectorAll<HTMLElement>('[data-source-line]') ?? [])]
-  const block = blocks[blockIndexForLine(blocks.map((element) => Number(element.dataset.sourceLine)), line)]
+  const block =
+    blocks[
+      blockIndexForLine(
+        blocks.map((element) => Number(element.dataset.sourceLine)),
+        line
+      )
+    ]
   if (!block || !scroller.value) return
-  const top = block.getBoundingClientRect().top - scroller.value.getBoundingClientRect().top + scroller.value.scrollTop
+  const top =
+    block.getBoundingClientRect().top - scroller.value.getBoundingClientRect().top + scroller.value.scrollTop
   scroller.value.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' })
+}
+
+/** Source line at the top of the view, for the note outline (reads the live layout). */
+function topLine(): number {
+  const box = scroller.value
+  if (!box) return 1
+  const offset = box.getBoundingClientRect().top - box.scrollTop
+  const blocks = [...(root.value?.querySelectorAll<HTMLElement>('[data-source-line]') ?? [])].map(
+    (element) => ({
+      line: Number(element.dataset.sourceLine),
+      top: element.getBoundingClientRect().top - offset,
+    })
+  )
+  return lineAtScroll(blocks, box.scrollTop)
 }
 
 function scrollToHeading(slug: string): void {
   root.value?.querySelector(`[id="${CSS.escape(anchorId(slug))}"]`)?.scrollIntoView({ block: 'start' })
 }
 
-defineExpose({ scrollToLine, scrollToHeading, openSearch: () => (search.open.value = true) })
+defineExpose({ scrollToLine, scrollToHeading, topLine, openSearch: () => (search.open.value = true) })
 </script>
 
 <template>
@@ -113,7 +137,12 @@ defineExpose({ scrollToLine, scrollToHeading, openSearch: () => (search.open.val
         <Search class="size-4" aria-hidden="true" />
       </BaseIconButton>
     </div>
-    <div ref="scroller" class="min-h-0 flex-1 overflow-y-auto" tabindex="0">
+    <div
+      ref="scroller"
+      class="min-h-0 flex-1 overflow-y-auto"
+      tabindex="0"
+      @scroll.passive="emit('scroll', topLine())"
+    >
       <p v-if="isEmpty" class="pt-3 text-sm text-cocoa-soft">{{ t('editor.preview.empty') }}</p>
       <!-- eslint-disable vue/no-v-html -- rendered by markdown-it and sanitized by DOMPurify -->
       <div

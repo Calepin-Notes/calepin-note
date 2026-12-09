@@ -8,6 +8,7 @@ import { useEditorStore } from '@/stores/editor'
 import { useExportsStore } from '@/stores/exports'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
+import { useTemplatesStore } from '@/stores/templates'
 import NoteActions from './NoteActions.vue'
 
 const downloads = vi.hoisted(() => [] as string[])
@@ -105,9 +106,24 @@ test('opens when the actions shortcut is requested', async () => {
       'Pin to the top',
       'Duplicate',
       'Revision history',
+      'Save as template',
       'Export as Markdown',
       'Export as HTML',
       'Move to trash',
+    ])
+  )
+})
+
+test('saves the note as a template', async () => {
+  await useNotesStore().update(noteId, { title: 'Weekly', body: '# Week' })
+  await eventually(() => expect(current().title).toBe('Weekly'))
+  const wrapper = mountWithStores(NoteActions, { note: current() })
+
+  await choose(wrapper, 'Save as template')
+
+  await eventually(() =>
+    expect(useTemplatesStore().all.map(({ title, body }) => ({ title, body }))).toEqual([
+      { title: 'Weekly', body: '# Week' },
     ])
   )
 })

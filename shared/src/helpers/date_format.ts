@@ -7,6 +7,12 @@ export const dateStyles = {
   dateTime: { dateStyle: "medium", timeStyle: "short" },
   /** 08/12/2026 / 12/08/2026 */
   short: { dateStyle: "short" },
+  /** 14:05 / 2:05 PM */
+  time: { timeStyle: "short" },
+  /** mardi / Tuesday */
+  weekday: { weekday: "long" },
+  /** décembre / December */
+  month: { month: "long" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 export type DateStyle = keyof typeof dateStyles;

@@ -215,7 +215,10 @@ test('bulk actions on selected notes', async ({ page }) => {
   await bulk.getByLabel('Set status').selectOption({ label: 'On hold' })
   await bulk.getByLabel('Add a tag').fill('batch')
   await bulk.getByRole('button', { name: 'Add' }).click()
-  await bulk.getByLabel('Move to').selectOption({ label: 'Archive' })
+  // The notebook menu filters by fuzzy search (SPEC §8.5).
+  await bulk.locator('button[aria-haspopup="listbox"]').click()
+  await bulk.getByRole('combobox', { name: 'Filter Move to' }).fill('archv')
+  await bulk.getByRole('option', { name: 'Archive', exact: true }).click()
 
   await notebookEntry(page, 'Archive').click()
   await expect(page.getByTestId('list-count')).toHaveText('2 notes')

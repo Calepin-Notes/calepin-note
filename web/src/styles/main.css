@@ -275,7 +275,8 @@
   }
 }
 
-::highlight(preview-search) {
+::highlight(preview-search),
+::highlight(note-search) {
   background-color: color-mix(in srgb, var(--color-sun) 60%, transparent);
 }
 ::highlight(preview-search-current) {

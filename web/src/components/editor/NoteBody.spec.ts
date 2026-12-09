@@ -9,13 +9,17 @@ import NotePreview from '@/components/preview/NotePreview.vue'
 import NoteBody from './NoteBody.vue'
 import NoteEditor from './NoteEditor.vue'
 
-const { revealLines, scrollToLine } = vi.hoisted(() => ({ revealLines: vi.fn(), scrollToLine: vi.fn() }))
+const { revealLines, scrollToLine, topLine } = vi.hoisted(() => ({
+  revealLines: vi.fn(),
+  scrollToLine: vi.fn(),
+  topLine: vi.fn(() => 4),
+}))
 
 vi.mock('./NoteEditor.vue', async () => ({
   default: (await import('@/test/stub_pane')).stubPane('editor-stub', { revealLines }),
 }))
 vi.mock('@/components/preview/NotePreview.vue', async () => ({
-  default: (await import('@/test/stub_pane')).stubPane('preview-stub', { scrollToLine }),
+  default: (await import('@/test/stub_pane')).stubPane('preview-stub', { scrollToLine, topLine }),
 }))
 
 const note = { id: 'note-1' } as Note
@@ -27,7 +31,8 @@ beforeEach(() => {
   scrollToLine.mockClear()
 })
 
-const mountBody = () => mount(NoteBody, { props: { note, body, readOnly: false }, global: { plugins: [testI18n()] } })
+const mountBody = () =>
+  mount(NoteBody, { props: { note, body, readOnly: false }, global: { plugins: [testI18n()] } })
 
 test('shows the panes of the chosen mode', async () => {
   const wrapper = mountBody()
@@ -69,4 +74,28 @@ test('reveals the heading a link points to', async () => {
   expect(revealLines).toHaveBeenCalledWith(5, 5)
   expect(scrollToLine).toHaveBeenCalledWith(5)
   expect(useEditorStore().reveal).toBeNull()
+})
+
+test('follows the editor cursor and scroll for the outline', () => {
+  const wrapper = mountBody()
+
+  wrapper.findComponent(NoteEditor).vm.$emit('cursor', 6)
+  expect(useEditorStore().activeLine).toBe(6)
+  wrapper.findComponent(NoteEditor).vm.$emit('scroll', 2)
+  expect(useEditorStore().activeLine).toBe(2)
+})
+
+test('follows the preview scroll only when it is shown alone', async () => {
+  useEditorStore().setMode('split')
+  const wrapper = mountBody()
+  wrapper.findComponent(NotePreview).vm.$emit('scroll', 9)
+  expect(useEditorStore().activeLine).toBe(1)
+
+  useEditorStore().setMode('preview')
+  await nextTick()
+  await nextTick()
+  expect(useEditorStore().activeLine).toBe(4)
+
+  wrapper.findComponent(NotePreview).vm.$emit('scroll', 9)
+  expect(useEditorStore().activeLine).toBe(9)
 })

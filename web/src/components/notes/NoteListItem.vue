@@ -6,8 +6,10 @@ import type { Note, Tag } from '@calepin/shared'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { dragTypes, encodeDraggedIds } from '@/helpers/drag'
 import { noteExcerpt } from '@/helpers/note_text'
+import type { HighlightTerms } from '@/helpers/note_search'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import ConflictBadge from './ConflictBadge.vue'
+import HighlightedText from './HighlightedText.vue'
 import NoteStatusBadge from './NoteStatusBadge.vue'
 import TagChip from './TagChip.vue'
 
@@ -22,15 +24,19 @@ interface Props {
   dragIds: readonly string[]
   /** The note is an unresolved conflict copy. */
   conflict?: boolean
+  /** Search terms to mark in the title and the excerpt. */
+  highlight?: HighlightTerms | null
+  /** Part of the body around the first search match, shown instead of the excerpt. */
+  snippet?: string | null
 }
 
-const props = withDefaults(defineProps<Props>(), { conflict: false })
+const props = withDefaults(defineProps<Props>(), { conflict: false, highlight: null, snippet: null })
 const emit = defineEmits<{ open: []; toggleCheck: []; openPath: [] }>()
 const { t } = useI18n()
 const { format } = useDateFormat()
 
 const title = computed(() => props.note.title.trim() || t('notes.list.untitled'))
-const excerpt = computed(() => noteExcerpt(props.note.body))
+const excerpt = computed(() => props.snippet ?? noteExcerpt(props.note.body))
 
 function onDragStart(event: DragEvent) {
   event.dataTransfer?.setData(dragTypes.notes, encodeDraggedIds(props.dragIds))
@@ -63,10 +69,12 @@ function onDragStart(event: DragEvent) {
         @click="emit('open')"
       >
         <Pin v-if="props.note.pinned" class="size-3.5 shrink-0 text-coral-deep" aria-hidden="true" />
-        <span class="truncate">{{ title }}</span>
+        <HighlightedText class="truncate" :text="title" :terms="props.highlight?.title" />
         <span v-if="props.note.pinned" class="sr-only">{{ t('notes.list.pinned') }}</span>
       </button>
-      <p v-if="excerpt" class="truncate text-sm text-cocoa-soft">{{ excerpt }}</p>
+      <p v-if="excerpt" class="truncate text-sm text-cocoa-soft" data-testid="note-excerpt">
+        <HighlightedText :text="excerpt" :terms="props.highlight?.body" />
+      </p>
       <div class="flex flex-wrap items-center gap-1.5">
         <time class="font-mono text-xs text-cocoa-soft" :datetime="props.note.updated_at">{{
           format(props.note.updated_at)

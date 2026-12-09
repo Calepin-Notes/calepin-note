@@ -57,7 +57,8 @@ test('finds nothing while closed or for an empty query', async () => {
 
 test('skips the hidden MathML copy of formulas', async () => {
   const root = document.createElement('div')
-  root.innerHTML = '<span class="katex"><span class="katex-mathml">x</span><span class="katex-html">x</span></span>'
+  root.innerHTML =
+    '<span class="katex"><span class="katex-mathml">x</span><span class="katex-html">x</span></span>'
   const scope = effectScope()
   const search = scope.run(() => usePreviewSearch(ref(root), ref('')))
   if (!search) throw new Error('no scope')
@@ -89,5 +90,34 @@ test('keeps the scroll position when the note is edited during a search', async 
 
   expect(search.count.value).toBe(2)
   expect(scrolled).not.toHaveBeenCalled()
+  scope.stop()
+})
+
+test('opens the find field on the first term of the list search', async () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<p>alpha beta alpha</p>'
+  const scope = effectScope()
+  const search = scope.run(() => usePreviewSearch(ref(root), ref(''), ref(['alpha', 'beta'])))
+  if (!search) throw new Error('no scope')
+
+  search.open.value = true
+  await settle()
+
+  expect(search.query.value).toBe('alpha')
+  expect(search.count.value).toBe(2)
+  scope.stop()
+})
+
+test('keeps what the user typed in the find field', async () => {
+  const root = document.createElement('div')
+  const scope = effectScope()
+  const search = scope.run(() => usePreviewSearch(ref(root), ref(''), ref(['alpha'])))
+  if (!search) throw new Error('no scope')
+
+  search.query.value = 'mine'
+  search.open.value = true
+  await settle()
+
+  expect(search.query.value).toBe('mine')
   scope.stop()
 })

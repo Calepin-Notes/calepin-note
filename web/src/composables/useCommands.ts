@@ -1,0 +1,48 @@
+import { useRouter } from 'vue-router'
+import { appCommands } from '@/commands/app_commands'
+import type { AppCommand, CommandInfo } from '@/commands/types'
+import { editorCommands } from '@/editor/editor_commands'
+import { useEditorStore } from '@/stores/editor'
+import { useLayoutStore } from '@/stores/layout'
+import { useNavigationStore } from '@/stores/navigation'
+import { usePaletteStore } from '@/stores/palette'
+import { useSearchStore } from '@/stores/search'
+import { useShortcutsStore } from '@/stores/shortcuts'
+import { useSyncStore } from '@/stores/sync'
+import { useTemplatesStore } from '@/stores/templates'
+import { useNoteActions } from './useNoteActions'
+
+/**
+ * The command registry (SPEC §8.5, §8.9): app and list commands bound to
+ * the stores, the editor's commands, and the bindings in effect for each.
+ */
+export function useCommands() {
+  const router = useRouter()
+  const shortcuts = useShortcutsStore()
+  const { createNote, duplicateNote } = useNoteActions()
+  const app: AppCommand[] = appCommands({
+    editor: useEditorStore(),
+    navigation: useNavigationStore(),
+    layout: useLayoutStore(),
+    palette: usePaletteStore(),
+    sync: useSyncStore(),
+    search: useSearchStore(),
+    templates: useTemplatesStore(),
+    router,
+    createNote,
+    duplicateNote,
+  })
+  const all: CommandInfo[] = [...app, ...editorCommands]
+
+  /** Every command with the bindings in effect (reactive to the user's changes). */
+  function bound<T extends CommandInfo>(commands: readonly T[]): (T & { bindings: readonly string[] })[] {
+    return commands.map((command) => ({ ...command, bindings: shortcuts.bindingsOf(command) }))
+  }
+
+  /** Whether an app command can run now. */
+  function isEnabled(command: AppCommand): boolean {
+    return command.enabled?.() ?? true
+  }
+
+  return { app, all, bound, isEnabled }
+}

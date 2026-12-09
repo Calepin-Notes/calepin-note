@@ -6,6 +6,9 @@
       "en": "English"
     },
     "loading": "Loading…",
+    "filterOptions": "Filter {label}",
+    "filterPlaceholder": "Type to filter…",
+    "noMatch": "No match",
     "errors": {
       "network": "The server cannot be reached. Check your connection and try again.",
       "unknown": "Something went wrong. Try again.",

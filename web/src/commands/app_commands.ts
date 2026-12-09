@@ -1,0 +1,198 @@
+import type { Router } from 'vue-router'
+import { allowsNewNotes } from '@/helpers/note_filters'
+import type { useEditorStore } from '@/stores/editor'
+import type { useLayoutStore } from '@/stores/layout'
+import type { useNavigationStore } from '@/stores/navigation'
+import type { usePaletteStore } from '@/stores/palette'
+import type { useSearchStore } from '@/stores/search'
+import type { useSyncStore } from '@/stores/sync'
+import type { useTemplatesStore } from '@/stores/templates'
+import type { AppCommand } from './types'
+
+/**
+ * What the app commands act on, passed in so that the list stays plain
+ * data that tests can build with real stores.
+ */
+export interface AppCommandDeps {
+  editor: ReturnType<typeof useEditorStore>
+  navigation: ReturnType<typeof useNavigationStore>
+  layout: ReturnType<typeof useLayoutStore>
+  palette: ReturnType<typeof usePaletteStore>
+  sync: ReturnType<typeof useSyncStore>
+  search: ReturnType<typeof useSearchStore>
+  templates: ReturnType<typeof useTemplatesStore>
+  router: Pick<Router, 'push'>
+  createNote: () => Promise<void>
+  duplicateNote: (id: string) => Promise<void>
+}
+
+/** Route of the shortcut list in the settings. */
+export const shortcutsRoute = { name: 'settings', hash: '#shortcuts' } as const
+
+/**
+ * Focuses the note list's search field, showing the list first when it is
+ * collapsed or hidden by distraction-free mode (the field then takes the
+ * focus once mounted, see `search.focusSearch`).
+ */
+function showSearch({ editor, layout, search }: AppCommandDeps): void {
+  editor.focusMode = false
+  if (layout.columns.list.collapsed) layout.toggle('list')
+  search.focusSearch()
+}
+
+/**
+ * The commands run outside the editor (SPEC §8.1, §8.4, §8.5, §8.9). To add
+ * one: an entry here with a unique id, a label key in `commands.json` (fr
+ * and en) and its default bindings; it shows in the palette and in the
+ * shortcut list, and its keys work at once.
+ */
+export function appCommands(deps: AppCommandDeps): AppCommand[] {
+  const { editor, navigation, layout, palette } = deps
+  const hasNote = () => navigation.openNoteId !== null
+  return [
+    {
+      id: 'palette.open',
+      label: 'commands.palette.open',
+      context: 'app',
+      bindings: ['mod+k'],
+      run: () => palette.show(),
+      inPalette: false,
+    },
+    {
+      id: 'note.new',
+      label: 'commands.note.new',
+      context: 'app',
+      bindings: ['mod+alt+n'],
+      enabled: () => allowsNewNotes(navigation.view) && navigation.newNoteNotebook !== null,
+      run: deps.createNote,
+    },
+    {
+      // Browsers keep Ctrl/Cmd+T for a new tab: the second binding works there.
+      id: 'template.new',
+      label: 'commands.template.new',
+      context: 'app',
+      bindings: ['mod+t', 'mod+alt+t'],
+      run: () => deps.templates.openPicker(),
+    },
+    {
+      id: 'search.focus',
+      label: 'commands.search.focus',
+      context: 'app',
+      bindings: ['mod+shift+f'],
+      run: () => showSearch(deps),
+    },
+    {
+      id: 'note.duplicate',
+      label: 'commands.note.duplicate',
+      context: 'list',
+      bindings: ['mod+d'],
+      enabled: hasNote,
+      run: () => (navigation.openNoteId ? deps.duplicateNote(navigation.openNoteId) : undefined),
+    },
+    {
+      id: 'history.back',
+      label: 'commands.history.back',
+      context: 'app',
+      bindings: ['mod+['],
+      enabled: () => editor.canGoBack,
+      run: editor.goBack,
+    },
+    {
+      id: 'history.forward',
+      label: 'commands.history.forward',
+      context: 'app',
+      bindings: ['mod+]'],
+      enabled: () => editor.canGoForward,
+      run: editor.goForward,
+    },
+    {
+      id: 'editor.togglePreview',
+      label: 'commands.editor.togglePreview',
+      context: 'app',
+      bindings: ['mod+e'],
+      enabled: hasNote,
+      run: editor.togglePreview,
+    },
+    {
+      id: 'editor.toggleSplit',
+      label: 'commands.editor.toggleSplit',
+      context: 'app',
+      bindings: ['mod+p'],
+      enabled: hasNote,
+      run: editor.toggleSplit,
+    },
+    {
+      id: 'editor.toggleFocus',
+      label: 'commands.editor.toggleFocus',
+      context: 'app',
+      bindings: ['mod+shift+d'],
+      enabled: hasNote,
+      run: editor.toggleFocusMode,
+    },
+    {
+      id: 'editor.actions',
+      label: 'commands.editor.actions',
+      context: 'app',
+      bindings: ['mod+j'],
+      enabled: hasNote,
+      run: editor.requestActions,
+    },
+    {
+      id: 'editor.outline',
+      label: 'commands.editor.outline',
+      context: 'app',
+      bindings: [],
+      enabled: hasNote,
+      run: editor.requestOutline,
+    },
+    {
+      id: 'layout.toggleSidebar',
+      label: 'commands.layout.toggleSidebar',
+      context: 'app',
+      bindings: ['mod+\\'],
+      run: () => layout.toggle('sidebar'),
+    },
+    {
+      id: 'layout.toggleList',
+      label: 'commands.layout.toggleList',
+      context: 'app',
+      bindings: [],
+      run: () => layout.toggle('list'),
+    },
+    {
+      id: 'view.allNotes',
+      label: 'commands.view.allNotes',
+      context: 'app',
+      bindings: ['g a'],
+      run: () => navigation.show({ kind: 'all' }),
+    },
+    {
+      id: 'view.trash',
+      label: 'commands.view.trash',
+      context: 'app',
+      bindings: ['g t'],
+      run: () => navigation.show({ kind: 'trash' }),
+    },
+    {
+      id: 'sync.now',
+      label: 'commands.sync.now',
+      context: 'app',
+      bindings: [],
+      run: () => deps.sync.syncNow(),
+    },
+    {
+      id: 'app.settings',
+      label: 'commands.app.settings',
+      context: 'app',
+      bindings: ['mod+,'],
+      run: () => deps.router.push({ name: 'settings' }),
+    },
+    {
+      id: 'app.shortcuts',
+      label: 'commands.app.shortcuts',
+      context: 'app',
+      bindings: ['?'],
+      run: () => deps.router.push(shortcutsRoute),
+    },
+  ]
+}

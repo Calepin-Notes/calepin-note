@@ -78,6 +78,32 @@ export function notebookPath(notebooks: readonly Notebook[], id: string): Notebo
   return path
 }
 
+export function sameName(notebook: Notebook, name: string): boolean {
+  return notebook.name.trim().toLowerCase() === name.trim().toLowerCase()
+}
+
+/**
+ * Notebook at a path of names from the top level (`["Work", "Projects"]`,
+ * case-insensitive), as written in an export or a template front matter. A
+ * single name not found at the top level matches a notebook of that name
+ * anywhere.
+ */
+export function findNotebookByPath(
+  notebooks: readonly Notebook[],
+  names: readonly string[]
+): Notebook | null {
+  if (names.length === 0) return null
+  const found = names.reduce<Notebook | null>((parent, name, index) => {
+    if (index > 0 && parent === null) return null
+    return notebooks.find((item) => item.parent_id === (parent?.id ?? null) && sameName(item, name)) ?? null
+  }, null)
+  if (found) return found
+  const [only] = names
+  return names.length === 1 && only !== undefined
+    ? (notebooks.find((item) => sameName(item, only)) ?? null)
+    : null
+}
+
 /**
  * Path as text: "Work / Projects".
  */

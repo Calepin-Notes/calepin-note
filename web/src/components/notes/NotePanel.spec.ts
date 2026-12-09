@@ -15,6 +15,7 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
 import { useSyncStore } from '@/stores/sync'
+import { useTemplatesStore } from '@/stores/templates'
 import NotePanel from './NotePanel.vue'
 
 let inboxId: string
@@ -97,12 +98,14 @@ test('saves the typed body after a pause', async () => {
   await eventually(() => expect(current().body).toBe('Milk'))
 })
 
-test('moves the note with the notebook select', async () => {
+test('moves the note with the searchable notebook menu', async () => {
   const work = await useNotebooksStore().create({ name: 'Work', parentId: null })
   const wrapper = openNote()
-  await eventually(() => expect(wrapper.findAll('select')[0]?.findAll('option')).toHaveLength(2))
+  await wrapper.get('button[aria-haspopup="listbox"]').trigger('click')
+  await wrapper.get('input[aria-autocomplete="list"]').setValue('wrk')
+  await eventually(() => expect(wrapper.findAll('[role="listbox"] [role="option"]')).toHaveLength(1))
 
-  await wrapper.findAll('select')[0]?.setValue(work.id)
+  await wrapper.get('[role="listbox"] [role="option"]').trigger('mousedown')
 
   await eventually(() => expect(current().notebook_id).toBe(work.id))
 })
@@ -110,7 +113,7 @@ test('moves the note with the notebook select', async () => {
 test('changes the status with the status select', async () => {
   const wrapper = openNote()
 
-  await wrapper.findAll('select')[1]?.setValue('on_hold')
+  await wrapper.get('select').setValue('on_hold')
 
   await eventually(() => expect(current().status).toBe('on_hold'))
 })
@@ -125,7 +128,8 @@ test('is read-only when the note is in the trash', async () => {
   expect(editorView(wrapper).state.readOnly).toBe(true)
   expect(wrapper.get('.cm-content').attributes('contenteditable')).toBe('false')
   expect(wrapper.find('[role="combobox"]').exists()).toBe(false)
-  expect(wrapper.findAll('select').map((select) => select.attributes('disabled'))).toEqual(['', ''])
+  expect(wrapper.get('select').attributes('disabled')).toBe('')
+  expect(wrapper.get('button[aria-haspopup="listbox"]').attributes('disabled')).toBe('')
   expect(wrapper.text()).toContain('In the trash since')
 })
 
@@ -221,4 +225,15 @@ test('limits the title length and tells when the draft is saved', async () => {
     expect(wrapper.get('[data-testid="note-panel"]').attributes('data-saved')).toBe('true')
   )
   await eventually(() => expect(current().title).toBe('Typed'))
+})
+
+test('offers a template on an empty note until something is typed', async () => {
+  const wrapper = openNote()
+  await eventually(() => expect(wrapper.find('[data-testid="empty-note-template"]').exists()).toBe(true))
+
+  await wrapper.get('[data-testid="empty-note-template"]').trigger('click')
+  expect(useTemplatesStore().pickerNoteId).toBe(noteId)
+  await titleInput(wrapper).setValue('Typed')
+
+  expect(wrapper.find('[data-testid="empty-note-template"]').exists()).toBe(false)
 })
