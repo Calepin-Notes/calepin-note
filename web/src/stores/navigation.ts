@@ -28,6 +28,13 @@ export const useNavigationStore = defineStore('navigation', () => {
 
   const view = ref<NoteView>({ kind: 'all' })
   const openNoteId = ref<string | null>(null)
+  /**
+   * Counts the user's requests to open a note or a view (the same one
+   * again included): the phone layout moves to the editor or the list on
+   * each (SPEC §8.1).
+   */
+  const noteRequests = ref(0)
+  const viewRequests = ref(0)
   const checkedIds = ref<Set<string>>(new Set())
   const sortMode = useStoredRef(() => preferenceKey(library.userId, 'notes.sort'), parseSortMode)
   const workspaceId = useStoredRef(
@@ -107,9 +114,21 @@ export const useNavigationStore = defineStore('navigation', () => {
 
   const openNote = computed(() => (openNoteId.value ? (notes.byId.get(openNoteId.value) ?? null) : null))
 
-  function show(next: NoteView): void {
+  function applyView(next: NoteView): void {
     view.value = next
     checkedIds.value = new Set()
+  }
+
+  /** Shows a view the user chose. */
+  function show(next: NoteView): void {
+    applyView(next)
+    viewRequests.value += 1
+  }
+
+  /** Opens a note the user chose. */
+  function open(id: string): void {
+    openNoteId.value = id
+    noteRequests.value += 1
   }
 
   /**
@@ -130,12 +149,12 @@ export const useNavigationStore = defineStore('navigation', () => {
 
   function enterWorkspace(id: string): void {
     workspaceId.value = id
-    show({ kind: 'notebook', id })
+    applyView({ kind: 'notebook', id })
   }
 
   function leaveWorkspace(): void {
     workspaceId.value = null
-    show({ kind: 'all' })
+    applyView({ kind: 'all' })
   }
 
   function toggleChecked(id: string): void {
@@ -159,7 +178,7 @@ export const useNavigationStore = defineStore('navigation', () => {
   watch(
     () => notebooks.byId,
     (byId) => {
-      if (view.value.kind === 'notebook' && !byId.has(view.value.id)) show({ kind: 'all' })
+      if (view.value.kind === 'notebook' && !byId.has(view.value.id)) applyView({ kind: 'all' })
       if (workspaceId.value && !byId.has(workspaceId.value) && byId.size > 0) workspaceId.value = null
     }
   )
@@ -168,6 +187,8 @@ export const useNavigationStore = defineStore('navigation', () => {
     view,
     openNoteId,
     openNote,
+    noteRequests,
+    viewRequests,
     checkedIds,
     sortMode,
     workspaceId,
@@ -183,6 +204,7 @@ export const useNavigationStore = defineStore('navigation', () => {
     isExpanded,
     scopeOf,
     show,
+    open,
     reset,
     toggleExpanded,
     enterWorkspace,

@@ -118,3 +118,36 @@ test('falls back to all notes when the viewed notebook is deleted', async () => 
 
   await eventually(() => expect(navigation.view).toEqual({ kind: 'all' }))
 })
+
+test('counts each note the user opens, the same one again included', () => {
+  const navigation = useNavigationStore()
+
+  navigation.open('a')
+  navigation.open('a')
+
+  expect(navigation.openNoteId).toBe('a')
+  expect(navigation.noteRequests).toBe(2)
+})
+
+test('counts each view the user chooses', () => {
+  const navigation = useNavigationStore()
+
+  navigation.show({ kind: 'trash' })
+  navigation.show({ kind: 'trash' })
+
+  expect(navigation.viewRequests).toBe(2)
+})
+
+test('entering or leaving a workspace and automatic fallbacks are not view requests', async () => {
+  const navigation = useNavigationStore()
+  navigation.show({ kind: 'notebook', id: subId })
+  const before = navigation.viewRequests
+
+  navigation.enterWorkspace(workId)
+  navigation.leaveWorkspace()
+  navigation.show({ kind: 'notebook', id: subId })
+  await useNotebooksStore().remove(subId)
+  await eventually(() => expect(navigation.view).toEqual({ kind: 'all' }))
+
+  expect(navigation.viewRequests).toBe(before + 1)
+})

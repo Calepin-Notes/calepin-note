@@ -162,7 +162,9 @@
       "hideList": "Masquer la liste des notes",
       "showList": "Afficher la liste des notes",
       "resizeSidebar": "Redimensionner la barre latérale",
-      "resizeList": "Redimensionner la liste des notes"
+      "resizeList": "Redimensionner la liste des notes",
+      "backToSidebar": "Retour aux carnets",
+      "backToList": "Retour aux notes"
     },
     "logout": {
       "title": "Se déconnecter",

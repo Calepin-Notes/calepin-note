@@ -73,7 +73,7 @@ export function useNoteTemplates() {
   }
 
   function opened(noteId: string): ApplyTemplateResult {
-    navigation.openNoteId = noteId
+    navigation.open(noteId)
     templates.closePicker()
     return { status: 'applied', noteId }
   }

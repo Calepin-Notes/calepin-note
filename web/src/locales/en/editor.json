@@ -53,6 +53,18 @@
       "task": "Task",
       "alert": "Alert"
     },
+    "editBar": {
+      "label": "Editing",
+      "slash": "Insert (slash commands)",
+      "bold": "Bold",
+      "italic": "Italic",
+      "link": "Link",
+      "highlight": "Highlight",
+      "outdent": "Outdent",
+      "indent": "Indent",
+      "undo": "Undo",
+      "redo": "Redo"
+    },
     "table": {
       "label": "Table (Alt+F10)",
       "alignNone": "Default alignment",

@@ -78,7 +78,7 @@ export const useEditorStore = defineStore('editor', () => {
   function openLink(noteId: string, target: NoteLinkTarget): void {
     if (!exists(noteId)) return
     reveal.value = target.kind === 'note' ? null : { noteId, target }
-    navigation.openNoteId = noteId
+    navigation.open(noteId)
   }
 
   function reset(): void {

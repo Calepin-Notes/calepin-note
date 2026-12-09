@@ -1,8 +1,19 @@
 import { expect, test, vi } from 'vitest'
-import { CompletionContext, type Completion } from '@codemirror/autocomplete'
+import {
+  autocompletion,
+  CompletionContext,
+  completionStatus,
+  type Completion,
+} from '@codemirror/autocomplete'
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
-import { alertCompletions, emojiCompletions, languageCompletions, slashCompletions } from './completions'
+import {
+  alertCompletions,
+  emojiCompletions,
+  languageCompletions,
+  openSlashMenu,
+  slashCompletions,
+} from './completions'
 import { editorLabelsFacet, type EditorLabels } from './facets'
 import { noteLinkCompletions, noteLinkProviderFacet, type NoteLinkProvider } from './note_link_completion'
 
@@ -47,6 +58,35 @@ test('a slash command replaces the slash with its markup', () => {
   const result = slashCompletions(contextAt('/'))
   const task = result?.options.find(({ label }) => label === '/task')
   expect(applyOption('/', task, 0)).toBe('- [ ] ')
+})
+
+function slashView(doc: string, anchor: number): EditorView {
+  return new EditorView({
+    doc,
+    selection: { anchor },
+    extensions: [editorLabelsFacet.of(labels), autocompletion({ override: [slashCompletions] })],
+  })
+}
+
+test('opens the slash menu on an empty line', () => {
+  const view = slashView('', 0)
+
+  openSlashMenu(view)
+
+  expect(view.state.doc.toString()).toBe('/')
+  expect(view.state.selection.main.head).toBe(1)
+  expect(completionStatus(view.state)).not.toBeNull()
+  view.destroy()
+})
+
+test('opens the slash menu on a new line after text', () => {
+  const view = slashView('Some text', 9)
+
+  openSlashMenu(view)
+
+  expect(view.state.doc.toString()).toBe('Some text\n/')
+  expect(slashCompletions(new CompletionContext(view.state, view.state.doc.length, false))).not.toBeNull()
+  view.destroy()
 })
 
 test('suggests emoji after a colon and two characters', async () => {

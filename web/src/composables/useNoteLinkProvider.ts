@@ -23,7 +23,7 @@ export function useNoteLinkProvider(): NoteLinkProvider {
       .create(notebookId, { id, title })
       .then(() => {
         // Opened only if the user is still on the note holding the link.
-        if (navigation.openNoteId === origin) navigation.openNoteId = id
+        if (navigation.openNoteId === origin) navigation.open(id)
       })
       // A failed local write leaves a link to a missing note, which opens nothing.
       .catch(() => undefined)

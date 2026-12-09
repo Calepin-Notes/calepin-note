@@ -23,7 +23,8 @@ import NoteTagEditor from './NoteTagEditor.vue'
 
 /**
  * Open note: header, title, notebook, status, tags, then the Markdown body
- * in the editor and/or the preview (SPEC §8.1, §8.2).
+ * in the editor and/or the preview (SPEC §8.1, §8.2). Slot `header-start`:
+ * a button placed first in the header (the phone's back button).
  */
 const { t } = useI18n()
 const { format } = useDateFormat()
@@ -67,7 +68,9 @@ const statusChoices = computed(() =>
     data-testid="note-panel"
     :data-saved="draft.saved.value"
   >
-    <EditorHeader :note="note" :body="draft.body.value" />
+    <EditorHeader :note="note" :body="draft.body.value">
+      <template #start><slot name="header-start" /></template>
+    </EditorHeader>
     <ConflictBanner v-if="conflict" :conflict="conflict" />
     <ExportNotice :scopes="['note']" />
     <p class="font-mono text-xs text-cocoa-soft">
@@ -88,7 +91,7 @@ const statusChoices = computed(() =>
       class="w-full rounded-control bg-transparent font-display text-3xl font-extrabold placeholder:text-cocoa-soft"
       @input="draft.edit({ title: ($event.target as HTMLInputElement).value })"
     />
-    <div class="grid gap-3 sm:grid-cols-2">
+    <div class="grid grid-cols-2 gap-3">
       <BaseSearchSelect
         :model-value="note.notebook_id"
         :label="t('notes.editor.notebook')"

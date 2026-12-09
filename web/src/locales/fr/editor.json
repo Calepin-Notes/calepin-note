@@ -53,6 +53,18 @@
       "task": "Tâche",
       "alert": "Alerte"
     },
+    "editBar": {
+      "label": "Édition",
+      "slash": "Insérer (commandes slash)",
+      "bold": "Gras",
+      "italic": "Italique",
+      "link": "Lien",
+      "highlight": "Surligner",
+      "outdent": "Désindenter",
+      "indent": "Indenter",
+      "undo": "Annuler",
+      "redo": "Rétablir"
+    },
     "table": {
       "label": "Tableau (Alt+F10)",
       "alignNone": "Alignement par défaut",

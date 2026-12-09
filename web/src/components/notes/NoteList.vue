@@ -81,7 +81,7 @@ function dragIdsFor(id: string): string[] {
         :highlight="highlight"
         :snippet="snippets?.get(note.id) ?? null"
         :blinking="agents.blinking.has(note.id)"
-        @open="navigation.openNoteId = note.id"
+        @open="navigation.open(note.id)"
         @toggle-check="navigation.toggleChecked(note.id)"
         @open-path="navigation.show({ kind: 'notebook', id: note.notebook_id })"
       />

@@ -162,7 +162,9 @@
       "hideList": "Hide note list",
       "showList": "Show note list",
       "resizeSidebar": "Resize sidebar",
-      "resizeList": "Resize note list"
+      "resizeList": "Resize note list",
+      "backToSidebar": "Back to notebooks",
+      "backToList": "Back to notes"
     },
     "logout": {
       "title": "Sign out",

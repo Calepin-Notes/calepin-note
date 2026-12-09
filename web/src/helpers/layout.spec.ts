@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { clampWidth, columnBounds, defaultLayout, parseLayout } from './layout'
+import { clampWidth, columnBounds, defaultLayout, initialLayout, parseLayout, screenClass } from './layout'
 
 test('clamps widths to the column bounds', () => {
   expect(clampWidth('sidebar', 10)).toBe(columnBounds.sidebar.min)
@@ -18,4 +18,30 @@ test('parses a stored layout', () => {
 test('falls back to defaults on missing or corrupt data', () => {
   expect(parseLayout(null)).toEqual(defaultLayout())
   expect(parseLayout('{oops')).toEqual(defaultLayout())
+})
+
+test('starts a tablet with the sidebar folded when nothing is stored', () => {
+  expect(parseLayout(null, 'tablet').sidebar.collapsed).toBe(true)
+  expect(parseLayout(null, 'tablet').list.collapsed).toBe(false)
+  expect(parseLayout(null, 'desktop').sidebar.collapsed).toBe(false)
+  expect(parseLayout(null, 'phone').sidebar.collapsed).toBe(false)
+})
+
+test('keeps the stored choice on a tablet', () => {
+  const raw = JSON.stringify({ sidebar: { width: 256, collapsed: false } })
+
+  expect(parseLayout(raw, 'tablet').sidebar.collapsed).toBe(false)
+})
+
+test('classes the screen from its breakpoints', () => {
+  expect(screenClass({ tablet: false, desktop: false })).toBe('phone')
+  expect(screenClass({ tablet: true, desktop: false })).toBe('tablet')
+  expect(screenClass({ tablet: true, desktop: true })).toBe('desktop')
+})
+
+test('derives the first-visit layout from the screen', () => {
+  expect(initialLayout('tablet')).toEqual({
+    sidebar: { width: columnBounds.sidebar.initial, collapsed: true },
+    list: { width: columnBounds.list.initial, collapsed: false },
+  })
 })

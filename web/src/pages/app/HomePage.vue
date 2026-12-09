@@ -13,6 +13,8 @@ import { useSyncStore } from '@/stores/sync'
 import { useAgentsStore } from '@/stores/agents'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useEditorStore } from '@/stores/editor'
+import { useScreen } from '@/composables/useScreen'
+import { paneFromQuery } from '@/helpers/phone_stack'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
 import CopyNotice from '@/components/app/CopyNotice.vue'
@@ -38,6 +40,15 @@ const logoutOpen = ref(false)
 const editor = useEditorStore()
 /** Focus mode only hides the header on the notes screen, never on settings. */
 const hidesHeader = computed(() => editor.focusMode && route.name === 'home')
+const { isPhone } = useScreen()
+/**
+ * Phone, past the sidebar (note list, editor): the header keeps the logo and
+ * the sync status, leaving the room to the notes; account, language and the
+ * e-mail banner stay on the sidebar step (SPEC §8.1).
+ */
+const compactHeader = computed(
+  () => isPhone.value && route.name === 'home' && paneFromQuery(route.query) !== 'sidebar'
+)
 
 const loadFailed = ref(false)
 const retrying = ref(false)
@@ -137,23 +148,25 @@ watch(
 </script>
 
 <template>
-  <div v-if="auth.user" class="flex h-dvh flex-col gap-4 p-4">
+  <div v-if="auth.user" class="flex h-dvh flex-col gap-2 p-safe md:gap-4">
     <header v-if="!hidesHeader" class="flex flex-wrap items-center justify-between gap-4">
       <BrandLogo />
       <div class="flex flex-wrap items-center gap-4">
         <SyncIndicator />
-        <span class="text-sm text-cocoa-soft">{{
-          t('app.shell.signedInAs', { email: auth.user.email })
-        }}</span>
-        <LocaleSwitcher />
-        <BaseButton variant="secondary" @click="openLogout">
-          <LogOut class="size-4" aria-hidden="true" />
-          {{ t('auth.logout') }}
-        </BaseButton>
+        <template v-if="!compactHeader">
+          <span class="text-sm break-all text-cocoa-soft">{{
+            t('app.shell.signedInAs', { email: auth.user.email })
+          }}</span>
+          <LocaleSwitcher />
+          <BaseButton variant="secondary" @click="openLogout">
+            <LogOut class="size-4" aria-hidden="true" />
+            {{ t('auth.logout') }}
+          </BaseButton>
+        </template>
       </div>
     </header>
     <SyncProblemAlert @reconnect="reconnect" />
-    <EmailVerificationBanner v-if="!auth.user.emailVerified" :email="auth.user.email" />
+    <EmailVerificationBanner v-if="!auth.user.emailVerified && !compactHeader" :email="auth.user.email" />
     <LibraryLoadError v-if="loadFailed || library.failed" :pending="retrying" @retry="retry" />
     <p v-else-if="!library.ready" class="text-sm text-cocoa-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />

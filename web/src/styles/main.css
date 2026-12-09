@@ -314,3 +314,23 @@
     background-color: var(--color-butter);
   }
 }
+
+/*
+ * Safe areas (`viewport-fit=cover`): the page keeps clear of a notch, the
+ * rounded corners and the home indicator, with at least its usual margin
+ * (0.5rem on a phone, 1rem from the `md` breakpoint).
+ */
+@utility p-safe {
+  --safe-gap: calc(var(--spacing) * 2);
+  padding: max(var(--safe-gap), env(safe-area-inset-top)) max(var(--safe-gap), env(safe-area-inset-right))
+    max(var(--safe-gap), env(safe-area-inset-bottom)) max(var(--safe-gap), env(safe-area-inset-left));
+
+  @media (width >= 48rem) {
+    --safe-gap: calc(var(--spacing) * 4);
+  }
+}
+
+/* Bottom bar: clear of the home indicator. */
+@utility pb-safe {
+  padding-bottom: max(var(--spacing), env(safe-area-inset-bottom));
+}
