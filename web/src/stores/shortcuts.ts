@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import type { CommandInfo } from '@/commands/types'
 import { useStoredRef } from '@/composables/useStoredRef'
 import { preferenceKey } from '@/helpers/preferences'
-import { parseShortcutOverrides, withOverride } from '@/helpers/shortcuts'
+import { parseShortcutOverrides, usableOverride, withOverride } from '@/helpers/shortcuts'
 import { useLibraryStore } from './library'
 
 /**
@@ -16,13 +16,16 @@ export const useShortcutsStore = defineStore('shortcuts', () => {
     parseShortcutOverrides
   )
 
-  /** Bindings in effect for a command: the user's, otherwise its defaults. */
+  /**
+   * Bindings in effect for a command: the user's when still allowed in its
+   * context (see `usableOverride`), otherwise its defaults.
+   */
   function bindingsOf(command: CommandInfo): readonly string[] {
-    return overrides.value[command.id] ?? command.bindings
+    return usableOverride(overrides.value, command) ?? command.bindings
   }
 
-  function isCustomized(id: string): boolean {
-    return id in overrides.value
+  function isCustomized(command: CommandInfo): boolean {
+    return usableOverride(overrides.value, command) !== null
   }
 
   function setBindings(id: string, bindings: string[]): void {

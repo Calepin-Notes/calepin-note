@@ -60,9 +60,31 @@ test('opens the template picker for a new note', () => {
 })
 
 test('asks the search field to take the focus', () => {
-  const before = useSearchStore().focusRequests
   command('search.focus').run()
-  expect(useSearchStore().focusRequests).toBe(before + 1)
+  expect(useSearchStore().focusPending).toBe(true)
+})
+
+test('shows the collapsed note list before focusing its search field', () => {
+  useLayoutStore().toggle('list')
+
+  command('search.focus').run()
+
+  expect(useLayoutStore().columns.list.collapsed).toBe(false)
+  expect(useSearchStore().focusPending).toBe(true)
+})
+
+test('leaves distraction-free mode to focus the search field', () => {
+  useEditorStore().focusMode = true
+
+  command('search.focus').run()
+
+  expect(useEditorStore().focusMode).toBe(false)
+  expect(useLayoutStore().columns.list.collapsed).toBe(false)
+})
+
+test('leaves a visible note list as it is', () => {
+  command('search.focus').run()
+  expect(useLayoutStore().columns.list.collapsed).toBe(false)
 })
 
 test('opens the palette', () => {

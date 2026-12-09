@@ -77,6 +77,21 @@ test('reads Ctrl+Alt as a shortcut on AZERTY, where letters sit on other key cod
   expect(chordFromEvent(altGraph('a', 'KeyQ'), pc)).toBe('mod+alt+a')
 })
 
+test('reads the physical letter of a non-Latin layout with Ctrl (Russian)', () => {
+  expect(chordFromEvent(key('л', { ctrlKey: true, code: 'KeyK' }), pc)).toBe('mod+k')
+  expect(chordFromEvent(key('Л', { ctrlKey: true, shiftKey: true, code: 'KeyK' }), pc)).toBe('mod+shift+k')
+  expect(chordFromEvent(key('у', { metaKey: true, code: 'KeyE' }), apple)).toBe('mod+e')
+  expect(chordFromEvent(key('з', { ctrlKey: true, code: 'KeyP' }), apple)).toBe('ctrl+p')
+})
+
+test('keeps a non-Latin character typed without Ctrl, Cmd or Alt', () => {
+  expect(chordFromEvent(key('л', { code: 'KeyK' }), pc)).toBe('л')
+})
+
+test('keeps the character of a non-Latin key without a letter code', () => {
+  expect(chordFromEvent(key('ж', { ctrlKey: true, code: 'Semicolon' }), pc)).toBe('mod+ж')
+})
+
 test('is not typing without AltGr', () => {
   expect(typesCharacter(key('ś', { altKey: true, code: 'KeyS' }))).toBe(false)
 })

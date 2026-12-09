@@ -23,8 +23,11 @@ export const useSearchStore = defineStore('search', () => {
   const tags = useTagsStore()
 
   const query = ref('')
-  /** Bumped by `focusSearch`; the search field watches it. */
-  const focusRequests = ref(0)
+  /**
+   * Set by `focusSearch` until the search field takes the focus: a field
+   * mounted after the request (note list shown again) still takes it.
+   */
+  const focusPending = ref(false)
   const index = markRaw(new NoteSearchIndex())
   /** Bumped whenever the index changes, to recompute the results. */
   const indexVersion = ref(0)
@@ -79,6 +82,7 @@ export const useSearchStore = defineStore('search', () => {
     () => {
       indexer.stop()
       clear()
+      focusPending.value = false
     }
   )
 
@@ -96,12 +100,17 @@ export const useSearchStore = defineStore('search', () => {
 
   /** Asks the note list's search field to take the focus (shortcut, command palette). */
   function focusSearch(): void {
-    focusRequests.value++
+    focusPending.value = true
+  }
+
+  /** Called by the search field once it has the focus. */
+  function focusTaken(): void {
+    focusPending.value = false
   }
 
   return {
     query,
-    focusRequests,
+    focusPending,
     parsed,
     active,
     highlights,
@@ -110,5 +119,6 @@ export const useSearchStore = defineStore('search', () => {
     snippetOf,
     clear,
     focusSearch,
+    focusTaken,
   }
 })

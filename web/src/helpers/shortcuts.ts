@@ -120,6 +120,21 @@ export function bindingProblem(
 }
 
 /**
+ * The user's bindings for a command, when stored and still allowed in its
+ * context (`bindingProblem`): an override saved before a rule existed, or
+ * edited by hand (a bare `enter`), is ignored and the defaults apply.
+ * `null`: no usable override.
+ */
+export function usableOverride(
+  overrides: ShortcutOverrides,
+  command: { id: string; context: ShortcutContext }
+): string[] | null {
+  const bindings = Object.hasOwn(overrides, command.id) ? overrides[command.id] : undefined
+  if (!bindings) return null
+  return bindings.every((binding) => bindingProblem(binding, command.context) === null) ? bindings : null
+}
+
+/**
  * Bindings that may fire on a key press outside the editor. While typing
  * in a field, `list` commands and bindings starting without Ctrl/Cmd are
  * left to the field.

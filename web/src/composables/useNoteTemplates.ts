@@ -11,6 +11,24 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useTemplatesStore } from '@/stores/templates'
 
 /**
+ * Outcome of using a template: the note written and opened, or why nothing
+ * was written (`cancelled`: the account changed meanwhile).
+ */
+export type ApplyTemplateResult = { status: 'applied'; noteId: string } | { status: ApplyTemplateFailure }
+
+export type ApplyTemplateFailure = 'templateMissing' | 'noNotebook' | 'cancelled'
+
+/**
+ * Message the picker shows when a template could not be used; `null` when
+ * there is nothing to say (the account changed: the picker is closed).
+ */
+export const applyTemplateErrorKeys: Record<ApplyTemplateFailure, string | null> = {
+  templateMissing: 'templates.picker.errors.failed',
+  noNotebook: 'templates.picker.errors.noNotebook',
+  cancelled: null,
+}
+
+/**
  * Template actions that depend on the app locale (dates in placeholders),
  * on the current view (notebook of a new note) or on translated text.
  */
@@ -32,24 +50,32 @@ export function useNoteTemplates() {
    * template names another one in the workspace); then opens the note and
    * closes the picker. When the empty note got content meanwhile, it is
    * left as it is and a new note is created instead, so nothing is lost.
-   * Returns the note id, or `null` when nothing was written.
+   * Nothing is written when the template is gone, when there is no notebook
+   * to create the note in (the picker stays open) or when the account
+   * changed while the draft was saved (the note belongs to the other one).
    */
-  async function applyTemplate(templateId: string): Promise<string | null> {
+  async function applyTemplate(templateId: string): Promise<ApplyTemplateResult> {
     const template = templates.byId.get(templateId)
-    if (!template) return null
+    if (!template) return { status: 'templateMissing' }
     const rendered = render(template)
     const targetId = templates.pickerNoteId
+    const userId = library.userId
+    const sameAccount = () => library.userId === userId
     // The empty note's draft is saved first: only a really empty note is filled.
     await library.flushPending()
-    const noteId = targetId ? await fillTarget(targetId, rendered) : await createFrom(rendered)
-    if (noteId) navigation.openNoteId = noteId
-    templates.closePicker()
-    return noteId
+    if (!sameAccount()) return { status: 'cancelled' }
+    if (targetId && (await templates.fillNote(targetId, rendered, navigation.workspaceScope))) {
+      return opened(targetId)
+    }
+    if (!sameAccount()) return { status: 'cancelled' }
+    const noteId = await createFrom(rendered)
+    return noteId ? opened(noteId) : { status: 'noNotebook' }
   }
 
-  async function fillTarget(noteId: string, rendered: RenderedTemplate): Promise<string | null> {
-    if (await templates.fillNote(noteId, rendered, navigation.workspaceScope)) return noteId
-    return createFrom(rendered)
+  function opened(noteId: string): ApplyTemplateResult {
+    navigation.openNoteId = noteId
+    templates.closePicker()
+    return { status: 'applied', noteId }
   }
 
   async function createFrom(rendered: RenderedTemplate): Promise<string | null> {

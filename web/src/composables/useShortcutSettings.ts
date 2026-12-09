@@ -30,7 +30,7 @@ export function useShortcutSettings() {
         context,
         commands: matching
           .filter((command) => command.context === context)
-          .map((command) => ({ ...command, customized: shortcuts.isCustomized(command.id) })),
+          .map((command) => ({ ...command, customized: shortcuts.isCustomized(command) })),
       }))
       .filter((group) => group.commands.length > 0)
   })

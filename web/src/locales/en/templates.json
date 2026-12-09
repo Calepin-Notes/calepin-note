@@ -55,7 +55,11 @@
       "openSettings": "Manage templates",
       "preview": "Preview",
       "use": "Use this template",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "errors": {
+        "noNotebook": "There is no notebook to create the note in: open a notebook, then try again.",
+        "failed": "The template could not be applied. Try again."
+      }
     },
     "emptyNote": "Use a template",
     "saveAsTemplate": "Save as template"

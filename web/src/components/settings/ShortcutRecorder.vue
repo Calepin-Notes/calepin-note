@@ -3,6 +3,7 @@ import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { chordFromEvent } from '@/helpers/key_bindings'
 import { formatBinding, isApplePlatform } from '@/helpers/key_display'
+import { isComposingKey } from '@/helpers/keyboard'
 import { recordChord } from '@/helpers/key_sequences'
 import BaseButton from '@/components/base/BaseButton.vue'
 
@@ -30,11 +31,16 @@ const binding = computed(() => chords.value.join(' '))
 const display = computed(() => (binding.value ? formatBinding(binding.value, apple).join(' ') : ''))
 const problem = computed(() => (binding.value ? props.problemOf(binding.value) : null))
 
-/** Captures the keys (DOM event handling, hence kept here). */
+/**
+ * Captures the keys (DOM event handling, hence kept here). A held key
+ * repeats its keydown and an input method sends its own while composing:
+ * neither is a new chord.
+ */
 function onKeydown(event: KeyboardEvent): void {
   const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
-  if (event.key === 'Tab' && plain) return
+  if ((event.key === 'Tab' && plain) || isComposingKey(event)) return
   event.preventDefault()
+  if (event.repeat) return
   if (event.key === 'Escape' && plain) return emit('cancel')
   const chord = chordFromEvent(event, apple)
   if (!chord) return

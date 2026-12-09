@@ -30,6 +30,17 @@ export interface AppCommandDeps {
 export const shortcutsRoute = { name: 'settings', hash: '#shortcuts' } as const
 
 /**
+ * Focuses the note list's search field, showing the list first when it is
+ * collapsed or hidden by distraction-free mode (the field then takes the
+ * focus once mounted, see `search.focusSearch`).
+ */
+function showSearch({ editor, layout, search }: AppCommandDeps): void {
+  editor.focusMode = false
+  if (layout.columns.list.collapsed) layout.toggle('list')
+  search.focusSearch()
+}
+
+/**
  * The commands run outside the editor (SPEC §8.1, §8.4, §8.5, §8.9). To add
  * one: an entry here with a unique id, a label key in `commands.json` (fr
  * and en) and its default bindings; it shows in the palette and in the
@@ -68,7 +79,7 @@ export function appCommands(deps: AppCommandDeps): AppCommand[] {
       label: 'commands.search.focus',
       context: 'app',
       bindings: ['mod+shift+f'],
-      run: () => deps.search.focusSearch(),
+      run: () => showSearch(deps),
     },
     {
       id: 'note.duplicate',

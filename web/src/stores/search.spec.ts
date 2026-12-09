@@ -136,12 +136,14 @@ test('clears the query', () => {
   expect(search.active).toBe(false)
 })
 
-test('counts focus requests for the search field', () => {
+test('keeps a focus request for the search field until it is taken', () => {
   const search = useSearchStore()
 
   search.focusSearch()
+  expect(search.focusPending).toBe(true)
+  search.focusTaken()
 
-  expect(search.focusRequests).toBe(1)
+  expect(search.focusPending).toBe(false)
 })
 
 test('forgets the query when the library stops (sign-out)', async () => {

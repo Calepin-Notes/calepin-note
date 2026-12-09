@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
 import { FileText } from 'lucide-vue-next'
 import { fuzzyFilter } from '@/helpers/fuzzy'
 import { isComposingKey } from '@/helpers/keyboard'
 import { useActiveOption } from '@/composables/useActiveOption'
-import { useNoteTemplates } from '@/composables/useNoteTemplates'
+import { applyTemplateErrorKeys, useNoteTemplates } from '@/composables/useNoteTemplates'
 import { useTemplatesStore } from '@/stores/templates'
+import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import NotePreview from '@/components/preview/NotePreview.vue'
@@ -17,13 +17,16 @@ import NotePreview from '@/components/preview/NotePreview.vue'
  * note. Opened by Ctrl/Cmd+T (a new note) or by an empty note's button
  * (that note is filled), through `templates.openPicker`. The search field
  * is a combobox: the focus stays in it, arrows move the highlighted option.
+ * Mounted with the notes screen (like the shortcuts that open it), and
+ * closed when it goes away.
  */
 const { t } = useI18n()
-const router = useRouter()
 const templates = useTemplatesStore()
 const { render, applyTemplate } = useNoteTemplates()
 const query = ref('')
 const applying = ref(false)
+/** Why the chosen template could not be used; the picker stays open. */
+const errorKey = ref<string | null>(null)
 const id = useId()
 
 const open = computed({
@@ -37,10 +40,13 @@ const selected = computed(() => matches.value[active.value] ?? null)
 const preview = computed(() => (selected.value ? render(selected.value) : null))
 
 watch(open, (isOpen) => {
+  errorKey.value = null
   if (!isOpen) return
   query.value = ''
   active.value = 0
 })
+
+onBeforeUnmount(() => templates.closePicker())
 
 /** Up and down arrows move the selection while typing; Enter uses it (not while composing text). */
 function onKeydown(event: KeyboardEvent): void {
@@ -52,10 +58,13 @@ function onKeydown(event: KeyboardEvent): void {
 async function use(): Promise<void> {
   if (!selected.value || applying.value) return
   applying.value = true
+  errorKey.value = null
   try {
-    const noteId = await applyTemplate(selected.value.id)
-    // Ctrl/Cmd+T from the settings: the new note opens on the notes screen.
-    if (noteId && router.currentRoute.value.name !== 'home') await router.push({ name: 'home' })
+    const result = await applyTemplate(selected.value.id)
+    if (result.status !== 'applied') errorKey.value = applyTemplateErrorKeys[result.status]
+  } catch {
+    // A local database error: nothing was written, the user may try again.
+    errorKey.value = 'templates.picker.errors.failed'
   } finally {
     applying.value = false
   }
@@ -78,7 +87,14 @@ async function use(): Promise<void> {
         {{ t('templates.picker.openSettings') }}
       </BaseButton>
     </div>
-    <div v-else class="flex flex-col gap-4 md:flex-row" data-testid="template-picker">
+    <BaseAlert v-if="errorKey" tone="error" class="mb-4" data-testid="template-picker-error">{{
+      t(errorKey)
+    }}</BaseAlert>
+    <div
+      v-if="templates.all.length > 0"
+      class="flex flex-col gap-4 md:flex-row"
+      data-testid="template-picker"
+    >
       <div class="flex flex-col gap-3 md:w-72 md:shrink-0">
         <div class="flex min-w-0 flex-col gap-1.5">
           <label :for="`${id}-search`" class="text-sm font-semibold">{{
@@ -91,7 +107,7 @@ async function use(): Promise<void> {
             autocomplete="off"
             aria-autocomplete="list"
             :aria-expanded="matches.length > 0"
-            :aria-controls="`${id}-list`"
+            :aria-controls="matches.length > 0 ? `${id}-list` : undefined"
             :aria-activedescendant="selected ? `${id}-option-${active}` : undefined"
             class="min-h-11 w-full min-w-0 rounded-control border-2 border-outline bg-white px-4 text-base text-cocoa outline-none focus:border-coral"
             @keydown="onKeydown"

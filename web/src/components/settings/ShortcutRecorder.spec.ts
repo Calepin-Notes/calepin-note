@@ -38,6 +38,32 @@ test('records a two-key sequence', async () => {
   wrapper.unmount()
 })
 
+test('ignores the repeats of a held key', async () => {
+  const wrapper = mountRecorder()
+  const field = wrapper.get('input')
+
+  await field.trigger('keydown', { key: 'k', ctrlKey: true })
+  await field.trigger('keydown', { key: 'k', ctrlKey: true, repeat: true })
+  await field.trigger('keydown', { key: 'k', ctrlKey: true, repeat: true })
+  await saveButton(wrapper)?.trigger('click')
+
+  expect(wrapper.emitted('save')).toEqual([['mod+k']])
+  wrapper.unmount()
+})
+
+test('ignores the keys of an input method composing text', async () => {
+  const wrapper = mountRecorder()
+  const field = wrapper.get('input')
+
+  await field.trigger('keydown', { key: 'g' })
+  await field.trigger('keydown', { key: 'n', isComposing: true })
+  await field.trigger('keydown', { key: 'Process', keyCode: 229 })
+  await saveButton(wrapper)?.trigger('click')
+
+  expect(wrapper.emitted('save')).toEqual([['g']])
+  wrapper.unmount()
+})
+
 test('names a conflict and refuses to save it', async () => {
   const wrapper = mountRecorder((binding) => (binding === 'mod+k' ? 'Already used' : null))
   await wrapper.get('input').trigger('keydown', { key: 'k', ctrlKey: true })

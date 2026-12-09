@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, useId, watch } from 'vue'
+import { onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Search, X } from 'lucide-vue-next'
 import { useSearchStore } from '@/stores/search'
@@ -26,13 +26,19 @@ function onEscape(event: KeyboardEvent): void {
   search.clear()
 }
 
-watch(
-  () => search.focusRequests,
-  () => {
-    input.value?.focus()
-    input.value?.select()
-  }
-)
+/**
+ * Takes the focus asked for by the shortcut or the palette, also when the
+ * request came before this field was shown (note list hidden until then).
+ */
+function takeRequestedFocus(): void {
+  if (!search.focusPending || !input.value) return
+  input.value.focus()
+  input.value.select()
+  search.focusTaken()
+}
+
+onMounted(takeRequestedFocus)
+watch(() => search.focusPending, takeRequestedFocus, { flush: 'post' })
 </script>
 
 <template>

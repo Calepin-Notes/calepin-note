@@ -17,7 +17,7 @@ afterEach(() => useLibraryStore().stop())
 test('uses the default bindings until the user changes them', () => {
   const shortcuts = useShortcutsStore()
   expect(shortcuts.bindingsOf(duplicate)).toEqual(['mod+d'])
-  expect(shortcuts.isCustomized('note.duplicate')).toBe(false)
+  expect(shortcuts.isCustomized(duplicate)).toBe(false)
 })
 
 test('changes, disables and resets a command, kept per user on this device', async () => {
@@ -42,4 +42,19 @@ test('restores every default at once', () => {
   shortcuts.disable('note.duplicate')
   shortcuts.resetAll()
   expect(shortcuts.overrides).toEqual({})
+})
+
+test('ignores a stored override the command may not use in its context', () => {
+  localStorage.setItem(
+    `shortcuts.overrides.${TEST_USER_ID}`,
+    JSON.stringify({ 'note.duplicate': ['enter'], 'editor.bold': ['b'], 'app.palette': ['g p'] })
+  )
+  const shortcuts = useShortcutsStore()
+  const bold: CommandInfo = { id: 'editor.bold', label: 'x', context: 'editor', bindings: ['mod+b'] }
+  const palette: CommandInfo = { id: 'app.palette', label: 'x', context: 'app', bindings: ['mod+k'] }
+
+  expect(shortcuts.bindingsOf(duplicate)).toEqual(['mod+d'])
+  expect(shortcuts.bindingsOf(bold)).toEqual(['mod+b'])
+  expect(shortcuts.isCustomized(duplicate)).toBe(false)
+  expect(shortcuts.bindingsOf(palette)).toEqual(['g p'])
 })

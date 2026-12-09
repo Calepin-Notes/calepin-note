@@ -10,13 +10,15 @@ import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import NoteList from '@/components/notes/NoteList.vue'
 import NotePanel from '@/components/notes/NotePanel.vue'
 import AppSidebar from '@/components/sidebar/AppSidebar.vue'
+import TemplatePicker from '@/components/templates/TemplatePicker.vue'
 import ColumnResizer from './ColumnResizer.vue'
 import CommandPalette from './CommandPalette.vue'
 
 /**
  * Three resizable, collapsible columns: sidebar, note list, note (SPEC §8.1).
- * The keyboard shortcuts and the command palette live here, with the notes
- * screen: other pages of the signed-in layout (settings) never trigger them.
+ * The keyboard shortcuts, the command palette and the template picker live
+ * here, with the notes screen: other pages of the signed-in layout (settings)
+ * never trigger them.
  */
 const { t } = useI18n()
 useKeyboardShortcuts()
@@ -94,5 +96,6 @@ const showsList = computed(() => !editor.focusMode && !layout.columns.list.colla
       <NotePanel />
     </section>
     <CommandPalette />
+    <TemplatePicker />
   </div>
 </template>

@@ -59,10 +59,7 @@ function keepsShift(key: string): boolean {
   return key.length > 1 || key.toLowerCase() !== key.toUpperCase()
 }
 
-/**
- * With Alt, macOS types another character (Alt+J gives "∆"): the physical
- * letter or digit is read from the key code instead.
- */
+/** The letter or digit of a physical key (`KeyK` → `k`), or `null`. */
 function keyFromCode(code: string | undefined): string | null {
   const match = /^(?:Key([A-Z])|Digit(\d))$/.exec(code ?? '')
   return match ? (match[1] ?? match[2] ?? '').toLowerCase() : null
@@ -84,9 +81,26 @@ export function typesCharacter(event: ChordEvent): boolean {
   return key !== keyFromCode(event.code) && !/^[a-z0-9]$/.test(key)
 }
 
+/** One character outside ASCII (`л` on Russian, `κ` on Greek, `∆` with Alt on macOS). */
+function isNonAsciiCharacter(key: string): boolean {
+  return [...key].length === 1 && /[^\u0000-\u007f]/u.test(key)
+}
+
+/**
+ * Whether the key is read from its physical position: Alt (not AltGr) on
+ * macOS types another character, and a non-Latin layout gives `л` for
+ * Ctrl+K, which must still make `mod+k` (CodeMirror matches it by key code).
+ * A character AltGr types on purpose stays as it is.
+ */
+function readsKeyFromCode(event: ChordEvent): boolean {
+  if (event.altKey && !isAltGraph(event)) return true
+  const commandHeld = event.ctrlKey || event.metaKey || event.altKey
+  return commandHeld && isNonAsciiCharacter(event.key) && !typesCharacter(event)
+}
+
 function eventKeyName(event: ChordEvent): string | null {
   if (unusableKeys.has(event.key) || event.key === '') return null
-  const fromCode = event.altKey && !isAltGraph(event) ? keyFromCode(event.code) : null
+  const fromCode = readsKeyFromCode(event) ? keyFromCode(event.code) : null
   const key = fromCode ?? keyAliases[event.key] ?? event.key
   return key.toLowerCase()
 }

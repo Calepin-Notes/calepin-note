@@ -20,7 +20,6 @@ import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
-import TemplatePicker from '@/components/templates/TemplatePicker.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -152,7 +151,6 @@ watch(
     <LibraryLoadError v-if="loadFailed || library.failed" :pending="retrying" @retry="retry" />
     <p v-else-if="!library.ready" class="text-sm text-cocoa-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />
-    <TemplatePicker v-if="library.ready && !library.failed" />
     <LogoutDialog v-model:open="logoutOpen" :pending="pending" :error-key="errorKey" @logout="logout" />
   </div>
 </template>

@@ -288,9 +288,11 @@ const dateStylesByName = new Map<string, DateStyle>([
 
 /**
  * `{{name}}` or `{{name:format}}`, spaces allowed around the name. No two
- * parts can take the same characters (linear on any input, see the tests).
+ * parts can take the same characters and the format stops at the next brace
+ * or line break, so an attempt never crosses another `{{` (linear on any
+ * input, see the tests).
  */
-const placeholder = /\{\{[ \t]*([A-Za-z]+)[ \t]*(?::([^}]*))?\}\}/g
+const placeholder = /\{\{[ \t]*([A-Za-z]+)[ \t]*(?::([^{}\n]*))?\}\}/g
 
 function placeholderValue(
   name: string,

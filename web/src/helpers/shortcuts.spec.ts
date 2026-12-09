@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  usableOverride,
   bindingProblem,
   bindingsClash,
   contextsOverlap,
@@ -94,4 +95,16 @@ test('accepts plain keys, sequences and navigation keys with a modifier outside 
   expect(bindingProblem('g enter', 'list')).toBeNull()
   expect(bindingProblem('mod+enter', 'app')).toBeNull()
   expect(bindingProblem('alt+arrowup', 'list')).toBeNull()
+})
+
+test('uses a stored override only when every binding is allowed in its context', () => {
+  const overrides = { a: ['enter'], b: ['mod+enter'], c: ['x'], d: [], toString: ['g t'] }
+
+  expect(usableOverride(overrides, { id: 'a', context: 'list' })).toBeNull()
+  expect(usableOverride(overrides, { id: 'b', context: 'list' })).toEqual(['mod+enter'])
+  expect(usableOverride(overrides, { id: 'c', context: 'editor' })).toBeNull()
+  expect(usableOverride(overrides, { id: 'c', context: 'app' })).toEqual(['x'])
+  expect(usableOverride(overrides, { id: 'd', context: 'app' })).toEqual([])
+  expect(usableOverride(overrides, { id: 'e', context: 'app' })).toBeNull()
+  expect(usableOverride({}, { id: 'toString', context: 'app' })).toBeNull()
 })

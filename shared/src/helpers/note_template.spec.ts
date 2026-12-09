@@ -185,6 +185,16 @@ test('handles a megabyte of spaces in an unclosed placeholder in linear time', (
   expect(timed(() => fillPlaceholders(`{{title${' '.repeat(megabyte)}`, context))).toBeLessThan(200)
 })
 
+test('handles repeated unclosed placeholder openings in linear time', () => {
+  expect(timed(() => fillPlaceholders('{{a:'.repeat(250_000), context))).toBeLessThan(200)
+  expect(timed(() => fillPlaceholders('{{date:'.repeat(150_000), context))).toBeLessThan(200)
+  expect(timed(() => fillPlaceholders('{{title '.repeat(125_000), context))).toBeLessThan(200)
+})
+
+test('does not let a placeholder format span braces or lines', () => {
+  expect(fillPlaceholders('{{date:YY\nYY}} {{date:a{b}}', context)).toBe('{{date:YY\nYY}} {{date:a{b}}')
+})
+
 test("trims the spaces around a placeholder's name and format", () => {
   expect(fillPlaceholders('{{ date : YYYY }} {{ title }}', { ...context, title: 'T' })).toBe('2026 T')
 })

@@ -58,3 +58,25 @@ test('takes the focus when asked to', async () => {
 
   expect(document.activeElement).toBe(wrapper.get('input').element)
 })
+
+test('takes the focus asked for before it was shown', async () => {
+  useSearchStore().focusSearch()
+
+  const wrapper = mountWithStores(NoteSearchField)
+  await nextTick()
+
+  expect(document.activeElement).toBe(wrapper.get('input').element)
+  expect(useSearchStore().focusPending).toBe(false)
+})
+
+test('takes the focus again on a later request', async () => {
+  const wrapper = mountWithStores(NoteSearchField)
+  useSearchStore().focusSearch()
+  await nextTick()
+  ;(document.activeElement as HTMLElement | null)?.blur()
+
+  useSearchStore().focusSearch()
+  await nextTick()
+
+  expect(document.activeElement).toBe(wrapper.get('input').element)
+})

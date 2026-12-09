@@ -4,7 +4,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { cleanUpLibraryTest, startLibraryWithInbox, testPlugins } from '@/test/components'
-import { eventually } from '@/test/library'
+import { eventually, startTestLibrary } from '@/test/library'
+import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import { useTemplatesStore } from '@/stores/templates'
@@ -30,6 +31,7 @@ beforeEach(async () => {
   await router.push({ name: 'home' })
 })
 afterEach(async () => {
+  vi.restoreAllMocks()
   wrapper?.unmount()
   wrapper = null
   await cleanUpLibraryTest()
@@ -156,4 +158,71 @@ test('ignores Enter while an input method is composing text', async () => {
 
   expect(useTemplatesStore().pickerOpen).toBe(true)
   expect(useNotesStore().all).toEqual([])
+})
+
+test('keeps the picker open with a message when there is no notebook for the note', async () => {
+  // A library without any notebook (not even the default one).
+  await useLibraryStore().stop()
+  await startTestLibrary()
+  await addTemplates(['Daily', '# Day'])
+  const picker = await mountPicker()
+
+  await picker.get('input').trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+
+  expect(useTemplatesStore().pickerOpen).toBe(true)
+  expect(picker.get('[data-testid="template-picker-error"]').text()).toBe(
+    'There is no notebook to create the note in: open a notebook, then try again.'
+  )
+  expect(useNotesStore().all).toEqual([])
+})
+
+test('keeps the picker open with a message when the local database fails', async () => {
+  await addTemplates(['Daily', '# Day'])
+  const picker = await mountPicker()
+  vi.spyOn(useLibraryStore(), 'transact').mockRejectedValue(new Error('QuotaExceededError'))
+
+  await picker.get('input').trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+
+  expect(useTemplatesStore().pickerOpen).toBe(true)
+  expect(picker.get('[data-testid="template-picker-error"]').attributes('role')).toBe('alert')
+  expect(picker.get('[data-testid="template-picker-error"]').text()).toBe(
+    'The template could not be applied. Try again.'
+  )
+})
+
+test('clears the error message when the picker is opened again', async () => {
+  await addTemplates(['Daily', '# Day'])
+  const picker = await mountPicker()
+  vi.spyOn(useLibraryStore(), 'transact').mockRejectedValueOnce(new Error('QuotaExceededError'))
+  await picker.get('input').trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+
+  useTemplatesStore().closePicker()
+  await flushPromises()
+  useTemplatesStore().openPicker()
+  await flushPromises()
+
+  expect(picker.find('[data-testid="template-picker-error"]').exists()).toBe(false)
+})
+
+test('closes the picker when it is unmounted', async () => {
+  const picker = await mountPicker()
+
+  picker.unmount()
+  wrapper = null
+
+  expect(useTemplatesStore().pickerOpen).toBe(false)
+})
+
+test('drops aria-controls while no template matches the search', async () => {
+  await addTemplates(['Daily', '# Day'])
+  const picker = await mountPicker()
+
+  await picker.get('input').setValue('zzz')
+
+  expect(picker.find('[role="listbox"]').exists()).toBe(false)
+  expect(picker.get('input').attributes('aria-controls')).toBeUndefined()
+  expect(picker.get('input').attributes('aria-expanded')).toBe('false')
 })

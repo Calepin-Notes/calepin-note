@@ -55,7 +55,11 @@
       "openSettings": "Gérer les modèles",
       "preview": "Aperçu",
       "use": "Utiliser ce modèle",
-      "cancel": "Annuler"
+      "cancel": "Annuler",
+      "errors": {
+        "noNotebook": "Aucun carnet où créer la note : ouvrez un carnet, puis réessayez.",
+        "failed": "Le modèle n'a pas pu être appliqué. Réessayez."
+      }
     },
     "emptyNote": "Utiliser un modèle",
     "saveAsTemplate": "Enregistrer comme modèle"

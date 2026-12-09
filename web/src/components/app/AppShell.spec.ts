@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
+import { useTemplatesStore } from '@/stores/templates'
 import AppShell from './AppShell.vue'
 
 beforeEach(async () => {
@@ -79,4 +80,13 @@ test('distraction-free mode hides the sidebar and the list, then brings them bac
   useEditorStore().toggleFocusMode()
   await wrapper.vm.$nextTick()
   expect(wrapper.find('[data-testid="sidebar-column"]').exists()).toBe(true)
+})
+
+test('closes the template picker when the notes screen goes away', () => {
+  const wrapper = mountWithStores(AppShell)
+  useTemplatesStore().openPicker()
+
+  wrapper.unmount()
+
+  expect(useTemplatesStore().pickerOpen).toBe(false)
 })
