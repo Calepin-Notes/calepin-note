@@ -29,7 +29,7 @@ export interface ProcessedImage {
   reencoded: boolean
 }
 
-export type ImageRejection = 'not_image' | 'unsupported' | 'unreadable' | 'too_large'
+export type ImageRejection = 'not_image' | 'unsupported' | 'unreadable' | 'too_large' | 'animated_too_large'
 
 export class ImageRejectedError extends Error {
   constructor(readonly reason: ImageRejection) {
@@ -42,6 +42,10 @@ export const qualitySteps = [0.85, 0.72, 0.6, 0.45, 0.3] as const
 /** Each extra round shrinks the image by this factor. */
 const shrinkFactor = 0.75
 const maxShrinkRounds = 4
+/** Decoded images above this many pixels are refused (memory of the decode and the canvas). */
+export const maxImagePixels = 50_000_000
+/** Types kept byte for byte when small enough; JPEG is always re-encoded to drop its EXIF / GPS data. */
+const passThroughTypes = new Set(['image/png', 'image/webp', 'image/gif'])
 
 /** Size scaled down to fit `max` on its longest side (never enlarged), rounded to whole pixels. */
 export function fitWithin(
@@ -69,14 +73,26 @@ async function decode(file: Blob, codec: ImageCodec): Promise<DecodedImage> {
   }
 }
 
+function assertWithinPixelCap(image: DecodedImage): void {
+  if (image.width * image.height > maxImagePixels) throw new ImageRejectedError('too_large')
+}
+
+/** The encoder must hand back a type the server accepts: the attachment's type is the blob's. */
+function assertAcceptedEncoding(blob: Blob): void {
+  if (!isAttachmentMimeType(blob.type)) throw new ImageRejectedError('unsupported')
+}
+
 /**
  * Resizes and encodes an image. A file already within the limits, in an
- * accepted format (a small GIF stays animated), is kept untouched.
+ * accepted format (a small GIF stays animated) is kept untouched, except
+ * JPEG, always re-encoded so that its EXIF / GPS metadata is dropped. A GIF
+ * that would need resizing is refused: re-encoding would flatten it.
  */
 export async function processImage(file: Blob, codec: ImageCodec): Promise<ProcessedImage> {
   assertImage(file)
   const image = await decode(file, codec)
   try {
+    assertWithinPixelCap(image)
     return await fitAndEncode(file, image, codec)
   } finally {
     image.close?.()
@@ -86,13 +102,15 @@ export async function processImage(file: Blob, codec: ImageCodec): Promise<Proce
 async function fitAndEncode(file: Blob, image: DecodedImage, codec: ImageCodec): Promise<ProcessedImage> {
   const fitted = fitWithin(image.width, image.height)
   const unchanged = fitted.width === image.width && fitted.height === image.height
-  if (unchanged && isAttachmentMimeType(file.type) && file.size <= maxAttachmentBytes) {
+  if (unchanged && passThroughTypes.has(file.type) && file.size <= maxAttachmentBytes) {
     return { blob: file, width: image.width, height: image.height, reencoded: false }
   }
+  if (file.type === 'image/gif') throw new ImageRejectedError('animated_too_large')
   let { width, height } = fitted
   for (let round = 0; round <= maxShrinkRounds; round += 1) {
     for (const quality of qualitySteps) {
       const blob = await codec.encode(image, width, height, quality)
+      assertAcceptedEncoding(blob)
       if (blob.size <= maxAttachmentBytes) return { blob, width, height, reencoded: true }
     }
     width = Math.max(1, Math.round(width * shrinkFactor))

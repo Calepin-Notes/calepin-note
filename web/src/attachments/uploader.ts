@@ -1,9 +1,14 @@
 import { brand } from '@calepin/shared/brand'
-import { attachmentErrorCodes } from '@calepin/shared'
+import { attachmentErrorCodes, type Attachment } from '@calepin/shared'
 import type { AttachmentTransport } from '@/api/attachments'
 import { ApiError } from '@/api/errors'
 import type { LocalAttachment, LocalDatabase } from '@/db/database'
-import { classifyUploadError, maxChecksumRetries, type UploadFailure } from '@/helpers/attachment_upload'
+import {
+  classifyUploadError,
+  maxChecksumRetries,
+  maxMissingNoteAttempts,
+  type UploadFailure,
+} from '@/helpers/attachment_upload'
 import { backoffDelay } from '@/helpers/sync_timing'
 import { withExclusiveLock, type LockManagerLike } from '@/sync/lock'
 
@@ -21,8 +26,8 @@ export interface AttachmentUploaderOptions {
  * Sends the files kept in Dexie to the server, outside the sync mutation
  * queue (docs/sync-protocol.md, pièces jointes): every `pending` attachment
  * is `PUT` whole, then the queued deletions are `DELETE`d. A cut connection
- * or a server error stops the run and retries the whole file after an
- * exponential backoff; the queue is read from Dexie, so it survives a
+ * stops the run; a server error or a missing note only puts that file on its
+ * own exponential backoff (the others go on); the whole file is sent again; the queue is read from Dexie, so it survives a
  * reload. One run at a time across tabs (Web Locks).
  */
 export class AttachmentUploader {
@@ -32,7 +37,10 @@ export class AttachmentUploader {
   private rerun = false
   private halted = false
   private stopped = true
-  private readonly checksumRetries = new Map<string, number>()
+  /** Failed attempts per file, and the files waiting out their own backoff. */
+  private readonly attempts = new Map<string, number>()
+  private readonly cooling = new Set<string>()
+  private readonly coolTimers = new Set<ReturnType<typeof setTimeout>>()
   private readonly onOnline = () => {
     this.failures = 0
     this.schedule(0)
@@ -57,6 +65,9 @@ export class AttachmentUploader {
     globalThis.window?.removeEventListener('online', this.onOnline)
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
+    this.coolTimers.forEach((timer) => clearTimeout(timer))
+    this.coolTimers.clear()
+    this.cooling.clear()
     await this.running?.catch(() => undefined)
   }
 
@@ -111,27 +122,32 @@ export class AttachmentUploader {
     this.schedule(backoffDelay(this.failures))
   }
 
-  /** Throws the error that stopped the pass (the caller backs off or halts). */
+  /** Throws only what stops the whole queue (network down, session lost); a file's own failure is handled per file. */
   private async pass(): Promise<void> {
     await this.sendDeletions()
     const pending = await this.options.db.attachments.where('upload_state').equals('pending').toArray()
     for (const attachment of pending) {
       if (this.stopped) return
+      if (this.cooling.has(attachment.id)) continue
       await this.upload(attachment)
     }
   }
 
   private async sendDeletions(): Promise<void> {
-    const { db, transport } = this.options
+    const { db } = this.options
     for (const { id } of await db.attachment_deletions.toArray()) {
       if (this.stopped) return
-      try {
-        await transport.remove(id)
-      } catch (error) {
-        // Already gone on the server: the goal is reached.
-        if (!(error instanceof ApiError && error.status === 404)) throw error
-      }
+      await this.deleteRemote(id)
       await db.attachment_deletions.delete(id)
+    }
+  }
+
+  /** `DELETE`; a file already gone on the server counts as deleted. */
+  private async deleteRemote(id: string): Promise<void> {
+    try {
+      await this.options.transport.remove(id)
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 404)) throw error
     }
   }
 
@@ -145,26 +161,76 @@ export class AttachmentUploader {
         filename: attachment.filename,
         sha256: attachment.sha256,
       })
-      this.checksumRetries.delete(attachment.id)
-      await db.attachments.update(attachment.id, {
-        upload_state: 'uploaded',
-        ...(stored
-          ? { revision: stored.revision, sync_seq: stored.sync_seq, updated_at: stored.updated_at }
-          : {}),
-      })
+      if (this.stopped) return
+      this.attempts.delete(attachment.id)
+      await this.settleUploaded(attachment.id, stored)
     } catch (error) {
-      if (this.isDefinitive(attachment.id, error)) return void (await this.setState(attachment.id, 'failed'))
-      throw error
+      if (this.stopped) return
+      await this.onUploadError(attachment, error)
     }
   }
 
-  /** A refusal that no retry changes; damaged bytes (422) get a few new attempts first. */
-  private isDefinitive(id: string, error: unknown): boolean {
-    if (classifyUploadError(error) !== 'failed') return false
-    if (!(error instanceof ApiError) || error.code !== attachmentErrorCodes.checksumMismatch) return true
-    const attempts = (this.checksumRetries.get(id) ?? 0) + 1
-    this.checksumRetries.set(id, attempts)
-    return attempts > maxChecksumRetries
+  /** Marks the file uploaded, unless it was deleted while the `PUT` was in flight: then the `DELETE` goes out now. */
+  private async settleUploaded(id: string, stored: Attachment | null | undefined): Promise<void> {
+    const { db } = this.options
+    if (await db.attachment_deletions.get(id)) {
+      await this.deleteRemote(id)
+      await db.attachment_deletions.delete(id)
+      return
+    }
+    await db.attachments.update(id, {
+      upload_state: 'uploaded',
+      ...(stored
+        ? { revision: stored.revision, sync_seq: stored.sync_seq, updated_at: stored.updated_at }
+        : {}),
+    })
+  }
+
+  private async onUploadError(attachment: LocalAttachment, error: unknown): Promise<void> {
+    const kind = classifyUploadError(error)
+    const isNetwork = error instanceof ApiError ? error.isNetworkError : !(error instanceof ApiError)
+    if (kind === 'halt' || (kind === 'retry' && isNetwork)) throw error
+    const { id } = attachment
+    if (kind === 'failed' && !this.isChecksumRetry(id, error)) return this.setState(id, 'failed')
+    const count = (this.attempts.get(id) ?? 0) + 1
+    this.attempts.set(id, count)
+    if (error instanceof ApiError && error.status === 404) return this.onNoteMissing(attachment, count)
+    this.coolDown(id, count)
+  }
+
+  /** The note is not on the server (yet): wait while it can still arrive, otherwise let go of the file. */
+  private async onNoteMissing(attachment: LocalAttachment, count: number): Promise<void> {
+    const { db } = this.options
+    const { id, note_id: noteId } = attachment
+    if (!(await db.notes.get(noteId))) return this.discard(id)
+    if (await db.sync_failures.get(['notes', noteId])) return this.setState(id, 'failed')
+    if (count > maxMissingNoteAttempts) return this.setState(id, 'failed')
+    this.coolDown(id, count)
+  }
+
+  private async discard(id: string): Promise<void> {
+    const { db } = this.options
+    await db.transaction('rw', db.attachments, db.attachment_blobs, async () => {
+      await db.attachment_blobs.delete(id)
+      await db.attachments.delete(id)
+    })
+  }
+
+  /** Leaves this file out of the passes for a backoff; the others go on. */
+  private coolDown(id: string, count: number): void {
+    this.cooling.add(id)
+    const timer = setTimeout(() => {
+      this.coolTimers.delete(timer)
+      this.cooling.delete(id)
+      void this.run()
+    }, backoffDelay(count))
+    this.coolTimers.add(timer)
+  }
+
+  /** Damaged bytes (422) get a few new attempts before they are a definitive refusal. */
+  private isChecksumRetry(id: string, error: unknown): boolean {
+    if (!(error instanceof ApiError) || error.code !== attachmentErrorCodes.checksumMismatch) return false
+    return (this.attempts.get(id) ?? 0) < maxChecksumRetries
   }
 
   private async setState(id: string, state: LocalAttachment['upload_state']): Promise<void> {

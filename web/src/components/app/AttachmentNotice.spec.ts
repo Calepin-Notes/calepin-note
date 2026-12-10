@@ -27,7 +27,14 @@ test('has a message for each reason', async () => {
   const store = useAttachmentsStore()
   const notice = mountNotice()
 
-  for (const reason of ['not_image', 'unsupported', 'unreadable', 'too_large', 'storage'] as const) {
+  for (const reason of [
+    'not_image',
+    'unsupported',
+    'unreadable',
+    'too_large',
+    'animated_too_large',
+    'storage',
+  ] as const) {
     store.notice = { reason, filename: 'x.png' }
     await notice.vm.$nextTick()
     expect(notice.get('[role="alert"]').text()).not.toContain('editor.image')

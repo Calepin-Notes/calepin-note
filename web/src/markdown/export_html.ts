@@ -46,8 +46,11 @@ async function embedImages(
   root: ParentNode,
   resolveImage: (id: string) => Promise<string | null>
 ): Promise<void> {
-  for (const image of root.querySelectorAll('img[data-attachment-id]')) {
-    const uri = await resolveImage(image.getAttribute('data-attachment-id') ?? '')
+  const images = [...root.querySelectorAll('img[data-attachment-id]')]
+  const ids = new Set(images.map((image) => image.getAttribute('data-attachment-id') ?? ''))
+  const uris = new Map(await Promise.all([...ids].map(async (id) => [id, await resolveImage(id)] as const)))
+  for (const image of images) {
+    const uri = uris.get(image.getAttribute('data-attachment-id') ?? '')
     if (uri) image.setAttribute('src', uri)
     for (const name of ['data-attachment-id', 'role', 'tabindex', 'aria-label', 'class'])
       image.removeAttribute(name)

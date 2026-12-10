@@ -1,5 +1,6 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
+import { isAttachmentMimeType } from '@calepin/shared'
 import { liveQuery, type Subscription } from 'dexie'
 import { attachmentTransportFor, type AttachmentTransport } from '@/api/attachments'
 import { browserImageCodec } from '@/attachments/browser_codec'
@@ -39,6 +40,8 @@ export const useAttachmentsStore = defineStore('attachments', () => {
   const objectUrls = new Map<string, Promise<string | null>>()
   /** URLs already resolved, readable at once (no flicker when the preview re-renders). */
   const resolvedUrls = new Map<string, string>()
+  /** Mounted previews showing each attachment. */
+  const holders = new Map<string, number>()
 
   function watchQueue(db: LocalDatabase): void {
     const count = (state: 'pending' | 'failed') => () =>
@@ -72,9 +75,8 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     for (const subscription of subscriptions) subscription.unsubscribe()
     subscriptions = []
     await uploader?.stop()
-    for (const url of objectUrls.values()) void url.then((value) => value && URL.revokeObjectURL(value))
-    objectUrls.clear()
-    resolvedUrls.clear()
+    evict([...objectUrls.keys()])
+    holders.clear()
     uploader = null
     library = null
     pendingCount.value = 0
@@ -103,13 +105,34 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     return references
   }
 
+  /** Forgets the object URLs of these attachments (deleted here or by a pull) and revokes them. */
+  function evict(ids: readonly string[]): void {
+    for (const id of ids) {
+      const url = objectUrls.get(id)
+      objectUrls.delete(id)
+      resolvedUrls.delete(id)
+      holders.delete(id)
+      void url?.then((value) => value && URL.revokeObjectURL(value))
+    }
+  }
+
   /** Deletes an attachment on this device and on the server (queued while offline). */
   async function remove(id: string): Promise<void> {
-    const url = objectUrls.get(id)
-    objectUrls.delete(id)
-    resolvedUrls.delete(id)
-    void url?.then((value) => value && URL.revokeObjectURL(value))
+    evict([id])
     await library?.remove(id)
+  }
+
+  /** A mounted preview shows this attachment: its object URL stays valid until every holder released it. */
+  function retain(id: string): void {
+    holders.set(id, (holders.get(id) ?? 0) + 1)
+  }
+
+  /** The preview that retained `id` is gone; the last one out revokes the URL. */
+  function release(id: string): void {
+    const count = (holders.get(id) ?? 0) - 1
+    if (count > 0) return void holders.set(id, count)
+    holders.delete(id)
+    evict([id])
   }
 
   /**
@@ -140,7 +163,8 @@ export const useAttachmentsStore = defineStore('attachments', () => {
   /** The file as a `data:` URI, for exports. */
   async function dataUri(id: string): Promise<string | null> {
     const blob = await library?.blob(id)
-    return blob ? blobToDataUri(blob) : null
+    // The type ends up in the exported HTML: only what the server accepts.
+    return blob && isAttachmentMimeType(blob.type) ? blobToDataUri(blob) : null
   }
 
   function dismissNotice(): void {
@@ -155,6 +179,9 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     stop,
     addImages,
     remove,
+    evict,
+    retain,
+    release,
     objectUrl,
     cachedObjectUrl,
     dataUri,

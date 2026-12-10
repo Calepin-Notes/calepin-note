@@ -82,10 +82,72 @@ describe('processImage', () => {
     expect(tools.encode).not.toHaveBeenCalled()
   })
 
+  test('keeps a small WebP untouched', async () => {
+    const source = file('image/webp', 500)
+
+    expect((await processImage(source, codec(100, 100))).blob).toBe(source)
+  })
+
   test('keeps a small GIF as is so that it stays animated', async () => {
     const source = file('image/gif', 1000)
 
     expect((await processImage(source, codec(100, 100))).blob).toBe(source)
+  })
+
+  test('always re-encodes a small JPEG so that its EXIF and GPS data is dropped', async () => {
+    const tools = codec(800, 600)
+
+    const result = await processImage(file('image/jpeg', 5000), tools)
+
+    expect(result.reencoded).toBe(true)
+    expect(tools.encode).toHaveBeenCalled()
+    expect(result.blob.type).toBe('image/webp')
+  })
+
+  test('refuses an oversized GIF instead of silently flattening its animation', async () => {
+    const tools = codec(3000, 3000)
+
+    await expect(processImage(file('image/gif', 200_000), tools)).rejects.toMatchObject({
+      reason: 'animated_too_large',
+    })
+    await expect(
+      processImage(file('image/gif', maxAttachmentBytes + 1), codec(100, 100))
+    ).rejects.toMatchObject({
+      reason: 'animated_too_large',
+    })
+    expect(tools.encode).not.toHaveBeenCalled()
+  })
+
+  test('refuses an image above the pixel cap before encoding it', async () => {
+    const close = vi.fn()
+    const tools: ImageCodec = {
+      decode: async () => ({ width: 10_000, height: 6_000, close }),
+      encode: vi.fn(),
+    }
+
+    await expect(processImage(file('image/png', 1000), tools)).rejects.toMatchObject({ reason: 'too_large' })
+    expect(tools.encode).not.toHaveBeenCalled()
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  test('refuses an encoder result of a type the server does not accept', async () => {
+    const tools: ImageCodec = {
+      decode: async () => ({ width: 4000, height: 4000 }),
+      encode: async () => file('image/bmp', 10),
+    }
+
+    await expect(processImage(file('image/png', 5_000_000), tools)).rejects.toMatchObject({
+      reason: 'unsupported',
+    })
+  })
+
+  test('accepts a JPEG result from an encoder that cannot write WebP', async () => {
+    const tools: ImageCodec = {
+      decode: async () => ({ width: 4000, height: 4000 }),
+      encode: async () => file('image/jpeg', 10),
+    }
+
+    expect((await processImage(file('image/png', 5_000_000), tools)).blob.type).toBe('image/jpeg')
   })
 
   test('re-encodes a large image as WebP within 1600 px', async () => {

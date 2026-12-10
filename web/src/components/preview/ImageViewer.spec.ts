@@ -30,10 +30,10 @@ test('shows nothing while closed', () => {
   expect(viewer.find('img').exists()).toBe(false)
 })
 
-test('shows the image full size with its alt text as title and caption', () => {
+test('shows the image full size, its alt text being the caption (the image itself has an empty alt)', () => {
   const viewer = mountViewer({ index: 0 })
 
-  expect(viewer.get('img').attributes()).toMatchObject({ src: 'blob:a', alt: 'A cat' })
+  expect(viewer.get('img').attributes()).toMatchObject({ src: 'blob:a', alt: '' })
   expect(viewer.get('h2').text()).toBe('A cat')
   expect(viewer.get('dialog').attributes('aria-labelledby')).toBe(viewer.get('h2').attributes('id'))
 })
@@ -115,4 +115,13 @@ test('offers no deletion in a read-only note', () => {
   const viewer = mountViewer({ index: 0, readOnly: true })
 
   expect(viewer.text()).not.toContain('Delete the image')
+})
+
+test('moves focus to the delete confirmation when it appears', async () => {
+  const viewer = mountViewer({ index: 0 })
+
+  await viewer.get('button:not([aria-label])').trigger('click')
+  await viewer.vm.$nextTick()
+
+  expect(document.activeElement).toBe(viewer.get('[role="alert"]').element)
 })

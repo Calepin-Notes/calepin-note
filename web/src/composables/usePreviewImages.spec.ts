@@ -179,3 +179,18 @@ test('moves between the images of the open viewer', async () => {
   preview.move(0)
   expect(preview.viewer.value).toBeNull()
 })
+
+test('retains the shown attachments and releases them when the preview unmounts', async () => {
+  const store = useAttachmentsStore()
+  vi.spyOn(store, 'objectUrl').mockImplementation(async (id) => `blob:${id}`)
+  const retain = vi.spyOn(store, 'retain')
+  const release = vi.spyOn(store, 'release')
+  mountHarness(['a', 'b'])
+  await flushPromises()
+
+  expect(retain.mock.calls.map((call) => call[0])).toEqual(['a', 'b'])
+  wrapper?.unmount()
+  wrapper = null
+
+  expect(release.mock.calls.map((call) => call[0])).toEqual(['a', 'b'])
+})

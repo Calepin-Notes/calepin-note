@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import type { PreviewLabels } from './env'
 import { htmlDocument } from '@/helpers/html_document'
 import { renderExportHtml, staticExportHtml } from './export_html'
@@ -121,4 +121,19 @@ test('leaves only the alt text for an image whose file is not available', async 
 
   expect(image?.hasAttribute('src')).toBe(false)
   expect(image?.getAttribute('alt')).toBe('gone')
+})
+
+test('resolves each attachment once even when it appears several times', async () => {
+  const resolveImage = vi.fn(async () => 'data:image/webp;base64,QQ==')
+
+  const html = await renderExportHtml(`![a](attachment:${imageId})\n\n![b](attachment:${imageId})`, {
+    labels,
+    resolveImage,
+  })
+
+  expect(resolveImage).toHaveBeenCalledTimes(1)
+  expect([...dom(html).querySelectorAll('img')].map((image) => image.getAttribute('src'))).toEqual([
+    'data:image/webp;base64,QQ==',
+    'data:image/webp;base64,QQ==',
+  ])
 })

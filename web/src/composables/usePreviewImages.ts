@@ -20,10 +20,18 @@ const imageSelector = 'img[data-attachment-id]'
 export function usePreviewImages(root: Ref<HTMLElement | null>, html: Ref<string>, unavailable: Ref<string>) {
   const attachments = useAttachmentsStore()
   /** Images of the open viewer and the one shown, null while it is closed. */
+  /** Attachments this preview retained in the store (released when it unmounts). */
+  const held = new Set<string>()
   const viewer = shallowRef<{ images: ViewerImage[]; index: number } | null>(null)
 
   function nodes(): HTMLImageElement[] {
     return [...(root.value?.querySelectorAll<HTMLImageElement>(imageSelector) ?? [])]
+  }
+
+  function hold(id: string): void {
+    if (!id || held.has(id)) return
+    held.add(id)
+    attachments.retain(id)
   }
 
   function show(node: HTMLImageElement, url: string): void {
@@ -36,6 +44,7 @@ export function usePreviewImages(root: Ref<HTMLElement | null>, html: Ref<string
     await nextTick()
     const pending: HTMLImageElement[] = []
     for (const node of nodes()) {
+      hold(node.dataset.attachmentId ?? '')
       const url = attachments.cachedObjectUrl(node.dataset.attachmentId ?? '')
       if (url) show(node, url)
       else pending.push(node)
@@ -102,7 +111,11 @@ export function usePreviewImages(root: Ref<HTMLElement | null>, html: Ref<string
     void hydrate()
     window.addEventListener('online', retryMissing)
   })
-  onBeforeUnmount(() => window.removeEventListener('online', retryMissing))
+  onBeforeUnmount(() => {
+    window.removeEventListener('online', retryMissing)
+    held.forEach((id) => attachments.release(id))
+    held.clear()
+  })
 
   return { viewer, open, close, move, onDoubleClick, onKeydown }
 }

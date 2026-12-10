@@ -8,32 +8,55 @@ function isBitmapImage(image: DecodedImage): image is BitmapImage {
   return 'bitmap' in image
 }
 
-async function toBlob(
+type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+
+/** WebP first; a browser that cannot encode it hands back another type (often PNG): JPEG then. */
+const encodings = ['image/webp', 'image/jpeg'] as const
+
+async function offscreenBlob(
   width: number,
   height: number,
-  draw: (context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D) => void,
+  draw: (context: Context) => void,
+  type: string,
   quality: number
 ): Promise<Blob> {
-  if (typeof OffscreenCanvas !== 'undefined') {
-    const canvas = new OffscreenCanvas(width, height)
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('No 2D context')
-    draw(context)
-    return canvas.convertToBlob({ type: 'image/webp', quality })
-  }
+  const canvas = new OffscreenCanvas(width, height)
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('No 2D context')
+  draw(context)
+  return canvas.convertToBlob({ type, quality })
+}
+
+function domCanvasBlob(
+  width: number,
+  height: number,
+  draw: (context: Context) => void,
+  type: string,
+  quality: number
+): Promise<Blob> {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
   const context = canvas.getContext('2d')
-  if (!context) throw new Error('No 2D context')
+  if (!context) return Promise.reject(new Error('No 2D context'))
   draw(context)
   return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error('Encoding failed'))),
-      'image/webp',
-      quality
-    )
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('Encoding failed'))), type, quality)
   )
+}
+
+async function toBlob(
+  width: number,
+  height: number,
+  draw: (context: Context) => void,
+  quality: number
+): Promise<Blob> {
+  const render = typeof OffscreenCanvas !== 'undefined' ? offscreenBlob : domCanvasBlob
+  for (const type of encodings) {
+    const blob = await render(width, height, draw, type, quality)
+    if (blob.type === type) return blob
+  }
+  throw new Error('No supported encoding')
 }
 
 /**

@@ -149,3 +149,54 @@ test('stop frees the object URLs and the counters', async () => {
   expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1)
   expect(store.pendingCount).toBe(0)
 })
+
+async function storedId(store: ReturnType<typeof useAttachmentsStore>): Promise<string> {
+  const [reference] = await store.addImages('n1', [imageFile()])
+  return /attachment:(.*)\)/.exec(reference ?? '')?.[1] ?? ''
+}
+
+test('revokes an object URL only when the last preview showing it is gone', async () => {
+  const store = await started()
+  const id = await storedId(store)
+  const url = await store.objectUrl(id)
+  store.retain(id)
+  store.retain(id)
+
+  store.release(id)
+  expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+  expect(store.cachedObjectUrl(id)).toBe(url)
+  store.release(id)
+
+  await eventually(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith(url))
+  expect(store.cachedObjectUrl(id)).toBeNull()
+})
+
+test('evicts the object URLs of files deleted elsewhere', async () => {
+  const store = await started()
+  const id = await storedId(store)
+  const url = await store.objectUrl(id)
+
+  store.evict([id, 'unknown'])
+
+  await eventually(() => expect(URL.revokeObjectURL).toHaveBeenCalledWith(url))
+  expect(store.cachedObjectUrl(id)).toBeNull()
+})
+
+test('says the file could not be saved when the device storage is full', async () => {
+  const store = await started()
+  vi.spyOn(useLocalDatabase().attachment_blobs, 'put').mockRejectedValue(
+    new DOMException('full', 'QuotaExceededError')
+  )
+
+  const references = await store.addImages('n1', [imageFile('big.png')])
+
+  expect(references).toEqual([])
+  expect(store.notice).toEqual({ reason: 'storage', filename: 'big.png' })
+})
+
+test('does not export a file whose type the server would not accept', async () => {
+  const store = await started()
+  await useLocalDatabase().attachment_blobs.put({ id: 'odd', blob: new Blob(['x'], { type: 'text/html' }) })
+
+  expect(await store.dataUri('odd')).toBeNull()
+})

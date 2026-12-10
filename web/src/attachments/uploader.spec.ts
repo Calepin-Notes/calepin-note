@@ -131,13 +131,128 @@ test('lengthens the delay while the server keeps failing', async () => {
   await until(() => expect(server.upload).toHaveBeenCalledTimes(3))
 })
 
-test('waits for the note to reach the server (404) instead of giving up', async () => {
+async function storeNote(id = 'n1'): Promise<void> {
+  await db.notes.put({ id, title: '', body: '', tags: [] } as never)
+}
+
+test('waits for the note to reach the server (404) while the note exists locally', async () => {
+  await storeNote()
   await store('a')
   server.uploadErrors.push(new ApiError(404, 'E_NOTE_NOT_FOUND'))
 
   await uploader.run()
 
   expect((await db.attachments.get('a'))?.upload_state).toBe('pending')
+})
+
+test('a file whose note is not on the server yet does not block the next files', async () => {
+  await storeNote()
+  await store('a')
+  await store('b')
+  server.uploadErrors.push(new ApiError(404, 'E_NOTE_NOT_FOUND'))
+
+  await uploader.run()
+
+  expect((await db.attachments.get('b'))?.upload_state).toBe('uploaded')
+  expect((await db.attachments.get('a'))?.upload_state).toBe('pending')
+  await settle(backoffDelay(1))
+  await until(async () => expect((await db.attachments.get('a'))?.upload_state).toBe('uploaded'))
+})
+
+test('drops a file whose note no longer exists locally (404)', async () => {
+  await store('a')
+  await store('b')
+  server.uploadErrors.push(new ApiError(404, 'E_NOTE_NOT_FOUND'))
+
+  await uploader.run()
+
+  expect(await db.attachments.get('a')).toBeUndefined()
+  expect(await db.attachment_blobs.get('a')).toBeUndefined()
+  expect((await db.attachments.get('b'))?.upload_state).toBe('uploaded')
+})
+
+test('marks a file failed when its note was rejected by the sync (404)', async () => {
+  await storeNote()
+  await db.sync_failures.put({ entity: 'notes', id: 'n1', reason: 'request', created_at: 'x' })
+  await store('a')
+  server.uploadErrors.push(new ApiError(404, 'E_NOTE_NOT_FOUND'))
+
+  await uploader.run()
+
+  expect((await db.attachments.get('a'))?.upload_state).toBe('failed')
+})
+
+test('gives up on a note that never reaches the server after several attempts (404)', async () => {
+  await storeNote()
+  await store('a')
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    server.uploadErrors.push(new ApiError(404, 'E_NOTE_NOT_FOUND'))
+  }
+
+  await uploader.run()
+  for (let round = 1; round <= 10; round += 1) await settle(backoffDelay(round))
+
+  await until(async () => expect((await db.attachments.get('a'))?.upload_state).toBe('failed'))
+})
+
+test('a server error on one file does not block the next files', async () => {
+  await store('a')
+  await store('b')
+  server.uploadErrors.push(new ApiError(503, 'E_UNKNOWN'))
+
+  await uploader.run()
+
+  expect((await db.attachments.get('b'))?.upload_state).toBe('uploaded')
+})
+
+test('sends the DELETE right after an upload when the file was deleted while it was in flight', async () => {
+  await store('a')
+  server.upload.mockImplementationOnce(async (id, blob) => {
+    // The user deletes the file while the PUT is on its way.
+    await db.attachment_blobs.delete(id)
+    await db.attachments.delete(id)
+    await db.attachment_deletions.put({ id })
+    server.files.set(id, blob)
+    return null
+  })
+
+  await uploader.run()
+
+  expect(server.remove).toHaveBeenCalledWith('a')
+  expect(server.files.has('a')).toBe(false)
+  expect(await db.attachment_deletions.count()).toBe(0)
+})
+
+test('does not touch the database once stopped, even when an upload lands later', async () => {
+  await store('a')
+  let land: () => void = () => undefined
+  server.upload.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        land = () => resolve(null)
+      })
+  )
+  const running = uploader.run()
+  await until(() => expect(server.upload).toHaveBeenCalledTimes(1))
+  const stopping = uploader.stop()
+
+  land()
+  await Promise.all([running, stopping])
+
+  expect((await db.attachments.get('a'))?.upload_state).toBe('pending')
+  await settle(10 * 60_000)
+  expect(server.upload).toHaveBeenCalledTimes(1)
+})
+
+test('a stopped uploader does not wake up from a file backoff', async () => {
+  await store('a')
+  server.uploadErrors.push(new ApiError(503, 'E_UNKNOWN'))
+  await uploader.run()
+  await uploader.stop()
+
+  await settle(10 * 60_000)
+
+  expect(server.upload).toHaveBeenCalledTimes(1)
 })
 
 test('runs again as soon as the browser is back online', async () => {

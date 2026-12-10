@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue'
+import { computed, nextTick, ref, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Search } from 'lucide-vue-next'
 import 'katex/dist/katex.min.css'
@@ -85,8 +85,10 @@ function onClick(event: MouseEvent): void {
   emit('openLink', link)
 }
 
-function onDeleteImage(id: string): void {
+/** Closes the viewer and lets it leave the DOM before the file (and its object URL) is deleted. */
+async function onDeleteImage(id: string): Promise<void> {
   images.close()
+  await nextTick()
   emit('deleteImage', id)
 }
 

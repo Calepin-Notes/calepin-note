@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, useId, watch } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronLeft, ChevronRight, Trash2, X } from 'lucide-vue-next'
 import { useModalDialog } from '@/composables/useModalDialog'
@@ -26,6 +26,7 @@ const { t } = useI18n()
 const dialog = ref<HTMLDialogElement | null>(null)
 const titleId = useId()
 const confirming = ref(false)
+const confirmation = ref<HTMLElement | null>(null)
 
 const image = computed(() => (props.index === null ? null : (props.images[props.index] ?? null)))
 const caption = computed(() => image.value?.alt || t('editor.image.viewer.fallbackName'))
@@ -34,6 +35,12 @@ const hasMany = computed(() => props.images.length > 1)
 useModalDialog(dialog, { isOpen: () => image.value !== null, onClosed: () => emit('close') })
 
 watch(image, () => (confirming.value = false))
+// Keyboard and screen-reader users land on the question when it appears.
+watch(confirming, async (value) => {
+  if (!value) return
+  await nextTick()
+  confirmation.value?.focus()
+})
 
 function move(step: number): void {
   if (props.index === null || !hasMany.value) return
@@ -83,7 +90,7 @@ function confirmDelete(): void {
         </BaseIconButton>
         <img
           :src="image.src"
-          :alt="image.alt"
+          alt=""
           class="mx-auto max-h-[70dvh] min-w-0 flex-1 object-contain"
           data-testid="image-viewer-image"
         />
@@ -93,7 +100,9 @@ function confirmDelete(): void {
       </div>
       <div v-if="!props.readOnly" class="flex flex-wrap items-center justify-end gap-2">
         <template v-if="confirming">
-          <p class="text-ui" role="alert">{{ t('editor.image.viewer.deleteConfirm') }}</p>
+          <p ref="confirmation" tabindex="-1" class="text-ui" role="alert">
+            {{ t('editor.image.viewer.deleteConfirm') }}
+          </p>
           <BaseButton variant="secondary" @click="confirming = false">{{
             t('editor.image.viewer.cancel')
           }}</BaseButton>

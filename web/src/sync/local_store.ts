@@ -8,10 +8,12 @@ import {
   type SyncPullResponse,
   type SyncedEntityBase,
 } from '@calepin/shared'
+import { getActivePinia } from 'pinia'
 import type { LocalDatabase } from '@/db/database'
 import { runWrite } from '@/db/writes'
 import { reconcileDefaultNotebooks } from '@/helpers/default_notebook'
 import { entityKey } from '@/helpers/outbox'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { prepareBatch } from '@/helpers/sync_batch'
 import { activityCutoff, planPull } from '@/helpers/sync_pull'
 import { serverBase } from '@/helpers/sync_results'
@@ -110,6 +112,7 @@ export async function pendingKeys(db: LocalDatabase): Promise<Set<string>> {
  * Applies one pulled page and moves the cursor, in one transaction.
  */
 export async function applyPullPage(db: LocalDatabase, page: SyncPullResponse): Promise<void> {
+  let removed: string[] = []
   await db.transaction('rw', syncTables(db), async () => {
     const deletions = await db.attachment_deletions.toArray()
     const plan = planPull(page.changes, await pendingKeys(db), new Set(deletions.map((entry) => entry.id)))
@@ -118,9 +121,12 @@ export async function applyPullPage(db: LocalDatabase, page: SyncPullResponse): 
     await db.agent_activity.bulkPut(plan.activity)
     await db.attachments.bulkPut(plan.attachments)
     await db.attachment_blobs.bulkDelete(plan.removedAttachments)
+    removed = plan.removedAttachments
     await db.agent_activity.where('created_at').below(activityCutoff(new Date())).delete()
     await db.sync_state.put({ key: syncStateKeys.cursor, value: page.next_seq })
   })
+  // Files deleted elsewhere: their object URLs must not outlive them.
+  if (removed.length > 0 && getActivePinia()) useAttachmentsStore().evict(removed)
 }
 
 export async function readCursor(db: LocalDatabase): Promise<number> {

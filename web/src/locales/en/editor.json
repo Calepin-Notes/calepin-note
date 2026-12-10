@@ -164,6 +164,7 @@
         "unsupported": "{filename}: this image format is not accepted.",
         "unreadable": "{filename} could not be read as an image.",
         "too_large": "{filename} is still too large after resizing.",
+        "animated_too_large": "{filename} is an animated GIF too large to keep animated: reduce it first.",
         "storage": "{filename} could not be saved on this device.",
         "dismiss": "Dismiss"
       }

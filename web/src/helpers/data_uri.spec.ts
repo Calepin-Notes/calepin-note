@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { blobToDataUri } from './data_uri'
 
 test('encodes a file as a base64 data URI with its type', async () => {
@@ -11,4 +11,14 @@ test('encodes a file larger than one chunk', async () => {
   const uri = await blobToDataUri(new Blob([bytes], { type: 'image/gif' }))
 
   expect(atob(uri.split(',')[1] ?? '')).toBe('A'.repeat(100_000))
+})
+
+test('rejects when the file cannot be read', async () => {
+  const failing = new Blob(['x'])
+  vi.spyOn(FileReader.prototype, 'readAsDataURL').mockImplementation(function (this: FileReader) {
+    queueMicrotask(() => this.dispatchEvent(new Event('error')))
+  })
+
+  await expect(blobToDataUri(failing)).rejects.toThrow()
+  vi.restoreAllMocks()
 })

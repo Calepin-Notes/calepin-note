@@ -73,17 +73,39 @@ export function pickImages(): Promise<File[]> {
     input.type = 'file'
     input.accept = 'image/*'
     input.multiple = true
-    input.addEventListener('change', () => resolve(imageFilesOf(input.files)))
-    input.addEventListener('cancel', () => resolve([]))
-    input.click()
+    input.hidden = true
+    // Attached while the picker is open: a detached input may be collected before it answers.
+    document.body.append(input)
+    const done = (files: File[]) => {
+      input.remove()
+      resolve(files)
+    }
+    input.addEventListener('change', () => done(imageFilesOf(input.files)))
+    input.addEventListener('cancel', () => done([]))
+    try {
+      input.click()
+    } catch {
+      done([])
+    }
   })
+}
+
+/**
+ * A paste made of files only (a screenshot, a copied image file). With text
+ * beside the files (a copy from a word processor or a web page carries an
+ * image preview next to its text), the paste is left to CodeMirror.
+ */
+export function isFileOnlyPaste(data: Pick<DataTransfer, 'types'> | null | undefined): boolean {
+  const types = [...(data?.types ?? [])]
+  return !types.includes('text/plain') && !types.includes('text/html')
 }
 
 /** Paste and drop of image files (text pastes and drops are left to CodeMirror). */
 export const imageTransfer = EditorView.domEventHandlers({
   paste(event, view) {
     const files = imageFilesOf(event.clipboardData?.files)
-    if (files.length === 0 || !view.state.facet(imageInserterFacet) || view.state.readOnly) return false
+    if (files.length === 0 || !isFileOnlyPaste(event.clipboardData)) return false
+    if (!view.state.facet(imageInserterFacet) || view.state.readOnly) return false
     event.preventDefault()
     void addImages(view, files)
     return true

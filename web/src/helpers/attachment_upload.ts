@@ -23,3 +23,6 @@ export function classifyUploadError(error: unknown): UploadFailure {
 
 /** Whole-file retries of a 422 (bytes damaged on the way) before it is given up. */
 export const maxChecksumRetries = 3
+
+/** Attempts while the note of a file is still unknown to the server (404) before the file is given up. */
+export const maxMissingNoteAttempts = 8

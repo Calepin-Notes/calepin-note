@@ -7,6 +7,7 @@ import {
   imageInserterFacet,
   imageTransfer,
   insertReferences,
+  isFileOnlyPaste,
   pickImages,
   referenceInsertion,
   type ImageInserter,
@@ -38,9 +39,9 @@ function editor(doc: string, inserter: ImageInserter | null, extra: { readOnly?:
   return view
 }
 
-function clipboardEvent(type: string, files: File[]): Event {
+function clipboardEvent(type: string, files: File[], types: string[] = []): Event {
   const event = new Event(type, { bubbles: true, cancelable: true })
-  const transfer = { files, getData: () => '' }
+  const transfer = { files, types, getData: () => '' }
   Object.defineProperty(event, type === 'paste' ? 'clipboardData' : 'dataTransfer', { value: transfer })
   return event
 }
@@ -99,6 +100,21 @@ test('pasting an image file hands it to the inserter and writes the reference', 
   expect(event.defaultPrevented).toBe(true)
   expect(inserter).toHaveBeenCalledWith([png])
   await vi.waitFor(() => expect(target.state.doc.toString()).toBe('![cat](attachment:1)'))
+})
+
+test('a paste with text beside the image is left to CodeMirror', () => {
+  const inserter = vi.fn(async () => [])
+  const event = clipboardEvent('paste', [png], ['Files', 'text/plain', 'text/html'])
+
+  editor('', inserter).contentDOM.dispatchEvent(event)
+
+  expect(inserter).not.toHaveBeenCalled()
+})
+
+test('a paste of files only is taken over', () => {
+  expect(isFileOnlyPaste({ types: ['Files'] })).toBe(true)
+  expect(isFileOnlyPaste({ types: ['Files', 'text/plain'] })).toBe(false)
+  expect(isFileOnlyPaste(null)).toBe(true)
 })
 
 test('pasting text is left to CodeMirror', () => {
@@ -172,6 +188,7 @@ test('the file picker resolves to the chosen images', async () => {
   expect(input.accept).toBe('image/*')
   expect(input.multiple).toBe(true)
   expect(click).toHaveBeenCalled()
+  expect(input.isConnected).toBe(false)
   create.mockRestore()
 })
 
@@ -184,5 +201,17 @@ test('the file picker resolves to nothing when cancelled', async () => {
   input.dispatchEvent(new Event('cancel'))
 
   expect(await picked).toEqual([])
+  create.mockRestore()
+})
+
+test('the file picker resolves to nothing, and cleans up, when it cannot open', async () => {
+  const input = document.createElement('input')
+  const create = vi.spyOn(document, 'createElement').mockReturnValue(input)
+  vi.spyOn(input, 'click').mockImplementation(() => {
+    throw new Error('blocked')
+  })
+
+  expect(await pickImages()).toEqual([])
+  expect(input.isConnected).toBe(false)
   create.mockRestore()
 })
