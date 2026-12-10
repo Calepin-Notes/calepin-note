@@ -164,7 +164,17 @@ test('import the ZIP of an exported notebook under another notebook', async ({ p
   await expect(page.getByLabel('Import into').locator('option', { hasText: nested })).toHaveCount(1)
 })
 
+/** Makes the browser say which system it runs on, whatever the machine running the tests. */
+async function pretendPlatform(page: Page, platform: string): Promise<void> {
+  await page.addInitScript((name) => {
+    Object.defineProperty(navigator, 'userAgentData', { get: () => ({ platform: name }) })
+    Object.defineProperty(navigator, 'maxTouchPoints', { get: () => 0 })
+  }, platform)
+  await page.reload()
+}
+
 test('the Apple Notes guide is not offered away from a Mac', async ({ page }) => {
+  await pretendPlatform(page, 'Linux')
   await sidebar(page).getByRole('link', { name: 'Settings' }).click()
 
   await expect(page.getByTestId('import-files')).toBeVisible()
@@ -176,10 +186,7 @@ test('on a Mac, the Apple Notes guide gives the script, the command and the fold
 }) => {
   const target = `Apple ${unique()}`
   await createNotebook(page, target)
-  await page.addInitScript(() =>
-    Object.defineProperty(navigator, 'userAgentData', { get: () => ({ platform: 'macOS' }) })
-  )
-  await page.reload()
+  await pretendPlatform(page, 'macOS')
   await openImport(page, target)
 
   await page.getByRole('button', { name: 'Import from Apple Notes' }).click()

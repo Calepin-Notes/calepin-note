@@ -43,7 +43,7 @@
       "run": {
         "title": "2. Lancez-le dans le Terminal",
         "command": "Commande",
-        "hint": "macOS demande d’autoriser le Terminal à contrôler Notes : acceptez. Les notes verrouillées sont ignorées."
+        "hint": "macOS demande d’autoriser le Terminal à contrôler Notes : acceptez. Les notes verrouillées sont ignorées. Si le script est enregistré ailleurs que dans Téléchargements, ou sous un autre nom (« export-apple-notes (1).js »), adaptez le chemin dans la commande."
       },
       "pick": {
         "title": "3. Importez le dossier exporté",
