@@ -6,7 +6,7 @@ Document de référence à donner à une IA (ou à un designer) pour produire to
 
 ## 1. Le projet en bref
 
-- Calepin Notes est une application de prise de notes en Markdown, inspirée d'Inkdrop, utilisable hors ligne sur ordinateur et téléphone, avec un accès pour les agents IA (serveur MCP).
+- Calepin Notes est une application de prise de notes en Markdown, inspirée d'une application de notes existante, utilisable hors ligne sur ordinateur et téléphone, avec un accès pour les agents IA (serveur MCP).
 - Public visé : développeurs et utilisateurs à l'aise avec le Markdown, marché international (interface en français et en anglais).
 - « Calepin Notes » est un nom de travail : il n'est pas encore validé juridiquement. Le nom doit rester facile à remplacer partout.
 - Code hébergé dans l'organisation GitHub calepin-notes, dépôt calepin-notes.
