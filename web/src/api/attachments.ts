@@ -1,5 +1,5 @@
 import type { Attachment } from '@calepin/shared'
-import { csrfHeaders } from '@/api/client'
+import { csrfHeaders, httpFetch } from '@/api/transport'
 import { ApiError, toApiError } from '@/api/errors'
 import { expectedUserHeaders, unwrapData } from '@/api/sync'
 
@@ -26,7 +26,7 @@ export interface AttachmentTransport {
 async function send(path: string, init: RequestInit): Promise<Response> {
   let response: Response
   try {
-    response = await fetch(path, { ...init, credentials: 'same-origin' })
+    response = await httpFetch(path, init)
   } catch {
     throw new ApiError(0, 'E_NETWORK')
   }

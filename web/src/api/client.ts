@@ -1,21 +1,11 @@
-import { readCookie } from '@/helpers/cookies'
 import { ApiError, toApiError } from '@/api/errors'
+import { csrfHeaders, httpFetch } from '@/api/transport'
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
 /**
- * CSRF header of a state-changing request, from the XSRF-TOKEN cookie
- * (empty when there is none). Also used by the real-time client for its
- * subscribe requests.
- */
-export function csrfHeaders(): Record<string, string> {
-  const xsrf = readCookie(document.cookie, 'XSRF-TOKEN')
-  return xsrf ? { 'X-XSRF-TOKEN': xsrf } : {}
-}
-
-/**
- * The only place of the SPA that talks HTTP (outside the future sync engine):
- * session cookie, CSRF header, JSON and error translation.
+ * JSON requests to the API: CSRF header, JSON and error translation. The
+ * request itself leaves through `httpFetch` (web or desktop transport).
  */
 export async function apiRequest<T>(
   method: Method,
@@ -33,10 +23,9 @@ export async function apiRequest<T>(
 
   let response: Response
   try {
-    response = await fetch(path, {
+    response = await httpFetch(path, {
       method,
       headers,
-      credentials: 'same-origin',
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {

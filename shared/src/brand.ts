@@ -18,6 +18,12 @@ export const brand = {
   mcpServerName: "calepin-notes",
   /** Custom URL scheme used by the desktop app (calepin://note/<id>). */
   urlScheme: "calepin",
+  /**
+   * Bundle identifier of the desktop app. It names the app's data directory
+   * on the user's computer: changing it orphans the local notes of every
+   * installed copy.
+   */
+  desktopIdentifier: "app.calepin-notes.desktop",
   /** Production domain. Runtime URLs come from APP_URL; this is the default. */
   domain: "calepin-notes.app",
   /** Default sender for transactional e-mails. */

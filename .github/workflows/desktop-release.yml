@@ -1,0 +1,60 @@
+name: Desktop release
+
+# Builds the macOS installer (.dmg) of the desktop app. Manual only: macOS
+# runner minutes are billed well above Linux ones, so this never runs on a
+# push or a pull request (see .claude/rules/ci-minutes.md). Debug the build
+# on a Mac first (`pnpm desktop:build`), then run this once to publish.
+on:
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: 'Server the app talks to (empty: the production domain of the brand file)'
+        required: false
+        default: ''
+      draft_release:
+        description: 'Attach the .dmg to a draft GitHub release'
+        type: boolean
+        default: false
+
+concurrency:
+  group: desktop-release
+  cancel-in-progress: true
+
+jobs:
+  macos:
+    # Apple Silicon runner; Intel and universal builds wait for issue #117.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop/src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: Build the disk image
+        run: pnpm desktop:build
+        env:
+          VITE_SERVER_URL: ${{ inputs.server_url }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos-dmg
+          path: desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+      - name: Draft release
+        if: ${{ inputs.draft_release }}
+        run: |
+          version="$(node -p "require('./desktop/package.json').version")"
+          gh release create "desktop-v${version}" desktop/src-tauri/target/release/bundle/dmg/*.dmg \
+            --draft --title "Desktop ${version}" \
+            --notes "Unsigned build: see the README for the first launch on macOS."
+        env:
+          GH_TOKEN: ${{ github.token }}

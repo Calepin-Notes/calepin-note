@@ -1,0 +1,45 @@
+// @vitest-environment node
+import { fileURLToPath, URL } from 'node:url'
+import { afterEach, expect, test, vi } from 'vitest'
+import type { ConfigEnv, UserConfig } from 'vite'
+import viteConfig, { DESKTOP_DEV_PORT, DESKTOP_MODE } from '../vite.config'
+
+function configFor(mode: string): UserConfig {
+  const env: ConfigEnv = { mode, command: 'build' }
+  return (viteConfig as (env: ConfigEnv) => UserConfig)(env)
+}
+
+const VitePWA = vi.hoisted(() => vi.fn(() => []))
+vi.mock('vite-plugin-pwa', () => ({ VitePWA }))
+
+afterEach(() => {
+  vi.clearAllMocks()
+})
+
+/** Options the service worker plugin was created with. */
+function pwaOptionsUsed(): { disable?: boolean; manifest?: unknown } {
+  return (VitePWA.mock.calls[0] as unknown as [{ disable?: boolean; manifest?: unknown }])[0]
+}
+
+const dir = (path: string) => fileURLToPath(new URL(path, import.meta.url))
+
+test('builds the web app into server/public, with the service worker', () => {
+  const config = configFor('production')
+
+  expect(config.build?.outDir).toBe(dir('../../server/public'))
+  expect(config.server?.port).toBe(5173)
+  expect(pwaOptionsUsed().disable).toBe(false)
+  expect(pwaOptionsUsed().manifest).toBeDefined()
+})
+
+test('builds the desktop app into desktop/dist, without a service worker', () => {
+  const config = configFor(DESKTOP_MODE)
+
+  expect(config.build?.outDir).toBe(dir('../../desktop/dist'))
+  expect(pwaOptionsUsed().disable).toBe(true)
+})
+
+test('gives the desktop shell its own development port', () => {
+  expect(configFor(DESKTOP_MODE).server?.port).toBe(DESKTOP_DEV_PORT)
+  expect(DESKTOP_DEV_PORT).not.toBe(5173)
+})

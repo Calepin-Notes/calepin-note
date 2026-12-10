@@ -1,0 +1,118 @@
+// Builds the Tauri configuration of the desktop app from the brand file, so
+// that renaming the product only touches shared/src/brand.ts (SPEC §12).
+// Pure functions: scripts/tauri.mjs writes the result to
+// src-tauri/tauri.conf.json, which is generated and not versioned.
+
+/** Server of a development run (`pnpm dev`). */
+export const DEV_SERVER_URL = 'http://localhost:3333'
+
+/** Port of the web dev server in desktop mode (web/vite.config.ts). */
+export const DEV_PORT = 5174
+
+/** Label of the only window. */
+export const MAIN_WINDOW = 'main'
+
+/**
+ * Server the app is built for: `configured` (VITE_SERVER_URL) when given,
+ * else the local server in development and the production domain.
+ */
+export function resolveServerUrl(brand, { configured, dev }) {
+  const given = (configured ?? '').trim().replace(/\/+$/, '')
+  const url = given || (dev ? DEV_SERVER_URL : `https://${brand.domain}`)
+  let parsed
+  try {
+    parsed = new URL(url)
+  } catch {
+    throw new Error(`VITE_SERVER_URL is not a URL: ${url}`)
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    throw new Error(`VITE_SERVER_URL must be an http(s) URL: ${url}`)
+  }
+  if (parsed.pathname !== '/' || parsed.search || parsed.hash) {
+    throw new Error(`VITE_SERVER_URL must be an origin, without a path: ${url}`)
+  }
+  return parsed.origin
+}
+
+/**
+ * Content Security Policy of the bundled SPA. The server is absent from
+ * `connect-src` on purpose: API calls leave through the HTTP plugin (IPC),
+ * never from the webview. Images of a note may come from anywhere, as on
+ * the web; Shiki needs WebAssembly.
+ */
+export function contentSecurityPolicy({ dev }) {
+  const connect = ["'self'", 'ipc:', 'http://ipc.localhost']
+  if (dev) connect.push(`ws://localhost:${DEV_PORT}`, `http://localhost:${DEV_PORT}`)
+  return {
+    'default-src': ["'self'"],
+    'script-src': ["'self'", "'wasm-unsafe-eval'"],
+    'style-src': ["'self'", "'unsafe-inline'"],
+    'img-src': ["'self'", 'blob:', 'data:', 'https:', 'http:'],
+    'media-src': ["'self'", 'blob:', 'data:'],
+    'font-src': ["'self'", 'data:'],
+    'worker-src': ["'self'", 'blob:'],
+    'connect-src': connect,
+    'object-src': ["'none'"],
+  }
+}
+
+/**
+ * What the webview may ask the native side: HTTP requests to the server and
+ * nothing else, and opening web links in the system browser.
+ */
+export function mainCapability(serverUrl) {
+  return {
+    identifier: MAIN_WINDOW,
+    description: 'The main window talks to its server and opens web links in the browser.',
+    windows: [MAIN_WINDOW],
+    permissions: [
+      'core:default',
+      { identifier: 'http:default', allow: [{ url: `${serverUrl}/*` }] },
+      { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }] },
+    ],
+  }
+}
+
+/** The whole tauri.conf.json. */
+export function buildTauriConfig(brand, { serverUrl, version, dev = false }) {
+  return {
+    $schema: '../node_modules/@tauri-apps/cli/config.schema.json',
+    productName: brand.name,
+    identifier: brand.desktopIdentifier,
+    version,
+    build: {
+      frontendDist: '../dist',
+      devUrl: `http://localhost:${DEV_PORT}`,
+      beforeDevCommand: 'pnpm --filter web dev:desktop',
+      beforeBuildCommand: 'pnpm --filter web build:desktop',
+    },
+    app: {
+      windows: [
+        {
+          label: MAIN_WINDOW,
+          title: brand.name,
+          width: 1280,
+          height: 800,
+          minWidth: 360,
+          minHeight: 480,
+        },
+      ],
+      security: {
+        csp: contentSecurityPolicy({ dev }),
+        capabilities: [mainCapability(serverUrl)],
+      },
+    },
+    bundle: {
+      active: true,
+      // Apple Silicon disk image only for now (issues #117, #118).
+      targets: ['dmg'],
+      icon: ['icons/32x32.png', 'icons/128x128.png', 'icons/128x128@2x.png', 'icons/icon.icns', 'icons/icon.ico'],
+      macOS: {
+        // No Apple Developer account yet (issue #115): ad hoc signature,
+        // which Apple Silicon requires to run an app at all.
+        signingIdentity: '-',
+        minimumSystemVersion: '12.0',
+      },
+    },
+  }
+}

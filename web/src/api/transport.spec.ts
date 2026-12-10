@@ -1,0 +1,156 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { csrfHeaders, httpFetch, resetDesktopCsrf } from './transport'
+
+const nativeFetch = vi.hoisted(() => vi.fn())
+vi.mock('@tauri-apps/plugin-http', () => ({ fetch: nativeFetch }))
+
+const SERVER = 'https://notes.example.test'
+
+/**
+ * An answer of the native client: unlike a browser `Response`, it exposes
+ * the `Set-Cookie` headers of the server.
+ */
+function answer(setCookies: string[] = [], status = 200): Response {
+  const response = new Response(status === 204 ? null : '{}', { status })
+  vi.spyOn(response.headers, 'getSetCookie').mockReturnValue(setCookies)
+  return response
+}
+
+function desktop() {
+  vi.stubEnv('MODE', 'desktop')
+  vi.stubEnv('VITE_SERVER_URL', SERVER)
+}
+
+beforeEach(() => {
+  resetDesktopCsrf()
+})
+
+afterEach(() => {
+  vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
+  vi.clearAllMocks()
+  document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
+})
+
+test('web: sends a same-origin request with the session cookie', async () => {
+  const response = answer()
+  const fetchMock = vi.fn().mockResolvedValue(response)
+  vi.stubGlobal('fetch', fetchMock)
+
+  const received = await httpFetch('/api/auth/me', { method: 'GET' })
+
+  expect(received).toBe(response)
+  expect(fetchMock).toHaveBeenCalledWith('/api/auth/me', { method: 'GET', credentials: 'same-origin' })
+  expect(nativeFetch).not.toHaveBeenCalled()
+})
+
+test('web: reads the CSRF header from the cookie', () => {
+  document.cookie = 'XSRF-TOKEN=from-cookie'
+
+  expect(csrfHeaders()).toEqual({ 'X-XSRF-TOKEN': 'from-cookie' })
+})
+
+test('web: has no CSRF header without the cookie', () => {
+  expect(csrfHeaders()).toEqual({})
+})
+
+test('desktop: sends requests to the server through the native client', async () => {
+  desktop()
+  const fetchMock = vi.fn()
+  vi.stubGlobal('fetch', fetchMock)
+  nativeFetch.mockResolvedValue(answer())
+
+  await httpFetch('/api/auth/me', { headers: { Accept: 'application/json' } })
+
+  expect(nativeFetch).toHaveBeenCalledWith(`${SERVER}/api/auth/me`, {
+    headers: { Accept: 'application/json' },
+  })
+  expect(fetchMock).not.toHaveBeenCalled()
+})
+
+test('desktop: ignores the cookies of the webview', () => {
+  desktop()
+  document.cookie = 'XSRF-TOKEN=from-cookie'
+
+  expect(csrfHeaders()).toEqual({})
+})
+
+test('desktop: keeps the CSRF token of the last answer, decoded', async () => {
+  desktop()
+  nativeFetch.mockResolvedValue(answer(['session=s; Path=/; HttpOnly', 'XSRF-TOKEN=e%3Aabc; Path=/']))
+
+  await httpFetch('/api/auth/me')
+
+  expect(csrfHeaders()).toEqual({ 'X-XSRF-TOKEN': 'e:abc' })
+})
+
+test('desktop: keeps its token when an answer sets no CSRF cookie', async () => {
+  desktop()
+  nativeFetch.mockResolvedValueOnce(answer(['XSRF-TOKEN=first; Path=/'])).mockResolvedValueOnce(answer())
+
+  await httpFetch('/api/auth/me')
+  await httpFetch('/api/auth/me')
+
+  expect(csrfHeaders()).toEqual({ 'X-XSRF-TOKEN': 'first' })
+})
+
+test('desktop: adds the CSRF header to a state-changing request', async () => {
+  desktop()
+  nativeFetch.mockResolvedValue(answer(['XSRF-TOKEN=token; Path=/']))
+  await httpFetch('/api/auth/me')
+
+  await httpFetch('/api/sync/push', { method: 'POST', headers: { Accept: 'application/json' }, body: '{}' })
+
+  const [url, init] = nativeFetch.mock.calls[1] as [string, RequestInit]
+  const headers = new Headers(init.headers)
+  expect(url).toBe(`${SERVER}/api/sync/push`)
+  expect(init.method).toBe('POST')
+  expect(init.body).toBe('{}')
+  expect(headers.get('X-XSRF-TOKEN')).toBe('token')
+  expect(headers.get('Accept')).toBe('application/json')
+})
+
+test('desktop: does not add the CSRF header to a read', async () => {
+  desktop()
+  nativeFetch.mockResolvedValue(answer(['XSRF-TOKEN=token; Path=/']))
+  await httpFetch('/api/auth/me')
+
+  await httpFetch('/api/sync/pull', { method: 'GET' })
+
+  const [, init] = nativeFetch.mock.calls[1] as [string, RequestInit]
+  expect(new Headers(init.headers).has('X-XSRF-TOKEN')).toBe(false)
+})
+
+test('desktop: fetches a token first when a state-changing request has none', async () => {
+  desktop()
+  nativeFetch
+    .mockResolvedValueOnce(answer(['XSRF-TOKEN=fresh; Path=/'], 401))
+    .mockResolvedValueOnce(answer([], 204))
+
+  await httpFetch('/api/auth/logout', { method: 'POST' })
+
+  expect(nativeFetch).toHaveBeenCalledTimes(2)
+  expect(nativeFetch.mock.calls[0]?.[0]).toBe(`${SERVER}/api/auth/me`)
+  const [url, init] = nativeFetch.mock.calls[1] as [string, RequestInit]
+  expect(url).toBe(`${SERVER}/api/auth/logout`)
+  expect(new Headers(init.headers).get('X-XSRF-TOKEN')).toBe('fresh')
+})
+
+test('desktop: forgets the token when the server clears the cookie', async () => {
+  desktop()
+  nativeFetch
+    .mockResolvedValueOnce(answer(['XSRF-TOKEN=token; Path=/']))
+    .mockResolvedValueOnce(answer(['XSRF-TOKEN=; Max-Age=0; Path=/']))
+
+  await httpFetch('/api/auth/me')
+  await httpFetch('/api/auth/me')
+
+  expect(csrfHeaders()).toEqual({})
+})
+
+test('desktop: lets a network failure through to the caller', async () => {
+  desktop()
+  nativeFetch.mockRejectedValue(new Error('offline'))
+
+  await expect(httpFetch('/api/auth/me')).rejects.toThrow('offline')
+})

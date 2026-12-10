@@ -54,6 +54,22 @@ pnpm test:e2e                             # Playwright
 - **Stockage persistant** : demandé au premier lancement ; le résultat, l'espace utilisé et le bouton « Exporter toutes les notes » sont dans **Réglages › Stockage et hors ligne**.
 - **Tester** : `pnpm test:e2e` (projet `pwa`) coupe le réseau, recharge l'application, crée et modifie une note, vérifie le rendu du code, des formules et des diagrammes, puis la synchronisation au retour du réseau.
 
+## Application de bureau (macOS)
+
+La même application dans une fenêtre native (Tauri 2), installable depuis une image disque `.dmg`. Elle s'ouvre sans réseau ; les notes restent sur l'ordinateur et se synchronisent avec le serveur pour lequel l'application a été construite.
+
+```bash
+pnpm desktop:dev                                            # fenêtre de développement, serveur local (pnpm dev à côté)
+pnpm desktop:build                                          # .dmg pour le domaine de production
+VITE_SERVER_URL=http://localhost:3333 pnpm desktop:build    # .dmg pour un autre serveur
+```
+
+Prérequis sur le Mac : outils en ligne de commande Xcode (`xcode-select --install`) et Rust (rustup). Le `.dmg` est écrit dans `desktop/src-tauri/target/release/bundle/dmg/`. Le workflow GitHub **Desktop release**, lancé à la main, construit le même fichier sur un runner macOS.
+
+**Premier lancement d'un `.dmg` téléchargé** : l'application n'est pas encore signée par un compte Apple Developer, macOS la bloque donc une fois. Ouvrir l'application, fermer l'avertissement, puis aller dans **Réglages Système › Confidentialité et sécurité** et cliquer sur **« Ouvrir quand même »**. Si macOS la déclare « endommagée » : `xattr -dr com.apple.quarantine "/Applications/Calepin Notes.app"`.
+
+Limites actuelles : Apple Silicon uniquement, pas de mise à jour automatique (réinstaller le `.dmg`), pas de temps réel entre appareils (synchronisation périodique). Détails et fonctionnement : `desktop/README.md`.
+
 ## Import
 
 **Réglages › Import** lit des fichiers `.md` et `.html`, un dossier entier ou une archive `.zip` (par exemple un « Exporter tout ») : les sous-dossiers deviennent des carnets imbriqués, l'en-tête YAML de nos exports est relu (étiquettes, statut, dates), le HTML est converti en Markdown. Tout se fait sur l'appareil, même hors ligne. Les images rangées avec les notes (même dossier ou même archive) et les images intégrées (`data:`) deviennent des pièces jointes ; une image introuvable ou refusée laisse un marqueur dans la note et peut être rattachée plus tard (« Rattacher des images »). Un réimport crée toujours de nouvelles notes. Mode d'emploi et limites : `docs/import.md`.
