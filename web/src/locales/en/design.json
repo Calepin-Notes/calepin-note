@@ -48,6 +48,7 @@
     "menuChoiceComfortable": "Comfortable",
     "buttonLink": "Button-styled link",
     "skipLink": "Skip link",
-    "skipLinkHint": "Press Tab at the top of the page: the first stop jumps to the main content."
+    "skipLinkHint": "Press Tab at the top of the page: the first stop jumps to the main content.",
+    "toggleHint": "A hint says what the setting does."
   }
 }

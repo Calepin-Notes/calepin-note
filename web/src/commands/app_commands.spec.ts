@@ -127,6 +127,11 @@ test('opens the settings and the shortcut list', () => {
   expect(deps.router.push).toHaveBeenCalledWith(shortcutsRoute)
 })
 
+test('opens the activity statistics', () => {
+  command('app.stats').run()
+  expect(deps.router.push).toHaveBeenCalledWith({ name: 'stats' })
+})
+
 test('asks the header for the outline and the actions menu', () => {
   command('editor.outline').run()
   command('editor.actions').run()

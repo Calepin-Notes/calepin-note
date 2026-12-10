@@ -36,7 +36,11 @@
         "smart": "Tout sauf le tableau ou le code sous le curseur",
         "all": "Toutes les lignes",
         "prose": "Prose seule"
-      }
+      },
+      "fetchUrlTitles": "Titre des liens collés",
+      "fetchUrlTitlesHint": "Une adresse web collée est envoyée au serveur {name}, qui lit le titre de la page. Une adresse avec des paramètres (?…) n'est jamais envoyée.",
+      "githubSnippets": "Extraits GitHub",
+      "githubSnippetsHint": "À l'ouverture d'une note, cet appareil contacte GitHub pour charger les lignes citées par ses liens."
     },
     "toolbar": {
       "label": "Mise en forme (Alt+F10)",
@@ -136,7 +140,16 @@
       "matches": "{current} sur {total}",
       "noMatches": "Aucun résultat",
       "openImage": "Ouvrir l’image",
-      "imageUnavailable": "Image supprimée ou indisponible hors ligne"
+      "imageUnavailable": "Image supprimée ou indisponible hors ligne",
+      "githubSnippet": {
+        "loading": "Chargement du code…",
+        "truncated": "{count} premières lignes seulement",
+        "open": "Ouvrir sur GitHub",
+        "notFound": "Fichier ou lignes introuvables (dépôts publics uniquement)",
+        "tooLarge": "Trop volumineux pour être affiché ici",
+        "network": "Le code n’a pas pu être chargé",
+        "offline": "Indisponible hors ligne"
+      }
     },
     "image": {
       "viewer": {
@@ -166,6 +179,12 @@
         "storage": "{filename} n’a pas pu être enregistré sur cet appareil.",
         "dismiss": "Fermer"
       }
+    },
+    "urlPaste": {
+      "label": "Format du lien (Alt+F10)",
+      "titled": "Lien avec titre",
+      "bare": "Adresse seule",
+      "autolink": "Entre chevrons"
     }
   }
 }

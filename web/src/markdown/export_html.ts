@@ -1,6 +1,9 @@
+import type { GithubPermalink } from '@calepin/shared'
 import { escapeHtml } from '@/helpers/code_html'
+import type { GithubSnippetState } from '@/helpers/github_snippets'
 import type { PreviewLabels } from './env'
 import { renderDiagram } from './diagrams'
+import { cachedGithubSnippet, loadGithubSnippets } from './github_snippets'
 import { cachedHighlight, highlightBlocks } from './highlighter'
 import { loadMath } from './math'
 import { renderMarkdown } from './renderer'
@@ -17,6 +20,8 @@ export interface ExportHtmlOptions {
   drawDiagram?: (source: string) => Promise<string>
   /** `data:` URI of an attachment image (null when its file is not available). */
   resolveImage?: (id: string) => Promise<string | null>
+  /** `false` (the device setting is off): GitHub links stay links, the cache is not read. */
+  githubSnippets?: boolean
 }
 
 /** Elements only useful inside the app: buttons, and KaTeX's styled copy of each formula. */
@@ -77,16 +82,34 @@ export async function staticExportHtml(
   return template.innerHTML
 }
 
+/** Only a snippet whose code is known is embedded; any other link stays a plain link. */
+function exportSnippet(link: GithubPermalink): GithubSnippetState | null {
+  const state = cachedGithubSnippet(link)
+  return state?.status === 'loaded' ? state : null
+}
+
 /**
  * Rendered body of a note: KaTeX and highlighting are awaited (unknown languages and
  * a failed Shiki load leave plain code), then the HTML is made static.
+ * GitHub snippets come from the local cache only: an export never goes to
+ * the network, so a link whose code was never shown on this device stays a link;
+ * with the device setting off, every such link does.
  */
 export async function renderExportHtml(body: string, options: ExportHtmlOptions): Promise<string> {
   await loadMath()
-  const first = renderMarkdown(body, { labels: options.labels, highlight: cachedHighlight })
-  const highlighted = await highlightBlocks(first.codeBlocks).catch(() => false)
-  const html = highlighted
-    ? renderMarkdown(body, { labels: options.labels, highlight: cachedHighlight }).html
-    : first.html
+  const render = () =>
+    renderMarkdown(body, {
+      labels: options.labels,
+      highlight: cachedHighlight,
+      githubSnippet: exportSnippet,
+      githubSnippets: options.githubSnippets,
+    })
+  let rendered = render()
+  if (rendered.githubLinks.length > 0) {
+    await loadGithubSnippets(rendered.githubLinks, { network: false }).catch(() => undefined)
+    rendered = render()
+  }
+  const highlighted = await highlightBlocks(rendered.codeBlocks).catch(() => false)
+  const html = highlighted ? render().html : rendered.html
   return staticExportHtml(html, options.drawDiagram, options.resolveImage)
 }

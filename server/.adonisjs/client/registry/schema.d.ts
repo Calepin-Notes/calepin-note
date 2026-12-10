@@ -294,6 +294,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/mcp_controller').default['handle']>>>
     }
   }
+  'url_title.show': {
+    methods: ["POST"]
+    pattern: '/api/url-title'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/url_title').lookupUrlTitleValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/url_title').lookupUrlTitleValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/url_title_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/url_title_controller').default['show']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/url_title_controller').default['show']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'stats.task_checks': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/stats/task-checks'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/stats').listTaskChecksValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/stats_controller').default['taskChecks']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/stats_controller').default['taskChecks']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/stats_controller').default['taskChecks']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'realtime.events': {
     methods: ["GET","HEAD"]
     pattern: '/__transmit/events'

@@ -15,3 +15,21 @@ test('can be disabled', () => {
   const wrapper = mount(BaseToggle, { props: { label: 'x', modelValue: true, disabled: true } })
   expect(wrapper.get('input').attributes('disabled')).toBeDefined()
 })
+
+test('describes the checkbox with its hint', () => {
+  const wrapper = mount(BaseToggle, {
+    props: { label: 'Titles', hint: 'Sends the address.', modelValue: true },
+  })
+
+  const hint = wrapper.get('p')
+
+  expect(hint.text()).toBe('Sends the address.')
+  expect(wrapper.get('input').attributes('aria-describedby')).toBe(hint.attributes('id'))
+})
+
+test('has no description without a hint', () => {
+  const wrapper = mount(BaseToggle, { props: { label: 'x', modelValue: true } })
+
+  expect(wrapper.find('p').exists()).toBe(false)
+  expect(wrapper.get('input').attributes('aria-describedby')).toBeUndefined()
+})

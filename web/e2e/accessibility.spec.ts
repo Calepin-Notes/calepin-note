@@ -112,6 +112,17 @@ for (const { family, scheme } of themeCases) {
         expect(await violations(page)).toEqual([])
       })
 
+      test('stats page has no violation', async ({ page }) => {
+        await signIn(page, email, { goto: true })
+        await page
+          .getByRole('navigation', { name: 'Sidebar' })
+          .getByRole('link', { name: 'Statistics' })
+          .click()
+        await expect(page.getByRole('grid', { name: /^Activity per day/ })).toBeVisible()
+        await expect(page.getByTestId('stats-notice')).toContainText('Tasks checked updated')
+        expect(await violations(page)).toEqual([])
+      })
+
       test.describe('phone', () => {
         test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 

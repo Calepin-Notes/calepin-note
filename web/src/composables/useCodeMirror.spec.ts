@@ -13,6 +13,12 @@ const labels: EditorLabels = {
   createNote: (title) => title,
   slash: {},
   image: { size: 'Size', small: 'Small', medium: 'Medium', large: 'Large', original: 'Original' },
+  urlPaste: {
+    label: 'Link format',
+    titled: 'Link with title',
+    bare: 'Address only',
+    autolink: 'In angle brackets',
+  },
   alerts: {},
 }
 

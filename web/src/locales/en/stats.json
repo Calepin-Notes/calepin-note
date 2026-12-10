@@ -1,0 +1,42 @@
+{
+  "stats": {
+    "title": "Activity",
+    "open": "Statistics",
+    "backToNotes": "Back to notes",
+    "description": "Notes created and tasks checked over the last 52 weeks, by day on this device's calendar.",
+    "tiles": {
+      "notesCreated": "Notes created",
+      "tasksChecked": "Tasks checked",
+      "currentStreak": "Current streak",
+      "longestStreak": "Longest streak"
+    },
+    "days": "0 days | {n} day | {n} days",
+    "empty": "No activity yet. Create a note or check a task and your days will fill in here.",
+    "heatmap": {
+      "title": "Last 52 weeks",
+      "caption": "Activity per day over the last 52 weeks, one column per week",
+      "weekday": "Day",
+      "series": {
+        "legend": "Show",
+        "all": "All",
+        "notes": "Notes",
+        "tasks": "Tasks"
+      },
+      "day": "{date}: {notes}, {tasks}",
+      "notes": "no note created | {n} note created | {n} notes created",
+      "tasks": "no task checked | {n} task checked | {n} tasks checked",
+      "less": "Less",
+      "more": "More",
+      "hint": "Point at a day, or move with the arrow keys, to see its details."
+    },
+    "notice": {
+      "needsConnection": "Tasks checked are worked out by the server: connect once to load them. Notes created are counted on this device and already shown.",
+      "offline": "Offline. Tasks checked last updated {date}.",
+      "failed": "Tasks checked could not be refreshed. Last updated {date}.",
+      "failedNoCache": "Tasks checked could not be loaded for now.",
+      "updating": "Updating tasks checked…",
+      "updated": "Tasks checked updated {date}.",
+      "partial": "Tasks checked are not all loaded yet: the rest of the history will be fetched on the next visit."
+    }
+  }
+}

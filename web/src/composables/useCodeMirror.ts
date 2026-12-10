@@ -4,6 +4,7 @@ import { EditorView, type Command, type KeyBinding, type ViewUpdate } from '@cod
 import type { ImageInserter } from '@/editor/attachments'
 import type { EditorLabels } from '@/editor/facets'
 import type { NoteLinkProvider } from '@/editor/note_link_completion'
+import { urlTitlesExtension, type UrlTitleFetcher } from '@/editor/url_paste'
 import {
   compartments,
   editorExtensions,
@@ -11,6 +12,7 @@ import {
   lineNumbersExtension,
   readOnlyExtension,
   shortcutsExtension,
+  urlTitleFetcherOf,
   type EditorOptions,
 } from '@/editor/setup'
 import { tableAt, type TableContext } from '@/editor/tables'
@@ -33,6 +35,8 @@ export interface CodeMirrorBinding {
   links: NoteLinkProvider
   /** Stores image files as attachments of the open note (paste, drop, `/image`). */
   insertImages?: ImageInserter
+  /** Reads the title of the page behind a pasted address. */
+  fetchUrlTitle?: UrlTitleFetcher
   onChange: (doc: string) => void
 }
 
@@ -78,6 +82,7 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
       keyBindings: binding.keyBindings.value,
       links: binding.links,
       insertImages: binding.insertImages,
+      fetchUrlTitle: binding.fetchUrlTitle,
       onUpdate,
     }
     return EditorState.create({ doc, extensions: editorExtensions(setup, binding.options.value) })
@@ -114,6 +119,7 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
           compartments.readOnly.reconfigure(readOnlyExtension(options.readOnly)),
           compartments.lineNumbers.reconfigure(lineNumbersExtension(options.lineNumbers)),
           compartments.wrap.reconfigure(wrapModeFacet.of(options.wrap)),
+          compartments.urlTitles.reconfigure(urlTitlesExtension(urlTitleFetcherOf(binding, options))),
         ],
       }),
     { deep: true }

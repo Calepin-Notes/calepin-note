@@ -5,7 +5,8 @@
       "email": "Saisissez une adresse e-mail valide.",
       "minLength": "Au moins {min} caractères.",
       "maxLength": "Au plus {max} caractères.",
-      "enum": "Valeur invalide."
+      "enum": "Valeur invalide.",
+      "httpUrl": "Saisissez une URL http ou https."
     }
   }
 }

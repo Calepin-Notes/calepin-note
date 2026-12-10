@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
 import { effectScope, nextTick, ref } from 'vue'
+import { githubSnippetTestLabels } from '@/markdown/test_labels'
 import type { PreviewLabels } from '@/markdown/env'
 import { flushPromises } from '@vue/test-utils'
+import { loadGithubSnippets, retryGithubSnippets } from '@/markdown/github_snippets'
 import { highlightBlocks } from '@/markdown/highlighter'
 import { usePreviewHtml } from './usePreviewHtml'
 
@@ -10,6 +12,39 @@ vi.mock('@/markdown/highlighter', () => ({
   cachedHighlight: vi.fn(() => null),
   highlightBlocks: vi.fn(async () => false),
 }))
+
+const snippets = vi.hoisted(() => ({
+  states: new Map<string, unknown>(),
+  listeners: new Set<() => void>(),
+}))
+
+vi.mock('@/markdown/github_snippets', () => ({
+  cachedGithubSnippet: vi.fn((link: { path: string }) => snippets.states.get(link.path) ?? null),
+  loadGithubSnippets: vi.fn(async () => undefined),
+  retryGithubSnippets: vi.fn(),
+  onGithubSnippetsChange: vi.fn((listener: () => void) => {
+    snippets.listeners.add(listener)
+    return () => snippets.listeners.delete(listener)
+  }),
+}))
+
+const permalink = 'https://github.com/acme/tools/blob/main/a.ts#L1-L2'
+const loadedSnippet = {
+  status: 'loaded',
+  snippet: { code: 'first\nsecond', startLine: 1, endLine: 2, truncated: false },
+}
+
+/** The loader found something: it tells every preview. */
+function snippetsChanged(): void {
+  for (const listener of [...snippets.listeners]) listener()
+}
+
+beforeEach(() => {
+  snippets.states.clear()
+  snippets.listeners.clear()
+  vi.mocked(loadGithubSnippets).mockClear()
+  vi.mocked(retryGithubSnippets).mockClear()
+})
 
 const labels = ref<PreviewLabels>({
   copy: 'Copy',
@@ -19,6 +54,7 @@ const labels = ref<PreviewLabels>({
   fullscreen: 'F',
   openImage: 'O',
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
+  githubSnippet: githubSnippetTestLabels,
 })
 
 test('renders at once, then again after a typing pause', async () => {
@@ -75,4 +111,124 @@ test('holds renders while paused, then catches up', async () => {
   expect(preview?.html.value).toContain('Two</h1>')
   scope.stop()
   vi.useRealTimers()
+})
+
+test('shows a GitHub link as a placeholder and asks for its code', () => {
+  const scope = effectScope()
+  const preview = scope.run(() => usePreviewHtml(ref(`text\n\n${permalink}`), labels))
+
+  expect(preview?.html.value).toContain('github-snippet-pending')
+  expect(preview?.html.value).toContain(`href="${permalink}"`)
+  expect(loadGithubSnippets).toHaveBeenCalledTimes(1)
+  expect(vi.mocked(loadGithubSnippets).mock.calls[0]?.[0]).toMatchObject([{ owner: 'acme', path: 'a.ts' }])
+  scope.stop()
+})
+
+test('asks for nothing when the note has no GitHub snippet link', () => {
+  const scope = effectScope()
+  scope.run(() => usePreviewHtml(ref(`see ${permalink} here`), labels))
+
+  expect(loadGithubSnippets).not.toHaveBeenCalled()
+  scope.stop()
+})
+
+test('renders the code once the loader has it, and highlights it', async () => {
+  vi.mocked(highlightBlocks).mockClear()
+  const scope = effectScope()
+  const preview = scope.run(() => usePreviewHtml(ref(permalink), labels))
+  await flushPromises()
+
+  snippets.states.set('a.ts', loadedSnippet)
+  snippetsChanged()
+
+  expect(preview?.html.value).toContain('<span class="line">first</span>')
+  expect(preview?.html.value).not.toContain('github-snippet-pending')
+  expect(vi.mocked(highlightBlocks).mock.calls.at(-1)?.[0]).toEqual([{ code: 'first\nsecond', lang: 'ts' }])
+  scope.stop()
+})
+
+test('renders a failure with its message', () => {
+  snippets.states.set('a.ts', { status: 'failed', reason: 'not_found' })
+  const scope = effectScope()
+  const preview = scope.run(() => usePreviewHtml(ref(permalink), labels))
+
+  expect(preview?.html.value).toContain('github-snippet-failed')
+  expect(preview?.html.value).toContain('Not found')
+  scope.stop()
+})
+
+test('a snippet that arrives while paused waits for the pause to end', async () => {
+  const paused = ref(false)
+  const scope = effectScope()
+  const preview = scope.run(() => usePreviewHtml(ref(permalink), labels, { paused }))
+  paused.value = true
+  await nextTick()
+
+  snippets.states.set('a.ts', loadedSnippet)
+  snippetsChanged()
+  expect(preview?.html.value).toContain('github-snippet-pending')
+
+  paused.value = false
+  await nextTick()
+  expect(preview?.html.value).toContain('<span class="line">first</span>')
+  scope.stop()
+})
+
+test('tries the failed snippets again when the network comes back', () => {
+  snippets.states.set('a.ts', { status: 'failed', reason: 'offline' })
+  const scope = effectScope()
+  scope.run(() => usePreviewHtml(ref(permalink), labels))
+  expect(loadGithubSnippets).toHaveBeenCalledTimes(1)
+
+  window.dispatchEvent(new Event('online'))
+
+  expect(retryGithubSnippets).toHaveBeenCalledTimes(1)
+  expect(loadGithubSnippets).toHaveBeenCalledTimes(2)
+  scope.stop()
+})
+
+test('stops listening to the loader and the network once disposed', () => {
+  const scope = effectScope()
+  scope.run(() => usePreviewHtml(ref(permalink), labels))
+  scope.stop()
+
+  window.dispatchEvent(new Event('online'))
+  snippetsChanged()
+
+  expect(snippets.listeners.size).toBe(0)
+  expect(retryGithubSnippets).not.toHaveBeenCalled()
+  expect(loadGithubSnippets).toHaveBeenCalledTimes(1)
+})
+
+test('with the setting off, a GitHub link stays a link and nothing is asked', () => {
+  snippets.states.set('a.ts', loadedSnippet)
+  const scope = effectScope()
+  const preview = scope.run(() =>
+    usePreviewHtml(ref(`text\n\n${permalink}`), labels, { githubSnippets: ref(false) })
+  )
+
+  expect(preview?.html.value).not.toContain('github-snippet')
+  expect(preview?.html.value).toContain(`<a href="${permalink}"`)
+  expect(loadGithubSnippets).not.toHaveBeenCalled()
+  scope.stop()
+})
+
+test('turning the setting on or off renders the open note again', async () => {
+  const githubSnippets = ref(false)
+  const scope = effectScope()
+  const preview = scope.run(() => usePreviewHtml(ref(permalink), labels, { githubSnippets }))
+  expect(preview?.html.value).not.toContain('github-snippet')
+
+  githubSnippets.value = true
+  await nextTick()
+
+  expect(preview?.html.value).toContain('github-snippet-pending')
+  expect(loadGithubSnippets).toHaveBeenCalledTimes(1)
+
+  githubSnippets.value = false
+  await nextTick()
+
+  expect(preview?.html.value).not.toContain('github-snippet')
+  expect(loadGithubSnippets).toHaveBeenCalledTimes(1)
+  scope.stop()
 })
