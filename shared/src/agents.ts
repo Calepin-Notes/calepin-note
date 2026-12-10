@@ -61,13 +61,47 @@ export const mcpPath = '/mcp'
 /** Name under which the connection command registers the server. */
 export const mcpServerName = brand.slug
 
+/** Address of the MCP endpoint of a server, without a doubled slash. */
+export function mcpServerUrl(origin: string): string {
+  return `${origin.replace(/\/+$/, '')}${mcpPath}`
+}
+
 /**
  * Claude Code command connecting an agent to the MCP server
  * (SPEC §8.7, §10).
  */
 export function mcpConnectCommand(input: { origin: string; secret: string }): string {
-  const url = `${input.origin.replace(/\/+$/, '')}${mcpPath}`
-  return `claude mcp add --transport http ${mcpServerName} ${url} --header "Authorization: Bearer ${input.secret}"`
+  return `claude mcp add --transport http ${mcpServerName} ${mcpServerUrl(input.origin)} --header "Authorization: Bearer ${input.secret}"`
+}
+
+/**
+ * JSON configuration for the agents without a ready command: the
+ * `mcpServers` entry of an MCP client configuration file, with the token
+ * as an HTTP header (SPEC §8.7).
+ */
+export function mcpConnectConfig(input: { origin: string; secret: string }): string {
+  const config = {
+    mcpServers: {
+      [mcpServerName]: {
+        type: 'http',
+        url: mcpServerUrl(input.origin),
+        headers: { Authorization: `Bearer ${input.secret}` },
+      },
+    },
+  }
+  return JSON.stringify(config, null, 2)
+}
+
+/** Ways of connecting an agent offered once a token is created. */
+export const mcpConnectTargets = ['claude_code', 'json'] as const
+export type McpConnectTarget = (typeof mcpConnectTargets)[number]
+
+/** Text to copy for each connection target. */
+export function mcpConnectSnippets(input: {
+  origin: string
+  secret: string
+}): Record<McpConnectTarget, string> {
+  return { claude_code: mcpConnectCommand(input), json: mcpConnectConfig(input) }
 }
 
 /** Kind of agent action shown in the activity panel (SPEC §5). */

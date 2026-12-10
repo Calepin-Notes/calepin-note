@@ -69,6 +69,20 @@ Le serveur MCP (SPEC §10) répond sur `POST /mcp` (Streamable HTTP, sans état)
 claude mcp add --transport http calepin-notes https://notes.example.com/mcp --header "Authorization: Bearer cpn_…"
 ```
 
+   Pour un autre agent, choisir « Autres agents » : le dialogue donne une configuration JSON à ajouter au fichier de configuration MCP de l'agent (le fichier et son format exact dépendent de l'agent) :
+
+```json
+{
+  "mcpServers": {
+    "calepin-notes": {
+      "type": "http",
+      "url": "https://notes.example.com/mcp",
+      "headers": { "Authorization": "Bearer cpn_…" }
+    }
+  }
+}
+```
+
 En local, l'adresse est `http://localhost:3333/mcp`. Un jeton se révoque depuis les mêmes réglages ; il cesse de fonctionner immédiatement.
 
 - **Outils** : `search_notes`, `read_note`, `list_notebooks`, `list_tags`, `list_templates` (tous les jetons) ; `create_note` (avec `template` facultatif), `update_note` (refusé si `base_revision` est périmée, la version actuelle est renvoyée), `append_to_note`, `set_status`, `trash_note`, `create_notebook`, `rename_notebook`, `create_tag` (jetons « Lecture et écriture » seulement). Aucun outil ne supprime définitivement : `trash_note` met à la corbeille.
