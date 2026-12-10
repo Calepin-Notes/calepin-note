@@ -144,14 +144,18 @@ export default class AttachmentService {
       if (!attachment || attachment.deletedAt) throw new AttachmentNotFoundError()
       await this.softDeleteRow(repository, attachment)
     })
-    await this.storage.remove(user.id, id)
+    await this.storage.remove(user.id, id).catch((error: unknown) => {
+      logger.error({ err: error, userId: user.id }, 'attachment cleanup failed')
+    })
     this.realtime.notify(user.id, origin ? { type: 'changed', origin } : { type: 'changed' })
   }
 
   /**
    * Soft-deletes the live attachments of a note that was just deleted (sync
    * tombstone) and removes their files when `trx` commits. Call it inside
-   * the write transaction of the note.
+   * the write transaction of the note. Only the sync push path deletes notes
+   * for good and calls this: the MCP `trash_note` just moves a note to the
+   * trash, its attachments stay.
    */
   async softDeleteForNote(
     trx: TransactionClientContract,
@@ -195,7 +199,11 @@ export default class AttachmentService {
     if (!isAttachmentMimeType(input.mimeType)) {
       throw new AttachmentUnsupportedTypeError()
     }
-    if (input.contentLength !== null && input.contentLength > maxAttachmentBytes) {
+    const length = input.contentLength
+    if (length !== null && (!Number.isFinite(length) || length < 0)) {
+      throw new AttachmentTooLargeError('Invalid Content-Length')
+    }
+    if (length !== null && length > maxAttachmentBytes) {
       throw new AttachmentTooLargeError()
     }
   }
@@ -220,7 +228,7 @@ export default class AttachmentService {
     const repository = new OwnedRepository(Attachment, ownerId, trx)
     const existing = await repository.find(input.id)
     if (existing) {
-      return this.resume(ownerId, existing, file)
+      return this.resume(ownerId, existing, { ...file, noteId: input.noteId })
     }
     await this.assertCanCreate({ trx, ownerId, input, file })
     const attachment = await this.writer.create(repository, {
@@ -235,6 +243,12 @@ export default class AttachmentService {
       author: appRevisionAuthor,
     })
     await this.storage.write(ownerId, input.id, file.bytes)
+    // The file is new (the id was free): a rollback must not leave it orphaned.
+    trx.on('rollback', () => {
+      void this.storage.remove(ownerId, input.id).catch((error: unknown) => {
+        logger.error({ err: error, userId: ownerId }, 'attachment cleanup failed')
+      })
+    })
     return { attachment, created: true }
   }
 
@@ -242,9 +256,10 @@ export default class AttachmentService {
   private async resume(
     ownerId: string,
     existing: Attachment,
-    file: ValidatedFile
+    file: ValidatedFile & { noteId: string }
   ): Promise<StoredAttachment> {
-    if (existing.deletedAt || existing.sha256 !== file.sha256) {
+    const { noteId } = file
+    if (existing.deletedAt || existing.sha256 !== file.sha256 || existing.noteId !== noteId) {
       throw new AttachmentConflictError()
     }
     if (!(await this.storage.exists(ownerId, existing.id))) {

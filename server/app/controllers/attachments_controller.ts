@@ -5,7 +5,7 @@ import AttachmentService from '#services/attachment_service'
 import AttachmentTransformer from '#transformers/attachment_transformer'
 import { attachmentUploadValidator } from '#validators/attachments'
 import { readAttachmentHeaders } from '#helpers/attachment_headers'
-import { mediaType } from '#helpers/request_body'
+import { mediaType, parseContentLength } from '#helpers/request_body'
 import { syncClientOrigin } from '#helpers/realtime'
 
 /**
@@ -20,7 +20,6 @@ export default class AttachmentsController {
     const meta = await request.validateUsing(attachmentUploadValidator, {
       data: readAttachmentHeaders((name) => request.header(name)),
     })
-    const length = request.header('content-length')
     const { attachment, created } = await this.attachments.store(auth.getUserOrFail(), {
       id: params.id,
       noteId: meta.note_id,
@@ -28,7 +27,7 @@ export default class AttachmentsController {
       sha256: meta.sha256,
       mimeType: mediaType(request.header('content-type')),
       stream: request.request,
-      contentLength: length ? Number(length) : null,
+      contentLength: parseContentLength(request.header('content-length')),
       origin: syncClientOrigin(request.header(syncClientHeader)),
     })
     response.status(created ? 201 : 200)
@@ -41,6 +40,8 @@ export default class AttachmentsController {
     response.header('X-Content-Type-Options', 'nosniff')
     response.header('Cache-Control', 'private, max-age=31536000, immutable')
     response.header('Content-Disposition', 'inline')
+    response.header('Content-Security-Policy', "default-src 'none'; sandbox")
+    response.header('Vary', 'Cookie')
     return response.send(bytes)
   }
 

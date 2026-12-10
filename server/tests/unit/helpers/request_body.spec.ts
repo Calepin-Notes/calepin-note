@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { Readable } from 'node:stream'
-import { mediaType, readLimited } from '#helpers/request_body'
+import { mediaType, parseContentLength, readLimited } from '#helpers/request_body'
 
 test.group('readLimited', () => {
   test('returns the whole body within the limit', async ({ assert }) => {
@@ -15,6 +15,25 @@ test.group('readLimited', () => {
     const stream = Readable.from([Buffer.from('abc'), Buffer.from('def')])
 
     assert.isNull(await readLimited(stream, 4))
+  })
+
+  test('resolves at once on excess, without reading the rest of the stream', async ({ assert }) => {
+    let pulled = 0
+    const stream = new Readable({
+      read() {
+        pulled += 1
+        this.push(Buffer.alloc(10))
+      },
+    })
+
+    const body = await readLimited(stream, 25)
+
+    assert.isNull(body)
+    assert.isTrue(stream.isPaused())
+    const afterResolve = pulled
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    assert.equal(pulled, afterResolve)
+    stream.destroy()
   })
 
   test('returns an empty buffer for an empty body', async ({ assert }) => {
@@ -32,5 +51,19 @@ test.group('mediaType', () => {
   test('is null without a header', ({ assert }) => {
     assert.isNull(mediaType(undefined))
     assert.isNull(mediaType(' '))
+  })
+})
+
+test.group('parseContentLength', () => {
+  test('parses a plain integer and treats a missing header as null', ({ assert }) => {
+    assert.equal(parseContentLength('120'), 120)
+    assert.isNull(parseContentLength(undefined))
+    assert.isNull(parseContentLength(''))
+  })
+
+  test('returns NaN for garbage, negative and fractional values', ({ assert }) => {
+    ;['abc', '-5', '1.5', '1e3', '0x10'].forEach((value) => {
+      assert.isNaN(parseContentLength(value)!)
+    })
   })
 })

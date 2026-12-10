@@ -9,7 +9,7 @@
 ## Comportements notables
 
 - Chaque appel est journalisé dans `agent_activity` (`read` pour les deux lectures, `write` pour l'ajout, avec la note concernée) et signale les applications ouvertes.
-- `add_attachment` s'exécute dans la transaction du `ToolRunner` (même verrou utilisateur, ligne d'activité comprise) via la nouvelle méthode `AttachmentService.storeWithin`. La note reçoit `agent_unread` : sa révision augmente d'un cran (une `base_revision` lue avant l'ajout sera périmée pour `update_note`).
+- `add_attachment` s'exécute dans la transaction du `ToolRunner` (même verrou utilisateur, ligne d'activité comprise) via la nouvelle méthode `AttachmentService.storeWithin`. (Corrigé ensuite : voir 2026-12-10-1830, la note n’est plus modifiée.)
 - `ToolOutcome` accepte des `images` : le résultat de l'outil contient alors des blocs `image` après le bloc texte JSON.
 
 ## Fichiers

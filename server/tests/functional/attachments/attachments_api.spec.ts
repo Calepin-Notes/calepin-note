@@ -175,6 +175,18 @@ test.group('Attachments: upload', (group) => {
     assert.equal(await rowCount(), 0)
   })
 
+  test('re-sending an id with another note is a conflict', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    const [one, two] = await NoteFactory.merge({ userId: user.id }).createMany(2)
+    const id = uuidv7()
+    await uploadAs(client, user, { id, noteId: one!.id })
+
+    const response = await uploadAs(client, user, { id, noteId: two!.id })
+
+    response.assertStatus(409)
+    assert.equal((response.body() as { code?: string }).code, attachmentErrorCodes.conflict)
+  })
+
   test('accepts a file of exactly 1 MB', async ({ client }) => {
     const user = await UserFactory.create()
     const note = await NoteFactory.merge({ userId: user.id }).create()
@@ -285,6 +297,8 @@ test.group('Attachments: download', (group) => {
     assert.equal(response.header('x-content-type-options'), 'nosniff')
     assert.equal(response.header('cache-control'), 'private, max-age=31536000, immutable')
     assert.equal(response.header('content-disposition'), 'inline')
+    assert.equal(response.header('content-security-policy'), "default-src 'none'; sandbox")
+    assert.include(response.header('vary'), 'Cookie')
     assert.isTrue(Buffer.from(response.response.body).equals(bytes))
   })
 

@@ -4,12 +4,9 @@ import { inject } from '@adonisjs/core'
 import { v7 as uuidv7 } from 'uuid'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Attachment from '#models/attachment'
-import Note from '#models/note'
 import OwnedRepository from '#services/owned_repository'
-import EntityWriteService from '#services/entity_write_service'
 import AgentNoteService from '#services/agent_note_service'
 import AttachmentService from '#services/attachment_service'
-import { tokenAuthor } from '#services/agent_library_service'
 import { detectImageMimeType } from '#helpers/image_signature'
 import type { AgentCaller } from '#types/agents'
 
@@ -36,7 +33,6 @@ export interface AgentAttachmentWrite {
 @inject()
 export default class AgentAttachmentService {
   constructor(
-    private writer: EntityWriteService,
     private notes: AgentNoteService,
     private attachments: AttachmentService
   ) {}
@@ -70,8 +66,11 @@ export default class AgentAttachmentService {
   }
 
   /**
-   * Stores an image on a note and marks the note as written by an agent.
-   * The type comes from the bytes, never from the agent.
+   * Stores an image on a note. Idempotent: when the note already has a live
+   * attachment with the same SHA-256, that one is returned (`created: false`)
+   * and nothing is stored. The type comes from the bytes, never from the
+   * agent. The note row is left alone (no revision bump, no `sync_seq`):
+   * `agent_unread` is set by the body-writing tools.
    *
    * @throws NoteNotFoundError, AttachmentTooLargeError,
    * AttachmentUnsupportedTypeError, AttachmentQuotaExceededError
@@ -82,19 +81,23 @@ export default class AgentAttachmentService {
     input: AgentAttachmentInput
   ): Promise<AgentAttachmentWrite> {
     const note = await this.notes.find(trx, caller.user.id, input.noteId)
-    const { attachment, created } = await this.attachments.storeWithin(trx, caller.user, {
+    const sha256 = createHash('sha256').update(input.bytes).digest('hex')
+    const existing = await new OwnedRepository(Attachment, caller.user.id, trx)
+      .query()
+      .where('attachments.note_id', note.id)
+      .where('attachments.sha256', sha256)
+      .whereNull('attachments.deleted_at')
+      .orderBy('attachments.created_at')
+      .first()
+    if (existing) return { attachment: existing, created: false }
+    return this.attachments.storeWithin(trx, caller.user, {
       id: uuidv7(),
       noteId: note.id,
       filename: input.filename,
       mimeType: detectImageMimeType(input.bytes),
-      sha256: createHash('sha256').update(input.bytes).digest('hex'),
+      sha256,
       stream: Readable.from([input.bytes]),
       contentLength: input.bytes.length,
     })
-    await this.writer.update(new OwnedRepository(Note, caller.user.id, trx), note, {
-      attributes: { agentUnread: true },
-      author: tokenAuthor(caller),
-    })
-    return { attachment, created }
   }
 }

@@ -1,4 +1,11 @@
 import { test } from '@japa/runner'
+import { readdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import app from '@adonisjs/core/services/app'
+import AttachmentStorage from '#services/attachment_storage'
+import EntityWriteService from '#services/entity_write_service'
+import AgentAttachmentService from '#services/agent_attachment_service'
+import type { AgentCaller } from '#types/agents'
 import db from '@adonisjs/lucid/services/db'
 import {
   attachmentErrorCodes,
@@ -23,6 +30,14 @@ async function agentSetup(ability: 'read' | 'read_write' = 'read_write') {
   return { user, note, agent }
 }
 
+async function filesUnder(root: string): Promise<string[]> {
+  const entries = await readdir(root, { recursive: true, withFileTypes: true }).catch(() => [])
+  return entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .sort()
+}
+
 async function activityOf(userId: string) {
   return db.from('agent_activity').where('user_id', userId).orderBy('sync_seq')
 }
@@ -30,9 +45,7 @@ async function activityOf(userId: string) {
 test.group('MCP: add_attachment', (group) => {
   setupHttpGroup(group)
 
-  test('stores an image on the note and marks the note as written by an agent', async ({
-    assert,
-  }) => {
+  test('stores an image on the note without touching the note', async ({ assert }) => {
     const { user, note, agent } = await agentSetup()
     const bytes = imageBytes('image/png', 300)
 
@@ -53,7 +66,66 @@ test.group('MCP: add_attachment', (group) => {
     const row = await db.from('attachments').where('id', data.id).firstOrFail()
     assert.equal(row.user_id, user.id)
     const noteRow = await db.from('notes').where('id', note.id).firstOrFail()
-    assert.isTrue(noteRow.agent_unread)
+    assert.equal(noteRow.revision, note.revision)
+    assert.equal(noteRow.sync_seq, note.syncSeq)
+    assert.equal(noteRow.agent_unread, note.agentUnread)
+    await agent.close()
+  })
+
+  test('adding the same image twice returns the first attachment', async ({ assert }) => {
+    const { note, agent } = await agentSetup()
+    const args = {
+      note_id: note.id,
+      filename: 'plan.png',
+      data: imageBytes('image/png', 300).toString('base64'),
+    }
+
+    const first = await callTool(agent, 'add_attachment', args)
+    const second = await callTool(agent, 'add_attachment', { ...args, filename: 'again.png' })
+
+    assert.isFalse(second.isError)
+    assert.equal(second.data.id, first.data.id)
+    assert.equal(second.data.filename, 'plan.png')
+    assert.lengthOf(await db.from('attachments'), 1)
+    await agent.close()
+  })
+
+  test('the same image on another note is stored again', async ({ assert }) => {
+    const { user, note, agent } = await agentSetup()
+    const other = await NoteFactory.merge({ userId: user.id }).create()
+    const data = imageBytes('image/png', 300).toString('base64')
+
+    await callTool(agent, 'add_attachment', { note_id: note.id, filename: 'a.png', data })
+    await callTool(agent, 'add_attachment', { note_id: other.id, filename: 'a.png', data })
+
+    assert.lengthOf(await db.from('attachments'), 2)
+    await agent.close()
+  })
+
+  test('leaves no file on disk when the transaction fails after the file was written', async ({
+    assert,
+  }) => {
+    const { user, note, agent } = await agentSetup()
+    const storage = await app.container.make(AttachmentStorage)
+    const writer = await app.container.make(EntityWriteService)
+    const service = await app.container.make(AgentAttachmentService)
+    const caller = { user } as AgentCaller
+    const before = await filesUnder(storage.root)
+
+    await writer
+      .transaction(user.id, async (trx) => {
+        await service.add(trx, caller, {
+          noteId: note.id,
+          filename: 'a.png',
+          bytes: imageBytes('image/png', 200),
+        })
+        throw new Error('rollback')
+      })
+      .catch(() => null)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    assert.deepEqual(await filesUnder(storage.root), before)
+    assert.lengthOf(await db.from('attachments'), 0)
     await agent.close()
   })
 
@@ -128,16 +200,35 @@ test.group('MCP: add_attachment', (group) => {
   test('refuses a file over 1 MB', async ({ assert }) => {
     const { user, note, agent } = await agentSetup()
 
-    const { data, isError } = await callTool(agent, 'add_attachment', {
-      note_id: note.id,
-      filename: 'big.png',
-      data: imageBytes('image/png', maxAttachmentBytes + 1).toString('base64'),
-    })
+    // The base64 length limit refuses it before decoding.
+    const result = await agent
+      .callTool({
+        name: 'add_attachment',
+        arguments: {
+          note_id: note.id,
+          filename: 'big.png',
+          data: imageBytes('image/png', maxAttachmentBytes + 1).toString('base64'),
+        },
+      })
+      .catch((error: Error) => error)
 
-    assert.isTrue(isError)
-    assert.equal(data.error, attachmentErrorCodes.tooLarge)
+    const failed = result instanceof Error || (result as { isError?: boolean }).isError === true
+    assert.isTrue(failed)
     assert.lengthOf(await db.from('attachments'), 0)
     assert.lengthOf(await activityOf(user.id), 0)
+    await agent.close()
+  })
+
+  test('accepts a file of exactly 1 MB', async ({ assert }) => {
+    const { note, agent } = await agentSetup()
+
+    const { isError } = await callTool(agent, 'add_attachment', {
+      note_id: note.id,
+      filename: 'edge.png',
+      data: imageBytes('image/png', maxAttachmentBytes).toString('base64'),
+    })
+
+    assert.isFalse(isError)
     await agent.close()
   })
 

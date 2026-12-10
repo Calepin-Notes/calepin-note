@@ -9,6 +9,7 @@ import EntityWriteService from '#services/entity_write_service'
 import {
   AttachmentConflictError,
   AttachmentNotFoundError,
+  AttachmentQuotaExceededError,
   AttachmentTooLargeError,
   AttachmentUnsupportedTypeError,
   AttachmentChecksumMismatchError,
@@ -17,7 +18,8 @@ import { imageBytes, sha256Of } from '#tests/utils/attachments'
 import { truncateDb } from '#tests/utils/db'
 import { UserFactory } from '#database/factories/user_factory'
 import { NoteFactory } from '#database/factories/note_factory'
-import { maxAttachmentBytes } from '@calepin/shared'
+import { maxAttachmentBytes, maxAttachmentsBytesPerUser } from '@calepin/shared'
+import { AttachmentFactory } from '#database/factories/attachment_factory'
 
 function upload(
   noteId: string,
@@ -93,6 +95,135 @@ test.group('AttachmentService', (group) => {
     assert.instanceOf(errors[2], AttachmentChecksumMismatchError)
     assert.instanceOf(errors[3], AttachmentConflictError)
     assert.instanceOf(errors[4], AttachmentNotFoundError)
+  })
+
+  test('removes the new file when the surrounding transaction rolls back', async ({ assert }) => {
+    const service = await app.container.make(AttachmentService)
+    const storage = await app.container.make(AttachmentStorage)
+    const writer = await app.container.make(EntityWriteService)
+    const user = await UserFactory.create()
+    const note = await NoteFactory.merge({ userId: user.id }).create()
+    const input = upload(note.id)
+
+    await writer
+      .transaction(user.id, async (trx) => {
+        await service.storeWithin(trx, user, input)
+        assert.isTrue(await storage.exists(user.id, input.id))
+        throw new Error('rollback')
+      })
+      .catch(() => null)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    assert.isFalse(await storage.exists(user.id, input.id))
+    assert.lengthOf(await db.from('attachments'), 0)
+  })
+
+  test('keeps the file of a committed upload', async ({ assert }) => {
+    const service = await app.container.make(AttachmentService)
+    const storage = await app.container.make(AttachmentStorage)
+    const user = await UserFactory.create()
+    const note = await NoteFactory.merge({ userId: user.id }).create()
+    const input = upload(note.id)
+    await service.store(user, input)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    assert.isTrue(await storage.exists(user.id, input.id))
+  })
+
+  test('does not remove an existing file when a replay rolls back', async ({ assert }) => {
+    const service = await app.container.make(AttachmentService)
+    const storage = await app.container.make(AttachmentStorage)
+    const writer = await app.container.make(EntityWriteService)
+    const user = await UserFactory.create()
+    const note = await NoteFactory.merge({ userId: user.id }).create()
+    const input = upload(note.id)
+    await service.store(user, input)
+
+    await writer
+      .transaction(user.id, async (trx) => {
+        await service.storeWithin(trx, user, upload(note.id, { id: input.id }))
+        throw new Error('rollback')
+      })
+      .catch(() => null)
+    await new Promise((resolve) => setTimeout(resolve, 50))
+
+    assert.isTrue(await storage.exists(user.id, input.id))
+  })
+
+  test('refuses a replay of the id on another note', async ({ assert }) => {
+    const service = await app.container.make(AttachmentService)
+    const user = await UserFactory.create()
+    const [one, two] = await NoteFactory.merge({ userId: user.id }).createMany(2)
+    const input = upload(one!.id)
+    await service.store(user, input)
+
+    const error = await service
+      .store(user, upload(two!.id, { id: input.id }))
+      .catch((e: unknown) => e)
+
+    assert.instanceOf(error, AttachmentConflictError)
+  })
+
+  test('refuses a non-finite or negative Content-Length', async ({ assert }) => {
+    const service = await app.container.make(AttachmentService)
+    const user = await UserFactory.create()
+    const note = await NoteFactory.merge({ userId: user.id }).create()
+
+    const errors = await Promise.all(
+      [Number.NaN, Number.POSITIVE_INFINITY, -1].map((contentLength) =>
+        service.store(user, upload(note.id, { contentLength })).catch((e: unknown) => e)
+      )
+    )
+
+    errors.forEach((error) => assert.instanceOf(error, AttachmentTooLargeError))
+    assert.lengthOf(await db.from('attachments'), 0)
+  })
+
+  test('keeps the quota under concurrent uploads that only fit one by one', async ({ assert }) => {
+    const service = await app.container.make(AttachmentService)
+    const user = await UserFactory.create()
+    const note = await NoteFactory.merge({ userId: user.id }).create()
+    const count = maxAttachmentsBytesPerUser / maxAttachmentBytes - 1
+    await AttachmentFactory.merge({
+      userId: user.id,
+      noteId: note.id,
+      sizeBytes: maxAttachmentBytes,
+    }).createMany(count)
+    const big = (fill: number) => imageBytes('image/png', maxAttachmentBytes, fill)
+
+    const results = await Promise.allSettled([
+      service.store(user, upload(note.id, { bytes: big(1) })),
+      service.store(user, upload(note.id, { bytes: big(2) })),
+    ])
+
+    assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1)
+    const rejected = results.find((result) => result.status === 'rejected')
+    assert.instanceOf((rejected as PromiseRejectedResult).reason, AttachmentQuotaExceededError)
+    assert.lengthOf(await db.from('attachments'), count + 1)
+  })
+
+  test('logs and goes on when the file cannot be removed after a delete', async ({ assert }) => {
+    const service = await app.container.make(AttachmentService)
+    const storage = await app.container.make(AttachmentStorage)
+    const user = await UserFactory.create()
+    const note = await NoteFactory.merge({ userId: user.id }).create()
+    const input = upload(note.id)
+    await service.store(user, input)
+    const original = storage.remove.bind(storage)
+    storage.remove = async () => {
+      throw new Error('disk failure')
+    }
+    app.container.swap(AttachmentStorage, () => storage)
+
+    try {
+      await service.remove(user, input.id)
+    } finally {
+      storage.remove = original
+      app.container.restore(AttachmentStorage)
+    }
+
+    const row = await db.from('attachments').where('id', input.id).firstOrFail()
+    assert.isNotNull(row.deleted_at)
   })
 
   test('reads only the attachments of the user', async ({ assert }) => {
@@ -187,6 +318,16 @@ test.group('AttachmentService', (group) => {
 })
 
 test.group('AttachmentStorage', () => {
+  test('refuses ids that are not UUIDs', async ({ assert }) => {
+    const storage = await app.container.make(AttachmentStorage)
+
+    await assert.rejects(() => storage.write('../etc', uuidv7(), Buffer.from('x')), /UUID/)
+    await assert.rejects(() => storage.read(uuidv7(), '../../passwd'), /UUID/)
+    await assert.rejects(() => storage.exists(uuidv7(), 'a/b'), /UUID/)
+    await assert.rejects(() => storage.remove('x', 'y'), /UUID/)
+    await assert.rejects(() => storage.removeUser('..'), /UUID/)
+  })
+
   test('reads nothing for a file that does not exist', async ({ assert }) => {
     const storage = await app.container.make(AttachmentStorage)
 

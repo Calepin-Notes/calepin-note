@@ -6,11 +6,8 @@ import { base64Length, isBase64 } from '#helpers/base64'
 import { entityId, name } from '#mcp/schemas'
 import type { ToolContext } from '#mcp/read_tools'
 
-/**
- * Looser than the file limit on purpose: a file over `maxAttachmentBytes`
- * is refused by the service with a message the agent can act on.
- */
-const maxEncodedLength = base64Length(maxAttachmentBytes * 2)
+/** Exact base64 length (padding included) of a file of `maxAttachmentBytes`. */
+const maxEncodedLength = base64Length(maxAttachmentBytes)
 
 const fileData = z
   .string()
@@ -73,13 +70,13 @@ export function registerAttachmentWriteTools(server: McpServer, context: ToolCon
     'add_attachment',
     {
       title: 'Attach an image to a note',
-      description: `Attaches an image file to a note: pass its base64 data. The type is read from the bytes. Refused over ${maxAttachmentBytes} bytes, or when the account storage is full. To show it in the note, add ![description](attachment:<id>) to the body (append_to_note).`,
+      description: `Attaches an image file to a note: pass its base64 data. The type is read from the bytes. Refused over ${maxAttachmentBytes} bytes, or when the account storage is full. Adding the same image twice to a note returns the existing attachment (created: false) and does not change the note. To show it in the note, add ![description](attachment:<id>) to the body (append_to_note).`,
       inputSchema: z.object({
         note_id: entityId('note'),
         filename: name(maxAttachmentFilenameLength),
         data: fileData,
       }),
-      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
     ({ note_id, filename, data }) =>
       runner.run(caller, { tool: 'add_attachment', action: 'write', writes: true }, async (trx) => {
