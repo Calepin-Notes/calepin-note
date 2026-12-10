@@ -98,10 +98,13 @@ test.group('URL title', (group) => {
     const user = await UserFactory.create()
     const fetcher = fakeFetcher(htmlPage('<title>Never read</title>'))
 
-    const missing = await client.post('/api/url-title').json({}).loginAs(user)
+    const missing = await client
+      .post('/api/url-title')
+      .json({} as never)
+      .loginAs(user)
     const wrongType = await client
       .post('/api/url-title')
-      .json({ url: ['https://example.com/'] })
+      .json({ url: ['https://example.com/'] as never })
       .loginAs(user)
 
     missing.assertStatus(422)

@@ -71,6 +71,12 @@ export const apiRateLimits = {
    */
   urlTitlePerUser: 30,
   urlTitlePerIp: 60,
+  /**
+   * Activity statistics: each call scans a page of the note history. A
+   * first load asks page after page, later ones once per visit.
+   */
+  statsPerUser: 30,
+  statsPerIp: 60,
 } as const
 
 export const rateLimitWindow = '1 minute'
@@ -171,6 +177,20 @@ export const throttleUrlTitle = limiter.define('url_title', (ctx) => {
 export const throttleUrlTitleIp = limiter.define('url_title_ip', (ctx) => {
   return limiter
     .allowRequests(apiRateLimits.urlTitlePerIp)
+    .every(rateLimitWindow)
+    .usingKey(`ip:${ctx.request.ip()}`)
+})
+
+export const throttleStats = limiter.define('stats', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.statsPerUser)
+    .every(rateLimitWindow)
+    .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
+})
+
+export const throttleStatsIp = limiter.define('stats_ip', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.statsPerIp)
     .every(rateLimitWindow)
     .usingKey(`ip:${ctx.request.ip()}`)
 })

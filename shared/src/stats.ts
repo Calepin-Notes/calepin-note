@@ -27,7 +27,7 @@ export interface TaskCheck {
 
 /**
  * Answer of `GET /api/stats/task-checks?since=<IsoDateTime>`: the revisions
- * written after `since` (or over the whole history window) that checked at
+ * written at or after `since` (or over the whole history window) that checked at
  * least one task, oldest first.
  */
 export interface TaskChecksResponse {
