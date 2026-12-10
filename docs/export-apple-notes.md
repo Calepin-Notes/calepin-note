@@ -4,7 +4,9 @@ L'app Notes d'Apple n'a pas d'export exploitable (seulement du PDF, note par not
 
 ## Utilisation
 
-Sur le Mac, dans le Terminal, depuis le dépôt (ou après avoir copié le seul fichier `export-apple-notes.js`) :
+Le plus simple : dans l'application ouverte sur le Mac, **Réglages › Import › Importer depuis Notes d'Apple** donne le script à télécharger et la commande à copier.
+
+À la main, sur le Mac, dans le Terminal, depuis le dépôt (ou après avoir copié le seul fichier `export-apple-notes.js`) :
 
 ```bash
 osascript -l JavaScript scripts/export-apple-notes.js ~/Desktop/notes-export

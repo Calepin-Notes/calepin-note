@@ -64,7 +64,7 @@ Si l'import s'arrête en cours de route, les lots déjà écrits sont conservés
 ## Depuis d'autres applications
 
 - **Calepin Notes** : « Exporter tout » (ou l'export d'un carnet en Markdown), puis importer le `.zip`.
-- **App Notes d'Apple** : un script macOS produit un dossier importable, voir `docs/export-apple-notes.md` (issue #75).
+- **App Notes d'Apple** : sur un Mac, le bouton « Importer depuis Notes d'Apple » ouvre un guide en trois étapes (télécharger le script, copier la commande, choisir le dossier exporté). Le bouton n'apparaît ni sur iPhone ou iPad, ni sur les autres ordinateurs. Détail du script : `docs/export-apple-notes.md`.
 - **Autres** : tout export en fichiers Markdown ou HTML rangés en dossiers.
 
 ## Pour les développeurs

@@ -30,6 +30,27 @@
     "empty": "Aucun fichier Markdown ou HTML à importer.",
     "failure": "L’import s’est arrêté avant la fin. Les notes déjà importées sont conservées.",
     "details": "Détails techniques",
-    "dismiss": "Fermer"
+    "dismiss": "Fermer",
+    "appleNotes": {
+      "open": "Importer depuis Notes d’Apple",
+      "title": "Importer depuis Notes d’Apple",
+      "intro": "Un script exporte vos notes sur ce Mac, sans rien envoyer en ligne. Vous importez ensuite le dossier obtenu.",
+      "download": {
+        "title": "1. Téléchargez le script",
+        "action": "Télécharger le script",
+        "failed": "Le script n’a pas pu être téléchargé."
+      },
+      "run": {
+        "title": "2. Lancez-le dans le Terminal",
+        "command": "Commande",
+        "hint": "macOS demande d’autoriser le Terminal à contrôler Notes : acceptez. Les notes verrouillées sont ignorées."
+      },
+      "pick": {
+        "title": "3. Importez le dossier exporté",
+        "hint": "Choisissez le dossier « notes-export » créé sur le Bureau.",
+        "action": "Choisir le dossier exporté"
+      },
+      "close": "Fermer"
+    }
   }
 }

@@ -30,6 +30,27 @@
     "empty": "No Markdown or HTML file to import.",
     "failure": "The import stopped before the end. Notes already imported are kept.",
     "details": "Technical details",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "appleNotes": {
+      "open": "Import from Apple Notes",
+      "title": "Import from Apple Notes",
+      "intro": "A script exports your notes on this Mac, sending nothing online. You then import the folder it creates.",
+      "download": {
+        "title": "1. Download the script",
+        "action": "Download the script",
+        "failed": "The script could not be downloaded."
+      },
+      "run": {
+        "title": "2. Run it in Terminal",
+        "command": "Command",
+        "hint": "macOS asks to let Terminal control Notes: accept. Locked notes are left out."
+      },
+      "pick": {
+        "title": "3. Import the exported folder",
+        "hint": "Choose the “notes-export” folder created on the Desktop.",
+        "action": "Choose the exported folder"
+      },
+      "close": "Close"
+    }
   }
 }

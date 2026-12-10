@@ -163,3 +163,47 @@ test('import the ZIP of an exported notebook under another notebook', async ({ p
   const nested = `${target} / ${source} / Travail / Projets`
   await expect(page.getByLabel('Import into').locator('option', { hasText: nested })).toHaveCount(1)
 })
+
+test('the Apple Notes guide is not offered away from a Mac', async ({ page }) => {
+  await sidebar(page).getByRole('link', { name: 'Settings' }).click()
+
+  await expect(page.getByTestId('import-files')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Import from Apple Notes' })).toHaveCount(0)
+})
+
+test('on a Mac, the Apple Notes guide gives the script, the command and the folder picker', async ({
+  page,
+}) => {
+  const target = `Apple ${unique()}`
+  await createNotebook(page, target)
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'userAgentData', { get: () => ({ platform: 'macOS' }) })
+  )
+  await page.reload()
+  await openImport(page, target)
+
+  await page.getByRole('button', { name: 'Import from Apple Notes' }).click()
+  const guide = page.getByRole('dialog', { name: 'Import from Apple Notes' })
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    guide.getByRole('button', { name: 'Download the script' }).click(),
+  ])
+  expect(download.suggestedFilename()).toBe('export-apple-notes.js')
+  expect(await readFile(await download.path(), 'utf8')).toContain("Application('Notes')")
+  await expect(guide).toContainText(
+    'osascript -l JavaScript ~/Downloads/export-apple-notes.js ~/Desktop/notes-export'
+  )
+
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    guide.getByRole('button', { name: 'Choose the exported folder' }).click(),
+  ])
+  await chooser.setFiles(fixtures)
+
+  await expect(guide).toBeHidden()
+  await expect(page.getByTestId('import-report-notes')).toHaveText('3 notes imported')
+  await backToNotes(page)
+  await page.reload()
+  await expand(page, target)
+  await expect(notebookRow(page, 'Recettes')).toBeVisible()
+})

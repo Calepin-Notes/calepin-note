@@ -8,11 +8,21 @@ import type { Modifier } from './key_bindings'
 interface NavigatorLike {
   userAgent: string
   userAgentData?: { platform?: string }
+  maxTouchPoints?: number
 }
 
 export function isApplePlatform(nav: NavigatorLike): boolean {
   const platform = nav.userAgentData?.platform ?? nav.userAgent
   return /mac|iphone|ipad|ipod/i.test(platform)
+}
+
+/**
+ * A Mac computer, not an iPhone or an iPad: an iPad asking for desktop sites
+ * says « Macintosh » too, but only it has a touch screen.
+ */
+export function isMacComputer(nav: NavigatorLike): boolean {
+  const platform = nav.userAgentData?.platform ?? nav.userAgent
+  return /mac/i.test(platform) && (nav.maxTouchPoints ?? 0) <= 1
 }
 
 /** On Apple platforms `ctrl` is the Control key (⌃), apart from Cmd (⌘). */
