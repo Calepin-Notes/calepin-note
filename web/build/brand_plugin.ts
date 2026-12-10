@@ -25,7 +25,9 @@ function declarations(vars: Record<string, string>, indent: string): string[] {
  * element to preview a theme inside another one, the light theme
  * included); before the app
  * has set the attribute, the dark theme follows a system that prefers a
- * dark scheme. The `dark:` variant matches every dark theme.
+ * dark scheme. The `dark:` variant matches every dark theme and all its
+ * descendants, a nested preview of a light theme included: previews only
+ * use token utilities, never `dark:`.
  */
 export function renderBrandTheme(): string {
   const darkSelectors = themeNames.filter(isDarkTheme).map((theme) => `[data-theme=${theme}]`)

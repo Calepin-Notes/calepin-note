@@ -14,8 +14,11 @@
   - migration `add_theme_to_users_table` : colonnes `users.theme` (nulle tant qu'aucun thème n'est choisi, contrainte sur les familles connues) et `users.theme_step_seen_at` ;
   - `AuthUser` gagne `theme` (`ThemeFamily | null`) et `themeStepSeen` (booléen) ;
   - `PATCH /api/account` accepte `theme` et `themeStepSeen: true` ; tous ses champs deviennent optionnels (`timeZone` compris) et seuls les champs fournis changent ;
-  - à la connexion, le thème du compte s'applique à l'appareil. Un compte sans thème reprend celui de l'appareil s'il n'est pas Calepin : les comptes existants gardent ainsi leur choix actuel ;
-  - un choix fait hors ligne est gardé sur l'appareil (`account.pendingUpdate` dans localStorage) et envoyé au retour du réseau, au prochain chargement ou à la prochaine connexion ;
+  - à la connexion, le thème du compte s'applique à l'appareil ;
+  - un compte existant sans thème garde celui de son appareil, enregistré une fois (Calepin compris). Il ne reprend jamais le thème laissé par un autre utilisateur du même navigateur : l'appareil retient à qui appartient son thème (`appearance.paletteOwner`) ;
+  - un nouveau compte part toujours de Calepin, quel que soit le thème affiché sur l'appareil ;
+  - un choix fait hors ligne est gardé sur l'appareil, par utilisateur (`account.pendingUpdate.<id>` dans localStorage), et envoyé au retour du réseau, au prochain chargement ou à la prochaine connexion ;
+  - un refus de validation du serveur (422) annule le choix à l'écran : le profil et le thème reviennent à ceux du compte ;
   - le mode (système, clair, sombre) reste propre à chaque appareil (`appearance.theme`), et `appearance.palette` garde la copie locale du thème pour le premier affichage.
 - **Sélecteur visuel** (`web/src/components/theme/ThemePicker.vue`, `ThemePreview.vue`) :
   - une carte par thème, avec une miniature de note (titre, gras, italique, code, lien, citation) dessinée avec les jetons du thème ;
@@ -25,7 +28,8 @@
   - pour dessiner un thème dans un autre, chaque thème (clair compris) redéfinit ses variables sous `[data-theme='<nom>']`, sur n'importe quel élément.
 - **Étape « Personnalisez »** (`/welcome`, `web/src/pages/app/WelcomePage.vue`) :
   - affichée une seule fois par compte, à la première entrée dans l'application une fois l'adresse e-mail vérifiée (lien de vérification ou de réinitialisation du mot de passe) ;
-  - « Suivant » garde le choix ; « Passer » revient à Calepin et au mode du système ;
+  - « Suivant » garde le choix ; « Passer » revient à Calepin et au mode du système. Dans les deux cas le thème gardé est enregistré sur le compte, Calepin compris ;
+  - la page demandée au départ (par exemple `/settings`) s'ouvre une fois l'étape terminée ;
   - les comptes existants ne la voient pas (la migration les marque comme l'ayant vue) ;
   - elle fonctionne hors ligne : l'étape est notée comme vue sur l'appareil, puis enregistrée sur le compte.
 - **Réglages > Apparence** : le sélecteur visuel remplace les deux listes d'options. Les libellés des thèmes sont leurs noms (« Calepin », « Graphite », « Nord »…), dans `web/src/locales/*/theme.json`.

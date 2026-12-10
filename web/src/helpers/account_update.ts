@@ -2,12 +2,44 @@ import { isThemeFamily, type AuthUser, type UpdateAccountInput } from '@calepin/
 
 /**
  * Account preferences changed on this device and not yet recorded on the
- * server (SPEC §8.9: the color theme belongs to the account). They are kept
- * with the user they belong to, applied over the profile the server
- * answers, and sent again until the server takes them: a choice made
- * offline is never lost nor overwritten by an older answer.
+ * server (SPEC §8.9: the color theme belongs to the account). Each user of
+ * the browser has their own slot: they are applied over the profile the
+ * server answers and sent again until the server takes them, whoever
+ * signed in meanwhile.
  */
-export const PENDING_ACCOUNT_UPDATE_KEY = 'account.pendingUpdate'
+export const PENDING_ACCOUNT_UPDATE_PREFIX = 'account.pendingUpdate.'
+
+export function pendingAccountUpdateKey(userId: string): string {
+  return `${PENDING_ACCOUNT_UPDATE_PREFIX}${userId}`
+}
+
+/**
+ * The user whose color theme the device shows (`appearance.palette`). An
+ * account that never chose a theme only takes the device's when the device
+ * was theirs, never the one another user left behind.
+ */
+export const THEME_OWNER_KEY = 'appearance.paletteOwner'
+
+export function readThemeOwner(storage: Storage): string | null {
+  return storage.getItem(THEME_OWNER_KEY)
+}
+
+export function writeThemeOwner(storage: Storage, userId: string): void {
+  storage.setItem(THEME_OWNER_KEY, userId)
+}
+
+/**
+ * Whether an account without a theme takes the one of this device: only an
+ * account that is past the theme step (older than the setting, which keeps
+ * the theme of its devices), on a device that showed its theme last or
+ * that no account has used since the setting exists.
+ */
+export function adoptsDeviceTheme(
+  user: Pick<AuthUser, 'id' | 'theme' | 'themeStepSeen'>,
+  themeOwner: string | null
+): boolean {
+  return user.theme === null && user.themeStepSeen && (themeOwner === null || themeOwner === user.id)
+}
 
 /** The preferences a device records on its own; the time zone is sent at once. */
 export type AccountPreferences = Pick<UpdateAccountInput, 'theme' | 'themeStepSeen'>
@@ -28,25 +60,22 @@ export function hasAccountPreferences(preferences: AccountPreferences): boolean 
 /** The preferences of `userId` waiting to be recorded (empty when none). */
 export function readPendingAccountUpdate(storage: Storage, userId: string): AccountPreferences {
   try {
-    const parsed: unknown = JSON.parse(storage.getItem(PENDING_ACCOUNT_UPDATE_KEY) ?? 'null')
-    if (typeof parsed !== 'object' || parsed === null) return {}
-    const stored = parsed as { userId?: unknown; input?: unknown }
-    return stored.userId === userId ? parsePreferences(stored.input) : {}
+    return parsePreferences(JSON.parse(storage.getItem(pendingAccountUpdateKey(userId)) ?? 'null'))
   } catch {
     return {}
   }
 }
 
-/** Replaces what waits to be recorded; empty preferences clear it. */
+/** Replaces what waits to be recorded for `userId`; empty preferences clear it. */
 export function writePendingAccountUpdate(
   storage: Storage,
   userId: string,
   preferences: AccountPreferences
 ): void {
   if (hasAccountPreferences(preferences)) {
-    storage.setItem(PENDING_ACCOUNT_UPDATE_KEY, JSON.stringify({ userId, input: preferences }))
+    storage.setItem(pendingAccountUpdateKey(userId), JSON.stringify(preferences))
   } else {
-    storage.removeItem(PENDING_ACCOUNT_UPDATE_KEY)
+    storage.removeItem(pendingAccountUpdateKey(userId))
   }
 }
 
@@ -83,4 +112,9 @@ export function themeStepRedirect(
   if (stepToShow && routeName !== 'welcome') return 'welcome'
   if (!stepToShow && routeName === 'welcome') return 'home'
   return null
+}
+
+/** Query of the theme step keeping the page first asked for (none for the notes). */
+export function themeStepQuery(fullPath: string): { redirect?: string } {
+  return fullPath === '/' ? {} : { redirect: fullPath }
 }

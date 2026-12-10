@@ -15,7 +15,7 @@ const user: AuthUser = {
   emailVerified: true,
   locale: 'fr',
   timeZone: 'UTC',
-  theme: null,
+  theme: 'calepin',
   themeStepSeen: true,
   plan: 'free',
   createdAt: '2026-01-01T00:00:00.000Z',

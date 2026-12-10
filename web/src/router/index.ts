@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
-import { themeStepRedirect } from '@/helpers/account_update'
+import { themeStepQuery, themeStepRedirect } from '@/helpers/account_update'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -83,6 +83,7 @@ router.beforeEach(async (to) => {
   }
   if (auth.user && to.meta.requiresAuth) {
     const redirect = themeStepRedirect(auth.user, to.name)
+    if (redirect === 'welcome') return { name: 'welcome', query: themeStepQuery(to.fullPath) }
     if (redirect) return { name: redirect }
   }
   return true

@@ -8,6 +8,11 @@ import type { ThemeName } from '@calepin/shared/brand'
  * `data-theme` redefines the color variables for this element only, so the
  * miniature shows its theme whatever theme the page is in. Decorative: the
  * card that holds it carries the name.
+ *
+ * Only token utilities here: the `dark:` variant and the code block colors
+ * follow any dark ancestor, the page included, not the nearest theme. A
+ * `dark:` class or a `.code-block` in a light miniature would turn dark on
+ * a dark page (checked by the spec).
  */
 interface Props {
   theme: ThemeName

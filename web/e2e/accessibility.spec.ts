@@ -13,21 +13,25 @@ const families = themeFamilies
 
 /**
  * One account per color theme for the file (registration is rate limited):
- * the theme belongs to the account, which takes the one of its first device
- * (set below before the app starts) and keeps it for every later sign-in.
+ * the theme belongs to the account, which picks it once in the settings and
+ * brings it to every later sign-in.
  */
 const emails = new Map<ThemeFamily, string>()
 let email: string
 
 test.beforeAll(async ({ browser }) => {
   for (const family of families) {
-    const context = await browser.newContext()
-    await context.addInitScript((chosen) => {
-      localStorage.setItem('appearance.palette', JSON.stringify(chosen))
-    }, family)
-    const page = await context.newPage()
+    const page = await browser.newPage()
     emails.set(family, await signUp(page, `a11y-${family}`))
-    await context.close()
+    if (family !== 'calepin') {
+      await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+      const recorded = page.waitForResponse(
+        (response) => response.url().endsWith('/api/account') && response.ok()
+      )
+      await page.getByTestId(`theme-card-${family}`).click()
+      await recorded
+    }
+    await page.close()
   }
 })
 

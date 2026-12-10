@@ -10,7 +10,12 @@ import { deviceTimeZone } from '@/helpers/time_zone'
 import { nextTick } from 'vue'
 import { resetTheme, useTheme } from '@/composables/useTheme'
 import { themeFamilyStorageKey } from '@/helpers/theme'
-import { readPendingAccountUpdate, writePendingAccountUpdate } from '@/helpers/account_update'
+import {
+  pendingAccountUpdateKey,
+  readPendingAccountUpdate,
+  writePendingAccountUpdate,
+  writeThemeOwner,
+} from '@/helpers/account_update'
 import { readCachedUser } from '@/helpers/cached_user'
 
 const user: AuthUser = {
@@ -19,7 +24,7 @@ const user: AuthUser = {
   emailVerified: false,
   locale: 'fr',
   timeZone: deviceTimeZone() ?? 'UTC',
-  theme: null,
+  theme: 'calepin',
   themeStepSeen: true,
   plan: 'free',
   createdAt: '2026-12-08T00:00:00.000Z',
@@ -310,7 +315,12 @@ test('records nothing when the account has the device time zone', async () => {
   expect(update).not.toHaveBeenCalled()
 })
 
+/** An account older than the theme setting: past the theme step, without a theme. */
+const olderAccount: AuthUser = { ...user, theme: null }
+
 describe('color theme of the account', () => {
+  const user = olderAccount
+
   /** The server as the account API: answers the profile with the input applied. */
   function fakeAccount(profile: AuthUser = user) {
     let current = profile
@@ -353,19 +363,9 @@ describe('color theme of the account', () => {
     expect(update).not.toHaveBeenCalled()
   })
 
-  test('leaves Calepin and records nothing when neither the account nor the device chose', async () => {
-    vi.spyOn(authApi, 'me').mockResolvedValue(user)
-    const update = fakeAccount()
-
-    await useAuthStore().load()
-    await settle()
-
-    expect(useTheme().family.value).toBe('calepin')
-    expect(update).not.toHaveBeenCalled()
-  })
-
-  test("gives the device's theme to an account that never chose one", async () => {
+  test("gives the device's theme to an older account whose device it was", async () => {
     localStorage.setItem(themeFamilyStorageKey, JSON.stringify('graphite'))
+    writeThemeOwner(localStorage, user.id)
     vi.spyOn(authApi, 'me').mockResolvedValue(user)
     const update = fakeAccount()
     const store = useAuthStore()
@@ -377,6 +377,67 @@ describe('color theme of the account', () => {
     expect(store.user?.theme).toBe('graphite')
     expect(useTheme().family.value).toBe('graphite')
     expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({})
+  })
+
+  test('keeps the theme of a device set before the setting existed, Calepin included', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = fakeAccount()
+    const store = useAuthStore()
+
+    await store.load()
+    await settle()
+
+    // Recorded once: another device cannot change the account's theme afterwards.
+    expect(update).toHaveBeenCalledWith({ theme: 'calepin' })
+    expect(store.user?.theme).toBe('calepin')
+  })
+
+  test('never gives an account the theme another user left on the device', async () => {
+    localStorage.setItem(themeFamilyStorageKey, JSON.stringify('gruvbox'))
+    writeThemeOwner(localStorage, 'someone-else')
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = fakeAccount()
+    const store = useAuthStore()
+
+    await store.load()
+    await settle()
+
+    expect(update).not.toHaveBeenCalled()
+    expect(store.user?.theme).toBeNull()
+    expect(useTheme().family.value).toBe('calepin')
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  test('starts a new account with Calepin whatever the device showed', async () => {
+    localStorage.setItem(themeFamilyStorageKey, JSON.stringify('gruvbox'))
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, themeStepSeen: false })
+    const update = fakeAccount({ ...user, themeStepSeen: false })
+    const store = useAuthStore()
+
+    await store.load()
+    await settle()
+
+    expect(update).not.toHaveBeenCalled()
+    expect(store.user?.theme).toBeNull()
+    expect(useTheme().family.value).toBe('calepin')
+  })
+
+  test('the next user of the browser does not inherit the theme of the one who signed out', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, theme: 'gruvbox' })
+    vi.spyOn(authApi, 'logout').mockResolvedValue(null)
+    const store = useAuthStore()
+    await store.load()
+    await store.logout()
+    const other: AuthUser = { ...user, id: 'other', email: 'b@b.test' }
+    vi.spyOn(authApi, 'login').mockResolvedValue(other)
+    const update = fakeAccount(other)
+
+    await store.login({ email: other.email, password: 'x' })
+    await settle()
+
+    expect(update).not.toHaveBeenCalled()
+    expect(store.user?.theme).toBeNull()
+    expect(useTheme().family.value).toBe('calepin')
   })
 
   test('records a theme chosen anywhere in the app', async () => {
@@ -415,7 +476,7 @@ describe('color theme of the account', () => {
     await settle()
 
     expect(update).not.toHaveBeenCalled()
-    expect(localStorage.getItem('account.pendingUpdate')).toBeNull()
+    expect(Object.keys(localStorage).filter((key) => key.startsWith('account.pendingUpdate'))).toEqual([])
   })
 
   test('keeps a theme chosen offline and records it at the next load', async () => {
@@ -461,15 +522,43 @@ describe('color theme of the account', () => {
     expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({})
   })
 
-  test('drops what the server refuses for good', async () => {
-    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+  test('undoes on screen what the server refuses for good', async () => {
+    const account: AuthUser = { ...user, theme: 'graphite', themeStepSeen: false }
+    vi.spyOn(authApi, 'me').mockResolvedValue(account)
     vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(422, 'E_VALIDATION_ERROR'))
     const store = useAuthStore()
     await store.load()
 
-    useTheme().setFamily('nord')
+    store.finishThemeStep('nord')
+    expect(store.user?.themeStepSeen).toBe(true)
     await settle()
 
+    expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({})
+    expect(store.user).toEqual(account)
+    expect(readCachedUser(localStorage)).toEqual(account)
+    expect(useTheme().family.value).toBe('graphite')
+  })
+
+  test('still sends a choice made while a refused request was away', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, theme: 'graphite' })
+    let refuse: (error: ApiError) => void = () => undefined
+    const update = vi
+      .spyOn(accountApi, 'update')
+      .mockImplementationOnce(() => new Promise((_resolve, reject) => (refuse = reject)))
+      .mockImplementation((input) => Promise.resolve({ ...user, theme: input.theme ?? 'graphite' }))
+    const store = useAuthStore()
+    await store.load()
+    useTheme().setFamily('nord')
+    await nextTick()
+
+    useTheme().setFamily('gruvbox')
+    await nextTick()
+    refuse(new ApiError(422, 'E_VALIDATION_ERROR'))
+    await settle()
+
+    expect(update).toHaveBeenLastCalledWith({ theme: 'gruvbox' })
+    expect(store.user?.theme).toBe('gruvbox')
+    expect(useTheme().family.value).toBe('gruvbox')
     expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({})
   })
 
@@ -507,36 +596,91 @@ describe('color theme of the account', () => {
 
   test("never applies another user's waiting preferences", async () => {
     writePendingAccountUpdate(localStorage, 'someone-else', { theme: 'gruvbox' })
-    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, theme: 'graphite' })
     const update = fakeAccount()
     const store = useAuthStore()
 
     await store.load()
     await settle()
 
-    expect(store.user?.theme).toBeNull()
+    expect(store.user?.theme).toBe('graphite')
     expect(update).not.toHaveBeenCalled()
+    expect(readPendingAccountUpdate(localStorage, 'someone-else')).toEqual({ theme: 'gruvbox' })
   })
 
-  test('marks the theme step as seen at once and records it', async () => {
+  test('finishes the theme step at once and records the theme kept with it', async () => {
     vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, themeStepSeen: false })
     const update = fakeAccount({ ...user, themeStepSeen: false })
     const store = useAuthStore()
     await store.load()
 
-    store.markThemeStepSeen()
+    store.finishThemeStep('calepin')
 
     expect(store.user?.themeStepSeen).toBe(true)
+    expect(store.user?.theme).toBe('calepin')
     await settle()
-    expect(update).toHaveBeenCalledWith({ themeStepSeen: true })
+    expect(update).toHaveBeenCalledWith({ theme: 'calepin', themeStepSeen: true })
     expect(store.user?.themeStepSeen).toBe(true)
   })
 
-  test('does nothing when marking the step as seen while signed out', () => {
+  test('does nothing when finishing the step while signed out', () => {
     const update = fakeAccount()
 
-    useAuthStore().markThemeStepSeen()
+    useAuthStore().finishThemeStep('nord')
 
     expect(update).not.toHaveBeenCalled()
+  })
+
+  test("keeps a user's waiting preferences while another account uses the browser", async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, themeStepSeen: false })
+    const offline = vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+    vi.spyOn(authApi, 'logout').mockResolvedValue(null)
+    const store = useAuthStore()
+    await store.load()
+    store.finishThemeStep('nord')
+    await settle()
+    await store.logout()
+    offline.mockRestore()
+    const other: AuthUser = { ...user, id: 'other', email: 'b@b.test', theme: 'graphite' }
+    fakeAccount(other)
+    vi.spyOn(authApi, 'login').mockResolvedValue(other)
+    await store.login({ email: other.email, password: 'x' })
+    useTheme().setFamily('gruvbox')
+    await settle()
+
+    expect(localStorage.getItem(pendingAccountUpdateKey(user.id))).not.toBeNull()
+    expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({ theme: 'nord', themeStepSeen: true })
+  })
+
+  test('a late answer to the time zone request never undoes the theme nor the theme step', async () => {
+    const zone = deviceTimeZone()
+    if (!zone) return
+    const stale: AuthUser = {
+      ...user,
+      timeZone: 'Pacific/Kiritimati',
+      theme: 'graphite',
+      themeStepSeen: false,
+    }
+    vi.spyOn(authApi, 'me').mockResolvedValue(stale)
+    let answerZone: (profile: AuthUser) => void = () => undefined
+    vi.spyOn(accountApi, 'update').mockImplementation((input) =>
+      input.timeZone
+        ? new Promise((resolve) => (answerZone = resolve))
+        : Promise.resolve({ ...stale, theme: input.theme ?? stale.theme, themeStepSeen: true })
+    )
+    const store = useAuthStore()
+    await store.load()
+    store.finishThemeStep('nord')
+    await settle()
+
+    // Built from the row read before the theme was recorded.
+    answerZone({ ...stale, timeZone: zone })
+    await settle()
+
+    expect(store.user?.timeZone).toBe(zone)
+    expect(store.user?.theme).toBe('nord')
+    expect(store.user?.themeStepSeen).toBe(true)
+    expect(useTheme().family.value).toBe('nord')
+    expect(readCachedUser(localStorage)).toMatchObject({ theme: 'nord', themeStepSeen: true, timeZone: zone })
   })
 })

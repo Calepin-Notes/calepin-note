@@ -39,17 +39,20 @@ beforeEach(() => {
 })
 afterEach(() => resetTheme())
 
-async function mountPage() {
+async function mountPage(
+  target: string | { name: string; query?: Record<string, string> } = { name: 'welcome' }
+) {
   const auth = useAuthStore()
   await auth.load()
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/', name: 'home', component: { render: () => null } },
+      { path: '/settings', name: 'settings', component: { render: () => null } },
       { path: '/welcome', name: 'welcome', component: WelcomePage },
     ],
   })
-  await router.push({ name: 'welcome' })
+  await router.push(target)
   const wrapper = mount(WelcomePage, { global: { plugins: [testI18n(), router] } })
   await flushPromises()
   return { wrapper, router, auth }
@@ -93,7 +96,7 @@ test('"Next" keeps the choice, marks the step as seen and opens the notes', asyn
 
   expect(router.currentRoute.value.name).toBe('home')
   expect(auth.user?.themeStepSeen).toBe(true)
-  expect(update).toHaveBeenCalledWith({ themeStepSeen: true })
+  expect(update).toHaveBeenLastCalledWith({ theme: 'nord', themeStepSeen: true })
   expect(useTheme().family.value).toBe('nord')
   expect(useTheme().preference.value).toBe('dark')
 })
@@ -115,15 +118,36 @@ test('"Skip" goes back to Calepin following the system, and marks the step as se
   expect(auth.user?.theme).toBe('calepin')
 })
 
-test('skipping without picking leaves the account without a theme', async () => {
-  const { wrapper, auth } = await mountPage()
+test.each(['Skip', 'Next'])(
+  '"%s" without picking records Calepin as the choice of the account',
+  async (name) => {
+    const { wrapper, auth } = await mountPage()
+
+    await button(wrapper, name).trigger('click')
+    await flushPromises()
+
+    expect(update).toHaveBeenCalledTimes(1)
+    expect(update).toHaveBeenCalledWith({ theme: 'calepin', themeStepSeen: true })
+    expect(auth.user?.theme).toBe('calepin')
+  }
+)
+
+test('opens the page first asked for once the step is over', async () => {
+  const { wrapper, router } = await mountPage({ name: 'welcome', query: { redirect: '/settings' } })
+
+  await button(wrapper, 'Next').trigger('click')
+  await flushPromises()
+
+  expect(router.currentRoute.value.fullPath).toBe('/settings')
+})
+
+test('never leaves the app for the page asked for', async () => {
+  const { wrapper, router } = await mountPage({ name: 'welcome', query: { redirect: '//evil.example' } })
 
   await button(wrapper, 'Skip').trigger('click')
   await flushPromises()
 
-  expect(update).toHaveBeenCalledTimes(1)
-  expect(update).toHaveBeenCalledWith({ themeStepSeen: true })
-  expect(auth.user?.theme).toBeNull()
+  expect(router.currentRoute.value.name).toBe('home')
 })
 
 test('finishes offline: the step is seen on this device and recorded later', async () => {

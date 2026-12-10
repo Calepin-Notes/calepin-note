@@ -31,3 +31,11 @@ test('is decorative: hidden from assistive technologies, nothing to focus', () =
   expect(wrapper.attributes('aria-hidden')).toBe('true')
   expect(wrapper.find('a, button, input').exists()).toBe(false)
 })
+
+// `dark:` and the code block colors follow any dark ancestor, not the nearest theme.
+test('uses token utilities only: no dark variant, no code block', () => {
+  const wrapper = mountPreview('light')
+
+  expect(wrapper.html()).not.toContain('dark:')
+  expect(wrapper.find('.code-block').exists()).toBe(false)
+})

@@ -17,8 +17,11 @@ import { sameEmail } from '@/helpers/email'
 import { logoutFailureOutcome } from '@/helpers/logout'
 import { withSessionLock } from '@/helpers/session_lock'
 import {
+  adoptsDeviceTheme,
   applyAccountPreferences,
   hasAccountPreferences,
+  readThemeOwner,
+  writeThemeOwner,
   readPendingAccountUpdate,
   sameAccountPreferences,
   writePendingAccountUpdate,
@@ -26,6 +29,7 @@ import {
 } from '@/helpers/account_update'
 import { themeFamilyToRecord } from '@/helpers/theme'
 import { useTheme } from '@/composables/useTheme'
+import { defaultThemeFamily, type ThemeFamily } from '@calepin/shared/brand'
 
 /**
  * Closes the server session; never throws. When the server cannot be
@@ -98,9 +102,10 @@ export const useAuthStore = defineStore('auth', () => {
   /**
    * The profile shown is the server's with the preferences still to record
    * applied over it. The color theme (SPEC §8.9) belongs to the account:
-   * the account's choice becomes the device's; an account that never chose
-   * takes the device's theme when it is not the default (accounts older
-   * than this setting keep the theme of their first device).
+   * the account's choice becomes the device's. An account without a theme
+   * shows the default, except one older than the setting on a device that
+   * was its own: it keeps that device's theme, recorded once (Calepin
+   * included), so that no other device changes it afterwards.
    */
   function setUser(next: AuthUser | null) {
     if (!next) {
@@ -110,12 +115,14 @@ export const useAuthStore = defineStore('auth', () => {
     }
     let pending = readPendingAccountUpdate(localStorage, next.id)
     if (next.theme === null && pending.theme === undefined) {
-      const family = themeFamilyToRecord(null, theme.family.value)
-      if (family) {
-        pending = { ...pending, theme: family }
+      if (adoptsDeviceTheme(next, readThemeOwner(localStorage))) {
+        pending = { ...pending, theme: theme.family.value }
         writePendingAccountUpdate(localStorage, next.id, pending)
+      } else {
+        theme.setFamily(defaultThemeFamily)
       }
     }
+    writeThemeOwner(localStorage, next.id)
     const shown = applyAccountPreferences(next, pending)
     user.value = shown
     writeCachedUser(localStorage, shown)
@@ -167,7 +174,11 @@ export const useAuthStore = defineStore('auth', () => {
       } catch (error) {
         // Only a validation refusal is final; anything else (offline, expired
         // session, rate limit, server error) is tried again later.
-        if (error instanceof ApiError && error.status === 422) writePendingAccountUpdate(localStorage, id, {})
+        if (!(error instanceof ApiError && error.status === 422)) return
+        // A newer choice made while the request was away is sent on its own.
+        if (!sameAccountPreferences(sent, readPendingAccountUpdate(localStorage, id))) continue
+        writePendingAccountUpdate(localStorage, id, {})
+        await showServerProfile(id)
         return
       }
       // Changed again while the request was away: the newer choice is sent next.
@@ -176,6 +187,22 @@ export const useAuthStore = defineStore('auth', () => {
       }
     }
     if (updated && user.value?.id === updated.id) setUser(updated)
+  }
+
+  /**
+   * After a refusal, what was shown ahead of the server is undone: the
+   * profile and the color theme go back to what the account really has.
+   */
+  async function showServerProfile(id: string): Promise<void> {
+    try {
+      const profile = await authApi.me()
+      if (user.value?.id !== id || profile.id !== id) return
+      user.value = profile
+      writeCachedUser(localStorage, profile)
+      theme.setFamily(profile.theme ?? defaultThemeFamily)
+    } catch {
+      // Unreachable now: the next load answers the account's profile.
+    }
   }
 
   // The color theme chosen anywhere in the app (picker, command palette) is recorded.
@@ -189,9 +216,13 @@ export const useAuthStore = defineStore('auth', () => {
   window.addEventListener('online', onOnline)
   onScopeDispose(() => window.removeEventListener('online', onOnline))
 
-  /** The theme step of the first entry was shown or skipped: never again. */
-  function markThemeStepSeen(): void {
-    updatePreferences({ themeStepSeen: true })
+  /**
+   * The theme step of the first entry is over, never to show again. The
+   * theme kept is recorded with it, Calepin included: the account has
+   * chosen and no device changes its theme behind its back.
+   */
+  function finishThemeStep(family: ThemeFamily): void {
+    updatePreferences({ theme: family, themeStepSeen: true })
   }
 
   /**
@@ -204,7 +235,11 @@ export const useAuthStore = defineStore('auth', () => {
     if (zone === null) return
     try {
       const updated = await accountApi.update({ timeZone: zone })
-      if (user.value?.id === updated.id) setUser(updated)
+      // Only the zone is taken from the answer: it may be older than a
+      // theme recorded meanwhile, which it must not undo.
+      if (user.value?.id !== updated.id) return
+      user.value = { ...user.value, timeZone: updated.timeZone }
+      writeCachedUser(localStorage, user.value)
     } catch {
       // Offline or refused: the account keeps its previous zone for now.
     }
@@ -306,7 +341,7 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
     forgetSession,
     finishPendingLogout,
-    markThemeStepSeen,
+    finishThemeStep,
     recordPreferences,
   }
 })
