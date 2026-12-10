@@ -24,6 +24,7 @@ import { PERSIST_REQUESTED_KEY } from '@/helpers/storage_persistence'
 import HomePage from './HomePage.vue'
 import { deviceTimeZone } from '@/helpers/time_zone'
 import { stubScreen } from '@/test/media'
+import { useLayoutStore } from '@/stores/layout'
 
 vi.mock('@/api/realtime', () => ({ connectRealtime: () => ({ close: () => undefined }) }))
 
@@ -389,4 +390,31 @@ test('keeps the header on the settings page even in focus mode', async () => {
 
   await eventually(() => expect(page.text()).toContain('Settings stub'))
   expect(page.find('header').exists()).toBe(true)
+})
+
+test('a desktop shows the sync status at the bottom of the sidebar, and only there', async () => {
+  stubScreen(1280)
+  const page = await mountReady()
+
+  expect(page.find('[data-testid="sidebar-column"] [data-testid="sync-indicator"]').exists()).toBe(true)
+  expect(page.findAll('[data-testid="sync-indicator"]')).toHaveLength(1)
+  expect(page.find('header [data-testid="sync-indicator"]').exists()).toBe(false)
+})
+
+test('the sync status goes back to the header when the sidebar is folded', async () => {
+  stubScreen(1280)
+  const page = await mountReady()
+
+  useLayoutStore().toggle('sidebar')
+
+  await eventually(() => expect(page.find('header [data-testid="sync-indicator"]').exists()).toBe(true))
+  expect(page.findAll('[data-testid="sync-indicator"]')).toHaveLength(1)
+})
+
+test('a phone keeps the sync status in the header on the sidebar step', async () => {
+  stubScreen(390)
+  const page = await mountReady()
+
+  expect(page.find('header [data-testid="sync-indicator"]').exists()).toBe(true)
+  expect(page.findAll('[data-testid="sync-indicator"]')).toHaveLength(1)
 })

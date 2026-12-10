@@ -17,6 +17,12 @@ import SyncFailures from './SyncFailures.vue'
  * (leaving the workspace, so every conflict counted is listed). Only an
  * offline or error state is announced to screen readers.
  */
+interface Props {
+  /** Narrow place (the sidebar): the status takes the row and its detail is cut. */
+  compact?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), { compact: false })
 const { t } = useI18n()
 const { format } = useDateFormat()
 const sync = useSyncStore()
@@ -56,16 +62,26 @@ function showConflicts(): void {
     class="flex flex-wrap items-center gap-1"
     data-testid="sync-indicator"
   >
-    <div class="flex items-center gap-2 rounded-control bg-butter px-2 py-0.5 text-xs">
+    <div
+      class="flex items-center gap-2 rounded-control bg-butter py-0.5 text-xs"
+      :class="props.compact ? 'min-w-0 flex-1 px-1.5' : 'px-2'"
+    >
       <component
         :is="icons[sync.state]"
         class="size-4 shrink-0"
         :class="sync.state === 'error' ? 'text-coral-deep' : 'text-cocoa-soft'"
         aria-hidden="true"
       />
-      <span class="flex flex-col leading-tight">
-        <span class="font-semibold" data-testid="sync-state">{{ stateLabel }}</span>
-        <span class="font-mono text-xs text-cocoa-soft">{{ detail }}</span>
+      <span class="flex min-w-0 flex-col leading-tight">
+        <span class="font-semibold" :class="{ truncate: props.compact }" data-testid="sync-state">{{
+          stateLabel
+        }}</span>
+        <span
+          class="font-mono text-xs text-cocoa-soft"
+          :class="{ truncate: props.compact }"
+          :title="props.compact ? detail : undefined"
+          >{{ detail }}</span
+        >
       </span>
       <span role="status" aria-live="polite" class="sr-only" data-testid="sync-announcement">{{
         announcement

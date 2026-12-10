@@ -44,3 +44,22 @@ test('resizes within bounds and toggles columns', async () => {
   expect(layout.columns.list.collapsed).toBe(true)
   expect(JSON.parse(localStorage.getItem('layout.columns') ?? '{}').list.collapsed).toBe(true)
 })
+
+test('folds and unfolds sidebar sections, kept on the device', async () => {
+  const layout = useLayoutStore()
+
+  layout.toggleSection('tags')
+  layout.toggleSection('statuses')
+  layout.toggleSection('statuses')
+  await nextTick()
+
+  expect(layout.isSectionCollapsed('tags')).toBe(true)
+  expect(layout.isSectionCollapsed('statuses')).toBe(false)
+  expect(JSON.parse(localStorage.getItem('layout.collapsedSections') ?? '[]')).toEqual(['tags'])
+})
+
+test('ignores a damaged list of folded sections', () => {
+  localStorage.setItem('layout.collapsedSections', '{"tags":true}')
+
+  expect(useLayoutStore().isSectionCollapsed('tags')).toBe(false)
+})

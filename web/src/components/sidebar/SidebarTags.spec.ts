@@ -4,6 +4,7 @@ import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
+import { usePaletteStore } from '@/stores/palette'
 import { useTagsStore } from '@/stores/tags'
 import SidebarTags from './SidebarTags.vue'
 
@@ -96,4 +97,22 @@ test('the tag menu copies the tag id', async () => {
 
   expect(writeText).toHaveBeenCalledWith(tagId)
   vi.unstubAllGlobals()
+})
+
+test('the search button opens the palette on tags', async () => {
+  const wrapper = mountWithStores(SidebarTags)
+
+  await wrapper.get('button[aria-label="Search tags"]').trigger('click')
+
+  expect(usePaletteStore().open).toBe(true)
+  expect(usePaletteStore().initialQuery).toBe('#')
+})
+
+test('folds from its title, keeping the search button', async () => {
+  const wrapper = mountWithStores(SidebarTags)
+
+  await wrapper.get('h2 button').trigger('click')
+
+  expect(wrapper.get('h2 button').attributes('aria-expanded')).toBe('false')
+  expect(wrapper.find('button[aria-label="Search tags"]').exists()).toBe(true)
 })

@@ -9,12 +9,17 @@
       "tags": "Tags",
       "noTags": "No tags yet.",
       "newNotebook": "New notebook",
+      "templates": "Templates",
+      "searchNotebooks": "Search notebooks",
+      "searchTags": "Search tags",
       "workspace": "Workspace",
       "leaveWorkspace": "Leave workspace",
       "conflicts": "Conflicts",
       "agents": {
         "title": "AI agents",
         "connected": "connected",
+        "count": "No agent connected | {n} agent connected | {n} agents connected",
+        "noActivity": "No activity yet.",
         "unknownNote": "a deleted note",
         "actions": {
           "read": "{agent} read {title}",

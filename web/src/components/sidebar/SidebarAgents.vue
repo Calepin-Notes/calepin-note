@@ -19,7 +19,6 @@ const navigation = useNavigationStore()
 
 const icons: Record<AgentAction, typeof Eye> = { read: Eye, write: PenLine, trash: Trash2 }
 const lines = computed(() => agents.recentActivity.slice(0, shownLines))
-const visible = computed(() => agents.connected.length > 0 || lines.value.length > 0)
 
 function describe(entry: ActivityEntry): string {
   const title = entry.noteTitle?.trim() || t('notes.sidebar.agents.unknownNote')
@@ -28,7 +27,10 @@ function describe(entry: ActivityEntry): string {
 </script>
 
 <template>
-  <SidebarSection v-if="visible" :title="t('notes.sidebar.agents.title')" data-testid="sidebar-agents">
+  <SidebarSection :title="t('notes.sidebar.agents.title')" collapse-id="agents" data-testid="sidebar-agents">
+    <p class="pl-1.5 text-xs text-cocoa-soft" data-testid="agent-count">
+      {{ t('notes.sidebar.agents.count', agents.connected.length) }}
+    </p>
     <ul v-if="agents.connected.length > 0" class="flex flex-wrap gap-1 pl-1.5" data-testid="connected-agents">
       <li
         v-for="agent in agents.connected"
@@ -40,7 +42,10 @@ function describe(entry: ActivityEntry): string {
         <span class="sr-only">{{ t('notes.sidebar.agents.connected') }}</span>
       </li>
     </ul>
-    <ul class="flex flex-col" data-testid="agent-activity">
+    <p v-if="lines.length === 0" class="pl-1.5 text-xs text-cocoa-soft" data-testid="agent-no-activity">
+      {{ t('notes.sidebar.agents.noActivity') }}
+    </p>
+    <ul v-else class="flex flex-col" data-testid="agent-activity">
       <li v-for="entry in lines" :key="entry.id">
         <button
           type="button"
