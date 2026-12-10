@@ -5,7 +5,7 @@
 Toutes derrière la session, `expectedUser` et la limitation de débit (300 requêtes/min par compte, 1 200/min par adresse IP).
 
 - `PUT /api/attachments/:id` : corps brut de l'image. En-têtes : `Content-Type` (png, jpeg, webp ou gif), `X-Attachment-Note-Id`, `X-Attachment-Filename` (encodé en URL), `X-Attachment-Sha256`. Répond 201 (créée) ou 200 (même fichier déjà stocké : c'est la reprise) avec les métadonnées `Attachment`. Erreurs : 404 note absente ou d'un autre compte, 409 `E_ATTACHMENT_CONFLICT`, 413 `E_ATTACHMENT_TOO_LARGE` / `E_ATTACHMENT_QUOTA_EXCEEDED`, 415 `E_ATTACHMENT_UNSUPPORTED_TYPE` (type ou signature des octets), 422 (en-têtes invalides ou `E_ATTACHMENT_CHECKSUM_MISMATCH`).
-- `GET /api/attachments/:id` : octets, avec le `Content-Type` stocké, `X-Content-Type-Options: nosniff`, `Cache-Control: private, max-age=31536000, immutable` et `Content-Disposition: inline`. 404 si absente, supprimée ou d'un autre compte.
+- `GET /api/attachments/:id` : octets, avec le `Content-Type` stocké, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-cache` + `ETag` (voir la revue 2) et `Content-Disposition: inline`. 404 si absente, supprimée ou d'un autre compte.
 - `DELETE /api/attachments/:id` : 204. La ligne reçoit `deleted_at` et un nouveau `sync_seq` (les autres appareils la voient au tirage), le fichier est supprimé.
 - `GET /api/sync/pull?include_attachments=1` : renvoie aussi les lignes `attachments`. Sans ce paramètre, elles sont omises. Une poussée contenant `attachments` est refusée (422).
 

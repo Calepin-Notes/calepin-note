@@ -295,11 +295,60 @@ test.group('Attachments: download', (group) => {
     response.assertStatus(200)
     assert.equal(response.header('content-type'), 'image/webp')
     assert.equal(response.header('x-content-type-options'), 'nosniff')
-    assert.equal(response.header('cache-control'), 'private, max-age=31536000, immutable')
+    assert.equal(response.header('cache-control'), 'private, no-cache')
+    assert.equal(response.header('etag'), `"${sha256Of(bytes)}"`)
     assert.equal(response.header('content-disposition'), 'inline')
     assert.equal(response.header('content-security-policy'), "default-src 'none'; sandbox")
     assert.include(response.header('vary'), 'Cookie')
     assert.isTrue(Buffer.from(response.response.body).equals(bytes))
+  })
+
+  test('answers 304 without a body when If-None-Match carries the ETag', async ({
+    client,
+    assert,
+  }) => {
+    const user = await UserFactory.create()
+    const note = await NoteFactory.merge({ userId: user.id }).create()
+    const id = uuidv7()
+    const bytes = imageBytes('image/png', 300)
+    await uploadAs(client, user, { id, noteId: note.id, bytes })
+
+    const response = await downloadAs(client, user, id).header(
+      'If-None-Match',
+      `"${sha256Of(bytes)}"`
+    )
+
+    response.assertStatus(304)
+    assert.equal(response.header('etag'), `"${sha256Of(bytes)}"`)
+    assert.equal(response.header('cache-control'), 'private, no-cache')
+    assert.include(response.header('vary'), 'Cookie')
+    assert.lengthOf(response.response.text ?? '', 0)
+  })
+
+  test('answers 200 when If-None-Match is another tag', async ({ client }) => {
+    const user = await UserFactory.create()
+    const note = await NoteFactory.merge({ userId: user.id }).create()
+    const id = uuidv7()
+    await uploadAs(client, user, { id, noteId: note.id })
+
+    const response = await downloadAs(client, user, id).header('If-None-Match', '"other"')
+
+    response.assertStatus(200)
+  })
+
+  test('answers 404, not 304, for another user who sends the ETag', async ({ client }) => {
+    const [alice, bob] = await UserFactory.createMany(2)
+    const note = await NoteFactory.merge({ userId: alice!.id }).create()
+    const id = uuidv7()
+    const bytes = imageBytes()
+    await uploadAs(client, alice!, { id, noteId: note.id, bytes })
+
+    const response = await downloadAs(client, bob!, id).header(
+      'If-None-Match',
+      `"${sha256Of(bytes)}"`
+    )
+
+    response.assertStatus(404)
   })
 
   test('answers 404 for the attachment of another user', async ({ client }) => {

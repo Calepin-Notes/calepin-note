@@ -20,6 +20,7 @@ import RealtimeService from '#services/realtime_service'
 import AttachmentStorage from '#services/attachment_storage'
 import { detectImageMimeType } from '#helpers/image_signature'
 import { readLimited } from '#helpers/request_body'
+import { isUniqueViolation } from '#helpers/pg_errors'
 import {
   AttachmentChecksumMismatchError,
   AttachmentConflictError,
@@ -181,6 +182,8 @@ export default class AttachmentService {
 
   /**
    * Removes every attachment row and file of a user (account deletion).
+   * No caller yet: the account deletion flow is tracked by issue #69, which
+   * will call it.
    */
   async deleteAllForUser(userId: string): Promise<void> {
     await new OwnedRepository(Attachment, userId).query().delete()
@@ -231,17 +234,7 @@ export default class AttachmentService {
       return this.resume(ownerId, existing, { ...file, noteId: input.noteId })
     }
     await this.assertCanCreate({ trx, ownerId, input, file })
-    const attachment = await this.writer.create(repository, {
-      attributes: {
-        id: input.id,
-        noteId: input.noteId,
-        filename: input.filename,
-        mimeType: file.mimeType,
-        sizeBytes: file.bytes.length,
-        sha256: file.sha256,
-      },
-      author: appRevisionAuthor,
-    })
+    const attachment = await this.createRow(repository, input, file)
     await this.storage.write(ownerId, input.id, file.bytes)
     // The file is new (the id was free): a rollback must not leave it orphaned.
     trx.on('rollback', () => {
@@ -250,6 +243,34 @@ export default class AttachmentService {
       })
     })
     return { attachment, created: true }
+  }
+
+  /**
+   * Inserts the row. Ids are global primary keys while the lock is per user:
+   * two users creating the same id at once both pass the `idTaken` check and
+   * the loser hits the unique violation. Same answer as a taken id: 404.
+   */
+  private async createRow(
+    repository: OwnedRepository<typeof Attachment>,
+    input: AttachmentUploadInput,
+    file: ValidatedFile
+  ): Promise<Attachment> {
+    try {
+      return await this.writer.create(repository, {
+        attributes: {
+          id: input.id,
+          noteId: input.noteId,
+          filename: input.filename,
+          mimeType: file.mimeType,
+          sizeBytes: file.bytes.length,
+          sha256: file.sha256,
+        },
+        author: appRevisionAuthor,
+      })
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new AttachmentNotFoundError()
+      throw error
+    }
   }
 
   /** Same id again: the same file is a retry, another one a conflict. */

@@ -36,6 +36,16 @@ test.group('readLimited', () => {
     stream.destroy()
   })
 
+  test('rejects when the stream is destroyed before its end', async ({ assert }) => {
+    const stream = new Readable({ read() {} })
+    stream.push(Buffer.from('ab'))
+
+    const pending = readLimited(stream, 10)
+    setImmediate(() => stream.destroy())
+
+    await assert.rejects(() => pending, 'Request aborted')
+  })
+
   test('returns an empty buffer for an empty body', async ({ assert }) => {
     const body = await readLimited(Readable.from([]), 4)
 

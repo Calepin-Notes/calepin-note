@@ -19,6 +19,8 @@ import { truncateDb } from '#tests/utils/db'
 import { UserFactory } from '#database/factories/user_factory'
 import { NoteFactory } from '#database/factories/note_factory'
 import { maxAttachmentBytes, maxAttachmentsBytesPerUser } from '@calepin/shared'
+import { mkdir, readdir, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { AttachmentFactory } from '#database/factories/attachment_factory'
 
 function upload(
@@ -95,6 +97,26 @@ test.group('AttachmentService', (group) => {
     assert.instanceOf(errors[2], AttachmentChecksumMismatchError)
     assert.instanceOf(errors[3], AttachmentConflictError)
     assert.instanceOf(errors[4], AttachmentNotFoundError)
+  })
+
+  test('answers not found when another user creates the same id at the same time', async ({
+    assert,
+  }) => {
+    const service = await app.container.make(AttachmentService)
+    const [alice, bob] = await UserFactory.createMany(2)
+    const bobNote = await NoteFactory.merge({ userId: bob!.id }).create()
+    const id = uuidv7()
+    const aliceTrx = await db.transaction()
+    await AttachmentFactory.client(aliceTrx).merge({ id, userId: alice!.id }).create()
+
+    // Bob's check does not see Alice's uncommitted row: his insert waits for
+    // her commit, then hits the primary key.
+    const bobStore = service.store(bob!, upload(bobNote.id, { id })).catch((error) => error)
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    await aliceTrx.commit()
+    const error = await bobStore
+
+    assert.instanceOf(error, AttachmentNotFoundError)
   })
 
   test('removes the new file when the surrounding transaction rolls back', async ({ assert }) => {
@@ -345,5 +367,21 @@ test.group('AttachmentStorage', () => {
     assert.equal((await storage.read(userId, id))!.toString(), 'x')
     await storage.removeUser(userId)
     assert.isFalse(await storage.exists(userId, id))
+  })
+
+  test('removes its temporary file when the final rename fails', async ({ assert }) => {
+    const storage = await app.container.make(AttachmentStorage)
+    const [userId, id] = [uuidv7(), uuidv7()]
+    // A non-empty directory at the destination makes the rename fail.
+    const target = join(storage.root, userId, id)
+    await mkdir(target, { recursive: true })
+    await writeFile(join(target, 'keep'), 'x')
+
+    await assert.rejects(() => storage.write(userId, id, Buffer.from('bytes')))
+
+    const names = await readdir(join(storage.root, userId))
+    const leftovers = names.filter((name) => name.endsWith('.tmp'))
+    assert.deepEqual(leftovers, [])
+    await storage.removeUser(userId)
   })
 })

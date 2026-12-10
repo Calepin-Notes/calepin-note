@@ -36,8 +36,13 @@ export default class AttachmentStorage {
     const directory = join(this.root, userId)
     await mkdir(directory, { recursive: true })
     const temporary = join(directory, `.${id}.${randomUUID()}.tmp`)
-    await writeFile(temporary, bytes)
-    await rename(temporary, join(directory, id))
+    try {
+      await writeFile(temporary, bytes)
+      await rename(temporary, join(directory, id))
+    } catch (error) {
+      await rm(temporary, { force: true })
+      throw error
+    }
   }
 
   /** The file's bytes, or null when it is not on disk. */

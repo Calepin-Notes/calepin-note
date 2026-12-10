@@ -65,6 +65,8 @@ export const pullIncludeActivityParam = 'include_activity'
 /**
  * Same for attachment metadata (phase 9): `include_attachments=1`. The
  * files themselves are never pulled, see `GET /api/attachments/:id`.
+ * `since` is one global cursor: a client that pulled without the flag and
+ * enables it later must pull again from `since=0` to get the older rows.
  */
 export const pullIncludeAttachmentsParam = 'include_attachments'
 

@@ -37,6 +37,28 @@ test.group('Attachments in the sync', (group) => {
     assert.notExists(changes.find((change) => (change.entity as string) === 'attachments'))
   })
 
+  test('come back from since=0 for a client that first pulled without the flag', async ({
+    client,
+    assert,
+  }) => {
+    const user = await UserFactory.create()
+    const attachment = await AttachmentFactory.merge({ userId: user.id }).create()
+    await NoteFactory.merge({ userId: user.id }).create()
+    const firstPull = await pullAs(client, user)
+    const without = firstPull.body() as SyncPullResponse
+
+    const resumed = await pullAs(client, user, {
+      since: without.next_seq,
+      include_attachments: true,
+    })
+    const fromStart = await pullAs(client, user, { since: 0, include_attachments: true })
+
+    // The cursor is global: the old row is behind it, only since=0 returns it.
+    assert.lengthOf((resumed.body() as SyncPullResponse).changes, 0)
+    const ids = (fromStart.body() as SyncPullResponse).changes.map((change) => change.data.id)
+    assert.include(ids, attachment.id)
+  })
+
   test('are never pulled by another user', async ({ client, assert }) => {
     const [alice, bob] = await UserFactory.createMany(2)
     await AttachmentFactory.merge({ userId: alice!.id }).create()

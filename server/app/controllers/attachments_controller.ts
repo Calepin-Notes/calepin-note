@@ -5,6 +5,7 @@ import AttachmentService from '#services/attachment_service'
 import AttachmentTransformer from '#transformers/attachment_transformer'
 import { attachmentUploadValidator } from '#validators/attachments'
 import { readAttachmentHeaders } from '#helpers/attachment_headers'
+import { etagOf, matchesEtag } from '#helpers/etag'
 import { mediaType, parseContentLength } from '#helpers/request_body'
 import { syncClientOrigin } from '#helpers/realtime'
 
@@ -34,14 +35,17 @@ export default class AttachmentsController {
     return serialize.withoutWrapping(AttachmentTransformer.transform(attachment))
   }
 
-  async show({ auth, params, response }: HttpContext) {
+  async show({ auth, params, request, response }: HttpContext) {
     const { attachment, bytes } = await this.attachments.read(auth.getUserOrFail(), params.id)
+    const etag = etagOf(attachment.sha256)
     response.header('Content-Type', attachment.mimeType)
     response.header('X-Content-Type-Options', 'nosniff')
-    response.header('Cache-Control', 'private, max-age=31536000, immutable')
+    response.header('Cache-Control', 'private, no-cache')
+    response.header('ETag', etag)
     response.header('Content-Disposition', 'inline')
     response.header('Content-Security-Policy', "default-src 'none'; sandbox")
     response.header('Vary', 'Cookie')
+    if (matchesEtag(request.header('if-none-match'), etag)) return response.status(304).send('')
     return response.send(bytes)
   }
 

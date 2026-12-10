@@ -4,7 +4,8 @@ import type { Readable } from 'node:stream'
  * Reads a stream into a buffer. Returns null as soon as it holds more than
  * `maxBytes`: the stream is paused and detached at once, never drained or
  * buffered, so that an oversized upload cannot fill the memory or keep the
- * handler waiting. The connection is left open so that the answer reaches
+ * handler waiting. A stream that closes before its end (client gone) rejects
+ * instead of hanging. The connection is left open so that the answer reaches
  * the client (destroying the request would swallow it).
  */
 export function readLimited(stream: Readable, maxBytes: number): Promise<Buffer | null> {
@@ -15,7 +16,7 @@ export function readLimited(stream: Readable, maxBytes: number): Promise<Buffer 
       stream.off('data', onData)
       stream.off('end', onEnd)
       stream.off('error', reject)
-      stream.off('aborted', onAborted)
+      stream.off('close', onClose)
     }
     const onData = (chunk: Buffer | string) => {
       const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)
@@ -29,12 +30,19 @@ export function readLimited(stream: Readable, maxBytes: number): Promise<Buffer 
       stream.pause()
       resolve(null)
     }
-    const onEnd = () => resolve(Buffer.concat(chunks, total))
-    const onAborted = () => reject(new Error('Request aborted'))
+    const onEnd = () => {
+      detach()
+      resolve(Buffer.concat(chunks, total))
+    }
+    // `close` without `end`: the client went away or the stream was destroyed.
+    const onClose = () => {
+      detach()
+      reject(new Error('Request aborted'))
+    }
     stream.on('data', onData)
     stream.on('end', onEnd)
     stream.on('error', reject)
-    stream.on('aborted', onAborted)
+    stream.on('close', onClose)
   })
 }
 
