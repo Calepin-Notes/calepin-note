@@ -226,3 +226,90 @@ test('drops aria-controls while no template matches the search', async () => {
   expect(picker.get('input').attributes('aria-controls')).toBeUndefined()
   expect(picker.get('input').attributes('aria-expanded')).toBe('false')
 })
+
+/** The picker as the "New note" button opens it. */
+async function mountPickerForNewNote(): Promise<VueWrapper> {
+  wrapper = mount(TemplatePicker, {
+    global: { plugins: [...testPlugins(), router] },
+    attachTo: document.body,
+  })
+  useTemplatesStore().openPicker(null, { offersBlank: true })
+  await flushPromises()
+  return wrapper
+}
+
+test('offers no blank note when opened for a template only', async () => {
+  await addTemplates(['Daily', '# Day'])
+
+  const picker = await mountPicker()
+
+  expect(optionTitles(picker)).toEqual(['Daily'])
+  expect(picker.find('[data-testid="template-blank-hint"]').exists()).toBe(false)
+})
+
+test('opened by New note, offers the blank note first and selected', async () => {
+  await addTemplates(['Daily', '# Day'])
+
+  const picker = await mountPickerForNewNote()
+
+  expect(optionTitles(picker)).toEqual(['Blank note', 'Daily'])
+  expect(selectedTitle(picker)).toBe('Blank note')
+  expect(picker.get('[data-testid="template-blank-hint"]').text()).toBe(
+    'An empty note, to start from scratch.'
+  )
+  expect(picker.find('[data-testid="template-preview"]').exists()).toBe(false)
+  expect(picker.findAll('button').some((button) => button.text() === 'Create a blank note')).toBe(true)
+})
+
+test('Enter on the blank note creates an empty note, opens it and closes the picker', async () => {
+  await addTemplates(['Daily', '# Day'])
+  const picker = await mountPickerForNewNote()
+
+  await picker.get('input').trigger('keydown', { key: 'Enter' })
+
+  const navigation = useNavigationStore()
+  await eventually(() => expect(navigation.openNoteId).not.toBeNull())
+  expect(useNotesStore().byId.get(navigation.openNoteId ?? '')).toMatchObject({ title: '', excerpt: '' })
+  await eventually(() => expect(useTemplatesStore().pickerOpen).toBe(false))
+})
+
+test('a template is still one arrow away from the blank note', async () => {
+  await addTemplates(['Daily', '---\nstatus: active\n---\n# Today'])
+  const picker = await mountPickerForNewNote()
+
+  await picker.get('input').trigger('keydown', { key: 'ArrowDown' })
+  expect(selectedTitle(picker)).toBe('Daily')
+  expect(picker.findAll('button').some((button) => button.text() === 'Use this template')).toBe(true)
+  await picker.get('input').trigger('keydown', { key: 'Enter' })
+
+  const navigation = useNavigationStore()
+  await eventually(() =>
+    expect(useNotesStore().byId.get(navigation.openNoteId ?? '')).toMatchObject({ status: 'active' })
+  )
+})
+
+test('the search hides the blank note when it does not match', async () => {
+  await addTemplates(['Daily', '# Day'])
+  const picker = await mountPickerForNewNote()
+
+  await picker.get('input').setValue('dai')
+
+  expect(optionTitles(picker)).toEqual(['Daily'])
+})
+
+test('the blank note says there is no notebook to create it in', async () => {
+  // A library without any notebook (not even the default one).
+  await useLibraryStore().stop()
+  await startTestLibrary()
+  await addTemplates(['Daily', '# Day'])
+  const picker = await mountPickerForNewNote()
+
+  await picker.get('input').trigger('keydown', { key: 'Enter' })
+  await flushPromises()
+
+  expect(useTemplatesStore().pickerOpen).toBe(true)
+  expect(picker.get('[data-testid="template-picker-error"]').text()).toBe(
+    'There is no notebook to create the note in: open a notebook, then try again.'
+  )
+  expect(useNotesStore().all).toEqual([])
+})
