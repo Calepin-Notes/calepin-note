@@ -56,7 +56,7 @@ pnpm test:e2e                             # Playwright
 
 ## Import
 
-**Réglages › Import** lit des fichiers `.md` et `.html`, un dossier entier ou une archive `.zip` (par exemple un « Exporter tout ») : les sous-dossiers deviennent des carnets imbriqués, l'en-tête YAML de nos exports est relu (étiquettes, statut, dates), le HTML est converti en Markdown. Tout se fait sur l'appareil, même hors ligne. Les images locales ne sont pas encore importées (leur emplacement est gardé dans la note) ; un réimport crée toujours de nouvelles notes. Détails : `docs/changelog/2026-12-10-0947-import-markdown-html.md`.
+**Réglages › Import** lit des fichiers `.md` et `.html`, un dossier entier ou une archive `.zip` (par exemple un « Exporter tout ») : les sous-dossiers deviennent des carnets imbriqués, l'en-tête YAML de nos exports est relu (étiquettes, statut, dates), le HTML est converti en Markdown. Tout se fait sur l'appareil, même hors ligne. Les images locales ne sont pas encore importées (leur emplacement est gardé dans la note) ; un réimport crée toujours de nouvelles notes. Mode d'emploi et limites : `docs/import.md`.
 
 ## Agents IA (serveur MCP)
 

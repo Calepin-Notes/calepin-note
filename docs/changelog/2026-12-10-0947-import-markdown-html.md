@@ -22,6 +22,7 @@ Import prévu par SPEC §8.8 (« les sous-dossiers deviennent des carnets imbriq
 - `web/src/import/` : `html_note.ts`, `html_to_markdown.ts`, `unzip.ts`, `importer.ts`.
 - `web/src/stores/imports.ts`, `web/src/composables/useImport.ts`, `web/src/components/settings/ImportSection.vue`, `web/src/components/import/ImportReport.vue`, `web/src/locales/{fr,en}/import.json`.
 - Dépendances de `web` : `turndown` 7 et `@joplin/turndown-plugin-gfm` (tableaux sans en-tête), chargées à la demande.
+- Documentation : `docs/import.md`.
 - Tests : Vitest pour chaque fichier ; Playwright `web/e2e/import.spec.ts` (import d'un dossier avec persistance après rechargement et synchronisation, dates conservées, réimport d'une archive exportée).
 
 ## Reporté
