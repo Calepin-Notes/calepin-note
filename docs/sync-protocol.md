@@ -261,3 +261,12 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 - Chaque poussée porte l'en-tête `X-Sync-Client` (`syncClientHeader`, UUID propre à l'onglet) ; le `changed` qu'elle provoque le renvoie en `origin`, et l'onglet émetteur l'ignore : son cycle tire juste après la poussée.
 - Les données passent toujours par le tirage : un signal manqué ne perd rien, le tirage périodique de 30 s reste en place.
 - Une seule instance de serveur pour l'instant (transport en mémoire) ; plusieurs instances demanderont le transport Redis de Transmit (phase 16).
+
+## Pièces jointes (phase 9, serveur)
+
+- `attachments` est une entité **tirée seulement** (comme `agent_activity`) : ligne synchronisée standard (`revision`, `sync_seq`, `deleted_at`) plus `note_id`, `filename`, `mime_type`, `size_bytes`, `sha256`. Une poussée qui la contient est refusée en entier (422). Le tirage ne la renvoie que si `include_attachments=1` (`pullIncludeAttachmentsParam`), comme `include_activity` pour l'activité.
+- Le fichier voyage hors de la file de mutations : `PUT /api/attachments/:id` (corps brut ; en-têtes `Content-Type`, `X-Attachment-Note-Id`, `X-Attachment-Filename` encodé en URL, `X-Attachment-Sha256`), `GET /api/attachments/:id` (octets), `DELETE /api/attachments/:id` (204).
+- Le `PUT` est idempotent : même `id` et même SHA-256 renvoie 200 avec les métadonnées (c'est la reprise : le client renvoie le fichier entier), un SHA-256 différent ou un `id` supprimé renvoie 409. Le premier dépôt renvoie 201. Le `sync_seq` de la ligne est pris sous le verrou par utilisateur des écritures de sync, comme pour une note.
+- Refus : type hors liste (415), octets qui ne correspondent pas au type annoncé (signature, 415), plus de 1 Mo (413 `E_ATTACHMENT_TOO_LARGE`), quota de 50 Mo par compte, fichiers supprimés exclus (413 `E_ATTACHMENT_QUOTA_EXCEEDED`), SHA-256 faux (422 `E_ATTACHMENT_CHECKSUM_MISMATCH`), note d'un autre compte, supprimée ou absente (404).
+- Le `DELETE` pose `deleted_at` (nouveau `sync_seq` : les autres appareils le voient au tirage) et supprime le fichier. Une note supprimée par une poussée (`deleted_at`) emporte de la même façon ses pièces jointes. La corbeille (`trashed_at`) n'y touche pas. Le tri des pièces jointes qui ne sont plus référencées dans le Markdown relève de l'issue #68.
+- Fichiers : `<ATTACHMENTS_DIR>/<user_id>/<id>` (défaut `storage/attachments`), écriture atomique. À sauvegarder avec la base.

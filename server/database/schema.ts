@@ -5,7 +5,7 @@
  */
 
 import { BaseModel, column } from '@adonisjs/lucid/orm'
-import type { AgentAction, RevisionAuthorKind, NoteStatus, SyncMutationResult, Locale, Plan } from '@calepin/shared'
+import type { AgentAction, AttachmentMimeType, RevisionAuthorKind, NoteStatus, SyncMutationResult, Locale, Plan } from '@calepin/shared'
 import { DateTime } from 'luxon'
 import type { UserTokenType } from '#constants/user_tokens'
 
@@ -28,6 +28,35 @@ export class AgentActivitySchema extends BaseModel {
   declare tokenName: string
   @column()
   declare tool: string
+  @column()
+  declare userId: string
+}
+
+export class AttachmentSchema extends BaseModel {
+  static $columns = ['createdAt', 'deletedAt', 'filename', 'id', 'mimeType', 'noteId', 'revision', 'sha256', 'sizeBytes', 'syncSeq', 'updatedAt', 'userId'] as const
+  $columns = AttachmentSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column()
+  declare filename: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare mimeType: AttachmentMimeType
+  @column()
+  declare noteId: string
+  @column()
+  declare revision: number
+  @column({ columnName: 'sha256' })
+  declare sha256: string
+  @column()
+  declare sizeBytes: number
+  @column()
+  declare syncSeq: number
+  @column.dateTime({ autoCreate: true })
+  declare updatedAt: DateTime
   @column()
   declare userId: string
 }

@@ -42,6 +42,10 @@ export const attachmentErrorCodes = {
   unsupportedType: 'E_ATTACHMENT_UNSUPPORTED_TYPE',
   /** HTTP 422: received bytes do not match the announced `sha256` or size. */
   checksumMismatch: 'E_ATTACHMENT_CHECKSUM_MISMATCH',
+  /** HTTP 404: missing, deleted or foreign attachment (or its note). */
+  notFound: 'E_ATTACHMENT_NOT_FOUND',
+  /** HTTP 409: the id already holds a file with another `sha256`, or a deleted one. */
+  conflict: 'E_ATTACHMENT_CONFLICT',
 } as const
 export type AttachmentErrorCode = (typeof attachmentErrorCodes)[keyof typeof attachmentErrorCodes]
 
