@@ -134,7 +134,39 @@
       "searchNext": "Next match",
       "searchClose": "Close the search",
       "matches": "{current} of {total}",
-      "noMatches": "No matches"
+      "noMatches": "No matches",
+      "openImage": "Open image",
+      "imageUnavailable": "Image not available offline"
+    },
+    "image": {
+      "viewer": {
+        "title": "Image viewer",
+        "fallbackName": "Image without description",
+        "close": "Close",
+        "previous": "Previous image",
+        "next": "Next image",
+        "position": "{current} of {total}",
+        "delete": "Delete the image",
+        "deleteConfirm": "Delete this image from the note and from the server?",
+        "confirmDelete": "Delete",
+        "cancel": "Cancel",
+        "unavailable": "This image is not available offline."
+      },
+      "size": {
+        "label": "Image size",
+        "small": "Small",
+        "medium": "Medium",
+        "large": "Large",
+        "original": "Original size"
+      },
+      "notice": {
+        "not_image": "{filename} is not an image.",
+        "unsupported": "{filename}: this image format is not accepted.",
+        "unreadable": "{filename} could not be read as an image.",
+        "too_large": "{filename} is still too large after resizing.",
+        "storage": "{filename} could not be saved on this device.",
+        "dismiss": "Dismiss"
+      }
     }
   }
 }

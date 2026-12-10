@@ -1,0 +1,188 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import { EditorState } from '@codemirror/state'
+import { EditorView } from '@codemirror/view'
+import {
+  addImages,
+  imageFilesOf,
+  imageInserterFacet,
+  imageTransfer,
+  insertReferences,
+  pickImages,
+  referenceInsertion,
+  type ImageInserter,
+} from './attachments'
+
+const png = new File(['x'], 'cat.png', { type: 'image/png' })
+const text = new File(['x'], 'a.txt', { type: 'text/plain' })
+
+let view: EditorView | null = null
+afterEach(() => {
+  view?.destroy()
+  view = null
+  document.body.innerHTML = ''
+})
+
+function editor(doc: string, inserter: ImageInserter | null, extra: { readOnly?: boolean } = {}): EditorView {
+  view = new EditorView({
+    parent: document.body,
+    state: EditorState.create({
+      doc,
+      selection: { anchor: doc.length },
+      extensions: [
+        imageTransfer,
+        inserter ? imageInserterFacet.of(inserter) : [],
+        EditorState.readOnly.of(extra.readOnly ?? false),
+      ],
+    }),
+  })
+  return view
+}
+
+function clipboardEvent(type: string, files: File[]): Event {
+  const event = new Event(type, { bubbles: true, cancelable: true })
+  const transfer = { files, getData: () => '' }
+  Object.defineProperty(event, type === 'paste' ? 'clipboardData' : 'dataTransfer', { value: transfer })
+  return event
+}
+
+test('keeps only the image files of a transfer', () => {
+  expect(imageFilesOf([png, text])).toEqual([png])
+  expect(imageFilesOf(null)).toEqual([])
+  expect(imageFilesOf(undefined)).toEqual([])
+})
+
+test('writes references on an empty line without extra breaks', () => {
+  const state = EditorState.create({ doc: '' })
+
+  expect(referenceInsertion(state, 0, ['![a](attachment:1)'])).toEqual({
+    from: 0,
+    insert: '![a](attachment:1)',
+    cursor: 18,
+  })
+})
+
+test('moves references to their own paragraph when text surrounds the cursor', () => {
+  const state = EditorState.create({ doc: 'before after' })
+
+  const result = referenceInsertion(state, 7, ['![a](x)', '![b](y)'])
+
+  expect(result.insert).toBe('\n\n![a](x)\n\n![b](y)\n\n')
+  expect(result.cursor).toBe(7 + result.insert.length)
+})
+
+test('inserts references at the cursor and moves the cursor after them', () => {
+  const target = editor('text', null)
+  target.dispatch({ selection: { anchor: 4 } })
+
+  insertReferences(target, ['![a](x)'])
+
+  expect(target.state.doc.toString()).toBe('text\n\n![a](x)')
+  expect(target.state.selection.main.head).toBe(target.state.doc.length)
+})
+
+test('inserts nothing in a read-only editor or without references', () => {
+  const target = editor('text', null, { readOnly: true })
+
+  insertReferences(target, ['![a](x)'])
+  insertReferences(editor('text', null), [])
+
+  expect(target.state.doc.toString()).toBe('text')
+})
+
+test('pasting an image file hands it to the inserter and writes the reference', async () => {
+  const inserter = vi.fn(async () => ['![cat](attachment:1)'])
+  const target = editor('', inserter)
+  const event = clipboardEvent('paste', [png])
+
+  target.contentDOM.dispatchEvent(event)
+
+  expect(event.defaultPrevented).toBe(true)
+  expect(inserter).toHaveBeenCalledWith([png])
+  await vi.waitFor(() => expect(target.state.doc.toString()).toBe('![cat](attachment:1)'))
+})
+
+test('pasting text is left to CodeMirror', () => {
+  const inserter = vi.fn(async () => [])
+  const target = editor('', inserter)
+  const event = clipboardEvent('paste', [])
+
+  target.contentDOM.dispatchEvent(event)
+
+  expect(inserter).not.toHaveBeenCalled()
+})
+
+test('pasting a file that is not an image is left alone', () => {
+  const inserter = vi.fn(async () => [])
+  const event = clipboardEvent('paste', [text])
+
+  editor('', inserter).contentDOM.dispatchEvent(event)
+
+  expect(inserter).not.toHaveBeenCalled()
+})
+
+test('does not take over the paste without an inserter, or when read-only', () => {
+  const inserter = vi.fn(async () => ['![a](x)'])
+  const withoutInserter = editor('', null)
+  withoutInserter.contentDOM.dispatchEvent(clipboardEvent('paste', [png]))
+  const readOnly = editor('', inserter, { readOnly: true })
+  readOnly.contentDOM.dispatchEvent(clipboardEvent('paste', [png]))
+
+  expect(inserter).not.toHaveBeenCalled()
+  expect(withoutInserter.state.doc.toString()).toBe('')
+  expect(readOnly.state.doc.toString()).toBe('')
+})
+
+test('dropping an image file stores it and writes the reference', async () => {
+  const inserter = vi.fn(async () => ['![cat](attachment:1)'])
+  const target = editor('', inserter)
+  const event = clipboardEvent('drop', [png])
+
+  target.contentDOM.dispatchEvent(event)
+
+  expect(event.defaultPrevented).toBe(true)
+  await vi.waitFor(() => expect(target.state.doc.toString()).toContain('![cat](attachment:1)'))
+})
+
+test('addImages reports whether the editor can take images', async () => {
+  expect(await addImages(editor('', null), [png])).toBe(false)
+  expect(
+    await addImages(
+      editor('', async () => ['![a](x)']),
+      []
+    )
+  ).toBe(false)
+  expect(
+    await addImages(
+      editor('', async () => ['![a](x)']),
+      [png]
+    )
+  ).toBe(true)
+})
+
+test('the file picker resolves to the chosen images', async () => {
+  const input = document.createElement('input')
+  const create = vi.spyOn(document, 'createElement').mockReturnValue(input)
+  const click = vi.spyOn(input, 'click').mockImplementation(() => undefined)
+  Object.defineProperty(input, 'files', { value: [png, text] })
+
+  const picked = pickImages()
+  input.dispatchEvent(new Event('change'))
+
+  expect(await picked).toEqual([png])
+  expect(input.accept).toBe('image/*')
+  expect(input.multiple).toBe(true)
+  expect(click).toHaveBeenCalled()
+  create.mockRestore()
+})
+
+test('the file picker resolves to nothing when cancelled', async () => {
+  const input = document.createElement('input')
+  const create = vi.spyOn(document, 'createElement').mockReturnValue(input)
+  vi.spyOn(input, 'click').mockImplementation(() => undefined)
+
+  const picked = pickImages()
+  input.dispatchEvent(new Event('cancel'))
+
+  expect(await picked).toEqual([])
+  create.mockRestore()
+})

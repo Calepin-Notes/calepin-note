@@ -1,0 +1,272 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { ApiError } from '@/api/errors'
+import type { LocalAttachment, LocalDatabase } from '@/db/database'
+import { freshTestDatabase, closeTestDatabase, TEST_USER_ID } from '@/db/test_database'
+import { backoffDelay } from '@/helpers/sync_timing'
+import { fakeAttachmentServer, type FakeAttachmentServer } from '@/test/attachments'
+import { AttachmentUploader } from './uploader'
+
+/** The real timer, kept before the tests fake `setTimeout`. */
+const realSetTimeout = globalThis.setTimeout
+
+let db: LocalDatabase
+let server: FakeAttachmentServer
+let uploader: AttachmentUploader
+
+function row(id: string, state: LocalAttachment['upload_state'] = 'pending'): LocalAttachment {
+  return {
+    id,
+    user_id: TEST_USER_ID,
+    revision: 0,
+    sync_seq: 0,
+    created_at: '2026-12-10T10:00:00.000Z',
+    updated_at: '2026-12-10T10:00:00.000Z',
+    deleted_at: null,
+    note_id: 'n1',
+    filename: `${id}.webp`,
+    mime_type: 'image/webp',
+    size_bytes: 4,
+    sha256: `hash-${id}`,
+    upload_state: state,
+  }
+}
+
+async function store(id: string, state: LocalAttachment['upload_state'] = 'pending'): Promise<void> {
+  await db.attachments.put(row(id, state))
+  await db.attachment_blobs.put({ id, blob: new Blob([id], { type: 'image/webp' }) })
+}
+
+function newUploader(): AttachmentUploader {
+  return new AttachmentUploader({ db, userId: TEST_USER_ID, transport: server, locks: null })
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  db = await freshTestDatabase()
+  server = fakeAttachmentServer()
+  uploader = newUploader()
+  uploader.start()
+  // The first pass, over an empty queue.
+  await settle(0)
+})
+afterEach(async () => {
+  await uploader.stop()
+  vi.useRealTimers()
+  closeTestDatabase()
+})
+
+/**
+ * Polls with the real timer until the assertion holds. `vi.waitFor`
+ * would advance the fake timers while it polls and break the delays tested.
+ */
+async function until(assertion: () => void | Promise<void>): Promise<void> {
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await assertion()
+    } catch (error) {
+      if (attempt > 500) throw error
+      await new Promise((resolve) => realSetTimeout(resolve, 0))
+    }
+  }
+}
+
+/** Runs due timers and the work they start. */
+async function settle(ms = 0): Promise<void> {
+  await vi.advanceTimersByTimeAsync(ms)
+}
+
+test('uploads the pending files whole, with their metadata, and marks them uploaded', async () => {
+  await store('a')
+  await store('b')
+
+  await uploader.run()
+
+  expect(server.uploads.map((upload) => upload.id)).toEqual(['a', 'b'])
+  expect(server.uploads[0]).toEqual({
+    id: 'a',
+    noteId: 'n1',
+    filename: 'a.webp',
+    sha256: 'hash-a',
+    type: 'image/webp',
+  })
+  expect((await db.attachments.get('a'))?.upload_state).toBe('uploaded')
+  expect(await db.attachments.get('a')).toMatchObject({ revision: 1, sync_seq: 3 })
+})
+
+test('leaves uploaded and failed files alone', async () => {
+  await store('done', 'uploaded')
+  await store('bad', 'failed')
+
+  await uploader.run()
+
+  expect(server.upload).not.toHaveBeenCalled()
+})
+
+test('sends the whole file again after a cut connection, with a backoff', async () => {
+  await store('a')
+  server.uploadErrors.push(new ApiError(0, 'E_NETWORK'))
+
+  await uploader.run()
+  expect((await db.attachments.get('a'))?.upload_state).toBe('pending')
+  expect(server.upload).toHaveBeenCalledTimes(1)
+
+  await settle(backoffDelay(1) - 1)
+  expect(server.upload).toHaveBeenCalledTimes(1)
+  await settle(1)
+  await until(() => expect(server.upload).toHaveBeenCalledTimes(2))
+  await until(async () => expect((await db.attachments.get('a'))?.upload_state).toBe('uploaded'))
+  expect(server.uploads).toHaveLength(1)
+})
+
+test('lengthens the delay while the server keeps failing', async () => {
+  await store('a')
+  server.uploadErrors.push(new ApiError(503, 'E_UNKNOWN'), new ApiError(503, 'E_UNKNOWN'))
+
+  await uploader.run()
+  await settle(backoffDelay(1))
+  await until(() => expect(server.upload).toHaveBeenCalledTimes(2))
+  await settle(backoffDelay(2) - 1)
+  expect(server.upload).toHaveBeenCalledTimes(2)
+  await settle(1)
+  await until(() => expect(server.upload).toHaveBeenCalledTimes(3))
+})
+
+test('waits for the note to reach the server (404) instead of giving up', async () => {
+  await store('a')
+  server.uploadErrors.push(new ApiError(404, 'E_NOTE_NOT_FOUND'))
+
+  await uploader.run()
+
+  expect((await db.attachments.get('a'))?.upload_state).toBe('pending')
+})
+
+test('runs again as soon as the browser is back online', async () => {
+  await store('a')
+  server.uploadErrors.push(new ApiError(0, 'E_NETWORK'))
+  await uploader.run()
+
+  window.dispatchEvent(new Event('online'))
+  await settle(0)
+
+  await until(async () => expect((await db.attachments.get('a'))?.upload_state).toBe('uploaded'))
+})
+
+test.each([
+  [413, 'E_ATTACHMENT_TOO_LARGE'],
+  [413, 'E_ATTACHMENT_QUOTA_EXCEEDED'],
+  [415, 'E_ATTACHMENT_UNSUPPORTED_TYPE'],
+  [409, 'E_ATTACHMENT_CONFLICT'],
+])(
+  'marks the file failed on a definitive refusal (%i %s) and goes on with the next',
+  async (status, code) => {
+    await store('a')
+    await store('b')
+    server.uploadErrors.push(new ApiError(status, code))
+
+    await uploader.run()
+
+    expect((await db.attachments.get('a'))?.upload_state).toBe('failed')
+    expect((await db.attachments.get('b'))?.upload_state).toBe('uploaded')
+  }
+)
+
+test('retries damaged bytes (422) a few times, then gives up', async () => {
+  await store('a')
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    server.uploadErrors.push(new ApiError(422, 'E_ATTACHMENT_CHECKSUM_MISMATCH'))
+  }
+
+  await uploader.run()
+  expect((await db.attachments.get('a'))?.upload_state).toBe('pending')
+  for (let round = 1; round <= 3; round += 1) await settle(backoffDelay(round))
+
+  await until(async () => expect((await db.attachments.get('a'))?.upload_state).toBe('failed'))
+  expect(server.upload).toHaveBeenCalledTimes(4)
+})
+
+test('stops for good when the session expired, files kept', async () => {
+  await store('a')
+  server.uploadErrors.push(new ApiError(401, 'E_UNAUTHORIZED'))
+
+  await uploader.run()
+  await settle(10 * 60_000)
+
+  expect(server.upload).toHaveBeenCalledTimes(1)
+  expect((await db.attachments.get('a'))?.upload_state).toBe('pending')
+  expect(await db.attachment_blobs.get('a')).toBeDefined()
+})
+
+test('survives a reload: a new queue sends what an earlier one left pending', async () => {
+  await store('a')
+  server.uploadErrors.push(new ApiError(0, 'E_NETWORK'))
+  await uploader.run()
+  await uploader.stop()
+
+  uploader = newUploader()
+  uploader.start()
+  await settle(0)
+
+  await until(() => expect(server.uploads.map((upload) => upload.id)).toEqual(['a']))
+})
+
+test('sends the queued deletions and forgets them', async () => {
+  await db.attachment_deletions.bulkPut([{ id: 'x' }, { id: 'y' }])
+
+  await uploader.run()
+
+  expect(server.remove.mock.calls.map((call) => call[0])).toEqual(['x', 'y'])
+  expect(await db.attachment_deletions.count()).toBe(0)
+})
+
+test('keeps a deletion queued while offline', async () => {
+  await db.attachment_deletions.put({ id: 'x' })
+  server.removeErrors.push(new ApiError(0, 'E_NETWORK'))
+
+  await uploader.run()
+
+  expect(await db.attachment_deletions.toArray()).toEqual([{ id: 'x' }])
+})
+
+test('treats an already deleted file (404) as deleted', async () => {
+  await db.attachment_deletions.put({ id: 'x' })
+  server.removeErrors.push(new ApiError(404, 'E_ATTACHMENT_NOT_FOUND'))
+
+  await uploader.run()
+
+  expect(await db.attachment_deletions.count()).toBe(0)
+})
+
+test('does nothing once stopped', async () => {
+  await store('a')
+  await uploader.stop()
+
+  await uploader.run()
+
+  expect(server.upload).not.toHaveBeenCalled()
+})
+
+test('does not run twice at once: a request meanwhile runs right after', async () => {
+  await store('a')
+
+  void uploader.run()
+  void uploader.run()
+  await settle(0)
+  await uploader.run()
+
+  expect(server.upload).toHaveBeenCalledTimes(1)
+})
+
+test('lets another tab that holds the lock do the work', async () => {
+  await store('a')
+  const busy = {
+    request: async (_name: string, _options: unknown, callback: (lock: unknown) => Promise<unknown>) =>
+      callback(null),
+  }
+  await uploader.stop()
+  uploader = new AttachmentUploader({ db, userId: TEST_USER_ID, transport: server, locks: busy as never })
+  uploader.start()
+
+  await uploader.run()
+
+  expect(server.upload).not.toHaveBeenCalled()
+})

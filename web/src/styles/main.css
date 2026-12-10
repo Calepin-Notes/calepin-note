@@ -169,6 +169,28 @@
     & img {
       max-width: 100%;
     }
+    & .attachment-image {
+      cursor: zoom-in;
+      object-fit: contain;
+      border-radius: var(--radius-control);
+      &:not([height]) {
+        height: auto;
+      }
+      &:focus-visible {
+        outline: 2px solid var(--color-coral);
+        outline-offset: 2px;
+      }
+      /* Waiting for the file, or not available offline. */
+      &:not([src]) {
+        display: inline-block;
+        min-width: 8rem;
+        min-height: 3rem;
+        border: 1px dashed var(--color-cocoa-soft);
+        background: var(--color-butter);
+        color: var(--color-cocoa-soft);
+        cursor: default;
+      }
+    }
     & .inline-code {
       font-family: var(--font-mono);
       font-size: 0.9em;

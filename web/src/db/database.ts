@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type {
   AgentActivity,
+  Attachment,
   Note,
   NoteTag,
   Notebook,
@@ -75,6 +76,29 @@ export interface SyncFailureEntry {
   created_at: string
 }
 
+/** Where the file of a local attachment stands (docs/sync-protocol.md, pièces jointes). */
+export type AttachmentUploadState = 'pending' | 'uploaded' | 'failed'
+
+/**
+ * Attachment metadata as stored on the device: the pulled row, or the one
+ * created here (`revision` 0 until the server answers). Never in the
+ * outbox: the file travels through the upload queue.
+ */
+export interface LocalAttachment extends Attachment {
+  upload_state: AttachmentUploadState
+}
+
+/** Bytes of an attachment, cached on the device (created here or downloaded on first display). */
+export interface AttachmentBlob {
+  id: string
+  blob: Blob
+}
+
+/** An attachment deleted on this device whose `DELETE` is still to be sent. */
+export interface AttachmentDeletion {
+  id: string
+}
+
 /**
  * Local database of one user (SPEC §5). Everything the UI shows is read
  * from here, so the app works without the server.
@@ -93,6 +117,9 @@ export class LocalDatabase extends Dexie {
   conflicts!: EntityTable<ConflictEntry, 'id'>
   sync_failures!: Table<SyncFailureEntry, [SyncEntity, string]>
   agent_activity!: EntityTable<AgentActivity, 'id'>
+  attachments!: EntityTable<LocalAttachment, 'id'>
+  attachment_blobs!: EntityTable<AttachmentBlob, 'id'>
+  attachment_deletions!: EntityTable<AttachmentDeletion, 'id'>
 
   constructor(name: string) {
     super(name)
@@ -134,6 +161,13 @@ export class LocalDatabase extends Dexie {
         const notes: Note[] = await tx.table('notes').toArray()
         await tx.table('note_summaries').bulkPut(notes.map(noteSummary))
       })
+    // v6 (phase 9): attachment metadata (pulled), their cached files and the
+    // deletions still to send. None of them goes through the outbox.
+    this.version(6).stores({
+      attachments: 'id, note_id, upload_state',
+      attachment_blobs: 'id',
+      attachment_deletions: 'id',
+    })
     this.use(noteSummariesMiddleware)
   }
 

@@ -39,7 +39,14 @@ test('leaves entities with a pending local write untouched, base included', () =
 })
 
 test('an empty page plans nothing', () => {
-  expect(planPull([], new Set())).toEqual({ records: new Map(), bases: [], skipped: 0, activity: [] })
+  expect(planPull([], new Set())).toEqual({
+    records: new Map(),
+    bases: [],
+    skipped: 0,
+    activity: [],
+    attachments: [],
+    removedAttachments: [],
+  })
 })
 
 const activity = {
@@ -70,4 +77,30 @@ test('keeps agent activity apart: stored as is, never a base', () => {
 
 test('keeps 30 days of agent activity', () => {
   expect(activityCutoff(new Date('2026-12-31T00:00:00.000Z'))).toBe('2026-12-01T00:00:00.000Z')
+})
+
+const attachment = { id: 'f1', note_id: 'n1', filename: 'a.webp', deleted_at: null }
+
+test('keeps pulled attachments apart as uploaded rows, never a base', () => {
+  const plan = planPull([{ entity: 'attachments', data: attachment }], new Set())
+
+  expect(plan.attachments).toEqual([{ ...attachment, upload_state: 'uploaded' }])
+  expect(plan.bases).toEqual([])
+  expect(plan.records.size).toBe(0)
+  expect(plan.removedAttachments).toEqual([])
+})
+
+test('asks to drop the cached file of a deleted attachment', () => {
+  const plan = planPull(
+    [{ entity: 'attachments', data: { ...attachment, deleted_at: '2026-12-10T10:00:00.000Z' } }],
+    new Set()
+  )
+
+  expect(plan.removedAttachments).toEqual(['f1'])
+})
+
+test('ignores an attachment whose deletion is still queued here', () => {
+  const plan = planPull([{ entity: 'attachments', data: attachment }], new Set(), new Set(['f1']))
+
+  expect(plan.attachments).toEqual([])
 })

@@ -1,0 +1,120 @@
+import type { LocalDatabase, LocalAttachment } from '@/db/database'
+import type { AttachmentMimeType } from '@calepin/shared'
+import type { AttachmentTransport } from '@/api/attachments'
+import { newId, nowIso } from '@/helpers/clock'
+import {
+  altFromFilename,
+  attachmentFilename,
+  processImage,
+  type ImageCodec,
+} from '@/helpers/image_processing'
+import { sha256Hex } from '@/helpers/sha256'
+
+export interface AttachmentLibraryOptions {
+  db: LocalDatabase
+  userId: string
+  transport: AttachmentTransport
+  codec: ImageCodec
+  /** Called after a local write that the upload queue must pick up. */
+  onChange?: () => void
+  now?: () => string
+  newId?: () => string
+}
+
+export interface AddedAttachment {
+  id: string
+  /** Alt text proposed for the Markdown reference. */
+  alt: string
+}
+
+/**
+ * Attachments of one user on this device (SPEC §8, phase 9): creating one
+ * stores the (resized) file and its metadata in Dexie at once, so the note
+ * shows it offline; the upload queue sends it later. Files of other devices
+ * are downloaded on first display and cached.
+ */
+export class AttachmentLibrary {
+  private readonly downloads = new Map<string, Promise<Blob | null>>()
+
+  constructor(private readonly options: AttachmentLibraryOptions) {}
+
+  /** Resizes and stores an image for a note; rejects with `ImageRejectedError` for a file that is no image. */
+  async add(noteId: string, file: File): Promise<AddedAttachment> {
+    const { db, userId } = this.options
+    const processed = await processImage(file, this.options.codec)
+    const now = (this.options.now ?? nowIso)()
+    const id = (this.options.newId ?? newId)()
+    const mime = processed.blob.type as AttachmentMimeType
+    const row: LocalAttachment = {
+      id,
+      user_id: userId,
+      revision: 0,
+      sync_seq: 0,
+      created_at: now,
+      updated_at: now,
+      deleted_at: null,
+      note_id: noteId,
+      filename: attachmentFilename(file.name, mime),
+      mime_type: mime,
+      size_bytes: processed.blob.size,
+      sha256: await sha256Hex(processed.blob),
+      upload_state: 'pending',
+    }
+    await db.transaction('rw', db.attachments, db.attachment_blobs, async () => {
+      await db.attachment_blobs.put({ id, blob: processed.blob })
+      await db.attachments.put(row)
+    })
+    this.options.onChange?.()
+    return { id, alt: altFromFilename(file.name) }
+  }
+
+  /**
+   * Deletes an attachment here and queues its `DELETE`; the file is gone
+   * from the device at once. Unknown ids are queued too (a file this device
+   * never pulled).
+   */
+  async remove(id: string): Promise<void> {
+    const { db } = this.options
+    await db.transaction('rw', db.attachments, db.attachment_blobs, db.attachment_deletions, async () => {
+      await db.attachment_blobs.delete(id)
+      await db.attachments.delete(id)
+      await db.attachment_deletions.put({ id })
+    })
+    this.options.onChange?.()
+  }
+
+  /**
+   * The file of an attachment: the cached one, or downloaded then cached
+   * (null when the device is offline or the server does not know it).
+   * Concurrent calls for one id share one download.
+   */
+  async blob(id: string): Promise<Blob | null> {
+    const { db } = this.options
+    const cached = await db.attachment_blobs.get(id)
+    if (cached) return cached.blob
+    if (await db.attachment_deletions.get(id)) return null
+    const running = this.downloads.get(id)
+    if (running) return running
+    const download = this.download(id).finally(() => this.downloads.delete(id))
+    this.downloads.set(id, download)
+    return download
+  }
+
+  private async download(id: string): Promise<Blob | null> {
+    const { db, transport } = this.options
+    try {
+      const blob = await transport.download(id)
+      // Deleted meanwhile (here, or another tab): do not bring the file back.
+      if (await db.attachment_deletions.get(id)) return null
+      await db.attachment_blobs.put({ id, blob })
+      return blob
+    } catch {
+      return null
+    }
+  }
+
+  /** Metadata of an attachment, when this device knows it. */
+  get(id: string): Promise<LocalAttachment | undefined> {
+    return this.options.db.attachments.get(id)
+  }
+}

@@ -10,8 +10,10 @@ import { anchorId } from '@/markdown/sanitize'
 import { useEditorLabels } from '@/composables/useEditorLabels'
 import { usePreviewDiagrams } from '@/composables/usePreviewDiagrams'
 import { usePreviewHtml } from '@/composables/usePreviewHtml'
+import { usePreviewImages } from '@/composables/usePreviewImages'
 import { usePreviewSearch } from '@/composables/usePreviewSearch'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import ImageViewer from './ImageViewer.vue'
 import PreviewSearch from './PreviewSearch.vue'
 
 /**
@@ -26,7 +28,12 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), { readOnly: false, highlightTerms: () => [] })
-const emit = defineEmits<{ toggleTask: [line: number]; openLink: [link: NoteLink]; scroll: [line: number] }>()
+const emit = defineEmits<{
+  toggleTask: [line: number]
+  openLink: [link: NoteLink]
+  scroll: [line: number]
+  deleteImage: [id: string]
+}>()
 const { t } = useI18n()
 const { previewLabels } = useEditorLabels()
 const root = ref<HTMLElement | null>(null)
@@ -35,6 +42,11 @@ const fullscreen = ref(false)
 const { html } = usePreviewHtml(toRef(props, 'source'), previewLabels, { paused: fullscreen })
 const diagrams = usePreviewDiagrams(root, html, fullscreen)
 const search = usePreviewSearch(root, html, toRef(props, 'highlightTerms'))
+const images = usePreviewImages(
+  root,
+  html,
+  computed(() => t('editor.preview.imageUnavailable'))
+)
 const isEmpty = computed(() => props.source.trim() === '')
 
 function copyCode(button: HTMLElement): void {
@@ -73,7 +85,13 @@ function onClick(event: MouseEvent): void {
   emit('openLink', link)
 }
 
+function onDeleteImage(id: string): void {
+  images.close()
+  emit('deleteImage', id)
+}
+
 function onKeydown(event: KeyboardEvent): void {
+  if (images.onKeydown(event)) return
   if (!matchesShortcut(event, { key: 'f', mod: true })) return
   event.preventDefault()
   search.open.value = true
@@ -150,11 +168,20 @@ defineExpose({ scrollToLine, scrollToHeading, topLine, openSearch: () => (search
         ref="root"
         class="markdown-preview"
         @click="onClick"
+        @dblclick="images.onDoubleClick"
         @wheel="diagrams.onWheel"
         @pointerdown="diagrams.onPointerDown"
         v-html="html"
       ></div>
       <!-- eslint-enable vue/no-v-html -->
     </div>
+    <ImageViewer
+      :images="images.viewer.value?.images ?? []"
+      :index="images.viewer.value?.index ?? null"
+      :read-only="props.readOnly"
+      @close="images.close"
+      @move="images.move"
+      @delete="onDeleteImage"
+    />
   </section>
 </template>

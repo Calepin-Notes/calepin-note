@@ -9,6 +9,7 @@ import { escapeHtml } from '@/helpers/code_html'
 import { alertTypes, isRenderEnv, type AlertType, type PreviewLabels, type RenderEnv } from './env'
 import { blockRules } from './block_rules'
 import { fenceRules } from './fence_rules'
+import { imageRules } from './image_rules'
 import { inlineRules } from './inline_rules'
 import { renderMath } from './math'
 import { sanitizeHtml } from './sanitize'
@@ -49,6 +50,7 @@ function createMarkdown(): MarkdownIt {
     .use(tex, { render: (content, displayMode) => renderMath(content, displayMode, mathMacros) })
   blockRules(md)
   fenceRules(md)
+  imageRules(md)
   inlineRules(md)
   return md
 }

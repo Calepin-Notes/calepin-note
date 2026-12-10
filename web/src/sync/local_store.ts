@@ -32,6 +32,9 @@ export function syncTables(db: LocalDatabase) {
     db.sync_state,
     db.sync_failures,
     db.agent_activity,
+    db.attachments,
+    db.attachment_blobs,
+    db.attachment_deletions,
   ]
 }
 
@@ -108,10 +111,13 @@ export async function pendingKeys(db: LocalDatabase): Promise<Set<string>> {
  */
 export async function applyPullPage(db: LocalDatabase, page: SyncPullResponse): Promise<void> {
   await db.transaction('rw', syncTables(db), async () => {
-    const plan = planPull(page.changes, await pendingKeys(db))
+    const deletions = await db.attachment_deletions.toArray()
+    const plan = planPull(page.changes, await pendingKeys(db), new Set(deletions.map((entry) => entry.id)))
     await Promise.all([...plan.records].map(([entity, records]) => db.table(entity).bulkPut(records)))
     await db.bases.bulkPut(plan.bases)
     await db.agent_activity.bulkPut(plan.activity)
+    await db.attachments.bulkPut(plan.attachments)
+    await db.attachment_blobs.bulkDelete(plan.removedAttachments)
     await db.agent_activity.where('created_at').below(activityCutoff(new Date())).delete()
     await db.sync_state.put({ key: syncStateKeys.cursor, value: page.next_seq })
   })

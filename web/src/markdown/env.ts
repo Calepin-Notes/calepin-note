@@ -11,6 +11,8 @@ export interface PreviewLabels {
   zoomOut: string
   resetZoom: string
   fullscreen: string
+  /** Prefix of an attachment image's accessible name (« Ouvrir l'image »). */
+  openImage: string
   alerts: Record<AlertType, string>
 }
 

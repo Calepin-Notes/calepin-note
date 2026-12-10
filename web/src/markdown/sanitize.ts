@@ -19,7 +19,7 @@ const allowedUris = new RegExp(
   'i'
 )
 
-const guardedAttributes = ['style', 'data-source-line', 'data-action', 'data-note-id']
+const guardedAttributes = ['style', 'data-source-line', 'data-action', 'data-note-id', 'data-attachment-id']
 
 /** Own instance: these hooks must not touch the SVG sanitizer. */
 const purifier = DOMPurify(window)
@@ -27,7 +27,10 @@ let currentNonce = ''
 
 function isTrusted(element: Element): boolean {
   if (!currentNonce) return false
-  return element.getAttribute('data-trust') === currentNonce || element.closest(`[data-trust-tree="${currentNonce}"]`) !== null
+  return (
+    element.getAttribute('data-trust') === currentNonce ||
+    element.closest(`[data-trust-tree="${currentNonce}"]`) !== null
+  )
 }
 
 purifier.addHook('afterSanitizeAttributes', (node) => {

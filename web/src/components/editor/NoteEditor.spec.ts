@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { defaultEditorPreferences } from '@/helpers/editor_preferences'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { stubScreen } from '@/test/media'
 import { testI18n } from '@/test/i18n'
 import NoteEditor from './NoteEditor.vue'
@@ -68,4 +69,17 @@ test('a desktop keeps its floating toolbars and has no edit bar', async () => {
   await focusEditor(editor)
 
   expect(editor.find('[data-testid="keyboard-edit-bar"]').exists()).toBe(false)
+})
+
+test('an image pasted in the editor is stored for the open note and referenced in the body', async () => {
+  const addImages = vi.spyOn(useAttachmentsStore(), 'addImages').mockResolvedValue(['![cat](attachment:1)'])
+  const editor = mountEditor('')
+  const file = new File(['x'], 'cat.png', { type: 'image/png' })
+  const event = new Event('paste', { bubbles: true, cancelable: true })
+  Object.defineProperty(event, 'clipboardData', { value: { files: [file], getData: () => '' } })
+
+  editor.get('.cm-content').element.dispatchEvent(event)
+
+  expect(addImages).toHaveBeenCalledWith('n1', [file])
+  await vi.waitFor(() => expect(editor.emitted('change')?.at(-1)?.[0]).toBe('![cat](attachment:1)'))
 })

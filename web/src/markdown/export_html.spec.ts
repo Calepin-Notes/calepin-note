@@ -10,6 +10,7 @@ const labels: PreviewLabels = {
   zoomOut: 'Zoom out',
   resetZoom: 'Reset',
   fullscreen: 'Full screen',
+  openImage: 'Open image',
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
 }
 
@@ -87,4 +88,37 @@ test('a hostile title and body leave no script nor event handler in the exported
   expect(handlers).toEqual([])
   expect(parsed.querySelector('a[href^="javascript:"]')).toBeNull()
   expect(parsed.querySelector('meta[http-equiv="Content-Security-Policy"]')).not.toBeNull()
+})
+
+const imageId = '0190c0de-0000-7000-8000-000000000001'
+
+test('embeds an attachment image as a data URI and drops the preview-only attributes', async () => {
+  const html = await renderExportHtml(`![my cat](attachment:${imageId})`, {
+    labels,
+    resolveImage: async (id) => (id === imageId ? 'data:image/webp;base64,QQ==' : null),
+  })
+  const image = dom(html).querySelector('img')
+
+  expect(image?.getAttribute('src')).toBe('data:image/webp;base64,QQ==')
+  expect(image?.getAttribute('alt')).toBe('my cat')
+  for (const name of ['data-attachment-id', 'data-action', 'role', 'tabindex', 'aria-label']) {
+    expect(image?.hasAttribute(name)).toBe(false)
+  }
+})
+
+test('keeps the size of an embedded image', async () => {
+  const html = await renderExportHtml(`![w:320 cat](attachment:${imageId})`, {
+    labels,
+    resolveImage: async () => 'data:image/webp;base64,QQ==',
+  })
+
+  expect(dom(html).querySelector('img')?.getAttribute('width')).toBe('320')
+})
+
+test('leaves only the alt text for an image whose file is not available', async () => {
+  const html = await renderExportHtml(`![gone](attachment:${imageId})`, { labels })
+  const image = dom(html).querySelector('img')
+
+  expect(image?.hasAttribute('src')).toBe(false)
+  expect(image?.getAttribute('alt')).toBe('gone')
 })
