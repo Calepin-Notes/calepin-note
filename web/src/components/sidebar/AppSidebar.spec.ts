@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import {
@@ -9,6 +9,7 @@ import {
   testPlugins,
 } from '@/test/components'
 import { eventually } from '@/test/library'
+import { stubScreen } from '@/test/media'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
@@ -119,4 +120,49 @@ test('links to the settings page', async () => {
   expect(link?.attributes('href')).toBe('/settings')
   await eventually(() => expect(router.currentRoute.value.name).toBe('settings'))
   wrapper.unmount()
+})
+
+function routerWithSettings() {
+  return createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'home', component: { render: () => null } },
+      { path: '/settings', name: 'settings', component: { render: () => null } },
+    ],
+  })
+}
+
+test('links to the templates of the settings page', async () => {
+  const router = routerWithSettings()
+  const wrapper = mount(AppSidebar, { global: { plugins: [...testPlugins(), router] } })
+
+  const link = wrapper.get('[data-testid="sidebar-templates"]')
+  await link.trigger('click')
+
+  expect(link.text()).toBe('Templates')
+  expect(link.attributes('href')).toBe('/settings#templates')
+  await eventually(() => expect(router.currentRoute.value.hash).toBe('#templates'))
+  wrapper.unmount()
+})
+
+test('holds the sync status on the notes screen of a desktop', async () => {
+  stubScreen(1280)
+  const router = routerWithSettings()
+  await router.push('/')
+  const wrapper = mount(AppSidebar, { global: { plugins: [...testPlugins(), router] } })
+
+  expect(wrapper.find('[data-testid="sync-indicator"]').exists()).toBe(true)
+  wrapper.unmount()
+  vi.unstubAllGlobals()
+})
+
+test('leaves the sync status to the header on a phone', async () => {
+  stubScreen(390)
+  const router = routerWithSettings()
+  await router.push('/')
+  const wrapper = mount(AppSidebar, { global: { plugins: [...testPlugins(), router] } })
+
+  expect(wrapper.find('[data-testid="sync-indicator"]').exists()).toBe(false)
+  wrapper.unmount()
+  vi.unstubAllGlobals()
 })

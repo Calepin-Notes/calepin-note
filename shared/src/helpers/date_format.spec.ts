@@ -3,6 +3,7 @@ import {
   formatDate,
   formatDayStamp,
   formatIsoDay,
+  formatRelativeDate,
   isTimeZone,
   zonedParts,
 } from "./date_format.js";
@@ -100,4 +101,43 @@ test("uses the device's figures without a time zone", () => {
     minute: 4,
     second: 5,
   });
+});
+
+const relativeNow = Date.parse("2026-12-08T14:05:00.000Z");
+const ago = (seconds: number) =>
+  new Date(relativeNow - seconds * 1000).toISOString();
+
+test("reads 'now' under a minute, and for a date ahead of the clock", () => {
+  expect(formatRelativeDate(ago(30), "en", relativeNow)).toBe("now");
+  expect(formatRelativeDate(ago(30), "fr", relativeNow)).toBe("maintenant");
+  expect(formatRelativeDate(ago(-600), "en", relativeNow)).toBe("now");
+});
+
+test("counts minutes, hours and days in the requested locale", () => {
+  expect(formatRelativeDate(ago(3 * 60), "en", relativeNow)).toBe("3 min. ago");
+  // French puts a no-break space before the unit.
+  expect(formatRelativeDate(ago(3 * 60), "fr", relativeNow)).toMatch(
+    /^il y a 3\smin$/,
+  );
+  expect(formatRelativeDate(ago(59 * 60 + 59), "en", relativeNow)).toBe(
+    "59 min. ago",
+  );
+  expect(formatRelativeDate(ago(2 * 3600), "en", relativeNow)).toBe(
+    "2 hr. ago",
+  );
+  expect(formatRelativeDate(ago(86_400), "en", relativeNow)).toBe("yesterday");
+  expect(formatRelativeDate(ago(6 * 86_400), "en", relativeNow)).toBe(
+    "6 days ago",
+  );
+});
+
+test("gives the calendar date from a week on", () => {
+  const old = ago(7 * 86_400);
+  expect(formatRelativeDate(old, "en", relativeNow, "UTC")).toBe(
+    formatDate(old, "en", "date", "UTC"),
+  );
+});
+
+test("returns an empty string for an invalid relative date", () => {
+  expect(formatRelativeDate("nope", "en", relativeNow)).toBe("");
 });

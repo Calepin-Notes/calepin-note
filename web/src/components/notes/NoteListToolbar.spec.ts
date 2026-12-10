@@ -40,9 +40,9 @@ test('shows the notebook name in a notebook view', async () => {
 test('emits create from the New note button', async () => {
   const wrapper = mountWithStores(NoteListToolbar)
 
-  await wrapper.get('button').trigger('click')
+  await wrapper.get('[data-testid="new-note"]').trigger('click')
 
-  expect(wrapper.get('button').text()).toBe('New note')
+  expect(wrapper.get('[data-testid="new-note"]').attributes('aria-label')).toBe('New note')
   expect(wrapper.emitted('create')).toHaveLength(1)
 })
 
@@ -52,7 +52,8 @@ test('offers no button in an empty trash', () => {
   const wrapper = mountWithStores(NoteListToolbar)
 
   expect(wrapper.get('[data-testid="list-title"]').text()).toBe('Trash')
-  expect(wrapper.find('button').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="list-action"]').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="new-note"]').exists()).toBe(false)
 })
 
 test('offers Empty trash instead of New note when the trash has notes', async () => {
@@ -60,11 +61,11 @@ test('offers Empty trash instead of New note when the trash has notes', async ()
   await notes.trash([(await notes.create(inboxId)).id])
   useNavigationStore().show({ kind: 'trash' })
   const wrapper = mountWithStores(NoteListToolbar)
-  await eventually(() => expect(wrapper.find('button').exists()).toBe(true))
+  await eventually(() => expect(wrapper.find('[data-testid="list-action"]').exists()).toBe(true))
 
-  await wrapper.get('button').trigger('click')
+  await wrapper.get('[data-testid="list-action"]').trigger('click')
 
-  expect(wrapper.get('button').text()).toBe('Empty trash')
+  expect(wrapper.get('[data-testid="list-action"]').text()).toBe('Empty trash')
   expect(wrapper.emitted('emptyTrash')).toHaveLength(1)
   expect(wrapper.emitted('create')).toBeUndefined()
 })
@@ -72,9 +73,11 @@ test('offers Empty trash instead of New note when the trash has notes', async ()
 test('changes the sort mode', async () => {
   const wrapper = mountWithStores(NoteListToolbar)
 
-  await wrapper.get('select').setValue('title')
+  await wrapper.get('[data-testid="note-sort"] button').trigger('click')
+  await wrapper.findAll('[role="menuitemradio"]')[2]?.trigger('click')
 
   expect(useNavigationStore().sortMode).toBe('title')
+  expect(wrapper.get('[data-testid="note-sort"] button').text()).toBe('Sort by Title')
 })
 
 test('offers no button in the conflicts view', () => {
@@ -83,7 +86,8 @@ test('offers no button in the conflicts view', () => {
   const wrapper = mountWithStores(NoteListToolbar)
 
   expect(wrapper.get('[data-testid="list-title"]').text()).toBe('Conflicts')
-  expect(wrapper.find('button').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="list-action"]').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="new-note"]').exists()).toBe(false)
 })
 
 test('holds the search field, and counts the search results', async () => {

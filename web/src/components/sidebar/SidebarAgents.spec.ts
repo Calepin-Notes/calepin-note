@@ -33,10 +33,24 @@ function activity(id: string, overrides: Partial<AgentActivity> = {}): AgentActi
   }
 }
 
-test('stays hidden without any agent activity', () => {
+test('says that no agent is connected and that nothing happened yet', () => {
   const wrapper = mountWithStores(SidebarAgents)
 
-  expect(wrapper.find('[data-testid="sidebar-agents"]').exists()).toBe(false)
+  expect(wrapper.get('[data-testid="agent-count"]').text()).toBe('No agent connected')
+  expect(wrapper.get('[data-testid="agent-no-activity"]').text()).toBe('No activity yet.')
+  expect(wrapper.find('[data-testid="connected-agents"]').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="agent-activity"]').exists()).toBe(false)
+})
+
+test('counts the connected agents', async () => {
+  await useLocalDatabase().agent_activity.bulkPut([
+    activity('a1'),
+    activity('a2', { token_id: 2, token_name: 'codex' }),
+  ])
+
+  const wrapper = mountWithStores(SidebarAgents)
+
+  await eventually(() => expect(wrapper.get('[data-testid="agent-count"]').text()).toBe('2 agents connected'))
 })
 
 test('shows the connected agents and what they did to notes', async () => {
@@ -48,8 +62,10 @@ test('shows the connected agents and what they did to notes', async () => {
 
   const wrapper = mountWithStores(SidebarAgents)
 
-  await eventually(() => expect(wrapper.find('[data-testid="sidebar-agents"]').exists()).toBe(true))
+  await eventually(() => expect(wrapper.find('[data-testid="connected-agents"]').exists()).toBe(true))
   expect(wrapper.get('[data-testid="connected-agents"]').text()).toContain('claude-code')
+  expect(wrapper.get('[data-testid="agent-count"]').text()).toBe('1 agent connected')
+  expect(wrapper.find('[data-testid="agent-no-activity"]').exists()).toBe(false)
   const lines = wrapper.findAll('[data-testid="agent-activity"] li').map((line) => line.text())
   expect(lines[0]).toContain('claude-code trashed Plan')
   expect(lines[1]).toContain('claude-code read Plan')

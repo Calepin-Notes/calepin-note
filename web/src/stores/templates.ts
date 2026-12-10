@@ -36,19 +36,23 @@ export const useTemplatesStore = defineStore('templates', () => {
   const pickerOpen = ref(false)
   /** Empty note the picker fills; `null`: the chosen template creates a note. */
   const pickerNoteId = ref<string | null>(null)
+  /** The picker also offers a blank note, as its first choice (the "New note" button). */
+  const pickerOffersBlank = ref(false)
 
   /**
    * Opens the template picker, to fill the empty note `noteId` or, without
-   * it, to create a new note.
+   * it, to create a new note; `offersBlank` adds the blank note to the choices.
    */
-  function openPicker(noteId: string | null = null): void {
+  function openPicker(noteId: string | null = null, { offersBlank = false } = {}): void {
     pickerNoteId.value = noteId
+    pickerOffersBlank.value = offersBlank
     pickerOpen.value = true
   }
 
   function closePicker(): void {
     pickerOpen.value = false
     pickerNoteId.value = null
+    pickerOffersBlank.value = false
   }
 
   // Sign-out or another account: the picker and the note it was opened for
@@ -198,6 +202,7 @@ export const useTemplatesStore = defineStore('templates', () => {
     byId,
     pickerOpen,
     pickerNoteId,
+    pickerOffersBlank,
     openPicker,
     closePicker,
     create,

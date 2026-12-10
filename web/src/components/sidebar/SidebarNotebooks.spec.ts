@@ -3,6 +3,7 @@ import { cleanUpLibraryTest, dialogButton, mountWithStores, startLibraryWithInbo
 import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
+import { usePaletteStore } from '@/stores/palette'
 import { useExportsStore } from '@/stores/exports'
 import SidebarNotebooks from './SidebarNotebooks.vue'
 
@@ -233,4 +234,13 @@ test('reorders from the menu with Move down', async () => {
 
   await eventually(() => expect(rowNames(wrapper)).toEqual(['Work', 'Inbox']))
   await eventually(() => expect(document.activeElement).toBe(treeItem(wrapper, inboxId).element))
+})
+
+test('the search button opens the palette on notebooks', async () => {
+  const wrapper = mountWithStores(SidebarNotebooks)
+
+  await wrapper.get('button[aria-label="Search notebooks"]').trigger('click')
+
+  expect(usePaletteStore().open).toBe(true)
+  expect(usePaletteStore().initialQuery).toBe('/')
 })

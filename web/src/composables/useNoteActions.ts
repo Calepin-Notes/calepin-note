@@ -3,6 +3,7 @@ import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import { useTagsStore } from '@/stores/tags'
+import { useTemplatesStore } from '@/stores/templates'
 
 /**
  * Note actions that depend on the current view or on translated text.
@@ -13,6 +14,7 @@ export function useNoteActions() {
   const navigation = useNavigationStore()
   const notes = useNotesStore()
   const tags = useTagsStore()
+  const templates = useTemplatesStore()
 
   /**
    * New note in the viewed notebook (otherwise the default notebook, or the
@@ -30,6 +32,15 @@ export function useNoteActions() {
       if (tag) await tags.addToNotes([note.id], tag.name)
     }
     navigation.open(note.id)
+  }
+
+  /**
+   * The "New note" button (SPEC §8.6): with templates, the picker opens on
+   * the blank note, its first choice; without any, a blank note at once.
+   */
+  async function newNote(): Promise<void> {
+    if (templates.all.length === 0) return createNote()
+    templates.openPicker(null, { offersBlank: true })
   }
 
   /**
@@ -56,5 +67,5 @@ export function useNoteActions() {
     await notes.deleteForever(navigation.trashNotes.map((note) => note.id))
   }
 
-  return { createNote, duplicateNote, restoreNotes, emptyTrash }
+  return { createNote, newNote, duplicateNote, restoreNotes, emptyTrash }
 }

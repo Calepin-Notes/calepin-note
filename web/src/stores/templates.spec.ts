@@ -207,3 +207,15 @@ test('saves a note as a template, naming an untitled one', async () => {
   expect(template).toMatchObject({ title: 'Untitled', body: '- [ ] task' })
   expect(await templates.createFromNote('missing', 'Untitled')).toBeNull()
 })
+
+test('opens the picker with or without the blank note, and forgets it on close', () => {
+  const templates = useTemplatesStore()
+
+  templates.openPicker()
+  expect(templates.pickerOffersBlank).toBe(false)
+  templates.openPicker(null, { offersBlank: true })
+  expect([templates.pickerOpen, templates.pickerOffersBlank]).toEqual([true, true])
+  templates.closePicker()
+
+  expect([templates.pickerOpen, templates.pickerOffersBlank]).toEqual([false, false])
+})

@@ -174,3 +174,23 @@ test('lists the entities that could not be synced, by kind and name', async () =
     'Tag: Untitled',
   ])
 })
+
+test('a compact indicator cuts its texts and keeps the detail as a tooltip', async () => {
+  const wrapper = mountWithStores(SyncIndicator, { compact: true })
+
+  const state = wrapper.get('[data-testid="sync-state"]')
+  const detail = state.element.nextElementSibling
+
+  expect(state.classes()).toContain('truncate')
+  expect(detail?.classList.contains('truncate')).toBe(true)
+  expect(detail?.getAttribute('title')).toBe(detail?.textContent)
+})
+
+test('a full indicator shows its texts whole, without a tooltip', async () => {
+  const wrapper = mountWithStores(SyncIndicator)
+
+  const state = wrapper.get('[data-testid="sync-state"]')
+
+  expect(state.classes()).not.toContain('truncate')
+  expect(state.element.nextElementSibling?.hasAttribute('title')).toBe(false)
+})
