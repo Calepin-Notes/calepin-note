@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
-import { activityHistoryDays, maxTaskChecksPerPage } from '@calepin/shared'
+import { activityHistoryDays, maxTaskChecksPerPage, type RevisionAuthor } from '@calepin/shared'
 import StatsService from '#services/stats_service'
 import { UserFactory } from '#database/factories/user_factory'
 import { NoteFactory } from '#database/factories/note_factory'
@@ -11,6 +11,7 @@ import { writeHistory } from '#tests/utils/stats'
 const now = DateTime.fromISO('2026-06-15T12:00:00.000Z', { zone: 'utc' })
 const floor = now.minus({ days: activityHistoryDays })
 const hoursAgo = (hours: number) => now.minus({ hours })
+const agent: RevisionAuthor = { kind: 'token', name: 'Agent token' }
 
 test.group('StatsService: task checks', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
@@ -84,6 +85,54 @@ test.group('StatsService: task checks', (group) => {
     const page = await service.taskChecks(user, null, { now })
 
     assert.deepEqual(page.checks, [])
+  })
+
+  test('gives no event for a task checked by an agent', async ({ assert }) => {
+    const user = await UserFactory.create()
+    await writeHistory(user, [
+      { at: hoursAgo(2), body: '- [ ] one' },
+      { at: hoursAgo(1), body: '- [x] one', author: agent },
+    ])
+    const service = await app.container.make(StatsService)
+
+    const page = await service.taskChecks(user, null, { now })
+
+    assert.deepEqual(page.checks, [])
+    assert.equal(page.next_since, hoursAgo(1).toISO()!)
+  })
+
+  test('compares a user revision with the agent revision before it', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const [, , third] = await writeHistory(user, [
+      { at: hoursAgo(3), body: '- [ ] one\n- [ ] two\n- [ ] three' },
+      { at: hoursAgo(2), body: '- [x] one\n- [x] two\n- [ ] three', author: agent },
+      { at: hoursAgo(1), body: '- [x] one\n- [x] two\n- [x] three' },
+    ])
+    const service = await app.container.make(StatsService)
+
+    const page = await service.taskChecks(user, null, { now })
+
+    assert.deepEqual(page.checks, [{ id: third!.id, at: hoursAgo(1).toISO()!, count: 1 }])
+  })
+
+  test('counts agent revisions in the page scanned and in the cursor', async ({ assert }) => {
+    const user = await UserFactory.create()
+    await writeHistory(user, [
+      { at: hoursAgo(4), body: '- [ ] one' },
+      { at: hoursAgo(3), body: '- [x] one', author: agent },
+      { at: hoursAgo(2), body: '- [x] one\nmore', author: agent },
+      { at: hoursAgo(1), body: '- [x] one\nmore\n- [x] two' },
+    ])
+    const service = await app.container.make(StatsService)
+
+    const first = await service.taskChecks(user, null, { now, pageSize: 3 })
+    const second = await service.taskChecks(user, DateTime.fromISO(first.next_since), { now })
+
+    assert.deepEqual(first, { checks: [], next_since: hoursAgo(2).toISO()!, has_more: true })
+    assert.deepEqual(
+      second.checks.map((check) => check.count),
+      [1]
+    )
   })
 
   test('compares each revision with the previous one of the same note only', async ({ assert }) => {

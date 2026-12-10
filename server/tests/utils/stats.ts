@@ -1,4 +1,5 @@
 import type { DateTime } from 'luxon'
+import { appRevisionAuthor, type RevisionAuthor } from '@calepin/shared'
 import type NoteRevision from '#models/note_revision'
 import type User from '#models/user'
 import { NoteFactory } from '#database/factories/note_factory'
@@ -8,6 +9,8 @@ import { NoteRevisionFactory } from '#database/factories/note_revision_factory'
 export interface RevisionStep {
   at: DateTime
   body: string
+  /** Who wrote it; the user in the apps by default. */
+  author?: RevisionAuthor
 }
 
 /**
@@ -28,6 +31,8 @@ export async function writeHistory(
       revision: index + 1,
       body: step.body,
       createdAt: step.at,
+      author: (step.author ?? appRevisionAuthor).name,
+      authorKind: (step.author ?? appRevisionAuthor).kind,
     }))
   ).createMany(steps.length)
 }

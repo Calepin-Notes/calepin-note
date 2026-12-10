@@ -8,7 +8,10 @@ import type { DateTime } from 'luxon'
 export interface ScannedRevision {
   id: string
   createdAt: DateTime
-  /** Body of the revision; null when it holds no checked task at all. */
+  /**
+   * Body of the revision; null when it cannot count anything: no checked
+   * task at all, or a revision written by an MCP agent.
+   */
   body: string | null
   /** Body of the previous revision of the same note; null when there is none. */
   previousBody: string | null

@@ -14,7 +14,9 @@ export interface FetchedPage {
 /** A URL whose host resolved to addresses the policy all allows. */
 export interface VettedTarget {
   url: URL
-  /** The only address the connection may be opened to. */
-  address: string
-  family: 4 | 6
+  /**
+   * The only addresses a connection may be opened to, in the order they are
+   * tried (IPv4 first).
+   */
+  addresses: string[]
 }

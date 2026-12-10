@@ -1,14 +1,18 @@
 import { test } from '@japa/runner'
-import type { ServerResponse } from 'node:http'
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import app from '@adonisjs/core/services/app'
 import { brand } from '@calepin/shared'
 import HostResolver from '#services/host_resolver'
 import PageFetchPolicy from '#services/page_fetch_policy'
+import PageFetchSlots from '#services/page_fetch_slots'
 import PageFetcher from '#services/page_fetcher'
 import {
   FakeHostResolver,
   LoopbackFetchPolicy,
+  startDnsServer,
   startPageServer,
+  TestDnsHostResolver,
+  type TestDnsServer,
   type TestPageServer,
 } from '#tests/utils/page_fetch'
 
@@ -25,8 +29,11 @@ function redirect(response: ServerResponse, location: string, status: number = 3
 const text = (body: Uint8Array | undefined) => new TextDecoder().decode(body)
 
 /** Fetcher that reaches the local test server only. */
-function loopbackFetcher(policy: PageFetchPolicy = new LoopbackFetchPolicy()) {
-  return new PageFetcher(policy, new FakeHostResolver({ 'page.test': ['127.0.0.1'] }))
+function loopbackFetcher(
+  policy: PageFetchPolicy = new LoopbackFetchPolicy(),
+  slots: PageFetchSlots = new PageFetchSlots()
+) {
+  return new PageFetcher(policy, new FakeHostResolver({ 'page.test': ['127.0.0.1'] }), slots)
 }
 
 test.group('PageFetcher: reading a page', (group) => {
@@ -217,7 +224,7 @@ test.group('PageFetcher: redirections', (group) => {
     .run(async ({ assert }, location) => {
       server = await startPageServer((_request, response) => redirect(response, location))
       const resolver = new FakeHostResolver({ 'internal.test': ['192.168.1.10'] })
-      const fetcher = new PageFetcher(new LoopbackFetchPolicy(), resolver)
+      const fetcher = new PageFetcher(new LoopbackFetchPolicy(), resolver, new PageFetchSlots())
 
       const page = await fetcher.fetchHtml(`${server.origin}/`)
 
@@ -253,7 +260,7 @@ test.group('PageFetcher: address vetting', (group) => {
   test('refuses a host when any of its addresses is not allowed', async ({ assert }) => {
     server = await startPageServer((_request, response) => sendHtml(response))
     const resolver = new FakeHostResolver({ 'mixed.test': ['127.0.0.1', '10.0.0.5'] })
-    const fetcher = new PageFetcher(new LoopbackFetchPolicy(), resolver)
+    const fetcher = new PageFetcher(new LoopbackFetchPolicy(), resolver, new PageFetchSlots())
 
     const page = await fetcher.fetchHtml(`http://mixed.test:${server.port}/`)
 
@@ -264,7 +271,7 @@ test.group('PageFetcher: address vetting', (group) => {
   test('resolves the host once and never again', async ({ assert }) => {
     server = await startPageServer((_request, response) => sendHtml(response))
     const resolver = new FakeHostResolver({ 'page.test': ['127.0.0.1'] })
-    const fetcher = new PageFetcher(new LoopbackFetchPolicy(), resolver)
+    const fetcher = new PageFetcher(new LoopbackFetchPolicy(), resolver, new PageFetchSlots())
 
     await fetcher.fetchHtml(`http://page.test:${server.port}/`)
 
@@ -272,7 +279,11 @@ test.group('PageFetcher: address vetting', (group) => {
   })
 
   test('answers null for a host that does not resolve', async ({ assert }) => {
-    const fetcher = new PageFetcher(new LoopbackFetchPolicy(), new FakeHostResolver())
+    const fetcher = new PageFetcher(
+      new LoopbackFetchPolicy(),
+      new FakeHostResolver(),
+      new PageFetchSlots()
+    )
 
     assert.isNull(await fetcher.fetchHtml('http://unknown.test/'))
   })
@@ -284,7 +295,7 @@ test.group('PageFetcher: address vetting', (group) => {
         return true
       }
     }
-    const fetcher = new PageFetcher(new AnyAddressPolicy(), resolver)
+    const fetcher = new PageFetcher(new AnyAddressPolicy(), resolver, new PageFetchSlots())
 
     assert.isNull(await fetcher.fetchHtml('http://empty.test/'))
     assert.isNull(await fetcher.fetchHtml('http://odd.test/'))
@@ -296,7 +307,11 @@ test.group('PageFetcher: address vetting', (group) => {
         return new Promise(() => {})
       }
     }
-    const fetcher = new PageFetcher(new LoopbackFetchPolicy(), new StuckResolver())
+    const fetcher = new PageFetcher(
+      new LoopbackFetchPolicy(),
+      new StuckResolver(),
+      new PageFetchSlots()
+    )
 
     assert.isNull(await fetcher.fetchHtml('http://slow.test/'))
   })
@@ -350,7 +365,7 @@ test.group('PageFetcher: production policy', (group) => {
           throw new Error('must not connect')
         }
       }
-      const fetcher = new NoConnectFetcher(new PageFetchPolicy(), resolver)
+      const fetcher = new NoConnectFetcher(new PageFetchPolicy(), resolver, new PageFetchSlots())
 
       const page = await fetcher.fetchHtml(url)
 
@@ -381,18 +396,309 @@ test.group('PageFetcher: production policy', (group) => {
   })
 })
 
-test.group('HostResolver', () => {
-  test('answers a literal address without a lookup', async ({ assert }) => {
-    const resolver = new HostResolver()
+/** Policy reaching the whole loopback range and `::1`, to list several addresses. */
+class AnyLoopbackPolicy extends LoopbackFetchPolicy {
+  override allowsAddress(address: string): boolean {
+    return address.startsWith('127.') || address === '::1'
+  }
+}
+
+/** Fetcher whose connection to the listed addresses fails with the given code. */
+class UnreachableAddressFetcher extends PageFetcher {
+  readonly attempted: string[] = []
+  unreachable: Record<string, string> = {}
+
+  protected override request(
+    url: URL,
+    address: string,
+    signal: AbortSignal
+  ): Promise<IncomingMessage> {
+    this.attempted.push(address)
+    const code = this.unreachable[address]
+    if (code) {
+      return Promise.reject(Object.assign(new Error(code), { code }))
+    }
+    // Every reachable address is served by the local test server.
+    return super.request(url, '127.0.0.1', signal)
+  }
+}
+
+function multiAddressFetcher(addresses: string[], unreachable: Record<string, string>) {
+  const resolver = new FakeHostResolver({ 'multi.test': addresses })
+  const fetcher = new UnreachableAddressFetcher(
+    new AnyLoopbackPolicy(),
+    resolver,
+    new PageFetchSlots()
+  )
+  fetcher.unreachable = unreachable
+  return fetcher
+}
+
+test.group('PageFetcher: several addresses', (group) => {
+  let server: TestPageServer
+
+  group.each.teardown(() => server?.close())
+
+  test('tries IPv4 first for a host listed IPv6 first', async ({ assert }) => {
+    server = await startPageServer((_request, response) => sendHtml(response))
+    const fetcher = multiAddressFetcher(['::1', '127.0.0.1'], {})
+
+    const page = await fetcher.fetchHtml(`http://multi.test:${server.port}/`)
+
+    assert.equal(text(page?.body), html)
+    assert.deepEqual(fetcher.attempted, ['127.0.0.1'])
+  })
+
+  test('tries the next vetted address when the connection fails with {$self}')
+    .with(['ENETUNREACH', 'ECONNREFUSED', 'EHOSTUNREACH'])
+    .run(async ({ assert }, code) => {
+      server = await startPageServer((_request, response) => sendHtml(response))
+      const fetcher = multiAddressFetcher(['::1', '127.0.0.2', '127.0.0.3'], {
+        '127.0.0.2': code,
+      })
+
+      const page = await fetcher.fetchHtml(`http://multi.test:${server.port}/`)
+
+      assert.equal(text(page?.body), html)
+      assert.deepEqual(fetcher.attempted, ['127.0.0.2', '127.0.0.3'])
+      assert.lengthOf(server.requests, 1)
+    })
+
+  test('answers null when no address can be connected to', async ({ assert }) => {
+    const fetcher = multiAddressFetcher(['127.0.0.2', '::1'], {
+      '127.0.0.2': 'ECONNREFUSED',
+      '::1': 'ENETUNREACH',
+    })
+
+    assert.isNull(await fetcher.fetchHtml('http://multi.test/'))
+    assert.deepEqual(fetcher.attempted, ['127.0.0.2', '::1'])
+  })
+
+  test('does not try another address after a failure that is not a connect error', async ({
+    assert,
+  }) => {
+    const fetcher = multiAddressFetcher(['127.0.0.2', '127.0.0.3'], { '127.0.0.2': 'ECONNRESET' })
+
+    assert.isNull(await fetcher.fetchHtml('http://multi.test/'))
+    assert.deepEqual(fetcher.attempted, ['127.0.0.2'])
+  })
+
+  test('falls back after a connection really refused by the first address', async ({ assert }) => {
+    server = await startPageServer((_request, response) => sendHtml(response))
+    const resolver = new FakeHostResolver({ 'multi.test': ['127.0.0.1', '::1'] })
+    class RefusedFirstFetcher extends PageFetcher {
+      protected override request(url: URL, address: string, signal: AbortSignal) {
+        // First address: port 1 of the loopback, where nothing listens.
+        // Second one: served by the local test server.
+        const target = address === '127.0.0.1' ? new URL('http://multi.test:1/') : url
+        return super.request(target, '127.0.0.1', signal)
+      }
+    }
+    const fetcher = new RefusedFirstFetcher(new AnyLoopbackPolicy(), resolver, new PageFetchSlots())
+
+    const page = await fetcher.fetchHtml(`http://multi.test:${server.port}/`)
+
+    assert.equal(text(page?.body), html)
+    assert.lengthOf(server.requests, 1)
+  })
+})
+
+test.group('PageFetcher: concurrent fetches', (group) => {
+  let server: TestPageServer
+
+  group.each.teardown(() => server?.close())
+
+  test('answers null at once when every slot is taken', async ({ assert }) => {
+    server = await startPageServer((_request, response) => sendHtml(response))
+    const slots = new PageFetchSlots(2)
+    const fetcher = new PageFetcher(
+      new LoopbackFetchPolicy(),
+      new FakeHostResolver({ 'page.test': ['127.0.0.1'] }),
+      slots
+    )
+    const url = `${server.origin}/`
+
+    const pages = await Promise.all([
+      fetcher.fetchHtml(url),
+      fetcher.fetchHtml(url),
+      fetcher.fetchHtml(url),
+    ])
+
+    assert.deepEqual(
+      pages.map((page) => page !== null),
+      [true, true, false]
+    )
+    assert.lengthOf(server.requests, 2)
+    assert.equal(slots.taken, 0)
+  })
+
+  test('does not resolve nor connect when saturated', async ({ assert }) => {
+    const slots = new PageFetchSlots(1)
+    const resolver = new FakeHostResolver({ 'page.test': ['127.0.0.1'] })
+    const fetcher = new PageFetcher(new LoopbackFetchPolicy(), resolver, slots)
+    slots.tryAcquire()
+
+    const page = await fetcher.fetchHtml('http://page.test/')
+
+    assert.isNull(page)
+    assert.lengthOf(resolver.asked, 0)
+    assert.equal(slots.taken, 1)
+  })
+
+  test('frees its slot after {$self}')
+    .with(['a refused URL', 'an unknown host', 'a stalled page'])
+    .run(async ({ assert }, failure) => {
+      server = await startPageServer(() => {})
+      const urls: Record<string, string> = {
+        'a refused URL': 'ftp://127.0.0.1/',
+        'an unknown host': 'http://unknown.test/',
+        'a stalled page': `${server.origin}/`,
+      }
+      const slots = new PageFetchSlots(1)
+      const fetcher = new PageFetcher(new LoopbackFetchPolicy(), new FakeHostResolver(), slots)
+
+      const page = await fetcher.fetchHtml(urls[failure])
+
+      assert.isNull(page)
+      assert.equal(slots.taken, 0)
+    })
+
+  test('a name server that never answers holds a slot no longer than the deadline', async ({
+    assert,
+  }) => {
+    const dns = await startDnsServer(null)
+    server = await startPageServer((_request, response) => sendHtml(response))
+    const slots = new PageFetchSlots(1)
+    // Query timeout far beyond the deadline: only the abort can end the query.
+    const stuck = new PageFetcher(
+      new LoopbackFetchPolicy(),
+      new TestDnsHostResolver(dns.port, 30_000),
+      slots
+    )
+    const started = Date.now()
+
+    const page = await stuck.fetchHtml('http://slow.test/')
+    const next = await loopbackFetcher(undefined, slots).fetchHtml(`${server.origin}/`)
+    await dns.close()
+
+    assert.isNull(page)
+    assert.isBelow(Date.now() - started, 2000)
+    assert.isNotEmpty(dns.queries)
+    assert.equal(text(next?.body), html)
+    assert.equal(slots.taken, 0)
+  })
+
+  test('the container shares one set of four slots', async ({ assert }) => {
+    const slots = await app.container.make(PageFetchSlots)
+    const other = await app.container.make(PageFetchSlots)
+    await app.container.make(PageFetcher)
+
+    assert.strictEqual(other, slots)
+    assert.equal(slots.capacity, 4)
+    assert.equal(slots.taken, 0)
+  })
+})
+
+test.group('HostResolver', (group) => {
+  let dns: TestDnsServer
+
+  group.each.teardown(() => dns?.close())
+
+  test('answers a literal address without a query', async ({ assert }) => {
+    dns = await startDnsServer({})
+    const resolver = new TestDnsHostResolver(dns.port)
 
     assert.deepEqual(await resolver.resolve('203.0.113.7'), ['203.0.113.7'])
     assert.deepEqual(await resolver.resolve('2001:db8::1'), ['2001:db8::1'])
+    assert.lengthOf(dns.queries, 0)
   })
 
-  test('resolves localhost to loopback addresses only', async ({ assert }) => {
-    const addresses = await new HostResolver().resolve('localhost')
+  test('answers the IPv4 then the IPv6 addresses of a name', async ({ assert }) => {
+    dns = await startDnsServer({
+      'dual.test': {
+        a: ['203.0.113.7', '203.0.113.8'],
+        aaaa: ['2001:0db8:0000:0000:0000:0000:0000:0001'],
+      },
+    })
 
-    assert.isNotEmpty(addresses)
-    assert.isTrue(addresses.every((address) => address === '127.0.0.1' || address === '::1'))
+    const addresses = await new TestDnsHostResolver(dns.port).resolve('dual.test')
+
+    assert.deepEqual(addresses, ['203.0.113.7', '203.0.113.8', '2001:db8::1'])
+    assert.deepEqual([...dns.queries].sort(), ['dual.test A', 'dual.test AAAA'])
+  })
+
+  test('leaves out a family without a record', async ({ assert }) => {
+    dns = await startDnsServer({
+      'v4.test': { a: ['203.0.113.7'] },
+      'v6.test': { aaaa: ['2001:0db8:0000:0000:0000:0000:0000:0002'] },
+    })
+    const resolver = new TestDnsHostResolver(dns.port)
+
+    assert.deepEqual(await resolver.resolve('v4.test'), ['203.0.113.7'])
+    assert.deepEqual(await resolver.resolve('v6.test'), ['2001:db8::2'])
+  })
+
+  test('answers no address for a name without any, known or not', async ({ assert }) => {
+    dns = await startDnsServer({ 'empty.test': {} })
+    const resolver = new TestDnsHostResolver(dns.port)
+
+    assert.deepEqual(await resolver.resolve('empty.test'), [])
+    assert.deepEqual(await resolver.resolve('unknown.test'), [])
+  })
+
+  test('does not read the hosts file: localhost is asked to the name server', async ({
+    assert,
+  }) => {
+    dns = await startDnsServer({})
+
+    const addresses = await new TestDnsHostResolver(dns.port).resolve('localhost')
+
+    assert.deepEqual(addresses, [])
+    assert.isNotEmpty(dns.queries)
+  })
+
+  test('rejects when the name server never answers, after its own timeout', async ({ assert }) => {
+    dns = await startDnsServer(null)
+    const started = Date.now()
+
+    const error = await new TestDnsHostResolver(dns.port).resolve('slow.test').catch((e) => e)
+
+    assert.equal(error.code, 'ETIMEOUT')
+    assert.isBelow(Date.now() - started, 2000)
+  })
+
+  test('cancels its queries when the signal aborts', async ({ assert }) => {
+    dns = await startDnsServer(null)
+    const controller = new AbortController()
+    const started = Date.now()
+
+    const pending = new TestDnsHostResolver(dns.port, 30_000).resolve(
+      'slow.test',
+      controller.signal
+    )
+    setTimeout(() => controller.abort(), 50)
+    const error = await pending.catch((e) => e)
+
+    assert.equal(error.code, 'ECANCELLED')
+    assert.isBelow(Date.now() - started, 2000)
+    assert.isNotEmpty(dns.queries)
+  })
+
+  test('rejects without a query when the signal is already aborted', async ({ assert }) => {
+    dns = await startDnsServer({ 'page.test': { a: ['203.0.113.7'] } })
+    const signal = AbortSignal.abort(new Error('too late'))
+
+    await assert.rejects(() => new TestDnsHostResolver(dns.port).resolve('page.test', signal))
+    assert.lengthOf(dns.queries, 0)
+  })
+
+  test('the production resolver asks the name servers with a bounded timeout', ({ assert }) => {
+    class Inspected extends HostResolver {
+      bounds() {
+        return { timeout: this.queryTimeoutMs, tries: this.queryTries }
+      }
+    }
+
+    assert.deepEqual(new Inspected().bounds(), { timeout: 1000, tries: 2 })
   })
 })

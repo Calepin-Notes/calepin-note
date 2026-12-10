@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { isPublicAddress } from '#helpers/ip_address'
+import { ipv4First, isPublicAddress } from '#helpers/ip_address'
 
 const publicAddresses = [
   '1.1.1.1',
@@ -118,4 +118,22 @@ test.group('helpers / ip_address', () => {
     .run(({ assert }, value) => {
       assert.isFalse(isPublicAddress(value))
     })
+
+  test('orders IPv4 addresses before IPv6 ones, keeping the order of each family', ({ assert }) => {
+    const addresses = ['2001:db8::1', '203.0.113.7', '2001:db8::2', '203.0.113.8']
+
+    assert.deepEqual(ipv4First(addresses), [
+      '203.0.113.7',
+      '203.0.113.8',
+      '2001:db8::1',
+      '2001:db8::2',
+    ])
+    assert.deepEqual(addresses[0], '2001:db8::1')
+  })
+
+  test('keeps a single family and an empty list as they are', ({ assert }) => {
+    assert.deepEqual(ipv4First(['2001:db8::2', '2001:db8::1']), ['2001:db8::2', '2001:db8::1'])
+    assert.deepEqual(ipv4First(['203.0.113.8']), ['203.0.113.8'])
+    assert.deepEqual(ipv4First([]), [])
+  })
 })

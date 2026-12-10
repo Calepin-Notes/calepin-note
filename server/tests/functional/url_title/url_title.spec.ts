@@ -94,6 +94,26 @@ test.group('URL title', (group) => {
       assert.lengthOf(fetcher.asked, 0)
     })
 
+  test('words the refusal of a URL in the language of the account ({$self})')
+    .with(['fr', 'en'] as const)
+    .run(async ({ client }, locale) => {
+      const user = await UserFactory.merge({ locale }).create()
+      const messages = {
+        fr: 'Saisissez une URL http ou https.',
+        en: 'Enter an http or https URL.',
+      }
+
+      const response = await client
+        .post('/api/url-title')
+        .json({ url: 'ftp://example.com/file' })
+        .loginAs(user)
+
+      response.assertStatus(422)
+      response.assertBodyContains({
+        errors: [{ field: 'url', rule: 'httpUrl', message: messages[locale] }],
+      } as never)
+    })
+
   test('rejects a missing or non-string URL', async ({ client, assert }) => {
     const user = await UserFactory.create()
     const fetcher = fakeFetcher(htmlPage('<title>Never read</title>'))

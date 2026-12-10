@@ -35,6 +35,15 @@ export function revisionTaskChecks(revision: ScannedRevision): number {
  * instant is skipped, which takes more than a page of revisions written in
  * the same millisecond by one account).
  */
+// Why a cursor on `created_at` skips nothing: a revision is only written by
+// `EntityWriteService` (`recordRevision`), which stamps `created_at` with
+// the clock of the server inside `EntityWriteService.transaction()`, that is
+// once the per-user advisory lock is held, and the lock is kept until the
+// commit. The revisions of one account are thus stamped and committed one
+// at a time: none can commit later with an earlier `created_at` than one
+// already scanned (an equal one is covered by the inclusive `since`). This
+// holds as far as that clock does not step back, across server instances
+// included; the cursor has no other protection.
 function nextSince(scanned: readonly ScannedRevision[], hasMore: boolean, lowerBound: DateTime) {
   const first = scanned.at(0)
   const last = scanned.at(-1)

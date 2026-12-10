@@ -5,7 +5,10 @@ import { inject } from '@adonisjs/core'
 import { brand } from '@calepin/shared'
 import HostResolver from '#services/host_resolver'
 import PageFetchPolicy from '#services/page_fetch_policy'
+import PageFetchSlots from '#services/page_fetch_slots'
 import { rejectOnAbort } from '#helpers/abort'
+import { ipv4First } from '#helpers/ip_address'
+import { isConnectError } from '#helpers/network_errors'
 import { parseFetchableUrl, redirectTarget, urlHostname, urlPort } from '#helpers/outbound_url'
 import { isHtmlContentType, isIdentityEncoding } from '#helpers/page_title'
 import type { FetchedPage, VettedTarget } from '#types/page_fetch'
@@ -27,30 +30,42 @@ const requestHeaders = {
  *
  * - `http:` / `https:` only, no credentials, ports allowed by the policy;
  * - the host is resolved here and refused when ANY of its addresses is not
- *   allowed; the connection is then opened to that vetted address itself
- *   (the name is never resolved a second time: no DNS rebinding);
+ *   allowed; the connection is then opened to a vetted address itself
+ *   (the name is never resolved a second time: no DNS rebinding), IPv4
+ *   first, the next one when the connection cannot be established;
  * - redirections are followed by hand, each hop vetted the same way;
- * - one deadline for the whole fetch, a cap on the bytes read, HTML only.
+ * - one deadline for the whole fetch, a cap on the bytes read, HTML only;
+ * - a cap on the fetches running at once (`PageFetchSlots`): beyond it the
+ *   answer is `null` at once, nothing waits.
  */
 @inject()
 export default class PageFetcher {
   constructor(
     private policy: PageFetchPolicy,
-    private resolver: HostResolver
+    private resolver: HostResolver,
+    private slots: PageFetchSlots
   ) {}
 
   /**
    * The HTML document behind a URL, or `null` for anything else: refused
    * URL or address, unknown host, timeout, error status, other content
-   * type, too many redirections. Never throws and never says why, so that
-   * the caller cannot tell what the server can reach.
+   * type, too many redirections, too many fetches already running. Never
+   * throws and never says why, so that the caller cannot tell what the
+   * server can reach.
    */
   async fetchHtml(rawUrl: string): Promise<FetchedPage | null> {
+    if (!this.slots.tryAcquire()) {
+      return null
+    }
+    // Everything below ends with the signal: the slot is held for the
+    // deadline at most.
     const signal = AbortSignal.timeout(this.policy.timeoutMs)
     try {
       return await this.follow(parseFetchableUrl(rawUrl), signal)
     } catch {
       return null
+    } finally {
+      this.slots.release()
     }
   }
 
@@ -62,7 +77,7 @@ export default class PageFetcher {
       if (!target) {
         return null
       }
-      const response = await this.request(target, signal)
+      const response = await this.connect(target, signal)
       const next = redirectTarget(response.statusCode ?? 0, response.headers.location, url)
       if (!next) {
         return this.readHtml(response)
@@ -78,25 +93,49 @@ export default class PageFetcher {
     if (!this.policy.allowsPort(url.protocol, urlPort(url))) {
       return null
     }
-    const addresses = await rejectOnAbort(this.resolver.resolve(urlHostname(url)), signal)
+    // The resolver cancels its queries on abort; `rejectOnAbort` makes sure
+    // the fetch stops waiting even for a resolver that would not.
+    const pending = this.resolver.resolve(urlHostname(url), signal)
+    const addresses = await rejectOnAbort(pending, signal)
     const isAllowed = (address: string) => isIP(address) !== 0 && this.policy.allowsAddress(address)
     if (addresses.length === 0 || !addresses.every(isAllowed)) {
       return null
     }
-    return { url, address: addresses[0], family: isIP(addresses[0]) === 6 ? 6 : 4 }
+    return { url, addresses: ipv4First(addresses) }
   }
 
   /**
-   * Opens a fresh connection to the vetted address (never to the host name)
+   * Response of the first vetted address a connection can be established
+   * to. One after the other, within the deadline of the fetch: a host
+   * listed with an address this server has no route to (IPv6 without IPv6
+   * connectivity) is still read. Any other failure ends the fetch.
+   */
+  private async connect(target: VettedTarget, signal: AbortSignal): Promise<IncomingMessage> {
+    let failure: unknown = new Error('No address to connect to')
+    // One after the other: the next address is only tried once this one failed.
+    for (const address of target.addresses) {
+      try {
+        return await this.request(target.url, address, signal)
+      } catch (error) {
+        if (!isConnectError(error)) {
+          throw error
+        }
+        failure = error
+      }
+    }
+    throw failure
+  }
+
+  /**
+   * Opens a fresh connection to a vetted address (never to the host name)
    * and resolves with the response once its headers are received.
    */
-  protected request(target: VettedTarget, signal: AbortSignal): Promise<IncomingMessage> {
-    const { url, address, family } = target
+  protected request(url: URL, address: string, signal: AbortSignal): Promise<IncomingMessage> {
     const hostname = urlHostname(url)
     const options: RequestOptions & { servername?: string } = {
       method: 'GET',
       host: address,
-      family,
+      family: isIP(address) === 6 ? 6 : 4,
       port: urlPort(url),
       path: `${url.pathname}${url.search}`,
       headers: { ...requestHeaders, host: url.host },

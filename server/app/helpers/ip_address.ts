@@ -70,3 +70,15 @@ export function isPublicAddress(address: string): boolean {
   }
   return globalUnicastIpv6.check(address, 'ipv6') && !nonPublicIpv6.check(address, 'ipv6')
 }
+
+/**
+ * The same addresses, IPv4 before IPv6, the order within a family kept: a
+ * server without an IPv6 route then reaches a dual-stack host at its first
+ * attempt.
+ */
+export function ipv4First(addresses: readonly string[]): string[] {
+  return [
+    ...addresses.filter((address) => isIP(address) === 4),
+    ...addresses.filter((address) => isIP(address) !== 4),
+  ]
+}
