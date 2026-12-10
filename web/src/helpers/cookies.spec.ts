@@ -33,3 +33,8 @@ test('returns null for a cleared cookie and undefined for one that is not set', 
 test('does not match a Set-Cookie whose name only starts the same', () => {
   expect(readSetCookie(['XSRF-TOKEN-OLD=1; Path=/'], 'XSRF-TOKEN')).toBeUndefined()
 })
+
+test('ignores a Set-Cookie whose value is not properly encoded', () => {
+  expect(readSetCookie(['XSRF-TOKEN=%E0%A4%A; Path=/'], 'XSRF-TOKEN')).toBeUndefined()
+  expect(readSetCookie(['XSRF-TOKEN=good; Path=/', 'XSRF-TOKEN=%; Path=/'], 'XSRF-TOKEN')).toBe('good')
+})

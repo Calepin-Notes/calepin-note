@@ -26,7 +26,7 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -49,12 +49,31 @@ jobs:
           path: desktop/src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
           retention-days: 14
+
+  release:
+    # The only job that may write to the repository, and only when asked.
+    if: ${{ inputs.draft_release }}
+    needs: macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-macos-dmg
+          path: dmg
       - name: Draft release
-        if: ${{ inputs.draft_release }}
+        # A second run for the same version replaces the file of its release.
         run: |
           version="$(node -p "require('./desktop/package.json').version")"
-          gh release create "desktop-v${version}" desktop/src-tauri/target/release/bundle/dmg/*.dmg \
-            --draft --title "Desktop ${version}" \
-            --notes "Unsigned build: see the README for the first launch on macOS."
+          tag="desktop-v${version}"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" dmg/*.dmg --clobber
+          else
+            gh release create "$tag" dmg/*.dmg --draft --title "Desktop ${version}" \
+              --notes "Unsigned build: see the README for the first launch on macOS."
+          fi
         env:
           GH_TOKEN: ${{ github.token }}

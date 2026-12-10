@@ -15,9 +15,13 @@ const CSRF_BOOTSTRAP_PATH = '/api/auth/me'
  */
 let desktopXsrf: string | null = null
 
+/** The GET that fetches the first token, shared by the requests waiting for it. */
+let csrfBootstrap: Promise<void> | null = null
+
 /** For tests. */
 export function resetDesktopCsrf(): void {
   desktopXsrf = null
+  csrfBootstrap = null
 }
 
 /**
@@ -39,6 +43,16 @@ async function desktopFetch(path: string, init: RequestInit): Promise<Response> 
   return response
 }
 
+/** One GET for all the requests that start without a token (fresh launch). */
+function bootstrapCsrf(): Promise<void> {
+  csrfBootstrap ??= desktopFetch(CSRF_BOOTSTRAP_PATH, { headers: { Accept: 'application/json' } })
+    .then(() => undefined)
+    .finally(() => {
+      csrfBootstrap = null
+    })
+  return csrfBootstrap
+}
+
 /**
  * The single door to the server. On the web: a same-origin `fetch` with the
  * session cookie. In the desktop app: the request goes through the Tauri
@@ -47,13 +61,13 @@ async function desktopFetch(path: string, init: RequestInit): Promise<Response> 
  * methods, after one GET when no token is known yet (fresh launch).
  */
 export async function httpFetch(path: string, init: RequestInit = {}): Promise<Response> {
-  if (!isDesktop()) return fetch(path, { ...init, credentials: 'same-origin' })
+  // The mode is compared in place, with a literal (DESKTOP_MODE): only then
+  // does the web build drop everything below, the Tauri code included.
+  if (import.meta.env.MODE !== 'desktop') return fetch(path, { ...init, credentials: 'same-origin' })
 
   const method = (init.method ?? 'GET').toUpperCase()
   if (SAFE_METHODS.has(method)) return desktopFetch(path, init)
-  if (desktopXsrf === null) {
-    await desktopFetch(CSRF_BOOTSTRAP_PATH, { headers: { Accept: 'application/json' } })
-  }
+  if (desktopXsrf === null) await bootstrapCsrf()
   const headers = new Headers(init.headers)
   for (const [name, value] of Object.entries(csrfHeaders())) headers.set(name, value)
   return desktopFetch(path, { ...init, headers })

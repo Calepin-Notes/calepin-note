@@ -39,6 +39,36 @@ export default defineConfigWithVueTs(
     },
   },
   {
+    /**
+     * The desktop app is not same-origin with the server: requests leave
+     * through the transport and the server's origin comes from serverOrigin().
+     */
+    files: ['src/**/*.ts', 'src/**/*.vue'],
+    ignores: [
+      '**/*.spec.ts',
+      'src/api/transport.ts',
+      'src/api/server_url.ts',
+      'src/helpers/external_links.ts',
+    ],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        {
+          name: 'fetch',
+          message: 'Use httpFetch (src/api/transport.ts): a bare fetch fails in the desktop app.',
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "MemberExpression[property.name='fetch'][object.name=/^(window|globalThis|self)$/], MemberExpression[property.name='origin']:matches([object.name='location'], [object.property.name='location'])",
+          message: 'Use httpFetch and serverOrigin() (src/api): the desktop app is not served by the server.',
+        },
+      ],
+    },
+  },
+  {
     files: ['**/*.spec.ts', 'e2e/**/*.ts'],
     rules: { '@intlify/vue-i18n/no-raw-text': 'off' },
   }

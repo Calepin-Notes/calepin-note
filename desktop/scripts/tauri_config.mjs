@@ -12,9 +12,14 @@ export const DEV_PORT = 5174
 /** Label of the only window. */
 export const MAIN_WINDOW = 'main'
 
+/** Hosts that never leave the machine: the only ones allowed over plain http. */
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
+
 /**
  * Server the app is built for: `configured` (VITE_SERVER_URL) when given,
- * else the local server in development and the production domain.
+ * else the local server in development and the production domain. Plain
+ * http is refused for a remote host: passwords and the session would travel
+ * in clear.
  */
 export function resolveServerUrl(brand, { configured, dev }) {
   const given = (configured ?? '').trim().replace(/\/+$/, '')
@@ -27,6 +32,9 @@ export function resolveServerUrl(brand, { configured, dev }) {
   }
   if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
     throw new Error(`VITE_SERVER_URL must be an http(s) URL: ${url}`)
+  }
+  if (parsed.protocol === 'http:' && !LOCAL_HOSTS.has(parsed.hostname)) {
+    throw new Error(`VITE_SERVER_URL must use https, except for a local server: ${url}`)
   }
   if (parsed.pathname !== '/' || parsed.search || parsed.hash) {
     throw new Error(`VITE_SERVER_URL must be an origin, without a path: ${url}`)
@@ -58,7 +66,7 @@ export function contentSecurityPolicy({ dev }) {
 
 /**
  * What the webview may ask the native side: HTTP requests to the server and
- * nothing else, and opening web links in the system browser.
+ * nothing else, and handing web and mail links to the system.
  */
 export function mainCapability(serverUrl) {
   return {
@@ -68,7 +76,7 @@ export function mainCapability(serverUrl) {
     permissions: [
       'core:default',
       { identifier: 'http:default', allow: [{ url: `${serverUrl}/*` }] },
-      { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }] },
+      { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }] },
     ],
   }
 }

@@ -154,3 +154,47 @@ test('desktop: lets a network failure through to the caller', async () => {
 
   await expect(httpFetch('/api/auth/me')).rejects.toThrow('offline')
 })
+
+test('desktop: fetches one token for the requests that start together', async () => {
+  desktop()
+  nativeFetch.mockImplementation((url: string) =>
+    Promise.resolve(url.endsWith('/api/auth/me') ? answer(['XSRF-TOKEN=fresh; Path=/']) : answer([], 204))
+  )
+
+  await Promise.all([
+    httpFetch('/api/sync/push', { method: 'POST' }),
+    httpFetch('/api/auth/logout', { method: 'POST' }),
+  ])
+
+  const urls = nativeFetch.mock.calls.map(([url]) => url as string)
+  expect(urls.filter((url) => url.endsWith('/api/auth/me'))).toHaveLength(1)
+  for (const [, init] of nativeFetch.mock.calls.slice(1) as [string, RequestInit][]) {
+    expect(new Headers(init.headers).get('X-XSRF-TOKEN')).toBe('fresh')
+  }
+})
+
+test('desktop: tries again for a token after a failed attempt', async () => {
+  desktop()
+  nativeFetch
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce(answer(['XSRF-TOKEN=fresh; Path=/']))
+    .mockResolvedValueOnce(answer([], 204))
+
+  await expect(httpFetch('/api/auth/logout', { method: 'POST' })).rejects.toThrow('offline')
+  await httpFetch('/api/auth/logout', { method: 'POST' })
+
+  const [, init] = nativeFetch.mock.calls[2] as [string, RequestInit]
+  expect(new Headers(init.headers).get('X-XSRF-TOKEN')).toBe('fresh')
+})
+
+test('desktop: ignores a CSRF cookie that is not properly encoded', async () => {
+  desktop()
+  nativeFetch
+    .mockResolvedValueOnce(answer(['XSRF-TOKEN=token; Path=/']))
+    .mockResolvedValueOnce(answer(['XSRF-TOKEN=%E0%A4%A; Path=/']))
+
+  await httpFetch('/api/auth/me')
+  await httpFetch('/api/auth/me')
+
+  expect(csrfHeaders()).toEqual({ 'X-XSRF-TOKEN': 'token' })
+})

@@ -17,6 +17,8 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   `http://localhost:3333` for `desktop:dev` and `https://<brand.domain>` for
   `desktop:build`. The webview may only reach that server (capability in
   `scripts/tauri_config.mjs`).
+  Plain `http://` is accepted for a local server only (`localhost`,
+  `127.0.0.1`, `[::1]`); any other host must be `https://`.
 - `src-tauri/tauri.conf.json` is generated from `shared/src/brand.ts` by
   `scripts/tauri.mjs` and is not versioned: never edit it, change
   `scripts/tauri_config.mjs`.

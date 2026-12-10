@@ -1,6 +1,6 @@
 import { Transmit } from '@adonisjs/transmit-client'
 import { userChannel, type RealtimeMessage } from '@calepin/shared'
-import { isDesktop } from '@/api/server_url'
+import { isDesktop, serverOrigin } from '@/api/server_url'
 import { csrfHeaders } from '@/api/transport'
 import { newId } from '@/helpers/clock'
 
@@ -26,7 +26,7 @@ export function connectRealtime(
     for (const [name, value] of Object.entries(csrfHeaders())) request.headers.set(name, value)
   }
   const transmit = new Transmit({
-    baseUrl: window.location.origin,
+    baseUrl: serverOrigin(),
     // crypto.randomUUID needs a secure context; UUID v7 works everywhere.
     uidGenerator: newId,
     beforeSubscribe: withCsrf,

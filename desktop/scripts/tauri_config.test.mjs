@@ -16,6 +16,7 @@ import {
 const desktopDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 const rootDir = join(desktopDir, '..')
 const SERVER = 'https://notes.example.test'
+const read = (...path) => readFileSync(join(rootDir, ...path), 'utf8')
 const config = (options = {}) => buildTauriConfig(brand, { serverUrl: SERVER, version: '1.2.3', ...options })
 
 test('targets the production domain of the brand by default', () => {
@@ -39,6 +40,13 @@ test('refuses a server that is not a plain http(s) origin', () => {
   assert.throws(() => resolveServerUrl(brand, { configured: 'https://notes.example.test/?a=1', dev: false }), /origin/)
 })
 
+test('refuses plain http for a server that is not local', () => {
+  assert.throws(() => resolveServerUrl(brand, { configured: 'http://notes.example.test', dev: false }), /https/)
+  assert.throws(() => resolveServerUrl(brand, { configured: 'http://192.168.1.20:3333', dev: true }), /https/)
+  assert.equal(resolveServerUrl(brand, { configured: 'http://127.0.0.1:3333', dev: false }), 'http://127.0.0.1:3333')
+  assert.equal(resolveServerUrl(brand, { configured: 'http://[::1]:3333', dev: false }), 'http://[::1]:3333')
+})
+
 test('names the app, its window and its bundle from the brand file', () => {
   const built = config()
 
@@ -56,7 +64,7 @@ test('lets the webview reach its server only, and open web links', () => {
   assert.deepEqual(capability.permissions, [
     'core:default',
     { identifier: 'http:default', allow: [{ url: `${SERVER}/*` }] },
-    { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }] },
+    { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }] },
   ])
   assert.deepEqual(config().app.security.capabilities, [capability])
 })
@@ -121,4 +129,46 @@ test('builds the installer on demand only, never on a push or a pull request', (
 
   assert.match(triggers, /^\s+workflow_dispatch:/m)
   assert.doesNotMatch(triggers, /^\s+(push|pull_request|pull_request_target|schedule|release):/m)
+})
+
+test('gives the Rust crate the version of the package', () => {
+  const { version } = JSON.parse(read('desktop', 'package.json'))
+  const crate = read('desktop', 'src-tauri', 'Cargo.toml')
+
+  assert.equal(/^version = "(.+)"$/m.exec(crate)?.[1], version)
+})
+
+test('agrees with the web app on the desktop mode, port and development server', () => {
+  const viteConfig = read('web', 'vite.config.ts')
+  const serverUrl = read('web', 'src', 'api', 'server_url.ts')
+  const scripts = JSON.parse(read('web', 'package.json')).scripts
+
+  const mode = /export const DESKTOP_MODE = '(.+)'/.exec(serverUrl)?.[1]
+  assert.ok(mode)
+  assert.equal(/export const DESKTOP_MODE = '(.+)'/.exec(viteConfig)?.[1], mode)
+  assert.match(scripts['dev:desktop'], new RegExp(`--mode ${mode}\\b`))
+  assert.match(scripts['build:desktop'], new RegExp(`--mode ${mode}\\b`))
+  assert.equal(Number(/export const DESKTOP_DEV_PORT = (\d+)/.exec(viteConfig)?.[1]), DEV_PORT)
+  assert.equal(/export const DESKTOP_DEV_SERVER = '(.+)'/.exec(serverUrl)?.[1], DEV_SERVER_URL)
+})
+
+test('compares the mode in place with the desktop mode, where the web build must drop code', () => {
+  const mode = /export const DESKTOP_MODE = '(.+)'/.exec(read('web', 'src', 'api', 'server_url.ts'))?.[1]
+
+  for (const file of [['api', 'transport.ts'], ['main.ts']]) {
+    const literals = [...read('web', 'src', ...file).matchAll(/import\.meta\.env\.MODE [!=]== '(.+?)'/g)]
+    assert.ok(literals.length > 0, file.join('/'))
+    for (const [, literal] of literals) assert.equal(literal, mode)
+  }
+})
+
+test('writes to the repository only in the release job, which replaces an existing draft', () => {
+  const workflow = read('.github', 'workflows', 'desktop-release.yml')
+  const [build, release] = workflow.slice(workflow.indexOf('\njobs:')).split('\n  release:')
+
+  assert.match(build, /contents: read/)
+  assert.doesNotMatch(build, /contents: write/)
+  assert.match(release, /if: \$\{\{ inputs\.draft_release \}\}/)
+  assert.match(release, /contents: write/)
+  assert.match(release, /gh release upload .* --clobber/)
 })

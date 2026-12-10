@@ -30,6 +30,10 @@ test('finds an http or https link to another origin', () => {
   expect(clicked('<a href="http://example.test/">x</a>')).toBe('http://example.test/')
 })
 
+test('finds a mail link', () => {
+  expect(clicked('<a href="mailto:someone@example.test">x</a>')).toBe('mailto:someone@example.test')
+})
+
 test('finds the link around the clicked element', () => {
   expect(clicked('<a href="https://example.test/"><b>x</b></a>', 'b')).toBe('https://example.test/')
 })
@@ -38,7 +42,8 @@ test('leaves in-app links, anchors, downloads and other schemes alone', () => {
   expect(clicked(`<a href="${APP}/notes/1">x</a>`)).toBeNull()
   expect(clicked('<a href="#title">x</a>')).toBeNull()
   expect(clicked('<a href="https://example.test/file" download>x</a>')).toBeNull()
-  expect(clicked('<a href="mailto:someone@example.test">x</a>')).toBeNull()
+  expect(clicked('<a href="tel:+33100000000">x</a>')).toBeNull()
+  expect(clicked('<a href="javascript:void(0)">x</a>')).toBeNull()
   expect(clicked('<a href="blob:https://example.test/1">x</a>')).toBeNull()
   expect(clicked('<button>x</button>', 'button')).toBeNull()
 })
@@ -80,4 +85,41 @@ test('survives a browser that cannot be opened', () => {
 
   expect(() => click('<a href="https://example.test/">x</a>', 'a')).not.toThrow()
   stop()
+})
+
+function auxClick(html: string, button: number): MouseEvent {
+  document.body.innerHTML = html
+  const event = new MouseEvent('auxclick', { bubbles: true, cancelable: true, button })
+  document.querySelector('a')?.dispatchEvent(event)
+  return event
+}
+
+test('opens an external link clicked with the middle button', () => {
+  const open = vi.fn(() => Promise.resolve())
+  const stop = openExternalLinksWith(open, document, APP)
+
+  const event = auxClick('<a href="https://example.test/">x</a>', 1)
+  stop()
+
+  expect(open).toHaveBeenCalledWith('https://example.test/')
+  expect(event.defaultPrevented).toBe(true)
+})
+
+test('ignores the other auxiliary buttons', () => {
+  const open = vi.fn(() => Promise.resolve())
+  const stop = openExternalLinksWith(open, document, APP)
+
+  auxClick('<a href="https://example.test/">x</a>', 2)
+  stop()
+
+  expect(open).not.toHaveBeenCalled()
+})
+
+test('stops listening to the middle button once stopped', () => {
+  const open = vi.fn(() => Promise.resolve())
+  openExternalLinksWith(open, document, APP)()
+
+  auxClick('<a href="https://example.test/">x</a>', 1)
+
+  expect(open).not.toHaveBeenCalled()
 })
