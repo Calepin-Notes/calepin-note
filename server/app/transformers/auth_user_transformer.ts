@@ -13,6 +13,9 @@ export default class AuthUserTransformer extends BaseTransformer<User> {
       emailVerified: this.resource.isEmailVerified,
       locale: this.resource.locale,
       timeZone: this.resource.timeZone,
+      // Both are undefined on a model that was just created: null in the database.
+      theme: this.resource.theme ?? null,
+      themeStepSeen: Boolean(this.resource.themeStepSeenAt),
       plan: this.resource.plan,
       createdAt: this.resource.createdAt.toISO()!,
     }

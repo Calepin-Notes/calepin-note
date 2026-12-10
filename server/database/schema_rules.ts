@@ -33,6 +33,11 @@ export default {
           decorators: [{ name: '@column' }],
           imports: [{ source: '@calepin/shared', typeImports: ['Plan'] }],
         },
+        theme: {
+          tsType: 'ThemeFamily',
+          decorators: [{ name: '@column' }],
+          imports: [{ source: '@calepin/shared', typeImports: ['ThemeFamily'] }],
+        },
         recovery_codes: {
           tsType: 'string[]',
           decorators: [{ name: '@column', args: { serializeAs: null } }],
