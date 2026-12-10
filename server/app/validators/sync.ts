@@ -3,6 +3,7 @@ import {
   maxPullLimit,
   maxPushMutations,
   pullIncludeActivityParam,
+  pullIncludeAttachmentsParam,
   syncEntities,
   syncOps,
 } from '@calepin/shared'
@@ -33,6 +34,7 @@ export const syncPushValidator = vine.create({
  */
 export const syncPullValidator = vine.create({
   [pullIncludeActivityParam]: vine.boolean().optional(),
+  [pullIncludeAttachmentsParam]: vine.boolean().optional(),
   since: vine.number().withoutDecimals().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   limit: vine.number().withoutDecimals().range([1, maxPullLimit]).optional(),
 })

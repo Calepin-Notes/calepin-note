@@ -33,6 +33,7 @@ playwright/.cache/
 logs/
 /tmp/
 server/tmp/*
+server/storage/
 !server/tmp/.gitkeep
 
 # Claude Code: personal settings and worktrees stay local

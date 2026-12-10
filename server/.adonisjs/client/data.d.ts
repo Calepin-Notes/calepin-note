@@ -7,6 +7,7 @@
 import type { InferData, InferVariants } from '@adonisjs/core/types/transformers'
 import type AccessTokenTransformer from '#transformers/access_token_transformer'
 import type AgentActivityTransformer from '#transformers/agent_activity_transformer'
+import type AttachmentTransformer from '#transformers/attachment_transformer'
 import type AuthUserTransformer from '#transformers/auth_user_transformer'
 import type NoteRevisionSummaryTransformer from '#transformers/note_revision_summary_transformer'
 import type NoteRevisionTransformer from '#transformers/note_revision_transformer'
@@ -25,6 +26,10 @@ export namespace Data {
   export type AgentActivity = InferData<AgentActivityTransformer>
   export namespace AgentActivity {
     export type Variants = InferVariants<AgentActivityTransformer>
+  }
+  export type Attachment = InferData<AttachmentTransformer>
+  export namespace Attachment {
+    export type Variants = InferVariants<AttachmentTransformer>
   }
   export type AuthUser = InferData<AuthUserTransformer>
   export namespace AuthUser {

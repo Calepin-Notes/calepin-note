@@ -1,4 +1,9 @@
-import { pulledEntities, syncEntities, type PulledEntity } from '@calepin/shared'
+import {
+  pulledEntities,
+  pullOnlyEntities,
+  type PullOnlyEntity,
+  type PulledEntity,
+} from '@calepin/shared'
 
 export interface PulledChange<Row extends { syncSeq: number }> {
   entity: PulledEntity
@@ -29,11 +34,25 @@ export function mergePullPages<Row extends { syncSeq: number }>(
   }
 }
 
+/** Which pull-only tables a client asked for. */
+export interface PullOptions {
+  includeActivity: boolean
+  includeAttachments: boolean
+}
+
 /**
- * Tables a pull reads: the pull-only ones (agent activity) only when the
- * client asked for them, so that a client built before they existed never
- * receives rows for a table it does not have.
+ * Tables a pull reads: the pull-only ones (agent activity, attachments)
+ * only when the client asked for them, so that a client built before they
+ * existed never receives rows for a table it does not have.
  */
-export function entitiesToPull(includeActivity: boolean): readonly PulledEntity[] {
-  return includeActivity ? pulledEntities : syncEntities
+export function entitiesToPull(options: PullOptions): readonly PulledEntity[] {
+  const optional: Record<PullOnlyEntity, boolean> = {
+    agent_activity: options.includeActivity,
+    attachments: options.includeAttachments,
+  }
+  return pulledEntities.filter((entity) => !isPullOnlyEntity(entity) || optional[entity])
+}
+
+function isPullOnlyEntity(entity: PulledEntity): entity is PullOnlyEntity {
+  return (pullOnlyEntities as readonly string[]).includes(entity)
 }

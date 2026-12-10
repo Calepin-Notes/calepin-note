@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
 import { Annotation, EditorSelection, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, type Command, type KeyBinding, type ViewUpdate } from '@codemirror/view'
+import type { ImageInserter } from '@/editor/attachments'
 import type { EditorLabels } from '@/editor/facets'
 import type { NoteLinkProvider } from '@/editor/note_link_completion'
 import {
@@ -30,6 +31,8 @@ export interface CodeMirrorBinding {
   /** Customisable shortcuts of the editor (SPEC §8.9). */
   keyBindings: Ref<readonly KeyBinding[]>
   links: NoteLinkProvider
+  /** Stores image files as attachments of the open note (paste, drop, `/image`). */
+  insertImages?: ImageInserter
   onChange: (doc: string) => void
 }
 
@@ -74,6 +77,7 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
       ariaLabel: binding.ariaLabel.value,
       keyBindings: binding.keyBindings.value,
       links: binding.links,
+      insertImages: binding.insertImages,
       onUpdate,
     }
     return EditorState.create({ doc, extensions: editorExtensions(setup, binding.options.value) })

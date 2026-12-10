@@ -2,6 +2,8 @@ import type { PulledEntity, PullOnlyEntity, SyncEntity } from '@calepin/shared'
 import type { PulledModel, PulledRow, SyncedEntityDefinition } from '#types/sync'
 import AgentActivity from '#models/agent_activity'
 import AgentActivityTransformer from '#transformers/agent_activity_transformer'
+import Attachment from '#models/attachment'
+import AttachmentTransformer from '#transformers/attachment_transformer'
 import Notebook from '#models/notebook'
 import Note from '#models/note'
 import Tag from '#models/tag'
@@ -91,6 +93,10 @@ const pullOnlyEntities: Record<
   agent_activity: {
     model: AgentActivity,
     toWire: (row) => new AgentActivityTransformer(row as AgentActivity).toObject(),
+  },
+  attachments: {
+    model: Attachment,
+    toWire: (row) => new AttachmentTransformer(row as Attachment).toObject(),
   },
 }
 

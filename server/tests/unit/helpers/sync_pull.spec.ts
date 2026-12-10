@@ -42,7 +42,19 @@ test.group('helpers / sync_pull', () => {
   })
 
   test('reads the pull-only tables only when the client asks for them', ({ assert }) => {
-    assert.deepEqual(entitiesToPull(false), syncEntities)
-    assert.deepEqual(entitiesToPull(true), [...syncEntities, ...pullOnlyEntities])
+    const none = { includeActivity: false, includeAttachments: false }
+    assert.deepEqual(entitiesToPull(none), syncEntities)
+    assert.deepEqual(entitiesToPull({ ...none, includeActivity: true }), [
+      ...syncEntities,
+      'agent_activity',
+    ])
+    assert.deepEqual(entitiesToPull({ ...none, includeAttachments: true }), [
+      ...syncEntities,
+      'attachments',
+    ])
+    assert.deepEqual(entitiesToPull({ includeActivity: true, includeAttachments: true }), [
+      ...syncEntities,
+      ...pullOnlyEntities,
+    ])
   })
 })

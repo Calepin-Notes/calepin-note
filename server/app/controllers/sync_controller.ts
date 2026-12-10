@@ -1,6 +1,11 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import { defaultPullLimit, pullIncludeActivityParam, syncClientHeader } from '@calepin/shared'
+import {
+  defaultPullLimit,
+  pullIncludeActivityParam,
+  pullIncludeAttachmentsParam,
+  syncClientHeader,
+} from '@calepin/shared'
 import { syncClientOrigin } from '#helpers/realtime'
 import SyncPushService from '#services/sync_push_service'
 import SyncPullService from '#services/sync_pull_service'
@@ -31,6 +36,7 @@ export default class SyncController {
       since: query.since ?? 0,
       limit: query.limit ?? defaultPullLimit,
       includeActivity: query[pullIncludeActivityParam] ?? false,
+      includeAttachments: query[pullIncludeAttachmentsParam] ?? false,
     })
     return serialize.withoutWrapping({
       changes: SyncChangeTransformer.transform(page.changes),

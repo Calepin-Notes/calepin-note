@@ -134,7 +134,38 @@
       "searchNext": "Résultat suivant",
       "searchClose": "Fermer la recherche",
       "matches": "{current} sur {total}",
-      "noMatches": "Aucun résultat"
+      "noMatches": "Aucun résultat",
+      "openImage": "Ouvrir l’image",
+      "imageUnavailable": "Image supprimée ou indisponible hors ligne"
+    },
+    "image": {
+      "viewer": {
+        "fallbackName": "Image sans description",
+        "close": "Fermer",
+        "previous": "Image précédente",
+        "next": "Image suivante",
+        "position": "{current} sur {total}",
+        "delete": "Supprimer l’image",
+        "deleteConfirm": "Supprimer cette image de la note et du serveur ?",
+        "confirmDelete": "Supprimer",
+        "cancel": "Annuler"
+      },
+      "size": {
+        "label": "Taille de l’image",
+        "small": "Petite",
+        "medium": "Moyenne",
+        "large": "Grande",
+        "original": "Taille d’origine"
+      },
+      "notice": {
+        "not_image": "{filename} n’est pas une image.",
+        "unsupported": "{filename} : ce format d’image n’est pas accepté.",
+        "unreadable": "{filename} n’a pas pu être lu comme une image.",
+        "too_large": "{filename} reste trop lourd après redimensionnement.",
+        "animated_too_large": "{filename} est un GIF animé trop lourd pour rester animé : réduisez-le d’abord.",
+        "storage": "{filename} n’a pas pu être enregistré sur cet appareil.",
+        "dismiss": "Fermer"
+      }
     }
   }
 }

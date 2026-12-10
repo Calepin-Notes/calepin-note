@@ -3,8 +3,10 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import type ToolRunner from '#mcp/tool_runner'
 import type AgentNoteService from '#services/agent_note_service'
 import type AgentLibraryService from '#services/agent_library_service'
+import type AgentAttachmentService from '#services/agent_attachment_service'
 import type NoteSearchService from '#services/note_search_service'
 import { noteHitView, notebookView, tagView, templateView } from '#helpers/agent_views'
+import { registerAttachmentReadTools } from '#mcp/attachment_tools'
 import { entityId, name, notebookReference, searchLimit, status } from '#mcp/schemas'
 import type { AgentCaller } from '#types/agents'
 
@@ -14,6 +16,7 @@ export interface ToolContext {
   runner: ToolRunner
   notes: AgentNoteService
   library: AgentLibraryService
+  attachments: AgentAttachmentService
   search: NoteSearchService
 }
 
@@ -24,6 +27,7 @@ const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: t
  */
 export function registerReadTools(server: McpServer, context: ToolContext): void {
   const { caller, runner } = context
+  registerAttachmentReadTools(server, context)
 
   server.registerTool(
     'search_notes',

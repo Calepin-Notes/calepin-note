@@ -11,7 +11,9 @@ RUN pnpm install --frozen-lockfile \
 FROM node:24-alpine
 RUN corepack enable
 WORKDIR /app
-ENV NODE_ENV=production HOST=0.0.0.0 PORT=3333
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=3333 ATTACHMENTS_DIR=/data/attachments
+# Attachment files: keep them on a volume, and back them up with the database.
+VOLUME /data/attachments
 COPY --from=build /app/server/build ./
 COPY --from=build /app/shared ./node_modules/@calepin/shared
 RUN pnpm install --prod --ignore-scripts

@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 // jsdom: happy-dom drops the first element DOMPurify returns, which breaks the preview.
 import { afterEach, expect, test, vi } from 'vitest'
+import { createPinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
 import { noteLinkHref } from '@/helpers/note_links'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { testI18n } from '@/test/i18n'
 import NotePreview from './NotePreview.vue'
 
@@ -12,7 +14,11 @@ vi.mock('@/markdown/highlighter', () => ({
 }))
 
 const mountPreview = (source: string, readOnly = false) =>
-  mount(NotePreview, { props: { source, readOnly }, global: { plugins: [testI18n()] }, attachTo: document.body })
+  mount(NotePreview, {
+    props: { source, readOnly },
+    global: { plugins: [testI18n(), createPinia()] },
+    attachTo: document.body,
+  })
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -38,11 +44,16 @@ test('leaves tasks alone in a read-only note', async () => {
 })
 
 test('opens a note link inside the app', async () => {
-  const wrapper = mountPreview(`[See](${noteLinkHref({ noteId: 'note-2', target: { kind: 'lines', from: 3, to: 5 } })})`)
+  const wrapper = mountPreview(
+    `[See](${noteLinkHref({ noteId: 'note-2', target: { kind: 'lines', from: 3, to: 5 } })})`
+  )
 
   await wrapper.get('a.note-link').trigger('click')
 
-  expect(wrapper.emitted('openLink')?.[0]?.[0]).toEqual({ noteId: 'note-2', target: { kind: 'lines', from: 3, to: 5 } })
+  expect(wrapper.emitted('openLink')?.[0]?.[0]).toEqual({
+    noteId: 'note-2',
+    target: { kind: 'lines', from: 3, to: 5 },
+  })
 })
 
 test('copies the code of a block', async () => {
@@ -80,4 +91,74 @@ test('scrolls to a heading from an in-page link', async () => {
 
   expect(scrolled).toHaveBeenCalledTimes(1)
   expect(scrolled.mock.contexts[0]).toBe(wrapper.get('h1').element)
+})
+
+const imageId = '0190c0de-0000-7000-8000-000000000001'
+
+function mountWithImage(readOnly = false, url: string | null = 'blob:cat') {
+  const pinia = createPinia()
+  const store = useAttachmentsStore(pinia)
+  vi.spyOn(store, 'objectUrl').mockResolvedValue(url)
+  const wrapper = mount(NotePreview, {
+    props: { source: `![w:320 my cat](attachment:${imageId})`, readOnly },
+    global: { plugins: [testI18n(), pinia] },
+    attachTo: document.body,
+  })
+  return wrapper
+}
+
+test('shows an attachment image from its local file, at the asked size', async () => {
+  const wrapper = mountWithImage()
+  await flushPromises()
+
+  const image = wrapper.get('img[data-attachment-id]')
+  expect(image.attributes('src')).toBe('blob:cat')
+  expect(image.attributes('width')).toBe('320')
+  expect(image.attributes('alt')).toBe('my cat')
+})
+
+test('says a missing image may be deleted, not only offline', async () => {
+  const wrapper = mountWithImage(false, null)
+  await flushPromises()
+
+  const image = wrapper.get('img[data-attachment-id]')
+  expect(image.attributes('data-state')).toBe('missing')
+  expect(image.attributes('title')).toBe('Image deleted or not available offline')
+})
+
+test('opens the viewer when the image is double-clicked, and closes it again', async () => {
+  const wrapper = mountWithImage()
+  await flushPromises()
+
+  await wrapper.get('img[data-attachment-id]').trigger('dblclick')
+  const viewer = wrapper.get('[data-testid="image-viewer-image"]')
+  expect(viewer.attributes('src')).toBe('blob:cat')
+  expect(wrapper.get('[data-testid="image-viewer"] h2').text()).toBe('my cat')
+
+  await wrapper.get('button[aria-label="Close"]').trigger('click')
+  expect(wrapper.find('[data-testid="image-viewer-image"]').exists()).toBe(false)
+})
+
+test('opens the viewer from the keyboard on a focused image', async () => {
+  const wrapper = mountWithImage()
+  await flushPromises()
+
+  await wrapper.get('img[data-attachment-id]').trigger('keydown', { key: 'Enter' })
+
+  expect(wrapper.find('[data-testid="image-viewer-image"]').exists()).toBe(true)
+})
+
+test('asks the note to delete the image once confirmed in the viewer', async () => {
+  const wrapper = mountWithImage()
+  await flushPromises()
+  await wrapper.get('img[data-attachment-id]').trigger('dblclick')
+
+  await wrapper.get('[data-testid="image-viewer"] button:not([aria-label])').trigger('click')
+  await wrapper
+    .findAll('[data-testid="image-viewer"] button')
+    .find((button) => button.text() === 'Delete')
+    ?.trigger('click')
+
+  expect(wrapper.emitted('deleteImage')).toEqual([[imageId]])
+  expect(wrapper.find('[data-testid="image-viewer-image"]').exists()).toBe(false)
 })

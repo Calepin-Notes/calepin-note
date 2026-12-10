@@ -1,5 +1,9 @@
 import { assert } from '@japa/assert'
 import { apiClient } from '@japa/api-client'
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import env from '#start/env'
 import app from '@adonisjs/core/services/app'
 import type { Config } from '@japa/runner/types'
 import { pluginAdonisJS } from '@japa/plugin-adonisjs'
@@ -40,9 +44,18 @@ export const plugins: Config['plugins'] = [
  * The setup functions are executed before all the tests
  * The teardown functions are executed after all the tests
  */
+let attachmentsDir = ''
+
 export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
-  setup: [() => testUtils.db().migrate()],
-  teardown: [],
+  setup: [
+    () => testUtils.db().migrate(),
+    // Attachment files of the tests go to a throw-away directory.
+    async () => {
+      attachmentsDir = await mkdtemp(join(tmpdir(), 'calepin-attachments-'))
+      env.set('ATTACHMENTS_DIR', attachmentsDir)
+    },
+  ],
+  teardown: [() => rm(attachmentsDir, { recursive: true, force: true })],
 }
 
 /**

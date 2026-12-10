@@ -24,6 +24,11 @@ export interface ApiDefinition {
       restore: typeof routes['notes.revisions.restore']
     }
   }
+  attachments: {
+    store: typeof routes['attachments.store']
+    show: typeof routes['attachments.show']
+    destroy: typeof routes['attachments.destroy']
+  }
   account: {
     update: typeof routes['account.update']
   }

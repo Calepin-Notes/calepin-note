@@ -15,7 +15,7 @@ export function isSyncEntity(value: unknown): value is SyncEntity {
  * Entities a pull returns but a push never accepts: they are written by
  * the server only (agent activity, SPEC §5).
  */
-export const pullOnlyEntities = ['agent_activity'] as const
+export const pullOnlyEntities = ['agent_activity', 'attachments'] as const
 export type PullOnlyEntity = (typeof pullOnlyEntities)[number]
 
 /** Every entity a pull may return. */
@@ -61,6 +61,14 @@ export const syncClientHeader = 'X-Sync-Client'
  * send it, so they never receive rows for a table they do not have.
  */
 export const pullIncludeActivityParam = 'include_activity'
+
+/**
+ * Same for attachment metadata (phase 9): `include_attachments=1`. The
+ * files themselves are never pulled, see `GET /api/attachments/:id`.
+ * `since` is one global cursor: a client that pulled without the flag and
+ * enables it later must pull again from `since=0` to get the older rows.
+ */
+export const pullIncludeAttachmentsParam = 'include_attachments'
 
 /** Error codes of the sync and revision APIs (`{ message, code }` bodies). */
 export const syncErrorCodes = {

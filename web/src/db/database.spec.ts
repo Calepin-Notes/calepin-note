@@ -136,3 +136,62 @@ test('upgrades a v4 database: notes get summaries, the outbox and sync state are
   expect((await db.sync_state.get('last_seq'))?.value).toBe(42)
   db.close()
 })
+
+test('upgrades a v5 database: the attachment tables are added, nothing else changes', async () => {
+  const v5 = new Dexie(name)
+  v5.version(5).stores({
+    notebooks: 'id, parent_id',
+    notes: 'id, notebook_id, updated_at',
+    tags: 'id',
+    note_tags: 'id, note_id, tag_id',
+    templates: 'id',
+    outbox: '++seq, [entity+id]',
+    bases: '[entity+id]',
+    sync_state: 'key',
+    conflicts: 'id, entity_id, copy_id',
+    sync_failures: '[entity+id]',
+    agent_activity: 'id, created_at',
+    note_summaries: 'id',
+  })
+  await v5.table('sync_state').put({ key: 'last_seq', value: 7 })
+  v5.close()
+
+  const db = new LocalDatabase(name)
+  await db.open()
+
+  expect((await db.sync_state.get('last_seq'))?.value).toBe(7)
+  expect(await db.attachments.count()).toBe(0)
+  expect(await db.attachment_blobs.count()).toBe(0)
+  expect(await db.attachment_deletions.count()).toBe(0)
+  db.close()
+})
+
+test('finds attachments by note and by upload state', async () => {
+  const db = new LocalDatabase(name)
+  const base = {
+    user_id: 'u',
+    revision: 0,
+    sync_seq: 0,
+    created_at: now,
+    updated_at: now,
+    deleted_at: null,
+    filename: 'a.webp',
+    mime_type: 'image/webp' as const,
+    size_bytes: 1,
+    sha256: 'h',
+  }
+  await db.attachments.bulkPut([
+    { ...base, id: 'a', note_id: 'n1', upload_state: 'pending' },
+    { ...base, id: 'b', note_id: 'n1', upload_state: 'uploaded' },
+    { ...base, id: 'c', note_id: 'n2', upload_state: 'pending' },
+  ])
+
+  expect((await db.attachments.where('note_id').equals('n1').toArray()).map((row) => row.id)).toEqual([
+    'a',
+    'b',
+  ])
+  expect(
+    (await db.attachments.where('upload_state').equals('pending').toArray()).map((row) => row.id)
+  ).toEqual(['a', 'c'])
+  db.close()
+})

@@ -3,6 +3,7 @@ import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import type { Note } from '@calepin/shared'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { useEditorStore } from '@/stores/editor'
 import { testI18n } from '@/test/i18n'
 import NotePreview from '@/components/preview/NotePreview.vue'
@@ -68,6 +69,22 @@ test('rewrites the body when a task is checked in the preview', async () => {
   wrapper.findComponent(NotePreview).vm.$emit('toggleTask', 3)
 
   expect(wrapper.emitted('change')?.[0]?.[0]).toBe('# Intro\n\n- [x] milk\n\n## Details\ntext')
+})
+
+test('deleting an image from the viewer removes its references and its file', async () => {
+  const id = '0190c0de-0000-7000-8000-000000000001'
+  const remove = vi.spyOn(useAttachmentsStore(), 'remove').mockResolvedValue(undefined)
+  useEditorStore().setMode('preview')
+  const wrapper = mount(NoteBody, {
+    props: { note, body: `# Intro\n\n![cat](attachment:${id})\n\ntext`, readOnly: false },
+    global: { plugins: [testI18n()] },
+  })
+  await panesLoaded(wrapper)
+
+  wrapper.findComponent(NotePreview).vm.$emit('deleteImage', id)
+
+  expect(wrapper.emitted('change')?.[0]?.[0]).toBe('# Intro\n\n\ntext')
+  expect(remove).toHaveBeenCalledWith(id)
 })
 
 test('keeps the preview in step with the editor in split mode', async () => {

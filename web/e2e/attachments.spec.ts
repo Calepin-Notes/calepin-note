@@ -1,0 +1,132 @@
+import { expect, test, type Page } from '@playwright/test'
+import { attachmentStatus, expectImageShown, pastePng, pngBuffer } from './image'
+import { signIn, signUp } from './session'
+
+let email: string
+
+/** One account for the file (registration is rate limited). */
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage()
+  email = await signUp(page, 'attachments')
+  await page.close()
+})
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+})
+
+const panel = (page: Page) => page.getByTestId('note-panel')
+const content = (page: Page) => panel(page).getByRole('textbox', { name: 'Content' })
+const preview = (page: Page) => panel(page).getByTestId('note-preview')
+const noteList = (page: Page) => page.getByTestId('note-list')
+
+async function createNote(page: Page, title: string): Promise<void> {
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill(title)
+  await content(page).click()
+}
+
+async function reopen(page: Page, title: string): Promise<void> {
+  await expect(noteList(page).getByRole('button', { name: title })).toBeVisible()
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+  await page.reload()
+  await noteList(page).getByRole('button', { name: title }).click()
+}
+
+test('pastes an image, shows it, and keeps it and its upload after a reload', async ({ page }) => {
+  const title = `Pasted image ${Date.now()}`
+  await createNote(page, title)
+
+  await pastePng(content(page), 'holiday.png')
+
+  await expect(content(page)).toContainText('![holiday](attachment:')
+  await page.keyboard.press('ControlOrMeta+e')
+  const image = preview(page).locator('img[data-attachment-id]')
+  await expectImageShown(image)
+  const id = (await image.getAttribute('data-attachment-id')) ?? ''
+  await expect.poll(() => attachmentStatus(page, id), { timeout: 30_000 }).toBe(200)
+
+  await reopen(page, title)
+  await expectImageShown(preview(page).locator('img[data-attachment-id]'))
+})
+
+test('inserts an image from the slash command and the file picker', async ({ page }) => {
+  const title = `Picked image ${Date.now()}`
+  await createNote(page, title)
+
+  await content(page).click()
+  await page.keyboard.type('/image')
+  const option = page.getByRole('option', { name: '/Image' })
+  await expect(option).toBeVisible()
+  const chooser = page.waitForEvent('filechooser')
+  await option.click()
+  await (await chooser).setFiles({ name: 'chosen.png', mimeType: 'image/png', buffer: pngBuffer })
+
+  await expect(content(page)).toContainText('![chosen](attachment:')
+  await reopen(page, title)
+  await expect(content(page)).toContainText('![chosen](attachment:')
+})
+
+test('refuses a file that is not an image and says so', async ({ page }) => {
+  await createNote(page, `Refused file ${Date.now()}`)
+
+  await content(page).evaluate((element) => {
+    const transfer = new DataTransfer()
+    transfer.items.add(new File(['x'], 'notes.pdf', { type: 'application/pdf' }))
+    element.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
+    )
+  })
+
+  await expect(page.getByTestId('attachment-notice')).toContainText('notes.pdf is not an image.')
+  await expect(content(page)).not.toContainText('attachment:')
+})
+
+test('resizes the image with the size buttons and keeps the size after a reload', async ({ page }) => {
+  const title = `Sized image ${Date.now()}`
+  await createNote(page, title)
+  await pastePng(content(page))
+  await expect(content(page)).toContainText('![pixel](attachment:')
+
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('End')
+  await page.keyboard.press('ArrowLeft')
+  await page.getByTestId('image-size').getByRole('button', { name: 'Large' }).click()
+
+  await expect(content(page)).toContainText('![w:640 pixel](attachment:')
+  await page.keyboard.press('ControlOrMeta+e')
+  await expect(preview(page).locator('img[data-attachment-id]')).toHaveAttribute('width', '640')
+  await reopen(page, title)
+  await expect(preview(page).locator('img[data-attachment-id]')).toHaveAttribute('width', '640')
+})
+
+test('opens the viewer on a double-click, closes it with Escape and deletes the image', async ({ page }) => {
+  const title = `Viewed image ${Date.now()}`
+  await createNote(page, title)
+  await pastePng(content(page), 'view me.png')
+  await expect(content(page)).toContainText('![view me](attachment:')
+  await page.keyboard.press('ControlOrMeta+e')
+  const image = preview(page).locator('img[data-attachment-id]')
+  await expectImageShown(image)
+  const id = (await image.getAttribute('data-attachment-id')) ?? ''
+  await expect.poll(() => attachmentStatus(page, id), { timeout: 30_000 }).toBe(200)
+
+  await image.dblclick()
+  const viewer = page.getByRole('dialog', { name: 'view me' })
+  await expect(viewer).toBeVisible()
+  await expect(viewer.locator('img')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(viewer).toBeHidden()
+
+  await image.focus()
+  await page.keyboard.press('Enter')
+  await expect(viewer).toBeVisible()
+  await viewer.getByRole('button', { name: 'Delete the image' }).click()
+  await viewer.getByRole('button', { name: 'Delete', exact: true }).click()
+
+  await expect(preview(page).locator('img[data-attachment-id]')).toHaveCount(0)
+  await expect.poll(() => attachmentStatus(page, id), { timeout: 30_000 }).toBe(404)
+  await reopen(page, title)
+  await expect(preview(page).locator('img[data-attachment-id]')).toHaveCount(0)
+})

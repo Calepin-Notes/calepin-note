@@ -15,6 +15,8 @@ export interface ExportHtmlOptions {
   labels: PreviewLabels
   /** SVG of a Mermaid diagram; throws when it cannot be drawn. */
   drawDiagram?: (source: string) => Promise<string>
+  /** `data:` URI of an attachment image (null when its file is not available). */
+  resolveImage?: (id: string) => Promise<string | null>
 }
 
 /** Elements only useful inside the app: buttons, and KaTeX's styled copy of each formula. */
@@ -36,14 +38,35 @@ async function drawInPlace(figure: Element, drawDiagram: (source: string) => Pro
   }
 }
 
+/**
+ * Embeds attachment images as `data:` URIs, so the exported file stands
+ * alone; an image whose file is not available keeps its alt text only.
+ */
+async function embedImages(
+  root: ParentNode,
+  resolveImage: (id: string) => Promise<string | null>
+): Promise<void> {
+  const images = [...root.querySelectorAll('img[data-attachment-id]')]
+  const ids = new Set(images.map((image) => image.getAttribute('data-attachment-id') ?? ''))
+  const uris = new Map(await Promise.all([...ids].map(async (id) => [id, await resolveImage(id)] as const)))
+  for (const image of images) {
+    const uri = uris.get(image.getAttribute('data-attachment-id') ?? '')
+    if (uri) image.setAttribute('src', uri)
+    for (const name of ['data-attachment-id', 'role', 'tabindex', 'aria-label', 'class'])
+      image.removeAttribute(name)
+  }
+}
+
 /** Strips the app's controls from rendered HTML and draws its diagrams. */
 export async function staticExportHtml(
   html: string,
-  drawDiagram: (source: string) => Promise<string> = renderDiagram
+  drawDiagram: (source: string) => Promise<string> = renderDiagram,
+  resolveImage: (id: string) => Promise<string | null> = async () => null
 ): Promise<string> {
   const template = document.createElement('template')
   template.innerHTML = html
   const root = template.content
+  await embedImages(root, resolveImage)
   for (const element of root.querySelectorAll(appOnly.join(','))) element.remove()
   for (const element of root.querySelectorAll(appAttributes.map((name) => `[${name}]`).join(','))) {
     for (const name of appAttributes) element.removeAttribute(name)
@@ -65,5 +88,5 @@ export async function renderExportHtml(body: string, options: ExportHtmlOptions)
   const html = highlighted
     ? renderMarkdown(body, { labels: options.labels, highlight: cachedHighlight }).html
     : first.html
-  return staticExportHtml(html, options.drawDiagram)
+  return staticExportHtml(html, options.drawDiagram, options.resolveImage)
 }

@@ -3,6 +3,7 @@ import { strFromU8, unzipSync } from 'fflate'
 import { brand } from '@calepin/shared'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
 import { eventually, storedNote } from '@/test/library'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { useExportsStore } from '@/stores/exports'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
@@ -100,4 +101,18 @@ test('reports a failure when the note is gone', async () => {
 
   expect(downloads).toEqual([])
   expect(useExportsStore().notice).toEqual({ scope: 'note', outcome: 'failure' })
+})
+
+test('an exported HTML note embeds its attachment images', async () => {
+  const imageId = '0190c0de-0000-7000-8000-000000000001'
+  const id = await noteIn(inboxId, 'Photos', `![my cat](attachment:${imageId})`)
+  vi.spyOn(useAttachmentsStore(), 'dataUri').mockResolvedValue('data:image/webp;base64,QQ==')
+  const { exportNote } = withSetup(useExport).result
+
+  await exportNote(id, 'html')
+
+  const html = (await downloads.at(-1)?.blob.text()) ?? ''
+  expect(html).toContain('src="data:image/webp;base64,QQ=="')
+  expect(html).toContain('alt="my cat"')
+  expect(html).not.toContain('attachment:')
 })
