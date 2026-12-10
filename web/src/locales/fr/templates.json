@@ -55,6 +55,9 @@
       "openSettings": "Gérer les modèles",
       "preview": "Aperçu",
       "use": "Utiliser ce modèle",
+      "blank": "Note vide",
+      "blankHint": "Une note vide, pour partir de zéro.",
+      "createBlank": "Créer une note vide",
       "cancel": "Annuler",
       "errors": {
         "noNotebook": "Aucun carnet où créer la note : ouvrez un carnet, puis réessayez.",
