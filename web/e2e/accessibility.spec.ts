@@ -34,6 +34,9 @@ const panel = (page: Page) => page.getByTestId('note-panel')
 
 /** A note with a heading, a task, code, a link, a table and a diagram, shown side by side. */
 async function openRichNote(page: Page): Promise<void> {
+  // A new device gets its default notebook from the first pull; until then there
+  // is nowhere to put a note and "New note" does nothing.
+  await expect(treeItem(page, 'Inbox')).toBeVisible()
   await page.getByRole('button', { name: 'New note', exact: true }).click()
   await panel(page).getByRole('textbox', { name: 'Title' }).fill('Checked')
   await panel(page).getByRole('textbox', { name: 'Content' }).click()
@@ -96,27 +99,34 @@ for (const { family, scheme } of themeCases) {
       expect(await violations(page)).toEqual([])
     })
 
-    test('settings page has no violation', async ({ page }) => {
-      await signIn(page, email, { goto: true })
-      await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
-      await expect(page.getByTestId('appearance-section')).toBeVisible()
-      expect(await violations(page)).toEqual([])
-    })
-
-    test.describe('phone', () => {
-      test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
-
-      test('each step of the home stack has no violation', async ({ page }) => {
+    // Graphite only changes colors, and unit tests check every theme's contrasts
+    // (shared/src/brand.spec.ts): the other screens run in the default family only.
+    if (family === 'calepin') {
+      test('settings page has no violation', async ({ page }) => {
         await signIn(page, email, { goto: true })
-        expect(await violations(page)).toEqual([])
-        await tree(page).getByText('Inbox').tap()
-        await expect(page.getByTestId('list-column')).toBeVisible()
-        expect(await violations(page)).toEqual([])
-        await page.getByRole('button', { name: 'New note', exact: true }).tap()
-        await expect(page.getByTestId('editor-column')).toBeVisible()
+        await page
+          .getByRole('navigation', { name: 'Sidebar' })
+          .getByRole('link', { name: 'Settings' })
+          .click()
+        await expect(page.getByTestId('appearance-section')).toBeVisible()
         expect(await violations(page)).toEqual([])
       })
-    })
+
+      test.describe('phone', () => {
+        test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+        test('each step of the home stack has no violation', async ({ page }) => {
+          await signIn(page, email, { goto: true })
+          expect(await violations(page)).toEqual([])
+          await tree(page).getByText('Inbox').tap()
+          await expect(page.getByTestId('list-column')).toBeVisible()
+          expect(await violations(page)).toEqual([])
+          await page.getByRole('button', { name: 'New note', exact: true }).tap()
+          await expect(page.getByTestId('editor-column')).toBeVisible()
+          expect(await violations(page)).toEqual([])
+        })
+      })
+    }
   })
 }
 

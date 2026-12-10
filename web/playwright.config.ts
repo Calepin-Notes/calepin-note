@@ -8,15 +8,17 @@ const pwaSpecs = /offline\.spec\.ts$/
  * app picks Ctrl or Cmd from it, and `ControlOrMeta` follows the host.
  */
 const desktopChrome = Object.fromEntries(
-  Object.entries(devices['Desktop Chrome']).filter(([option]) => option !== 'userAgent'),
+  Object.entries(devices['Desktop Chrome']).filter(([option]) => option !== 'userAgent')
 )
 
 /**
  * End-to-end tests against the real stack: Postgres + Mailpit from
- * docker/docker-compose.yml, AdonisJS and Vite started by `pnpm dev`.
- * Project "chromium" runs against the Vite dev server (no service worker);
- * project "pwa" against the production build served by `vite preview`
- * (port 4173, /api proxied to AdonisJS like the dev server).
+ * docker/docker-compose.yml, and AdonisJS. Both projects
+ * load the production build served by `vite preview` (port 4173, /api
+ * proxied to AdonisJS like the dev server): bundled pages load much faster
+ * than the dev server's on-demand modules, on CI's two cores above all.
+ * Project "chromium" blocks the service worker, so each test reaches the
+ * network; project "pwa" keeps it for the offline specs.
  */
 export default defineConfig({
   testDir: './e2e',
@@ -29,7 +31,7 @@ export default defineConfig({
     {
       name: 'chromium',
       testIgnore: pwaSpecs,
-      use: { ...desktopChrome, baseURL: 'http://localhost:5173' },
+      use: { ...desktopChrome, baseURL: 'http://localhost:4173', serviceWorkers: 'block' },
     },
     {
       name: 'pwa',
@@ -37,13 +39,15 @@ export default defineConfig({
       use: { ...desktopChrome, baseURL: 'http://localhost:4173' },
     },
   ],
-  // Started in order: `pnpm dev` builds @calepin/shared before the web build needs it.
+  // Started in order: @calepin/shared is built before the web build needs it.
   webServer: [
     {
-      command: 'pnpm --dir .. dev',
+      // AdonisJS only: no test loads the Vite dev server. A running `pnpm dev` is reused.
+      command: 'pnpm --dir .. --filter @calepin/shared build && pnpm --dir .. --filter server dev',
       // The suite signs up more accounts per hour than the default limit allows.
       env: { REGISTRATION_LIMIT_PER_HOUR: '1000' },
-      url: 'http://localhost:5173',
+      // Any answer means the API is up (401 without a session).
+      url: 'http://localhost:3333/api/auth/me',
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     },

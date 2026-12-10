@@ -22,3 +22,12 @@
   - e2e : choix de Graphite et persistance après rechargement ;
   - axe sur les quatre thèmes ;
   - cibles de 44 px en tactile et lignes compactes à la souris.
+- **Tests de bout en bout plus rapides** (la CI dépassait sa limite de 15 min) :
+  - les tests chromium chargent eux aussi le build de production servi par `vite preview` (service worker bloqué). Seul AdonisJS est démarré, sans serveur de dev Vite ;
+  - Graphite n'est vérifié par axe que sur la connexion et l'écran principal : ses contrastes sont déjà testés en unitaire ;
+  - limite du job CI portée à 20 min, par sécurité.
+- **Tests de bout en bout plus stables** :
+  - `signUp` attend que le carnet par défaut atteigne le serveur, sinon chaque appareil suivant créait son propre Inbox ;
+  - le test d'accessibilité attend Inbox avant « New note » ;
+  - `openSignedIn` attend l'abonnement temps réel, dont la réponse renouvelait le cookie que le test de session expirée venait d'effacer ;
+  - les liens reçus par e-mail s'ouvrent sur l'application testée.
