@@ -5,18 +5,7 @@
     "backToNotes": "Back to notes",
     "appearance": {
       "title": "Appearance",
-      "description": "The look of the app on this device.",
-      "theme": "Light or dark",
-      "themes": {
-        "system": "Match system",
-        "light": "Light",
-        "dark": "Dark"
-      },
-      "family": "Color theme",
-      "families": {
-        "calepin": "Calepin (cream and coral)",
-        "graphite": "Graphite (gray and blue)"
-      }
+      "description": "The color theme follows your account on all your devices. Light or dark is kept on this device."
     },
     "storage": {
       "title": "Storage and offline",

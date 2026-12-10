@@ -34,6 +34,8 @@ const user: AuthUser = {
   emailVerified: true,
   locale: 'en',
   timeZone: deviceTimeZone() ?? 'UTC',
+  theme: null,
+  themeStepSeen: true,
   plan: 'free',
   createdAt: '2026-01-15T10:00:00.000Z',
 }

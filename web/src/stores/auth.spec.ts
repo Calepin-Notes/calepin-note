@@ -1,4 +1,4 @@
-import { beforeEach, expect, test, vi } from 'vitest'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import type { AuthUser } from '@calepin/shared'
 import { authApi } from '@/api/auth'
@@ -7,6 +7,11 @@ import { ApiError } from '@/api/errors'
 import { i18n } from '@/i18n'
 import { useAuthStore } from './auth'
 import { deviceTimeZone } from '@/helpers/time_zone'
+import { nextTick } from 'vue'
+import { resetTheme, useTheme } from '@/composables/useTheme'
+import { themeFamilyStorageKey } from '@/helpers/theme'
+import { readPendingAccountUpdate, writePendingAccountUpdate } from '@/helpers/account_update'
+import { readCachedUser } from '@/helpers/cached_user'
 
 const user: AuthUser = {
   id: '0190',
@@ -14,12 +19,15 @@ const user: AuthUser = {
   emailVerified: false,
   locale: 'fr',
   timeZone: deviceTimeZone() ?? 'UTC',
+  theme: null,
+  themeStepSeen: true,
   plan: 'free',
   createdAt: '2026-12-08T00:00:00.000Z',
 }
 
 beforeEach(() => {
   localStorage.clear()
+  resetTheme()
   setActivePinia(createPinia())
   vi.restoreAllMocks()
   i18n.global.locale.value = 'en'
@@ -300,4 +308,235 @@ test('records nothing when the account has the device time zone', async () => {
   await store.load()
 
   expect(update).not.toHaveBeenCalled()
+})
+
+describe('color theme of the account', () => {
+  /** The server as the account API: answers the profile with the input applied. */
+  function fakeAccount(profile: AuthUser = user) {
+    let current = profile
+    return vi.spyOn(accountApi, 'update').mockImplementation((input) => {
+      current = {
+        ...current,
+        theme: input.theme ?? current.theme,
+        themeStepSeen: current.themeStepSeen || input.themeStepSeen === true,
+      }
+      return Promise.resolve(current)
+    })
+  }
+
+  const settle = async () => {
+    await nextTick()
+    await new Promise((resolve) => setTimeout(resolve))
+  }
+
+  test("shows the account's theme on this device at sign-in", async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, theme: 'nord' })
+    const update = fakeAccount()
+
+    await useAuthStore().load()
+    await settle()
+
+    expect(useTheme().family.value).toBe('nord')
+    expect(document.documentElement.dataset.theme).toBe('nord-light')
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  test("replaces the device's theme with the account's", async () => {
+    localStorage.setItem(themeFamilyStorageKey, JSON.stringify('graphite'))
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, theme: 'calepin' })
+    const update = fakeAccount()
+
+    await useAuthStore().load()
+    await settle()
+
+    expect(useTheme().family.value).toBe('calepin')
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  test('leaves Calepin and records nothing when neither the account nor the device chose', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = fakeAccount()
+
+    await useAuthStore().load()
+    await settle()
+
+    expect(useTheme().family.value).toBe('calepin')
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  test("gives the device's theme to an account that never chose one", async () => {
+    localStorage.setItem(themeFamilyStorageKey, JSON.stringify('graphite'))
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = fakeAccount()
+    const store = useAuthStore()
+
+    await store.load()
+    await settle()
+
+    expect(update).toHaveBeenCalledWith({ theme: 'graphite' })
+    expect(store.user?.theme).toBe('graphite')
+    expect(useTheme().family.value).toBe('graphite')
+    expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({})
+  })
+
+  test('records a theme chosen anywhere in the app', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = fakeAccount()
+    const store = useAuthStore()
+    await store.load()
+
+    useTheme().setFamily('catppuccin')
+    await settle()
+
+    expect(update).toHaveBeenCalledWith({ theme: 'catppuccin' })
+    expect(store.user?.theme).toBe('catppuccin')
+    expect(readCachedUser(localStorage)?.theme).toBe('catppuccin')
+  })
+
+  test('records going back to Calepin', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, theme: 'nord' })
+    const update = fakeAccount({ ...user, theme: 'nord' })
+    const store = useAuthStore()
+    await store.load()
+
+    useTheme().setFamily('calepin')
+    await settle()
+
+    expect(update).toHaveBeenCalledWith({ theme: 'calepin' })
+    expect(store.user?.theme).toBe('calepin')
+  })
+
+  test('records nothing while signed out', async () => {
+    vi.spyOn(authApi, 'me').mockRejectedValue(new ApiError(401, 'E_UNAUTHORIZED_ACCESS'))
+    const update = fakeAccount()
+    await useAuthStore().load()
+
+    useTheme().setFamily('gruvbox')
+    await settle()
+
+    expect(update).not.toHaveBeenCalled()
+    expect(localStorage.getItem('account.pendingUpdate')).toBeNull()
+  })
+
+  test('keeps a theme chosen offline and records it at the next load', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+    const store = useAuthStore()
+    await store.load()
+
+    useTheme().setFamily('solarized')
+    await settle()
+
+    expect(store.user?.theme).toBe('solarized')
+    expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({ theme: 'solarized' })
+
+    // Next start: the server still has no theme; the device's choice wins and is sent.
+    update.mockRestore()
+    const online = fakeAccount()
+    setActivePinia(createPinia())
+    const restarted = useAuthStore()
+    await restarted.load()
+    await settle()
+
+    expect(online).toHaveBeenCalledWith({ theme: 'solarized' })
+    expect(restarted.user?.theme).toBe('solarized')
+    expect(useTheme().family.value).toBe('solarized')
+    expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({})
+  })
+
+  test('sends what waits when the network comes back', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+    const store = useAuthStore()
+    await store.load()
+    useTheme().setFamily('nord')
+    await settle()
+    update.mockRestore()
+    const online = fakeAccount()
+
+    window.dispatchEvent(new Event('online'))
+    await settle()
+
+    expect(online).toHaveBeenCalledWith({ theme: 'nord' })
+    expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({})
+  })
+
+  test('drops what the server refuses for good', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(422, 'E_VALIDATION_ERROR'))
+    const store = useAuthStore()
+    await store.load()
+
+    useTheme().setFamily('nord')
+    await settle()
+
+    expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({})
+  })
+
+  test.each([
+    [401, 'E_UNAUTHORIZED_ACCESS'],
+    [429, 'E_TOO_MANY_REQUESTS'],
+    [500, 'E_UNKNOWN'],
+  ])('keeps what waits when the server answers %i', async (status, code) => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(status, code))
+    const store = useAuthStore()
+    await store.load()
+
+    useTheme().setFamily('nord')
+    await settle()
+
+    expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({ theme: 'nord' })
+  })
+
+  test('sends the last of two quick choices', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = fakeAccount()
+    const store = useAuthStore()
+    await store.load()
+
+    useTheme().setFamily('nord')
+    await nextTick()
+    useTheme().setFamily('gruvbox')
+    await settle()
+
+    expect(update).toHaveBeenLastCalledWith({ theme: 'gruvbox' })
+    expect(store.user?.theme).toBe('gruvbox')
+    expect(useTheme().family.value).toBe('gruvbox')
+  })
+
+  test("never applies another user's waiting preferences", async () => {
+    writePendingAccountUpdate(localStorage, 'someone-else', { theme: 'gruvbox' })
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = fakeAccount()
+    const store = useAuthStore()
+
+    await store.load()
+    await settle()
+
+    expect(store.user?.theme).toBeNull()
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  test('marks the theme step as seen at once and records it', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, themeStepSeen: false })
+    const update = fakeAccount({ ...user, themeStepSeen: false })
+    const store = useAuthStore()
+    await store.load()
+
+    store.markThemeStepSeen()
+
+    expect(store.user?.themeStepSeen).toBe(true)
+    await settle()
+    expect(update).toHaveBeenCalledWith({ themeStepSeen: true })
+    expect(store.user?.themeStepSeen).toBe(true)
+  })
+
+  test('does nothing when marking the step as seen while signed out', () => {
+    const update = fakeAccount()
+
+    useAuthStore().markThemeStepSeen()
+
+    expect(update).not.toHaveBeenCalled()
+  })
 })

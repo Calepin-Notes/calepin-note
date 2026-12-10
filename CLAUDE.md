@@ -56,3 +56,4 @@ After editing `shared/src`, rebuild it (`pnpm --filter @calepin/shared build`) o
 - Phase 7 (MCP server and tokens): done, merged. MCP SDK v2 (`@modelcontextprotocol/server`), Transmit SSE.
 - Phase 8 (mobile and polish): done, merged. Dark mode, phone stack, keyboard edit bar, virtualized list, keyboard a11y + axe e2e.
 - Import of Markdown/HTML files and folders (SPEC §8.8, extracted from phase 12, issue #74): done, pending approval. Text only: images wait for phase 9 (#76).
+- Color themes and visual theme picker (SPEC §8.9, part of phase 10, issue #79): done, pending approval. Nord, Solarized, Catppuccin, Gruvbox; theme kept on the account; "Make it yours" step. The rest of phase 10 is on its own branch.

@@ -21,21 +21,21 @@ function declarations(vars: Record<string, string>, indent: string): string[] {
  *
  * Every other theme redefines the same variables (SPEC §8.9, §8 bis): every
  * utility keeps working. A theme applies when `<html data-theme="<name>">`
- * (set by the app from the user's choice and the system); before the app
+ * (set by the app from the user's choice and the system, or put on an
+ * element to preview a theme inside another one, the light theme
+ * included); before the app
  * has set the attribute, the dark theme follows a system that prefers a
  * dark scheme. The `dark:` variant matches every dark theme.
  */
 export function renderBrandTheme(): string {
   const darkSelectors = themeNames.filter(isDarkTheme).map((theme) => `[data-theme=${theme}]`)
   const variant = darkSelectors.flatMap((selector) => [selector, `${selector} *`]).join(', ')
-  const themeBlocks = themeNames
-    .filter((theme) => theme !== 'light')
-    .flatMap((theme) => [
-      `  [data-theme='${theme}'] {`,
-      ...declarations(themeCssVariables(theme), '    '),
-      `    color-scheme: ${themeAppearance[theme]};`,
-      '  }',
-    ])
+  const themeBlocks = themeNames.flatMap((theme) => [
+    `  [data-theme='${theme}'] {`,
+    ...declarations(themeCssVariables(theme), '    '),
+    `    color-scheme: ${themeAppearance[theme]};`,
+    '  }',
+  ])
   return [
     '/* Generated from shared/src/brand.ts by build/brand_plugin.ts: do not edit. */',
     '@theme {',

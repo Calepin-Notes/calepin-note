@@ -15,6 +15,8 @@ const user: AuthUser = {
   emailVerified: true,
   locale: 'fr',
   timeZone: 'UTC',
+  theme: null,
+  themeStepSeen: true,
   plan: 'free',
   createdAt: '2026-01-01T00:00:00.000Z',
 }
@@ -24,6 +26,23 @@ beforeEach(() => localStorage.clear())
 test('round-trips the cached profile', () => {
   writeCachedUser(localStorage, user)
   expect(readCachedUser(localStorage)).toEqual(user)
+})
+
+test('reads a profile cached before accounts had a theme as an account that saw the theme step', () => {
+  const older: Partial<AuthUser> = { ...user }
+  delete older.theme
+  delete older.themeStepSeen
+  localStorage.setItem(CACHED_USER_KEY, JSON.stringify(older))
+
+  expect(readCachedUser(localStorage)).toEqual({ ...user, theme: null, themeStepSeen: true })
+})
+
+test('keeps the cached theme and theme step, and drops an unknown theme', () => {
+  writeCachedUser(localStorage, { ...user, theme: 'nord', themeStepSeen: false })
+  expect(readCachedUser(localStorage)).toMatchObject({ theme: 'nord', themeStepSeen: false })
+
+  localStorage.setItem(CACHED_USER_KEY, JSON.stringify({ ...user, theme: 'dracula' }))
+  expect(readCachedUser(localStorage)?.theme).toBeNull()
 })
 
 test('clears the cache', () => {

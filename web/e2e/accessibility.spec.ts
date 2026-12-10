@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { themeFamilies, themeOf, type ThemeFamily } from '@calepin/shared/brand'
+import { waitForMailLink } from './mailpit'
 import { signIn, signUp } from './session'
 
 /**
@@ -7,13 +9,26 @@ import { signIn, signUp } from './session'
  * and 2.1 AA) on the main screens in both themes, and keyboard-only
  * journeys (skip link, notebook tree, reordering, dialogs).
  */
+const families = themeFamilies
+
+/**
+ * One account per color theme for the file (registration is rate limited):
+ * the theme belongs to the account, which takes the one of its first device
+ * (set below before the app starts) and keeps it for every later sign-in.
+ */
+const emails = new Map<ThemeFamily, string>()
 let email: string
 
-/** One account for the file (registration is rate limited). */
 test.beforeAll(async ({ browser }) => {
-  const page = await browser.newPage()
-  email = await signUp(page, 'a11y')
-  await page.close()
+  for (const family of families) {
+    const context = await browser.newContext()
+    await context.addInitScript((chosen) => {
+      localStorage.setItem('appearance.palette', JSON.stringify(chosen))
+    }, family)
+    const page = await context.newPage()
+    emails.set(family, await signUp(page, `a11y-${family}`))
+    await context.close()
+  }
 })
 
 /** Readable list of the violations, so a failure names the rule, the node and the cause. */
@@ -56,7 +71,12 @@ async function createNotebook(page: Page, name: string): Promise<void> {
   await expect(dialog).toBeHidden()
 }
 
-const themeCases = (['calepin', 'graphite'] as const).flatMap((family) =>
+// Outside the theme cases below, the tests share the Calepin account.
+test.beforeEach(() => {
+  email = emails.get('calepin') ?? ''
+})
+
+const themeCases = families.flatMap((family) =>
   (['light', 'dark'] as const).map((scheme) => ({ family, scheme }))
 )
 
@@ -64,10 +84,12 @@ for (const { family, scheme } of themeCases) {
   test.describe(`${family} ${scheme} theme`, () => {
     test.use({ colorScheme: scheme })
     test.beforeEach(async ({ page }) => {
-      // The color theme is a device setting (localStorage), set before the app starts.
+      // Signed out, the device shows its last color theme (localStorage), set before
+      // the app starts; signed in, the account of this family has the same one.
       await page.addInitScript((chosen) => {
         localStorage.setItem('appearance.palette', JSON.stringify(chosen))
       }, family)
+      email = emails.get(family) ?? ''
     })
 
     test('login and register pages have no violation', async ({ page }) => {
@@ -99,19 +121,18 @@ for (const { family, scheme } of themeCases) {
       expect(await violations(page)).toEqual([])
     })
 
-    // Graphite only changes colors, and unit tests check every theme's contrasts
+    // The settings hold the theme picker, which draws every theme inside the one shown.
+    test('settings page has no violation', async ({ page }) => {
+      await signIn(page, email, { goto: true })
+      await expect(page.locator('html')).toHaveAttribute('data-theme', themeOf(family, scheme))
+      await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+      await expect(page.getByTestId('appearance-section')).toBeVisible()
+      expect(await violations(page)).toEqual([])
+    })
+
+    // The other themes only change colors, and unit tests check every theme's contrasts
     // (shared/src/brand.spec.ts): the other screens run in the default family only.
     if (family === 'calepin') {
-      test('settings page has no violation', async ({ page }) => {
-        await signIn(page, email, { goto: true })
-        await page
-          .getByRole('navigation', { name: 'Sidebar' })
-          .getByRole('link', { name: 'Settings' })
-          .click()
-        await expect(page.getByTestId('appearance-section')).toBeVisible()
-        expect(await violations(page)).toEqual([])
-      })
-
       test.describe('phone', () => {
         test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
@@ -127,6 +148,24 @@ for (const { family, scheme } of themeCases) {
         })
       })
     }
+  })
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+  test.describe(`theme step, ${scheme}`, () => {
+    test.use({ colorScheme: scheme })
+
+    test('the theme step of the first entry has no violation', async ({ page }) => {
+      const fresh = await signUp(page, 'a11y-welcome')
+      await page.goto(await waitForMailLink(fresh, '/verify-email'))
+      await page.getByRole('link', { name: 'Continue' }).click()
+      await expect(page.getByRole('heading', { name: 'Make it yours' })).toBeVisible()
+      expect(await violations(page)).toEqual([])
+
+      await page.getByText('Solarized', { exact: true }).click()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', `solarized-${scheme}`)
+      expect(await violations(page)).toEqual([])
+    })
   })
 }
 
