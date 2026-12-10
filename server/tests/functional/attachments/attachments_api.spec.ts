@@ -89,7 +89,7 @@ test.group('Attachments: upload', (group) => {
     })
 
     response.assertStatus(409)
-    assert.equal(response.body().code, attachmentErrorCodes.conflict)
+    assert.equal((response.body() as { code?: string }).code, attachmentErrorCodes.conflict)
   })
 
   test('refuses a missing header and writes nothing', async ({ client, assert }) => {
@@ -129,7 +129,7 @@ test.group('Attachments: upload', (group) => {
     })
 
     response.assertStatus(422)
-    assert.equal(response.body().code, attachmentErrorCodes.checksumMismatch)
+    assert.equal((response.body() as { code?: string }).code, attachmentErrorCodes.checksumMismatch)
     assert.equal(await rowCount(), 0)
   })
 
@@ -140,7 +140,7 @@ test.group('Attachments: upload', (group) => {
     const response = await uploadAs(client, user, { noteId: note.id, mime: 'image/svg+xml' })
 
     response.assertStatus(415)
-    assert.equal(response.body().code, attachmentErrorCodes.unsupportedType)
+    assert.equal((response.body() as { code?: string }).code, attachmentErrorCodes.unsupportedType)
     assert.equal(await rowCount(), 0)
   })
 
@@ -171,7 +171,7 @@ test.group('Attachments: upload', (group) => {
     })
 
     response.assertStatus(413)
-    assert.equal(response.body().code, attachmentErrorCodes.tooLarge)
+    assert.equal((response.body() as { code?: string }).code, attachmentErrorCodes.tooLarge)
     assert.equal(await rowCount(), 0)
   })
 
@@ -195,7 +195,7 @@ test.group('Attachments: upload', (group) => {
     const response = await uploadAs(client, user, { noteId: note.id, bytes: imageBytes() })
 
     response.assertStatus(413)
-    assert.equal(response.body().code, attachmentErrorCodes.quotaExceeded)
+    assert.equal((response.body() as { code?: string }).code, attachmentErrorCodes.quotaExceeded)
     assert.equal(await rowCount(), maxAttachmentsBytesPerUser / maxAttachmentBytes)
   })
 

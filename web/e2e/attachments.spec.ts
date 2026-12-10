@@ -55,9 +55,12 @@ test('inserts an image from the slash command and the file picker', async ({ pag
   const title = `Picked image ${Date.now()}`
   await createNote(page, title)
 
+  await content(page).click()
   await page.keyboard.type('/image')
+  const option = page.getByRole('option', { name: '/Image' })
+  await expect(option).toBeVisible()
   const chooser = page.waitForEvent('filechooser')
-  await page.keyboard.press('Enter')
+  await option.click()
   await (await chooser).setFiles({ name: 'chosen.png', mimeType: 'image/png', buffer: pngBuffer })
 
   await expect(content(page)).toContainText('![chosen](attachment:')
@@ -102,6 +105,7 @@ test('opens the viewer on a double-click, closes it with Escape and deletes the 
   const title = `Viewed image ${Date.now()}`
   await createNote(page, title)
   await pastePng(content(page), 'view me.png')
+  await expect(content(page)).toContainText('![view me](attachment:')
   await page.keyboard.press('ControlOrMeta+e')
   const image = preview(page).locator('img[data-attachment-id]')
   await expectImageShown(image)
