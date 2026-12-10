@@ -181,9 +181,8 @@ export const darkColors: ThemePalette = {
 };
 
 /**
- * Graphite, light: neutral grays and one blue accent. The values are those
- * of the Tailwind CSS palette (MIT) as Inkdrop's default theme uses them
- * (SPEC §8): each token takes the role of the matching Inkdrop variable.
+ * Graphite, light: neutral grays and one blue accent. The values come
+ * from the Tailwind CSS palette (MIT, SPEC §8), one per token role.
  * Translucent text (87% and 60% black) is flattened on the page, and the
  * selection is one step lighter so that muted text keeps 4.5:1 on it.
  */

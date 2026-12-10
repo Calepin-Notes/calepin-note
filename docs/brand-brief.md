@@ -113,7 +113,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Une information ne repose jamais sur la couleur seule : ajouter un libellé ou une icône (par exemple pour les statuts de note).
 - Proportions indicatives d'un écran : environ 70 % crème et blanc, 15 % beurre, 10 % pastels, 5 % corail.
 - Mode sombre (validé en phase 8) : dérivé des mêmes jetons, redéfinis sous `[data-theme='dark']` (`darkColors` dans `shared/src/brand.ts`). Fonds cacao chauds, jamais de noir pur ; les pastels deviennent des teintes profondes qui portent du texte crème clair ; `coral-deep` devient un corail clair pour le texte d'accent. Les mêmes seuils de contraste s'appliquent, vérifiés par les tests de `brand.spec.ts`. Le mode clair reste l'identité de référence (manifeste, exports).
-- Thème optionnel Graphite (clair et sombre) : les mêmes jetons portent les valeurs du thème par défaut d'Inkdrop, issues de la palette Tailwind CSS (licence MIT) : gris neutres, accent bleu (`graphiteLightColors` et `graphiteDarkColors` dans `shared/src/brand.ts`). Il n'est jamais le thème par défaut.
+- Thème optionnel Graphite (clair et sombre) : les mêmes jetons portent des valeurs de la palette Tailwind CSS (licence MIT) : gris neutres, accent bleu (`graphiteLightColors` et `graphiteDarkColors` dans `shared/src/brand.ts`). Il n'est jamais le thème par défaut.
 - Jeton `selected` : fond de la ligne sélectionnée dans la barre latérale et la liste de notes (outline en Calepin clair, slate-200 en Graphite clair). Seuls `cocoa` et `cocoa-soft` y portent du texte (4,5:1) ; `coral-deep` (la date de la liste) y passe en `cocoa-soft`.
 
 ## 5. Typographie
@@ -130,7 +130,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 
 ## 6. Formes et composants
 
-- Densité reprise d'Inkdrop : rayon de 7 px pour les contrôles (boutons, champs, menus), 12 px pour les grands blocs (cartes, fenêtres), bordures de 1 px.
+- Densité : rayon de 7 px pour les contrôles (boutons, champs, menus), 12 px pour les grands blocs (cartes, fenêtres), bordures de 1 px.
 - Cartes : fond blanc, bordure de 1 px en outline, rayon de 12 px. Pas d'ombre ; menus et infobulles flottants avec une ombre légère.
 - Mise en page : trois colonnes accolées (barre latérale, liste, éditeur) séparées par un filet de 1 px.
 - Ligne sélectionnée (barre latérale, liste de notes) : fond `selected`.

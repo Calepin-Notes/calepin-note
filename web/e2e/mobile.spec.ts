@@ -236,7 +236,7 @@ test.describe('density on a touch screen', () => {
 test.describe('density with a mouse', () => {
   test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false })
 
-  test('shows compact sidebar rows, as in Inkdrop', async ({ page }) => {
+  test('shows compact sidebar rows', async ({ page }) => {
     await signIn(page, email, { goto: true })
     const row = page.getByTestId('notebook-tree').locator('[data-tree-row]').first()
     await expect(row).toBeVisible()

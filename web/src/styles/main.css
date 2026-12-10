@@ -2,7 +2,7 @@
 @import './brand.generated.css';
 
 /*
- * Density (Inkdrop-like): floating panels (menus, popovers) share one
+ * Density: floating panels (menus, popovers) share one
  * shadow; everything else is flat and separated by 1px hairlines.
  */
 @theme {
