@@ -42,7 +42,7 @@ notes-export/
 
 ## Ce qui n'est pas exporté
 
-- Le dossier « Suppressions récentes ».
+- Le dossier « Suppressions récentes ». Il est reconnu par son nom dans une vingtaine de langues ; si votre Mac est dans une autre langue, ajoutez `--skip "<nom du dossier>"`, sinon les notes supprimées seraient exportées.
 - Les notes verrouillées : leur nom est listé à la fin. Déverrouillez-les dans Notes (ou retirez le verrou) puis relancez.
 - Les pièces jointes autres que les images intégrées (PDF, documents scannés, dessins, enregistrements audio) : seul leur nombre est indiqué.
 - Les étiquettes (`#tag`) restent dans le texte ; les notes partagées sont exportées comme les autres.

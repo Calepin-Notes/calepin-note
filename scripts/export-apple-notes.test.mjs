@@ -11,13 +11,14 @@ const script = createContext({})
 runInContext(source, script)
 
 const plain = (value) => JSON.parse(JSON.stringify(value))
+const plainEntries = (map) => plain(Array.from(map.entries()))
 
 test('makes names valid on every system', () => {
   assert.equal(script.safeName('Recettes / été: "tarte"?'), 'Recettes - été- -tarte--')
   assert.equal(script.safeName('  .hidden. '), 'hidden')
   assert.equal(script.safeName('line\nbreak\ttab'), 'line break tab')
   assert.equal(script.safeName(''), 'untitled')
-  assert.equal(script.safeName('x'.repeat(300)).length, 100)
+  assert.equal(script.safeName('x'.repeat(300)).length, 200)
 })
 
 test('numbers notes of the same name, whatever the case', () => {
@@ -129,4 +130,68 @@ test('sums up what was exported and what was left out', () => {
       'Locked notes skipped (unlock them in Notes to export them): Secret',
     ].join('\n')
   )
+})
+
+const utf8Bytes = (text) => new TextEncoder().encode(text).length
+
+test('cuts long names by bytes, never inside a character', () => {
+  const cjk = script.safeName('漢'.repeat(150))
+  const emoji = script.safeName('x'.repeat(198) + '🎉 party')
+
+  assert.equal(cjk, '漢'.repeat(66))
+  assert.ok(utf8Bytes(cjk) <= 200)
+  assert.equal(emoji, 'x'.repeat(198))
+  assert.equal(script.truncateBytes('héllo', 3), 'hé')
+})
+
+test('numbers past a name that already carries a number', () => {
+  const taken = new Set(['pie', 'pie (2)'])
+
+  assert.equal(script.uniqueName('Pie', taken), 'Pie (3)')
+})
+
+test('escapes what would break out of the title or an attribute', () => {
+  assert.equal(script.escapeHtml(`<b> "L'été" & co`), '&lt;b&gt; &quot;L&#39;été&quot; &amp; co')
+  const html = script.noteDocument({ title: '</title><script>x</script>', body: '' })
+
+  assert.ok(html.includes('<title>&lt;/title&gt;&lt;script&gt;x&lt;/script&gt;</title>'))
+})
+
+test('gives folders that would share a directory one each', () => {
+  const folders = [
+    { id: 'a', name: 'A/B', parentId: null },
+    { id: 'b', name: 'A:B', parentId: null },
+    { id: 'c', name: 'a-b', parentId: null },
+    { id: 'd', name: 'Notes', parentId: 'a' },
+    { id: 'e', name: 'Notes', parentId: 'b' },
+  ]
+
+  assert.deepEqual(Object.fromEntries(plainEntries(script.outputDirectories(folders))), {
+    a: ['A-B'],
+    b: ['A-B (2)'],
+    c: ['a-b (3)'],
+    d: ['A-B', 'Notes'],
+    e: ['A-B (2)', 'Notes'],
+  })
+})
+
+test('stops on a folder cycle when naming directories', () => {
+  const folders = [
+    { id: 'a', name: 'A', parentId: 'b' },
+    { id: 'b', name: 'B', parentId: 'a' },
+  ]
+
+  assert.deepEqual(Object.fromEntries(plainEntries(script.outputDirectories(folders))), { a: ['B', 'A'], b: ['A', 'B'] })
+})
+
+test('skips the trash in more system languages', () => {
+  assert.equal(script.isSkippedFolder(['最近削除した項目'], []), true)
+  assert.equal(script.isSkippedFolder(['Senast raderade', 'Old'], []), true)
+})
+
+test('reports images that could not be saved, and folders among the failures', () => {
+  const text = script.summary({ output: '/out', notes: 1, images: 0, failedImages: 2, attachments: 0, locked: [], failed: ['/out/Work'] })
+
+  assert.ok(text.includes('2 image(s) could not be saved'))
+  assert.ok(text.includes('Notes or folders that could not be exported: /out/Work'))
 })
