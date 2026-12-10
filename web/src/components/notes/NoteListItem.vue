@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Bot, Pin } from 'lucide-vue-next'
 import type { Tag } from '@calepin/shared'
 import { useDateFormat } from '@/composables/useDateFormat'
+import { useMinuteClock } from '@/composables/useMinuteClock'
 import { dragTypes, encodeDraggedIds } from '@/helpers/drag'
 import type { NoteSummary } from '@/helpers/note_summary'
 import type { HighlightTerms } from '@/helpers/note_search'
@@ -40,7 +41,8 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emit = defineEmits<{ open: []; toggleCheck: []; openPath: [] }>()
 const { t } = useI18n()
-const { format } = useDateFormat()
+const { format, relative } = useDateFormat()
+const clock = useMinuteClock()
 
 const title = computed(() => props.note.title.trim() || t('notes.list.untitled'))
 const excerpt = computed(() => props.snippet ?? props.note.excerpt)
@@ -104,7 +106,8 @@ function onDragStart(event: DragEvent) {
         <time
           :class="props.active ? 'text-cocoa-soft' : 'text-coral-deep group-hover:text-cocoa-soft'"
           :datetime="props.note.updated_at"
-          >{{ format(props.note.updated_at) }}</time
+          :title="format(props.note.updated_at, 'dateTime')"
+          >{{ relative(props.note.updated_at, clock) }}</time
         >
         <ConflictBadge v-if="props.conflict" />
         <NoteStatusBadge :status="props.note.status" />

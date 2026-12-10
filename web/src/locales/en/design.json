@@ -43,6 +43,9 @@
     "popoverLabel": "Settings",
     "openWideDialog": "Open a wide dialog",
     "menuDisabled": "Unavailable item",
+    "menuChoiceLabel": "Density",
+    "menuChoiceCompact": "Compact",
+    "menuChoiceComfortable": "Comfortable",
     "buttonLink": "Button-styled link",
     "skipLink": "Skip link",
     "skipLinkHint": "Press Tab at the top of the page: the first stop jumps to the main content."

@@ -113,7 +113,8 @@ test('statuses, pinning, sorting and duplication', async ({ page }) => {
   await expect(page.getByTestId('list-count')).toHaveText('1 note')
 
   await sidebar(page).getByRole('button', { name: 'All notes' }).click()
-  await page.getByRole('combobox', { name: 'Sort by' }).selectOption({ label: 'Title' })
+  await page.getByRole('button', { name: 'Sort by Date modified' }).click()
+  await page.getByRole('menuitemradio', { name: 'Title' }).click()
   await expect(page.getByTestId('note-item').first()).toContainText('Alpha')
   await noteList(page).getByRole('button', { name: 'Beta' }).click()
   await noteAction(page, 'Pin to the top')
@@ -124,7 +125,7 @@ test('statuses, pinning, sorting and duplication', async ({ page }) => {
   await expect(noteList(page).getByRole('button', { name: 'Beta (copy)' })).toBeVisible()
 
   await page.reload()
-  await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('title')
+  await expect(page.getByRole('button', { name: 'Sort by Title' })).toBeVisible()
   await expect(noteList(page).getByRole('button', { name: 'Alpha' })).toBeVisible()
   await expect(noteList(page).getByRole('button', { name: /^Beta( \(copy\))?( Pinned)?$/ })).toHaveCount(2)
 })

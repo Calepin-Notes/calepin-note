@@ -174,7 +174,7 @@ test('checks a single note from its checkbox', async () => {
 test('New note creates and opens a note', async () => {
   const wrapper = mountWithStores(NoteList)
 
-  await buttonByText(wrapper, 'New note').trigger('click')
+  await wrapper.get('[data-testid="new-note"]').trigger('click')
 
   await eventually(() => expect(useNotesStore().all).toHaveLength(1))
   expect(useNavigationStore().openNoteId).toBe(useNotesStore().all[0]?.id)

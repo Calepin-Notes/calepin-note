@@ -52,6 +52,14 @@ const menuItems = computed(() => [
   { key: 'busy', label: t('design.menuDisabled'), disabled: true },
   { key: 'delete', label: t('design.menuDelete'), danger: true },
 ])
+const menuChoice = ref('compact')
+const choiceLabels = computed(() => ({
+  compact: t('design.menuChoiceCompact'),
+  comfortable: t('design.menuChoiceComfortable'),
+}))
+const choiceItems = computed(() =>
+  Object.entries(choiceLabels.value).map(([key, label]) => ({ key, label, checked: key === menuChoice.value }))
+)
 const sampleTags = pastelTokens.map((color) =>
   buildTag({ userId: 'demo', id: color, now: '2026-01-01T00:00:00.000Z' }, color, color)
 )
@@ -137,6 +145,15 @@ const sampleTags = pastelTokens.map((color) =>
           <Pin class="size-4" aria-hidden="true" />
         </BaseIconButton>
         <BaseMenu :label="t('design.menuLabel')" :items="menuItems" />
+        <BaseMenu
+          :label="t('design.menuChoiceLabel')"
+          :items="choiceItems"
+          variant="text"
+          align="left"
+          @select="menuChoice = $event"
+        >
+          <template #trigger>{{ choiceItems.find((item) => item.checked)?.label }}</template>
+        </BaseMenu>
         <BasePopover :label="t('design.popoverLabel')">
           <template #icon><Settings2 class="size-4" aria-hidden="true" /></template>
           <BaseToggle v-model="checked" :label="t('design.toggle')" />

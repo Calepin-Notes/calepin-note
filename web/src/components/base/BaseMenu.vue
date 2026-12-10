@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
-import { Ellipsis } from 'lucide-vue-next'
+import { Check, Ellipsis } from 'lucide-vue-next'
 import { useRovingFocus } from '@/composables/useRovingFocus'
 
 export interface MenuItem {
@@ -9,6 +9,11 @@ export interface MenuItem {
   danger?: boolean
   /** Shown but inert (kept focusable, announced as unavailable). */
   disabled?: boolean
+  /**
+   * Set (`true` or `false`) on every item of a single-choice menu: the items
+   * become radio items and the chosen one carries a check mark.
+   */
+  checked?: boolean
 }
 
 interface Props {
@@ -20,15 +25,27 @@ interface Props {
    * such as a tree, whose focused row makes it reachable).
    */
   tabbable?: boolean
+  /**
+   * `text`: the `trigger` slot holds visible text, which then names the
+   * button together with `label` (read first, visually hidden).
+   */
+  variant?: 'icon' | 'text'
+  /** Side of the button the menu is aligned on. */
+  align?: 'left' | 'right'
 }
 
-const props = withDefaults(defineProps<Props>(), { tabbable: true })
+const props = withDefaults(defineProps<Props>(), {
+  tabbable: true,
+  variant: 'icon',
+  align: 'right',
+})
 const emit = defineEmits<{ select: [key: string] }>()
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
 const menuId = useId()
-const onArrows = useRovingFocus(root, '[role="menuitem"]', 'vertical')
+const itemSelector = '[role^="menuitem"]'
+const onArrows = useRovingFocus(root, itemSelector, 'vertical')
 
 function onDocumentPointer(event: PointerEvent) {
   if (!root.value?.contains(event.target as Node)) close()
@@ -53,7 +70,7 @@ async function toggle(focus: 'first' | 'last' = 'first') {
   open.value = true
   document.addEventListener('pointerdown', onDocumentPointer)
   await nextTick()
-  const items = root.value?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
+  const items = root.value?.querySelectorAll<HTMLButtonElement>(itemSelector)
   items?.[focus === 'first' ? 0 : items.length - 1]?.focus()
 }
 
@@ -91,35 +108,44 @@ defineExpose({ show })
     <button
       ref="trigger"
       type="button"
-      :aria-label="props.label"
-      :title="props.label"
+      :aria-label="props.variant === 'icon' ? props.label : undefined"
+      :title="props.variant === 'icon' ? props.label : undefined"
       aria-haspopup="menu"
       :aria-expanded="open"
       :aria-controls="open ? menuId : undefined"
       :tabindex="props.tabbable ? undefined : -1"
-      class="inline-flex size-7 pointer-coarse:size-11 items-center justify-center rounded-control text-cocoa-soft hover:bg-white hover:text-cocoa"
+      class="inline-flex items-center justify-center rounded-control text-cocoa-soft hover:bg-white hover:text-cocoa"
+      :class="
+        props.variant === 'icon'
+          ? 'size-7 pointer-coarse:size-11'
+          : 'h-7 pointer-coarse:h-11 gap-1 border border-outline px-2 text-xs font-medium'
+      "
       @click="toggle()"
       @keydown.down="onTriggerArrow"
       @keydown.up="onTriggerArrow"
     >
-      <Ellipsis class="size-4" aria-hidden="true" />
+      <span v-if="props.variant === 'text'" class="sr-only">{{ props.label }}</span>
+      <slot name="trigger"><Ellipsis class="size-4" aria-hidden="true" /></slot>
     </button>
     <ul
       v-if="open"
       :id="menuId"
       role="menu"
-      class="absolute right-0 z-20 mt-1 min-w-48 rounded-control border border-outline bg-white p-1 shadow-float"
+      class="absolute z-20 mt-1 min-w-48 rounded-control border border-outline bg-white p-1 shadow-float"
+      :class="props.align === 'left' ? 'left-0' : 'right-0'"
     >
       <li v-for="item in props.items" :key="item.key" role="none">
         <button
           type="button"
-          role="menuitem"
+          :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'"
+          :aria-checked="item.checked"
           :aria-disabled="item.disabled ? 'true' : undefined"
-          class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center rounded-tile px-2 text-left text-ui hover:bg-butter focus:bg-butter focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+          class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-tile px-2 text-left text-ui hover:bg-butter focus:bg-butter focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
           :class="item.danger ? 'text-coral-deep' : 'text-cocoa'"
           @click="choose(item)"
         >
-          {{ item.label }}
+          <span class="flex-1">{{ item.label }}</span>
+          <Check v-if="item.checked" class="size-4 shrink-0" aria-hidden="true" />
         </button>
       </li>
     </ul>
