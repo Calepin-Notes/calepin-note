@@ -19,9 +19,11 @@ const { copy } = useCopy()
   <div class="flex flex-col gap-1">
     <span class="text-sm font-semibold text-cocoa">{{ props.label }}</span>
     <div class="flex items-start gap-2 rounded-code bg-white p-2">
-      <code class="min-w-0 flex-1 font-mono text-xs break-all text-cocoa" data-testid="copyable-value">{{
-        props.value
-      }}</code>
+      <code
+        class="min-w-0 flex-1 font-mono text-xs break-all whitespace-pre-wrap text-cocoa"
+        data-testid="copyable-value"
+        >{{ props.value }}</code
+      >
       <BaseIconButton
         :label="t('settings.agents.copy', { what: props.label })"
         @click="copy(props.value, props.kind)"
