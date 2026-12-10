@@ -68,3 +68,21 @@ test('is dismissed by its button', async () => {
   expect(imports.report).toBeNull()
   expect(wrapper.find('[data-testid="import-report"]').exists()).toBe(false)
 })
+
+test('lists two skipped files of the same path, from two archives', async () => {
+  useImportsStore().report = {
+    ...emptyImportReport(),
+    skipped: [
+      { path: 'budget.pdf', reason: 'unsupported' },
+      { path: 'budget.pdf', reason: 'tooLarge' },
+    ],
+  }
+
+  const wrapper = mountWithStores(ImportReport)
+  await wrapper.vm.$nextTick()
+
+  expect(wrapper.findAll('details li').map((item) => item.text())).toEqual([
+    'budget.pdf: unsupported format',
+    'budget.pdf: file too large',
+  ])
+})

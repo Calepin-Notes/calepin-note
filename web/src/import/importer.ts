@@ -39,7 +39,7 @@ async function archiveSources(file: File): Promise<CollectedSources> {
       path: entry.path,
       folders: folderNames(entry.path),
       kind: entry.kind,
-      read: () => Promise.resolve(entry.bytes),
+      read: entry.read,
     }))
     return { sources, skipped }
   } catch {

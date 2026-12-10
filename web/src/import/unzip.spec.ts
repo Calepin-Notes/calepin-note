@@ -11,7 +11,10 @@ test('reads the note files of an archive with their paths', async () => {
 
   const { entries, skipped } = await unzipNoteFiles(zip)
 
-  expect(entries.map((entry) => [entry.path, entry.kind, new TextDecoder().decode(entry.bytes)])).toEqual([
+  const read = await Promise.all(
+    entries.map(async (entry) => [entry.path, entry.kind, new TextDecoder().decode(await entry.read())])
+  )
+  expect(read).toEqual([
     ['Work/roadmap.md', 'markdown', '# Plan'],
     ['Home/Pie.html', 'html', '<p>Pie</p>'],
   ])
@@ -47,4 +50,12 @@ test('stops inflating past the size limit', async () => {
 
 test('rejects a file that is not an archive', async () => {
   await expect(unzipNoteFiles(strToU8('not a zip'))).rejects.toThrow()
+})
+
+test('reads entries in any order, and again after they were read', async () => {
+  const zip = archive({ 'a.md': 'A', 'b.md': 'B', 'c.md': 'C' })
+  const { entries } = await unzipNoteFiles(zip)
+  const text = async (index: number) => new TextDecoder().decode(await entries[index]?.read())
+
+  expect([await text(2), await text(0), await text(2), await text(1)]).toEqual(['C', 'A', 'C', 'B'])
 })

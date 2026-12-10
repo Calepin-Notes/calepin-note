@@ -54,7 +54,7 @@ const lines = computed(() => {
           {{ t('import.report.skipped', report.skipped.length) }}
         </summary>
         <ul class="list-disc pl-5">
-          <li v-for="file in report.skipped" :key="file.path" class="break-words">
+          <li v-for="(file, index) in report.skipped" :key="`${index}:${file.path}`" class="break-words">
             {{
               t('import.report.skippedFile', { path: file.path, reason: t(`import.reason.${file.reason}`) })
             }}

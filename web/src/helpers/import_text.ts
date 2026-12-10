@@ -32,17 +32,32 @@ export function stripNul(text: string): string {
   return text.replaceAll('\0', '')
 }
 
-const headingLine = /^\s*#[ \t]+(.+?)[ \t]*#*[ \t]*(?:\r?\n|$)/
+/**
+ * Title of an ATX heading without its closing run of `#`, which only closes
+ * the heading after a space (`# Title ##`, but `# Notes on C#` keeps its `#`).
+ */
+function withoutClosingHashes(title: string): string {
+  const end = title.length - (/#+$/.exec(title)?.[0].length ?? 0)
+  if (end === title.length) return title
+  if (end === 0) return ''
+  return /[ \t]/.test(title.charAt(end - 1)) ? title.slice(0, end).trimEnd() : title
+}
 
 /**
  * A level 1 heading opening the text, and the text after it (leading blank
- * lines removed): the title of a note file that names none.
+ * lines removed): the title of a note file that names none. Reads the first
+ * line by index: a pattern over the whole text would backtrack on long lines.
  */
 export function leadingHeading(markdown: string): { title: string; rest: string } | null {
-  const match = headingLine.exec(markdown)
-  const title = match?.[1]?.trim()
-  if (!match || !title) return null
-  return { title, rest: markdown.slice(match[0].length).replace(/^(?:[ \t]*\r?\n)+/, '') }
+  const start = markdown.search(/\S/)
+  if (start < 0) return null
+  const newline = markdown.indexOf('\n', start)
+  const end = newline < 0 ? markdown.length : newline
+  const line = markdown.slice(start, end).trimEnd()
+  if (!/^#[ \t]/.test(line)) return null
+  const title = withoutClosingHashes(line.slice(1).trim())
+  if (!title) return null
+  return { title, rest: markdown.slice(end + 1).replace(/^(?:[ \t]*\r?\n)+/, '') }
 }
 
 /** Whether an image source is fetched from the web (kept as it is). */
@@ -73,16 +88,20 @@ export function imageMarker(source: string): string {
     .trim()} -->`
 }
 
-const fencedBlock = /(^(?:```|~~~)[\s\S]*?^(?:```|~~~)[ \t]*$)/m
-const markdownImage = /!\[[^\]]*\]\(\s*(<[^>]*>|[^)\s]+)(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g
-const htmlImage = /<img\b[^>]*?\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>/gi
+/**
+ * Brackets, angle brackets and quotes never run past the next opening one:
+ * each attempt stops early, so hostile text (`![![![…`) is read in linear time.
+ */
+const markdownImage = /!\[[^\][]*\]\(\s*(<[^<>\n]*>|[^)\s]+)(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)/g
+const htmlImage = /<img\b[^<>]*?\bsrc\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)'|([^\s<>]+))[^<>]*>/gi
+const inlineCode = /(`[^`\n]*`)/
 
 interface Stripped {
   body: string
   images: number
 }
 
-function stripFrom(text: string): Stripped {
+function stripFromText(text: string): Stripped {
   let images = 0
   const replace = (match: string, source: string) => {
     if (isRemoteSource(source.replace(/^</, ''))) return match
@@ -95,17 +114,119 @@ function stripFrom(text: string): Stripped {
   return { body, images }
 }
 
-/**
- * Markdown without its local images (relative paths, `file:` and `data:`
- * sources), each replaced by `imageMarker`; images on the web are kept.
- * Fenced code blocks are left untouched.
- */
-export function stripLocalImages(markdown: string): Stripped {
-  const parts = markdown.split(fencedBlock).map((part, index) => {
-    return index % 2 === 1 ? { body: part, images: 0 } : stripFrom(part)
-  })
+function joined(parts: readonly Stripped[]): Stripped {
   return {
     body: parts.map((part) => part.body).join(''),
     images: parts.reduce((sum, part) => sum + part.images, 0),
   }
+}
+
+/** Prose without its local images; what is written as inline code is kept. */
+function stripFromProse(text: string): Stripped {
+  return joined(
+    text.split(inlineCode).map((part, index) => (index % 2 === 1 ? { body: part, images: 0 } : stripFromText(part)))
+  )
+}
+
+const fenceLine = /^ {0,3}(`{3,}|~{3,})/
+
+/** The fence character a line opens or closes a code block with, if any. */
+function fenceOf(line: string): string | null {
+  return fenceLine.exec(line)?.[1]?.charAt(0) ?? null
+}
+
+interface Segment {
+  text: string
+  code: boolean
+}
+
+/**
+ * Splits Markdown into prose and fenced code blocks (fences included). A
+ * block left open runs to the end, like in the preview.
+ */
+export function fencedSegments(markdown: string): Segment[] {
+  const segments: Segment[] = []
+  let open: string | null = null
+  let current = ''
+  // A state carried from line to line: a loop reads better than a reduce.
+  for (const line of markdown.split(/(?<=\n)/)) {
+    const fence = fenceOf(line)
+    if (open === null && fence !== null) {
+      segments.push({ text: current, code: false })
+      current = line
+      open = fence
+    } else if (open !== null && fence === open) {
+      segments.push({ text: current + line, code: true })
+      current = ''
+      open = null
+    } else {
+      current += line
+    }
+  }
+  segments.push({ text: current, code: open !== null })
+  return segments.filter((segment) => segment.text !== '')
+}
+
+/**
+ * Markdown without its local images (relative paths, `file:` and `data:`
+ * sources), each replaced by `imageMarker`; images on the web are kept.
+ * Fenced code blocks and inline code are left untouched.
+ */
+export function stripLocalImages(markdown: string): Stripped {
+  return joined(
+    fencedSegments(markdown).map((segment) =>
+      segment.code ? { body: segment.text, images: 0 } : stripFromProse(segment.text)
+    )
+  )
+}
+
+/** Text on one line: runs of white space become a single space. */
+export function oneLine(text: string | null | undefined): string {
+  return (text ?? '').replace(/\s+/g, ' ').trim()
+}
+
+/** Names of a comma separated list (`<meta name="keywords">`), without empty ones. */
+export function splitKeywords(text: string | null | undefined): string[] {
+  return (text ?? '')
+    .split(',')
+    .map((keyword) => keyword.trim())
+    .filter((keyword) => keyword !== '')
+}
+
+/** Private-use characters around a placeholder number: never in real text. */
+export const placeholderOpen = '\uE000'
+export const placeholderClose = '\uE001'
+
+/** Stands for the removed image number `index` until the text is converted. */
+export function imagePlaceholder(index: number): string {
+  return `${placeholderOpen}${index}${placeholderClose}`
+}
+
+const placeholder = new RegExp(`${placeholderOpen}(\\d+)${placeholderClose}`, 'g')
+
+/** Puts each image marker back where its placeholder stands. */
+export function restoreImageMarkers(markdown: string, markers: readonly string[]): string {
+  return markdown.replace(placeholder, (_match, index: string) => markers[Number(index)] ?? '')
+}
+
+export interface ListItemInput {
+  /** Markdown of the item's content, as the converter gives it. */
+  content: string
+  /** `- ` or `3. `. */
+  prefix: string
+  /** Whether another item follows in the list. */
+  followed: boolean
+}
+
+/**
+ * A list item as the app writes it: one space after the marker, continuation
+ * lines indented under the text, one line break before the next item.
+ */
+export function markdownListItem({ content, prefix, followed }: ListItemInput): string {
+  const text = content
+    .replace(/^\n+/, '')
+    .replace(/\n+$/, '\n')
+    .replace(/^(\[[ x]\])\s+/, '$1 ')
+    .replace(/\n(?=.)/g, `\n${' '.repeat(prefix.length)}`)
+  return prefix + text + (followed && !text.endsWith('\n') ? '\n' : '')
 }

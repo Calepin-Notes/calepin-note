@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import apple from './fixtures/apple_note.html?raw'
-import { placeholderClose, placeholderOpen, readHtmlNote } from './html_note'
+import { imagePlaceholder } from '@/helpers/import_text'
+import { readHtmlNote } from './html_note'
 
 test('reads the title and dates of the head', () => {
   const note = readHtmlNote(apple)
@@ -59,7 +60,7 @@ test('replaces local images by placeholders and keeps web images', () => {
   expect(note.imageMarkers).toEqual(['<!-- image: a.png -->', '<!-- image: inline -->'])
   expect(note.root.querySelectorAll('img')).toHaveLength(1)
   expect(note.root.textContent).toBe(
-    `${placeholderOpen}0${placeholderClose}${placeholderOpen}1${placeholderClose}`
+    `${imagePlaceholder(0)}${imagePlaceholder(1)}`
   )
 })
 

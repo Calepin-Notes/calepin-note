@@ -44,8 +44,15 @@ function importedNotebookName(name: string): string {
   return cleanNotebookName(name) || untitledFileName
 }
 
+interface ChildRequest {
+  state: NotebookState
+  parentId: string | null
+  name: string
+  input: ImportPlanInput
+}
+
 /** Finds or creates the child `name` of `parentId`; resolves to its id. */
-function ensureChild(state: NotebookState, parentId: string | null, name: string, input: ImportPlanInput) {
+function ensureChild({ state, parentId, name, input }: ChildRequest): string {
   const wanted = importedNotebookName(name)
   const found = state.all.find((item) => item.parent_id === parentId && sameName(item, wanted))
   if (found) return found.id
@@ -63,11 +70,11 @@ function ensureChild(state: NotebookState, parentId: string | null, name: string
 function placeNotes(input: ImportPlanInput, state: NotebookState): string[] {
   const targetId = state.all.some((item) => item.id === input.targetId) ? input.targetId : null
   return input.notes.map((note) => {
-    if (note.notebook.length === 0) return targetId ?? input.defaultNotebookId
-    return note.notebook.reduce<string | null>(
-      (parentId, name) => ensureChild(state, parentId, name, input),
+    const deepest = note.notebook.reduce<string | null>(
+      (parentId, name) => ensureChild({ state, parentId, name, input }),
       targetId
-    ) as string
+    )
+    return deepest ?? input.defaultNotebookId
   })
 }
 
