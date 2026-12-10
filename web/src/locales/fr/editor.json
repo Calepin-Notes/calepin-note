@@ -136,7 +136,16 @@
       "matches": "{current} sur {total}",
       "noMatches": "Aucun résultat",
       "openImage": "Ouvrir l’image",
-      "imageUnavailable": "Image supprimée ou indisponible hors ligne"
+      "imageUnavailable": "Image supprimée ou indisponible hors ligne",
+      "githubSnippet": {
+        "loading": "Chargement du code…",
+        "truncated": "{count} premières lignes seulement",
+        "open": "Ouvrir sur GitHub",
+        "notFound": "Fichier ou lignes introuvables (dépôts publics uniquement)",
+        "tooLarge": "Trop volumineux pour être affiché ici",
+        "network": "Le code n’a pas pu être chargé",
+        "offline": "Indisponible hors ligne"
+      }
     },
     "image": {
       "viewer": {

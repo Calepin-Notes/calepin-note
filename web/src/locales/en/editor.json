@@ -136,7 +136,16 @@
       "matches": "{current} of {total}",
       "noMatches": "No matches",
       "openImage": "Open image",
-      "imageUnavailable": "Image deleted or not available offline"
+      "imageUnavailable": "Image deleted or not available offline",
+      "githubSnippet": {
+        "loading": "Loading the code…",
+        "truncated": "First {count} lines only",
+        "open": "Open on GitHub",
+        "notFound": "File or lines not found (public repositories only)",
+        "tooLarge": "Too large to show here",
+        "network": "The code could not be loaded",
+        "offline": "Not available offline"
+      }
     },
     "image": {
       "viewer": {

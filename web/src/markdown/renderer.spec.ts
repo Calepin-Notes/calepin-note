@@ -2,6 +2,7 @@
 import { beforeAll, expect, test } from 'vitest'
 import { loadMath } from './math'
 import { renderMarkdown } from './renderer'
+import { githubSnippetTestLabels } from './test_labels'
 import type { PreviewLabels } from './env'
 
 const labels: PreviewLabels = {
@@ -12,6 +13,7 @@ const labels: PreviewLabels = {
   fullscreen: 'Full screen',
   openImage: 'Open image',
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
+  githubSnippet: githubSnippetTestLabels,
 }
 
 beforeAll(loadMath)

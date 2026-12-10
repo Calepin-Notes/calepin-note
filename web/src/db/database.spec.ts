@@ -195,3 +195,45 @@ test('finds attachments by note and by upload state', async () => {
   ).toEqual(['a', 'c'])
   db.close()
 })
+
+test('upgrades a v6 database: the GitHub snippet cache is added, nothing else changes', async () => {
+  const v6 = new Dexie(name)
+  v6.version(6).stores({
+    notebooks: 'id, parent_id',
+    notes: 'id, notebook_id, updated_at',
+    tags: 'id',
+    note_tags: 'id, note_id, tag_id',
+    templates: 'id',
+    outbox: '++seq, [entity+id]',
+    bases: '[entity+id]',
+    sync_state: 'key',
+    conflicts: 'id, entity_id, copy_id',
+    sync_failures: '[entity+id]',
+    agent_activity: 'id, created_at',
+    note_summaries: 'id',
+    attachments: 'id, note_id, upload_state',
+    attachment_blobs: 'id',
+    attachment_deletions: 'id',
+  })
+  await v6.table('sync_state').put({ key: 'last_seq', value: 9 })
+  v6.close()
+
+  const db = new LocalDatabase(name)
+  await db.open()
+
+  expect((await db.sync_state.get('last_seq'))?.value).toBe(9)
+  expect(await db.github_snippets.count()).toBe(0)
+  db.close()
+})
+
+test('lists GitHub snippets by fetch date, for pruning', async () => {
+  const db = new LocalDatabase(name)
+  const snippet = { code: 'x', start_line: 1, end_line: 1, truncated: false }
+  await db.github_snippets.bulkPut([
+    { ...snippet, key: 'recent', fetched_at: '2026-12-10T00:00:00.000Z' },
+    { ...snippet, key: 'old', fetched_at: '2026-01-01T00:00:00.000Z' },
+  ])
+
+  expect(await db.github_snippets.orderBy('fetched_at').primaryKeys()).toEqual(['old', 'recent'])
+  db.close()
+})

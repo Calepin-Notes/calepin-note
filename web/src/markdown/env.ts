@@ -1,4 +1,6 @@
 import type { Env } from 'markdown-it'
+import type { GithubPermalink } from '@calepin/shared'
+import type { GithubSnippetFailure, GithubSnippetState } from '@/helpers/github_snippets'
 
 /** GitHub alert types (SPEC §8.2). */
 export const alertTypes = ['note', 'tip', 'important', 'warning', 'caution'] as const
@@ -14,6 +16,18 @@ export interface PreviewLabels {
   /** Prefix of an attachment image's accessible name (« Ouvrir l'image »). */
   openImage: string
   alerts: Record<AlertType, string>
+  githubSnippet: GithubSnippetLabels
+}
+
+/** Texts of a GitHub code snippet (SPEC §8.3). */
+export interface GithubSnippetLabels {
+  /** Shown while the code is being fetched. */
+  loading: string
+  /** Shown when the range was cut to the longest snippet. */
+  truncated: string
+  /** Tooltip of the link to the file on GitHub. */
+  open: string
+  errors: Record<GithubSnippetFailure, string>
 }
 
 /** Per-render state passed to every markdown-it rule. */
@@ -28,6 +42,13 @@ export interface RenderEnv extends Env {
   nonce: string
   /** Code blocks met while rendering, for the highlighter. */
   codeBlocks: { code: string; lang: string }[]
+  /**
+   * What is known of the code behind a GitHub link that stands alone in a
+   * paragraph; `null` leaves the paragraph as an ordinary link.
+   */
+  githubSnippet: (link: GithubPermalink) => GithubSnippetState | null
+  /** Such links met while rendering, for the snippet loader. */
+  githubLinks: GithubPermalink[]
 }
 
 export function isRenderEnv(env: unknown): env is RenderEnv {

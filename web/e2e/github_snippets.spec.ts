@@ -1,0 +1,137 @@
+import { expect, test, type Page, type Request } from '@playwright/test'
+import { signIn, signUp } from './session'
+
+let email: string
+
+/** One account for the file (registration is rate limited). */
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage()
+  email = await signUp(page, 'github')
+  await page.close()
+})
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+})
+
+const rawGithub = 'https://raw.githubusercontent.com/**'
+const sha = '0123456789abcdef0123456789abcdef01234567'
+const fileLines = Array.from({ length: 30 }, (_, index) => `const line${index + 1} = ${index + 1}`)
+
+const panel = (page: Page) => page.getByTestId('note-panel')
+const content = (page: Page) => panel(page).getByRole('textbox', { name: 'Content' })
+const preview = (page: Page) => panel(page).getByTestId('note-preview')
+const snippet = (page: Page) => preview(page).locator('.github-snippet')
+const noteList = (page: Page) => page.getByTestId('note-list')
+
+async function createNote(page: Page, title: string): Promise<void> {
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill(title)
+  await content(page).click()
+}
+
+/** Waits for the autosave, reloads and opens the note again. */
+async function reopen(page: Page, title: string): Promise<void> {
+  await expect(noteList(page).getByRole('button', { name: title })).toBeVisible()
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+  await page.reload()
+  await noteList(page).getByRole('button', { name: title }).click()
+}
+
+test('a link to lines of a file on GitHub shows the code, and still does after a reload without GitHub', async ({
+  page,
+}) => {
+  const requests: Request[] = []
+  await page.route(rawGithub, async (route) => {
+    requests.push(route.request())
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/plain; charset=utf-8',
+      headers: { 'access-control-allow-origin': '*' },
+      body: `${fileLines.join('\n')}\n`,
+    })
+  })
+  const link = `https://github.com/acme/tools/blob/${sha}/src/main.ts#L10-L12`
+
+  await createNote(page, 'Snippet')
+  await page.keyboard.insertText(`See the entry point:\n\n${link}\n`)
+  await page.keyboard.press('ControlOrMeta+e')
+
+  await expect(snippet(page).locator('code .line')).toHaveText(fileLines.slice(9, 12))
+  await expect(snippet(page).locator('.github-snippet-file')).toHaveText('main.ts · L10-L12')
+  await expect(snippet(page).locator('.github-snippet-repo')).toHaveText('acme/tools')
+  const title = snippet(page).getByRole('link', { name: /main\.ts/ })
+  await expect(title).toHaveAttribute('href', link)
+  await expect(title).toHaveAttribute('target', '_blank')
+  await expect(title).toHaveAttribute('rel', 'noopener noreferrer')
+  await expect(snippet(page).getByRole('button', { name: 'Copy the code' })).toBeVisible()
+  // Numbered like on GitHub, and highlighted as TypeScript.
+  await expect(snippet(page).locator('pre')).toHaveAttribute('style', /code-line 9/)
+  await expect(snippet(page).locator('code span[style]').first()).toBeVisible()
+  // The sentence above stays a paragraph.
+  await expect(preview(page).getByText('See the entry point:')).toBeVisible()
+
+  // One request, to the raw file, with no cookie nor referrer.
+  expect(requests).toHaveLength(1)
+  expect(requests[0]?.url()).toBe(`https://raw.githubusercontent.com/acme/tools/${sha}/src/main.ts`)
+  const headers = await requests[0]?.allHeaders()
+  expect(headers?.cookie).toBeUndefined()
+  expect(headers?.referer).toBeUndefined()
+
+  // GitHub is now out of reach: the code comes from the local database.
+  await page.unroute(rawGithub)
+  let blocked = 0
+  await page.route(rawGithub, (route) => {
+    blocked += 1
+    return route.abort('internetdisconnected')
+  })
+  await reopen(page, 'Snippet')
+
+  await expect(snippet(page).locator('code .line')).toHaveText(fileLines.slice(9, 12))
+  await expect(snippet(page).locator('.github-snippet-file')).toHaveText('main.ts · L10-L12')
+  // A commit never changes: it was not even asked for again.
+  expect(blocked).toBe(0)
+})
+
+test('a file GitHub does not have keeps its link, with a message', async ({ page }) => {
+  await page.route(rawGithub, (route) =>
+    route.fulfill({
+      status: 404,
+      contentType: 'text/plain; charset=utf-8',
+      headers: { 'access-control-allow-origin': '*' },
+      body: '404: Not Found',
+    })
+  )
+  const link = 'https://github.com/acme/tools/blob/main/missing.py#L3'
+
+  await createNote(page, 'Missing snippet')
+  await page.keyboard.insertText(`${link}\n`)
+  await page.keyboard.press('ControlOrMeta+e')
+
+  await expect(snippet(page)).toContainText('File or lines not found')
+  await expect(snippet(page).getByRole('link', { name: /missing\.py · L3/ })).toHaveAttribute('href', link)
+  await expect(snippet(page).locator('pre')).toHaveCount(0)
+
+  await reopen(page, 'Missing snippet')
+
+  await expect(snippet(page).getByRole('link', { name: /missing\.py · L3/ })).toHaveAttribute('href', link)
+  await expect(snippet(page)).toContainText('File or lines not found')
+})
+
+test('a GitHub link inside a sentence stays an ordinary link', async ({ page }) => {
+  let asked = 0
+  await page.route(rawGithub, (route) => {
+    asked += 1
+    return route.abort()
+  })
+  const link = `https://github.com/acme/tools/blob/${sha}/src/main.ts#L1`
+
+  await createNote(page, 'Inline link')
+  await page.keyboard.insertText(`Look at ${link} first\n`)
+  await page.keyboard.press('ControlOrMeta+e')
+
+  await expect(preview(page).getByRole('link', { name: link })).toBeVisible()
+  await expect(snippet(page)).toHaveCount(0)
+  expect(asked).toBe(0)
+})

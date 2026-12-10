@@ -33,6 +33,7 @@ export function exportStylesheet(): string {
     `pre{background:${colors.butter};border:2px solid ${colors.outline};border-radius:${radii.code};padding:1rem;overflow:auto}`,
     `figure{margin:1rem 0}`,
     `.code-block-header{display:flex;gap:.75rem;font-family:${fontStacks.mono};font-size:.8em;color:${colors['cocoa-soft']}}`,
+    `.github-snippet-repo,.github-snippet-note{margin-left:.75rem}`,
     `blockquote{margin:1rem 0;padding:0 1rem;border-left:4px solid ${colors.outline};color:${colors['cocoa-soft']}}`,
     `table{border-collapse:collapse}th,td{border:2px solid ${colors.outline};padding:.35rem .6rem}`,
     `img,svg{max-width:100%;height:auto}`,
