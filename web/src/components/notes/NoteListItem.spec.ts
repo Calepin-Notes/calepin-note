@@ -1,5 +1,5 @@
-import { expect, test, vi } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, expect, test, vi } from 'vitest'
+import { enableAutoUnmount, mount } from '@vue/test-utils'
 import type { Tag } from '@calepin/shared'
 import type { NoteSummary } from '@/helpers/note_summary'
 import type { HighlightTerms } from '@/helpers/note_search'
@@ -19,6 +19,9 @@ interface ItemProps {
   snippet?: string | null
   blinking?: boolean
 }
+
+// Rows share one minute clock: a row left mounted would keep it running.
+enableAutoUnmount(afterEach)
 
 function mountItem(props: ItemProps = {}) {
   return mount(NoteListItem, {
@@ -231,4 +234,30 @@ test('blinks while an agent works on the note', () => {
 
   expect(blinking.get('li').classes()).toContain('agent-blink')
   expect(still.get('li').classes()).not.toContain('agent-blink')
+})
+
+test('shows a relative date, with the full date and time as a tooltip', () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-01-15T10:05:00.000Z'))
+  const wrapper = mountItem({ note: summaryFixture({ updated_at: '2026-01-15T10:00:00.000Z' }) })
+
+  const time = wrapper.get('time')
+
+  expect(time.text()).toBe('5 min. ago')
+  expect(time.attributes('datetime')).toBe('2026-01-15T10:00:00.000Z')
+  expect(time.attributes('title')).toContain('2026')
+  wrapper.unmount()
+  vi.useRealTimers()
+})
+
+test('refreshes the relative date as time passes', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(new Date('2026-01-15T10:05:00.000Z'))
+  const wrapper = mountItem({ note: summaryFixture({ updated_at: '2026-01-15T10:00:00.000Z' }) })
+
+  await vi.advanceTimersByTimeAsync(60_000)
+
+  expect(wrapper.get('time').text()).toBe('6 min. ago')
+  wrapper.unmount()
+  vi.useRealTimers()
 })

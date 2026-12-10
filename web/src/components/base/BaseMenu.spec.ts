@@ -111,3 +111,42 @@ test('leaves its button out of the tab order when not tabbable', () => {
   expect(tabbable.get('button[aria-haspopup]').attributes('tabindex')).toBeUndefined()
   expect(inTree.get('button[aria-haspopup]').attributes('tabindex')).toBe('-1')
 })
+
+test('names a text trigger from its label and its visible text', () => {
+  const wrapper = mount(BaseMenu, {
+    props: { label: 'Sort by', items, variant: 'text' },
+    slots: { trigger: 'Title' },
+  })
+
+  const button = wrapper.get('button[aria-haspopup]')
+
+  expect(button.text()).toBe('Sort byTitle')
+  expect(button.attributes('aria-label')).toBeUndefined()
+  expect(button.get('.sr-only').text()).toBe('Sort by')
+})
+
+test('turns items with a checked state into radio items', async () => {
+  const choices = [
+    { key: 'a', label: 'A', checked: true },
+    { key: 'b', label: 'B', checked: false },
+  ]
+  const wrapper = mount(BaseMenu, { props: { label: 'Order', items: choices }, attachTo: document.body })
+
+  await wrapper.get('button[aria-haspopup]').trigger('click')
+  const radios = wrapper.findAll('[role="menuitemradio"]')
+
+  expect(radios.map((radio) => radio.attributes('aria-checked'))).toEqual(['true', 'false'])
+  expect(radios[0]?.find('svg').exists()).toBe(true)
+  expect(radios[1]?.find('svg').exists()).toBe(false)
+  expect(document.activeElement).toBe(radios[0]?.element)
+  wrapper.unmount()
+})
+
+test('aligns the menu on the requested side', async () => {
+  const wrapper = mount(BaseMenu, { props: { label: 'Actions', items, align: 'left' }, attachTo: document.body })
+
+  await wrapper.get('button[aria-haspopup]').trigger('click')
+
+  expect(wrapper.get('[role="menu"]').classes()).toContain('left-0')
+  wrapper.unmount()
+})
