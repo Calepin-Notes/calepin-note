@@ -165,7 +165,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 
 ### 8.1 Mise en page
 
-- Trois colonnes redimensionnables et repliables : barre latérale (arbre des carnets, statuts, tags, activité des agents), liste de notes, éditeur.
+- Trois colonnes redimensionnables et repliables : barre latérale (toutes les notes, modèles, arbre des carnets, statuts, tags, activité des agents), liste de notes, éditeur.
 - En-tête de l'éditeur : précédent et suivant, boutons de mode d'affichage, plan de la note, mode sans distraction, menu d'actions (bouton « ⋯ » ou Ctrl/Cmd+J).
 - Mode sans distraction (Ctrl/Cmd+Maj+D) : masque la barre latérale et la liste.
 - Téléphone : une colonne à la fois, navigation par pile, barre d'édition au-dessus du clavier (lien, surlignage, commandes slash, outils de tableau).
@@ -222,7 +222,8 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 
 ### 8.6 Modèles de notes
 
-- Sélecteur par Ctrl/Cmd+T ou par un bouton sur une note vide, avec recherche et aperçu.
+- Sélecteur par Ctrl/Cmd+T, par le bouton « Nouvelle note » ou par un bouton sur une note vide, avec recherche et aperçu. Depuis « Nouvelle note », la note vide est le premier choix ; sans aucun modèle, le bouton crée une note vide directement.
+- Entrée « Modèles » dans la barre latérale, qui ouvre la gestion des modèles.
 - Modèles personnalisés avec une syntaxe de gabarit sans exécution de code, pouvant préremplir titre (avec dates), tags, carnet et statut.
 - Un bloc d'instructions destiné aux agents IA est retiré des notes créées à partir du modèle.
 - Modèles et carnets de départ fournis, au contenu rédigé par nous.
@@ -230,7 +231,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 ### 8.7 Agents IA
 
 - Serveur MCP (section 10) : chercher, lire, créer et modifier notes, carnets et tags.
-- Les réglages génèrent une commande de connexion prête à coller.
+- Les réglages génèrent une commande de connexion prête à coller pour Claude Code et pour Codex, et une configuration JSON pour les autres agents.
 - Si un agent modifie la note ouverte, le curseur et l'historique d'annulation de l'utilisateur sont conservés.
 - Activité des agents dans la barre latérale : agents connectés, notes lues, écrites ou mises à la corbeille. Une note clignote dans la liste pendant qu'un agent la lit ou l'écrit.
 - Marque « non lu » sur les notes créées ou modifiées par un agent, jusqu'à leur ouverture, synchronisée entre appareils.

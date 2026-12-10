@@ -154,7 +154,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   --lavender: #C9BEF2;     /* pastel de classement */
   --rose: #F6CAD6;         /* pastel de classement */
   --butter: #FCF1CC;       /* fonds doux, barre latérale */
-  --outline: #F5DF9B;      /* bordures de 2 px */
+  --outline: #F5DF9B;      /* bordures de 1 px */
   --cream: #FFFBF2;        /* fond principal */
   --cocoa: #2A1F14;        /* texte */
   --cocoa-soft: #6A5A3E;   /* texte secondaire */
