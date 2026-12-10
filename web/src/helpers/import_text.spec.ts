@@ -1,6 +1,12 @@
 import { expect, test } from 'vitest'
 import {
   decodeText,
+  fencedSegments,
+  imagePlaceholder,
+  markdownListItem,
+  oneLine,
+  restoreImageMarkers,
+  splitKeywords,
   imageMarker,
   isRemoteSource,
   leadingHeading,
@@ -86,4 +92,91 @@ test('leaves fenced code blocks untouched', () => {
 
   expect(stripped.images).toBe(1)
   expect(stripped.body).toBe('Text\n\n```md\n![sample](local.png)\n```\n\n<!-- image: local.png -->\n')
+})
+
+const elapsed = (run: () => unknown): number => {
+  const start = performance.now()
+  run()
+  return performance.now() - start
+}
+
+test('keeps a trailing # that belongs to the title', () => {
+  expect(leadingHeading('# Notes on C#\n\ntext')).toEqual({ title: 'Notes on C#', rest: 'text' })
+  expect(leadingHeading('# Title ##\ntext')).toEqual({ title: 'Title', rest: 'text' })
+  expect(leadingHeading('\n\n#   Spaced   \r\n\r\ntext')).toEqual({ title: 'Spaced', rest: 'text' })
+  expect(leadingHeading('## Second level\ntext')).toBeNull()
+  expect(leadingHeading('#\ntext')).toBeNull()
+})
+
+test('reads a heading with a long run of spaces in linear time', () => {
+  const markdown = `# a${' '.repeat(10_000)}b\n\ntext`
+
+  expect(elapsed(() => leadingHeading(markdown))).toBeLessThan(200)
+  expect(leadingHeading(markdown)?.rest).toBe('text')
+})
+
+test('strips images in linear time on hostile text', () => {
+  expect(elapsed(() => stripLocalImages('```js\nx\n'.repeat(5000)))).toBeLessThan(200)
+  expect(elapsed(() => stripLocalImages('![a'.repeat(20_000)))).toBeLessThan(200)
+  expect(elapsed(() => stripLocalImages('<img '.repeat(20_000)))).toBeLessThan(200)
+})
+
+test('leaves an unclosed fenced block and tilde fences untouched', () => {
+  const unclosed = 'Text\n```\n![a](a.png)\n'
+  const tildes = '~~~\n![a](a.png)\n```\n![b](b.png)\n~~~\n![c](c.png)'
+
+  expect(stripLocalImages(unclosed)).toEqual({ body: unclosed, images: 0 })
+  expect(stripLocalImages(tildes)).toEqual({
+    body: '~~~\n![a](a.png)\n```\n![b](b.png)\n~~~\n<!-- image: c.png -->',
+    images: 1,
+  })
+})
+
+test('leaves images written in inline code untouched', () => {
+  const markdown = 'Write `<img src="a.png">` or `![a](a.png)`, then ![b](b.png)'
+
+  expect(stripLocalImages(markdown)).toEqual({
+    body: 'Write `<img src="a.png">` or `![a](a.png)`, then <!-- image: b.png -->',
+    images: 1,
+  })
+})
+
+test('splits Markdown into prose and fenced code', () => {
+  expect(fencedSegments('a\n```\ncode\n```\nb')).toEqual([
+    { text: 'a\n', code: false },
+    { text: '```\ncode\n```\n', code: true },
+    { text: 'b', code: false },
+  ])
+  expect(fencedSegments('')).toEqual([])
+})
+
+test('puts text on one line', () => {
+  expect(oneLine('  Apple\n\t pie  ')).toBe('Apple pie')
+  expect(oneLine(null)).toBe('')
+})
+
+test('splits keywords on commas', () => {
+  expect(splitKeywords(' recipes, , dessert ')).toEqual(['recipes', 'dessert'])
+  expect(splitKeywords(undefined)).toEqual([])
+})
+
+test('puts image markers back at their placeholders', () => {
+  const text = `Before ${imagePlaceholder(1)} between ${imagePlaceholder(0)} after ${imagePlaceholder(7)}`
+
+  expect(restoreImageMarkers(text, ['<!-- a -->', '<!-- b -->'])).toBe(
+    'Before <!-- b --> between <!-- a --> after '
+  )
+})
+
+test('writes a list item with one space after its marker', () => {
+  expect(markdownListItem({ content: '\nFlour\n', prefix: '- ', followed: true })).toBe('- Flour\n')
+  expect(markdownListItem({ content: 'Flour', prefix: '- ', followed: true })).toBe('- Flour\n')
+  expect(markdownListItem({ content: 'Flour', prefix: '- ', followed: false })).toBe('- Flour')
+  expect(markdownListItem({ content: '[x]   Done', prefix: '- ', followed: false })).toBe('- [x] Done')
+})
+
+test('indents the continuation lines of a list item under its text', () => {
+  expect(markdownListItem({ content: 'Step\n\nDetail', prefix: '10. ', followed: false })).toBe(
+    '10. Step\n\n    Detail'
+  )
 })

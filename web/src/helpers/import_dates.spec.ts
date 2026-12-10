@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { importDates } from './import_dates'
+import { importDates, parseImportDate } from './import_dates'
 
 const now = '2026-12-10T12:00:00.000Z'
 
@@ -53,4 +53,30 @@ test('never creates a note after its last modification', () => {
   const dates = importDates({ created: '2024-06-01T00:00:00Z', updated: '2024-05-01T00:00:00Z', now })
 
   expect(dates).toEqual({ created_at: '2024-05-01T00:00:00.000Z', updated_at: '2024-05-01T00:00:00.000Z' })
+})
+
+test.each([
+  ['2024-03-05', '2024-03-05T00:00:00.000Z'],
+  ['2024-03-05T10:00', '2024-03-05T10:00:00.000Z'],
+  ['2024-03-05 10:00', '2024-03-05T10:00:00.000Z'],
+  ['2024-03-05T10:00:30', '2024-03-05T10:00:30.000Z'],
+  ['2024-03-05T10:00:30.250Z', '2024-03-05T10:00:30.250Z'],
+  ['2024-03-05T10:00:00+02:00', '2024-03-05T08:00:00.000Z'],
+  ['2024-03-05T10:00:00-0530', '2024-03-05T15:30:00.000Z'],
+  [' 2024-03-05 ', '2024-03-05T00:00:00.000Z'],
+])('reads the ISO 8601 date %s, as UTC when it names no zone', (written, expected) => {
+  expect(new Date(parseImportDate(written) ?? Number.NaN).toISOString()).toBe(expected)
+})
+
+test.each(['5', '2024', 'last tuesday', '03/05/2024', 'March 5, 2024', '2024-13-01', '2024-02-30', ''])(
+  'does not read %s as a date',
+  (written) => {
+    expect(parseImportDate(written)).toBeNull()
+  }
+)
+
+test('ignores a date that is not ISO 8601 instead of guessing', () => {
+  expect(importDates({ created: '5', fileModified: Date.UTC(2023, 0, 1), now }).created_at).toBe(
+    '2023-01-01T00:00:00.000Z'
+  )
 })

@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import {
+  maxArchiveBytes,
   classifyImportFile,
   fileStem,
   folderNames,
@@ -66,6 +67,20 @@ test('classifies files by what the import does with them', () => {
   expect(classifyImportFile('.DS_Store', 10)).toBe('ignored')
   expect(classifyImportFile('budget.pdf', 10)).toBe('unsupported')
   expect(classifyImportFile('huge.html', maxImportFileBytes + 1)).toBe('tooLarge')
+})
+
+test('does not take an extension named like an object method for a kind', () => {
+  expect(importKind('x.constructor')).toBeNull()
+  expect(classifyImportFile('x.toString', 10)).toBe('unsupported')
+})
+
+test('lets an archive be larger than a note file, up to its own limit', () => {
+  expect(classifyImportFile('vault.zip', 60 * 1024 * 1024)).toBe('zip')
+  expect(classifyImportFile('vault.zip', maxArchiveBytes + 1)).toBe('tooLarge')
+})
+
+test('composes the accents macOS writes decomposed in file names', () => {
+  expect(pathSegments('Cafe\u0301/Re\u0301sume\u0301.md')).toEqual(['Caf\u00e9', 'R\u00e9sum\u00e9.md'])
 })
 
 test('detects the folder picker', () => {

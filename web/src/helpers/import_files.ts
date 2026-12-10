@@ -25,9 +25,16 @@ const kindByExtension: Record<string, ImportKind> = {
 /** Extensions offered by the file picker. */
 export const importAccept = '.md,.markdown,.html,.htm,.zip'
 
-/** Path segments, whatever the separator, without empty ones. */
+/**
+ * Path segments, whatever the separator, without empty ones. Accents are
+ * composed: macOS writes file names decomposed, which would not match the
+ * same name typed in the app.
+ */
 export function pathSegments(path: string): string[] {
-  return path.split(/[/\\]+/).filter((segment) => segment !== '')
+  return path
+    .normalize('NFC')
+    .split(/[/\\]+/)
+    .filter((segment) => segment !== '')
 }
 
 function extensionOf(path: string): string {
@@ -38,7 +45,8 @@ function extensionOf(path: string): string {
 
 /** Kind of a file by its extension; `null` when the import cannot read it. */
 export function importKind(path: string): ImportKind | null {
-  return kindByExtension[extensionOf(path)] ?? null
+  const extension = extensionOf(path)
+  return Object.hasOwn(kindByExtension, extension) ? (kindByExtension[extension] ?? null) : null
 }
 
 const systemFiles = new Set(['thumbs.db', 'desktop.ini'])
@@ -77,6 +85,9 @@ export function fileStem(path: string): string {
 /** Largest file read, in bytes: far above the longest note the app stores. */
 export const maxImportFileBytes = 20 * 1024 * 1024
 
+/** Largest archive read, and most bytes inflated from one: it holds many notes. */
+export const maxArchiveBytes = 500 * 1024 * 1024
+
 export type SkipReason = 'unsupported' | 'tooLarge' | 'unreadable'
 
 export interface SkippedFile {
@@ -92,7 +103,8 @@ export function classifyImportFile(path: string, size: number): ImportKind | 'ig
   if (isIgnoredPath(path)) return 'ignored'
   const kind = importKind(path)
   if (kind === null) return 'unsupported'
-  return size > maxImportFileBytes ? 'tooLarge' : kind
+  const limit = kind === 'zip' ? maxArchiveBytes : maxImportFileBytes
+  return size > limit ? 'tooLarge' : kind
 }
 
 /** Whether the browser can pick a whole folder (`<input webkitdirectory>`). */

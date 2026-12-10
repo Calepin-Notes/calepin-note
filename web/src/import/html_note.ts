@@ -1,4 +1,4 @@
-import { imageMarker, isRemoteSource } from '@/helpers/import_text'
+import { imageMarker, imagePlaceholder, isRemoteSource, oneLine, splitKeywords } from '@/helpers/import_text'
 
 /**
  * Reads an imported HTML file (SPEC §8.8) into a detached document: its
@@ -18,10 +18,6 @@ export interface HtmlNote {
   imageMarkers: string[]
 }
 
-/** Private-use characters around a placeholder number: never in real text. */
-export const placeholderOpen = ''
-export const placeholderClose = ''
-
 function metaContent(doc: Document, names: readonly string[]): string | undefined {
   const wanted = new Set(names)
   const meta = [...doc.querySelectorAll('meta[name]')].find((element) =>
@@ -30,17 +26,13 @@ function metaContent(doc: Document, names: readonly string[]): string | undefine
   return meta?.getAttribute('content')?.trim() || undefined
 }
 
-function oneLine(text: string | null | undefined): string {
-  return (text ?? '').replace(/\s+/g, ' ').trim()
-}
-
 /** Replaces local images by numbered placeholders; resolves to their markers. */
 function removeLocalImages(root: HTMLElement): string[] {
   const local = [...root.querySelectorAll('img')].filter(
     (image) => !isRemoteSource(image.getAttribute('src') ?? '')
   )
   return local.map((image, index) => {
-    image.replaceWith(root.ownerDocument.createTextNode(`${placeholderOpen}${index}${placeholderClose}`))
+    image.replaceWith(root.ownerDocument.createTextNode(imagePlaceholder(index)))
     return imageMarker(image.getAttribute('src') ?? '')
   })
 }
@@ -62,7 +54,7 @@ function removeEmptyLines(root: HTMLElement): void {
   const empty = [...root.querySelectorAll('div, p')].filter(
     (block) => oneLine(block.textContent) === '' && block.querySelector('img, table, hr, input') === null
   )
-  empty.map((block) => block.remove())
+  for (const block of empty) block.remove()
 }
 
 /** Line breaks ending a block add nothing: blocks are already set apart. */
@@ -72,14 +64,7 @@ function removeTrailingBreaks(root: HTMLElement): void {
     const isLast = after === null || (after.nextSibling === null && oneLine(after.textContent) === '')
     return isLast && line.parentElement !== root
   })
-  trailing.map((line) => line.remove())
-}
-
-function readTags(doc: Document): string[] {
-  return (metaContent(doc, ['keywords']) ?? '')
-    .split(',')
-    .map((tag) => tag.trim())
-    .filter((tag) => tag !== '')
+  for (const line of trailing) line.remove()
 }
 
 export function readHtmlNote(html: string): HtmlNote {
@@ -90,10 +75,10 @@ export function readHtmlNote(html: string): HtmlNote {
   const head = {
     created: metaContent(doc, ['created', 'dcterms.created', 'date']),
     updated: metaContent(doc, ['modified', 'dcterms.modified', 'last-modified']),
-    tags: readTags(doc),
+    tags: splitKeywords(metaContent(doc, ['keywords'])),
   }
   const unwanted = root.querySelectorAll('script, style, noscript, template, title, meta, link')
-  ;[...unwanted].map((node) => node.remove())
+  for (const node of unwanted) node.remove()
   const imageMarkers = removeLocalImages(root)
   if (title) removeRepeatedTitle(root, title)
   removeTrailingBreaks(root)

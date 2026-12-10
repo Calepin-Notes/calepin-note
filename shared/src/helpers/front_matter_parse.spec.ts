@@ -120,3 +120,26 @@ test("does not take two horizontal rules around prose for front matter", () => {
 
   expect(parseFrontMatter(text)).toEqual({ fields: {}, body: text });
 });
+
+test("drops a pinned or status value named like an object method", () => {
+  const { fields } = parseFrontMatter(
+    "---\npinned: constructor\nstatus: toString\n---\nbody",
+  );
+
+  expect(fields).toEqual({});
+});
+
+test("drops a trailing comment after a long run of spaces in linear time", () => {
+  const start = performance.now();
+
+  const value = yamlUnquote(`a${" ".repeat(100_000)}b # note`);
+
+  expect(performance.now() - start).toBeLessThan(200);
+  expect(value).toBe(`a${" ".repeat(100_000)}b`);
+  expect(yamlUnquote("C# notes")).toBe("C# notes");
+});
+
+test("keeps an escape that names no character as it is written", () => {
+  expect(yamlUnquote('"\\UFFFFFFFF \\x41"')).toBe("\\UFFFFFFFF A");
+  expect(yamlUnquote('"\\constructor"')).toBe("constructor");
+});

@@ -35,13 +35,24 @@ const shortUnescapes: Record<string, string> = {
 const escapeSequence =
   /\\(?:x([0-9A-Fa-f]{2})|u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8})|([\s\S]))/g;
 
+function shortUnescape(char: string): string {
+  return Object.hasOwn(shortUnescapes, char) ? (shortUnescapes[char] ?? char) : char;
+}
+
+const lastCodePoint = 0x10ffff;
+
+/** The character of a code point; `null` past the last one Unicode has. */
+function codePointText(codePoint: number): string | null {
+  return codePoint <= lastCodePoint ? String.fromCodePoint(codePoint) : null;
+}
+
 function unescapeDoubleQuoted(inner: string): string {
   return inner.replace(
     escapeSequence,
     (_match, hex2?: string, hex4?: string, hex8?: string, char?: string) => {
       const hex = hex2 ?? hex4 ?? hex8;
-      if (hex !== undefined) return String.fromCodePoint(parseInt(hex, 16));
-      return shortUnescapes[char ?? ""] ?? char ?? "";
+      if (hex !== undefined) return codePointText(parseInt(hex, 16)) ?? _match;
+      return shortUnescape(char ?? "");
     },
   );
 }
@@ -58,7 +69,19 @@ export function yamlUnquote(scalar: string): string {
   const text = scalar.trim();
   if (isWrappedIn(text, '"')) return unescapeDoubleQuoted(text.slice(1, -1));
   if (isWrappedIn(text, "'")) return text.slice(1, -1).replaceAll("''", "'");
-  return text.replace(/\s+#.*$/, "");
+  return withoutComment(text);
+}
+
+/**
+ * A plain scalar without its ` # comment`: a `#` only opens one after a
+ * space. Found by index: a pattern would backtrack on long runs of spaces.
+ */
+function withoutComment(text: string): string {
+  let hash = text.indexOf("#", 1);
+  while (hash > 0 && !/\s/.test(text.charAt(hash - 1))) {
+    hash = text.indexOf("#", hash + 1);
+  }
+  return hash > 0 ? text.slice(0, hash).trimEnd() : text;
 }
 
 /** Items of an inline list body, split on the commas outside quotes. */
@@ -124,10 +147,15 @@ function asStatus(value: RawValue | undefined): NoteStatus | undefined {
   return noteStatuses.find((status) => status === value);
 }
 
-const booleans: Record<string, boolean> = { true: true, false: false };
+const booleans = new Map([
+  ["true", true],
+  ["false", false],
+]);
 
 function asBoolean(value: RawValue | undefined): boolean | undefined {
-  return typeof value === "string" ? booleans[value.toLowerCase()] : undefined;
+  return typeof value === "string"
+    ? booleans.get(value.toLowerCase())
+    : undefined;
 }
 
 /** Drops the keys whose value is `undefined`. */

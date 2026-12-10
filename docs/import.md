@@ -41,13 +41,13 @@ Les en-têtes d'autres applications sont lus aussi : valeurs sans guillemets ou 
 
 ### Dates
 
-Dans l'ordre : celles écrites dans le fichier, sinon la date de modification du fichier, sinon l'instant de l'import. Une date illisible ou dans le futur est ignorée.
+Dans l'ordre : celles écrites dans le fichier, sinon la date de modification du fichier, sinon l'instant de l'import. Seules les dates au format ISO 8601 sont lues (`2024-03-05`, `2024-03-05T10:00`, `2024-03-05T10:00:00+02:00`) ; sans fuseau, l'heure est prise en UTC. Toute autre écriture (`05/03/2024`, `March 5, 2024`) et toute date dans le futur sont ignorées.
 
 ## Limites actuelles
 
 - **Images** : texte seul pour l'instant. Une image locale (chemin relatif, `file:`, `data:`) est retirée et remplacée par un commentaire invisible à l'aperçu, par exemple `<!-- image: Tarte.assets/image-1.png -->`. Ces marqueurs serviront à rattacher les images quand les pièces jointes existeront (phase 9, issue #76) : gardez vos fichiers d'origine. Les images hébergées sur le web sont conservées.
 - **Réimport** : chaque fichier crée toujours une nouvelle note. Importer deux fois le même dossier duplique les notes (carnets et étiquettes sont, eux, fusionnés par nom). Aucune note existante n'est modifiée ni écrasée.
-- **Tailles** : un fichier de plus de 20 Mo est ignoré ; une archive n'est pas décompressée au-delà de 500 Mo ; une note de plus de 5 000 000 de caractères est coupée. Chaque cas est signalé dans le rapport.
+- **Tailles** : un fichier de note de plus de 20 Mo est ignoré ; une archive est acceptée jusqu'à 500 Mo et n'est pas décompressée au-delà de 500 Mo (ses notes sont lues par groupes, jamais toutes en mémoire) ; une note de plus de 5 000 000 de caractères est coupée. Chaque cas est signalé dans le rapport.
 - **Glisser-déposer** d'un dossier : pas encore (issue #77).
 - **Très gros imports** (plusieurs milliers de notes) : la lecture se fait par lots de 200 fichiers sur le fil principal, et la synchronisation qui suit envoie beaucoup de lots (issue #78).
 
