@@ -3,6 +3,7 @@ import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/te
 import { eventually } from '@/test/library'
 import { useLocalDatabase } from '@/db/session'
 import * as files from '@/helpers/import_files'
+import * as platform from '@/helpers/key_display'
 import { useImportsStore } from '@/stores/imports'
 import { useNotebooksStore } from '@/stores/notebooks'
 import ImportSection from './ImportSection.vue'
@@ -93,4 +94,27 @@ test('shows progress and disables the controls while importing', async () => {
   expect(wrapper.get('[data-testid="import-files"]').text()).toBe('Importing…')
   expect(wrapper.get('[data-testid="import-progress"]').text()).toBe('0 of 10')
   expect(wrapper.get('select').attributes('disabled')).toBeDefined()
+})
+
+test('hides the Apple Notes guide away from a Mac', () => {
+  vi.spyOn(platform, 'isMacComputer').mockReturnValue(false)
+
+  const wrapper = mountWithStores(ImportSection)
+
+  expect(wrapper.find('[data-testid="import-apple-notes"]').exists()).toBe(false)
+})
+
+test('opens the Apple Notes guide on a Mac and picks the exported folder from it', async () => {
+  vi.spyOn(platform, 'isMacComputer').mockReturnValue(true)
+  vi.spyOn(files, 'supportsFolderPicker').mockReturnValue(true)
+  const wrapper = mountWithStores(ImportSection)
+  const folderInput = wrapper.get<HTMLInputElement>('[data-testid="import-folder-input"]')
+  const clicked = vi.spyOn(folderInput.element, 'click').mockImplementation(() => undefined)
+
+  await wrapper.get('[data-testid="import-apple-notes"]').trigger('click')
+  expect(wrapper.get('[data-testid="apple-notes-guide"]').text()).toContain('osascript -l JavaScript')
+  await wrapper.get('[data-testid="apple-notes-pick"]').trigger('click')
+
+  expect(clicked).toHaveBeenCalledOnce()
+  expect(wrapper.find('[data-testid="apple-notes-guide"]').exists()).toBe(false)
 })

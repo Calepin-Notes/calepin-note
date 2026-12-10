@@ -1,10 +1,23 @@
 import { expect, test } from 'vitest'
-import { codeMirrorKey, formatBinding, formatChord, isApplePlatform } from './key_display'
+import { codeMirrorKey, formatBinding, formatChord, isApplePlatform, isMacComputer } from './key_display'
 
 test('detects Apple platforms from client hints or the user agent', () => {
   expect(isApplePlatform({ userAgent: 'x', userAgentData: { platform: 'macOS' } })).toBe(true)
   expect(isApplePlatform({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)' })).toBe(true)
   expect(isApplePlatform({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' })).toBe(false)
+})
+
+test('tells a Mac computer from an iPhone, an iPad and other computers', () => {
+  const macintosh = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'
+  expect(isMacComputer({ userAgent: 'x', userAgentData: { platform: 'macOS' } })).toBe(true)
+  expect(isMacComputer({ userAgent: macintosh, maxTouchPoints: 0 })).toBe(true)
+  expect(isMacComputer({ userAgent: macintosh, maxTouchPoints: 5 })).toBe(false)
+  const iphone =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'
+  expect(isMacComputer({ userAgent: iphone, maxTouchPoints: 5 })).toBe(false)
+  expect(isMacComputer({ userAgent: iphone })).toBe(false)
+  expect(isMacComputer({ userAgent: iphone.replace('iPhone;', 'iPad;') })).toBe(false)
+  expect(isMacComputer({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' })).toBe(false)
 })
 
 test('shows symbols on macOS and names elsewhere', () => {

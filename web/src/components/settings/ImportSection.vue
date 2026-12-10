@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { FolderUp, Upload } from 'lucide-vue-next'
+import { FolderUp, NotebookPen, Upload } from 'lucide-vue-next'
 import { importAccept, supportsFolderPicker } from '@/helpers/import_files'
+import { isMacComputer } from '@/helpers/key_display'
 import { notebookPathLabels } from '@/helpers/notebook_tree'
 import { useImport } from '@/composables/useImport'
 import { useImportsStore } from '@/stores/imports'
 import { useNotebooksStore } from '@/stores/notebooks'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
+import AppleNotesGuide from '@/components/import/AppleNotesGuide.vue'
 import ImportReport from '@/components/import/ImportReport.vue'
 import SettingsSection from './SettingsSection.vue'
 
@@ -26,6 +28,9 @@ const target = ref('')
 const filesInput = ref<HTMLInputElement | null>(null)
 const folderInput = ref<HTMLInputElement | null>(null)
 const canPickFolder = supportsFolderPicker()
+/** The Apple Notes guide needs a Mac: its script runs with `osascript`. */
+const onMac = isMacComputer(navigator)
+const guideOpen = ref(false)
 
 const targets = computed(() => {
   const labels = notebookPathLabels(notebooks.all)
@@ -41,6 +46,12 @@ async function onPick(event: Event): Promise<void> {
   const files = [...(input.files ?? [])]
   input.value = ''
   if (files.length > 0) await importFiles(files, target.value || null)
+}
+
+/** Last step of the Apple Notes guide: the exported folder, or its files where folders cannot be picked. */
+function pickExportedFolder(): void {
+  const input = folderInput.value ?? filesInput.value
+  input?.click()
 }
 </script>
 
@@ -68,7 +79,18 @@ async function onPick(event: Event): Promise<void> {
           <FolderUp class="size-4" aria-hidden="true" />
           {{ t('import.folder') }}
         </BaseButton>
+        <BaseButton
+          v-if="onMac"
+          variant="secondary"
+          :disabled="imports.busy"
+          data-testid="import-apple-notes"
+          @click="guideOpen = true"
+        >
+          <NotebookPen class="size-4" aria-hidden="true" />
+          {{ t('import.appleNotes.open') }}
+        </BaseButton>
       </div>
+      <AppleNotesGuide v-if="onMac" v-model:open="guideOpen" @pick-folder="pickExportedFolder" />
       <input
         ref="filesInput"
         type="file"

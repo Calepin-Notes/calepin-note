@@ -242,7 +242,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 ### 8.8 Export, import et partage
 
 - Export d'une note, d'un carnet ou de tout, en Markdown ou HTML. Export complet en ZIP accessible hors ligne.
-- Import de fichiers et dossiers Markdown ou HTML (les sous-dossiers deviennent des carnets imbriqués).
+- Import de fichiers et dossiers Markdown ou HTML (les sous-dossiers deviennent des carnets imbriqués). Sur un Mac, la section d'import propose un guide pour exporter l'app Notes d'Apple avec le script fourni, puis importer le dossier obtenu ; l'import reste générique (pas d'importeur dédié, voir 8.10 bis).
 - Partage d'une note par lien public.
 - Double authentification TOTP avec codes de récupération.
 
