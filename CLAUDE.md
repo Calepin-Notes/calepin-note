@@ -56,3 +56,5 @@ After editing `shared/src`, rebuild it (`pnpm --filter @calepin/shared build`) o
 - Phase 7 (MCP server and tokens): done, merged. MCP SDK v2 (`@modelcontextprotocol/server`), Transmit SSE.
 - Phase 8 (mobile and polish): done, merged. Dark mode, phone stack, keyboard edit bar, virtualized list, keyboard a11y + axe e2e.
 - Import of Markdown/HTML files and folders (SPEC §8.8, extracted from phase 12, issue #74): done, pending approval. Text only: images wait for phase 9 (#76).
+- Phase 9 (images and attachments): done, merged.
+- Phase 10 (themes and editor finishing touches): done, awaiting approval. GitHub snippets, URL titles (`POST /api/url-title`, SSRF guard), activity statistics (`/stats`).
