@@ -25,10 +25,41 @@ var DELETED_FOLDER_NAMES = [
   'Eliminati di recente',
   'Apagadas recentemente',
   'Recent verwijderd',
+  'Senast raderade',
+  'Slettet for nylig',
+  'Nylig slettet',
+  'Äskettäin poistetut',
+  'Ostatnio usunięte',
+  'Недавно удаленные',
+  'Son Silinenler',
+  '最近削除した項目',
+  '最近删除',
+  '最近刪除',
+  '최근 삭제된 항목',
 ]
 
 var UNTITLED = 'untitled'
-var MAX_NAME_LENGTH = 100
+// File systems allow 255 bytes per name: room is left for ` (2)` and `.assets`.
+var MAX_NAME_BYTES = 200
+
+function utf8Length(character) {
+  var code = character.codePointAt(0)
+  if (code < 0x80) return 1
+  if (code < 0x800) return 2
+  return code < 0x10000 ? 3 : 4
+}
+
+/** Start of `text` within `maxBytes` of UTF-8, never cutting a character in two. */
+function truncateBytes(text, maxBytes) {
+  var bytes = 0
+  var kept = []
+  for (var character of Array.from(text)) {
+    bytes += utf8Length(character)
+    if (bytes > maxBytes) break
+    kept.push(character)
+  }
+  return kept.join('')
+}
 
 /** File or folder name valid on macOS, Windows and Linux. */
 function safeName(name) {
@@ -37,9 +68,7 @@ function safeName(name) {
     .replace(/[\u0000-\u001F\u007F]/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/^[\s.]+/, '')
-    .slice(0, MAX_NAME_LENGTH)
-    .replace(/[\s.]+$/, '')
-  return cleaned || UNTITLED
+  return truncateBytes(cleaned, MAX_NAME_BYTES).replace(/[\s.]+$/, '') || UNTITLED
 }
 
 /**
@@ -56,7 +85,7 @@ function uniqueName(name, taken) {
 }
 
 function escapeHtml(text) {
-  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
 }
 
 /** ISO 8601 date, or an empty string for a missing or invalid date. */
@@ -128,6 +157,38 @@ function folderPaths(folders) {
   )
 }
 
+/**
+ * Directory of each folder as a list of safe names, outermost first, from the
+ * same flat list as `folderPaths`. Two folders of one parent never share a
+ * directory: names that become equal once made safe (`A/B` and `A:B`), or
+ * that differ only by case, get ` (2)`, ` (3)`…
+ */
+function outputDirectories(folders) {
+  var byId = new Map(
+    folders.map(function (folder) {
+      return [folder.id, folder]
+    })
+  )
+  var takenByParent = new Map()
+  var directoryOf = new Map(
+    folders.map(function (folder) {
+      var parentKey = byId.has(folder.parentId) ? folder.parentId : ''
+      if (!takenByParent.has(parentKey)) takenByParent.set(parentKey, new Set())
+      return [folder.id, uniqueName(safeName(folder.name), takenByParent.get(parentKey))]
+    })
+  )
+  function pathOf(folder, seen) {
+    var parent = byId.get(folder.parentId)
+    if (!parent || seen.has(parent.id)) return [directoryOf.get(folder.id)]
+    return pathOf(parent, new Set(seen).add(folder.id)).concat([directoryOf.get(folder.id)])
+  }
+  return new Map(
+    folders.map(function (folder) {
+      return [folder.id, pathOf(folder, new Set([folder.id]))]
+    })
+  )
+}
+
 /** Reads `<output directory> [--skip <folder name>]…`. */
 function parseArgs(argv) {
   var options = { output: '', skip: [] }
@@ -158,7 +219,8 @@ function summary(counts) {
   ]
   if (counts.attachments > 0) lines.push(counts.attachments + ' other attachment(s) not exported (PDF, scans, drawings…)')
   if (counts.locked.length > 0) lines.push('Locked notes skipped (unlock them in Notes to export them): ' + counts.locked.join(', '))
-  if (counts.failed.length > 0) lines.push('Notes that could not be read: ' + counts.failed.join(', '))
+  if (counts.failedImages > 0) lines.push(counts.failedImages + ' image(s) could not be saved')
+  if (counts.failed.length > 0) lines.push('Notes or folders that could not be exported: ' + counts.failed.join(', '))
   return lines.join('\n')
 }
 
@@ -168,8 +230,13 @@ function fileManager() {
   return $.NSFileManager.defaultManager
 }
 
+/** Throws when a write reported a failure (disk full, access refused, invalid name). */
+function ensureWritten(ok, path) {
+  if (!ok) throw new Error('Could not write ' + path)
+}
+
 function makeDirectory(path) {
-  fileManager().createDirectoryAtPathWithIntermediateDirectoriesAttributesError(path, true, $(), null)
+  ensureWritten(fileManager().createDirectoryAtPathWithIntermediateDirectoriesAttributesError(path, true, $(), null), path)
 }
 
 function setFileDates(path, created, modified) {
@@ -180,12 +247,12 @@ function setFileDates(path, created, modified) {
 }
 
 function writeText(path, text) {
-  $(text).writeToFileAtomicallyEncodingError(path, true, $.NSUTF8StringEncoding, null)
+  ensureWritten($(text).writeToFileAtomicallyEncodingError(path, true, $.NSUTF8StringEncoding, null), path)
 }
 
 function writeBase64(path, base64) {
   var data = $.NSData.alloc.initWithBase64EncodedStringOptions($(base64), $.NSDataBase64DecodingIgnoreUnknownCharacters)
-  if (data && !data.isNil()) data.writeToFileAtomically(path, true)
+  ensureWritten(data && !data.isNil() && data.writeToFileAtomically(path, true), path)
 }
 
 function attempt(read, fallback) {
@@ -215,7 +282,25 @@ function listFolders(account) {
   return Array.from(seen.values())
 }
 
-/** Writes one note; returns `{ images, attachments }` or throws. */
+/** Writes the images of a note next to it; returns how many were saved. */
+function writeImages(images, directory) {
+  if (images.length === 0) return 0
+  var saved = 0
+  try {
+    makeDirectory(directory)
+  } catch (error) {
+    return 0
+  }
+  for (var image of images) {
+    saved += attempt(function () {
+      writeBase64(directory + '/' + image.file, image.base64)
+      return 1
+    }, 0)
+  }
+  return saved
+}
+
+/** Writes one note; returns `{ images, failedImages, attachments }`, or throws when the note itself is not written. */
 function exportNote(note, directory, taken) {
   var title = note.name()
   var base = uniqueName(safeName(title), taken)
@@ -224,15 +309,19 @@ function exportNote(note, directory, taken) {
   var modified = note.modificationDate()
   var path = directory + '/' + base + '.html'
   writeText(path, noteDocument({ title: title, created: created, modified: modified, body: extracted.body }))
-  setFileDates(path, created, modified)
-  if (extracted.images.length > 0) makeDirectory(directory + '/' + base + '.assets')
-  for (var image of extracted.images) {
-    writeBase64(directory + '/' + base + '.assets/' + image.file, image.base64)
-  }
+  var saved = writeImages(extracted.images, directory + '/' + base + '.assets')
   var attachments = attempt(function () {
     return note.attachments().length
   }, 0)
-  return { images: extracted.images.length, attachments: Math.max(0, attachments - extracted.images.length) }
+  // Last, and never failing the note: the file is written whatever its dates.
+  attempt(function () {
+    setFileDates(path, created, modified)
+  }, null)
+  return {
+    images: saved,
+    failedImages: extracted.images.length - saved,
+    attachments: Math.max(0, attachments - extracted.images.length),
+  }
 }
 
 /** Adds the outcome of one note to the counts. */
@@ -251,6 +340,7 @@ function exportCounted(note, directory, taken, counts) {
     var result = exportNote(note, directory, taken)
     counts.notes += 1
     counts.images += result.images
+    counts.failedImages += result.failedImages
     counts.attachments += result.attachments
   } catch (error) {
     counts.failed.push(label)
@@ -258,7 +348,12 @@ function exportCounted(note, directory, taken, counts) {
 }
 
 function exportFolder(folder, directory, counts) {
-  makeDirectory(directory)
+  try {
+    makeDirectory(directory)
+  } catch (error) {
+    counts.failed.push(directory)
+    return
+  }
   var taken = new Set()
   for (var note of folder.ref.notes()) exportCounted(note, directory, taken, counts)
 }
@@ -272,15 +367,16 @@ function run(argv) {
   var output = $(options.output).stringByStandardizingPath.js
   var notes = Application('Notes')
   var accounts = notes.accounts()
-  var counts = { output: output, notes: 0, images: 0, attachments: 0, locked: [], failed: [] }
+  var counts = { output: output, notes: 0, images: 0, failedImages: 0, attachments: 0, locked: [], failed: [] }
+  var accountNames = new Set()
   for (var account of accounts) {
-    var root = accounts.length > 1 ? output + '/' + safeName(account.name()) : output
+    var root = accounts.length > 1 ? output + '/' + uniqueName(safeName(account.name()), accountNames) : output
     var folders = listFolders(account)
     var paths = folderPaths(folders)
+    var directories = outputDirectories(folders)
     for (var folder of folders) {
-      var path = paths.get(folder.id)
-      if (isSkippedFolder(path, options.skip)) continue
-      exportFolder(folder, root + '/' + path.map(safeName).join('/'), counts)
+      if (isSkippedFolder(paths.get(folder.id), options.skip)) continue
+      exportFolder(folder, root + '/' + directories.get(folder.id).join('/'), counts)
     }
   }
   return summary(counts)
