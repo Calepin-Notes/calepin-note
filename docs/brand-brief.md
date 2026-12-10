@@ -90,7 +90,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 | lavender | #C9BEF2 | Pastel de classement |
 | rose | #F6CAD6 | Pastel de classement |
 | butter | #FCF1CC | Fonds doux, barre latérale, tuile d'icône |
-| outline | #F5DF9B | Bordures de 2 px |
+| outline | #F5DF9B | Bordures de 1 px |
 | cream | #FFFBF2 | Fond principal |
 | cocoa | #2A1F14 | Texte |
 | cocoa-soft | #6A5A3E | Texte secondaire |
@@ -113,6 +113,8 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Une information ne repose jamais sur la couleur seule : ajouter un libellé ou une icône (par exemple pour les statuts de note).
 - Proportions indicatives d'un écran : environ 70 % crème et blanc, 15 % beurre, 10 % pastels, 5 % corail.
 - Mode sombre (validé en phase 8) : dérivé des mêmes jetons, redéfinis sous `[data-theme='dark']` (`darkColors` dans `shared/src/brand.ts`). Fonds cacao chauds, jamais de noir pur ; les pastels deviennent des teintes profondes qui portent du texte crème clair ; `coral-deep` devient un corail clair pour le texte d'accent. Les mêmes seuils de contraste s'appliquent, vérifiés par les tests de `brand.spec.ts`. Le mode clair reste l'identité de référence (manifeste, exports).
+- Thème optionnel Graphite (clair et sombre) : les mêmes jetons portent les valeurs du thème par défaut d'Inkdrop, issues de la palette Tailwind CSS (licence MIT) : gris neutres, accent bleu (`graphiteLightColors` et `graphiteDarkColors` dans `shared/src/brand.ts`). Il n'est jamais le thème par défaut.
+- Jeton `selected` : fond de la ligne sélectionnée dans la barre latérale et la liste de notes (outline en Calepin clair, slate-200 en Graphite clair). Seuls `cocoa` et `cocoa-soft` y portent du texte (4,5:1) ; `coral-deep` (la date de la liste) y passe en `cocoa-soft`.
 
 ## 5. Typographie
 
@@ -123,21 +125,23 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 | JetBrains Mono | 400, 500 | Code, étiquettes, métadonnées, statuts |
 
 - Les trois polices sont libres (licence OFL, Google Fonts). Dans l'application, elles sont hébergées localement, jamais chargées depuis un CDN.
-- Échelle : titre de page 32 à 46 px en Nunito 800, titre de section 21 à 24 px, texte 15 à 16 px en Inter avec interligne 1,5 à 1,6, étiquettes 11 à 13 px en JetBrains Mono, en capitales avec interlettrage de 0,08 em.
+- Échelle : titre de page 32 à 46 px en Nunito 800 (pages d'accueil et de compte), titres d'interface en 600, texte d'interface de 14 px en Inter sur des lignes de 20 px (interligne 1,5 dans l'aperçu des notes), étiquettes 11 à 13 px en JetBrains Mono, en capitales avec interlettrage de 0,08 em.
 - Titres en bas de casse avec majuscule initiale, jamais tout en capitales (réservé aux petites étiquettes mono).
 
 ## 6. Formes et composants
 
-- Cartes : fond blanc, bordure de 2 px en outline, rayon de 24 px, marge intérieure de 24 px. Pas d'ombre, ou une ombre très légère.
-- Carte sélectionnée : bordure de 2 px en coral.
-- Boutons : forme en pilule. Principal : fond coral-deep, texte cream. Secondaire : fond blanc, bordure outline, texte cocoa.
-- Tuiles pastel : carré de 36 à 40 px, rayon de 10 px, fond pastel, placé à gauche du titre d'une note ou d'un carnet.
+- Densité reprise d'Inkdrop : rayon de 7 px pour les contrôles (boutons, champs, menus), 12 px pour les grands blocs (cartes, fenêtres), bordures de 1 px.
+- Cartes : fond blanc, bordure de 1 px en outline, rayon de 12 px. Pas d'ombre ; menus et infobulles flottants avec une ombre légère.
+- Mise en page : trois colonnes accolées (barre latérale, liste, éditeur) séparées par un filet de 1 px.
+- Ligne sélectionnée (barre latérale, liste de notes) : fond `selected`.
+- Boutons : rayon de 7 px, 28 px de haut. Principal : fond coral-deep, texte cream. Secondaire : fond blanc, bordure outline, texte cocoa.
+- Tuiles pastel : petite pastille, rayon de 6 px, fond pastel, placé à gauche du titre d'une note ou d'un carnet.
 - Badges : pilule, texte mono de 11 px, fond butter et texte cocoa, ou fond cocoa et texte cream pour la mise en avant.
 - Icônes : au trait, extrémités arrondies, épaisseur de 2 px, couleur cocoa. Jamais d'emoji.
-- Barre latérale : fond butter, élément actif en pilule blanche.
-- Blocs de code : fond butter, rayon de 12 px, JetBrains Mono.
-- Zones tactiles : 44 px au minimum.
-- Espacements : multiples de 4 px ; 12 à 16 px entre éléments proches, 24 px entre cartes, 40 px entre sections.
+- Barre latérale : fond butter, lignes de 28 px, élément actif sur fond `selected`.
+- Blocs de code : fond butter, rayon de 7 px, JetBrains Mono.
+- Zones tactiles : 44 px au minimum sur écran tactile ; 28 px à la souris.
+- Espacements : multiples de 4 px ; 8 à 12 px entre éléments proches.
 
 ## 7. Jetons prêts à copier (CSS)
 
@@ -157,8 +161,8 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   --font-display: "Nunito", system-ui, sans-serif;
   --font-body: "Inter", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --radius-card: 24px; --radius-control: 16px; --radius-pill: 999px;
-  --border: 2px solid var(--outline);
+  --radius-card: 12px; --radius-control: 7px; --radius-pill: 999px;
+  --border: 1px solid var(--outline);
 }
 ```
 

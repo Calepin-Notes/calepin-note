@@ -25,7 +25,7 @@ beforeEach(async () => {
     search: useSearchStore(),
     templates: useTemplatesStore(),
     router: { push: vi.fn() },
-    theme: { toggle: vi.fn() },
+    theme: { toggle: vi.fn(), toggleFamily: vi.fn() },
     createNote: vi.fn(async () => undefined),
     duplicateNote: vi.fn(async () => undefined),
   }
@@ -146,4 +146,13 @@ test('switches between the light and dark themes from the palette', () => {
 
   expect(deps.theme.toggle).toHaveBeenCalledOnce()
   expect(toggleTheme.inPalette ?? true).toBe(true)
+})
+
+test('switches between the Calepin and Graphite color themes from the palette', () => {
+  const toggleFamily = command('app.toggleThemeFamily')
+
+  toggleFamily.run()
+
+  expect(deps.theme.toggleFamily).toHaveBeenCalledOnce()
+  expect(toggleFamily.inPalette ?? true).toBe(true)
 })

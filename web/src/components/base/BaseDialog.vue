@@ -28,13 +28,13 @@ useModalDialog(dialog, { isOpen: () => open.value, onClosed: () => (open.value =
   <dialog
     ref="dialog"
     :aria-labelledby="titleId"
-    class="m-auto rounded-card border-2 border-outline bg-cream p-6 text-cocoa backdrop:bg-scrim/30"
+    class="m-auto rounded-card border border-outline bg-cream p-4 text-cocoa backdrop:bg-scrim/30"
     :class="widths[props.size]"
   >
-    <form v-if="open" method="dialog" class="flex flex-col gap-5" @submit.prevent>
-      <h2 :id="titleId" class="text-xl font-extrabold">{{ props.title }}</h2>
+    <form v-if="open" method="dialog" class="flex flex-col gap-3" @submit.prevent>
+      <h2 :id="titleId" class="text-base font-semibold">{{ props.title }}</h2>
       <slot />
-      <div class="flex flex-wrap justify-end gap-3">
+      <div class="flex flex-wrap justify-end gap-2">
         <slot name="actions" />
       </div>
     </form>

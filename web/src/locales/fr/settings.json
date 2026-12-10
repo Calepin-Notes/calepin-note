@@ -6,11 +6,16 @@
     "appearance": {
       "title": "Apparence",
       "description": "L'aspect de l'application sur cet appareil.",
-      "theme": "Thème",
+      "theme": "Clair ou sombre",
       "themes": {
         "system": "Comme le système",
         "light": "Clair",
         "dark": "Sombre"
+      },
+      "family": "Thème de couleurs",
+      "families": {
+        "calepin": "Calepin (crème et corail)",
+        "graphite": "Graphite (gris et bleu)"
       }
     },
     "storage": {

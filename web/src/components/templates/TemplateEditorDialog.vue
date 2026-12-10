@@ -58,7 +58,7 @@ function save(): void {
     />
     <div class="flex flex-col gap-1.5">
       <span class="text-sm font-semibold">{{ t('templates.settings.body') }}</span>
-      <div class="flex h-80 rounded-control border-2 border-outline bg-white p-2" data-testid="template-body">
+      <div class="flex h-80 rounded-control border border-outline bg-white p-2" data-testid="template-body">
         <LazyNoteEditor
           :note-id="props.template?.id ?? 'new-template'"
           :body="body"

@@ -1,6 +1,14 @@
 @import 'tailwindcss';
 @import './brand.generated.css';
 
+/*
+ * Density (Inkdrop-like): floating panels (menus, popovers) share one
+ * shadow; everything else is flat and separated by 1px hairlines.
+ */
+@theme {
+  --shadow-float: 0 2px 4px rgb(0 0 0 / 12%), 0 2px 10px rgb(0 0 0 / 8%);
+}
+
 @layer base {
   html {
     background-color: var(--color-cream);
@@ -9,15 +17,39 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* On body, not html: rem stays 16px, so sizes and touch targets keep their scale. */
+  body {
+    font-size: var(--text-ui);
+    line-height: var(--leading-ui);
+  }
+
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
+    font-weight: 600;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-coral);
-    outline-offset: 2px;
+    outline: 2px solid color-mix(in srgb, var(--color-coral) 40%, transparent);
+    outline-offset: 1px;
+  }
+
+  /* Thin scrollbars: a 6px cocoa thumb at 20%, no track. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, var(--color-cocoa) 20%, transparent) transparent;
+  }
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--color-cocoa) 20%, transparent);
+    border-radius: var(--radius-pill);
   }
 }
 
@@ -34,7 +66,7 @@
     outline: none;
   }
   [role='treeitem']:focus-visible > [data-tree-row] {
-    outline: 2px solid var(--color-coral);
+    outline: 2px solid color-mix(in srgb, var(--color-coral) 40%, transparent);
     outline-offset: -2px;
   }
 
@@ -52,7 +84,7 @@
     max-width: var(--reading-width, none);
     margin-inline: auto;
     padding-block: 0.5rem 2rem;
-    line-height: 1.7;
+    line-height: 1.5;
     overflow-wrap: anywhere;
     /* Nothing in a note may be positioned or stacked over the app. */
     contain: layout;
@@ -162,7 +194,7 @@
   .markdown-alert {
     border-left: 4px solid var(--alert-color);
     background: color-mix(in srgb, var(--alert-color) 18%, transparent);
-    border-radius: 0 12px 12px 0;
+    border-radius: 0 var(--radius-control) var(--radius-control) 0;
     padding: 0.6em 1em;
 
     & > * + * {
@@ -187,8 +219,8 @@
   }
 
   .code-block {
-    border: 2px solid var(--color-outline);
-    border-radius: var(--radius-code, 12px);
+    border: 1px solid var(--color-outline);
+    border-radius: var(--radius-code);
     overflow: hidden;
 
     & pre {
@@ -220,7 +252,7 @@
    * (helpers/code_html.ts). Exports keep the light colors: their sheet has
    * no dark theme.
    */
-  [data-theme='dark'] .code-block .line span[style*='--shiki-dark'] {
+  :is([data-theme='dark'], [data-theme='graphite-dark']) .code-block .line span[style*='--shiki-dark'] {
     color: var(--shiki-dark) !important;
   }
   .code-block-header {
@@ -243,9 +275,9 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 2.75rem;
-    min-height: 2.75rem;
-    border-radius: 999px;
+    min-width: 1.75rem;
+    min-height: 1.75rem;
+    border-radius: var(--radius-control);
     color: var(--color-cocoa-soft);
 
     &:hover {
@@ -256,10 +288,17 @@
 
   .diagram {
     position: relative;
-    border: 2px solid var(--color-outline);
-    border-radius: 12px;
+    border: 1px solid var(--color-outline);
+    border-radius: var(--radius-card);
     background: var(--color-cream);
   }
+  @media (pointer: coarse) {
+    .preview-button {
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+    }
+  }
+
   .diagram:fullscreen {
     display: flex;
     flex-direction: column;
@@ -340,6 +379,15 @@
   @media (width >= 48rem) {
     --safe-gap: calc(var(--spacing) * 4);
   }
+}
+
+/*
+ * Edge-to-edge layout (the notes screen): only the safe areas, no margin,
+ * so the columns sit flush against the window.
+ */
+@utility p-safe-edge {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
 }
 
 /* Bottom bar: clear of the home indicator. */

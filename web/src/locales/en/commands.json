@@ -44,7 +44,8 @@
     "app": {
       "settings": "Open the settings",
       "shortcuts": "Keyboard shortcuts",
-      "toggleTheme": "Switch between light and dark theme"
+      "toggleTheme": "Switch between light and dark theme",
+      "toggleThemeFamily": "Switch between the Calepin and Graphite color themes"
     },
     "format": {
       "bold": "Bold",

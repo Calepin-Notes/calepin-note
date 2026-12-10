@@ -65,7 +65,7 @@ watch(
     <aside
       v-if="showsSidebar"
       v-bind="skipTarget('sidebar')"
-      class="flex min-h-0 shrink-0 flex-col overflow-y-auto rounded-card bg-butter p-3 max-md:flex-1 md:w-(--width)"
+      class="flex min-h-0 shrink-0 flex-col overflow-y-auto bg-butter px-2 py-2 max-md:flex-1 md:w-(--width)"
       :style="{ '--width': `${layout.columns.sidebar.width}px` }"
       data-testid="sidebar-column"
     >
@@ -83,11 +83,11 @@ watch(
       v-if="showsList"
       v-bind="skipTarget('list')"
       :aria-label="t('notes.list.label')"
-      class="flex min-h-0 shrink-0 flex-col gap-2 rounded-card border-2 border-outline bg-cream p-3 max-md:flex-1 md:w-(--width)"
+      class="flex min-h-0 shrink-0 flex-col gap-1 bg-cream pt-2 max-md:flex-1 md:w-(--width)"
       :style="{ '--width': `${layout.columns.list.width}px` }"
       data-testid="list-column"
     >
-      <ColumnHeaderButton column="sidebar" :stacked="isPhone" @back="stack.back" />
+      <ColumnHeaderButton class="mx-2" column="sidebar" :stacked="isPhone" @back="stack.back" />
       <NoteList />
     </section>
     <ColumnResizer
@@ -102,7 +102,7 @@ watch(
       v-if="showsEditor"
       v-bind="skipTarget('editor')"
       :aria-label="t('notes.editor.label')"
-      class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 rounded-card border-2 border-outline bg-white p-3 md:p-4"
+      class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 bg-white px-3 py-2 md:px-4"
       data-testid="editor-column"
     >
       <ColumnHeaderButton v-if="!isPhone && !editor.focusMode" column="list" :stacked="false" />

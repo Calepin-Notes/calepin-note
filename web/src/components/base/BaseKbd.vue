@@ -20,7 +20,7 @@ const chords = computed(() => formatBinding(props.binding, apple))
     <kbd
       v-for="(chord, index) in chords"
       :key="index"
-      class="rounded-tile border-2 border-outline bg-cream px-1.5 font-mono text-xs font-medium text-cocoa"
+      class="rounded-tile border border-outline bg-cream px-1 font-mono text-xs font-medium text-cocoa"
       >{{ chord }}</kbd
     >
   </span>

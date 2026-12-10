@@ -90,11 +90,11 @@ onBeforeUnmount(() => close())
 <template>
   <div
     ref="root"
-    class="relative flex min-w-0 flex-col gap-1.5"
+    class="relative flex min-w-0 flex-col gap-1"
     @keydown.escape="onEscape"
     @focusout="onFocusOut"
   >
-    <span :id="`${id}-label`" class="text-sm font-semibold" :class="{ 'sr-only': props.hideLabel }">{{
+    <span :id="`${id}-label`" class="text-xs font-semibold text-cocoa-soft" :class="{ 'sr-only': props.hideLabel }">{{
       props.label
     }}</span>
     <button
@@ -105,7 +105,7 @@ onBeforeUnmount(() => close())
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-labelledby="`${id}-label ${id}`"
-      class="flex min-h-11 min-w-0 items-center justify-between gap-2 rounded-control border-2 border-outline bg-white px-3 text-left text-sm text-cocoa outline-none focus:border-coral disabled:cursor-not-allowed disabled:opacity-60"
+      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center justify-between gap-2 rounded-control border border-outline bg-white px-2.5 text-left text-ui text-cocoa outline-none focus:border-coral disabled:cursor-not-allowed disabled:opacity-60"
       @click="show"
     >
       <span class="truncate" :class="{ 'text-cocoa-soft': !model }">{{ current }}</span>
@@ -113,7 +113,7 @@ onBeforeUnmount(() => close())
     </button>
     <div
       v-if="open"
-      class="absolute top-full right-0 left-0 z-20 mt-1 flex min-w-56 flex-col gap-1 rounded-control border-2 border-outline bg-white p-1 shadow-sm"
+      class="absolute top-full right-0 left-0 z-20 mt-1 flex min-w-56 flex-col gap-1 rounded-control border border-outline bg-white p-1 shadow-float"
     >
       <input
         ref="input"
@@ -126,7 +126,7 @@ onBeforeUnmount(() => close())
         :aria-controls="`${id}-list`"
         :aria-activedescendant="matches.length > 0 ? `${id}-option-${active}` : undefined"
         :placeholder="t('common.filterPlaceholder')"
-        class="min-h-11 w-full rounded-tile border-2 border-outline px-3 text-sm outline-none focus:border-coral"
+        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-tile border border-outline px-2.5 text-ui outline-none focus:border-coral"
         @keydown="onKeydown"
       />
       <ul :id="`${id}-list`" role="listbox" :aria-label="props.label" class="max-h-64 overflow-y-auto">
@@ -137,7 +137,7 @@ onBeforeUnmount(() => close())
           role="option"
           :aria-selected="index === active"
           :aria-current="option.value === model ? 'true' : undefined"
-          class="flex min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm text-cocoa -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral aria-[current=true]:font-semibold hover:bg-butter"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-2 text-ui text-cocoa -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral aria-[current=true]:font-semibold hover:bg-butter"
           @mousedown.prevent="choose(option)"
         >
           <BaseFuzzyText :text="option.label" :query="query" />

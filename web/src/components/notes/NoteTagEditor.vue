@@ -85,7 +85,7 @@ async function submit() {
         :aria-expanded="expanded"
         :aria-controls="listId"
         :aria-activedescendant="highlighted >= 0 ? `${listId}-${highlighted}` : undefined"
-        class="min-h-11 w-full rounded-control border-2 border-outline bg-white px-3 text-sm outline-none focus:border-coral"
+        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-outline bg-white px-3 text-sm outline-none focus:border-coral"
         @input="openList"
         @focus="listOpen = true"
         @blur="closeList"
@@ -99,7 +99,7 @@ async function submit() {
         :id="listId"
         role="listbox"
         :aria-label="t('notes.editor.tagSuggestions')"
-        class="absolute z-10 mt-1 w-full rounded-control border-2 border-outline bg-white p-1"
+        class="absolute z-10 mt-1 w-full rounded-control border border-outline bg-white p-1"
       >
         <li
           v-for="(tag, index) in suggestions"
@@ -107,7 +107,7 @@ async function submit() {
           :key="tag.id"
           role="option"
           :aria-selected="index === highlighted"
-          class="flex min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral hover:bg-butter"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral hover:bg-butter"
           @mousedown.prevent="add(tag.name)"
         >
           #<BaseFuzzyText :text="tag.name" :query="query" />

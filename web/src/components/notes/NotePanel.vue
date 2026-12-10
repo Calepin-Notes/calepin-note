@@ -61,10 +61,10 @@ const statusChoices = computed(() =>
 </script>
 
 <template>
-  <p v-if="!note" class="m-auto text-sm text-cocoa-soft">{{ t('notes.editor.empty') }}</p>
+  <p v-if="!note" class="m-auto text-cocoa-soft">{{ t('notes.editor.empty') }}</p>
   <article
     v-else
-    class="flex min-h-0 flex-1 flex-col gap-3"
+    class="flex min-h-0 flex-1 flex-col gap-2"
     data-testid="note-panel"
     :data-saved="draft.saved.value"
   >
@@ -73,7 +73,7 @@ const statusChoices = computed(() =>
     </EditorHeader>
     <ConflictBanner v-if="conflict" :conflict="conflict" />
     <ExportNotice :scopes="['note']" />
-    <p class="font-mono text-xs text-cocoa-soft">
+    <p class="text-xs text-cocoa-soft">
       {{
         note.trashed_at
           ? t('notes.editor.trashed', { date: format(note.trashed_at) })
@@ -88,10 +88,10 @@ const statusChoices = computed(() =>
       :readonly="readOnly"
       :maxlength="fieldLimits.title"
       :placeholder="t('notes.list.untitled')"
-      class="w-full rounded-control bg-transparent font-display text-3xl font-extrabold placeholder:text-cocoa-soft"
+      class="w-full rounded-control bg-transparent font-display text-2xl font-bold placeholder:text-cocoa-soft"
       @input="draft.edit({ title: ($event.target as HTMLInputElement).value })"
     />
-    <div class="grid grid-cols-2 gap-3">
+    <div class="grid grid-cols-2 gap-2">
       <BaseSearchSelect
         :model-value="note.notebook_id"
         :label="t('notes.editor.notebook')"

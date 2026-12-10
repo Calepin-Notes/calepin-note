@@ -29,7 +29,7 @@ function save(binding: string): void {
 
 <template>
   <li
-    class="flex flex-col gap-2 border-t-2 border-outline py-2 first:border-t-0"
+    class="flex flex-col gap-2 border-t border-outline py-2 first:border-t-0"
     :data-command="props.command.id"
   >
     <div class="flex flex-wrap items-center gap-2">

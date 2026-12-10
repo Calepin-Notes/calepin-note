@@ -149,14 +149,17 @@ watch(
 </script>
 
 <template>
-  <div v-if="auth.user" class="flex h-dvh flex-col gap-2 p-safe md:gap-4">
+  <div v-if="auth.user" class="flex h-dvh flex-col p-safe-edge">
     <SkipLink />
-    <header v-if="!hidesHeader" class="flex flex-wrap items-center justify-between gap-4">
+    <header
+      v-if="!hidesHeader"
+      class="flex flex-wrap items-center justify-between gap-3 border-b border-outline bg-cream px-3 py-1"
+    >
       <BrandLogo />
-      <div class="flex flex-wrap items-center gap-4">
+      <div class="flex flex-wrap items-center gap-3">
         <SyncIndicator />
         <template v-if="!compactHeader">
-          <span class="text-sm break-all text-cocoa-soft">{{
+          <span class="text-xs break-all text-cocoa-soft">{{
             t('app.shell.signedInAs', { email: auth.user.email })
           }}</span>
           <LocaleSwitcher />
@@ -167,10 +170,10 @@ watch(
         </template>
       </div>
     </header>
-    <SyncProblemAlert @reconnect="reconnect" />
-    <EmailVerificationBanner v-if="!auth.user.emailVerified && !compactHeader" :email="auth.user.email" />
-    <LibraryLoadError v-if="loadFailed || library.failed" :pending="retrying" @retry="retry" />
-    <p v-else-if="!library.ready" class="text-sm text-cocoa-soft">{{ t('common.loading') }}</p>
+    <SyncProblemAlert class="mx-3 mt-2" @reconnect="reconnect" />
+    <EmailVerificationBanner v-if="!auth.user.emailVerified && !compactHeader" :email="auth.user.email" class="mx-3 mt-2" />
+    <LibraryLoadError v-if="loadFailed || library.failed" class="m-3" :pending="retrying" @retry="retry" />
+    <p v-else-if="!library.ready" class="m-3 text-cocoa-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />
     <CopyNotice />
     <LogoutDialog v-model:open="logoutOpen" :pending="pending" :error-key="errorKey" @logout="logout" />

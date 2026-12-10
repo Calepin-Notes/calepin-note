@@ -25,8 +25,8 @@ const example = computed(() =>
 </script>
 
 <template>
-  <details class="rounded-control border-2 border-outline bg-white p-4 text-sm" data-testid="template-help">
-    <summary class="min-h-11 cursor-pointer content-center font-semibold text-cocoa">
+  <details class="rounded-control border border-outline bg-white p-3 text-ui" data-testid="template-help">
+    <summary class="min-h-7 pointer-coarse:min-h-11 cursor-pointer content-center font-semibold text-cocoa">
       {{ t('templates.help.title') }}
     </summary>
     <div class="mt-2 flex flex-col gap-3 text-cocoa-soft">

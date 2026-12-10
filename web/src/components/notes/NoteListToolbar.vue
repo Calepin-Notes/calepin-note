@@ -23,11 +23,11 @@ const count = computed(() => navigation.visibleNotes.length)
 </script>
 
 <template>
-  <div class="flex flex-col gap-3">
-    <div class="flex items-start gap-2">
+  <div class="flex flex-col gap-2">
+    <div class="flex items-center gap-2">
       <div class="min-w-0 flex-1">
-        <h2 class="truncate text-xl font-extrabold" data-testid="list-title">{{ title }}</h2>
-        <p class="font-mono text-xs text-cocoa-soft" data-testid="list-count">
+        <h2 class="truncate text-base font-semibold" data-testid="list-title">{{ title }}</h2>
+        <p class="text-xs text-cocoa-soft" data-testid="list-count">
           {{ t('notes.list.count', count) }}
         </p>
       </div>

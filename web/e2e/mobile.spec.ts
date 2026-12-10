@@ -207,3 +207,40 @@ test.describe('tablet', () => {
     await expect(sidebar(page)).toBeVisible()
   })
 })
+
+/** Height of an element on screen, in CSS pixels. */
+async function heightOf(page: Page, locator: ReturnType<Page['locator']>): Promise<number> {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('Element is not visible')
+  return box.height
+}
+
+test.describe('density on a touch screen', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('keeps 44px targets for the sidebar rows and the buttons', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    const inbox = page.getByTestId('notebook-tree').getByText('Inbox')
+    await expect(inbox).toBeVisible()
+
+    expect(
+      await heightOf(page, page.getByTestId('notebook-tree').locator('[data-tree-row]').first())
+    ).toBeGreaterThanOrEqual(44)
+    await inbox.tap()
+    expect(
+      await heightOf(page, page.getByRole('button', { name: 'New note', exact: true }))
+    ).toBeGreaterThanOrEqual(44)
+  })
+})
+
+test.describe('density with a mouse', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, hasTouch: false, isMobile: false })
+
+  test('shows compact sidebar rows, as in Inkdrop', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    const row = page.getByTestId('notebook-tree').locator('[data-tree-row]').first()
+    await expect(row).toBeVisible()
+
+    expect(await heightOf(page, row)).toBeLessThanOrEqual(32)
+  })
+})

@@ -52,14 +52,14 @@ async function addTag() {
 <template>
   <section
     :aria-label="t('notes.bulk.label')"
-    class="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-control bg-butter p-3"
+    class="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-control bg-butter p-2"
     data-testid="bulk-bar"
   >
     <div class="flex items-center justify-between gap-2">
       <p class="font-mono text-xs font-medium">{{ t('notes.bulk.selected', ids.length) }}</p>
       <button
         type="button"
-        class="min-h-11 text-sm text-cocoa-soft underline"
+        class="min-h-7 pointer-coarse:min-h-11 text-xs text-cocoa-soft underline"
         @click="navigation.setAllChecked(false)"
       >
         {{ t('notes.bulk.clear') }}

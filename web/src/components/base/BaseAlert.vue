@@ -11,7 +11,7 @@ const props = withDefaults(defineProps<Props>(), { tone: 'info' })
 <template>
   <div
     :role="props.tone === 'error' ? 'alert' : 'status'"
-    class="flex items-start gap-3 rounded-control border-2 px-4 py-3 text-sm"
+    class="flex items-start gap-2 rounded-control border px-3 py-2 text-ui"
     :class="props.tone === 'error' ? 'border-rose bg-rose/40' : 'border-outline bg-butter'"
   >
     <component

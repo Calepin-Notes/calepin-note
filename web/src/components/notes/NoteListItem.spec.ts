@@ -36,7 +36,7 @@ function mountItem(props: ItemProps = {}) {
 }
 
 function titleButton(wrapper: ReturnType<typeof mountItem>) {
-  return wrapper.get('button[type="button"]')
+  return wrapper.get('button[data-note-open]')
 }
 
 test('shows the title', () => {
@@ -95,6 +95,25 @@ test('marks the active note', () => {
   expect(titleButton(wrapper).attributes('aria-current')).toBe('true')
 })
 
+test('fills the active row with the selected token, as a flat row with a hairline', () => {
+  const active = mountItem({ active: true })
+  const inactive = mountItem()
+
+  expect(active.get('li').classes()).toEqual(
+    expect.arrayContaining(['bg-selected', 'border-b', 'border-outline'])
+  )
+  expect(inactive.get('li').classes()).not.toContain('bg-selected')
+})
+
+test('shows the date in coral-deep on the list and in cocoa-soft on the selected row', () => {
+  const active = mountItem({ active: true })
+  const inactive = mountItem()
+
+  expect(active.get('time').classes()).toContain('text-cocoa-soft')
+  expect(active.get('time').classes()).not.toContain('text-coral-deep')
+  expect(inactive.get('time').classes()).toEqual(['text-coral-deep', 'group-hover:text-cocoa-soft'])
+})
+
 test('sets the active note apart without relying on colour', () => {
   const active = mountItem({ active: true })
   const inactive = mountItem()
@@ -108,7 +127,7 @@ test('stretches the open button over the card, the checkbox and path above it', 
 
   expect(wrapper.get('li').classes()).toContain('relative')
   expect(titleButton(wrapper).classes()).toEqual(
-    expect.arrayContaining(['min-h-11', 'after:absolute', 'after:inset-0'])
+    expect.arrayContaining(['min-h-7', 'pointer-coarse:min-h-11', 'after:absolute', 'after:inset-0'])
   )
   expect(wrapper.get('label').classes()).toContain('z-10')
   expect(wrapper.get('button[aria-label="Show notebook Work"]').classes()).toContain('z-10')

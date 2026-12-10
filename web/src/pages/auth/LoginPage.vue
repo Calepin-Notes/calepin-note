@@ -31,7 +31,7 @@ async function onSubmit() {
 
 <template>
   <AuthLayout :title="t('auth.login.title')">
-    <form class="flex flex-col gap-4" novalidate @submit.prevent="onSubmit">
+    <form class="flex flex-col gap-3" novalidate @submit.prevent="onSubmit">
       <AuthFormError :message-key="errorKey" />
       <BaseTextField
         v-model="form.email"

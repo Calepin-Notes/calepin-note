@@ -17,7 +17,7 @@ function entries(wrapper: ReturnType<typeof mountWithStores>) {
   // Visible text: label then count (the spoken count context is left out).
   return wrapper
     .findAll('li button')
-    .map((button) => `${button.get('.truncate').text()}${button.get('.font-mono').text()}`)
+    .map((button) => `${button.get('.truncate').text()}${button.get('[data-testid="sidebar-count"]').text()}`)
 }
 
 test('lists every filterable status with a zero count', () => {

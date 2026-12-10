@@ -17,7 +17,7 @@ const props = withDefaults(defineProps<Props>(), { type: 'button', pressed: unde
     :title="props.label"
     :aria-pressed="props.pressed"
     :disabled="props.disabled"
-    class="inline-flex size-11 shrink-0 items-center justify-center rounded-pill text-cocoa-soft transition-colors hover:bg-butter hover:text-cocoa disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-butter aria-pressed:text-coral-deep"
+    class="inline-flex size-7 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-control text-cocoa-soft transition-colors hover:bg-butter hover:text-cocoa disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-butter aria-pressed:text-coral-deep"
   >
     <slot />
   </button>

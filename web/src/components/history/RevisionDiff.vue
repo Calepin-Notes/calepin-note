@@ -58,7 +58,7 @@ const labels: Partial<Record<DiffLine['kind'], string>> = {
       v-if="lines.length > 0"
       :aria-label="t('sync.history.diffLabel')"
       tabindex="0"
-      class="max-h-96 overflow-auto rounded-control border-2 border-outline bg-white py-2 font-mono text-xs outline-none focus-visible:border-coral"
+      class="max-h-96 overflow-auto rounded-control border border-outline bg-white py-2 font-mono text-xs outline-none focus-visible:border-coral"
     >
       <template
         v-for="item in items"
@@ -67,7 +67,7 @@ const labels: Partial<Record<DiffLine['kind'], string>> = {
         <li v-if="item.kind === 'fold'" class="px-3">
           <button
             type="button"
-            class="my-0.5 min-h-11 w-full rounded-tile bg-butter px-2 text-left text-cocoa-soft hover:text-cocoa"
+            class="my-0.5 min-h-7 pointer-coarse:min-h-11 w-full rounded-tile bg-butter px-2 text-left text-cocoa-soft hover:text-cocoa"
             :aria-expanded="opened.has(item.start)"
             data-testid="diff-fold"
             @click="toggle(item.start)"

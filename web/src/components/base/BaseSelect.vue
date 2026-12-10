@@ -37,8 +37,8 @@ async function onChange(event: Event) {
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-1.5">
-    <label :for="id" class="text-sm font-semibold" :class="{ 'sr-only': props.hideLabel }">{{
+  <div class="flex min-w-0 flex-col gap-1">
+    <label :for="id" class="text-xs font-semibold text-cocoa-soft" :class="{ 'sr-only': props.hideLabel }">{{
       props.label
     }}</label>
     <select
@@ -46,7 +46,7 @@ async function onChange(event: Event) {
       ref="select"
       :value="model"
       :disabled="props.disabled"
-      class="min-h-11 min-w-0 rounded-control border-2 border-outline bg-white px-3 text-sm text-cocoa outline-none focus:border-coral disabled:cursor-not-allowed disabled:opacity-60"
+      class="min-h-7 pointer-coarse:min-h-11 min-w-0 rounded-control border border-outline bg-white px-2.5 text-ui text-cocoa outline-none focus:border-coral disabled:cursor-not-allowed disabled:opacity-60"
       @change="onChange"
     >
       <option v-if="props.placeholder" value="" disabled>{{ props.placeholder }}</option>

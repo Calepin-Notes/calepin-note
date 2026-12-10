@@ -36,14 +36,14 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div role="search" class="flex items-center gap-1 rounded-control border-2 border-outline bg-white px-2" data-testid="preview-search">
+  <div role="search" class="flex items-center gap-1 rounded-control border border-outline bg-white px-2" data-testid="preview-search">
     <input
       ref="input"
       v-model="query"
       type="search"
       :aria-label="t('editor.preview.search')"
       :placeholder="t('editor.preview.search')"
-      class="min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
+      class="min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
       @keydown="onKeydown"
     />
     <span class="shrink-0 text-xs text-cocoa-soft" aria-live="polite">

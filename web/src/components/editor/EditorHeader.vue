@@ -28,7 +28,7 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
 </script>
 
 <template>
-  <div class="flex flex-wrap items-center gap-1" data-testid="editor-header">
+  <div class="flex flex-wrap items-center gap-0.5" data-testid="editor-header">
     <slot name="start" />
     <BaseIconButton :label="t('editor.header.back')" :disabled="!editor.canGoBack" @click="editor.goBack">
       <ArrowLeft class="size-4" aria-hidden="true" />

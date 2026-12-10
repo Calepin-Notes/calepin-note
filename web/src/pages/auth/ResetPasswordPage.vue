@@ -43,7 +43,7 @@ async function onSubmit() {
         <BaseLink :to="{ name: 'login' }">{{ t('auth.reset.toLogin') }}</BaseLink>
       </p>
     </template>
-    <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="onSubmit">
+    <form v-else class="flex flex-col gap-3" novalidate @submit.prevent="onSubmit">
       <AuthFormError :message-key="errorKey" />
       <BaseTextField
         v-model="password"

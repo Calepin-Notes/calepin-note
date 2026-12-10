@@ -23,7 +23,7 @@ export interface AppCommandDeps {
   search: ReturnType<typeof useSearchStore>
   templates: ReturnType<typeof useTemplatesStore>
   router: Pick<Router, 'push'>
-  theme: Pick<ThemeState, 'toggle'>
+  theme: Pick<ThemeState, 'toggle' | 'toggleFamily'>
   createNote: () => Promise<void>
   duplicateNote: (id: string) => Promise<void>
 }
@@ -202,6 +202,13 @@ export function appCommands(deps: AppCommandDeps): AppCommand[] {
       context: 'app',
       bindings: [],
       run: () => deps.theme.toggle(),
+    },
+    {
+      id: 'app.toggleThemeFamily',
+      label: 'commands.app.toggleThemeFamily',
+      context: 'app',
+      bindings: [],
+      run: () => deps.theme.toggleFamily(),
     },
   ]
 }

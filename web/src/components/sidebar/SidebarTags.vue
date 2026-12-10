@@ -58,7 +58,7 @@ const actions: Record<string, (id: string) => void> = {
           :active="sameView(navigation.view, { kind: 'tag', id: tag.id })"
           @select="navigation.show({ kind: 'tag', id: tag.id })"
         >
-          <template #icon><PastelTile :color="tag.color" size="sm" /></template>
+          <template #icon><PastelTile :color="tag.color" size="dot" /></template>
           <template #after>
             <BaseMenu
               :label="t('notes.tag.actions', { name: tag.name })"

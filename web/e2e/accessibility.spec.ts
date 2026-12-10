@@ -53,9 +53,19 @@ async function createNotebook(page: Page, name: string): Promise<void> {
   await expect(dialog).toBeHidden()
 }
 
-for (const scheme of ['light', 'dark'] as const) {
-  test.describe(`${scheme} theme`, () => {
+const themeCases = (['calepin', 'graphite'] as const).flatMap((family) =>
+  (['light', 'dark'] as const).map((scheme) => ({ family, scheme }))
+)
+
+for (const { family, scheme } of themeCases) {
+  test.describe(`${family} ${scheme} theme`, () => {
     test.use({ colorScheme: scheme })
+    test.beforeEach(async ({ page }) => {
+      // The color theme is a device setting (localStorage), set before the app starts.
+      await page.addInitScript((chosen) => {
+        localStorage.setItem('appearance.palette', JSON.stringify(chosen))
+      }, family)
+    })
 
     test('login and register pages have no violation', async ({ page }) => {
       await page.goto('/login')

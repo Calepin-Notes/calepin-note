@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { brand, darkColors, lightColors, themeColors } from '@calepin/shared/brand'
+import { brand, darkColors, lightColors, themeColors, themeNames, themePalettes } from '@calepin/shared/brand'
 import { renderBrandTheme, renderHead } from './brand_plugin'
 
 /** The part of the generated CSS after a marker, up to the next closing brace. */
@@ -21,12 +21,29 @@ test('takes white from the brand file instead of a literal', () => {
   expect(renderBrandTheme()).toContain(`--color-white: ${lightColors.white};`)
 })
 
-test('redefines every token for the dark theme attribute', () => {
-  const dark = blockAfter(renderBrandTheme(), "[data-theme='dark'] {")
-  expect(Object.entries(darkColors).every(([token, hex]) => dark.includes(`--color-${token}: ${hex};`))).toBe(
-    true
-  )
-  expect(dark).toContain('color-scheme: dark;')
+test.each(themeNames.filter((theme) => theme !== 'light'))(
+  'redefines every token for the %s theme attribute',
+  (theme) => {
+    const block = blockAfter(renderBrandTheme(), `[data-theme='${theme}'] {`)
+    expect(
+      Object.entries(themePalettes[theme]).every(([token, hex]) =>
+        block.includes(`--color-${token}: ${hex};`)
+      )
+    ).toBe(true)
+  }
+)
+
+test('gives each theme its color scheme', () => {
+  const css = renderBrandTheme()
+  expect(blockAfter(css, "[data-theme='dark'] {")).toContain('color-scheme: dark;')
+  expect(blockAfter(css, "[data-theme='graphite-dark'] {")).toContain('color-scheme: dark;')
+  expect(blockAfter(css, "[data-theme='graphite-light'] {")).toContain('color-scheme: light;')
+})
+
+test('declares the density tokens in the Tailwind theme', () => {
+  const theme = blockAfter(renderBrandTheme(), '@theme {')
+  expect(theme).toContain('--text-ui: 0.875rem;')
+  expect(theme).toContain('--radius-control: 7px;')
 })
 
 test('follows a dark system scheme until the app sets the theme attribute', () => {
@@ -36,9 +53,9 @@ test('follows a dark system scheme until the app sets the theme attribute', () =
   expect(fallback).toContain(`--color-cream: ${darkColors.cream};`)
 })
 
-test('declares a Tailwind dark variant bound to the theme attribute', () => {
+test('declares a Tailwind dark variant bound to every dark theme', () => {
   expect(renderBrandTheme()).toContain(
-    '@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));'
+    '@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, [data-theme=graphite-dark], [data-theme=graphite-dark] *));'
   )
 })
 

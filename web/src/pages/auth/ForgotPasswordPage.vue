@@ -28,7 +28,7 @@ async function onSubmit() {
 <template>
   <AuthLayout :title="t('auth.forgot.title')">
     <BaseAlert v-if="sent">{{ t('auth.forgot.sent') }}</BaseAlert>
-    <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="onSubmit">
+    <form v-else class="flex flex-col gap-3" novalidate @submit.prevent="onSubmit">
       <p class="text-cocoa-soft">{{ t('auth.forgot.intro') }}</p>
       <AuthFormError :message-key="errorKey" />
       <BaseTextField

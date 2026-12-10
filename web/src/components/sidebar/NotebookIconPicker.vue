@@ -13,7 +13,7 @@ const model = defineModel<string>({ required: true })
       <label
         v-for="name in notebookIconNames"
         :key="name"
-        class="relative flex size-11 items-center justify-center rounded-tile border-2 has-focus-visible:outline-2 has-focus-visible:outline-coral"
+        class="relative flex size-7 pointer-coarse:size-11 items-center justify-center rounded-tile border has-focus-visible:outline-2 has-focus-visible:outline-coral"
         :class="model === name ? 'border-coral bg-white' : 'border-transparent hover:bg-white'"
       >
         <input

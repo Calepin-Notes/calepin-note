@@ -20,17 +20,17 @@ const { t } = useI18n()
   <main
     :id="mainContentId"
     tabindex="-1"
-    class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto"
+    class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2"
     data-testid="settings-page"
   >
-    <div class="flex flex-wrap items-center gap-4">
+    <div class="flex flex-wrap items-center gap-3">
       <BaseButton variant="secondary" :to="{ name: 'home' }">
         <ArrowLeft class="size-4" aria-hidden="true" />
         {{ t('settings.backToNotes') }}
       </BaseButton>
-      <h1 class="font-display text-2xl font-black text-cocoa">{{ t('settings.title') }}</h1>
+      <h1 class="font-display text-lg font-semibold text-cocoa">{{ t('settings.title') }}</h1>
     </div>
-    <div class="flex max-w-3xl flex-col gap-4">
+    <div class="flex max-w-3xl flex-col gap-3">
       <AppearanceSection />
       <StorageSection />
       <TemplatesSection />

@@ -8,7 +8,7 @@ const { t } = useI18n()
 
 <template>
   <span
-    class="inline-flex items-center gap-1 rounded-pill bg-rose px-2 py-0.5 font-mono text-xs text-cocoa"
+    class="inline-flex items-center gap-1 rounded-pill bg-rose px-1.5 font-mono text-xs text-cocoa"
     data-testid="conflict-badge"
   >
     <TriangleAlert class="size-3" aria-hidden="true" />

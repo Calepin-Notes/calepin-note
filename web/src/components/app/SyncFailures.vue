@@ -19,7 +19,7 @@ const listId = useId()
   <div v-if="sync.failures.length > 0" class="relative" data-testid="sync-failures">
     <button
       type="button"
-      class="inline-flex min-h-11 items-center gap-2 rounded-pill bg-sun px-4 text-sm font-semibold text-cocoa transition-colors hover:bg-sun/70"
+      class="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-2 rounded-control bg-sun px-3 text-ui font-semibold text-cocoa transition-colors hover:bg-sun/70"
       :aria-expanded="open"
       :aria-controls="listId"
       @click="open = !open"
@@ -30,7 +30,7 @@ const listId = useId()
     <div
       v-show="open"
       :id="listId"
-      class="absolute right-0 z-20 mt-1 flex w-72 flex-col gap-2 rounded-control border-2 border-outline bg-white p-4 text-sm shadow-sm"
+      class="absolute right-0 z-20 mt-1 flex w-72 flex-col gap-2 rounded-control border border-outline bg-white p-3 text-ui shadow-float"
     >
       <p class="text-cocoa-soft">{{ t('sync.failures.explanation') }}</p>
       <ul class="flex flex-col gap-1">

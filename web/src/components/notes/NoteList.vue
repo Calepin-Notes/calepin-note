@@ -68,19 +68,19 @@ function dragIdsFor(id: string): string[] {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col gap-3">
-    <NoteListToolbar @create="createNote" @empty-trash="confirmEmptyTrash = true" />
-    <NoteBulkBar v-if="checkedCount > 0" />
-    <div v-if="list.length > 0" class="flex items-center gap-1 border-b-2 border-outline">
+  <div class="flex min-h-0 flex-1 flex-col">
+    <NoteListToolbar class="px-3 pb-2" @create="createNote" @empty-trash="confirmEmptyTrash = true" />
+    <NoteBulkBar v-if="checkedCount > 0" class="mx-2 mb-2" />
+    <div v-if="list.length > 0" class="flex items-center gap-1 border-y border-outline pl-1">
       <BaseCheckbox
         :model-value="allChecked"
         :indeterminate="checkedCount > 0 && !allChecked"
         :label="t('notes.list.selectAll')"
         @update:model-value="navigation.setAllChecked"
       />
-      <span class="text-sm text-cocoa-soft">{{ t('notes.list.selectAll') }}</span>
+      <span class="text-xs text-cocoa-soft">{{ t('notes.list.selectAll') }}</span>
     </div>
-    <p v-if="list.length === 0" class="text-sm text-cocoa-soft" data-testid="note-list-empty">
+    <p v-if="list.length === 0" class="px-3 py-2 text-cocoa-soft" data-testid="note-list-empty">
       {{ emptyMessage }}
     </p>
     <!-- Virtualized (SPEC §12): only the rows in view are rendered, between
@@ -88,11 +88,11 @@ function dragIdsFor(id: string): string[] {
     <div
       v-else
       ref="scroller"
-      class="-mx-1 min-h-24 flex-1 overflow-y-auto px-1"
+      class="min-h-24 flex-1 overflow-y-auto"
       data-testid="note-list-scroller"
     >
       <ul
-        class="flex flex-col gap-1"
+        class="flex flex-col"
         :style="{ paddingTop: `${padding.top}px`, paddingBottom: `${padding.bottom}px` }"
         data-testid="note-list"
         @keydown="onKeydown"

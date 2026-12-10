@@ -71,13 +71,13 @@ watch(active, async (index) => {
   <dialog
     ref="dialog"
     :aria-label="t('commands.palette.title')"
-    class="mx-auto mt-16 w-11/12 max-w-2xl rounded-card border-2 border-outline bg-cream p-3 text-cocoa backdrop:bg-scrim/30"
+    class="mx-auto mt-16 w-11/12 max-w-2xl rounded-card border border-outline bg-cream p-3 text-cocoa backdrop:bg-scrim/30"
     data-testid="command-palette"
     @click.self="palette.close()"
   >
     <div v-if="palette.open" class="flex flex-col gap-2">
       <div
-        class="flex items-center gap-2 rounded-control border-2 border-outline bg-white px-3 focus-within:border-coral"
+        class="flex items-center gap-2 rounded-control border border-outline bg-white px-3 focus-within:border-coral"
       >
         <Search class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />
         <input
@@ -91,7 +91,7 @@ watch(active, async (index) => {
           :aria-controls="`${id}-list`"
           :aria-activedescendant="results.length > 0 ? `${id}-option-${active}` : undefined"
           :placeholder="t('commands.palette.placeholder')"
-          class="min-h-11 w-full bg-transparent text-base outline-none"
+          class="min-h-7 pointer-coarse:min-h-11 w-full bg-transparent text-ui pointer-coarse:text-base outline-none"
           @keydown="onKeydown"
         />
       </div>
@@ -107,7 +107,7 @@ watch(active, async (index) => {
           :key="item.key"
           role="option"
           :aria-selected="index === active"
-          class="flex min-h-11 cursor-pointer items-center gap-3 rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral hover:bg-butter"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-3 rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral hover:bg-butter"
           @click="void choose(item)"
           @mousemove="active = index"
         >

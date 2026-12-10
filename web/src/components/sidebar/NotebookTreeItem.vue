@@ -74,7 +74,7 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
     <div
       draggable="true"
       data-tree-row
-      class="rounded-control border-2 border-transparent"
+      class="rounded-control border border-transparent"
       :class="drop.zone.value ? zoneClasses[drop.zone.value] : ''"
       :style="{ paddingLeft: `${props.node.depth * 0.75}rem` }"
       data-testid="notebook-row"
@@ -95,7 +95,7 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
             v-if="hasChildren"
             type="button"
             tabindex="-1"
-            class="relative inline-flex size-8 shrink-0 items-center justify-center rounded-pill text-cocoa-soft before:absolute before:-inset-1.5 hover:bg-white"
+            class="relative inline-flex size-5 shrink-0 items-center justify-center rounded-tile text-cocoa-soft before:absolute before:-inset-1 hover:bg-white pointer-coarse:size-8 pointer-coarse:before:-inset-1.5"
             :aria-label="
               expanded
                 ? t('notes.notebook.collapse', { name: notebook.name })
@@ -105,7 +105,7 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
           >
             <component :is="expanded ? ChevronDown : ChevronRight" class="size-4" aria-hidden="true" />
           </button>
-          <span v-else class="size-8 shrink-0" />
+          <span v-else class="size-5 shrink-0 pointer-coarse:size-8" />
         </template>
         <template #icon>
           <PastelTile :title="t('notes.notebook.dropHint')" :color="pastelForId(notebook.id)" size="sm">

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // jsdom: happy-dom drops the first element DOMPurify returns.
 import { expect, test, vi } from 'vitest'
-import { darkColors, lightColors } from '@calepin/shared'
+import { darkColors, graphiteDarkColors, lightColors } from '@calepin/shared'
 import { cachedDiagram, mermaidConfig, renderDiagram } from './diagrams'
 
 const render = vi.fn(async (id: string) => ({
@@ -67,6 +67,14 @@ test('takes the Mermaid colors from the theme tokens', () => {
     darkMode: true,
   })
   expect(mermaidConfig('dark').securityLevel).toBe('strict')
+})
+
+test('draws Graphite diagrams in its own colors, dark when the theme is', () => {
+  expect(mermaidConfig('graphite-dark').themeVariables).toMatchObject({
+    primaryColor: graphiteDarkColors.butter,
+    darkMode: true,
+  })
+  expect(mermaidConfig('graphite-light').themeVariables?.darkMode).toBe(false)
 })
 
 test('draws two diagrams of different themes at once, each with its own theme', async () => {
