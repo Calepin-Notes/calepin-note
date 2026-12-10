@@ -4,13 +4,16 @@ import {
   brandCssVariables,
   colors,
   darkColors,
+  defaultThemeFamily,
   density,
   graphiteDarkColors,
   graphiteLightColors,
   isDarkTheme,
+  isThemeFamily,
   lightColors,
   pastelTokens,
   themeColors,
+  themeCredits,
   themeCssVariables,
   themeNames,
   themeFamilies,
@@ -20,6 +23,16 @@ import {
   type ThemePalette,
 } from "./brand.js";
 import { contrastRatio } from "./helpers/contrast.js";
+
+/** `color-mix(in srgb, <color> <share>, <base>)`, as the browser computes it. */
+function mixHex(color: string, base: string, share: number): string {
+  const channels = (hex: string) =>
+    [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16));
+  const mixed = channels(color).map((value, index) =>
+    Math.round(value * share + (channels(base)[index] ?? 0) * (1 - share)),
+  );
+  return `#${mixed.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+}
 
 describe("brand", () => {
   test("exposes a name and a tagline for every locale", () => {
@@ -55,7 +68,14 @@ describe("brand", () => {
   });
 
   test("tells the dark themes apart from the light ones", () => {
-    expect(themeNames.filter(isDarkTheme)).toEqual(["dark", "graphite-dark"]);
+    expect(themeNames.filter(isDarkTheme)).toEqual([
+      "dark",
+      "graphite-dark",
+      "nord-dark",
+      "solarized-dark",
+      "catppuccin-dark",
+      "gruvbox-dark",
+    ]);
   });
 
   test("gives every family a light and a dark theme", () => {
@@ -68,12 +88,37 @@ describe("brand", () => {
   });
 
   test("finds the family of every theme", () => {
-    expect(themeNames.map(themeFamilyOf)).toEqual([
-      "calepin",
-      "calepin",
-      "graphite",
-      "graphite",
-    ]);
+    expect(themeNames.map(themeFamilyOf)).toEqual(
+      themeFamilies.flatMap((family) => [family, family]),
+    );
+    expect(themeFamilyOf("nord-dark")).toBe("nord");
+  });
+
+  test("keeps Calepin first and as the default family", () => {
+    expect(themeFamilies[0]).toBe("calepin");
+    expect(defaultThemeFamily).toBe("calepin");
+  });
+
+  test("recognizes the theme families among arbitrary values", () => {
+    expect(themeFamilies.every(isThemeFamily)).toBe(true);
+    expect([null, undefined, "", "light", "Nord", 3].some(isThemeFamily)).toBe(
+      false,
+    );
+  });
+
+  test("has a palette for every theme and none besides", () => {
+    expect(Object.keys(themePalettes).sort()).toEqual([...themeNames].sort());
+  });
+
+  test("records the license and the source of every borrowed palette", () => {
+    const borrowed = themeFamilies.filter((family) => family !== "calepin");
+    expect(Object.keys(themeCredits).sort()).toEqual([...borrowed].sort());
+    for (const credit of Object.values(themeCredits)) {
+      expect(credit.license).toBe("MIT");
+      expect(credit.name).not.toBe("");
+      expect(credit.author).not.toBe("");
+      expect(credit.url).toMatch(/^https:\/\/github\.com\//);
+    }
   });
 
   test("emits the density tokens (14px text on a 20px line, 1px borders)", () => {
@@ -168,6 +213,27 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
       expect(
         contrastRatio(palette[text], palette.selected),
       ).toBeGreaterThanOrEqual(4.5);
+    },
+  );
+
+  test("keeps coral-deep at 3:1 or more on the selected row (icons)", () => {
+    expect(
+      contrastRatio(palette["coral-deep"], palette.selected),
+    ).toBeGreaterThanOrEqual(3);
+  });
+
+  // The editor colors strings and numbers with a pastel mixed into the text color.
+  test.each([
+    ["mint", 0.35],
+    ["lavender", 0.4],
+  ] as const)(
+    "keeps the editor's %s syntax tint at 4.5:1 on the editor and the page",
+    (pastel, share) => {
+      const tint = mixHex(palette[pastel], palette.cocoa, share);
+      const ratios = (["white", "cream"] as const).map((surface) =>
+        contrastRatio(tint, palette[surface]),
+      );
+      expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
     },
   );
 

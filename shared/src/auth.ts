@@ -1,6 +1,7 @@
 /**
  * Request and response contracts of the authentication API (SPEC §9).
  */
+import type { ThemeFamily } from './brand.js'
 import type { Locale } from './entities.js'
 
 export const passwordRules = { minLength: 10, maxLength: 128 } as const
@@ -30,12 +31,17 @@ export interface ResetPasswordInput {
 }
 
 /**
- * Body of `PATCH /api/account`. Phase 7 only takes the time zone (IANA
- * name), recorded by the SPA from the browser; e-mail, password and
- * language come with the account settings (phase 13).
+ * Body of `PATCH /api/account`: only the fields given change. The SPA
+ * records the browser's time zone (IANA name), the color theme chosen
+ * (SPEC §8.9) and, once, that the theme step of the first entry was shown
+ * or skipped. E-mail, password and language come with the account settings
+ * (phase 13).
  */
 export interface UpdateAccountInput {
-  timeZone: string
+  timeZone?: string
+  theme?: ThemeFamily
+  /** Only ever set: the step is shown once per account. */
+  themeStepSeen?: true
 }
 
 /** Error payload returned by the API for expected (domain) errors. */
