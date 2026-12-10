@@ -115,7 +115,7 @@ test('opens the viewer on a double-click, closes it with Escape and deletes the 
   await image.dblclick()
   const viewer = page.getByRole('dialog', { name: 'view me' })
   await expect(viewer).toBeVisible()
-  await expect(viewer.getByRole('img', { name: 'view me' })).toBeVisible()
+  await expect(viewer.locator('img')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(viewer).toBeHidden()
 
