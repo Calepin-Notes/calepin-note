@@ -32,6 +32,11 @@ export interface RenderOptions {
    * Without it, or when it answers `null`, such a link stays a link.
    */
   githubSnippet?: (link: GithubPermalink) => GithubSnippetState | null
+  /**
+   * `false` (the device setting is off): GitHub links are ordinary links and
+   * none is listed in `githubLinks`, so nothing is loaded. On by default.
+   */
+  githubSnippets?: boolean
 }
 
 export interface RenderResult {
@@ -80,6 +85,7 @@ export function renderMarkdown(source: string, options: RenderOptions): RenderRe
     highlight: options.highlight ?? (() => null),
     nonce: crypto.randomUUID(),
     codeBlocks: [],
+    githubSnippets: options.githubSnippets ?? true,
     githubSnippet: options.githubSnippet ?? (() => null),
     githubLinks: [],
   }

@@ -1,4 +1,4 @@
-import { computed, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { defaultLocale, isLocale } from '@calepin/shared'
 import { activityStats, notesByDay, statsNotice, tasksByDay, weekStartOf } from '@/helpers/activity_stats'
@@ -11,7 +11,8 @@ import { useStatsStore } from '@/stores/stats'
  * permanently deleted, the ones in the trash included (they were created
  * all the same). Tasks checked come from the stats store (local cache,
  * refreshed once when the page opens). Weeks start on the first day of the
- * week of the app's language.
+ * week of the app's language. "Today" is read again each time the page
+ * becomes visible: a tab left open overnight shows the new day.
  */
 export function useActivityStats() {
   const { locale } = useI18n()
@@ -32,7 +33,15 @@ export function useActivityStats() {
   const isEmpty = computed(() => stats.value.notesCreated + stats.value.tasksChecked === 0)
   const notice = computed(() => statsNotice(store.remote, store.fetchedAt !== null))
 
-  onMounted(() => void store.load())
+  function onVisibilityChange(): void {
+    if (document.visibilityState === 'visible') store.refreshToday()
+  }
+
+  onMounted(() => {
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    void store.load()
+  })
+  onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisibilityChange))
 
   return {
     stats,

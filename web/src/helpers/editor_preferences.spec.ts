@@ -11,7 +11,9 @@ test('falls back to the defaults for missing or broken values', () => {
   expect(parseEditorPreferences('{oops')).toEqual(defaultEditorPreferences)
   expect(parseEditorPreferences('"text"')).toEqual(defaultEditorPreferences)
   expect(
-    parseEditorPreferences('{"mode":"wysiwyg","wrap":1,"lineNumbers":"yes","fetchUrlTitles":"no"}')
+    parseEditorPreferences(
+      '{"mode":"wysiwyg","wrap":1,"lineNumbers":"yes","fetchUrlTitles":"no","githubSnippets":0}'
+    )
   ).toEqual(defaultEditorPreferences)
 })
 
@@ -22,6 +24,7 @@ test('keeps valid stored values', () => {
     lineNumbers: true,
     readingWidth: 'full',
     fetchUrlTitles: false,
+    githubSnippets: false,
   }
   expect(parseEditorPreferences(JSON.stringify(stored))).toEqual(stored)
 })
@@ -39,4 +42,11 @@ test('looks up the titles of pasted addresses unless it was turned off', () => {
   expect(defaultEditorPreferences.fetchUrlTitles).toBe(true)
   expect(parseEditorPreferences('{"lineNumbers":true}').fetchUrlTitles).toBe(true)
   expect(parseEditorPreferences('{"fetchUrlTitles":false}').fetchUrlTitles).toBe(false)
+})
+
+test('shows GitHub snippets unless it was turned off', () => {
+  expect(defaultEditorPreferences.githubSnippets).toBe(true)
+  expect(parseEditorPreferences('{"fetchUrlTitles":false}').githubSnippets).toBe(true)
+  expect(parseEditorPreferences('{"githubSnippets":false}').githubSnippets).toBe(false)
+  expect(parseEditorPreferences('{"githubSnippets":"false"}').githubSnippets).toBe(true)
 })

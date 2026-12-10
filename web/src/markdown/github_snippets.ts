@@ -70,11 +70,16 @@ function openDatabase(): LocalDatabase | null {
   }
 }
 
-/** Forgets everything when the database (the user) is no longer the same. */
+/**
+ * Forgets everything when the database (the user) is no longer the same,
+ * the loads under way included: what they bring back is refused
+ * (`remember`), so the new user starts their own instead of joining them.
+ */
 function scopeTo(db: LocalDatabase | null): void {
   if (db === owner) return
   owner = db
   memos.clear()
+  loading.clear()
   files = new BoundedCache(2 * maxGithubFileBytes, 20)
 }
 
@@ -189,7 +194,9 @@ export function loadGithubSnippets(
   const joined = wanted.flatMap(({ key }) => loading.get(key) ?? [])
   if (fresh.length === 0) return Promise.all(joined).then(() => undefined)
   const task = run(fresh, context).finally(() => {
-    for (const { key } of fresh) loading.delete(key)
+    // Only its own entries: another user's load may have taken the key since.
+    const own = fresh.filter(({ key }) => loading.get(key) === task)
+    for (const { key } of own) loading.delete(key)
   })
   for (const { key } of fresh) loading.set(key, task)
   return Promise.all([...joined, task]).then(() => undefined)

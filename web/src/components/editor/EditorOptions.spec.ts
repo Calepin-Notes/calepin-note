@@ -26,7 +26,7 @@ test('offers the title lookup of pasted links, on by default, with what it sends
   expect((toggle?.element as HTMLInputElement).checked).toBe(true)
   expect(wrapper.text()).toContain('Title of pasted links')
   expect(hint.text()).toBe(
-    `A pasted web address is sent to the ${brand.name} server, which reads the title of the page.`
+    `A pasted web address is sent to the ${brand.name} server, which reads the title of the page. An address with a query (?…) is never sent.`
   )
   wrapper.unmount()
 })
@@ -52,5 +52,34 @@ test('changes line numbers, reading width and wrapping', async () => {
   await wrap?.setValue('all')
 
   expect(useEditorStore().preferences).toMatchObject({ lineNumbers: true, readingWidth: 'full', wrap: 'all' })
+  wrapper.unmount()
+})
+
+test('offers the GitHub snippets, on by default, with what the device contacts', async () => {
+  const wrapper = await openOptions()
+
+  const toggle = wrapper.findAll('input[type="checkbox"]')[2]
+  const hint = wrapper.get(`#${toggle?.attributes('aria-describedby')}`)
+
+  expect((toggle?.element as HTMLInputElement).checked).toBe(true)
+  expect(wrapper.text()).toContain('GitHub snippets')
+  expect(hint.text()).toBe(
+    'When a note is opened, this device contacts GitHub to load the lines its links quote.'
+  )
+  wrapper.unmount()
+})
+
+test('turns the GitHub snippets off and on again, kept on the device', async () => {
+  const wrapper = await openOptions()
+  const toggle = wrapper.findAll('input[type="checkbox"]')[2]
+
+  await toggle?.setValue(false)
+  expect(useEditorStore().preferences.githubSnippets).toBe(false)
+  expect(localStorage.length).toBeGreaterThan(0)
+  setActivePinia(createPinia())
+  expect(useEditorStore().preferences.githubSnippets).toBe(false)
+
+  await toggle?.setValue(true)
+  expect(useEditorStore().preferences.githubSnippets).toBe(true)
   wrapper.unmount()
 })

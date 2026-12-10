@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { strFromU8, unzipSync } from 'fflate'
-import { brand } from '@calepin/shared'
+import { brand, parseGithubPermalink } from '@calepin/shared'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
 import { eventually, storedNote } from '@/test/library'
+import { saveGithubSnippet } from '@/db/github_snippets'
+import { useLocalDatabase } from '@/db/session'
+import { toGithubSnippetRow } from '@/helpers/github_snippets'
+import { resetGithubSnippets } from '@/markdown/github_snippets'
+import { useEditorStore } from '@/stores/editor'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { useExportsStore } from '@/stores/exports'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -115,4 +120,30 @@ test('an exported HTML note embeds its attachment images', async () => {
   expect(html).toContain('src="data:image/webp;base64,QQ=="')
   expect(html).toContain('alt="my cat"')
   expect(html).not.toContain('attachment:')
+})
+
+test('an exported HTML note embeds a cached GitHub snippet, unless the setting is off', async () => {
+  resetGithubSnippets()
+  const permalink = 'https://github.com/acme/tools/blob/main/a.ts#L5'
+  const link = parseGithubPermalink(permalink)
+  if (!link) throw new Error('link expected')
+  const lines = { code: 'const a = 1', startLine: 5, endLine: 5, truncated: false }
+  await saveGithubSnippet(useLocalDatabase(), toGithubSnippetRow(link, lines, new Date().toISOString()))
+  // A first paragraph: happy-dom drops the first element DOMPurify returns.
+  const id = await noteIn(inboxId, 'Code', `Intro\n\n${permalink}`)
+  const { exportNote } = withSetup(useExport).result
+
+  useEditorStore().setPreference('githubSnippets', false)
+  await exportNote(id, 'html')
+  const plain = (await downloads.at(-1)?.blob.text()) ?? ''
+
+  useEditorStore().setPreference('githubSnippets', true)
+  await exportNote(id, 'html')
+  const embedded = (await downloads.at(-1)?.blob.text()) ?? ''
+
+  expect(plain).not.toContain('<figure')
+  expect(plain).not.toContain('a.ts · L5')
+  expect(plain).toContain(`href="${permalink}"`)
+  expect(embedded).toContain('<figure')
+  expect(embedded).toContain('a.ts · L5')
 })

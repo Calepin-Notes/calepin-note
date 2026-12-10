@@ -135,3 +135,46 @@ test('a GitHub link inside a sentence stays an ordinary link', async ({ page }) 
   await expect(snippet(page)).toHaveCount(0)
   expect(asked).toBe(0)
 })
+
+test('with GitHub snippets turned off, the link stays a link, GitHub is not contacted and the setting survives a reload', async ({
+  page,
+}) => {
+  let asked = 0
+  await page.route(rawGithub, async (route) => {
+    asked += 1
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/plain; charset=utf-8',
+      headers: { 'access-control-allow-origin': '*' },
+      body: `${fileLines.join('\n')}\n`,
+    })
+  })
+  const link = `https://github.com/acme/tools/blob/${sha}/src/off.ts#L2-L3`
+  const toggle = page.getByRole('checkbox', { name: 'GitHub snippets' })
+
+  await createNote(page, 'Snippets off')
+  await page.getByRole('button', { name: 'Display options' }).click()
+  await expect(toggle).toBeChecked()
+  await expect(page.getByText(/this device contacts GitHub/)).toBeVisible()
+  await toggle.uncheck()
+  await page.keyboard.press('Escape')
+  await content(page).click()
+  await page.keyboard.insertText(`${link}\n`)
+  await page.keyboard.press('ControlOrMeta+e')
+
+  await expect(preview(page).getByRole('link', { name: link })).toHaveAttribute('href', link)
+  await expect(snippet(page)).toHaveCount(0)
+
+  await reopen(page, 'Snippets off')
+
+  await expect(preview(page).getByRole('link', { name: link })).toBeVisible()
+  await expect(snippet(page)).toHaveCount(0)
+  expect(asked).toBe(0)
+  await page.getByRole('button', { name: 'Display options' }).click()
+  await expect(toggle).not.toBeChecked()
+
+  // Back on: the open note is rendered again, with the code this time.
+  await toggle.check()
+  await expect(snippet(page).locator('code .line')).toHaveText(fileLines.slice(1, 3))
+  expect(asked).toBe(1)
+})

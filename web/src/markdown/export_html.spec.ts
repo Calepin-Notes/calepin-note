@@ -200,3 +200,17 @@ test('does not look for snippets in a note without such a link', async () => {
 
   expect(loadGithubSnippets).not.toHaveBeenCalled()
 })
+
+test('with the setting off, a cached GitHub snippet is exported as a plain link and the cache is not read', async () => {
+  snippets.rows.set('a.ts', {
+    status: 'loaded',
+    snippet: { code: 'const a = 1', startLine: 5, endLine: 5, truncated: false },
+  })
+
+  const html = await renderExportHtml(permalink, { labels, drawDiagram: fakeDiagram, githubSnippets: false })
+  const root = dom(html)
+
+  expect(root.querySelector('.github-snippet')).toBeNull()
+  expect(root.querySelector('p > a')?.getAttribute('href')).toBe(permalink)
+  expect(loadGithubSnippets).not.toHaveBeenCalled()
+})

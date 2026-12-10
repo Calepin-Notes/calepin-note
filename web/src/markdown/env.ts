@@ -43,6 +43,11 @@ export interface RenderEnv extends Env {
   /** Code blocks met while rendering, for the highlighter. */
   codeBlocks: { code: string; lang: string }[]
   /**
+   * Whether a GitHub link alone in its paragraph is looked at all (a device
+   * setting): when false it stays an ordinary link and is not listed.
+   */
+  githubSnippets: boolean
+  /**
    * What is known of the code behind a GitHub link that stands alone in a
    * paragraph; `null` leaves the paragraph as an ordinary link.
    */

@@ -66,3 +66,11 @@ test('gives up after the timeout', async () => {
 
   expect(await fetchUrlTitle('https://example.test', { timeoutMs: 20 })).toBeNull()
 })
+
+test('never sends an address with a query string', async () => {
+  const fetchMock = mockFetch(json({ title: 'Signed in' }))
+
+  expect(await fetchUrlTitle('https://example.test/sign-in?token=abc')).toBeNull()
+
+  expect(fetchMock).not.toHaveBeenCalled()
+})

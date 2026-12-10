@@ -446,3 +446,87 @@ test('a title arriving after the note was replaced changes nothing', async () =>
 
   expect(text(target)).toBe(url)
 })
+
+test('a query typed after the address while the title was awaited keeps it bare', async () => {
+  const lookup = deferred()
+  const target = editor('', { fetcher: lookup.fetcher })
+  paste(target, url)
+  type(target, '?')
+  type(target, 'id=3')
+
+  await lookup.resolve('Example')
+
+  expect(text(target)).toBe(`${url}?id=3`)
+  expect(pastedLinks(target.state)).toEqual([])
+  expect(choice()).toBeNull()
+})
+
+test('a dot followed by more of the address keeps it bare, a dot ending the sentence does not', async () => {
+  const extended = deferred()
+  const first = editor('', { fetcher: extended.fetcher })
+  paste(first, url)
+  type(first, '.html')
+  await extended.resolve('Example')
+  expect(text(first)).toBe(`${url}.html`)
+  first.destroy()
+
+  const ended = deferred()
+  const second = editor('', { fetcher: ended.fetcher })
+  paste(second, url)
+  type(second, '. Next')
+  await ended.resolve('Example')
+  expect(text(second)).toBe(`[Example](${url}). Next`)
+})
+
+test('an exclamation mark or a closing bracket typed before the address keeps it bare', async () => {
+  const image = deferred()
+  const first = editor('', { fetcher: image.fetcher })
+  paste(first, url)
+  type(first, '!', 0)
+  await image.resolve('Example')
+  expect(text(first)).toBe(`!${url}`)
+  expect(pastedLinks(first.state)).toEqual([])
+  first.destroy()
+
+  const reference = deferred()
+  const second = editor('', { fetcher: reference.fetcher })
+  paste(second, url)
+  type(second, '[a]', 0)
+  await reference.resolve('Example')
+  expect(text(second)).toBe(`[a]${url}`)
+})
+
+test('an address put between parentheses while the title was awaited still gets its title', async () => {
+  const lookup = deferred()
+  const target = editor('', { fetcher: lookup.fetcher })
+  paste(target, url)
+  type(target, ')')
+  type(target, '(see ', 0)
+
+  await lookup.resolve('Example')
+
+  expect(text(target)).toBe(`(see [Example](${url}))`)
+})
+
+test('the title of a page with a pipe does not break the table row it is pasted in', async () => {
+  const lookup = deferred()
+  const target = editor('| a |\n| - |\n|  |', { fetcher: lookup.fetcher, cursor: 14 })
+  paste(target, url)
+
+  await lookup.resolve('Docs | Example')
+
+  expect(text(target)).toBe(`| a |\n| - |\n| [Docs \\| Example](${url}) |`)
+})
+
+test('an address with a query string is pasted as it is: no lookup, no format choice', () => {
+  const { fetcher } = deferred()
+  const target = editor('see ', { fetcher })
+  const oneTime = 'https://example.test/sign-in?token=abc'
+
+  expect(urlPasteTarget(target.state, oneTime)).toBeNull()
+  expect(paste(target, oneTime)).toBe(false)
+
+  expect(fetcher).not.toHaveBeenCalled()
+  expect(pastedLinks(target.state)).toEqual([])
+  expect(choice()).toBeNull()
+})

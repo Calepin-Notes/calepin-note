@@ -100,6 +100,27 @@ test('a pasted address is written at once, gets the title of its page and surviv
   await page.keyboard.press('ControlOrMeta+e')
 })
 
+test('an address with a query string is never sent: it stays as pasted, without a format choice', async ({
+  page,
+}) => {
+  const lookup = await mockTitle(page, 'Signed in')
+  lookup.release()
+  const oneTime = 'https://example.test/sign-in?token=abc'
+  await createNote(page, 'One-time link')
+  await page.keyboard.insertText('Read ')
+
+  await pasteText(page, oneTime)
+  await page.keyboard.insertText(' and ')
+  // A second paste, looked up: its answer shows that the first one was not asked.
+  await pasteText(page, address)
+
+  await expect(content(page)).toHaveText(`Read ${oneTime} and [Signed in](${address})`)
+  expect(lookup.requests).toEqual([address])
+
+  await reopen(page, 'One-time link')
+  await expect(content(page)).toHaveText(`Read ${oneTime} and [Signed in](${address})`)
+})
+
 test('the format choice keeps the address bare, from the keyboard', async ({ page }) => {
   const lookup = await mockTitle(page, 'Example Domain')
   await createNote(page, 'Bare by choice')

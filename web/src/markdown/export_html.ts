@@ -20,6 +20,8 @@ export interface ExportHtmlOptions {
   drawDiagram?: (source: string) => Promise<string>
   /** `data:` URI of an attachment image (null when its file is not available). */
   resolveImage?: (id: string) => Promise<string | null>
+  /** `false` (the device setting is off): GitHub links stay links, the cache is not read. */
+  githubSnippets?: boolean
 }
 
 /** Elements only useful inside the app: buttons, and KaTeX's styled copy of each formula. */
@@ -90,12 +92,18 @@ function exportSnippet(link: GithubPermalink): GithubSnippetState | null {
  * Rendered body of a note: KaTeX and highlighting are awaited (unknown languages and
  * a failed Shiki load leave plain code), then the HTML is made static.
  * GitHub snippets come from the local cache only: an export never goes to
- * the network, so a link whose code was never shown on this device stays a link.
+ * the network, so a link whose code was never shown on this device stays a link;
+ * with the device setting off, every such link does.
  */
 export async function renderExportHtml(body: string, options: ExportHtmlOptions): Promise<string> {
   await loadMath()
   const render = () =>
-    renderMarkdown(body, { labels: options.labels, highlight: cachedHighlight, githubSnippet: exportSnippet })
+    renderMarkdown(body, {
+      labels: options.labels,
+      highlight: cachedHighlight,
+      githubSnippet: exportSnippet,
+      githubSnippets: options.githubSnippets,
+    })
   let rendered = render()
   if (rendered.githubLinks.length > 0) {
     await loadGithubSnippets(rendered.githubLinks, { network: false }).catch(() => undefined)

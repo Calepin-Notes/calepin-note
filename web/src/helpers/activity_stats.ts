@@ -184,13 +184,16 @@ export function positionOfDay(weeks: readonly ActivityStatsDay[][], day: DayKey)
 /**
  * Where the task series stands with the server:
  * - `idle` nothing asked yet, `fetching` a refresh is running, `fresh` it went through;
+ * - `partial`: the refresh stopped at its call budget with more history to come (next visit);
  * - `offline`: no connection, the cache is shown;
  * - `session`: the session expired or belongs to another account (the sync alert offers to sign in again);
  * - `error`: the server or the local database failed (5xx, 429…), the cache is shown.
  */
-export type TaskChecksRemote = 'idle' | 'fetching' | 'fresh' | 'offline' | 'session' | 'error'
+export type TaskChecksRemote = 'idle' | 'fetching' | 'fresh' | 'partial' | 'offline' | 'session' | 'error'
 
-export function classifyStatsError(error: unknown): Exclude<TaskChecksRemote, 'idle' | 'fetching' | 'fresh'> {
+export function classifyStatsError(
+  error: unknown
+): Exclude<TaskChecksRemote, 'idle' | 'fetching' | 'fresh' | 'partial'> {
   if (!(error instanceof ApiError)) return 'error'
   const problem = classifySyncError(error)
   if (problem === 'offline') return 'offline'
@@ -200,7 +203,7 @@ export function classifyStatsError(error: unknown): Exclude<TaskChecksRemote, 'i
 /** Notice shown under the heatmap about the task series. */
 export interface StatsNotice {
   /** i18n key under `stats.notice`. */
-  key: 'needsConnection' | 'offline' | 'failed' | 'failedNoCache' | 'updating' | 'updated'
+  key: 'needsConnection' | 'offline' | 'failed' | 'failedNoCache' | 'updating' | 'updated' | 'partial'
   /** `prominent`: the series is missing; `discreet`: a line of small text. */
   tone: 'prominent' | 'discreet'
 }
@@ -213,6 +216,11 @@ export function statsNotice(remote: TaskChecksRemote, hasCache: boolean): StatsN
   if (remote === 'error' || remote === 'session') {
     return { key: hasCache ? 'failed' : 'failedNoCache', tone: 'discreet' }
   }
-  if (remote === 'fetching') return { key: 'updating', tone: 'discreet' }
-  return remote === 'fresh' ? { key: 'updated', tone: 'discreet' } : null
+  const settled: Partial<Record<TaskChecksRemote, StatsNotice['key']>> = {
+    fetching: 'updating',
+    fresh: 'updated',
+    partial: 'partial',
+  }
+  const key = settled[remote]
+  return key ? { key, tone: 'discreet' } : null
 }

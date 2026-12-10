@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { maxUrlTitleLength, maxUrlTitleUrlLength } from '@calepin/shared'
 import {
+  allowsTitleLookup,
   continuesUrl,
   linkDestination,
   linkLabelFromTitle,
@@ -8,11 +9,21 @@ import {
   opensLinkDestination,
   pastedUrlOf,
   standsAloneOnLine,
+  standsAsPastedUrl,
 } from './url_paste'
 
 test('recognises a paste made of one web address', () => {
-  expect(pastedUrlOf('https://example.test/a?b=1#c')).toBe('https://example.test/a?b=1#c')
+  expect(pastedUrlOf('https://example.test/a/b#c')).toBe('https://example.test/a/b#c')
   expect(pastedUrlOf('  HTTP://example.test \n')).toBe('HTTP://example.test')
+})
+
+test('never looks up an address with a query string, which may be a one-time link', () => {
+  expect(allowsTitleLookup('https://example.test/a/b#c')).toBe(true)
+  expect(allowsTitleLookup('https://example.test/sign-in?token=abc')).toBe(false)
+  expect(allowsTitleLookup('https://example.test/?')).toBe(false)
+  expect(allowsTitleLookup('https://example.test/#/confirm?code=1')).toBe(false)
+  expect(pastedUrlOf('https://example.test/unsubscribe?u=1&t=2')).toBeNull()
+  expect(pastedUrlOf('https://example.test/a?b=1#c')).toBeNull()
 })
 
 test('refuses other schemes, several addresses, text and broken addresses', () => {
@@ -104,4 +115,54 @@ test('sees no destination in ordinary text', () => {
 test('tells a line made of list or quote markers from a line with text', () => {
   expect(['', '   ', '- ', '> ', '> - ', '1. ', '  * '].every(standsAloneOnLine)).toBe(true)
   expect(['see ', '- [ ] ', '# ', '| a |', '- x'].some(standsAloneOnLine)).toBe(false)
+})
+
+test('escapes the pipe of a title, which would end a table cell', () => {
+  expect(linkLabelFromTitle('Docs | Example')).toBe('Docs \\| Example')
+  expect(linkMarkdown({ format: 'titled', url: 'https://example.test/a', label: 'Docs \\| Example' })).toBe(
+    '[Docs \\| Example](https://example.test/a)'
+  )
+})
+
+test('an address between spaces, line ends or opening and closing punctuation stands as pasted', () => {
+  expect(standsAsPastedUrl('', '')).toBe(true)
+  expect(standsAsPastedUrl('see ', ' is nice')).toBe(true)
+  expect(standsAsPastedUrl('- ', '')).toBe(true)
+  expect(standsAsPastedUrl('| ', ' |')).toBe(true)
+  expect(['(', '[', '«', 'see\t'].every((before) => standsAsPastedUrl(before, ''))).toBe(true)
+  expect(
+    ['.', ',', ';', ':', '!', '?', ')', ']', '"', "'", '»'].every((after) => standsAsPastedUrl('', after))
+  ).toBe(true)
+  expect(standsAsPastedUrl('(see ', ') and')).toBe(true)
+  expect(standsAsPastedUrl('', '. Next')).toBe(true)
+})
+
+test('text that goes on with the address after it refuses the titled link', () => {
+  expect(standsAsPastedUrl('', '?id=3')).toBe(false)
+  expect(standsAsPastedUrl('', '.html')).toBe(false)
+  expect(standsAsPastedUrl('', ':8080')).toBe(false)
+  expect(standsAsPastedUrl('', ',a')).toBe(false)
+  expect(standsAsPastedUrl('', ';a')).toBe(false)
+  expect(standsAsPastedUrl('', '!x')).toBe(false)
+  expect(standsAsPastedUrl('', '(1)')).toBe(false)
+  expect(standsAsPastedUrl('', ')x')).toBe(false)
+  expect(standsAsPastedUrl('', '/more')).toBe(false)
+  expect(standsAsPastedUrl('', 'x')).toBe(false)
+})
+
+test('markup around the address refuses the titled link', () => {
+  // `![Title](url)` would be an image, `][Title](url)` a broken reference.
+  expect(standsAsPastedUrl('!', '')).toBe(false)
+  expect(standsAsPastedUrl('see !', '')).toBe(false)
+  expect(standsAsPastedUrl('[text]', '')).toBe(false)
+  expect(standsAsPastedUrl('<', '>')).toBe(false)
+  expect(standsAsPastedUrl('[text](', ')')).toBe(false)
+  expect(standsAsPastedUrl('[', '](other)')).toBe(false)
+  expect(standsAsPastedUrl('[', '][ref]')).toBe(false)
+  expect(standsAsPastedUrl('[', ']: note')).toBe(false)
+  expect(standsAsPastedUrl('x', '')).toBe(false)
+  expect(standsAsPastedUrl('<a href="', '"')).toBe(false)
+  expect(standsAsPastedUrl("'", "'")).toBe(false)
+  expect(standsAsPastedUrl('[ref]: ', '')).toBe(false)
+  expect(standsAsPastedUrl('href=', '')).toBe(false)
 })

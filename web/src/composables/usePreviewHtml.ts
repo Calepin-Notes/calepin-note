@@ -17,7 +17,9 @@ import type { PreviewLabels } from '@/markdown/env'
  * language, which triggers one more render. A GitHub link alone in its
  * paragraph shows the code it points to (SPEC §8.3): a placeholder first,
  * then the code once the local cache or the network has it; links that
- * failed are tried again when the network comes back.
+ * failed are tried again when the network comes back. With the device
+ * setting off (`githubSnippets`), such a link stays a link and nothing is
+ * asked, not even to the local cache; changing the setting renders again.
  */
 /** The code known for a link, a placeholder otherwise. */
 function previewSnippet(link: GithubPermalink): GithubSnippetState {
@@ -29,6 +31,8 @@ export interface PreviewHtmlOptions {
   delay?: number
   /** While true (a diagram is full screen), renders wait. */
   paused?: Ref<boolean>
+  /** The device setting; snippets are shown when it is left out. */
+  githubSnippets?: Ref<boolean>
 }
 
 export function usePreviewHtml(
@@ -36,7 +40,7 @@ export function usePreviewHtml(
   labels: Ref<PreviewLabels>,
   options: PreviewHtmlOptions = {}
 ) {
-  const { delay = 120, paused = ref(false) } = options
+  const { delay = 120, paused = ref(false), githubSnippets = ref(true) } = options
   const html = ref('')
   let timer: ReturnType<typeof setTimeout> | undefined
   let generation = 0
@@ -53,6 +57,7 @@ export function usePreviewHtml(
       labels: labels.value,
       highlight: cachedHighlight,
       githubSnippet: previewSnippet,
+      githubSnippets: githubSnippets.value,
     })
     html.value = result.html
     if (afterHighlight) return
@@ -97,7 +102,7 @@ export function usePreviewHtml(
     held = false
     render()
   })
-  watch(labels, () => render())
+  watch([labels, githubSnippets], () => render())
   render()
   onScopeDispose(() => {
     clearTimeout(timer)

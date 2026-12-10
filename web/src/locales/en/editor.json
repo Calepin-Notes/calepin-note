@@ -38,7 +38,9 @@
         "prose": "Prose only"
       },
       "fetchUrlTitles": "Title of pasted links",
-      "fetchUrlTitlesHint": "A pasted web address is sent to the {name} server, which reads the title of the page."
+      "fetchUrlTitlesHint": "A pasted web address is sent to the {name} server, which reads the title of the page. An address with a query (?…) is never sent.",
+      "githubSnippets": "GitHub snippets",
+      "githubSnippetsHint": "When a note is opened, this device contacts GitHub to load the lines its links quote."
     },
     "toolbar": {
       "label": "Formatting (Alt+F10)",

@@ -35,7 +35,8 @@
       "failed": "Tasks checked could not be refreshed. Last updated {date}.",
       "failedNoCache": "Tasks checked could not be loaded for now.",
       "updating": "Updating tasks checked…",
-      "updated": "Tasks checked updated {date}."
+      "updated": "Tasks checked updated {date}.",
+      "partial": "Tasks checked are not all loaded yet: the rest of the history will be fetched on the next visit."
     }
   }
 }

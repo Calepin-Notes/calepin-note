@@ -1,11 +1,13 @@
 import type { UrlTitleRequest, UrlTitleResponse } from '@calepin/shared'
 import { apiRequest } from '@/api/client'
+import { allowsTitleLookup } from '@/helpers/url_paste'
 
 /**
  * Title of the page behind a pasted address (SPEC §8.2), read by the
  * server. A convenience, never an error for the user: offline, signed out,
  * throttled, too slow or unreadable all answer `null`, and nothing is
- * queued for later.
+ * queued for later. An address with a query string is never sent
+ * (`allowsTitleLookup`).
  */
 export const urlTitleTimeoutMs = 8_000
 
@@ -24,7 +26,7 @@ function deadline(ms: number): { expired: Promise<null>; cancel: () => void } {
 
 /** Never throws and never waits longer than the timeout. No request at all while offline. */
 export async function fetchUrlTitle(url: string, options: UrlTitleOptions = {}): Promise<string | null> {
-  if (!navigator.onLine) return null
+  if (!navigator.onLine || !allowsTitleLookup(url)) return null
   const body: UrlTitleRequest = { url }
   const { expired, cancel } = deadline(options.timeoutMs ?? urlTitleTimeoutMs)
   const answer = apiRequest<UrlTitleResponse>('POST', '/api/url-title', body).then(

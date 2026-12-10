@@ -223,3 +223,13 @@ test('several snippets keep their own source lines, and a footnote with one stil
   expect(lines.slice(0, 2)).toEqual(['1', '5'])
   expect(githubLinks.map((link: GithubPermalink) => link.path)).toContain('b.py')
 })
+
+test('with snippets turned off, a link alone in its paragraph stays a link and is not listed', () => {
+  const result = renderMarkdown(url, { labels, githubSnippet: () => loaded(), githubSnippets: false })
+  const root = document.createElement('div')
+  root.innerHTML = result.html
+
+  expect(root.querySelector('.github-snippet')).toBeNull()
+  expect(root.querySelector('p > a')?.getAttribute('href')).toBe(url)
+  expect(result.githubLinks).toEqual([])
+})

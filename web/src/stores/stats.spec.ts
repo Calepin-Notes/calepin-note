@@ -169,20 +169,39 @@ test('a session of another account stops the refresh and lets the sync engine te
   expect(syncNow).toHaveBeenCalledTimes(1)
 })
 
-test('stops after the call budget and goes on from the cursor next time', async () => {
+test('stops after the call budget without claiming to be up to date, and goes on from the cursor next time', async () => {
   const stats = useStatsStore()
-  const transport = {
-    taskChecks: vi.fn<StatsTransport['taskChecks']>(async () => ({
-      checks: [],
-      next_since: recent(1),
-      has_more: true,
-    })),
-  }
+  const cursor = recent(1)
+  const more = { checks: [check('a', 2)], next_since: cursor, has_more: true }
+  const transport = { taskChecks: vi.fn<StatsTransport['taskChecks']>(async () => more) }
 
   await stats.load({ transport })
 
   expect(transport.taskChecks).toHaveBeenCalledTimes(maxTaskCheckCalls)
+  expect(stats.checks).toEqual(more.checks)
+  expect(stats.remote).toBe('partial')
+  expect(stats.fetchedAt).toBeNull()
+  expect(await readTaskChecksState(useLocalDatabase())).toEqual({ since: cursor, fetchedAt: null })
+
+  const rest = transportOf({ checks: [], next_since: cursor, has_more: false })
+  await stats.load({ transport: rest })
+
+  expect(rest.taskChecks).toHaveBeenCalledWith(cursor)
   expect(stats.remote).toBe('fresh')
+  expect(stats.fetchedAt).not.toBeNull()
+})
+
+test('a refresh cut short keeps the date of the last complete one', async () => {
+  const stats = useStatsStore()
+  await stats.load({ transport: transportOf({ checks: [], next_since: recent(3), has_more: false }) })
+  const complete = stats.fetchedAt
+  const more = { checks: [], next_since: recent(1), has_more: true }
+
+  await stats.load({ transport: { taskChecks: vi.fn<StatsTransport['taskChecks']>(async () => more) } })
+
+  expect(stats.remote).toBe('partial')
+  expect(stats.fetchedAt).toBe(complete)
+  expect((await readTaskChecksState(useLocalDatabase())).fetchedAt).toBe(complete)
 })
 
 test('drops cached entries older than the history window', async () => {
@@ -231,4 +250,93 @@ test('a local database failure is told as an error, without throwing', async () 
 
   expect(stats.loaded).toBe(true)
   expect(stats.remote).toBe('error')
+})
+
+/** A transport whose answers are given by the test, one call at a time. */
+function heldTransport() {
+  const answers: ((page: TaskChecksResponse | Error) => void)[] = []
+  const taskChecks = vi.fn<StatsTransport['taskChecks']>(
+    () =>
+      new Promise((resolve, reject) =>
+        answers.push((page) => (page instanceof Error ? reject(page) : resolve(page)))
+      )
+  )
+  return { taskChecks, answer: (page: TaskChecksResponse | Error) => answers.shift()?.(page) }
+}
+
+const otherUserId = '0190c0de-0000-7000-8000-00000000000b'
+
+test('another account does not join the refresh of the previous one', async () => {
+  const stats = useStatsStore()
+  const library = useLibraryStore()
+  const first = heldTransport()
+  const previous = stats.load({ transport: first })
+  await vi.waitFor(() => expect(first.taskChecks).toHaveBeenCalledTimes(1))
+
+  await library.stop()
+  await library.start(otherUserId)
+  const mine = check('mine', 1)
+  const second = transportOf({ checks: [mine], next_since: mine.at, has_more: false })
+  const loading = stats.load({ transport: second })
+  first.answer({ checks: [check('theirs', 1)], next_since: recent(1), has_more: false })
+  await Promise.all([previous, loading])
+
+  expect(second.taskChecks).toHaveBeenCalledTimes(1)
+  expect(stats.loaded).toBe(true)
+  expect(stats.remote).toBe('fresh')
+  expect(stats.checks).toEqual([mine])
+})
+
+test("the end of a previous account's refresh does not let a second one start next to the new one", async () => {
+  const stats = useStatsStore()
+  const library = useLibraryStore()
+  const first = heldTransport()
+  const previous = stats.load({ transport: first })
+  await vi.waitFor(() => expect(first.taskChecks).toHaveBeenCalledTimes(1))
+  await library.stop()
+  await library.start(otherUserId)
+  const second = heldTransport()
+  const loading = stats.load({ transport: second })
+  await vi.waitFor(() => expect(second.taskChecks).toHaveBeenCalledTimes(1))
+
+  first.answer(new ApiError(0, 'E_NETWORK'))
+  await previous
+  const joined = stats.load({ transport: second })
+  second.answer({ checks: [], next_since: recent(0), has_more: false })
+  await Promise.all([loading, joined])
+
+  expect(second.taskChecks).toHaveBeenCalledTimes(1)
+  expect(stats.remote).toBe('fresh')
+})
+
+test('a failure answered after the account changed shows nothing of the previous account', async () => {
+  const stats = useStatsStore()
+  const library = useLibraryStore()
+  const theirs = check('theirs', 2)
+  await saveTaskChecksPage(useLocalDatabase(), { checks: [theirs], next_since: theirs.at })
+  const first = heldTransport()
+  const previous = stats.load({ transport: first })
+  await vi.waitFor(() => expect(first.taskChecks).toHaveBeenCalledTimes(1))
+  const syncNow = vi.spyOn(useSyncStore(), 'syncNow').mockResolvedValue(null)
+
+  // The failure is being handled (cache read again) when the account changes.
+  first.answer(new ApiError(401, 'E_UNAUTHORIZED'))
+  const switched = library.stop().then(() => library.start(otherUserId))
+  await Promise.all([previous, switched])
+
+  expect(stats.checks).toEqual([])
+  expect(stats.loaded).toBe(false)
+  expect(stats.remote).toBe('idle')
+  expect(syncNow).not.toHaveBeenCalled()
+})
+
+test('reads today again on demand', () => {
+  const stats = useStatsStore()
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2027, 0, 1, 0, 0, 5))
+
+  stats.refreshToday()
+
+  expect(stats.today).toBe('2027-01-01')
+  vi.useRealTimers()
 })

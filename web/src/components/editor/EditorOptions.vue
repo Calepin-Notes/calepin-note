@@ -11,7 +11,8 @@ import BaseToggle from '@/components/base/BaseToggle.vue'
 
 /**
  * Options of the editor (SPEC §8.2): line numbers, reading width, line
- * wrapping, and whether pasted web addresses get the title of their page.
+ * wrapping, whether pasted web addresses get the title of their page and
+ * whether GitHub links show the code they point to.
  */
 const { t } = useI18n()
 const editor = useEditorStore()
@@ -49,6 +50,12 @@ const wrapOptions = computed(() =>
       :label="t('editor.options.fetchUrlTitles')"
       :hint="t('editor.options.fetchUrlTitlesHint', { name: brand.name })"
       @update:model-value="editor.setPreference('fetchUrlTitles', $event)"
+    />
+    <BaseToggle
+      :model-value="editor.preferences.githubSnippets"
+      :label="t('editor.options.githubSnippets')"
+      :hint="t('editor.options.githubSnippetsHint')"
+      @update:model-value="editor.setPreference('githubSnippets', $event)"
     />
   </BasePopover>
 </template>

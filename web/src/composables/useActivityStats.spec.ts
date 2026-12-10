@@ -7,6 +7,7 @@ import { useLocalDatabase } from '@/db/session'
 import { saveTaskChecksPage } from '@/db/task_checks'
 import { eventually } from '@/test/library'
 import { useNotesStore } from '@/stores/notes'
+import { useStatsStore } from '@/stores/stats'
 import { useActivityStats } from './useActivityStats'
 
 let inboxId: string
@@ -133,4 +134,27 @@ test('a failed refresh keeps the cached figures and is told discreetly', async (
   await eventually(() => expect(result.notice.value).toEqual({ key: 'failedNoCache', tone: 'discreet' }))
   expect(result.stats.value.tasksChecked).toBe(2)
   vi.unstubAllGlobals()
+})
+
+test('reads today again when the page becomes visible, and no longer once unmounted', async () => {
+  const { result, wrapper } = withSetup(() => useActivityStats())
+  await eventually(() => expect(result.loading.value).toBe(false))
+  const store = useStatsStore()
+  const visibility = vi.spyOn(document, 'visibilityState', 'get')
+
+  // Hidden: nothing to draw, the day is left alone.
+  store.today = '2020-01-01'
+  visibility.mockReturnValue('hidden')
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(result.today.value).toBe('2020-01-01')
+
+  visibility.mockReturnValue('visible')
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(result.today.value).toBe(todayKey())
+  expect(result.stats.value.weeks.flat().some((day) => day.day === todayKey() && !day.future)).toBe(true)
+
+  wrapper.unmount()
+  store.today = '2020-01-01'
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(store.today).toBe('2020-01-01')
 })

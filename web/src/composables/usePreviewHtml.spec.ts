@@ -199,3 +199,36 @@ test('stops listening to the loader and the network once disposed', () => {
   expect(retryGithubSnippets).not.toHaveBeenCalled()
   expect(loadGithubSnippets).toHaveBeenCalledTimes(1)
 })
+
+test('with the setting off, a GitHub link stays a link and nothing is asked', () => {
+  snippets.states.set('a.ts', loadedSnippet)
+  const scope = effectScope()
+  const preview = scope.run(() =>
+    usePreviewHtml(ref(`text\n\n${permalink}`), labels, { githubSnippets: ref(false) })
+  )
+
+  expect(preview?.html.value).not.toContain('github-snippet')
+  expect(preview?.html.value).toContain(`<a href="${permalink}"`)
+  expect(loadGithubSnippets).not.toHaveBeenCalled()
+  scope.stop()
+})
+
+test('turning the setting on or off renders the open note again', async () => {
+  const githubSnippets = ref(false)
+  const scope = effectScope()
+  const preview = scope.run(() => usePreviewHtml(ref(permalink), labels, { githubSnippets }))
+  expect(preview?.html.value).not.toContain('github-snippet')
+
+  githubSnippets.value = true
+  await nextTick()
+
+  expect(preview?.html.value).toContain('github-snippet-pending')
+  expect(loadGithubSnippets).toHaveBeenCalledTimes(1)
+
+  githubSnippets.value = false
+  await nextTick()
+
+  expect(preview?.html.value).not.toContain('github-snippet')
+  expect(loadGithubSnippets).toHaveBeenCalledTimes(1)
+  scope.stop()
+})

@@ -257,3 +257,8 @@ test('says when it is updating or up to date, and nothing before', () => {
   expect(statsNotice('fresh', true)).toEqual({ key: 'updated', tone: 'discreet' })
   expect(statsNotice('idle', false)).toBeNull()
 })
+
+test('a refresh cut short is told as partial, never as up to date', () => {
+  expect(statsNotice('partial', false)).toEqual({ key: 'partial', tone: 'discreet' })
+  expect(statsNotice('partial', true)).toEqual({ key: 'partial', tone: 'discreet' })
+})

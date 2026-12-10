@@ -18,7 +18,8 @@ import { codeFigure, sourceLine, trusted } from './fence_rules'
  * The code comes from GitHub, so it is untrusted: it is only ever written
  * escaped, or through the highlighter like any fenced code. The renderer
  * does not fetch: it shows what `env.githubSnippet` knows and lists the
- * links it met (`env.githubLinks`) for the loader.
+ * links it met (`env.githubLinks`) for the loader. With the device setting
+ * off (`env.githubSnippets`), it does neither: every link stays a link.
  */
 const tokenType = 'github_snippet'
 
@@ -53,7 +54,7 @@ function snippetAt(tokens: readonly Token[], index: number, env: RenderEnv): Sni
 
 function replaceLoneLinks(state: StateCore): void {
   const env: unknown = state.env
-  if (!isRenderEnv(env)) return
+  if (!isRenderEnv(env) || !env.githubSnippets) return
   // Index loop: each match replaces the three tokens of its paragraph by one.
   for (let index = 0; index < state.tokens.length; index += 1) {
     const meta = snippetAt(state.tokens, index, env)

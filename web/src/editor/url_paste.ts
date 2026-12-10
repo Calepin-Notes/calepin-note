@@ -22,6 +22,7 @@ import {
   opensLinkDestination,
   pastedUrlOf,
   standsAloneOnLine,
+  standsAsPastedUrl,
   type LinkFormat,
 } from '@/helpers/url_paste'
 import { editorLabelsFacet } from './facets'
@@ -200,16 +201,34 @@ export function setLinkFormat(view: EditorView, id: number, format: LinkFormat):
   return true
 }
 
+/** Whether the text around a tracked address still lets it become a titled link. */
+function standsAsPasted(state: EditorState, link: PastedLink): boolean {
+  const line = state.doc.lineAt(link.from)
+  return standsAsPastedUrl(state.sliceDoc(line.from, link.from), state.sliceDoc(link.to, line.to))
+}
+
+/** Text was typed against the address while its title was awaited: left as is, no longer tracked. */
+function forgetLink(view: EditorView, id: number): void {
+  const closes = openLink(view.state)?.id === id
+  view.dispatch({
+    effects: [patchLink.of({ id, pending: false }), ...(closes ? [openChoice.of(null)] : [])],
+    annotations: ownChange.of(true),
+  })
+}
+
 /**
  * The title came back (or did not): writes `[Title](url)` when the address
  * is still as pasted and the titled format still wanted. The rewrite is an
- * undo step of its own: one undo gives the bare address back.
+ * undo step of its own: one undo gives the bare address back. Only the first
+ * character typed against the address is looked at while typing
+ * (`mapLink`): what stands around it is checked again here.
  */
 export function resolveUrlTitle(view: EditorView, id: number, title: string | null): void {
   const link = pastedLinks(view.state).find((candidate) => candidate.id === id)
   if (!link) return
   const label = linkLabelFromTitle(title)
   const titled = link.format === 'titled' && label !== null && !view.state.readOnly
+  if (titled && !standsAsPasted(view.state, link)) return forgetLink(view, id)
   const format = link.format === 'titled' && !titled ? 'bare' : link.format
   const hadFocus = choiceButtons(view).some((button) => button === document.activeElement)
   view.dispatch({

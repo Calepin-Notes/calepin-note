@@ -312,3 +312,26 @@ test('works without an open database, from the network only', async () => {
     snippet: { code: 'two\nthree' },
   })
 })
+
+test('a load under way when the user changes does not keep the next user from loading', async () => {
+  let answer: (result: GithubFileResult) => void = () => undefined
+  const fetch = vi.mocked(fetchGithubFile)
+  fetch.mockReset()
+  fetch.mockImplementation(() => new Promise<GithubFileResult>((resolve) => (answer = resolve)))
+  const link = permalink()
+  const previous = loadGithubSnippets([link])
+  await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(1))
+
+  const next = await freshTestDatabase('0190c0de-0000-7000-8000-000000000002')
+  const changed = vi.fn()
+  const stop = onGithubSnippetsChange(changed)
+  const mine = loadGithubSnippets([link])
+  answer(ok())
+  await Promise.all([previous, mine])
+  stop()
+
+  // Not joined to the previous user's load, whose result is refused.
+  expect(cachedGithubSnippet(link)).toMatchObject({ status: 'loaded', snippet: { code: 'two\nthree' } })
+  expect(changed).toHaveBeenCalled()
+  expect(await next.github_snippets.count()).toBe(1)
+})
