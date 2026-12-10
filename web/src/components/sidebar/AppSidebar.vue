@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { FolderTree, Layers, Settings, Trash2, TriangleAlert, X } from 'lucide-vue-next'
+import { FolderTree, Layers, LayoutTemplate, Settings, Trash2, TriangleAlert, X } from 'lucide-vue-next'
 import { sameView } from '@/helpers/note_filters'
+import { useSyncPlacement } from '@/composables/useSyncPlacement'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import SyncIndicator from '@/components/app/SyncIndicator.vue'
 import SidebarAgents from './SidebarAgents.vue'
 import SidebarItem from './SidebarItem.vue'
 import SidebarNotebooks from './SidebarNotebooks.vue'
@@ -15,6 +17,9 @@ import SidebarTags from './SidebarTags.vue'
 const { t } = useI18n()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
+const { inSidebar: syncInSidebar } = useSyncPlacement()
+const linkClass =
+  'flex min-h-7 pointer-coarse:min-h-11 items-center gap-1.5 rounded-control pl-1.5 text-ui text-cocoa transition-colors hover:bg-selected/50'
 
 /** Shown while conflicts remain, and while viewing them (the empty state once resolved). */
 const showsConflicts = computed(
@@ -53,6 +58,16 @@ const workspace = computed(() =>
           <template #icon><Layers class="size-4 text-cocoa-soft" aria-hidden="true" /></template>
         </SidebarItem>
       </li>
+      <li>
+        <RouterLink
+          :to="{ name: 'settings', hash: '#templates' }"
+          :class="linkClass"
+          data-testid="sidebar-templates"
+        >
+          <LayoutTemplate class="size-4 text-cocoa-soft" aria-hidden="true" />
+          {{ t('notes.sidebar.templates') }}
+        </RouterLink>
+      </li>
       <li v-if="showsConflicts">
         <SidebarItem
           :label="t('notes.sidebar.conflicts')"
@@ -80,13 +95,13 @@ const workspace = computed(() =>
         </SidebarItem>
       </li>
       <li>
-        <RouterLink
-          :to="{ name: 'settings' }"
-          class="flex min-h-7 pointer-coarse:min-h-11 items-center gap-1.5 rounded-control pl-1.5 text-ui text-cocoa transition-colors hover:bg-selected/50"
-        >
+        <RouterLink :to="{ name: 'settings' }" :class="linkClass">
           <Settings class="size-4 text-cocoa-soft" aria-hidden="true" />
           {{ t('settings.open') }}
         </RouterLink>
+      </li>
+      <li v-if="syncInSidebar" class="mt-1 border-t border-outline pt-1">
+        <SyncIndicator compact />
       </li>
     </ul>
   </nav>

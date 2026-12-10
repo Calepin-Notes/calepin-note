@@ -428,3 +428,39 @@ test('signs back in after a sign-out made offline', async ({ page }) => {
   await signIn(page, email)
   await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
 })
+
+test('sidebar sections fold and stay folded, search buttons scope the palette, and the sync status sits in the sidebar', async ({
+  page,
+}) => {
+  const palette = page.getByRole('dialog', { name: 'Command palette' })
+  await expect(sidebar(page).getByTestId('sync-indicator')).toBeVisible()
+  await expect(page.getByTestId('sync-indicator')).toHaveCount(1)
+  await expect(sidebar(page).getByTestId('agent-count')).toHaveText('No agent connected')
+  await expect(sidebar(page).getByTestId('agent-no-activity')).toBeVisible()
+
+  await sidebar(page).getByRole('button', { name: 'Search notebooks' }).click()
+  await expect(palette.getByRole('combobox')).toHaveValue('/')
+  await expect(palette.getByRole('option', { name: /Inbox/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await sidebar(page).getByRole('button', { name: 'Search tags' }).click()
+  await expect(palette.getByRole('combobox')).toHaveValue('#')
+  await page.keyboard.press('Escape')
+
+  await sidebar(page).getByRole('button', { name: 'Status', exact: true }).click()
+  await expect(sidebar(page).getByRole('button', { name: 'On hold' })).toBeHidden()
+
+  await page.reload()
+  await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+  await expect(sidebar(page).getByRole('button', { name: 'Status', exact: true })).toHaveAttribute(
+    'aria-expanded',
+    'false'
+  )
+  await expect(sidebar(page).getByRole('button', { name: 'On hold' })).toBeHidden()
+  await sidebar(page).getByRole('button', { name: 'Status', exact: true }).click()
+  await expect(sidebar(page).getByRole('button', { name: 'On hold' })).toBeVisible()
+
+  await sidebar(page).getByRole('link', { name: 'Templates' }).click()
+  await expect(page).toHaveURL(/\/settings#templates$/)
+  await expect(page.getByTestId('templates-settings')).toBeInViewport()
+  await expect(page.getByTestId('sync-indicator')).toHaveCount(1)
+})

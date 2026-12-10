@@ -14,6 +14,7 @@ import { useAgentsStore } from '@/stores/agents'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useEditorStore } from '@/stores/editor'
 import { useScreen } from '@/composables/useScreen'
+import { useSyncPlacement } from '@/composables/useSyncPlacement'
 import { paneFromQuery } from '@/helpers/phone_stack'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
@@ -42,6 +43,7 @@ const editor = useEditorStore()
 /** Focus mode only hides the header on the notes screen, never on settings. */
 const hidesHeader = computed(() => editor.focusMode && route.name === 'home')
 const { isPhone } = useScreen()
+const syncPlacement = useSyncPlacement()
 /**
  * Phone, past the sidebar (note list, editor): the header keeps the logo and
  * the sync status, leaving the room to the notes; account, language and the
@@ -157,7 +159,7 @@ watch(
     >
       <BrandLogo />
       <div class="flex flex-wrap items-center gap-3">
-        <SyncIndicator />
+        <SyncIndicator v-if="!syncPlacement.inSidebar.value" />
         <template v-if="!compactHeader">
           <span class="text-xs break-all text-cocoa-soft">{{
             t('app.shell.signedInAs', { email: auth.user.email })
@@ -171,7 +173,11 @@ watch(
       </div>
     </header>
     <SyncProblemAlert class="mx-3 mt-2" @reconnect="reconnect" />
-    <EmailVerificationBanner v-if="!auth.user.emailVerified && !compactHeader" :email="auth.user.email" class="mx-3 mt-2" />
+    <EmailVerificationBanner
+      v-if="!auth.user.emailVerified && !compactHeader"
+      :email="auth.user.email"
+      class="mx-3 mt-2"
+    />
     <LibraryLoadError v-if="loadFailed || library.failed" class="m-3" :pending="retrying" @retry="retry" />
     <p v-else-if="!library.ready" class="m-3 text-cocoa-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />
