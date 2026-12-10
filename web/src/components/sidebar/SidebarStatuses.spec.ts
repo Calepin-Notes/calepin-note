@@ -72,3 +72,11 @@ test('selecting a status shows its notes', async () => {
   expect(useNavigationStore().view).toEqual({ kind: 'status', status: 'on_hold' })
   expect(wrapper.findAll('li button')[1]?.attributes('aria-current')).toBe('page')
 })
+
+test('folds from its title', async () => {
+  const wrapper = mountWithStores(SidebarStatuses)
+
+  await wrapper.get('h2 button').trigger('click')
+
+  expect(wrapper.get('h2 button').attributes('aria-expanded')).toBe('false')
+})

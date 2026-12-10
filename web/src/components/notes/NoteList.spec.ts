@@ -13,6 +13,7 @@ import { buildNote } from '@/helpers/entities'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
+import { useTemplatesStore } from '@/stores/templates'
 import { useSearchStore } from '@/stores/search'
 import { useSyncStore } from '@/stores/sync'
 import NoteList from './NoteList.vue'
@@ -174,7 +175,7 @@ test('checks a single note from its checkbox', async () => {
 test('New note creates and opens a note', async () => {
   const wrapper = mountWithStores(NoteList)
 
-  await buttonByText(wrapper, 'New note').trigger('click')
+  await wrapper.get('[data-testid="new-note"]').trigger('click')
 
   await eventually(() => expect(useNotesStore().all).toHaveLength(1))
   expect(useNavigationStore().openNoteId).toBe(useNotesStore().all[0]?.id)
@@ -245,4 +246,19 @@ test('says the search is running, not that nothing matches, while the index is r
   expect(wrapper.findAll('[data-testid="note-item"]')).toHaveLength(0)
   release()
   await eventually(() => expect(wrapper.findAll('[data-testid="note-item"]')).toHaveLength(1))
+})
+
+test('New note opens the template picker instead of creating a note when templates exist', async () => {
+  const templates = useTemplatesStore()
+  await templates.create('Daily', '# Day')
+  await eventually(() => expect(templates.all).toHaveLength(1))
+  const wrapper = mountWithStores(NoteList)
+  const newNote = wrapper
+    .findAll('button')
+    .find((button) => button.text() === 'New note' || button.attributes('aria-label') === 'New note')
+
+  await newNote?.trigger('click')
+
+  expect([templates.pickerOpen, templates.pickerOffersBlank]).toEqual([true, true])
+  expect(useNotesStore().all).toEqual([])
 })

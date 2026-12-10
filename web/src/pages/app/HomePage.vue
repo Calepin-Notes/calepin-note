@@ -15,6 +15,7 @@ import { useAttachmentsStore } from '@/stores/attachments'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useEditorStore } from '@/stores/editor'
 import { useScreen } from '@/composables/useScreen'
+import { useSyncPlacement } from '@/composables/useSyncPlacement'
 import { paneFromQuery } from '@/helpers/phone_stack'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
@@ -45,6 +46,7 @@ const editor = useEditorStore()
 /** Focus mode only hides the header on the notes screen, never on settings. */
 const hidesHeader = computed(() => editor.focusMode && route.name === 'home')
 const { isPhone } = useScreen()
+const syncPlacement = useSyncPlacement()
 /**
  * Phone, past the sidebar (note list, editor): the header keeps the logo and
  * the sync status, leaving the room to the notes; account, language and the
@@ -163,7 +165,7 @@ watch(
     >
       <BrandLogo />
       <div class="flex flex-wrap items-center gap-3">
-        <SyncIndicator />
+        <SyncIndicator v-if="!syncPlacement.inSidebar.value" />
         <template v-if="!compactHeader">
           <span class="text-xs break-all text-cocoa-soft">{{
             t('app.shell.signedInAs', { email: auth.user.email })

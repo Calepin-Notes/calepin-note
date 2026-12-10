@@ -1,10 +1,13 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import {
   buttonByText,
   cleanUpLibraryTest,
   dialogButton,
   mountWithStores,
   startLibraryWithInbox,
+  testPlugins,
 } from '@/test/components'
 import { eventually } from '@/test/library'
 import { useTemplatesStore } from '@/stores/templates'
@@ -85,4 +88,29 @@ test('deletes a template after confirmation', async () => {
   await dialogButton(wrapper, 'Delete').trigger('click')
 
   await eventually(() => expect(titles()).toEqual([]))
+})
+
+test('comes into view when the page is opened on it', async () => {
+  const scrolled = vi.fn()
+  Element.prototype.scrollIntoView = scrolled
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/settings', name: 'settings', component: { render: () => null } }],
+  })
+  await router.push({ name: 'settings', hash: '#templates' })
+
+  const wrapper = mount(TemplatesSection, { global: { plugins: [...testPlugins(), router] } })
+
+  expect(wrapper.find('#templates').exists()).toBe(true)
+  expect(scrolled).toHaveBeenCalledOnce()
+  wrapper.unmount()
+})
+
+test('stays where it is when the page is opened elsewhere', () => {
+  const scrolled = vi.fn()
+  Element.prototype.scrollIntoView = scrolled
+
+  mountWithStores(TemplatesSection)
+
+  expect(scrolled).not.toHaveBeenCalled()
 })

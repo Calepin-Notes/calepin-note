@@ -43,6 +43,9 @@
     "popoverLabel": "Réglages",
     "openWideDialog": "Ouvrir une boîte de dialogue large",
     "menuDisabled": "Élément indisponible",
+    "menuChoiceLabel": "Densité",
+    "menuChoiceCompact": "Compacte",
+    "menuChoiceComfortable": "Confortable",
     "buttonLink": "Lien en forme de bouton",
     "skipLink": "Lien d'évitement",
     "skipLinkHint": "Appuyez sur Tab en haut de la page : le premier arrêt saute au contenu principal."

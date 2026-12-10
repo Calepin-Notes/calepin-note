@@ -9,12 +9,17 @@
       "tags": "Tags",
       "noTags": "Aucun tag pour l'instant.",
       "newNotebook": "Nouveau carnet",
+      "templates": "Modèles",
+      "searchNotebooks": "Rechercher un carnet",
+      "searchTags": "Rechercher un tag",
       "workspace": "Espace de travail",
       "leaveWorkspace": "Quitter l'espace de travail",
       "conflicts": "Conflits",
       "agents": {
         "title": "Agents IA",
         "connected": "connecté",
+        "count": "Aucun agent connecté | {n} agent connecté | {n} agents connectés",
+        "noActivity": "Aucune activité pour l'instant.",
         "unknownNote": "une note supprimée",
         "actions": {
           "read": "{agent} a lu {title}",

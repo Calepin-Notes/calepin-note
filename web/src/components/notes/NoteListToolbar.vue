@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus } from 'lucide-vue-next'
-import { allowsNewNotes, sortModes } from '@/helpers/note_filters'
+import { SquarePen } from 'lucide-vue-next'
+import { allowsNewNotes } from '@/helpers/note_filters'
 import { useViewTitle } from '@/composables/useViewTitle'
 import { useNavigationStore } from '@/stores/navigation'
 import BaseButton from '@/components/base/BaseButton.vue'
-import BaseSelect from '@/components/base/BaseSelect.vue'
+import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import NoteSearchField from './NoteSearchField.vue'
+import NoteSortMenu from './NoteSortMenu.vue'
 
 const emit = defineEmits<{ create: []; emptyTrash: [] }>()
 const { t } = useI18n()
@@ -16,9 +17,6 @@ const title = useViewTitle()
 
 const inTrash = computed(() => navigation.view.kind === 'trash')
 const canCreate = computed(() => allowsNewNotes(navigation.view))
-const sortOptions = computed(() =>
-  sortModes.map((mode) => ({ value: mode, label: t(`notes.list.sortModes.${mode}`) }))
-)
 const count = computed(() => navigation.visibleNotes.length)
 </script>
 
@@ -31,20 +29,24 @@ const count = computed(() => navigation.visibleNotes.length)
           {{ t('notes.list.count', count) }}
         </p>
       </div>
-      <BaseButton v-if="canCreate" @click="emit('create')">
-        <Plus class="size-4" aria-hidden="true" />
-        {{ t('notes.list.newNote') }}
-      </BaseButton>
-      <BaseButton v-else-if="inTrash && count > 0" variant="secondary" @click="emit('emptyTrash')">
+      <BaseIconButton
+        v-if="canCreate"
+        :label="t('notes.list.newNote')"
+        data-testid="new-note"
+        @click="emit('create')"
+      >
+        <SquarePen class="size-4" aria-hidden="true" />
+      </BaseIconButton>
+      <BaseButton
+        v-else-if="inTrash && count > 0"
+        variant="secondary"
+        data-testid="list-action"
+        @click="emit('emptyTrash')"
+      >
         {{ t('notes.list.emptyTrashAction') }}
       </BaseButton>
     </div>
     <NoteSearchField />
-    <BaseSelect
-      v-model="navigation.sortMode"
-      :label="t('notes.list.sort')"
-      :options="sortOptions"
-      hide-label
-    />
+    <NoteSortMenu v-model="navigation.sortMode" />
   </div>
 </template>

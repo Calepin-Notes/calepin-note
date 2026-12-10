@@ -13,7 +13,7 @@ const counts = computed(() => countByStatus(navigation.workspaceNotes))
 </script>
 
 <template>
-  <SidebarSection :title="t('notes.sidebar.statuses')">
+  <SidebarSection :title="t('notes.sidebar.statuses')" collapse-id="statuses">
     <ul>
       <li v-for="status in filterableStatuses" :key="status">
         <SidebarItem
