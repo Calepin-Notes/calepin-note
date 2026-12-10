@@ -7,11 +7,12 @@
     "node": ">=24"
   },
   "scripts": {
+    "dev:setup": "node scripts/setup.mjs",
     "dev": "pnpm --filter @calepin/shared build && pnpm --parallel --filter server --filter web dev",
     "build": "pnpm --filter web build && pnpm --filter server build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
+    "test": "node --test \"scripts/*.test.mjs\" && pnpm -r test",
     "test:e2e": "pnpm --filter web test:e2e",
     "format": "pnpm -r format"
   }
