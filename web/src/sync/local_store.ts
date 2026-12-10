@@ -8,10 +8,12 @@ import {
   type SyncPullResponse,
   type SyncedEntityBase,
 } from '@calepin/shared'
+import { getActivePinia } from 'pinia'
 import type { LocalDatabase } from '@/db/database'
 import { runWrite } from '@/db/writes'
 import { reconcileDefaultNotebooks } from '@/helpers/default_notebook'
 import { entityKey } from '@/helpers/outbox'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { prepareBatch } from '@/helpers/sync_batch'
 import { activityCutoff, planPull } from '@/helpers/sync_pull'
 import { serverBase } from '@/helpers/sync_results'
@@ -20,6 +22,8 @@ import { serverBase } from '@/helpers/sync_results'
 export const syncStateKeys = {
   cursor: 'last_seq',
   initialPullDone: 'initial_pull_done',
+  /** Set once the pull has been (re)started from 0 with attachments included. */
+  attachmentsBackfilled: 'attachments_backfilled',
 } as const
 
 /** Every table a sync transaction may touch. */
@@ -32,6 +36,9 @@ export function syncTables(db: LocalDatabase) {
     db.sync_state,
     db.sync_failures,
     db.agent_activity,
+    db.attachments,
+    db.attachment_blobs,
+    db.attachment_deletions,
   ]
 }
 
@@ -107,19 +114,41 @@ export async function pendingKeys(db: LocalDatabase): Promise<Set<string>> {
  * Applies one pulled page and moves the cursor, in one transaction.
  */
 export async function applyPullPage(db: LocalDatabase, page: SyncPullResponse): Promise<void> {
+  let removed: string[] = []
   await db.transaction('rw', syncTables(db), async () => {
-    const plan = planPull(page.changes, await pendingKeys(db))
+    const deletions = await db.attachment_deletions.toArray()
+    const plan = planPull(page.changes, await pendingKeys(db), new Set(deletions.map((entry) => entry.id)))
     await Promise.all([...plan.records].map(([entity, records]) => db.table(entity).bulkPut(records)))
     await db.bases.bulkPut(plan.bases)
     await db.agent_activity.bulkPut(plan.activity)
+    await db.attachments.bulkPut(plan.attachments)
+    await db.attachment_blobs.bulkDelete(plan.removedAttachments)
+    removed = plan.removedAttachments
     await db.agent_activity.where('created_at').below(activityCutoff(new Date())).delete()
     await db.sync_state.put({ key: syncStateKeys.cursor, value: page.next_seq })
   })
+  // Files deleted elsewhere: their object URLs must not outlive them.
+  if (removed.length > 0 && getActivePinia()) useAttachmentsStore().evict(removed)
 }
 
 export async function readCursor(db: LocalDatabase): Promise<number> {
   const entry = await db.sync_state.get(syncStateKeys.cursor)
   return typeof entry?.value === 'number' ? entry.value : 0
+}
+
+/**
+ * The server cursor is global and attachments are only sent when asked for
+ * (`include_attachments`): a device whose cursor moved before it asked for
+ * them would never receive the older ones. Once per device, rewinds the
+ * cursor to 0 so that the next pull brings them (applying a page again is
+ * idempotent; pending local changes are kept by `planPull`).
+ */
+export async function ensureAttachmentsBackfill(db: LocalDatabase): Promise<void> {
+  await db.transaction('rw', db.sync_state, async () => {
+    if ((await db.sync_state.get(syncStateKeys.attachmentsBackfilled))?.value === true) return
+    await db.sync_state.put({ key: syncStateKeys.cursor, value: 0 })
+    await db.sync_state.put({ key: syncStateKeys.attachmentsBackfilled, value: true })
+  })
 }
 
 export async function markInitialPullDone(db: LocalDatabase): Promise<void> {

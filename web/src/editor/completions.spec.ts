@@ -14,6 +14,7 @@ import {
   openSlashMenu,
   slashCompletions,
 } from './completions'
+import { imageInserterFacet } from './attachments'
 import { editorLabelsFacet, type EditorLabels } from './facets'
 import { noteLinkCompletions, noteLinkProviderFacet, type NoteLinkProvider } from './note_link_completion'
 
@@ -21,7 +22,8 @@ const labels: EditorLabels = {
   copyCode: 'Copy',
   codeCopied: 'Copied',
   createNote: (title) => `Create “${title}”`,
-  slash: { h1: 'heading-1', task: 'task' },
+  slash: { h1: 'heading-1', task: 'task', image: 'image' },
+  image: { size: 'Size', small: 'Small', medium: 'Medium', large: 'Large', original: 'Original' },
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
 }
 
@@ -59,6 +61,42 @@ test('a slash command replaces the slash with its markup', () => {
   const result = slashCompletions(contextAt('/'))
   const task = result?.options.find(({ label }) => label === '/task')
   expect(applyOption('/', task, 0)).toBe('- [ ] ')
+})
+
+test('the image command leaves an empty image without attachment support', () => {
+  const result = slashCompletions(contextAt('/'))
+  const image = result?.options.find(({ label }) => label === '/image')
+
+  expect(applyOption('/', image, 0)).toBe('![]()')
+})
+
+test('the image command opens the file picker and writes the stored references', async () => {
+  const file = new File(['x'], 'cat.png', { type: 'image/png' })
+  const inserter = vi.fn(async () => ['![cat](attachment:1)'])
+  const view = new EditorView({
+    doc: '/',
+    selection: { anchor: 1 },
+    extensions: [editorLabelsFacet.of(labels), imageInserterFacet.of(inserter)],
+  })
+  const image = slashCompletions(new CompletionContext(view.state, 1, false))?.options.find(
+    ({ label }) => label === '/image'
+  )
+  const input = document.createElement('input')
+  const createElement = document.createElement.bind(document)
+  vi.spyOn(document, 'createElement').mockImplementation((tag: string) =>
+    tag === 'input' ? input : createElement(tag)
+  )
+  vi.spyOn(input, 'click').mockImplementation(() => undefined)
+  Object.defineProperty(input, 'files', { value: [file] })
+
+  if (typeof image?.apply === 'function') image.apply(view, image, 0, 1)
+  expect(view.state.doc.toString()).toBe('')
+  input.dispatchEvent(new Event('change'))
+
+  await vi.waitFor(() => expect(view.state.doc.toString()).toBe('![cat](attachment:1)'))
+  expect(inserter).toHaveBeenCalledWith([file])
+  vi.restoreAllMocks()
+  view.destroy()
 })
 
 function slashView(doc: string, anchor: number, head = anchor): EditorView {

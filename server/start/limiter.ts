@@ -49,6 +49,9 @@ export const apiRateLimits = {
   syncPullPerUser: 600,
   /** Every sync request of an address, all accounts together. */
   syncPerIp: 1200,
+  /** Uploads, downloads and deletions: a note with many images loads them all at once. */
+  attachmentsPerUser: 300,
+  attachmentsPerIp: 1200,
   revisionsPerUser: 60,
   revisionsPerIp: 300,
   /** Token creations per account and per hour (free plan, phase 13 scales it). */
@@ -136,4 +139,18 @@ export const throttleMcp = limiter.define('mcp', (ctx) => {
     .allowRequests(apiRateLimits.mcpPerUser)
     .every(rateLimitWindow)
     .usingKey(`user:${userId}`)
+})
+
+export const throttleAttachments = limiter.define('attachments', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.attachmentsPerUser)
+    .every(rateLimitWindow)
+    .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
+})
+
+export const throttleAttachmentsIp = limiter.define('attachments_ip', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.attachmentsPerIp)
+    .every(rateLimitWindow)
+    .usingKey(`ip:${ctx.request.ip()}`)
 })

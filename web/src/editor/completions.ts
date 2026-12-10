@@ -5,6 +5,7 @@ import type { StateCommand } from '@codemirror/state'
 import type { Command, EditorView } from '@codemirror/view'
 import { searchEmoji, type EmojiEntry } from '@/helpers/emoji'
 import { alertTypes } from '@/markdown/env'
+import { addImages, imageInserterFacet, pickImages } from './attachments'
 import { editorLabelsFacet } from './facets'
 import { insertAlert, insertSnippet, setLineKind } from './formatting'
 
@@ -23,7 +24,7 @@ function runCommand(command: StateCommand) {
 
 interface SlashItem {
   key: string
-  command: StateCommand | 'note-link'
+  command: StateCommand | 'note-link' | 'image'
 }
 
 const slashItems: SlashItem[] = [
@@ -36,12 +37,26 @@ const slashItems: SlashItem[] = [
   { key: 'code', command: insertSnippet('```\n\n```', 3) },
   { key: 'quote', command: setLineKind('quote') },
   { key: 'divider', command: insertSnippet('---\n') },
-  { key: 'image', command: insertSnippet('![]()', 2) },
+  { key: 'image', command: 'image' },
   ...alertTypes.map((type) => ({ key: `alert-${type}`, command: insertAlert(type) })),
   { key: 'note-link', command: 'note-link' },
 ]
 
+const emptyImage = insertSnippet('![]()', 2)
+
+/**
+ * `/image`: the file picker, then the chosen images are stored as
+ * attachments and referenced; without attachment support (no inserter) it
+ * leaves an empty `![]()` to fill in.
+ */
+function applyImage(view: EditorView, _completion: Completion, from: number, to: number): void {
+  view.dispatch({ changes: { from, to }, selection: { anchor: from } })
+  if (!view.state.facet(imageInserterFacet)) return void emptyImage(view)
+  void pickImages().then((files) => addImages(view, files).then(() => view.focus()))
+}
+
 function slashApply(item: SlashItem) {
+  if (item.command === 'image') return applyImage
   if (item.command !== 'note-link') return runCommand(item.command)
   return (view: EditorView, _completion: Completion, from: number, to: number) => {
     view.dispatch({ changes: { from, to, insert: '[[' }, selection: { anchor: from + 2 } })

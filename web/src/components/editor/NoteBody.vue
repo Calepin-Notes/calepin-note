@@ -3,7 +3,9 @@ import { computed, nextTick, ref, watch } from 'vue'
 import type { Note } from '@calepin/shared'
 import { noteHeadings } from '@/markdown/headings'
 import type { NoteLink, NoteLinkTarget } from '@/helpers/note_links'
+import { removeImageReferences } from '@/helpers/image_markdown'
 import { toggleTaskLine } from '@/helpers/task_toggle'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { useEditorStore } from '@/stores/editor'
 import { useSearchStore } from '@/stores/search'
 import type NotePreview from '@/components/preview/NotePreview.vue'
@@ -25,6 +27,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ change: [body: string] }>()
 const editor = useEditorStore()
 const search = useSearchStore()
+const attachments = useAttachmentsStore()
 const editorPane = ref<InstanceType<typeof NoteEditor> | null>(null)
 const previewPane = ref<InstanceType<typeof NotePreview> | null>(null)
 
@@ -53,6 +56,12 @@ watch(
 
 function onToggleTask(line: number): void {
   emit('change', toggleTaskLine(props.body, line))
+}
+
+/** Deleting an image from the viewer removes the file and its references in the note. */
+function onDeleteImage(id: string): void {
+  emit('change', removeImageReferences(props.body, id))
+  void attachments.remove(id)
 }
 
 function onOpenLink(link: NoteLink): void {
@@ -114,6 +123,7 @@ watch(
       ]"
       class="md:basis-1/2"
       @toggle-task="onToggleTask"
+      @delete-image="onDeleteImage"
       @open-link="onOpenLink"
       @scroll="onPreviewScroll"
     />

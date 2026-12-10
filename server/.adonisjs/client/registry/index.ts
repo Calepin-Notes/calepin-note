@@ -86,6 +86,24 @@ const routes = {
     tokens: [[0,"api"],[0,"notes"],[1,"id"],[0,"revisions"],[1,"revisionId"],[0,"restore"]],
     types: placeholder as Registry['notes.revisions.restore']['types'],
   },
+  'attachments.store': {
+    methods: ["PUT"],
+    pattern: '/api/attachments/:id',
+    tokens: [[0,"api"],[0,"attachments"],[1,"id"]],
+    types: placeholder as Registry['attachments.store']['types'],
+  },
+  'attachments.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/attachments/:id',
+    tokens: [[0,"api"],[0,"attachments"],[1,"id"]],
+    types: placeholder as Registry['attachments.show']['types'],
+  },
+  'attachments.destroy': {
+    methods: ["DELETE"],
+    pattern: '/api/attachments/:id',
+    tokens: [[0,"api"],[0,"attachments"],[1,"id"]],
+    types: placeholder as Registry['attachments.destroy']['types'],
+  },
   'account.update': {
     methods: ["PATCH"],
     pattern: '/api/account',

@@ -60,7 +60,19 @@
       "done": "Done",
       "shownOnce": "Copy the token now: it will not be shown again.",
       "secret": "Token",
-      "command": "Claude Code command",
+      "connectWith": "Connect with",
+      "targets": {
+        "claude_code": "Claude Code",
+        "json": "Other agents"
+      },
+      "snippets": {
+        "claude_code": "Claude Code command",
+        "json": "JSON configuration"
+      },
+      "snippetHints": {
+        "claude_code": "Run this command in a terminal.",
+        "json": "Add this entry to the MCP configuration file of your agent. The file and its exact format depend on the agent: check its documentation."
+      },
       "copy": "Copy: {what}",
       "lastUsedAt": "last used {date}",
       "neverUsed": "never used",

@@ -20,6 +20,14 @@ export interface ToolOutcome {
    * recorded as a read and the apps are not told to pull.
    */
   wrote?: boolean
+  /** Images returned next to the JSON data (base64). */
+  images?: ToolImage[]
+}
+
+/** An image block of a tool result. */
+export interface ToolImage {
+  data: string
+  mimeType: string
 }
 
 /** How a call is recorded in the activity. */
@@ -31,9 +39,12 @@ export interface ToolCallSpec {
 }
 
 /** Text block of a tool result: JSON the agent reads. */
-function jsonResult(data: unknown, isError = false): CallToolResult {
+function jsonResult(data: unknown, isError = false, images: ToolImage[] = []): CallToolResult {
   return {
-    content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+    content: [
+      { type: 'text', text: JSON.stringify(data, null, 2) },
+      ...images.map((image) => ({ type: 'image' as const, ...image })),
+    ],
     ...(isError ? { isError: true } : {}),
   }
 }
@@ -70,7 +81,7 @@ export default class ToolRunner {
         return result
       })
       this.signal(caller, spec, outcome)
-      return jsonResult(outcome.data)
+      return jsonResult(outcome.data, false, outcome.images)
     } catch (error) {
       return this.failure(caller, spec, error)
     }

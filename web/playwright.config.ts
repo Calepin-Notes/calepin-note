@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test'
 
 /** Offline specs need the service worker, which only the production build has. */
-const pwaSpecs = /offline\.spec\.ts$/
+const pwaSpecs = /(?:offline|attachments_offline)\.spec\.ts$/
 
 /**
  * The device preset claims to be Windows. Keep the real user agent instead: the

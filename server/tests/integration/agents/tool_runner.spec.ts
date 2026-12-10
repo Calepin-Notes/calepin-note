@@ -32,4 +32,23 @@ test.group('ToolRunner', (group) => {
     assert.isFalse(worked)
     assert.lengthOf(await db.from('agent_activity').where('user_id', user.id), 0)
   })
+
+  test('returns the images of an outcome after the JSON block', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const { id: tokenId } = await createAgentToken(user, { name: 'agent' })
+    const runner = await app.container.make(ToolRunner)
+
+    const result = await runner.run(
+      { user, tokenId, tokenName: 'agent', canWrite: false },
+      { tool: 'read_attachment', action: 'read', writes: false },
+      async () => ({
+        data: { ok: true },
+        noteId: null,
+        images: [{ data: 'QUJD', mimeType: 'image/png' }],
+      })
+    )
+
+    assert.isNotTrue(result.isError)
+    assert.deepEqual(result.content[1], { type: 'image', data: 'QUJD', mimeType: 'image/png' })
+  })
 })

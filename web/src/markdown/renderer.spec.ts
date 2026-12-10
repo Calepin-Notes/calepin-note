@@ -10,6 +10,7 @@ const labels: PreviewLabels = {
   zoomOut: 'Zoom out',
   resetZoom: 'Reset',
   fullscreen: 'Full screen',
+  openImage: 'Open image',
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
 }
 
@@ -153,4 +154,74 @@ test('strips scripts, event handlers and javascript URLs', () => {
 
 test('renders an empty note as nothing', () => {
   expect(render('').html).toBe('')
+})
+
+const attachmentId = '0190c0de-0000-7000-8000-000000000001'
+
+test('renders an attachment image without a source, for the preview to fill in', () => {
+  const root = dom(render(`![my cat](attachment:${attachmentId})`).html)
+  const image = root.querySelector('img')
+
+  expect(image?.getAttribute('data-attachment-id')).toBe(attachmentId)
+  expect(image?.getAttribute('alt')).toBe('my cat')
+  expect(image?.getAttribute('data-action')).toBe('open-image')
+  expect(image?.getAttribute('role')).toBe('button')
+  expect(image?.getAttribute('tabindex')).toBe('0')
+  expect(image?.getAttribute('aria-label')).toBe('Open image: my cat')
+  expect(image?.hasAttribute('src')).toBe(false)
+  expect(image?.hasAttribute('data-trust')).toBe(false)
+})
+
+test('applies the sizing of the alt text and keeps the caption as alt', () => {
+  const image = dom(render(`![w:320 h:240 my cat](attachment:${attachmentId})`).html).querySelector('img')
+
+  expect(image?.getAttribute('width')).toBe('320')
+  expect(image?.getAttribute('height')).toBe('240')
+  expect(image?.getAttribute('alt')).toBe('my cat')
+})
+
+test('names an image without caption by the generic label', () => {
+  const image = dom(render(`![w:160](attachment:${attachmentId})`).html).querySelector('img')
+
+  expect(image?.getAttribute('alt')).toBe('')
+  expect(image?.getAttribute('aria-label')).toBe('Open image')
+  expect(image?.getAttribute('width')).toBe('160')
+})
+
+test('escapes the alt text of an attachment image', () => {
+  const html = render(`![a "quote" <b>x</b>](attachment:${attachmentId})`).html
+
+  expect(dom(html).querySelector('b')).toBeNull()
+  expect(dom(html).querySelector('img')?.getAttribute('alt')).toBe('a "quote" <b>x</b>')
+})
+
+test('leaves an ordinary image alone', () => {
+  const image = dom(render('![logo](https://example.test/logo.png)').html).querySelector('img')
+
+  expect(image?.getAttribute('src')).toBe('https://example.test/logo.png')
+  expect(image?.hasAttribute('data-attachment-id')).toBe(false)
+})
+
+test('an attachment URL that is not a valid id stays an ordinary image', () => {
+  const image = dom(render('![x](attachment:not-an-id)').html).querySelector('img')
+
+  expect(image?.hasAttribute('data-attachment-id')).toBe(false)
+  expect(image?.hasAttribute('src')).toBe(false)
+})
+
+test('raw HTML cannot write the attributes the preview acts on', () => {
+  const html = render(
+    `<img data-attachment-id="${attachmentId}" data-action="open-image" src="attachment:${attachmentId}" alt="x">`
+  ).html
+  const image = dom(html).querySelector('img')
+
+  expect(image?.hasAttribute('data-attachment-id')).toBe(false)
+  expect(image?.hasAttribute('data-action')).toBe(false)
+  expect(image?.hasAttribute('src')).toBe(false)
+})
+
+test('an attachment image inside a link stays inside it', () => {
+  const root = dom(render(`[![x](attachment:${attachmentId})](https://example.test)`).html)
+
+  expect(root.querySelector('a img[data-attachment-id]')).not.toBeNull()
 })

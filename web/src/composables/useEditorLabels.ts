@@ -26,7 +26,11 @@ export function useEditorLabels() {
   const { t } = useI18n()
 
   const alerts = computed(
-    () => Object.fromEntries(alertTypes.map((type) => [type, t(`editor.alerts.${type}`)])) as Record<AlertType, string>
+    () =>
+      Object.fromEntries(alertTypes.map((type) => [type, t(`editor.alerts.${type}`)])) as Record<
+        AlertType,
+        string
+      >
   )
 
   const editorLabels = computed<EditorLabels>(() => ({
@@ -35,6 +39,13 @@ export function useEditorLabels() {
     createNote: (title) => t('editor.links.createNote', { title }),
     slash: Object.fromEntries(slashKeys.map((key) => [key, t(`editor.slash.${key}`)])),
     alerts: alerts.value,
+    image: {
+      size: t('editor.image.size.label'),
+      small: t('editor.image.size.small'),
+      medium: t('editor.image.size.medium'),
+      large: t('editor.image.size.large'),
+      original: t('editor.image.size.original'),
+    },
   }))
 
   const previewLabels = computed<PreviewLabels>(() => ({
@@ -43,6 +54,7 @@ export function useEditorLabels() {
     zoomOut: t('editor.preview.zoomOut'),
     resetZoom: t('editor.preview.resetZoom'),
     fullscreen: t('editor.preview.fullscreen'),
+    openImage: t('editor.preview.openImage'),
     alerts: alerts.value,
   }))
 

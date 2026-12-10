@@ -8,6 +8,7 @@ import { useEditBar } from '@/composables/useEditBar'
 import { useEditorKeymap } from '@/composables/useEditorKeymap'
 import { useEditorLabels } from '@/composables/useEditorLabels'
 import { useNoteLinkProvider } from '@/composables/useNoteLinkProvider'
+import { useAttachmentsStore } from '@/stores/attachments'
 import KeyboardEditBar from './KeyboardEditBar.vue'
 import SelectionToolbar from './SelectionToolbar.vue'
 import TableToolbar from './TableToolbar.vue'
@@ -29,6 +30,7 @@ const props = withDefaults(defineProps<Props>(), { readOnly: false })
 const emit = defineEmits<{ change: [body: string]; scroll: [line: number]; cursor: [line: number] }>()
 const { t } = useI18n()
 const { editorLabels } = useEditorLabels()
+const attachments = useAttachmentsStore()
 const wrapper = ref<HTMLElement | null>(null)
 const host = ref<HTMLElement | null>(null)
 
@@ -46,6 +48,7 @@ const editor = useCodeMirror(host, {
   ariaLabel: computed(() => t('editor.content')),
   keyBindings: useEditorKeymap(),
   links: useNoteLinkProvider(),
+  insertImages: (files) => attachments.addImages(props.noteId, files),
   onChange: (body) => emit('change', body),
 })
 

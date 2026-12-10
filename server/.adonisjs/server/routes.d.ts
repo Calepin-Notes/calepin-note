@@ -17,6 +17,9 @@ export type ScannedRoutes = {
     'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notes.revisions.show': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
     'notes.revisions.restore': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
+    'attachments.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'attachments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'attachments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'account.update': { paramsTuple?: []; params?: {} }
     'tokens.index': { paramsTuple?: []; params?: {} }
     'tokens.store': { paramsTuple?: []; params?: {} }
@@ -48,6 +51,7 @@ export type ScannedRoutes = {
     'sync.pull': { paramsTuple?: []; params?: {} }
     'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notes.revisions.show': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
+    'attachments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tokens.index': { paramsTuple?: []; params?: {} }
     'mcp.sessions': { paramsTuple?: []; params?: {} }
     'realtime.events': { paramsTuple?: []; params?: {} }
@@ -58,16 +62,21 @@ export type ScannedRoutes = {
     'sync.pull': { paramsTuple?: []; params?: {} }
     'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notes.revisions.show': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
+    'attachments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tokens.index': { paramsTuple?: []; params?: {} }
     'realtime.events': { paramsTuple?: []; params?: {} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
-  PATCH: {
-    'account.update': { paramsTuple?: []; params?: {} }
+  PUT: {
+    'attachments.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   DELETE: {
+    'attachments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mcp.sessions': { paramsTuple?: []; params?: {} }
+  }
+  PATCH: {
+    'account.update': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {

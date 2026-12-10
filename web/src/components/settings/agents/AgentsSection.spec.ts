@@ -88,6 +88,48 @@ test('creates a token and shows its secret and the Claude Code command once', as
   expect(wrapper.text()).not.toContain('cpn_secret')
 })
 
+test('switches between the Claude Code command and the JSON configuration', async () => {
+  vi.spyOn(tokensApi, 'list').mockResolvedValue([])
+  vi.spyOn(tokensApi, 'create').mockResolvedValue({ token: token(3, { name: 'cli' }), secret: 'cpn_secret' })
+  const wrapper = await mountSection()
+  const open = wrapper.findAll('button').find((button) => button.text() === 'New token')
+  await open?.trigger('click')
+  await wrapper.get('dialog input').setValue('cli')
+  await dialogButton(wrapper, 'Create').trigger('click')
+  await flushPromises()
+
+  await wrapper.get('[data-testid="connect-target"] input[value="json"]').setValue()
+
+  const snippet = wrapper.findAll('[data-testid="copyable-value"]')[1]?.text() ?? ''
+  expect(JSON.parse(snippet).mcpServers['calepin-notes']).toEqual({
+    type: 'http',
+    url: `${window.location.origin}/mcp`,
+    headers: { Authorization: 'Bearer cpn_secret' },
+  })
+  expect(wrapper.get('[data-testid="token-created"]').text()).toContain('JSON configuration')
+  expect(wrapper.get('[data-testid="connect-hint"]').text()).toContain('configuration file')
+})
+
+test('offers the Claude Code command again on the next token', async () => {
+  vi.spyOn(tokensApi, 'list').mockResolvedValue([])
+  vi.spyOn(tokensApi, 'create').mockResolvedValue({ token: token(3, { name: 'cli' }), secret: 'cpn_secret' })
+  const wrapper = await mountSection()
+  const open = wrapper.findAll('button').find((button) => button.text() === 'New token')
+  await open?.trigger('click')
+  await wrapper.get('dialog input').setValue('cli')
+  await dialogButton(wrapper, 'Create').trigger('click')
+  await flushPromises()
+  await wrapper.get('[data-testid="connect-target"] input[value="json"]').setValue()
+
+  await dialogButton(wrapper, 'Done').trigger('click')
+  await open?.trigger('click')
+  await wrapper.get('dialog input').setValue('other')
+  await dialogButton(wrapper, 'Create').trigger('click')
+  await flushPromises()
+
+  expect(wrapper.findAll('[data-testid="copyable-value"]')[1]?.text()).toContain('claude mcp add')
+})
+
 test('shows why a creation was refused', async () => {
   vi.spyOn(tokensApi, 'list').mockResolvedValue([token(1, { name: 'cli' })])
   vi.spyOn(tokensApi, 'create').mockRejectedValue(new ApiError(409, 'E_TOKEN_NAME_TAKEN'))

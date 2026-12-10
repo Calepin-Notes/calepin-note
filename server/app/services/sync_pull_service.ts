@@ -12,6 +12,8 @@ export interface PullCursor {
   limit: number
   /** Also read the pull-only tables (`pullIncludeActivityParam`). */
   includeActivity?: boolean
+  /** Also read attachment metadata (`pullIncludeAttachmentsParam`). */
+  includeAttachments?: boolean
 }
 
 /**
@@ -31,7 +33,10 @@ export default class SyncPullService {
       async (trx) => {
         const pages: SyncChangeRow[][] = []
         // One query at a time: they share the snapshot's connection.
-        for (const entity of entitiesToPull(cursor.includeActivity ?? false)) {
+        for (const entity of entitiesToPull({
+          includeActivity: cursor.includeActivity ?? false,
+          includeAttachments: cursor.includeAttachments ?? false,
+        })) {
           pages.push(await this.readTable(trx, { entity, ownerId: user.id, cursor }))
         }
         return mergePullPages(pages, cursor)

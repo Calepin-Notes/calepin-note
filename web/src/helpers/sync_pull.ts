@@ -2,10 +2,11 @@ import {
   agentActivityRetentionDays,
   isSyncEntity,
   type AgentActivity,
+  type Attachment,
   type SyncChange,
   type SyncEntity,
 } from '@calepin/shared'
-import type { BaseEntry } from '@/db/database'
+import type { BaseEntry, LocalAttachment } from '@/db/database'
 import { entityKey } from './outbox'
 import { serverBase } from './sync_results'
 
@@ -17,6 +18,10 @@ export interface PullPlan {
   skipped: number
   /** Agent activity rows: stored as they come, never pushed nor merged. */
   activity: AgentActivity[]
+  /** Attachment metadata, stored as uploaded; the server is their only author. */
+  attachments: LocalAttachment[]
+  /** Ids of pulled attachments that are deleted: their cached file goes. */
+  removedAttachments: string[]
 }
 
 /**
@@ -25,13 +30,22 @@ export interface PullPlan {
  * base (the conflict is handled by the push); the others take the server
  * version, which also becomes their base.
  */
-export function planPull(changes: readonly SyncChange[], pendingKeys: ReadonlySet<string>): PullPlan {
+export function planPull(
+  changes: readonly SyncChange[],
+  pendingKeys: ReadonlySet<string>,
+  deletedAttachments: ReadonlySet<string> = new Set()
+): PullPlan {
   const synced = changes.flatMap((change) =>
     isSyncEntity(change.entity) ? [{ ...change, entity: change.entity }] : []
   )
   const applied = synced.filter(
     (change) => !pendingKeys.has(entityKey(change.entity, String(change.data.id)))
   )
+  const attachments = changes
+    .filter((change) => change.entity === 'attachments')
+    .map((change) => change.data as unknown as Attachment)
+    // A file deleted here whose DELETE is still queued stays deleted.
+    .filter((attachment) => !deletedAttachments.has(attachment.id))
   const grouped = Map.groupBy(applied, (change) => change.entity)
   return {
     records: new Map([...grouped].map(([entity, items]) => [entity, items.map((item) => item.data)])),
@@ -40,6 +54,10 @@ export function planPull(changes: readonly SyncChange[], pendingKeys: ReadonlySe
     activity: changes
       .filter((change) => change.entity === 'agent_activity')
       .map((change) => change.data as unknown as AgentActivity),
+    attachments: attachments.map((attachment) => ({ ...attachment, upload_state: 'uploaded' as const })),
+    removedAttachments: attachments
+      .filter((attachment) => attachment.deleted_at !== null)
+      .map((attachment) => attachment.id),
   }
 }
 

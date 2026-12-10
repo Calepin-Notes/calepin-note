@@ -6,6 +6,8 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { appRevisionAuthor, type SyncMutation, type SyncMutationResult } from '@calepin/shared'
 import type { SyncedEntityDefinition, SyncedRow, ValidatedPayload } from '#types/sync'
 import type User from '#models/user'
+import Note from '#models/note'
+import AttachmentService from '#services/attachment_service'
 import SyncMutationRecord from '#models/sync_mutation'
 import OwnedRepository from '#services/owned_repository'
 import EntityWriteService from '#services/entity_write_service'
@@ -53,7 +55,8 @@ export default class SyncPushService {
   constructor(
     private writer: EntityWriteService,
     private integrity: SyncIntegrityService,
-    private realtime: RealtimeService
+    private realtime: RealtimeService,
+    private attachments: AttachmentService
   ) {}
 
   /**
@@ -100,10 +103,29 @@ export default class SyncPushService {
           ? known.result
           : this.withServerVersion(scope, rejectedResult(mutation.mutation_id, 'invalid'))
       }
-      const result = await this.withServerVersion(scope, await this.applyInSavepoint(scope))
+      const applied = await this.applyInSavepoint(scope)
+      await this.cleanUpDeletedNote(scope, applied)
+      const result = await this.withServerVersion(scope, applied)
       await records.create({ mutationId: mutation.mutation_id, fingerprint, result })
       return result
     })
+  }
+
+  /**
+   * A note deleted by an accepted mutation takes its attachments with it
+   * (rows tombstoned, files removed once the push transaction commits).
+   */
+  private async cleanUpDeletedNote(
+    { trx, ownerId, mutation }: MutationScope,
+    result: SyncMutationResult
+  ): Promise<void> {
+    if (mutation.entity !== 'notes' || result.status !== 'accepted') {
+      return
+    }
+    const note = await new OwnedRepository(Note, ownerId, trx).find(mutation.id)
+    if (note?.deletedAt) {
+      await this.attachments.softDeleteForNote(trx, ownerId, note.id)
+    }
   }
 
   /**

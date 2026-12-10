@@ -12,6 +12,7 @@ const labels: EditorLabels = {
   codeCopied: 'Copied',
   createNote: (title) => title,
   slash: {},
+  image: { size: 'Size', small: 'Small', medium: 'Medium', large: 'Large', original: 'Original' },
   alerts: {},
 }
 

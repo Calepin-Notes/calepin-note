@@ -64,6 +64,16 @@ export default {
         },
       },
     },
+    attachments: {
+      columns: {
+        ...syncedTable.columns,
+        mime_type: {
+          tsType: 'AttachmentMimeType',
+          decorators: [{ name: '@column' }],
+          imports: [{ source: '@calepin/shared', typeImports: ['AttachmentMimeType'] }],
+        },
+      },
+    },
     tags: syncedTable,
     note_tags: syncedTable,
     templates: syncedTable,

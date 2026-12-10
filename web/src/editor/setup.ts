@@ -19,8 +19,10 @@ import {
   type ViewUpdate,
 } from '@codemirror/view'
 import type { WrapMode } from '@/helpers/editor_preferences'
+import { imageInserterFacet, imageTransfer, type ImageInserter } from './attachments'
 import { alertCompletions, emojiCompletions, languageCompletions, slashCompletions } from './completions'
 import { markdownDecorationsPlugin } from './decorations'
+import { imageSizeActions } from './image_size'
 import { editorLabelsFacet, wrapModeFacet, type EditorLabels } from './facets'
 import { listEditing } from './lists'
 import { markdownSupport } from './markdown_support'
@@ -40,6 +42,8 @@ export interface EditorSetup {
   /** Customisable shortcuts (SPEC §8.9), see `editorKeyBindings`. */
   keyBindings: readonly KeyBinding[]
   onUpdate: (update: ViewUpdate) => void
+  /** Stores image files as attachments and returns their Markdown references (paste, drop, `/image`). */
+  insertImages?: ImageInserter
 }
 
 export interface EditorOptions {
@@ -121,6 +125,9 @@ export function editorExtensions(setup: EditorSetup, options: EditorOptions): Ex
     compartments.shortcuts.of(shortcutsExtension(setup.keyBindings)),
     editorKeymap(),
     linkPaste,
+    setup.insertImages ? imageInserterFacet.of(setup.insertImages) : [],
+    imageTransfer,
+    imageSizeActions(),
     markdownDecorationsPlugin,
     EditorView.lineWrapping,
     compartments.labels.of(labelsExtension(setup.labels, setup.ariaLabel)),

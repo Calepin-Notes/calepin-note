@@ -14,11 +14,13 @@ afterEach(() => {
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
 })
 
-test('pulls since a cursor with a page size, agent activity included', async () => {
+test('pulls since a cursor with a page size, agent activity and attachments included', async () => {
   const fetchMock = mockFetch(pulled)
 
   expect(await syncApi.pull(5, 500, 'u1')).toEqual(pulled)
-  expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/sync/pull?since=5&limit=500&include_activity=true')
+  expect(fetchMock.mock.calls[0]?.[0]).toBe(
+    '/api/sync/pull?since=5&limit=500&include_activity=true&include_attachments=1'
+  )
 })
 
 test('tags each push with the id of this tab', async () => {

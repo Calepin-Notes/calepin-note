@@ -1,3 +1,4 @@
+import type Attachment from '#models/attachment'
 import type Note from '#models/note'
 import type Notebook from '#models/notebook'
 import type Tag from '#models/tag'
@@ -59,5 +60,17 @@ export function noteWriteView(note: Note) {
     notebook_id: note.notebookId,
     revision: note.revision,
     trashed: note.trashedAt !== null,
+  }
+}
+
+/** Attachment metadata; never the storage path. */
+export function attachmentView(attachment: Attachment) {
+  return {
+    id: attachment.id,
+    note_id: attachment.noteId,
+    filename: attachment.filename,
+    mime_type: attachment.mimeType,
+    size_bytes: attachment.sizeBytes,
+    sha256: attachment.sha256,
   }
 }
