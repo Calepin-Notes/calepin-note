@@ -237,3 +237,48 @@ test('lists GitHub snippets by fetch date, for pruning', async () => {
   expect(await db.github_snippets.orderBy('fetched_at').primaryKeys()).toEqual(['old', 'recent'])
   db.close()
 })
+
+test('upgrades a v7 database: the task check cache is added, nothing else changes', async () => {
+  const v7 = new Dexie(name)
+  v7.version(7).stores({
+    notebooks: 'id, parent_id',
+    notes: 'id, notebook_id, updated_at',
+    tags: 'id',
+    note_tags: 'id, note_id, tag_id',
+    templates: 'id',
+    outbox: '++seq, [entity+id]',
+    bases: '[entity+id]',
+    sync_state: 'key',
+    conflicts: 'id, entity_id, copy_id',
+    sync_failures: '[entity+id]',
+    agent_activity: 'id, created_at',
+    note_summaries: 'id',
+    attachments: 'id, note_id, upload_state',
+    attachment_blobs: 'id',
+    attachment_deletions: 'id',
+    github_snippets: 'key, fetched_at',
+  })
+  await v7.table('sync_state').put({ key: 'last_seq', value: 9 })
+  await v7.table('github_snippets').put({ key: 'k', fetched_at: '2026-12-10T00:00:00.000Z' })
+  v7.close()
+
+  const db = new LocalDatabase(name)
+  await db.open()
+
+  expect(db.verno).toBe(8)
+  expect((await db.sync_state.get('last_seq'))?.value).toBe(9)
+  expect(await db.github_snippets.count()).toBe(1)
+  expect(await db.task_checks.count()).toBe(0)
+  db.close()
+})
+
+test('lists task checks by date, for pruning', async () => {
+  const db = new LocalDatabase(name)
+  await db.task_checks.bulkPut([
+    { id: 'recent', at: '2026-12-10T00:00:00.000Z', count: 1 },
+    { id: 'old', at: '2026-01-01T00:00:00.000Z', count: 2 },
+  ])
+
+  expect(await db.task_checks.orderBy('at').primaryKeys()).toEqual(['old', 'recent'])
+  db.close()
+})

@@ -30,6 +30,16 @@ test("formats the time, the weekday and the month name", () => {
   expect(formatDate(local, "fr", "month")).toBe("décembre");
 });
 
+test("formats the long date, the short weekday and the short month", () => {
+  const local = new Date(2026, 11, 8, 14, 5).toISOString();
+  expect(formatDate(local, "en", "dateLong")).toBe("December 8, 2026");
+  expect(formatDate(local, "fr", "dateLong")).toBe("8 décembre 2026");
+  expect(formatDate(local, "en", "weekdayShort")).toBe("Tue");
+  expect(formatDate(local, "fr", "weekdayShort")).toBe("mar.");
+  expect(formatDate(local, "en", "monthShort")).toBe("Dec");
+  expect(formatDate(local, "fr", "monthShort")).toBe("déc.");
+});
+
 test("returns an empty string for an invalid date", () => {
   expect(formatDate("nope", "en")).toBe("");
 });

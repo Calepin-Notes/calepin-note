@@ -10,8 +10,6 @@ export interface Heading {
   line: number
 }
 
-const fence = /^ {0,3}(`{3,}|~{3,})/
-
 /** GitHub-like slug: lower case, punctuation removed, spaces to hyphens. */
 export function slugify(text: string): string {
   return text
@@ -35,10 +33,8 @@ export function slugCounter(): (text: string) => string {
   }
 }
 
-/** Whether a line opens or closes a fenced code block. */
-export function isFenceLine(line: string): boolean {
-  return fence.test(line)
-}
+/** Whether a line opens or closes a fenced code block (the shared rule). */
+export { isFenceLine } from '@calepin/shared'
 
 /** The parts of a markdown-it token that heading extraction reads. */
 export interface HeadingToken {

@@ -13,6 +13,12 @@ export const dateStyles = {
   weekday: { weekday: "long" },
   /** décembre / December */
   month: { month: "long" },
+  /** 8 décembre 2026 / December 8, 2026 */
+  dateLong: { dateStyle: "long" },
+  /** mar. / Tue */
+  weekdayShort: { weekday: "short" },
+  /** déc. / Dec */
+  monthShort: { month: "short" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 export type DateStyle = keyof typeof dateStyles;

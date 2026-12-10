@@ -190,6 +190,13 @@ export function appCommands(deps: AppCommandDeps): AppCommand[] {
       run: () => deps.router.push({ name: 'settings' }),
     },
     {
+      id: 'app.stats',
+      label: 'commands.app.stats',
+      context: 'app',
+      bindings: [],
+      run: () => deps.router.push({ name: 'stats' }),
+    },
+    {
       id: 'app.shortcuts',
       label: 'commands.app.shortcuts',
       context: 'app',

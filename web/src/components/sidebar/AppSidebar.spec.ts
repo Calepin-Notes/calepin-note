@@ -110,6 +110,7 @@ test('links to the settings page', async () => {
     routes: [
       { path: '/', name: 'home', component: { render: () => null } },
       { path: '/settings', name: 'settings', component: { render: () => null } },
+      { path: '/stats', name: 'stats', component: { render: () => null } },
     ],
   })
   const wrapper = mount(AppSidebar, { global: { plugins: [...testPlugins(), router] } })
@@ -128,9 +129,23 @@ function routerWithSettings() {
     routes: [
       { path: '/', name: 'home', component: { render: () => null } },
       { path: '/settings', name: 'settings', component: { render: () => null } },
+      { path: '/stats', name: 'stats', component: { render: () => null } },
     ],
   })
 }
+
+test('links to the activity statistics', async () => {
+  const router = routerWithSettings()
+  const wrapper = mount(AppSidebar, { global: { plugins: [...testPlugins(), router] } })
+
+  const link = wrapper.get('[data-testid="sidebar-stats"]')
+  await link.trigger('click')
+
+  expect(link.text()).toBe('Statistics')
+  expect(link.attributes('href')).toBe('/stats')
+  await eventually(() => expect(router.currentRoute.value.name).toBe('stats'))
+  wrapper.unmount()
+})
 
 test('links to the templates of the settings page', async () => {
   const router = routerWithSettings()

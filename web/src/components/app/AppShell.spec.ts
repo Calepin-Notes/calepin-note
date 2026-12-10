@@ -22,6 +22,7 @@ beforeEach(async () => {
     routes: [
       { path: '/', name: 'home', component: { render: () => null } },
       { path: '/settings', name: 'settings', component: { render: () => null } },
+      { path: '/stats', name: 'stats', component: { render: () => null } },
     ],
   })
   await router.push('/')

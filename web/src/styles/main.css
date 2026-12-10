@@ -70,6 +70,44 @@
     outline-offset: -2px;
   }
 
+  /*
+   * Activity heatmap (SPEC §8.4): one square per day. An empty day is a
+   * hollow square with a hairline; an active one is filled and ringed with
+   * the accent, so telling them apart never rests on the fill alone. The
+   * levels mix the accent into the card colour: every theme redefines them
+   * through its variables.
+   */
+  .activity-cell {
+    width: 0.75rem;
+    height: 0.75rem;
+    border-radius: 0.1875rem;
+    background-color: var(--color-butter);
+    box-shadow: inset 0 0 0 1px var(--color-outline);
+  }
+  .activity-cell[data-level='1'],
+  .activity-cell[data-level='2'],
+  .activity-cell[data-level='3'],
+  .activity-cell[data-level='4'] {
+    background-color: color-mix(in srgb, var(--color-coral-deep) var(--activity-fill), var(--color-white));
+    box-shadow: inset 0 0 0 1px var(--color-coral-deep);
+  }
+  .activity-cell[data-level='1'] {
+    --activity-fill: 22%;
+  }
+  .activity-cell[data-level='2'] {
+    --activity-fill: 48%;
+  }
+  .activity-cell[data-level='3'] {
+    --activity-fill: 74%;
+  }
+  .activity-cell[data-level='4'] {
+    --activity-fill: 100%;
+  }
+  td.activity-cell:focus-visible {
+    outline: 2px solid var(--color-cocoa);
+    outline-offset: 1px;
+  }
+
   .reading-narrow {
     --reading-width: 42rem;
   }

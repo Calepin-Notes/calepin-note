@@ -9,6 +9,7 @@ import type {
   SyncMutation,
   SyncRejectionReason,
   Tag,
+  TaskCheck,
   Template,
 } from '@calepin/shared'
 import { localDatabaseName } from '@/helpers/local_database'
@@ -136,6 +137,8 @@ export class LocalDatabase extends Dexie {
   attachment_blobs!: EntityTable<AttachmentBlob, 'id'>
   attachment_deletions!: EntityTable<AttachmentDeletion, 'id'>
   github_snippets!: EntityTable<GithubSnippetRow, 'key'>
+  /** Tasks checked per revision, as answered by the server (activity statistics cache). */
+  task_checks!: EntityTable<TaskCheck, 'id'>
 
   constructor(name: string) {
     super(name)
@@ -187,6 +190,9 @@ export class LocalDatabase extends Dexie {
     // v7 (phase 10): GitHub code snippets fetched for the preview, cached on
     // the device only (never pushed), pruned by `fetched_at`.
     this.version(7).stores({ github_snippets: 'key, fetched_at' })
+    // v8 (phase 10): tasks checked per revision, fetched for the activity
+    // statistics and cached on the device only (never pushed), pruned by `at`.
+    this.version(8).stores({ task_checks: 'id, at' })
     this.use(noteSummariesMiddleware)
   }
 

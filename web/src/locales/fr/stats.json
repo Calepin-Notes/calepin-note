@@ -1,0 +1,41 @@
+{
+  "stats": {
+    "title": "Activité",
+    "open": "Statistiques",
+    "backToNotes": "Retour aux notes",
+    "description": "Notes créées et tâches cochées sur les 52 dernières semaines, par jour du calendrier de cet appareil.",
+    "tiles": {
+      "notesCreated": "Notes créées",
+      "tasksChecked": "Tâches cochées",
+      "currentStreak": "Série en cours",
+      "longestStreak": "Plus longue série"
+    },
+    "days": "0 jour | {n} jour | {n} jours",
+    "empty": "Pas encore d'activité. Créez une note ou cochez une tâche : vos journées se rempliront ici.",
+    "heatmap": {
+      "title": "52 dernières semaines",
+      "caption": "Activité par jour sur les 52 dernières semaines, une colonne par semaine",
+      "weekday": "Jour",
+      "series": {
+        "legend": "Afficher",
+        "all": "Tout",
+        "notes": "Notes",
+        "tasks": "Tâches"
+      },
+      "day": "{date} : {notes}, {tasks}",
+      "notes": "aucune note créée | {n} note créée | {n} notes créées",
+      "tasks": "aucune tâche cochée | {n} tâche cochée | {n} tâches cochées",
+      "less": "Moins",
+      "more": "Plus",
+      "hint": "Survolez un jour, ou déplacez-vous avec les flèches, pour voir son détail."
+    },
+    "notice": {
+      "needsConnection": "Les tâches cochées sont calculées par le serveur : connectez-vous une fois pour les charger. Les notes créées sont comptées sur cet appareil et déjà affichées.",
+      "offline": "Hors ligne. Tâches cochées mises à jour le {date}.",
+      "failed": "Les tâches cochées n'ont pas pu être actualisées. Dernière mise à jour le {date}.",
+      "failedNoCache": "Les tâches cochées n'ont pas pu être chargées pour le moment.",
+      "updating": "Mise à jour des tâches cochées…",
+      "updated": "Tâches cochées mises à jour le {date}."
+    }
+  }
+}

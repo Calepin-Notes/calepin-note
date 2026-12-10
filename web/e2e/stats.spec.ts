@@ -1,0 +1,169 @@
+import { expect, test, type Page, type Route } from '@playwright/test'
+import { signUp } from './session'
+
+/**
+ * Activity statistics (SPEC §8.4): notes created are counted on the device,
+ * tasks checked come from the server once and are then read from the local
+ * cache, offline included.
+ */
+const taskChecks = '**/api/stats/task-checks*'
+const panel = (page: Page) => page.getByTestId('note-panel')
+const stat = (page: Page, name: string) => page.locator(`[data-stat="${name}"]`).getByTestId('stat-value')
+const notice = (page: Page) => page.getByTestId('stats-notice')
+
+async function createNote(page: Page, title: string, body = ''): Promise<void> {
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill(title)
+  if (body) {
+    await panel(page).getByRole('textbox', { name: 'Content' }).click()
+    await page.keyboard.insertText(body)
+  }
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+}
+
+async function openStats(page: Page): Promise<void> {
+  await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Statistics' }).click()
+  await expect(page).toHaveURL(/\/stats$/)
+  await expect(page.getByRole('heading', { name: 'Activity', level: 1 })).toBeVisible()
+}
+
+/** Two revisions that checked tasks: two today, one yesterday. */
+function fakeChecks() {
+  const now = new Date()
+  // Noon of the local day before: yesterday whatever the time of the run.
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12)
+  return {
+    checks: [
+      { id: '0190c0de-0000-7000-8000-00000000000a', at: yesterday.toISOString(), count: 1 },
+      { id: '0190c0de-0000-7000-8000-00000000000b', at: now.toISOString(), count: 2 },
+    ],
+    next_since: now.toISOString(),
+    has_more: false,
+  }
+}
+
+test('shows notes created and tasks checked, then the same figures from the cache without the server', async ({
+  page,
+}) => {
+  await signUp(page, 'stats')
+  await createNote(page, 'Counted note')
+  const answer = fakeChecks()
+  const asked: (string | null)[] = []
+  const fulfil = (route: Route) => {
+    asked.push(new URL(route.request().url()).searchParams.get('since'))
+    return route.fulfill({ json: answer })
+  }
+  await page.route(taskChecks, fulfil)
+
+  await openStats(page)
+
+  await expect(stat(page, 'notes')).toHaveText('1')
+  await expect(stat(page, 'tasks')).toHaveText('3')
+  await expect(stat(page, 'current-streak')).toHaveText('2 days')
+  await expect(stat(page, 'longest-streak')).toHaveText('2 days')
+  await expect(notice(page)).toContainText('Tasks checked updated')
+  // First visit: the whole history, one call.
+  expect(asked).toEqual([null])
+  const heatmap = page.getByRole('grid', { name: /^Activity per day/ })
+  await expect(heatmap.getByRole('gridcell', { name: /: 1 note created, 2 tasks checked$/ })).toHaveCount(1)
+  await expect(heatmap.getByRole('gridcell', { name: /: no note created, 1 task checked$/ })).toHaveCount(1)
+
+  // Second visit: only what changed since the stored cursor; entries sent again do not count twice.
+  await page.getByRole('link', { name: 'Back to notes' }).click()
+  await openStats(page)
+  await expect(notice(page)).toContainText('Tasks checked updated')
+  expect(asked).toEqual([null, answer.next_since])
+  await expect(stat(page, 'tasks')).toHaveText('3')
+
+  // The server is out of reach: a full reload still shows everything, from Dexie.
+  await page.unroute(taskChecks)
+  await page.route(taskChecks, (route) => route.abort('internetdisconnected'))
+  await page.reload()
+
+  await expect(page.getByRole('heading', { name: 'Activity', level: 1 })).toBeVisible()
+  await expect(stat(page, 'notes')).toHaveText('1')
+  await expect(stat(page, 'tasks')).toHaveText('3')
+  await expect(stat(page, 'current-streak')).toHaveText('2 days')
+  await expect(notice(page)).toContainText('Offline. Tasks checked last updated')
+})
+
+test('the heatmap is reached and read with the keyboard, and the switch narrows it to one series', async ({
+  page,
+}) => {
+  await signUp(page, 'stats')
+  await createNote(page, 'Counted note')
+  await page.route(taskChecks, (route) => route.fulfill({ json: fakeChecks() }))
+  await openStats(page)
+  await expect(stat(page, 'tasks')).toHaveText('3')
+  const heatmap = page.getByRole('grid', { name: /^Activity per day/ })
+  const today = heatmap.getByRole('gridcell', { name: /: 1 note created, 2 tasks checked$/ })
+  const detail = page.getByTestId('activity-heatmap-detail')
+
+  await page.getByRole('radio', { name: 'Tasks' }).focus()
+  await page.keyboard.press('Tab')
+
+  await expect(today).toBeFocused()
+  await expect(detail).toHaveText(/: 1 note created, 2 tasks checked$/)
+  await expect(today).toHaveAttribute('data-level', '4')
+  await page.keyboard.press('ArrowUp')
+  await expect(heatmap.getByRole('gridcell', { name: /: no note created, 1 task checked$/ })).toBeFocused()
+  await expect(detail).toHaveText(/: no note created, 1 task checked$/)
+
+  await page.getByText('Notes', { exact: true }).click()
+
+  await expect(today).toHaveAttribute('data-level', '4')
+  await expect(heatmap.locator('td[data-level="4"]')).toHaveCount(1)
+  await expect(heatmap.locator('td[data-level="0"]').first()).toBeVisible()
+})
+
+test('a new account sees an empty grid, and the real server answers', async ({ page }) => {
+  await signUp(page, 'stats')
+  const answered = page.waitForResponse((response) => response.url().includes('/api/stats/task-checks'))
+
+  await openStats(page)
+
+  expect((await answered).status()).toBe(200)
+  await expect(page.getByTestId('stats-empty')).toContainText('No activity yet')
+  await expect(stat(page, 'notes')).toHaveText('0')
+  await expect(stat(page, 'current-streak')).toHaveText('0 days')
+  await expect(page.getByRole('grid', { name: /^Activity per day/ })).toBeVisible()
+  await expect(notice(page)).toContainText('Tasks checked updated')
+})
+
+test('is opened from the command palette', async ({ page }) => {
+  await signUp(page, 'stats')
+
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByRole('combobox', { name: /^Search commands/ }).fill('>activity statistics')
+  await page.keyboard.press('Enter')
+
+  await expect(page).toHaveURL(/\/stats$/)
+  await expect(page.getByRole('heading', { name: 'Activity', level: 1 })).toBeVisible()
+})
+
+test.describe('phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('the heatmap scrolls inside its box, latest weeks first, and the page does not scroll sideways', async ({
+    page,
+  }) => {
+    await signUp(page, 'stats')
+    await page.route(taskChecks, (route) => route.fulfill({ json: fakeChecks() }))
+
+    await openStats(page)
+
+    await expect(stat(page, 'tasks')).toHaveText('3')
+    const scroller = page.getByTestId('activity-heatmap-scroller')
+    const box = await scroller.evaluate((element) => ({
+      left: element.scrollLeft,
+      width: element.clientWidth,
+      full: element.scrollWidth,
+    }))
+    expect(box.full).toBeGreaterThan(box.width)
+    expect(Math.abs(box.left + box.width - box.full)).toBeLessThanOrEqual(1)
+    await expect(page.getByRole('gridcell', { name: /: no note created, 2 tasks checked$/ })).toBeInViewport()
+    const overflow = (element: Element) => element.scrollWidth - element.clientWidth
+    expect(await page.evaluate(overflow, await page.evaluateHandle(() => document.documentElement))).toBe(0)
+    expect(await page.getByTestId('stats-page').evaluate(overflow)).toBe(0)
+  })
+})
