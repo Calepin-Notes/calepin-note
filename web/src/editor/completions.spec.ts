@@ -24,6 +24,12 @@ const labels: EditorLabels = {
   createNote: (title) => `Create “${title}”`,
   slash: { h1: 'heading-1', task: 'task', image: 'image' },
   image: { size: 'Size', small: 'Small', medium: 'Medium', large: 'Large', original: 'Original' },
+  urlPaste: {
+    label: 'Link format',
+    titled: 'Link with title',
+    bare: 'Address only',
+    autolink: 'In angle brackets',
+  },
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
 }
 

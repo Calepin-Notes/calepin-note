@@ -13,6 +13,7 @@ import {
 import { htmlDocument } from '@/helpers/html_document'
 import { renderExportHtml } from '@/markdown/export_html'
 import { useAttachmentsStore } from '@/stores/attachments'
+import { useEditorStore } from '@/stores/editor'
 import { useExportsStore } from '@/stores/exports'
 import { useLibraryStore } from '@/stores/library'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -30,12 +31,14 @@ export function useExport() {
   const notebooks = useNotebooksStore()
   const exports = useExportsStore()
   const attachments = useAttachmentsStore()
+  const editor = useEditorStore()
 
   /** HTML document of a note, in the app's language. */
   async function renderHtml(file: ExportFile): Promise<string> {
     const body = await renderExportHtml(file.note.body, {
       labels: previewLabels.value,
       resolveImage: (id) => attachments.dataUri(id),
+      githubSnippets: editor.preferences.githubSnippets,
     })
     return htmlDocument({
       title: file.note.title.trim() || t('notes.list.untitled'),

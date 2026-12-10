@@ -140,6 +140,18 @@ const routes = {
     tokens: [[0,"mcp"]],
     types: placeholder as Registry['mcp.sessions']['types'],
   },
+  'url_title.show': {
+    methods: ["POST"],
+    pattern: '/api/url-title',
+    tokens: [[0,"api"],[0,"url-title"]],
+    types: placeholder as Registry['url_title.show']['types'],
+  },
+  'stats.task_checks': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/stats/task-checks',
+    tokens: [[0,"api"],[0,"stats"],[0,"task-checks"]],
+    types: placeholder as Registry['stats.task_checks']['types'],
+  },
   'realtime.events': {
     methods: ["GET","HEAD"],
     pattern: '/__transmit/events',

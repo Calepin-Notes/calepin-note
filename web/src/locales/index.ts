@@ -14,6 +14,7 @@ import frCommands from './fr/commands.json'
 import frShortcuts from './fr/shortcuts.json'
 import frTemplates from './fr/templates.json'
 import frTheme from './fr/theme.json'
+import frStats from './fr/stats.json'
 import enCommon from './en/common.json'
 import enAuth from './en/auth.json'
 import enApp from './en/app.json'
@@ -29,6 +30,7 @@ import enCommands from './en/commands.json'
 import enShortcuts from './en/shortcuts.json'
 import enTemplates from './en/templates.json'
 import enTheme from './en/theme.json'
+import enStats from './en/stats.json'
 
 /**
  * One file per domain and per language, each wrapped in its domain key (so
@@ -52,6 +54,7 @@ export const messages = {
     ...frShortcuts,
     ...frTemplates,
     ...frTheme,
+    ...frStats,
   },
   en: {
     ...enCommon,
@@ -69,6 +72,7 @@ export const messages = {
     ...enShortcuts,
     ...enTemplates,
     ...enTheme,
+    ...enStats,
   },
 } satisfies Record<Locale, Record<string, unknown>>
 

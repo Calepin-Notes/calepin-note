@@ -43,6 +43,7 @@
     },
     "app": {
       "settings": "Ouvrir les réglages",
+      "stats": "Ouvrir les statistiques d'activité",
       "shortcuts": "Raccourcis clavier",
       "toggleTheme": "Basculer entre thème clair et sombre",
       "toggleThemeFamily": "Passer au thème de couleurs suivant"

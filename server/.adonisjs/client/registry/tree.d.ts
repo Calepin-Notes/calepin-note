@@ -41,6 +41,12 @@ export interface ApiDefinition {
     handle: typeof routes['mcp.handle']
     sessions: typeof routes['mcp.sessions']
   }
+  urlTitle: {
+    show: typeof routes['url_title.show']
+  }
+  stats: {
+    taskChecks: typeof routes['stats.task_checks']
+  }
   realtime: {
     events: typeof routes['realtime.events']
     subscribe: typeof routes['realtime.subscribe']

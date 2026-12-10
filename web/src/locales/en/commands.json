@@ -43,6 +43,7 @@
     },
     "app": {
       "settings": "Open the settings",
+      "stats": "Open the activity statistics",
       "shortcuts": "Keyboard shortcuts",
       "toggleTheme": "Switch between light and dark theme",
       "toggleThemeFamily": "Switch to the next color theme"

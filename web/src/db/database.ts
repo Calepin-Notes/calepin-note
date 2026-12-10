@@ -9,6 +9,7 @@ import type {
   SyncMutation,
   SyncRejectionReason,
   Tag,
+  TaskCheck,
   Template,
 } from '@calepin/shared'
 import { localDatabaseName } from '@/helpers/local_database'
@@ -100,6 +101,21 @@ export interface AttachmentDeletion {
 }
 
 /**
+ * Lines of a file on GitHub shown as a snippet in the preview (SPEC §8.3),
+ * cached so they show offline. Device-local: never synced, never in the
+ * outbox. `key` is `githubSnippetKey` of the link.
+ */
+export interface GithubSnippetRow {
+  key: string
+  code: string
+  start_line: number
+  /** Last line actually kept (the file may be shorter, the range may be cut). */
+  end_line: number
+  truncated: boolean
+  fetched_at: string
+}
+
+/**
  * Local database of one user (SPEC §5). Everything the UI shows is read
  * from here, so the app works without the server.
  */
@@ -120,6 +136,9 @@ export class LocalDatabase extends Dexie {
   attachments!: EntityTable<LocalAttachment, 'id'>
   attachment_blobs!: EntityTable<AttachmentBlob, 'id'>
   attachment_deletions!: EntityTable<AttachmentDeletion, 'id'>
+  github_snippets!: EntityTable<GithubSnippetRow, 'key'>
+  /** Tasks checked per revision, as answered by the server (activity statistics cache). */
+  task_checks!: EntityTable<TaskCheck, 'id'>
 
   constructor(name: string) {
     super(name)
@@ -168,6 +187,12 @@ export class LocalDatabase extends Dexie {
       attachment_blobs: 'id',
       attachment_deletions: 'id',
     })
+    // v7 (phase 10): GitHub code snippets fetched for the preview, cached on
+    // the device only (never pushed), pruned by `fetched_at`.
+    this.version(7).stores({ github_snippets: 'key, fetched_at' })
+    // v8 (phase 10): tasks checked per revision, fetched for the activity
+    // statistics and cached on the device only (never pushed), pruned by `at`.
+    this.version(8).stores({ task_checks: 'id, at' })
     this.use(noteSummariesMiddleware)
   }
 

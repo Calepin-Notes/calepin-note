@@ -1,5 +1,3 @@
-import { isFenceLine } from './headings'
-
 /**
  * Checking a task in the preview checks it in the Markdown source: the
  * task marker of the given line (1-based) flips between `[ ]` and `[x]`.
@@ -18,37 +16,9 @@ export function toggleTaskLine(body: string, line: number): string {
   return lines.join('\n')
 }
 
-export interface NoteTask {
-  /** 1-based line number in the body. */
-  line: number
-  text: string
-  done: boolean
-}
-
-const taskLine = /^\s*(?:>\s*)*(?:[-*+]|\d{1,9}[.)])\s+\[([ xX])\]\s*(.*)$/
-
 /**
  * Tasks of a note body (`- [ ] …`), outside fenced code blocks, for the
- * command palette (SPEC §8.5).
+ * command palette (SPEC §8.5). The parsing is the shared one, also used by
+ * the server for the activity statistics.
  */
-export function noteTasks(body: string): NoteTask[] {
-  const lines = body.split('\n')
-  const fenced = fencedLines(lines)
-  return lines.flatMap((text, index) => {
-    const match = fenced[index] ? null : taskLine.exec(text)
-    return match ? [{ line: index + 1, text: (match[2] ?? '').trim(), done: match[1] !== ' ' }] : []
-  })
-}
-
-/** For each line, whether it belongs to a fenced code block (its fences included). */
-export function fencedLines(lines: readonly string[]): boolean[] {
-  return lines.reduce<{ open: boolean; flags: boolean[] }>(
-    (scan, text) => {
-      const fence = isFenceLine(text)
-      // Appended in place: copying the list on every line would be quadratic on long notes.
-      scan.flags.push(scan.open || fence)
-      return { open: fence ? !scan.open : scan.open, flags: scan.flags }
-    },
-    { open: false, flags: [] }
-  ).flags
-}
+export { fencedLines, markdownTasks as noteTasks, type MarkdownTask as NoteTask } from '@calepin/shared'

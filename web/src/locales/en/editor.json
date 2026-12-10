@@ -36,7 +36,11 @@
         "smart": "All but the table or code under the cursor",
         "all": "All lines",
         "prose": "Prose only"
-      }
+      },
+      "fetchUrlTitles": "Title of pasted links",
+      "fetchUrlTitlesHint": "A pasted web address is sent to the {name} server, which reads the title of the page. An address with a query (?…) is never sent.",
+      "githubSnippets": "GitHub snippets",
+      "githubSnippetsHint": "When a note is opened, this device contacts GitHub to load the lines its links quote."
     },
     "toolbar": {
       "label": "Formatting (Alt+F10)",
@@ -136,7 +140,16 @@
       "matches": "{current} of {total}",
       "noMatches": "No matches",
       "openImage": "Open image",
-      "imageUnavailable": "Image deleted or not available offline"
+      "imageUnavailable": "Image deleted or not available offline",
+      "githubSnippet": {
+        "loading": "Loading the code…",
+        "truncated": "First {count} lines only",
+        "open": "Open on GitHub",
+        "notFound": "File or lines not found (public repositories only)",
+        "tooLarge": "Too large to show here",
+        "network": "The code could not be loaded",
+        "offline": "Not available offline"
+      }
     },
     "image": {
       "viewer": {
@@ -166,6 +179,12 @@
         "storage": "{filename} could not be saved on this device.",
         "dismiss": "Dismiss"
       }
+    },
+    "urlPaste": {
+      "label": "Link format (Alt+F10)",
+      "titled": "Link with title",
+      "bare": "Address only",
+      "autolink": "In angle brackets"
     }
   }
 }

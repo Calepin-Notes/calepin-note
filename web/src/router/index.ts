@@ -20,6 +20,7 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'home', component: () => import('@/components/app/AppShell.vue') },
       { path: 'settings', name: 'settings', component: () => import('@/pages/app/SettingsPage.vue') },
+      { path: 'stats', name: 'stats', component: () => import('@/pages/app/StatsPage.vue') },
     ],
   },
   {

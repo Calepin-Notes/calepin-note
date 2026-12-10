@@ -2,6 +2,8 @@
 // jsdom: happy-dom drops the first element DOMPurify returns, which breaks the preview.
 import { afterEach, expect, test, vi } from 'vitest'
 import { createPinia } from 'pinia'
+import { loadGithubSnippets } from '@/markdown/github_snippets'
+import { useEditorStore } from '@/stores/editor'
 import { flushPromises, mount } from '@vue/test-utils'
 import { noteLinkHref } from '@/helpers/note_links'
 import { useAttachmentsStore } from '@/stores/attachments'
@@ -11,6 +13,13 @@ import NotePreview from './NotePreview.vue'
 vi.mock('@/markdown/highlighter', () => ({
   cachedHighlight: vi.fn(() => null),
   highlightBlocks: vi.fn(async () => false),
+}))
+
+vi.mock('@/markdown/github_snippets', () => ({
+  cachedGithubSnippet: vi.fn(() => null),
+  loadGithubSnippets: vi.fn(async () => undefined),
+  retryGithubSnippets: vi.fn(),
+  onGithubSnippetsChange: vi.fn(() => () => undefined),
 }))
 
 const mountPreview = (source: string, readOnly = false) =>
@@ -161,4 +170,29 @@ test('asks the note to delete the image once confirmed in the viewer', async () 
 
   expect(wrapper.emitted('deleteImage')).toEqual([[imageId]])
   expect(wrapper.find('[data-testid="image-viewer-image"]').exists()).toBe(false)
+})
+
+test('follows the GitHub snippets setting of the device, and renders again when it changes', async () => {
+  localStorage.clear()
+  vi.mocked(loadGithubSnippets).mockClear()
+  const pinia = createPinia()
+  const editor = useEditorStore(pinia)
+  editor.setPreference('githubSnippets', false)
+  const permalink = 'https://github.com/acme/tools/blob/main/a.ts#L1-L2'
+  const wrapper = mount(NotePreview, {
+    props: { source: permalink },
+    global: { plugins: [testI18n(), pinia] },
+    attachTo: document.body,
+  })
+
+  expect(wrapper.find('.github-snippet').exists()).toBe(false)
+  expect(wrapper.get('p > a').attributes('href')).toBe(permalink)
+  expect(loadGithubSnippets).not.toHaveBeenCalled()
+
+  editor.setPreference('githubSnippets', true)
+  await flushPromises()
+
+  expect(wrapper.find('.github-snippet').exists()).toBe(true)
+  expect(loadGithubSnippets).toHaveBeenCalledTimes(1)
+  localStorage.clear()
 })

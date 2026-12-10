@@ -134,6 +134,18 @@ for (const { family, scheme } of themeCases) {
       expect(await violations(page)).toEqual([])
     })
 
+    // The activity grid shades its cells from the theme tokens: checked in every theme.
+    test('stats page has no violation', async ({ page }) => {
+      await signIn(page, email, { goto: true })
+      await page
+        .getByRole('navigation', { name: 'Sidebar' })
+        .getByRole('link', { name: 'Statistics' })
+        .click()
+      await expect(page.getByRole('grid', { name: /^Activity per day/ })).toBeVisible()
+      await expect(page.getByTestId('stats-notice')).toContainText('Tasks checked updated')
+      expect(await violations(page)).toEqual([])
+    })
+
     // The other themes only change colors, and unit tests check every theme's contrasts
     // (shared/src/brand.spec.ts): the other screens run in the default family only.
     if (family === 'calepin') {

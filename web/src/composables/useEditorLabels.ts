@@ -1,5 +1,6 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { maxGithubSnippetLines } from '@calepin/shared'
 import type { EditorLabels } from '@/editor/facets'
 import { alertTypes, type AlertType, type PreviewLabels } from '@/markdown/env'
 
@@ -46,6 +47,12 @@ export function useEditorLabels() {
       large: t('editor.image.size.large'),
       original: t('editor.image.size.original'),
     },
+    urlPaste: {
+      label: t('editor.urlPaste.label'),
+      titled: t('editor.urlPaste.titled'),
+      bare: t('editor.urlPaste.bare'),
+      autolink: t('editor.urlPaste.autolink'),
+    },
   }))
 
   const previewLabels = computed<PreviewLabels>(() => ({
@@ -56,6 +63,17 @@ export function useEditorLabels() {
     fullscreen: t('editor.preview.fullscreen'),
     openImage: t('editor.preview.openImage'),
     alerts: alerts.value,
+    githubSnippet: {
+      loading: t('editor.preview.githubSnippet.loading'),
+      truncated: t('editor.preview.githubSnippet.truncated', { count: maxGithubSnippetLines }),
+      open: t('editor.preview.githubSnippet.open'),
+      errors: {
+        not_found: t('editor.preview.githubSnippet.notFound'),
+        too_large: t('editor.preview.githubSnippet.tooLarge'),
+        network: t('editor.preview.githubSnippet.network'),
+        offline: t('editor.preview.githubSnippet.offline'),
+      },
+    },
   }))
 
   return { editorLabels, previewLabels }

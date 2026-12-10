@@ -2,6 +2,7 @@
 import { computed, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Command } from '@codemirror/view'
+import { fetchUrlTitle } from '@/api/url_title'
 import type { EditorPreferences } from '@/helpers/editor_preferences'
 import { useCodeMirror } from '@/composables/useCodeMirror'
 import { useEditBar } from '@/composables/useEditBar'
@@ -38,6 +39,7 @@ const options = computed(() => ({
   readOnly: props.readOnly,
   lineNumbers: props.preferences.lineNumbers,
   wrap: props.preferences.wrap,
+  fetchUrlTitles: props.preferences.fetchUrlTitles,
 }))
 
 const editor = useCodeMirror(host, {
@@ -49,6 +51,7 @@ const editor = useCodeMirror(host, {
   keyBindings: useEditorKeymap(),
   links: useNoteLinkProvider(),
   insertImages: (files) => attachments.addImages(props.noteId, files),
+  fetchUrlTitle,
   onChange: (body) => emit('change', body),
 })
 
@@ -86,9 +89,12 @@ function run(command: Command): void {
   editor.run(command)
 }
 
-/** Alt+F10 moves into the toolbar on screen (selection first, then table). */
+/**
+ * Alt+F10 moves into the toolbar on screen (selection first, then table),
+ * unless the editor took the key for the format choice of a pasted address.
+ */
 function onKeydown(event: KeyboardEvent): void {
-  if (!event.altKey || event.key !== 'F10') return
+  if (!event.altKey || event.key !== 'F10' || event.defaultPrevented) return
   const toolbar = selectionToolbar.value ?? tableToolbar.value
   if (!toolbar) return
   event.preventDefault()

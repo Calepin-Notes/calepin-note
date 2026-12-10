@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { expect, test, vi } from 'vitest'
+import { beforeEach, expect, test, vi } from 'vitest'
+import { githubSnippetTestLabels } from './test_labels'
 import type { PreviewLabels } from './env'
 import { htmlDocument } from '@/helpers/html_document'
 import { renderExportHtml, staticExportHtml } from './export_html'
+import { loadGithubSnippets } from './github_snippets'
 
 const labels: PreviewLabels = {
   copy: 'Copy',
@@ -12,7 +14,27 @@ const labels: PreviewLabels = {
   fullscreen: 'Full screen',
   openImage: 'Open image',
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
+  githubSnippet: githubSnippetTestLabels,
 }
+
+const snippets = vi.hoisted(() => ({ rows: new Map<string, unknown>(), known: new Map<string, unknown>() }))
+
+vi.mock('./github_snippets', () => ({
+  cachedGithubSnippet: vi.fn((link: { path: string }) => snippets.known.get(link.path) ?? null),
+  // The local cache only: what it holds becomes known, nothing else does.
+  loadGithubSnippets: vi.fn(async (links: { path: string }[]) => {
+    for (const { path } of links) {
+      const row = snippets.rows.get(path)
+      if (row) snippets.known.set(path, row)
+    }
+  }),
+}))
+
+beforeEach(() => {
+  snippets.rows.clear()
+  snippets.known.clear()
+  vi.mocked(loadGithubSnippets).mockClear()
+})
 
 const fakeDiagram = async (source: string) => `<svg data-test="diagram">${source.length}</svg>`
 
@@ -136,4 +158,59 @@ test('resolves each attachment once even when it appears several times', async (
     'data:image/webp;base64,QQ==',
     'data:image/webp;base64,QQ==',
   ])
+})
+
+const permalink = 'https://github.com/acme/tools/blob/main/a.ts#L5-L6'
+
+test('embeds a GitHub snippet of the local cache as code, with its link and no button', async () => {
+  snippets.rows.set('a.ts', {
+    status: 'loaded',
+    snippet: { code: 'const a = 1\nconst b = 2', startLine: 5, endLine: 6, truncated: false },
+  })
+
+  const root = dom(await render(`intro\n\n${permalink}`))
+
+  expect(vi.mocked(loadGithubSnippets).mock.calls[0]?.[1]).toEqual({ network: false })
+  const figure = root.querySelector('figure.github-snippet')
+  expect(figure?.querySelector('pre code')?.textContent).toBe('const a = 1\nconst b = 2')
+  expect(figure?.querySelector('figcaption a')?.getAttribute('href')).toBe(permalink)
+  expect(figure?.querySelector('.github-snippet-file')?.textContent).toBe('a.ts · L5-L6')
+  expect(figure?.querySelector('pre')?.getAttribute('style')).toContain('code-line 4')
+  expect(root.querySelector('button, [data-source-line], [data-action]')).toBeNull()
+})
+
+test('leaves a GitHub link that is not cached as a plain link', async () => {
+  const root = dom(await render(permalink))
+
+  expect(root.querySelector('.github-snippet')).toBeNull()
+  expect(root.querySelector('p > a')?.getAttribute('href')).toBe(permalink)
+})
+
+test('a failed or pending snippet is exported as a plain link too', async () => {
+  snippets.known.set('a.ts', { status: 'failed', reason: 'not_found' })
+
+  const root = dom(await render(permalink))
+
+  expect(root.querySelector('.github-snippet')).toBeNull()
+  expect(root.querySelector('p > a')?.getAttribute('href')).toBe(permalink)
+})
+
+test('does not look for snippets in a note without such a link', async () => {
+  await render('just text')
+
+  expect(loadGithubSnippets).not.toHaveBeenCalled()
+})
+
+test('with the setting off, a cached GitHub snippet is exported as a plain link and the cache is not read', async () => {
+  snippets.rows.set('a.ts', {
+    status: 'loaded',
+    snippet: { code: 'const a = 1', startLine: 5, endLine: 5, truncated: false },
+  })
+
+  const html = await renderExportHtml(permalink, { labels, drawDiagram: fakeDiagram, githubSnippets: false })
+  const root = dom(html)
+
+  expect(root.querySelector('.github-snippet')).toBeNull()
+  expect(root.querySelector('p > a')?.getAttribute('href')).toBe(permalink)
+  expect(loadGithubSnippets).not.toHaveBeenCalled()
 })

@@ -1,4 +1,12 @@
 import { onScopeDispose, ref, watch, type Ref } from 'vue'
+import type { GithubPermalink } from '@calepin/shared'
+import type { GithubSnippetState } from '@/helpers/github_snippets'
+import {
+  cachedGithubSnippet,
+  loadGithubSnippets,
+  onGithubSnippetsChange,
+  retryGithubSnippets,
+} from '@/markdown/github_snippets'
 import { cachedHighlight, highlightBlocks } from '@/markdown/highlighter'
 import { renderMarkdown } from '@/markdown/renderer'
 import type { PreviewLabels } from '@/markdown/env'
@@ -6,17 +14,33 @@ import type { PreviewLabels } from '@/markdown/env'
 /**
  * HTML of the preview, rendered from the note's Markdown after a short
  * pause in typing; code blocks are highlighted as soon as Shiki has their
- * language, which triggers one more render.
+ * language, which triggers one more render. A GitHub link alone in its
+ * paragraph shows the code it points to (SPEC §8.3): a placeholder first,
+ * then the code once the local cache or the network has it; links that
+ * failed are tried again when the network comes back. With the device
+ * setting off (`githubSnippets`), such a link stays a link and nothing is
+ * asked, not even to the local cache; changing the setting renders again.
  */
+/** The code known for a link, a placeholder otherwise. */
+function previewSnippet(link: GithubPermalink): GithubSnippetState {
+  return cachedGithubSnippet(link) ?? { status: 'pending' }
+}
+
 export interface PreviewHtmlOptions {
   /** Pause in typing before a render, in ms. */
   delay?: number
   /** While true (a diagram is full screen), renders wait. */
   paused?: Ref<boolean>
+  /** The device setting; snippets are shown when it is left out. */
+  githubSnippets?: Ref<boolean>
 }
 
-export function usePreviewHtml(source: Ref<string>, labels: Ref<PreviewLabels>, options: PreviewHtmlOptions = {}) {
-  const { delay = 120, paused = ref(false) } = options
+export function usePreviewHtml(
+  source: Ref<string>,
+  labels: Ref<PreviewLabels>,
+  options: PreviewHtmlOptions = {}
+) {
+  const { delay = 120, paused = ref(false), githubSnippets = ref(true) } = options
   const html = ref('')
   let timer: ReturnType<typeof setTimeout> | undefined
   let generation = 0
@@ -29,9 +53,16 @@ export function usePreviewHtml(source: Ref<string>, labels: Ref<PreviewLabels>, 
   function render(afterHighlight = false): void {
     generation += 1
     const current = generation
-    const result = renderMarkdown(source.value, { labels: labels.value, highlight: cachedHighlight })
+    const result = renderMarkdown(source.value, {
+      labels: labels.value,
+      highlight: cachedHighlight,
+      githubSnippet: previewSnippet,
+      githubSnippets: githubSnippets.value,
+    })
     html.value = result.html
     if (afterHighlight) return
+    // Its results come through `onGithubSnippetsChange`, whichever preview asked.
+    if (result.githubLinks.length > 0) void loadGithubSnippets(result.githubLinks).catch(() => undefined)
     void highlightBlocks(result.codeBlocks)
       .then((changed) => {
         if (changed && current === generation) render(true)
@@ -48,15 +79,36 @@ export function usePreviewHtml(source: Ref<string>, labels: Ref<PreviewLabels>, 
     timer = setTimeout(() => render(), delay)
   }
 
+  /** Renders again at once, or when a full-screen diagram closes. */
+  function refresh(): void {
+    if (paused.value) {
+      held = true
+      return
+    }
+    clearTimeout(timer)
+    render()
+  }
+
+  function onOnline(): void {
+    retryGithubSnippets()
+    refresh()
+  }
+
+  const stopListening = onGithubSnippetsChange(refresh)
+  window.addEventListener('online', onOnline)
   watch(source, schedule)
   watch(paused, (isPaused) => {
     if (isPaused || !held) return
     held = false
     render()
   })
-  watch(labels, () => render())
+  watch([labels, githubSnippets], () => render())
   render()
-  onScopeDispose(() => clearTimeout(timer))
+  onScopeDispose(() => {
+    clearTimeout(timer)
+    stopListening()
+    window.removeEventListener('online', onOnline)
+  })
 
   return { html, render }
 }

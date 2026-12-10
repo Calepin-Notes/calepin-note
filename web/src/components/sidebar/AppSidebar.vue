@@ -1,7 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { FolderTree, Layers, LayoutTemplate, Settings, Trash2, TriangleAlert, X } from 'lucide-vue-next'
+import {
+  ChartColumn,
+  FolderTree,
+  Layers,
+  LayoutTemplate,
+  Settings,
+  Trash2,
+  TriangleAlert,
+  X,
+} from 'lucide-vue-next'
 import { sameView } from '@/helpers/note_filters'
 import { useSyncPlacement } from '@/composables/useSyncPlacement'
 import { useNavigationStore } from '@/stores/navigation'
@@ -93,6 +102,12 @@ const workspace = computed(() =>
         >
           <template #icon><Trash2 class="size-4 text-cocoa-soft" aria-hidden="true" /></template>
         </SidebarItem>
+      </li>
+      <li>
+        <RouterLink :to="{ name: 'stats' }" :class="linkClass" data-testid="sidebar-stats">
+          <ChartColumn class="size-4 text-cocoa-soft" aria-hidden="true" />
+          {{ t('stats.open') }}
+        </RouterLink>
       </li>
       <li>
         <RouterLink :to="{ name: 'settings' }" :class="linkClass">
