@@ -36,7 +36,7 @@ const success = computed(() =>
         <div>
           <p>{{ t('export.failure') }}</p>
           <details v-if="notice.detail" class="group text-xs text-cocoa-soft">
-            <summary class="flex min-h-11 cursor-pointer list-none items-center gap-1">
+            <summary class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer list-none items-center gap-1">
               <ChevronRight class="size-3 transition-transform group-open:rotate-90" aria-hidden="true" />
               {{ t('export.details') }}
             </summary>

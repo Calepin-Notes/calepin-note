@@ -36,7 +36,7 @@ function mountItem(id: string) {
 }
 
 function rowCount(wrapper: ReturnType<typeof mountItem>, index = 0) {
-  return wrapper.findAll('[data-testid="notebook-row"]')[index]?.find('.font-mono').text()
+  return wrapper.findAll('[data-testid="notebook-row"]')[index]?.find('[data-testid="sidebar-count"]').text()
 }
 
 async function openMenu(wrapper: ReturnType<typeof mountItem>, name: string) {
@@ -178,11 +178,17 @@ test('does not mark another notebook as default', () => {
   expect(wrapper.text()).not.toContain('Default notebook')
 })
 
-test('gives the expand button a 44px hit area', () => {
+test('gives the expand button a compact size and a 44px hit area on a touch screen', () => {
   const wrapper = mountItem(workId)
 
   expect(wrapper.get('button[aria-label="Expand Work"]').classes()).toEqual(
-    expect.arrayContaining(['relative', 'size-8', 'before:absolute', 'before:-inset-1.5'])
+    expect.arrayContaining([
+      'relative',
+      'size-5',
+      'pointer-coarse:size-8',
+      'before:absolute',
+      'pointer-coarse:before:-inset-1.5',
+    ])
   )
 })
 

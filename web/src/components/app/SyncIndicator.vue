@@ -56,7 +56,7 @@ function showConflicts(): void {
     class="flex flex-wrap items-center gap-1"
     data-testid="sync-indicator"
   >
-    <div class="flex items-center gap-2 rounded-pill bg-butter py-1 pr-4 pl-3 text-sm">
+    <div class="flex items-center gap-2 rounded-control bg-butter px-2 py-0.5 text-xs">
       <component
         :is="icons[sync.state]"
         class="size-4 shrink-0"
@@ -78,7 +78,7 @@ function showConflicts(): void {
     <button
       v-if="sync.conflictCount > 0"
       type="button"
-      class="inline-flex min-h-11 items-center gap-2 rounded-pill bg-rose px-4 text-sm font-semibold text-cocoa transition-colors hover:bg-rose/70"
+      class="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-2 rounded-control bg-rose px-3 text-ui font-semibold text-cocoa transition-colors hover:bg-rose/70"
       :aria-label="t('sync.indicator.showConflicts', { conflicts: conflictsText })"
       data-testid="sync-conflicts"
       @click="showConflicts"

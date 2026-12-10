@@ -1,4 +1,4 @@
-import { fontStacks, themePalettes, type ThemeName } from '@calepin/shared'
+import { fontStacks, isDarkTheme, themePalettes, type ThemeName } from '@calepin/shared'
 import type { MermaidConfig } from 'mermaid'
 import { BoundedCache } from '@/helpers/bounded_cache'
 import { createSerialQueue } from '@/helpers/serial_queue'
@@ -36,7 +36,7 @@ export function mermaidConfig(theme: ThemeName): MermaidConfig {
     htmlLabels: false,
     fontFamily: fontStacks.body,
     themeVariables: {
-      darkMode: theme === 'dark',
+      darkMode: isDarkTheme(theme),
       background: palette.cream,
       primaryColor: palette.butter,
       primaryBorderColor: palette['cocoa-soft'],

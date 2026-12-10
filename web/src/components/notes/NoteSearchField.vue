@@ -44,7 +44,7 @@ watch(() => search.focusPending, takeRequestedFocus, { flush: 'post' })
 <template>
   <div
     role="search"
-    class="flex items-center gap-1 rounded-control border-2 border-outline bg-white pl-3 focus-within:border-coral"
+    class="flex items-center gap-1 rounded-control border border-outline bg-white pl-2.5 focus-within:border-coral"
     data-testid="note-search"
   >
     <Search class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />
@@ -58,7 +58,7 @@ watch(() => search.focusPending, takeRequestedFocus, { flush: 'post' })
       :aria-label="t('notes.search.label')"
       :aria-describedby="hintId"
       :placeholder="t('notes.search.placeholder')"
-      class="min-h-11 min-w-0 flex-1 bg-transparent text-sm text-cocoa outline-none"
+      class="min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 bg-transparent text-ui text-cocoa outline-none"
       @keydown.esc="onEscape"
     />
     <span :id="hintId" class="sr-only">{{ t('notes.search.hint') }}</span>

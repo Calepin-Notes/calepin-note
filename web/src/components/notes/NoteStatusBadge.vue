@@ -14,7 +14,7 @@ const { t } = useI18n()
 <template>
   <span
     v-if="props.status !== 'none'"
-    class="inline-flex items-center gap-1 rounded-pill px-2 py-0.5 font-mono text-xs text-cocoa"
+    class="inline-flex items-center gap-1 rounded-pill px-1.5 font-mono text-xs text-cocoa"
     :class="statusTones[props.status]"
   >
     <component :is="statusIcons[props.status]" class="size-3" aria-hidden="true" />

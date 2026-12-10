@@ -13,9 +13,9 @@ const headingId = useId()
 
 <template>
   <BaseCard :aria-labelledby="headingId">
-    <h2 :id="headingId" class="font-display text-xl font-extrabold text-cocoa">{{ props.title }}</h2>
+    <h2 :id="headingId" class="font-display text-base font-semibold text-cocoa">{{ props.title }}</h2>
     <p v-if="props.description" class="mt-1 text-sm text-cocoa-soft">{{ props.description }}</p>
-    <div class="mt-4 flex flex-col gap-6">
+    <div class="mt-3 flex flex-col gap-4">
       <slot />
     </div>
   </BaseCard>

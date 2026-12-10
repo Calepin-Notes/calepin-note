@@ -69,7 +69,7 @@ async function confirmDelete(): Promise<void> {
         >
           <button
             type="button"
-            class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left font-semibold text-cocoa hover:bg-butter"
+            class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left font-semibold text-cocoa hover:bg-butter"
             @click="openEditor(template)"
           >
             <FileText class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />

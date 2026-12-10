@@ -1,5 +1,11 @@
 import { expect, test, type Page } from '@playwright/test'
-import { darkColors, lightColors, themeColors } from '@calepin/shared/brand'
+import {
+  darkColors,
+  graphiteDarkColors,
+  graphiteLightColors,
+  lightColors,
+  themeColors,
+} from '@calepin/shared/brand'
 import { signIn, signUp } from './session'
 
 let email: string
@@ -45,6 +51,27 @@ test('the dark theme chosen in the settings applies at once and is kept after a 
   await expect(appearance(page).getByRole('radio', { name: 'Dark' })).toBeChecked()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   expect(await pageBackground(page)).toBe(rgb(darkColors.cream))
+})
+
+test('the Graphite color theme chosen in the settings applies at once and is kept after a reload', async ({
+  page,
+}) => {
+  await openAppearanceSettings(page)
+  await expect(appearance(page).getByRole('radio', { name: /^Calepin/ })).toBeChecked()
+
+  await appearance(page).getByText('Graphite (gray and blue)', { exact: true }).click()
+
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite-light')
+  expect(await pageBackground(page)).toBe(rgb(graphiteLightColors.cream))
+
+  await appearance(page).getByText('Dark', { exact: true }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite-dark')
+
+  await page.reload()
+
+  await expect(appearance(page).getByRole('radio', { name: /^Graphite/ })).toBeChecked()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite-dark')
+  expect(await pageBackground(page)).toBe(rgb(graphiteDarkColors.cream))
 })
 
 test.describe('on a system that prefers a dark scheme', () => {

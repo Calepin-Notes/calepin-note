@@ -6,11 +6,16 @@
     "appearance": {
       "title": "Appearance",
       "description": "The look of the app on this device.",
-      "theme": "Theme",
+      "theme": "Light or dark",
       "themes": {
         "system": "Match system",
         "light": "Light",
         "dark": "Dark"
+      },
+      "family": "Color theme",
+      "families": {
+        "calepin": "Calepin (cream and coral)",
+        "graphite": "Graphite (gray and blue)"
       }
     },
     "storage": {

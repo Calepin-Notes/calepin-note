@@ -7,9 +7,9 @@ const props = defineProps<Props>()
 </script>
 
 <template>
-  <section class="flex flex-col gap-0.5">
-    <div class="flex min-h-11 items-center justify-between pl-2">
-      <h2 class="font-mono text-xs font-medium tracking-wider text-cocoa-soft uppercase">
+  <section class="flex flex-col">
+    <div class="flex min-h-7 pointer-coarse:min-h-11 items-center justify-between pl-1.5">
+      <h2 class="text-xs font-medium text-cocoa-soft">
         {{ props.title }}
       </h2>
       <slot name="action" />

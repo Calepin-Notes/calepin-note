@@ -20,13 +20,13 @@ const { t } = useI18n()
 
 <template>
   <div
-    class="flex min-h-11 items-center gap-1 rounded-control pr-1 transition-colors"
-    :class="props.active ? 'bg-white text-cocoa' : 'text-cocoa hover:bg-white/60'"
+    class="flex min-h-7 pointer-coarse:min-h-11 items-center gap-0.5 rounded-control pr-0.5 transition-colors"
+    :class="props.active ? 'bg-selected text-cocoa' : 'text-cocoa hover:bg-selected/50'"
   >
     <slot name="before" />
     <button
       type="button"
-      class="flex min-h-11 min-w-0 flex-1 items-center gap-2 pl-2 text-left text-sm"
+      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-1.5 pl-1.5 text-left text-ui"
       :class="{ 'font-semibold': props.active }"
       :aria-current="props.active && !props.treeIdPrefix ? 'page' : undefined"
       :tabindex="props.treeIdPrefix ? -1 : undefined"
@@ -38,7 +38,12 @@ const { t } = useI18n()
       }}</span>
       <slot name="badge" />
       <template v-if="props.count !== null">
-        <span class="ml-auto font-mono text-xs text-cocoa-soft" aria-hidden="true">{{ props.count }}</span>
+        <span
+          class="ml-auto pr-1 text-xs text-cocoa-soft tabular-nums"
+          aria-hidden="true"
+          data-testid="sidebar-count"
+          >{{ props.count }}</span
+        >
         <span :id="props.treeIdPrefix ? `${props.treeIdPrefix}-count` : undefined" class="sr-only">{{
           t('notes.list.count', props.count)
         }}</span>

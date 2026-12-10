@@ -11,17 +11,32 @@ function mountSection() {
   return mount(AppearanceSection, { global: { plugins: [testI18n()] } })
 }
 
-test('offers to follow the system, or to force light or dark', () => {
+test('offers the color themes, then to follow the system or to force light or dark', () => {
   const wrapper = mountSection()
 
   expect(wrapper.get('h2').text()).toBe('Appearance')
-  expect(wrapper.findAll('label').map((label) => label.text())).toEqual(['Match system', 'Light', 'Dark'])
+  expect(wrapper.findAll('label').map((label) => label.text())).toEqual([
+    'Calepin (cream and coral)',
+    'Graphite (gray and blue)',
+    'Match system',
+    'Light',
+    'Dark',
+  ])
 })
 
-test('checks the system choice by default', () => {
-  const checked = mountSection().get<HTMLInputElement>('input:checked')
+test('checks Calepin and the system choice by default', () => {
+  const checked = mountSection().findAll<HTMLInputElement>('input:checked')
 
-  expect(checked.element.value).toBe('system')
+  expect(checked.map((input) => input.element.value)).toEqual(['calepin', 'system'])
+})
+
+test('switches the app to the Graphite color theme', async () => {
+  const wrapper = mountSection()
+
+  await wrapper.get('input[value="graphite"]').setValue(true)
+
+  expect(useTheme().family.value).toBe('graphite')
+  expect(document.documentElement.dataset.theme).toBe('graphite-light')
 })
 
 test('switches the app to the chosen theme', async () => {

@@ -3,16 +3,24 @@ import { expect, test, type Page } from '@playwright/test'
 export const E2E_PASSWORD = 'e2e-password-123'
 
 /**
- * Registers a fresh account (English UI) and waits for the notes screen.
+ * Registers a fresh account (English UI) and waits for the notes screen and
+ * for its default notebook to reach the server.
  */
 export async function signUp(page: Page, prefix = 'e2e'): Promise<string> {
   const email = `${prefix}-${Date.now()}-${Math.round(Math.random() * 1e6)}@example.test`
   await page.goto('/register')
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(E2E_PASSWORD)
+  // The first device creates the default notebook after an empty first pull. Wait
+  // for it to reach the server: a page closed sooner leaves the account without
+  // one, and every later device creates its own Inbox.
+  const pushed = page.waitForResponse(
+    (response) => response.url().includes('/api/sync/push') && response.ok()
+  )
   await page.getByRole('button', { name: 'Create my account' }).click()
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
   await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+  await pushed
   return email
 }
 

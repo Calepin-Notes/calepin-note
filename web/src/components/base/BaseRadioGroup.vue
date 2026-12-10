@@ -26,14 +26,14 @@ const name = useId()
 
 <template>
   <fieldset :disabled="props.disabled" class="flex min-w-0 flex-col gap-1.5">
-    <legend class="mb-1.5 text-sm font-semibold text-cocoa" :class="{ 'sr-only': props.hideLegend }">
+    <legend class="mb-1 text-xs font-semibold text-cocoa-soft" :class="{ 'sr-only': props.hideLegend }">
       {{ props.legend }}
     </legend>
-    <div class="flex flex-wrap gap-1 rounded-pill border-2 border-outline bg-white p-1 self-start">
+    <div class="flex flex-wrap gap-1 rounded-control border border-outline bg-white p-0.5 self-start">
       <label
         v-for="option in props.options"
         :key="option.value"
-        class="flex min-h-11 cursor-pointer items-center rounded-pill px-4 text-sm font-semibold text-cocoa-soft transition-colors hover:text-cocoa has-checked:bg-butter has-checked:text-cocoa has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-coral"
+        class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-ui font-semibold text-cocoa-soft transition-colors hover:text-cocoa has-checked:bg-butter has-checked:text-cocoa has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-coral"
         :class="{ 'cursor-not-allowed opacity-60': props.disabled }"
       >
         <input v-model="model" type="radio" class="sr-only" :name="name" :value="option.value" />

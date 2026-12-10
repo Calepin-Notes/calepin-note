@@ -58,15 +58,12 @@ function resizeBy(step: number) {
     :aria-valuenow="props.width"
     :aria-valuemin="props.min"
     :aria-valuemax="props.max"
-    class="group hidden w-3 shrink-0 cursor-col-resize touch-none items-stretch justify-center md:flex"
+    class="relative hidden w-px shrink-0 cursor-col-resize touch-none items-stretch justify-center bg-outline transition-colors before:absolute before:inset-y-0 before:-inset-x-1 before:z-10 hover:bg-coral focus-visible:bg-coral md:flex"
     @pointerdown="startDrag"
     @keydown.left.prevent="resizeBy(-KEY_STEP)"
     @keydown.right.prevent="resizeBy(KEY_STEP)"
     @keydown.home.prevent="resizeBy(props.min - props.width)"
     @keydown.end.prevent="resizeBy(props.max - props.width)"
   >
-    <span
-      class="w-0.5 rounded-pill bg-outline transition-colors group-hover:bg-coral group-focus-visible:bg-coral"
-    />
   </div>
 </template>

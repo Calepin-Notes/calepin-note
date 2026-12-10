@@ -44,7 +44,8 @@
     "app": {
       "settings": "Ouvrir les réglages",
       "shortcuts": "Raccourcis clavier",
-      "toggleTheme": "Basculer entre thème clair et sombre"
+      "toggleTheme": "Basculer entre thème clair et sombre",
+      "toggleThemeFamily": "Basculer entre les thèmes de couleurs Calepin et Graphite"
     },
     "format": {
       "bold": "Gras",

@@ -1,6 +1,14 @@
 import { writeFileSync } from 'node:fs'
 import type { Plugin } from 'vite'
-import { brand, brandCssVariables, themeColors, themeCssVariables } from '@calepin/shared/brand'
+import {
+  brand,
+  brandCssVariables,
+  isDarkTheme,
+  themeColors,
+  themeCssVariables,
+  themeAppearance,
+  themeNames,
+} from '@calepin/shared/brand'
 
 function declarations(vars: Record<string, string>, indent: string): string[] {
   return Object.entries(vars).map(([name, value]) => `${indent}${name}: ${value};`)
@@ -8,16 +16,26 @@ function declarations(vars: Record<string, string>, indent: string): string[] {
 
 /**
  * Builds the Tailwind 4 theme from shared/src/brand.ts, so the brand file
- * stays the single source of colors, fonts and radii. The default Tailwind
- * palette is cleared: only the theme tokens exist.
+ * stays the single source of colors, fonts, radii and density. The default
+ * Tailwind palette is cleared: only the theme tokens exist.
  *
- * The dark theme redefines the same variables (SPEC §8.9, §8 bis): every
- * utility keeps working. It applies when `<html data-theme="dark">` (set by
- * the app from the user's choice or the system), and before the app has
- * set the attribute, when the system prefers a dark scheme.
+ * Every other theme redefines the same variables (SPEC §8.9, §8 bis): every
+ * utility keeps working. A theme applies when `<html data-theme="<name>">`
+ * (set by the app from the user's choice and the system); before the app
+ * has set the attribute, the dark theme follows a system that prefers a
+ * dark scheme. The `dark:` variant matches every dark theme.
  */
 export function renderBrandTheme(): string {
-  const dark = themeCssVariables('dark')
+  const darkSelectors = themeNames.filter(isDarkTheme).map((theme) => `[data-theme=${theme}]`)
+  const variant = darkSelectors.flatMap((selector) => [selector, `${selector} *`]).join(', ')
+  const themeBlocks = themeNames
+    .filter((theme) => theme !== 'light')
+    .flatMap((theme) => [
+      `  [data-theme='${theme}'] {`,
+      ...declarations(themeCssVariables(theme), '    '),
+      `    color-scheme: ${themeAppearance[theme]};`,
+      '  }',
+    ])
   return [
     '/* Generated from shared/src/brand.ts by build/brand_plugin.ts: do not edit. */',
     '@theme {',
@@ -25,19 +43,16 @@ export function renderBrandTheme(): string {
     ...declarations(brandCssVariables(), '  '),
     '}',
     '',
-    '@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));',
+    `@custom-variant dark (&:where(${variant}));`,
     '',
     '@layer base {',
     '  :root {',
     '    color-scheme: light;',
     '  }',
-    "  [data-theme='dark'] {",
-    ...declarations(dark, '    '),
-    '    color-scheme: dark;',
-    '  }',
+    ...themeBlocks,
     '  @media (prefers-color-scheme: dark) {',
     '    :root:not([data-theme]) {',
-    ...declarations(dark, '      '),
+    ...declarations(themeCssVariables('dark'), '      '),
     '      color-scheme: dark;',
     '    }',
     '  }',

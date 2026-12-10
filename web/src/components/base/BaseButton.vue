@@ -2,7 +2,7 @@
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
 /**
- * Pill button of the design system. With `to`, the same look on a
+ * Compact button of the design system (28px, 44px on a touch screen). With `to`, the same look on a
  * RouterLink (in-app navigation): `type`, `loading` and `disabled` only
  * apply to the button.
  */
@@ -25,11 +25,11 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const base =
-  'inline-flex min-h-11 items-center justify-center gap-2 rounded-pill px-6 font-semibold whitespace-nowrap transition-colors'
+  'inline-flex min-h-7 pointer-coarse:min-h-11 items-center justify-center gap-1.5 rounded-control px-3 text-ui font-semibold whitespace-nowrap transition-colors'
 
 const variants: Record<NonNullable<Props['variant']>, string> = {
   primary: 'bg-coral-deep text-cream hover:bg-coral-deep/90',
-  secondary: 'bg-white text-cocoa border-2 border-outline hover:bg-butter',
+  secondary: 'bg-white text-cocoa border border-outline hover:bg-butter',
 }
 </script>
 

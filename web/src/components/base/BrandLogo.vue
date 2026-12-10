@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { brand } from '@calepin/shared/brand'
+import { brand, isDarkTheme } from '@calepin/shared/brand'
 import { useTheme } from '@/composables/useTheme'
 import logoUrl from '@/assets/brand/calepin-notes-logo.svg'
 import logoInverseUrl from '@/assets/brand/calepin-notes-logo-inverse.svg'
@@ -15,9 +15,9 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), { compact: false })
 const { theme } = useTheme()
 
-/** The kit's inverse files (cream name) on the dark theme, as they are. */
+/** The kit's inverse files (cream name) on the dark themes, as they are. */
 const source = computed(() => {
-  const dark = theme.value === 'dark'
+  const dark = isDarkTheme(theme.value)
   if (props.compact) return dark ? symbolInverseUrl : symbolUrl
   return dark ? logoInverseUrl : logoUrl
 })

@@ -53,11 +53,8 @@ function onDragStart(event: DragEvent) {
 
 <template>
   <li
-    class="relative flex gap-1 rounded-control border-2 p-1 transition-colors"
-    :class="[
-      props.active ? 'border-coral bg-white' : 'border-transparent hover:bg-white',
-      { 'agent-blink': props.blinking },
-    ]"
+    class="group relative flex gap-1 border-b border-outline py-2 pr-3 pl-1 transition-colors"
+    :class="[props.active ? 'bg-selected' : 'hover:bg-butter', { 'agent-blink': props.blinking }]"
     :data-agent-blink="props.blinking ? 'true' : undefined"
     draggable="true"
     data-testid="note-item"
@@ -69,14 +66,23 @@ function onDragStart(event: DragEvent) {
       :label="t('notes.list.select', { title })"
       @update:model-value="emit('toggleCheck')"
     />
-    <div class="flex min-w-0 flex-1 flex-col gap-1 pr-2 pb-2">
-      <!-- The open button's ::after stretches over the whole card: the full
-           card opens the note; the checkbox and path button sit above it. -->
+    <div class="flex min-w-0 flex-1 flex-col">
+      <button
+        v-if="props.path"
+        type="button"
+        class="relative z-10 flex max-w-full min-w-0 self-start text-xs text-cocoa-soft underline-offset-2 before:absolute before:-inset-x-1 before:-inset-y-1 hover:text-cocoa hover:underline pointer-coarse:before:-top-2 pointer-coarse:before:-bottom-5"
+        :aria-label="t('notes.list.openPath', { path: props.path })"
+        @click="emit('openPath')"
+      >
+        <span class="truncate">{{ props.path }}</span>
+      </button>
+      <!-- The open button's ::after stretches over the whole row: the full
+           row opens the note; the checkbox and path button sit above it. -->
       <button
         type="button"
         data-note-open
-        class="flex min-h-11 min-w-0 items-center gap-2 text-left after:absolute after:inset-0 after:rounded-control"
-        :class="props.active ? 'font-extrabold' : 'font-medium'"
+        class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center gap-1.5 text-left after:absolute after:inset-0"
+        :class="props.active ? 'font-extrabold' : 'font-semibold'"
         :aria-current="props.active ? 'true' : undefined"
         @click="emit('open')"
       >
@@ -85,33 +91,28 @@ function onDragStart(event: DragEvent) {
         <span v-if="props.note.pinned" class="sr-only">{{ t('notes.list.pinned') }}</span>
         <span
           v-if="props.note.agent_unread"
-          class="ml-auto flex shrink-0 items-center gap-1 rounded-pill bg-butter px-1.5 font-mono text-xs text-cocoa"
+          class="ml-auto flex shrink-0 items-center gap-1 rounded-pill bg-butter px-1.5 font-mono text-xs font-normal text-cocoa"
           data-testid="note-agent-unread"
         >
           <Bot class="size-3.5" aria-hidden="true" />
           {{ t('notes.list.agentUnread') }}
         </span>
       </button>
-      <p v-if="excerpt" class="truncate text-sm text-cocoa-soft" data-testid="note-excerpt">
-        <HighlightedText :text="excerpt" :terms="props.highlight?.body" />
-      </p>
-      <div class="flex flex-wrap items-center gap-1.5">
-        <time class="font-mono text-xs text-cocoa-soft" :datetime="props.note.updated_at">{{
-          format(props.note.updated_at)
-        }}</time>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <!-- coral-deep is legible on the list only: on the selected or hovered
+             row (selected, butter) the date turns cocoa-soft (4.5:1). -->
+        <time
+          :class="props.active ? 'text-cocoa-soft' : 'text-coral-deep group-hover:text-cocoa-soft'"
+          :datetime="props.note.updated_at"
+          >{{ format(props.note.updated_at) }}</time
+        >
         <ConflictBadge v-if="props.conflict" />
         <NoteStatusBadge :status="props.note.status" />
         <TagChip v-for="tag in props.tags" :key="tag.id" :tag="tag" />
-        <button
-          v-if="props.path"
-          type="button"
-          class="relative z-10 flex max-w-full min-w-0 font-mono text-xs text-cocoa-soft underline-offset-2 before:absolute before:-inset-x-1 before:-inset-y-3.5 hover:text-cocoa hover:underline"
-          :aria-label="t('notes.list.openPath', { path: props.path })"
-          @click="emit('openPath')"
-        >
-          <span class="truncate">{{ props.path }}</span>
-        </button>
       </div>
+      <p v-if="excerpt" class="mt-0.5 truncate text-cocoa-soft" data-testid="note-excerpt">
+        <HighlightedText :text="excerpt" :terms="props.highlight?.body" />
+      </p>
     </div>
   </li>
 </template>

@@ -39,7 +39,7 @@ const usageText = computed(() =>
       <p v-if="state === null" class="mt-1 text-sm text-cocoa-soft">{{ t('common.loading') }}</p>
       <template v-else>
         <p
-          class="mt-2 inline-flex items-center gap-2 rounded-pill bg-butter py-1 pr-4 pl-3 text-sm font-semibold"
+          class="mt-2 inline-flex items-center gap-2 rounded-control bg-butter px-2 py-0.5 text-xs font-semibold"
         >
           <component
             :is="icons[state]"

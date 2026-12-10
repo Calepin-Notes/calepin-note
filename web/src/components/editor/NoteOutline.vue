@@ -54,7 +54,7 @@ watch(
         <li v-for="(heading, index) in headings" :key="`${heading.line}-${heading.slug}`">
           <button
             type="button"
-            class="flex min-h-11 w-full items-center rounded-tile pr-3 text-left text-sm text-cocoa hover:bg-butter aria-[current=location]:bg-butter aria-[current=location]:font-semibold"
+            class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center rounded-tile pr-3 text-left text-sm text-cocoa hover:bg-butter aria-[current=location]:bg-butter aria-[current=location]:font-semibold"
             :class="indents[Math.min(depths[index] ?? 0, indents.length - 1)]"
             :aria-current="index === current ? 'location' : undefined"
             @click="editor.revealLine(props.noteId, heading.line)"

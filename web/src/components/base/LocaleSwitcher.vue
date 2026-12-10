@@ -20,7 +20,7 @@ function onChange(event: Event) {
     <select
       :id="id"
       :value="locale"
-      class="min-h-11 rounded-pill border-2 border-outline bg-white px-3 text-cocoa"
+      class="min-h-7 pointer-coarse:min-h-11 rounded-control border border-outline bg-white px-2 text-cocoa"
       @change="onChange"
     >
       <option v-for="code in locales" :key="code" :value="code">

@@ -21,7 +21,7 @@ const { format } = useDateFormat()
     <li v-for="revision in props.revisions" :key="revision.id">
       <button
         type="button"
-        class="flex min-h-11 w-full flex-col rounded-control border-2 px-3 py-2 text-left transition-colors"
+        class="flex min-h-7 pointer-coarse:min-h-11 w-full flex-col rounded-control border px-3 py-2 text-left transition-colors"
         :class="
           revision.id === props.selectedId ? 'border-coral bg-white' : 'border-transparent hover:bg-white'
         "

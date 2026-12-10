@@ -13,7 +13,7 @@ const model = defineModel<boolean>({ required: true })
 
 <template>
   <label
-    class="inline-flex min-h-11 cursor-pointer items-center gap-3 text-sm text-cocoa"
+    class="inline-flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-ui text-cocoa"
     :class="{ 'cursor-not-allowed opacity-60': props.disabled }"
   >
     <input v-model="model" type="checkbox" :disabled="props.disabled" class="size-4 cursor-pointer accent-coral-deep" />

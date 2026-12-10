@@ -76,7 +76,7 @@ const sampleTags = pastelTokens.map((color) =>
       <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <li v-for="token in themeTokens" :key="token" class="flex items-center gap-3">
           <span
-            class="size-10 rounded-tile border-2 border-outline"
+            class="size-10 rounded-tile border border-outline"
             :style="{ backgroundColor: `var(--color-${token})` }"
           />
           <span class="font-mono text-xs">{{ token }}</span>

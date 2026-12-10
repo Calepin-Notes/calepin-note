@@ -49,6 +49,8 @@ test('renders a RouterLink with the button look when given a route', async () =>
   expect(wrapper.element.tagName).toBe('A')
   expect(wrapper.attributes('href')).toBe('/')
   expect(wrapper.attributes('type')).toBeUndefined()
-  expect(wrapper.classes()).toEqual(expect.arrayContaining(['border-outline', 'min-h-11', 'rounded-pill']))
+  expect(wrapper.classes()).toEqual(
+    expect.arrayContaining(['border-outline', 'min-h-7', 'pointer-coarse:min-h-11', 'rounded-control'])
+  )
   expect(router.currentRoute.value.name).toBe('home')
 })

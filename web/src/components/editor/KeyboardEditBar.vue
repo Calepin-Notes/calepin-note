@@ -42,7 +42,7 @@ const atBottom = computed(() => props.bottom === 0)
 
 <template>
   <div
-    class="fixed inset-x-0 z-30 flex flex-col gap-1 border-t-2 border-outline bg-cream px-1 pt-1"
+    class="fixed inset-x-0 z-30 flex flex-col gap-1 border-t border-outline bg-cream px-1 pt-1"
     :class="atBottom ? 'pb-safe' : 'pb-1'"
     :style="{ bottom: `${props.bottom}px` }"
     data-testid="keyboard-edit-bar"

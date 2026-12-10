@@ -8,7 +8,7 @@ const props = withDefaults(defineProps<Props>(), { selected: false })
 
 <template>
   <section
-    class="rounded-card border-2 bg-white p-6"
+    class="rounded-card border bg-white p-4"
     :class="props.selected ? 'border-coral' : 'border-outline'"
   >
     <slot />

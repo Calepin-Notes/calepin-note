@@ -26,8 +26,8 @@ const id = useId()
 </script>
 
 <template>
-  <div class="flex min-w-0 flex-col gap-1.5">
-    <label :for="id" class="text-sm font-semibold">{{ props.label }}</label>
+  <div class="flex min-w-0 flex-col gap-1">
+    <label :for="id" class="text-xs font-semibold text-cocoa-soft">{{ props.label }}</label>
     <input
       :id="id"
       v-model="model"
@@ -37,12 +37,12 @@ const id = useId()
       :maxlength="props.maxlength"
       :aria-invalid="props.error ? 'true' : undefined"
       :aria-describedby="props.error || props.hint ? `${id}-help` : undefined"
-      class="min-h-11 w-full min-w-0 rounded-control border-2 border-outline bg-white px-4 text-base text-cocoa outline-none focus:border-coral aria-[invalid=true]:border-coral-deep"
+      class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-outline bg-white px-2.5 text-ui pointer-coarse:text-base text-cocoa outline-none focus:border-coral aria-[invalid=true]:border-coral-deep"
     />
     <p
       v-if="props.error || props.hint"
       :id="`${id}-help`"
-      class="text-sm"
+      class="text-xs"
       :class="props.error ? 'text-coral-deep' : 'text-cocoa-soft'"
     >
       {{ props.error ?? props.hint }}

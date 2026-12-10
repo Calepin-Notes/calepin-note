@@ -7,7 +7,7 @@ interface MailpitSummary {
 
 /**
  * Waits for the latest e-mail sent to `address` and returns the first link
- * of its text body that matches `pathPart`.
+ * of its text body that matches `pathPart`, as a path with its query.
  */
 export async function waitForMailLink(address: string, pathPart: string): Promise<string> {
   const deadline = Date.now() + 15_000
@@ -21,7 +21,11 @@ export async function waitForMailLink(address: string, pathPart: string): Promis
         Text: string
       }
       const link = detail.Text.split(/\s+/).find((word) => word.includes(pathPart))
-      if (link) return link
+      // The mail points to APP_URL; the test opens the path on the app under test.
+      if (link) {
+        const url = new URL(link)
+        return `${url.pathname}${url.search}`
+      }
     }
     await new Promise((resolve) => setTimeout(resolve, 300))
   }

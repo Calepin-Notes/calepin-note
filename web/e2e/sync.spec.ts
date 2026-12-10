@@ -21,9 +21,13 @@ const syncState = (page: Page) => page.getByTestId('sync-state')
 async function openSignedIn(browser: Browser): Promise<Page> {
   const context = await browser.newContext()
   const page = await context.newPage()
+  // The live updates subscription renews the session cookie: a test that drops the
+  // cookie must not race its response, or the session comes back.
+  const subscribed = page.waitForResponse((response) => response.url().includes('/__transmit/subscribe'))
   await signIn(page, email, { goto: true })
   await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
   await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+  await subscribed
   return page
 }
 

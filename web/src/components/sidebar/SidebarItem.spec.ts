@@ -41,7 +41,7 @@ test('shows no count without one', () => {
   const wrapper = mountItem({ label: 'Trash' })
 
   expect(wrapper.find('.sr-only').exists()).toBe(false)
-  expect(wrapper.find('.font-mono').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="sidebar-count"]').exists()).toBe(false)
 })
 
 test('emits select on click', async () => {

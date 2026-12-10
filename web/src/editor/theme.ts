@@ -8,9 +8,9 @@ import type { Extension } from '@codemirror/state'
  * only redefines variables (SPEC §8 bis).
  */
 const editorTheme = EditorView.theme({
-  '&': { height: '100%', fontSize: '0.95rem', color: 'var(--color-cocoa)', backgroundColor: 'transparent' },
+  '&': { height: '100%', fontSize: 'var(--text-ui)', color: 'var(--color-cocoa)', backgroundColor: 'transparent' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.7' },
+  '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
   '.cm-content': {
     padding: '0.5rem 0',
     caretColor: 'var(--color-coral)',
@@ -26,18 +26,18 @@ const editorTheme = EditorView.theme({
     },
   // CodeMirror's base theme is light: its panels, fields and marks follow the tokens instead.
   '.cm-panels': { backgroundColor: 'var(--color-butter)', color: 'var(--color-cocoa)' },
-  '.cm-panels-top': { borderBottom: '2px solid var(--color-outline)' },
-  '.cm-panels-bottom': { borderTop: '2px solid var(--color-outline)' },
+  '.cm-panels-top': { borderBottom: '1px solid var(--color-outline)' },
+  '.cm-panels-bottom': { borderTop: '1px solid var(--color-outline)' },
   '.cm-textfield': {
     backgroundColor: 'var(--color-white)',
-    border: '2px solid var(--color-outline)',
-    borderRadius: '6px',
+    border: '1px solid var(--color-outline)',
+    borderRadius: 'var(--radius-control)',
   },
   '.cm-button': {
     backgroundImage: 'none',
     backgroundColor: 'var(--color-white)',
-    border: '2px solid var(--color-outline)',
-    borderRadius: '6px',
+    border: '1px solid var(--color-outline)',
+    borderRadius: 'var(--radius-control)',
     color: 'var(--color-cocoa)',
   },
   '.cm-searchMatch-selected': { backgroundColor: 'color-mix(in srgb, var(--color-coral) 40%, transparent)' },
@@ -55,15 +55,16 @@ const editorTheme = EditorView.theme({
   '.cm-code-copy': {
     marginLeft: '0.5rem',
     padding: '0.125rem',
-    borderRadius: '6px',
+    borderRadius: 'var(--radius-tile)',
     color: 'var(--color-cocoa-soft)',
     verticalAlign: 'middle',
     cursor: 'pointer',
   },
   '.cm-code-copy:hover': { color: 'var(--color-cocoa)', backgroundColor: 'var(--color-butter)' },
   '.cm-tooltip': {
-    border: '2px solid var(--color-outline)',
-    borderRadius: '12px',
+    border: '1px solid var(--color-outline)',
+    borderRadius: 'var(--radius-control)',
+    boxShadow: 'var(--shadow-float)',
     backgroundColor: 'var(--color-white)',
     color: 'var(--color-cocoa)',
   },

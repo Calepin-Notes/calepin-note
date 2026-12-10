@@ -10,7 +10,7 @@ const { notice } = useCopy()
   <!-- Always rendered: a live region must exist before its text changes. -->
   <p
     role="status"
-    class="pointer-events-none fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-pill px-3 py-1 text-sm"
+    class="pointer-events-none fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-control px-3 py-1 text-ui shadow-float"
     :class="notice ? 'bg-cocoa text-cream' : 'sr-only'"
     data-testid="copy-notice"
   >

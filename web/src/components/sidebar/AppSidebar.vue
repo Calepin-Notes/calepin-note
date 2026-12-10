@@ -27,15 +27,15 @@ const workspace = computed(() =>
 </script>
 
 <template>
-  <nav :aria-label="t('notes.sidebar.label')" class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto">
+  <nav :aria-label="t('notes.sidebar.label')" class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
     <div
       v-if="workspace"
-      class="flex items-center gap-1 rounded-control bg-white py-1 pl-3"
+      class="flex items-center gap-1 rounded-control bg-white py-0.5 pl-2"
       data-testid="workspace-banner"
     >
       <FolderTree class="size-4 shrink-0 text-coral-deep" aria-hidden="true" />
-      <p class="min-w-0 flex-1 text-sm">
-        <span class="block font-mono text-xs text-cocoa-soft">{{ t('notes.sidebar.workspace') }}</span>
+      <p class="min-w-0 flex-1">
+        <span class="block text-xs text-cocoa-soft">{{ t('notes.sidebar.workspace') }}</span>
         <span class="block truncate font-semibold">{{ workspace.name }}</span>
       </p>
       <BaseIconButton :label="t('notes.sidebar.leaveWorkspace')" @click="navigation.leaveWorkspace()">
@@ -82,7 +82,7 @@ const workspace = computed(() =>
       <li>
         <RouterLink
           :to="{ name: 'settings' }"
-          class="flex min-h-11 items-center gap-2 rounded-control pl-2 text-sm text-cocoa transition-colors hover:bg-white/60"
+          class="flex min-h-7 pointer-coarse:min-h-11 items-center gap-1.5 rounded-control pl-1.5 text-ui text-cocoa transition-colors hover:bg-selected/50"
         >
           <Settings class="size-4 text-cocoa-soft" aria-hidden="true" />
           {{ t('settings.open') }}

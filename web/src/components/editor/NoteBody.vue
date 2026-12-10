@@ -89,7 +89,7 @@ watch(
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 gap-4" :class="{ 'flex-col md:flex-row': editor.mode === 'split' }">
+  <div class="flex min-h-0 flex-1 gap-3" :class="{ 'flex-col md:flex-row': editor.mode === 'split' }">
     <LazyNoteEditor
       v-if="showsEditor"
       ref="editorPane"
@@ -110,7 +110,7 @@ watch(
       :highlight-terms="search.active ? search.highlights.body : []"
       :class="[
         `reading-${editor.preferences.readingWidth}`,
-        { 'border-outline md:border-l-2 md:pl-4': editor.mode === 'split' },
+        { 'border-outline md:border-l md:pl-3': editor.mode === 'split' },
       ]"
       class="md:basis-1/2"
       @toggle-task="onToggleTask"

@@ -10,7 +10,7 @@ export type LayoutState = Record<ColumnId, ColumnState>
 
 /** Width bounds in pixels. */
 export const columnBounds: Record<ColumnId, { min: number; max: number; initial: number }> = {
-  sidebar: { min: 192, max: 400, initial: 256 },
+  sidebar: { min: 192, max: 400, initial: 240 },
   list: { min: 240, max: 560, initial: 320 },
 }
 

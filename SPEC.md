@@ -159,7 +159,7 @@ Tous les identifiants sont des UUID v7 générés côté client.
 
 ## 8. Fonctionnalités et expérience utilisateur : parité avec Inkdrop
 
-**Principe.** Calepin Notes reproduit le fonctionnement et l'ergonomie d'Inkdrop (mise en page, parcours, comportements, logique des raccourcis), avec sa propre identité visuelle (section 8 bis). Référence à consulter avant chaque phase : https://www.inkdrop.app/features et https://docs.inkdrop.app. On reproduit des comportements, jamais des éléments protégés : ne copie ni code, ni textes, ni icônes, ni noms de thèmes ou de modèles, ni apparence visuelle d'Inkdrop.
+**Principe.** Calepin Notes reproduit le fonctionnement et l'ergonomie d'Inkdrop (mise en page, parcours, comportements, logique des raccourcis), avec sa propre identité visuelle (section 8 bis). Référence à consulter avant chaque phase : https://www.inkdrop.app/features et https://docs.inkdrop.app. On reproduit des comportements, jamais des éléments protégés : ne copie ni code, ni textes, ni icônes, ni noms de thèmes ou de modèles d'Inkdrop. Exceptions décidées : l'interface est dense (tailles, espacements, rayons, épaisseurs de bordure, section 8 bis), et un thème de couleurs **optionnel**, Graphite, utilise des gris neutres et un accent bleu de la palette Tailwind CSS (licence MIT). Graphite n'est jamais le thème par défaut : l'identité de Calepin Notes reste crème et corail.
 
 Tout ce qui figure dans cette section fait partie de la version initiale : il n'y a pas de seconde version prévue pour y reporter des points. Les phases de la section 11 fixent seulement l'ordre de construction. La mention **[Bureau]** signale ce qui n'existe que dans l'application de bureau (Tauri), le reste fonctionnant aussi dans l'application web.
 
@@ -250,7 +250,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 - Raccourcis personnalisables par contexte (éditeur, liste de notes, application), y compris les séquences de plusieurs touches. Liste consultable dans l'application.
 - Mode Vim en option (extension Vim de CodeMirror), avec numéros de ligne relatifs.
 - Assistant de premier lancement : création de carnets de départ, connexion d'un agent IA, courte visite. Relançable depuis l'aide.
-- Thèmes : mode sombre et thèmes par variables CSS, suivant le mode du système.
+- Thèmes : thèmes par variables CSS, chacun en clair et en sombre, le mode suivant celui du système ou forcé. Deux thèmes de couleurs : Calepin (par défaut) et Graphite (gris neutres, accent bleu). Choix gardés sur l'appareil.
 
 ### 8.10 Application de bureau [Bureau]
 
@@ -280,7 +280,7 @@ Ces points demandent des applications natives de téléphone ou un service en li
 
 Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient le logo, les icônes et les favicons. Copie `web/` dans les fichiers publics de la SPA et référence ces fichiers dans le manifeste PWA et le `<head>`. N'en redessine aucun.
 
-**Esprit** : doux, clair, accueillant. Fond crème, aucun aplat sombre, formes très arrondies, contours de 2 px jaune pâle, pastels pour classer, une seule couleur d'action.
+**Esprit** : doux, clair, accueillant. Fond crème, aucun aplat sombre, interface dense, filets de 1 px jaune pâle, pastels pour classer, une seule couleur d'action.
 
 **Couleurs (à déclarer comme jetons dans la configuration Tailwind et dans `shared/brand.ts`)**
 
@@ -301,7 +301,8 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 - Jamais de texte clair de petite taille sur `coral` : contraste insuffisant, utiliser `coral-deep`.
 - Tout texte respecte un contraste d'au moins 4,5:1.
 - Chaque carnet et chaque tag reçoit une couleur pastel (menthe, lavande, rose, soleil), affichée en tuile arrondie à côté du titre.
-- Mode sombre : prévu, mais dérivé de ces jetons dans un second temps ; le mode clair est l'identité de référence.
+- Mode sombre : dérivé de ces jetons ; le mode clair est l'identité de référence.
+- Thème optionnel Graphite (clair et sombre) : les mêmes jetons portent des gris neutres et un accent bleu de la palette Tailwind CSS, avec un jeton `selected` pour la ligne sélectionnée. Mêmes seuils de contraste.
 
 **Typographies (auto-hébergées, jamais chargées depuis un CDN)**
 
@@ -309,7 +310,7 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 - Inter 400, 500, 600 : interface et texte des notes
 - JetBrains Mono 400, 500 : code, étiquettes, métadonnées
 
-**Formes** : rayons de 16 à 24 px pour les cartes, boutons en pilule, zones tactiles d'au moins 44 px.
+**Formes et densité** : texte d'interface de 14 px sur des lignes de 20 px, rayon de 7 px pour les contrôles et de 12 px pour les grands blocs, bordures de 1 px, lignes de 28 px dans les listes, colonnes accolées séparées par un filet. Sur écran tactile, zones tactiles d'au moins 44 px.
 
 ## 9. API serveur
 

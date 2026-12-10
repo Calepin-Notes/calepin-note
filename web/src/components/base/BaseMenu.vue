@@ -97,7 +97,7 @@ defineExpose({ show })
       :aria-expanded="open"
       :aria-controls="open ? menuId : undefined"
       :tabindex="props.tabbable ? undefined : -1"
-      class="inline-flex size-11 items-center justify-center rounded-pill text-cocoa-soft hover:bg-white hover:text-cocoa"
+      class="inline-flex size-7 pointer-coarse:size-11 items-center justify-center rounded-control text-cocoa-soft hover:bg-white hover:text-cocoa"
       @click="toggle()"
       @keydown.down="onTriggerArrow"
       @keydown.up="onTriggerArrow"
@@ -108,14 +108,14 @@ defineExpose({ show })
       v-if="open"
       :id="menuId"
       role="menu"
-      class="absolute right-0 z-20 mt-1 min-w-52 rounded-control border-2 border-outline bg-white p-1 shadow-sm"
+      class="absolute right-0 z-20 mt-1 min-w-48 rounded-control border border-outline bg-white p-1 shadow-float"
     >
       <li v-for="item in props.items" :key="item.key" role="none">
         <button
           type="button"
           role="menuitem"
           :aria-disabled="item.disabled ? 'true' : undefined"
-          class="flex min-h-11 w-full items-center rounded-tile px-3 text-left text-sm hover:bg-butter focus:bg-butter focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+          class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center rounded-tile px-2 text-left text-ui hover:bg-butter focus:bg-butter focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
           :class="item.danger ? 'text-coral-deep' : 'text-cocoa'"
           @click="choose(item)"
         >

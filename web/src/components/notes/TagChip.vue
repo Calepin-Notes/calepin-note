@@ -11,7 +11,7 @@ const props = defineProps<Props>()
 
 <template>
   <span
-    class="inline-flex items-center gap-1 rounded-pill px-2 py-0.5 font-mono text-xs text-cocoa"
+    class="inline-flex items-center gap-1 rounded-pill px-1.5 font-mono text-xs text-cocoa"
     :class="pastelClass(props.tag.color)"
   >
     #{{ props.tag.name }}

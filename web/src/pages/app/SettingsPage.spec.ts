@@ -44,7 +44,7 @@ test('leads back to the notes', async () => {
   await flushPromises()
 
   expect(back.text()).toBe('Back to notes')
-  expect(back.classes()).toContain('rounded-pill')
+  expect(back.classes()).toContain('rounded-control')
   expect(router.currentRoute.value.name).toBe('home')
 })
 

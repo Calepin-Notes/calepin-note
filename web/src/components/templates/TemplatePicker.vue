@@ -92,7 +92,7 @@ async function use(): Promise<void> {
     }}</BaseAlert>
     <div
       v-if="templates.all.length > 0"
-      class="flex flex-col gap-4 md:flex-row"
+      class="flex flex-col gap-3 md:flex-row"
       data-testid="template-picker"
     >
       <div class="flex flex-col gap-3 md:w-72 md:shrink-0">
@@ -109,7 +109,7 @@ async function use(): Promise<void> {
             :aria-expanded="matches.length > 0"
             :aria-controls="matches.length > 0 ? `${id}-list` : undefined"
             :aria-activedescendant="selected ? `${id}-option-${active}` : undefined"
-            class="min-h-11 w-full min-w-0 rounded-control border-2 border-outline bg-white px-4 text-base text-cocoa outline-none focus:border-coral"
+            class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-outline bg-white px-2.5 text-ui pointer-coarse:text-base text-cocoa outline-none focus:border-coral"
             @keydown="onKeydown"
           />
         </div>
@@ -127,7 +127,7 @@ async function use(): Promise<void> {
             :key="template.id"
             role="option"
             :aria-selected="index === active"
-            class="flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 font-semibold text-cocoa -outline-offset-2 hover:bg-butter aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral"
+            class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 font-semibold text-cocoa -outline-offset-2 hover:bg-butter aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral"
             @click="active = index"
             @dblclick="use"
           >
@@ -138,11 +138,11 @@ async function use(): Promise<void> {
       </div>
       <section
         v-if="preview"
-        class="flex max-h-96 min-h-48 min-w-0 flex-1 flex-col gap-2 overflow-y-auto rounded-control border-2 border-outline bg-white p-4"
+        class="flex max-h-96 min-h-48 min-w-0 flex-1 flex-col gap-2 overflow-y-auto rounded-control border border-outline bg-white p-3"
         :aria-label="t('templates.picker.preview')"
         data-testid="template-preview"
       >
-        <h3 class="font-display text-xl font-extrabold text-cocoa">{{ preview.title }}</h3>
+        <h3 class="font-display text-base font-semibold text-cocoa">{{ preview.title }}</h3>
         <LazyNotePreview :source="preview.body" read-only />
       </section>
     </div>
