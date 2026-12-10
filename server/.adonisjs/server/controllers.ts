@@ -14,4 +14,5 @@ export const controllers = {
   Registration: () => import('#controllers/registration_controller'),
   Session: () => import('#controllers/session_controller'),
   Sync: () => import('#controllers/sync_controller'),
+  UrlTitle: () => import('#controllers/url_title_controller'),
 }
