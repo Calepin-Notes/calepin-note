@@ -83,12 +83,7 @@ export default class AttachmentService {
    * of someone else), AttachmentConflictError, AttachmentQuotaExceededError
    */
   async store(user: User, input: AttachmentUploadInput): Promise<StoredAttachment> {
-    if (!isAttachmentMimeType(input.mimeType)) {
-      throw new AttachmentUnsupportedTypeError()
-    }
-    if (input.contentLength !== null && input.contentLength > maxAttachmentBytes) {
-      throw new AttachmentTooLargeError()
-    }
+    this.assertAcceptable(input)
     const file = await this.readFile(input)
     const stored = await this.writer.transaction(user.id, (trx) =>
       this.storeInTransaction(trx, user.id, input, file)
@@ -100,6 +95,24 @@ export default class AttachmentService {
       )
     }
     return stored
+  }
+
+  /**
+   * Same checks and writes as `store`, inside a transaction that already
+   * holds the user's lock (`EntityWriteService.transaction`): the MCP tools
+   * run their whole call, activity row included, in one. No real-time
+   * signal: the caller sends it once its transaction commits.
+   *
+   * @throws the errors of `store`
+   */
+  async storeWithin(
+    trx: TransactionClientContract,
+    user: User,
+    input: AttachmentUploadInput
+  ): Promise<StoredAttachment> {
+    this.assertAcceptable(input)
+    const file = await this.readFile(input)
+    return this.storeInTransaction(trx, user.id, input, file)
   }
 
   /**
@@ -175,6 +188,16 @@ export default class AttachmentService {
       attributes: { deletedAt: DateTime.now() },
       author: appRevisionAuthor,
     })
+  }
+
+  /** The declared type and size, checked before reading the body. */
+  private assertAcceptable(input: AttachmentUploadInput): void {
+    if (!isAttachmentMimeType(input.mimeType)) {
+      throw new AttachmentUnsupportedTypeError()
+    }
+    if (input.contentLength !== null && input.contentLength > maxAttachmentBytes) {
+      throw new AttachmentTooLargeError()
+    }
   }
 
   /** Bytes within the limit, of the declared type, matching the announced hash. */

@@ -6,6 +6,7 @@ import ToolRunner from '#mcp/tool_runner'
 import { registerReadTools, type ToolContext } from '#mcp/read_tools'
 import { registerWriteTools } from '#mcp/write_tools'
 import AgentNoteService from '#services/agent_note_service'
+import AgentAttachmentService from '#services/agent_attachment_service'
 import AgentLibraryService from '#services/agent_library_service'
 import NoteSearchService from '#services/note_search_service'
 import type { AgentCaller } from '#types/agents'
@@ -16,6 +17,7 @@ export const callerKey = 'caller'
 const instructions = [
   `${brand.name} holds the user's Markdown notes, organized in notebooks and tags.`,
   'Ids are UUIDs: find them with search_notes, list_notebooks, list_tags or list_templates.',
+  'Notes carry image attachments: list_attachments and read_attachment see them, add_attachment adds one.',
   'Before update_note, call read_note and pass its revision as base_revision.',
   'Agents never delete notes: trash_note moves a note to the trash.',
 ].join(' ')
@@ -39,6 +41,7 @@ async function buildServer(caller: AgentCaller): Promise<McpServer> {
     runner: await app.container.make(ToolRunner),
     notes: await app.container.make(AgentNoteService),
     library: await app.container.make(AgentLibraryService),
+    attachments: await app.container.make(AgentAttachmentService),
     search: await app.container.make(NoteSearchService),
   }
   const server = new McpServer({ name: brand.slug, version: '1.0.0' }, { instructions })

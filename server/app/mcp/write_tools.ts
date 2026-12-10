@@ -12,6 +12,7 @@ import {
   status,
   tagNames,
 } from '#mcp/schemas'
+import { registerAttachmentWriteTools } from '#mcp/attachment_tools'
 import type { ToolContext } from '#mcp/read_tools'
 
 const additive = { readOnlyHint: false, destructiveHint: false, idempotentHint: false }
@@ -187,4 +188,5 @@ function registerNoteTools(server: McpServer, context: ToolContext): void {
 export function registerWriteTools(server: McpServer, context: ToolContext): void {
   registerLibraryTools(server, context)
   registerNoteTools(server, context)
+  registerAttachmentWriteTools(server, context)
 }

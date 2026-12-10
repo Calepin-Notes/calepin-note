@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import {
+  attachmentView,
   excerptLength,
   noteHitView,
   noteWriteView,
@@ -8,6 +9,7 @@ import {
   tagView,
   templateView,
 } from '#helpers/agent_views'
+import { AttachmentFactory } from '#database/factories/attachment_factory'
 import { NoteFactory } from '#database/factories/note_factory'
 import { NotebookFactory } from '#database/factories/notebook_factory'
 import { TagFactory } from '#database/factories/tag_factory'
@@ -16,6 +18,22 @@ import { TemplateFactory } from '#database/factories/template_factory'
 const ownerId = '0190c0de-0000-7000-8000-00000000aaaa'
 
 test.group('helpers / agent_views', () => {
+  test('shows an attachment without its owner', async ({ assert }) => {
+    const attachment = await AttachmentFactory.merge({ userId: ownerId }).make()
+
+    const view = attachmentView(attachment)
+
+    assert.deepEqual(view, {
+      id: attachment.id,
+      note_id: attachment.noteId,
+      filename: attachment.filename,
+      mime_type: 'image/png',
+      size_bytes: attachment.sizeBytes,
+      sha256: attachment.sha256,
+    })
+    assert.notInclude(JSON.stringify(view), ownerId)
+  })
+
   test('shows a notebook without its owner', async ({ assert }) => {
     const notebook = await NotebookFactory.merge({ userId: ownerId, parentId: null }).make()
 

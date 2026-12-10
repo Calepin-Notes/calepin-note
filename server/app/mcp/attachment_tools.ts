@@ -1,0 +1,94 @@
+import * as z from 'zod/v4'
+import type { McpServer } from '@modelcontextprotocol/server'
+import { maxAttachmentFilenameLength, maxAttachmentBytes } from '@calepin/shared'
+import { attachmentView } from '#helpers/agent_views'
+import { base64Length, isBase64 } from '#helpers/base64'
+import { entityId, name } from '#mcp/schemas'
+import type { ToolContext } from '#mcp/read_tools'
+
+/**
+ * Looser than the file limit on purpose: a file over `maxAttachmentBytes`
+ * is refused by the service with a message the agent can act on.
+ */
+const maxEncodedLength = base64Length(maxAttachmentBytes * 2)
+
+const fileData = z
+  .string()
+  .max(maxEncodedLength)
+  .refine(isBase64, 'must be standard base64 text, without a data: prefix or line breaks')
+  .describe(
+    `The image file, base64-encoded (png, jpeg, webp or gif, at most ${maxAttachmentBytes} bytes)`
+  )
+
+/** Attachment tools every token sees (SPEC §10). */
+export function registerAttachmentReadTools(server: McpServer, context: ToolContext): void {
+  const { caller, runner, attachments } = context
+  const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true }
+
+  server.registerTool(
+    'list_attachments',
+    {
+      title: 'List the attachments of a note',
+      description:
+        'Image files attached to a note, with their id, name, type and size. Call read_attachment to see one.',
+      inputSchema: z.object({ note_id: entityId('note') }),
+      annotations: readOnly,
+    },
+    ({ note_id }) =>
+      runner.run(
+        caller,
+        { tool: 'list_attachments', action: 'read', writes: false },
+        async (trx) => {
+          const found = await attachments.list(trx, caller.user.id, note_id)
+          return { data: { attachments: found.map(attachmentView) }, noteId: note_id }
+        }
+      )
+  )
+
+  server.registerTool(
+    'read_attachment',
+    {
+      title: 'Read an attachment',
+      description: 'An attached image, returned as an image next to its metadata.',
+      inputSchema: z.object({ id: entityId('attachment') }),
+      annotations: readOnly,
+    },
+    ({ id }) =>
+      runner.run(caller, { tool: 'read_attachment', action: 'read', writes: false }, async () => {
+        const { attachment, bytes } = await attachments.read(caller, id)
+        return {
+          data: attachmentView(attachment),
+          noteId: attachment.noteId,
+          images: [{ data: bytes.toString('base64'), mimeType: attachment.mimeType }],
+        }
+      })
+  )
+}
+
+/** Attachment tool of `read_write` tokens (SPEC §10). */
+export function registerAttachmentWriteTools(server: McpServer, context: ToolContext): void {
+  const { caller, runner, attachments } = context
+
+  server.registerTool(
+    'add_attachment',
+    {
+      title: 'Attach an image to a note',
+      description: `Attaches an image file to a note: pass its base64 data. The type is read from the bytes. Refused over ${maxAttachmentBytes} bytes, or when the account storage is full. To show it in the note, add ![description](attachment:<id>) to the body (append_to_note).`,
+      inputSchema: z.object({
+        note_id: entityId('note'),
+        filename: name(maxAttachmentFilenameLength),
+        data: fileData,
+      }),
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    ({ note_id, filename, data }) =>
+      runner.run(caller, { tool: 'add_attachment', action: 'write', writes: true }, async (trx) => {
+        const { attachment, created } = await attachments.add(trx, caller, {
+          noteId: note_id,
+          filename,
+          bytes: Buffer.from(data, 'base64'),
+        })
+        return { data: attachmentView(attachment), noteId: note_id, wrote: created }
+      })
+  )
+}

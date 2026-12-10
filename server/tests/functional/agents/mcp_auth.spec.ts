@@ -125,7 +125,15 @@ test.group('MCP: token abilities', (group) => {
 
     assert.sameMembers(
       tools.map((tool) => tool.name),
-      ['search_notes', 'read_note', 'list_notebooks', 'list_tags', 'list_templates']
+      [
+        'search_notes',
+        'read_note',
+        'list_notebooks',
+        'list_tags',
+        'list_templates',
+        'list_attachments',
+        'read_attachment',
+      ]
     )
     assert.isTrue(tools.every((tool) => tool.annotations?.readOnlyHint === true))
     await agent.close()
@@ -155,7 +163,7 @@ test.group('MCP: token abilities', (group) => {
     const { tools } = await agent.listTools()
     const names = tools.map((tool) => tool.name)
 
-    assert.lengthOf(names, 13)
+    assert.lengthOf(names, 16)
     assert.isFalse(names.some((name) => name.startsWith('delete')))
     await agent.close()
   })
