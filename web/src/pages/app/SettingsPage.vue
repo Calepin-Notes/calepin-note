@@ -5,6 +5,7 @@ import { mainContentId } from '@/helpers/skip_link'
 import BaseButton from '@/components/base/BaseButton.vue'
 import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import AgentsSection from '@/components/settings/agents/AgentsSection.vue'
+import ImportSection from '@/components/settings/ImportSection.vue'
 import ShortcutsSection from '@/components/settings/ShortcutsSection.vue'
 import StorageSection from '@/components/settings/StorageSection.vue'
 import TemplatesSection from '@/components/templates/TemplatesSection.vue'
@@ -33,6 +34,7 @@ const { t } = useI18n()
     <div class="flex max-w-3xl flex-col gap-3">
       <AppearanceSection />
       <StorageSection />
+      <ImportSection />
       <TemplatesSection />
       <AgentsSection />
       <ShortcutsSection />

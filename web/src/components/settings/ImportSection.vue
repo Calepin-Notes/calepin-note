@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { FolderUp, Upload } from 'lucide-vue-next'
+import { importAccept, supportsFolderPicker } from '@/helpers/import_files'
+import { notebookPathLabels } from '@/helpers/notebook_tree'
+import { useImport } from '@/composables/useImport'
+import { useImportsStore } from '@/stores/imports'
+import { useNotebooksStore } from '@/stores/notebooks'
+import BaseButton from '@/components/base/BaseButton.vue'
+import BaseSelect from '@/components/base/BaseSelect.vue'
+import ImportReport from '@/components/import/ImportReport.vue'
+import SettingsSection from './SettingsSection.vue'
+
+/**
+ * « Import » (SPEC §8.8): Markdown and HTML files, a folder whose
+ * sub-folders become nested notebooks, or a ZIP archive, read on the device.
+ */
+const { t } = useI18n()
+const imports = useImportsStore()
+const notebooks = useNotebooksStore()
+const { importFiles } = useImport()
+
+/** Chosen notebook id; empty for the top level. */
+const target = ref('')
+const filesInput = ref<HTMLInputElement | null>(null)
+const folderInput = ref<HTMLInputElement | null>(null)
+const canPickFolder = supportsFolderPicker()
+
+const targets = computed(() => {
+  const labels = notebookPathLabels(notebooks.all)
+  const options = notebooks.all
+    .map((notebook) => ({ value: notebook.id, label: labels.get(notebook.id) ?? notebook.name }))
+    .toSorted((a, b) => a.label.localeCompare(b.label))
+  return [{ value: '', label: t('import.target.root') }, ...options]
+})
+
+/** Imports the picked files, then clears the input so the same pick can be made again. */
+async function onPick(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const files = [...(input.files ?? [])]
+  input.value = ''
+  if (files.length > 0) await importFiles(files, target.value || null)
+}
+</script>
+
+<template>
+  <SettingsSection :title="t('import.title')" :description="t('import.description')">
+    <div class="flex flex-col items-start gap-3" data-testid="import-section">
+      <BaseSelect
+        v-model="target"
+        :label="t('import.target.label')"
+        :options="targets"
+        :disabled="imports.busy"
+      />
+      <div class="flex flex-wrap gap-2">
+        <BaseButton :loading="imports.busy" data-testid="import-files" @click="filesInput?.click()">
+          <Upload class="size-4" aria-hidden="true" />
+          {{ imports.busy ? t('import.busy') : t('import.files') }}
+        </BaseButton>
+        <BaseButton
+          v-if="canPickFolder"
+          variant="secondary"
+          :disabled="imports.busy"
+          data-testid="import-folder"
+          @click="folderInput?.click()"
+        >
+          <FolderUp class="size-4" aria-hidden="true" />
+          {{ t('import.folder') }}
+        </BaseButton>
+      </div>
+      <input
+        ref="filesInput"
+        type="file"
+        multiple
+        hidden
+        :accept="importAccept"
+        data-testid="import-files-input"
+        @change="onPick"
+      />
+      <input
+        v-if="canPickFolder"
+        ref="folderInput"
+        type="file"
+        webkitdirectory
+        hidden
+        data-testid="import-folder-input"
+        @change="onPick"
+      />
+      <p class="max-w-prose text-sm text-cocoa-soft">
+        {{ t('import.formats') }} {{ t('import.imagesNote') }}
+      </p>
+      <p
+        role="status"
+        aria-live="polite"
+        class="font-mono text-sm text-cocoa-soft"
+        data-testid="import-progress"
+      >
+        <template v-if="imports.progress">
+          {{ t('import.progress', { done: imports.progress.done, total: imports.progress.total }) }}
+        </template>
+      </p>
+      <ImportReport />
+    </div>
+  </SettingsSection>
+</template>

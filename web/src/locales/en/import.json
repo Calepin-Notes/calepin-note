@@ -1,0 +1,35 @@
+{
+  "import": {
+    "title": "Import",
+    "description": "Import Markdown or HTML files. Sub-folders become nested notebooks. Everything happens on this device, even offline.",
+    "files": "Choose files",
+    "folder": "Choose a folder",
+    "formats": ".md and .html files, or a .zip archive (for example an “Export everything”).",
+    "imagesNote": "Local images are not imported yet: their place is kept in the note.",
+    "target": {
+      "label": "Import into",
+      "root": "Top level (new notebooks)"
+    },
+    "busy": "Importing…",
+    "progress": "{done} of {total}",
+    "report": {
+      "title": "Import complete",
+      "notes": "No note imported | {n} note imported | {n} notes imported",
+      "notebooks": "{n} notebook created | {n} notebooks created",
+      "tags": "{n} tag created | {n} tags created",
+      "images": "{n} image not imported | {n} images not imported",
+      "truncated": "{n} note too long, cut | {n} notes too long, cut",
+      "skipped": "{n} file skipped | {n} files skipped",
+      "skippedFile": "{path}: {reason}"
+    },
+    "reason": {
+      "unsupported": "unsupported format",
+      "tooLarge": "file too large",
+      "unreadable": "unreadable file"
+    },
+    "empty": "No Markdown or HTML file to import.",
+    "failure": "The import stopped before the end. Notes already imported are kept.",
+    "details": "Technical details",
+    "dismiss": "Dismiss"
+  }
+}

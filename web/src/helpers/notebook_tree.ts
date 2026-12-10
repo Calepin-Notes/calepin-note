@@ -78,8 +78,13 @@ export function notebookPath(notebooks: readonly Notebook[], id: string): Notebo
   return path
 }
 
+/** Name as compared: case, outer spaces and the encoding of accents do not count. */
+function nameKey(name: string): string {
+  return name.normalize('NFC').trim().toLowerCase()
+}
+
 export function sameName(notebook: Notebook, name: string): boolean {
-  return notebook.name.trim().toLowerCase() === name.trim().toLowerCase()
+  return nameKey(notebook.name) === nameKey(name)
 }
 
 /**

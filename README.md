@@ -54,6 +54,10 @@ pnpm test:e2e                             # Playwright
 - **Stockage persistant** : demandé au premier lancement ; le résultat, l'espace utilisé et le bouton « Exporter toutes les notes » sont dans **Réglages › Stockage et hors ligne**.
 - **Tester** : `pnpm test:e2e` (projet `pwa`) coupe le réseau, recharge l'application, crée et modifie une note, vérifie le rendu du code, des formules et des diagrammes, puis la synchronisation au retour du réseau.
 
+## Import
+
+**Réglages › Import** lit des fichiers `.md` et `.html`, un dossier entier ou une archive `.zip` (par exemple un « Exporter tout ») : les sous-dossiers deviennent des carnets imbriqués, l'en-tête YAML de nos exports est relu (étiquettes, statut, dates), le HTML est converti en Markdown. Tout se fait sur l'appareil, même hors ligne. Les images locales ne sont pas encore importées (leur emplacement est gardé dans la note) ; un réimport crée toujours de nouvelles notes. Mode d'emploi et limites : `docs/import.md`.
+
 ## Venir de l'app Notes d'Apple
 
 `scripts/export-apple-notes.js` exporte les notes de l'app Notes (macOS) en dossiers de fichiers HTML, à importer ensuite dans l'application. Mode d'emploi et limites : `docs/export-apple-notes.md`.

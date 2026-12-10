@@ -8,6 +8,7 @@ import {
   descendantIds,
   dropZone,
   findNotebookByPath,
+  sameName,
   nextChildPosition,
   notebookOptions,
   notebookPath,
@@ -226,4 +227,11 @@ test('never steps a workspace root, nor a notebook the tree does not show', () =
   expect(canStepInTree(workspace, 'work', -1)).toBe(false)
   expect(canStepInTree(workspace, 'work', 1)).toBe(false)
   expect(canStepInTree(workspace, 'home', 1)).toBe(false)
+})
+
+test('matches names whatever the way their accents are encoded', () => {
+  const cafe = notebook('cafe', null, 1, 'Caf\u00e9')
+
+  expect(sameName(cafe, 'Cafe\u0301')).toBe(true)
+  expect(sameName(cafe, 'Cafe')).toBe(false)
 })

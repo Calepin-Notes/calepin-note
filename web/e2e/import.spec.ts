@@ -1,0 +1,165 @@
+import { readFile, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { expect, test, type Download, type Page } from '@playwright/test'
+import { strFromU8, unzipSync } from 'fflate'
+import { signIn, signUp } from './session'
+
+let email: string
+
+/** Folder of note files: Apple-Notes-like HTML, Markdown with front matter, and files to leave out. */
+const fixtures = fileURLToPath(new URL('./fixtures/import', import.meta.url))
+
+/**
+ * Import of Markdown and HTML files (SPEC §8.8), read in the browser and
+ * written to the local database. One account for the file; each test
+ * imports under its own uniquely named notebook and only asserts on it.
+ */
+test.beforeAll(async ({ browser }) => {
+  // Written here: the repository ignores `.DS_Store` files.
+  await writeFile(join(fixtures, '.DS_Store'), 'x')
+  const page = await browser.newPage()
+  email = await signUp(page, 'import')
+  await page.close()
+})
+
+test.beforeEach(async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+})
+
+const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Sidebar' })
+const tree = (page: Page) => page.getByTestId('notebook-tree')
+const panel = (page: Page) => page.getByTestId('note-panel')
+const report = (page: Page) => page.getByTestId('import-report')
+const unique = () => String(Date.now()).slice(-6)
+
+async function createNotebook(page: Page, name: string): Promise<void> {
+  await sidebar(page).getByRole('button', { name: 'New notebook' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New notebook' })
+  await dialog.getByLabel('Name').fill(name)
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog).toBeHidden()
+}
+
+/** Opens the settings with `target` chosen as the notebook to import into. */
+async function openImport(page: Page, target: string): Promise<void> {
+  await sidebar(page).getByRole('link', { name: 'Settings' }).click()
+  await page.getByLabel('Import into').selectOption({ label: target })
+}
+
+async function importFixtureFolder(page: Page, target: string): Promise<void> {
+  await openImport(page, target)
+  await page.getByTestId('import-folder-input').setInputFiles(fixtures)
+  await expect(report(page)).toContainText('Import complete')
+}
+
+async function backToNotes(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Back to notes' }).click()
+  await expect(tree(page)).toBeVisible()
+}
+
+/** Shows the sub-notebooks of `name` when they are folded. */
+async function expand(page: Page, name: string): Promise<void> {
+  await expect(
+    tree(page).getByRole('button', { name: new RegExp(`^(Expand|Collapse) ${name}$`) })
+  ).toBeVisible()
+  const folded = tree(page).getByRole('button', { name: `Expand ${name}`, exact: true })
+  if (await folded.isVisible()) await folded.click()
+}
+
+/** Row of a notebook in the tree: its name followed by its number of notes. */
+const notebookRow = (page: Page, name: string) =>
+  tree(page).getByRole('button', { name: new RegExp(`^${name} `) })
+
+async function unzipDownload(download: Download): Promise<Record<string, string>> {
+  const entries = unzipSync(new Uint8Array(await readFile(await download.path())))
+  return Object.fromEntries(Object.entries(entries).map(([path, bytes]) => [path, strFromU8(bytes)]))
+}
+
+test('import a folder: sub-folders become nested notebooks, kept after a reload', async ({ page }) => {
+  const target = `Import ${unique()}`
+  await createNotebook(page, target)
+
+  await importFixtureFolder(page, target)
+
+  await expect(page.getByTestId('import-report-notes')).toHaveText('3 notes imported')
+  await expect(page.getByTestId('import-report-notebooks')).toHaveText('3 notebooks created')
+  await expect(page.getByTestId('import-report-images')).toHaveText('2 images not imported')
+  await page.getByTestId('import-report-skipped').click()
+  await expect(report(page)).toContainText('budget.pdf: unsupported format')
+  await expect(report(page)).not.toContainText('.DS_Store')
+
+  await backToNotes(page)
+  await expand(page, target)
+  await notebookRow(page, 'Recettes').click()
+  await page.getByTestId('note-list').getByRole('button', { name: 'Tarte aux pommes' }).click()
+  const content = panel(page).getByRole('textbox', { name: 'Content' })
+  await expect(content).toContainText('3 pommes')
+  await expect(content).toContainText('| 180 °C | 30 min |')
+  await expect(content).toContainText('<!-- image: Tarte aux pommes.assets/image-1.png -->')
+  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+
+  await page.reload()
+  await expand(page, target)
+  await expand(page, 'Travail')
+  await notebookRow(page, 'Projets').click()
+  await page.getByTestId('note-list').getByRole('button', { name: 'Feuille de route' }).click()
+  await expect(panel(page).getByRole('textbox', { name: 'Content' })).toContainText("Livrer l'import")
+  await expect(panel(page).getByTestId('note-tags')).toContainText('#import-plan')
+  await notebookRow(page, target).click()
+  await expect(page.getByTestId('note-list').getByRole('button', { name: 'Note volante' })).toBeVisible()
+})
+
+test('imported notes keep the dates written in their files', async ({ page }) => {
+  const target = `Dates ${unique()}`
+  await createNotebook(page, target)
+  await importFixtureFolder(page, target)
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Export everything' }).click(),
+  ])
+
+  const files = await unzipDownload(download)
+  const roadmap = files[`${target}/Travail/Projets/Feuille de route.md`] ?? ''
+  expect(roadmap).toContain('created_at: "2022-03-04T05:06:07.000Z"')
+  expect(roadmap).toContain('updated_at: "2022-04-05T06:07:08.000Z"')
+  expect(roadmap).toContain('status: active')
+  const pie = files[`${target}/Recettes/Tarte aux pommes.md`] ?? ''
+  expect(pie).toContain('created_at: "2023-09-14T08:15:00.000Z"')
+})
+
+test('import the ZIP of an exported notebook under another notebook', async ({ page }) => {
+  const id = unique()
+  const source = `Source ${id}`
+  const target = `Copy ${id}`
+  await createNotebook(page, source)
+  await importFixtureFolder(page, source)
+  await backToNotes(page)
+  await createNotebook(page, target)
+  await sidebar(page)
+    .getByRole('button', { name: `Actions for ${source}` })
+    .click()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: 'Export as Markdown (ZIP)' }).click(),
+  ])
+
+  await openImport(page, target)
+  await page.getByTestId('import-files-input').setInputFiles({
+    name: 'export.zip',
+    mimeType: 'application/zip',
+    buffer: await readFile(await download.path()),
+  })
+
+  await expect(page.getByTestId('import-report-notes')).toHaveText('3 notes imported')
+  await backToNotes(page)
+  await page.reload()
+  await expand(page, target)
+  await expect(notebookRow(page, source)).toHaveCount(2)
+  await sidebar(page).getByRole('link', { name: 'Settings' }).click()
+  const nested = `${target} / ${source} / Travail / Projets`
+  await expect(page.getByLabel('Import into').locator('option', { hasText: nested })).toHaveCount(1)
+})
