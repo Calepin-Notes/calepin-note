@@ -58,6 +58,60 @@ export function formatDate(
   return dateFormat(locale, style, timeZone).format(date);
 }
 
+const relativeFormats = new Map<Locale, Intl.RelativeTimeFormat>();
+
+function relativeFormat(locale: Locale): Intl.RelativeTimeFormat {
+  let format = relativeFormats.get(locale);
+  if (!format) {
+    format = new Intl.RelativeTimeFormat(locale, {
+      numeric: "auto",
+      style: "short",
+    });
+    relativeFormats.set(locale, format);
+  }
+  return format;
+}
+
+/** Age, in days, from which a relative date gives way to the calendar date. */
+export const relativeDateMaxDays = 7;
+
+const relativeSteps = [
+  { unit: "minute", seconds: 60, below: 60 },
+  { unit: "hour", seconds: 3600, below: 24 },
+  { unit: "day", seconds: 86_400, below: relativeDateMaxDays },
+] as const;
+
+/**
+ * Formats an ISO timestamp relative to `now` (epoch milliseconds): "now",
+ * "3 min. ago", "yesterday"… From `relativeDateMaxDays` days on, the calendar
+ * date. A timestamp ahead of `now` (clock drift between devices) reads "now".
+ */
+export function formatRelativeDate(
+  iso: string,
+  locale: Locale,
+  now: number,
+  timeZone?: string,
+): string {
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) {
+    return "";
+  }
+  const seconds = Math.max(0, Math.floor((now - time) / 1000));
+  if (seconds < 60) {
+    return relativeFormat(locale).format(0, "second");
+  }
+  const step = relativeSteps.find(
+    ({ seconds: size, below }) => seconds < size * below,
+  );
+  if (!step) {
+    return formatDate(iso, locale, "date", timeZone);
+  }
+  return relativeFormat(locale).format(
+    -Math.floor(seconds / step.seconds),
+    step.unit,
+  );
+}
+
 /** Time zone used when a user has none recorded yet. */
 export const defaultTimeZone = "UTC";
 

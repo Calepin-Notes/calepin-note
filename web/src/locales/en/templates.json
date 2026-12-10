@@ -55,6 +55,9 @@
       "openSettings": "Manage templates",
       "preview": "Preview",
       "use": "Use this template",
+      "blank": "Blank note",
+      "blankHint": "An empty note, to start from scratch.",
+      "createBlank": "Create a blank note",
       "cancel": "Cancel",
       "errors": {
         "noNotebook": "There is no notebook to create the note in: open a notebook, then try again.",

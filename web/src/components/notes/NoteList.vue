@@ -24,7 +24,7 @@ const tags = useTagsStore()
 const sync = useSyncStore()
 const agents = useAgentsStore()
 const search = useSearchStore()
-const { createNote, emptyTrash } = useNoteActions()
+const { newNote, emptyTrash } = useNoteActions()
 const confirmEmptyTrash = ref(false)
 /** Empty-list message of the views that have their own. */
 const emptyKeys: Partial<Record<NoteView['kind'], string>> = {
@@ -69,7 +69,7 @@ function dragIdsFor(id: string): string[] {
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
-    <NoteListToolbar class="px-3 pb-2" @create="createNote" @empty-trash="confirmEmptyTrash = true" />
+    <NoteListToolbar class="px-3 pb-2" @create="newNote" @empty-trash="confirmEmptyTrash = true" />
     <NoteBulkBar v-if="checkedCount > 0" class="mx-2 mb-2" />
     <div v-if="list.length > 0" class="flex items-center gap-1 border-y border-outline pl-1">
       <BaseCheckbox

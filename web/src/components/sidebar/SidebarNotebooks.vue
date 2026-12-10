@@ -2,13 +2,14 @@
 import { useCopy } from '@/composables/useCopy'
 import { computed, provide, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus } from 'lucide-vue-next'
+import { Plus, Search } from 'lucide-vue-next'
 import { buildTree, canStepInTree, visibleTreeIds } from '@/helpers/notebook_tree'
 import { useExport } from '@/composables/useExport'
 import { useNotebookReorder } from '@/composables/useNotebookReorder'
 import { treeItemFocusKey, useTreeKeyboard } from '@/composables/useTreeKeyboard'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
+import { usePaletteStore } from '@/stores/palette'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import ExportNotice from '@/components/export/ExportNotice.vue'
@@ -18,6 +19,7 @@ import SidebarSection from './SidebarSection.vue'
 
 const { t } = useI18n()
 const navigation = useNavigationStore()
+const palette = usePaletteStore()
 const notebooks = useNotebooksStore()
 const { exportNotebook } = useExport()
 
@@ -70,6 +72,9 @@ function onSaved(id: string) {
 <template>
   <SidebarSection :title="t('notes.sidebar.notebooks')">
     <template #action>
+      <BaseIconButton :label="t('notes.sidebar.searchNotebooks')" @click="palette.show('/')">
+        <Search class="size-4" aria-hidden="true" />
+      </BaseIconButton>
       <BaseIconButton
         :label="t('notes.sidebar.newNotebook')"
         @click="
