@@ -5,7 +5,7 @@ Offline-first Markdown notes app (PWA + Tauri desktop), multi-user, with an MCP 
 ## Sources of truth
 
 1. `SPEC.md`: full specification and delivery phases (§11). It wins over everything else.
-2. `docs/brand-brief.md`: visual identity (colors, fonts, shapes, contrast). Logo kit files are used as-is, never redrawn.
+2. `docs/brand-brief.md`: visual identity (colors, fonts, shapes, contrast). Logo kit files are used as-is, never redrawn. `docs/reference-app-design-analysis.md` lists the structural gaps with the reference app and their issues; it decides nothing.
 3. `.claude/rules/*.md`: engineering rules (index in `docs/ai-guidelines.md`). Agents in `.claude/agents/`, skills in `.claude/skills/`.
 
 ## Working agreement
@@ -54,5 +54,5 @@ After editing `shared/src`, rebuild it (`pnpm --filter @calepin/shared build`) o
 - Phase 5 (offline PWA): done, merged.
 - Phase 6 (search, palette, shortcuts, templates): done, merged.
 - Phase 7 (MCP server and tokens): done, merged. MCP SDK v2 (`@modelcontextprotocol/server`), Transmit SSE.
-- Phase 8 (mobile and polish): done, pending approval (branch `claude/49-phase-8-mobile`). Dark mode, phone stack, keyboard edit bar, virtualized list, keyboard a11y + axe e2e.
+- Phase 8 (mobile and polish): done, merged. Dark mode, phone stack, keyboard edit bar, virtualized list, keyboard a11y + axe e2e.
 - Import of Markdown/HTML files and folders (SPEC §8.8, extracted from phase 12, issue #74): done, pending approval. Text only: images wait for phase 9 (#76).
