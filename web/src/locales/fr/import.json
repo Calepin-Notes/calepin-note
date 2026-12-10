@@ -1,0 +1,35 @@
+{
+  "import": {
+    "title": "Import",
+    "description": "Importez des fichiers Markdown ou HTML. Les sous-dossiers deviennent des carnets imbriqués. Tout se fait sur cet appareil, même hors ligne.",
+    "files": "Choisir des fichiers",
+    "folder": "Choisir un dossier",
+    "formats": "Fichiers .md et .html, ou archive .zip (par exemple un « Exporter tout »).",
+    "imagesNote": "Les images locales ne sont pas encore importées : leur emplacement est conservé dans la note.",
+    "target": {
+      "label": "Importer dans",
+      "root": "Racine (nouveaux carnets)"
+    },
+    "busy": "Import en cours…",
+    "progress": "{done} sur {total}",
+    "report": {
+      "title": "Import terminé",
+      "notes": "Aucune note importée | {n} note importée | {n} notes importées",
+      "notebooks": "{n} carnet créé | {n} carnets créés",
+      "tags": "{n} étiquette créée | {n} étiquettes créées",
+      "images": "{n} image non importée | {n} images non importées",
+      "truncated": "{n} note trop longue, coupée | {n} notes trop longues, coupées",
+      "skipped": "{n} fichier ignoré | {n} fichiers ignorés",
+      "skippedFile": "{path} : {reason}"
+    },
+    "reason": {
+      "unsupported": "format non pris en charge",
+      "tooLarge": "fichier trop volumineux",
+      "unreadable": "fichier illisible"
+    },
+    "empty": "Aucun fichier Markdown ou HTML à importer.",
+    "failure": "L’import s’est arrêté avant la fin. Les notes déjà importées sont conservées.",
+    "details": "Détails techniques",
+    "dismiss": "Fermer"
+  }
+}

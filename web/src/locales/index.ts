@@ -7,6 +7,7 @@ import frNotes from './fr/notes.json'
 import frEditor from './fr/editor.json'
 import frSync from './fr/sync.json'
 import frExport from './fr/export.json'
+import frImport from './fr/import.json'
 import frPwa from './fr/pwa.json'
 import frSettings from './fr/settings.json'
 import frCommands from './fr/commands.json'
@@ -20,6 +21,7 @@ import enNotes from './en/notes.json'
 import enEditor from './en/editor.json'
 import enSync from './en/sync.json'
 import enExport from './en/export.json'
+import enImport from './en/import.json'
 import enPwa from './en/pwa.json'
 import enSettings from './en/settings.json'
 import enCommands from './en/commands.json'
@@ -41,6 +43,7 @@ export const messages = {
     ...frEditor,
     ...frSync,
     ...frExport,
+    ...frImport,
     ...frPwa,
     ...frSettings,
     ...frCommands,
@@ -56,6 +59,7 @@ export const messages = {
     ...enEditor,
     ...enSync,
     ...enExport,
+    ...enImport,
     ...enPwa,
     ...enSettings,
     ...enCommands,

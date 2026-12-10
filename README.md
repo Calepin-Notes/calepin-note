@@ -54,6 +54,10 @@ pnpm test:e2e                             # Playwright
 - **Stockage persistant** : demandé au premier lancement ; le résultat, l'espace utilisé et le bouton « Exporter toutes les notes » sont dans **Réglages › Stockage et hors ligne**.
 - **Tester** : `pnpm test:e2e` (projet `pwa`) coupe le réseau, recharge l'application, crée et modifie une note, vérifie le rendu du code, des formules et des diagrammes, puis la synchronisation au retour du réseau.
 
+## Import
+
+**Réglages › Import** lit des fichiers `.md` et `.html`, un dossier entier ou une archive `.zip` (par exemple un « Exporter tout ») : les sous-dossiers deviennent des carnets imbriqués, l'en-tête YAML de nos exports est relu (étiquettes, statut, dates), le HTML est converti en Markdown. Tout se fait sur l'appareil, même hors ligne. Les images locales ne sont pas encore importées (leur emplacement est gardé dans la note) ; un réimport crée toujours de nouvelles notes. Détails : `docs/changelog/2026-12-10-0947-import-markdown-html.md`.
+
 ## Agents IA (serveur MCP)
 
 Le serveur MCP (SPEC §10) répond sur `POST /mcp` (Streamable HTTP, sans état), authentifié par un jeton `Authorization: Bearer`.
