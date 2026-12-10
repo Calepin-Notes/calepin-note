@@ -200,3 +200,12 @@ test('does not export a file whose type the server would not accept', async () =
 
   expect(await store.dataUri('odd')).toBeNull()
 })
+
+test('says the image could not be stored when the library is not started', async () => {
+  const store = useAttachmentsStore()
+
+  const references = await store.addImages('n1', [imageFile('cat.png')])
+
+  expect(references).toEqual([])
+  expect(store.notice).toEqual({ reason: 'storage', filename: 'cat.png' })
+})

@@ -73,13 +73,13 @@ test('refuses a file that is not an image and says so', async ({ page }) => {
 
   await content(page).evaluate((element) => {
     const transfer = new DataTransfer()
-    transfer.items.add(new File(['x'], 'notes.pdf', { type: 'image/pdf' }))
+    transfer.items.add(new File(['x'], 'notes.pdf', { type: 'application/pdf' }))
     element.dispatchEvent(
       new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
     )
   })
 
-  await expect(page.getByTestId('attachment-notice')).toContainText('notes.pdf')
+  await expect(page.getByTestId('attachment-notice')).toContainText('notes.pdf is not an image.')
   await expect(content(page)).not.toContainText('attachment:')
 })
 

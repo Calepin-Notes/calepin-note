@@ -46,13 +46,13 @@ test('stores the file and its metadata locally, pending upload', async () => {
     updated_at: '2026-12-10T10:00:00.000Z',
     deleted_at: null,
     note_id: noteId,
-    filename: 'Holiday.png',
-    mime_type: 'image/png',
-    size_bytes: 9,
-    sha256: await sha256Hex(file),
+    filename: 'Holiday.webp',
+    mime_type: 'image/webp',
+    size_bytes: 10,
+    sha256: await sha256Hex((await db.attachment_blobs.get(added.id))?.blob as Blob),
     upload_state: 'pending',
   })
-  expect(await (await db.attachment_blobs.get(added.id))?.blob.text()).toBe('png-bytes')
+  expect((await db.attachment_blobs.get(added.id))?.blob.size).toBe(10)
   expect(onChange).toHaveBeenCalledTimes(1)
 })
 
@@ -118,4 +118,16 @@ test('does not download an attachment deleted on this device', async () => {
 
   expect(await library.blob('gone')).toBeNull()
   expect(server.download).not.toHaveBeenCalled()
+})
+
+test('does not download an attachment whose tombstone was pulled', async () => {
+  const { id } = await library.add(noteId, imageFile())
+  await db.attachment_blobs.delete(id)
+  await db.attachments.update(id, { deleted_at: '2026-12-10T11:00:00.000Z' })
+  server.files.set(id, new Blob(['x'], { type: 'image/png' }))
+
+  expect(await library.blob(id)).toBeNull()
+  expect(await library.blob(id)).toBeNull()
+  expect(server.download).not.toHaveBeenCalled()
+  expect(await db.attachment_blobs.get(id)).toBeUndefined()
 })

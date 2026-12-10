@@ -430,3 +430,18 @@ test('a server signal pulls shortly instead of waiting for the next 30 s cycle',
 
   expect(pulls).toEqual([0, 300])
 })
+
+test('a device that never asked for attachments pulls again from 0, once', async () => {
+  const { notebook } = sampleNote('n1')
+  server.write('notebooks', { ...notebook })
+  const a = await client('device-a')
+  // A cursor left by an earlier version, before attachments were requested.
+  await a.db.sync_state.put({ key: 'last_seq', value: 1 })
+  const pull = vi.spyOn(a.transport, 'pull')
+
+  await a.engine.runCycle()
+  await a.engine.runCycle()
+
+  expect(pull.mock.calls.map((call) => call[0])).toEqual([0, 1])
+  expect((await a.db.sync_state.get('attachments_backfilled'))?.value).toBe(true)
+})

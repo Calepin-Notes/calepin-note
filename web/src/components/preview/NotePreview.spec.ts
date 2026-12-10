@@ -95,10 +95,10 @@ test('scrolls to a heading from an in-page link', async () => {
 
 const imageId = '0190c0de-0000-7000-8000-000000000001'
 
-function mountWithImage(readOnly = false) {
+function mountWithImage(readOnly = false, url: string | null = 'blob:cat') {
   const pinia = createPinia()
   const store = useAttachmentsStore(pinia)
-  vi.spyOn(store, 'objectUrl').mockResolvedValue('blob:cat')
+  vi.spyOn(store, 'objectUrl').mockResolvedValue(url)
   const wrapper = mount(NotePreview, {
     props: { source: `![w:320 my cat](attachment:${imageId})`, readOnly },
     global: { plugins: [testI18n(), pinia] },
@@ -115,6 +115,15 @@ test('shows an attachment image from its local file, at the asked size', async (
   expect(image.attributes('src')).toBe('blob:cat')
   expect(image.attributes('width')).toBe('320')
   expect(image.attributes('alt')).toBe('my cat')
+})
+
+test('says a missing image may be deleted, not only offline', async () => {
+  const wrapper = mountWithImage(false, null)
+  await flushPromises()
+
+  const image = wrapper.get('img[data-attachment-id]')
+  expect(image.attributes('data-state')).toBe('missing')
+  expect(image.attributes('title')).toBe('Image deleted or not available offline')
 })
 
 test('opens the viewer when the image is double-clicked, and closes it again', async () => {

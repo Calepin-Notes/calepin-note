@@ -194,3 +194,20 @@ test('retains the shown attachments and releases them when the preview unmounts'
 
   expect(release.mock.calls.map((call) => call[0])).toEqual(['a', 'b'])
 })
+
+test('releases an attachment that a later render no longer shows', async () => {
+  const store = useAttachmentsStore()
+  vi.spyOn(store, 'objectUrl').mockImplementation(async (id) => `blob:${id}`)
+  const release = vi.spyOn(store, 'release')
+  const { html, images } = mountHarness(['a', 'b'])
+  await flushPromises()
+
+  const container = images()[0]?.parentElement
+  if (container) container.innerHTML = imageHtml(['a'])
+  await rendered(html)
+
+  expect(release.mock.calls.map((call) => call[0])).toEqual(['b'])
+  wrapper?.unmount()
+  wrapper = null
+  expect(release.mock.calls.map((call) => call[0])).toEqual(['b', 'a'])
+})

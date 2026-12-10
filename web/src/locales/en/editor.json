@@ -136,11 +136,10 @@
       "matches": "{current} of {total}",
       "noMatches": "No matches",
       "openImage": "Open image",
-      "imageUnavailable": "Image not available offline"
+      "imageUnavailable": "Image deleted or not available offline"
     },
     "image": {
       "viewer": {
-        "title": "Image viewer",
         "fallbackName": "Image without description",
         "close": "Close",
         "previous": "Previous image",
@@ -149,8 +148,7 @@
         "delete": "Delete the image",
         "deleteConfirm": "Delete this image from the note and from the server?",
         "confirmDelete": "Delete",
-        "cancel": "Cancel",
-        "unavailable": "This image is not available offline."
+        "cancel": "Cancel"
       },
       "size": {
         "label": "Image size",

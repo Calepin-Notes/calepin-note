@@ -89,7 +89,12 @@ export const useAttachmentsStore = defineStore('attachments', () => {
    * each one that was accepted; the others raise the notice.
    */
   async function addImages(noteId: string, files: readonly File[]): Promise<string[]> {
-    if (!library) return []
+    if (!library) {
+      // The queue is not running (signed out, database closed): nothing can be stored.
+      const [first] = files
+      if (first) notice.value = { reason: 'storage', filename: first.name }
+      return []
+    }
     const references: string[] = []
     for (const file of files) {
       try {

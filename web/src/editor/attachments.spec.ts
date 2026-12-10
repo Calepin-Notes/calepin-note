@@ -3,6 +3,7 @@ import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import {
   addImages,
+  attachableFilesOf,
   imageFilesOf,
   imageInserterFacet,
   imageTransfer,
@@ -127,13 +128,42 @@ test('pasting text is left to CodeMirror', () => {
   expect(inserter).not.toHaveBeenCalled()
 })
 
-test('pasting a file that is not an image is left alone', () => {
+test('pasting only a file that is not an image hands it over so the app can say so', () => {
   const inserter = vi.fn(async () => [])
-  const event = clipboardEvent('paste', [text])
+  const event = clipboardEvent('paste', [text], ['Files'])
+
+  editor('', inserter).contentDOM.dispatchEvent(event)
+
+  expect(event.defaultPrevented).toBe(true)
+  expect(inserter).toHaveBeenCalledWith([text])
+})
+
+test('a non-image file pasted beside text is left to CodeMirror', () => {
+  const inserter = vi.fn(async () => [])
+  const event = clipboardEvent('paste', [text], ['Files', 'text/plain'])
 
   editor('', inserter).contentDOM.dispatchEvent(event)
 
   expect(inserter).not.toHaveBeenCalled()
+})
+
+test('keeps the images of a transfer, or every file when it has none', () => {
+  expect(attachableFilesOf([png, text])).toEqual([png])
+  expect(attachableFilesOf([text])).toEqual([text])
+  expect(attachableFilesOf(null)).toEqual([])
+})
+
+test('the references of a drop follow the edits made while the files are prepared', async () => {
+  let release: (references: string[]) => void = () => undefined
+  const inserter: ImageInserter = () => new Promise((resolve) => (release = resolve))
+  const target = editor('first\n\nsecond', inserter)
+  const dropped = addImages(target, [png], 7)
+
+  target.dispatch({ changes: { from: 0, insert: 'XXXX' } })
+  release(['![a](attachment:1)'])
+  await dropped
+
+  expect(target.state.doc.toString()).toBe('XXXXfirst\n\n![a](attachment:1)\n\nsecond')
 })
 
 test('does not take over the paste without an inserter, or when read-only', () => {
@@ -178,13 +208,37 @@ test('addImages reports whether the editor can take images', async () => {
 test('the file picker resolves to the chosen images', async () => {
   const input = document.createElement('input')
   const create = vi.spyOn(document, 'createElement').mockReturnValue(input)
-  const click = vi.spyOn(input, 'click').mockImplementation(() => undefined)
+  vi.spyOn(input, 'click').mockImplementation(() => undefined)
   Object.defineProperty(input, 'files', { value: [png, text] })
 
   const picked = pickImages()
   input.dispatchEvent(new Event('change'))
 
   expect(await picked).toEqual([png])
+  create.mockRestore()
+})
+
+test('the file picker hands over a non-image file when no image is chosen', async () => {
+  const input = document.createElement('input')
+  const create = vi.spyOn(document, 'createElement').mockReturnValue(input)
+  vi.spyOn(input, 'click').mockImplementation(() => undefined)
+  Object.defineProperty(input, 'files', { value: [text] })
+
+  const picked = pickImages()
+  input.dispatchEvent(new Event('change'))
+
+  expect(await picked).toEqual([text])
+  create.mockRestore()
+})
+
+test('the file picker is configured for images', async () => {
+  const input = document.createElement('input')
+  const create = vi.spyOn(document, 'createElement').mockReturnValue(input)
+  const click = vi.spyOn(input, 'click').mockImplementation(() => undefined)
+  Object.defineProperty(input, 'files', { value: [png] })
+  const picked = pickImages()
+  input.dispatchEvent(new Event('change'))
+  await picked
   expect(input.accept).toBe('image/*')
   expect(input.multiple).toBe(true)
   expect(click).toHaveBeenCalled()

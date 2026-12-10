@@ -14,6 +14,18 @@ function file(type: string, size: number): Blob {
   return new Blob([new Uint8Array(size)], { type })
 }
 
+/** A blob starting with a real GIF signature. */
+function gif(size: number, type = 'image/gif'): Blob {
+  return new Blob([new TextEncoder().encode('GIF89a'), new Uint8Array(size)], { type })
+}
+
+/** A PNG signature followed by an `eXIf` chunk name, as a camera's GPS data would be stored. */
+function pngWithExif(): Blob {
+  const signature = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]
+  const chunk = [0, 0, 0, 4, ...new TextEncoder().encode('eXIf'), 1, 2, 3, 4, 0, 0, 0, 0]
+  return new Blob([new Uint8Array([...signature, ...chunk])], { type: 'image/png' })
+}
+
 function codec(
   width: number,
   height: number,
@@ -72,26 +84,55 @@ describe('processImage', () => {
     })
   })
 
-  test('keeps a small accepted image untouched', async () => {
-    const source = file('image/png', 5000)
+  test('re-encodes a small PNG so that its EXIF chunk is dropped', async () => {
     const tools = codec(800, 600)
 
-    const result = await processImage(source, tools)
+    const result = await processImage(pngWithExif(), tools)
 
-    expect(result).toEqual({ blob: source, width: 800, height: 600, reencoded: false })
-    expect(tools.encode).not.toHaveBeenCalled()
+    expect(result.reencoded).toBe(true)
+    expect(tools.encode).toHaveBeenCalled()
+    expect(result.blob.type).toBe('image/webp')
   })
 
-  test('keeps a small WebP untouched', async () => {
-    const source = file('image/webp', 500)
+  test('re-encodes a small WebP so that its metadata is dropped', async () => {
+    const tools = codec(100, 100)
 
-    expect((await processImage(source, codec(100, 100))).blob).toBe(source)
+    const result = await processImage(file('image/webp', 500), tools)
+
+    expect(result.reencoded).toBe(true)
+    expect(tools.encode).toHaveBeenCalled()
   })
 
   test('keeps a small GIF as is so that it stays animated', async () => {
-    const source = file('image/gif', 1000)
+    const source = gif(1000)
 
-    expect((await processImage(source, codec(100, 100))).blob).toBe(source)
+    const result = await processImage(source, codec(100, 100))
+
+    expect(result.blob).toBe(source)
+    expect(result.reencoded).toBe(false)
+  })
+
+  test('recognises a GIF by its bytes, not by its declared type', async () => {
+    const result = await processImage(gif(1000, 'image/png'), codec(100, 100))
+
+    expect(result.reencoded).toBe(false)
+    expect(result.blob.type).toBe('image/gif')
+  })
+
+  test('re-encodes a file declared as GIF whose bytes are not one', async () => {
+    const tools = codec(100, 100)
+
+    const result = await processImage(file('image/gif', 1000), tools)
+
+    expect(result.reencoded).toBe(true)
+    expect(tools.encode).toHaveBeenCalled()
+  })
+
+  test('re-encodes a JPEG declared as WebP', async () => {
+    const jpeg = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0, 0])], { type: 'image/webp' })
+    const tools = codec(100, 100)
+
+    expect((await processImage(jpeg, tools)).reencoded).toBe(true)
   })
 
   test('always re-encodes a small JPEG so that its EXIF and GPS data is dropped', async () => {
@@ -107,11 +148,11 @@ describe('processImage', () => {
   test('refuses an oversized GIF instead of silently flattening its animation', async () => {
     const tools = codec(3000, 3000)
 
-    await expect(processImage(file('image/gif', 200_000), tools)).rejects.toMatchObject({
+    await expect(processImage(gif(200_000), tools)).rejects.toMatchObject({
       reason: 'animated_too_large',
     })
     await expect(
-      processImage(file('image/gif', maxAttachmentBytes + 1), codec(100, 100))
+      processImage(gif(maxAttachmentBytes + 1), codec(100, 100))
     ).rejects.toMatchObject({
       reason: 'animated_too_large',
     })

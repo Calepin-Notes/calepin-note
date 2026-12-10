@@ -19,9 +19,9 @@ const imageSelector = 'img[data-attachment-id]'
  */
 export function usePreviewImages(root: Ref<HTMLElement | null>, html: Ref<string>, unavailable: Ref<string>) {
   const attachments = useAttachmentsStore()
-  /** Images of the open viewer and the one shown, null while it is closed. */
-  /** Attachments this preview retained in the store (released when it unmounts). */
+  /** Attachments this preview retained in the store (released when it unmounts, or when they leave the DOM). */
   const held = new Set<string>()
+  /** Images of the open viewer and the one shown, null while it is closed. */
   const viewer = shallowRef<{ images: ViewerImage[]; index: number } | null>(null)
 
   function nodes(): HTMLImageElement[] {
@@ -34,6 +34,15 @@ export function usePreviewImages(root: Ref<HTMLElement | null>, html: Ref<string
     attachments.retain(id)
   }
 
+  /** Lets go of the attachments the last render no longer shows. */
+  function releaseGone(ids: ReadonlySet<string>): void {
+    for (const id of [...held]) {
+      if (ids.has(id)) continue
+      held.delete(id)
+      attachments.release(id)
+    }
+  }
+
   function show(node: HTMLImageElement, url: string): void {
     node.src = url
     delete node.dataset.state
@@ -43,7 +52,9 @@ export function usePreviewImages(root: Ref<HTMLElement | null>, html: Ref<string
   async function hydrate(): Promise<void> {
     await nextTick()
     const pending: HTMLImageElement[] = []
-    for (const node of nodes()) {
+    const present = nodes()
+    releaseGone(new Set(present.map((node) => node.dataset.attachmentId ?? '')))
+    for (const node of present) {
       hold(node.dataset.attachmentId ?? '')
       const url = attachments.cachedObjectUrl(node.dataset.attachmentId ?? '')
       if (url) show(node, url)

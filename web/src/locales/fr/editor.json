@@ -136,11 +136,10 @@
       "matches": "{current} sur {total}",
       "noMatches": "Aucun résultat",
       "openImage": "Ouvrir l’image",
-      "imageUnavailable": "Image indisponible hors ligne"
+      "imageUnavailable": "Image supprimée ou indisponible hors ligne"
     },
     "image": {
       "viewer": {
-        "title": "Visionneuse d’image",
         "fallbackName": "Image sans description",
         "close": "Fermer",
         "previous": "Image précédente",
@@ -149,8 +148,7 @@
         "delete": "Supprimer l’image",
         "deleteConfirm": "Supprimer cette image de la note et du serveur ?",
         "confirmDelete": "Supprimer",
-        "cancel": "Annuler",
-        "unavailable": "Cette image n’est pas disponible hors ligne."
+        "cancel": "Annuler"
       },
       "size": {
         "label": "Taille de l’image",

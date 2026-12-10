@@ -85,7 +85,7 @@ export class AttachmentLibrary {
 
   /**
    * The file of an attachment: the cached one, or downloaded then cached
-   * (null when the device is offline or the server does not know it).
+   * (null when the device is offline, the server does not know it, or it is deleted).
    * Concurrent calls for one id share one download.
    */
   async blob(id: string): Promise<Blob | null> {
@@ -93,6 +93,8 @@ export class AttachmentLibrary {
     const cached = await db.attachment_blobs.get(id)
     if (cached) return cached.blob
     if (await db.attachment_deletions.get(id)) return null
+    // A tombstone pulled from the server: nothing to download, now or at the next display.
+    if ((await db.attachments.get(id))?.deleted_at) return null
     const running = this.downloads.get(id)
     if (running) return running
     const download = this.download(id).finally(() => this.downloads.delete(id))

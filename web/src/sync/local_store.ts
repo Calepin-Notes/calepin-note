@@ -22,6 +22,8 @@ import { serverBase } from '@/helpers/sync_results'
 export const syncStateKeys = {
   cursor: 'last_seq',
   initialPullDone: 'initial_pull_done',
+  /** Set once the pull has been (re)started from 0 with attachments included. */
+  attachmentsBackfilled: 'attachments_backfilled',
 } as const
 
 /** Every table a sync transaction may touch. */
@@ -132,6 +134,21 @@ export async function applyPullPage(db: LocalDatabase, page: SyncPullResponse): 
 export async function readCursor(db: LocalDatabase): Promise<number> {
   const entry = await db.sync_state.get(syncStateKeys.cursor)
   return typeof entry?.value === 'number' ? entry.value : 0
+}
+
+/**
+ * The server cursor is global and attachments are only sent when asked for
+ * (`include_attachments`): a device whose cursor moved before it asked for
+ * them would never receive the older ones. Once per device, rewinds the
+ * cursor to 0 so that the next pull brings them (applying a page again is
+ * idempotent; pending local changes are kept by `planPull`).
+ */
+export async function ensureAttachmentsBackfill(db: LocalDatabase): Promise<void> {
+  await db.transaction('rw', db.sync_state, async () => {
+    if ((await db.sync_state.get(syncStateKeys.attachmentsBackfilled))?.value === true) return
+    await db.sync_state.put({ key: syncStateKeys.cursor, value: 0 })
+    await db.sync_state.put({ key: syncStateKeys.attachmentsBackfilled, value: true })
+  })
 }
 
 export async function markInitialPullDone(db: LocalDatabase): Promise<void> {

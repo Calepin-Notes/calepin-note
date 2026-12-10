@@ -27,8 +27,9 @@ export interface AttachmentUploaderOptions {
  * queue (docs/sync-protocol.md, pièces jointes): every `pending` attachment
  * is `PUT` whole, then the queued deletions are `DELETE`d. A cut connection
  * stops the run; a server error or a missing note only puts that file on its
- * own exponential backoff (the others go on); the whole file is sent again; the queue is read from Dexie, so it survives a
- * reload. One run at a time across tabs (Web Locks).
+ * own exponential backoff (the others go on); the whole file is sent again.
+ * The queue is read from Dexie, so it survives a reload. One run at a time
+ * across tabs (Web Locks).
  */
 export class AttachmentUploader {
   private failures = 0
@@ -142,12 +143,17 @@ export class AttachmentUploader {
     }
   }
 
-  /** `DELETE`; a file already gone on the server counts as deleted. */
+  /**
+   * `DELETE`; a file already gone on the server counts as deleted, and a
+   * refusal for good (400, 403, 409) is dropped so that it does not block the
+   * queue. Only the network or the session stop the pass.
+   */
   private async deleteRemote(id: string): Promise<void> {
     try {
       await this.options.transport.remove(id)
     } catch (error) {
-      if (!(error instanceof ApiError && error.status === 404)) throw error
+      if (error instanceof ApiError && error.status === 404) return
+      if (classifyUploadError(error) !== 'failed') throw error
     }
   }
 
@@ -210,6 +216,7 @@ export class AttachmentUploader {
 
   private async discard(id: string): Promise<void> {
     const { db } = this.options
+    this.attempts.delete(id)
     await db.transaction('rw', db.attachments, db.attachment_blobs, async () => {
       await db.attachment_blobs.delete(id)
       await db.attachments.delete(id)
@@ -234,6 +241,7 @@ export class AttachmentUploader {
   }
 
   private async setState(id: string, state: LocalAttachment['upload_state']): Promise<void> {
+    if (state === 'failed') this.attempts.delete(id)
     await this.options.db.attachments.update(id, { upload_state: state })
   }
 }

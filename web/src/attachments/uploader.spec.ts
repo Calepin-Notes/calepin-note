@@ -351,6 +351,38 @@ test('treats an already deleted file (404) as deleted', async () => {
   expect(await db.attachment_deletions.count()).toBe(0)
 })
 
+test.each([400, 403, 409])(
+  'drops a deletion the server refuses for good (%i) and goes on with the others',
+  async (status) => {
+    await db.attachment_deletions.bulkPut([{ id: 'x' }, { id: 'y' }])
+    server.removeErrors.push(new ApiError(status, 'E_REFUSED'))
+
+    await uploader.run()
+
+    expect(server.remove.mock.calls.map((call) => call[0])).toEqual(['x', 'y'])
+    expect(await db.attachment_deletions.count()).toBe(0)
+  }
+)
+
+test('a refused deletion does not block the uploads', async () => {
+  await db.attachment_deletions.put({ id: 'x' })
+  await store('a')
+  server.removeErrors.push(new ApiError(403, 'E_FORBIDDEN'))
+
+  await uploader.run()
+
+  expect((await db.attachments.get('a'))?.upload_state).toBe('uploaded')
+})
+
+test('keeps a deletion queued when the session expired', async () => {
+  await db.attachment_deletions.put({ id: 'x' })
+  server.removeErrors.push(new ApiError(401, 'E_UNAUTHORIZED'))
+
+  await uploader.run()
+
+  expect(await db.attachment_deletions.toArray()).toEqual([{ id: 'x' }])
+})
+
 test('does nothing once stopped', async () => {
   await store('a')
   await uploader.stop()
