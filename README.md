@@ -14,6 +14,15 @@ Versions retenues en phase 1 : AdonisJS 7.7, Lucid 22, VineJS 4, Japa 5, Vue 3.5
 ## Démarrage local
 
 ```bash
+pnpm dev:setup   # une seule fois (ou après un changement de dépendances ou de migrations)
+pnpm dev
+```
+
+`pnpm dev:setup` vérifie Node et Docker, installe les dépendances, démarre PostgreSQL et Mailpit, crée `server/.env` avec sa clé, puis applique les migrations. Il peut être relancé sans risque : un `server/.env` existant n'est jamais écrasé. `pnpm dev:setup --seed` crée en plus les comptes de démonstration (`alice@example.test`, `bob@example.test`), à ne faire qu'une fois sur une base vide.
+
+Procédure manuelle équivalente :
+
+```bash
 pnpm install
 docker compose -f docker/docker-compose.yml up -d postgres mailpit
 cp server/.env.example server/.env && pnpm --filter server exec node ace generate:key

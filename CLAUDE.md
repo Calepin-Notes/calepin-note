@@ -33,6 +33,7 @@ docker/   docker-compose.yml (Postgres on 5434, Mailpit on 8025/1025), Dockerfil
 ## Commands
 
 ```bash
+pnpm dev:setup               # one-command local setup (scripts/setup.mjs); --seed adds demo accounts
 docker compose -f docker/docker-compose.yml up -d postgres mailpit   # services
 pnpm dev                     # builds shared, then AdonisJS :3333 + Vite :5173 (proxy /api)
 pnpm lint && pnpm typecheck && pnpm test
