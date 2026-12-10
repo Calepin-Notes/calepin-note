@@ -54,6 +54,10 @@ pnpm test:e2e                             # Playwright
 - **Stockage persistant** : demandé au premier lancement ; le résultat, l'espace utilisé et le bouton « Exporter toutes les notes » sont dans **Réglages › Stockage et hors ligne**.
 - **Tester** : `pnpm test:e2e` (projet `pwa`) coupe le réseau, recharge l'application, crée et modifie une note, vérifie le rendu du code, des formules et des diagrammes, puis la synchronisation au retour du réseau.
 
+## Venir de l'app Notes d'Apple
+
+`scripts/export-apple-notes.js` exporte les notes de l'app Notes (macOS) en dossiers de fichiers HTML, à importer ensuite dans l'application. Mode d'emploi et limites : `docs/export-apple-notes.md`.
+
 ## Agents IA (serveur MCP)
 
 Le serveur MCP (SPEC §10) répond sur `POST /mcp` (Streamable HTTP, sans état), authentifié par un jeton `Authorization: Bearer`.
