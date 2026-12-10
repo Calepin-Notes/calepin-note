@@ -47,6 +47,12 @@ export function useEditorLabels() {
       large: t('editor.image.size.large'),
       original: t('editor.image.size.original'),
     },
+    urlPaste: {
+      label: t('editor.urlPaste.label'),
+      titled: t('editor.urlPaste.titled'),
+      bare: t('editor.urlPaste.bare'),
+      autolink: t('editor.urlPaste.autolink'),
+    },
   }))
 
   const previewLabels = computed<PreviewLabels>(() => ({

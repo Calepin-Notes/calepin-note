@@ -1,6 +1,7 @@
 /**
  * Editor preferences kept on the device (SPEC §8.2): display mode, line
- * wrapping, line numbers and reading width. Each parser accepts anything
+ * wrapping, line numbers, reading width and the title lookup of pasted
+ * addresses. Each parser accepts anything
  * stored and falls back to the default.
  */
 export const editorModes = ['editor', 'preview', 'split'] as const
@@ -22,6 +23,8 @@ export interface EditorPreferences {
   wrap: WrapMode
   lineNumbers: boolean
   readingWidth: ReadingWidth
+  /** Send a pasted web address to the server to read the title of its page. */
+  fetchUrlTitles: boolean
 }
 
 export const defaultEditorPreferences: EditorPreferences = {
@@ -29,6 +32,7 @@ export const defaultEditorPreferences: EditorPreferences = {
   wrap: 'smart',
   lineNumbers: false,
   readingWidth: 'medium',
+  fetchUrlTitles: true,
 }
 
 function pick<T extends string>(allowed: readonly T[], value: unknown, fallback: T): T {
@@ -52,6 +56,8 @@ export function parseEditorPreferences(raw: string | null): EditorPreferences {
     wrap: pick(wrapModes, value.wrap, defaults.wrap),
     lineNumbers: typeof value.lineNumbers === 'boolean' ? value.lineNumbers : defaults.lineNumbers,
     readingWidth: pick(readingWidths, value.readingWidth, defaults.readingWidth),
+    fetchUrlTitles:
+      typeof value.fetchUrlTitles === 'boolean' ? value.fetchUrlTitles : defaults.fetchUrlTitles,
   }
 }
 

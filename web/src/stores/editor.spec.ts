@@ -49,6 +49,17 @@ test('toggles the display modes and remembers them per user', async () => {
   })
 })
 
+test('remembers that the title lookup of pasted links was turned off', async () => {
+  const editor = useEditorStore()
+  expect(editor.preferences.fetchUrlTitles).toBe(true)
+
+  editor.setPreference('fetchUrlTitles', false)
+  await nextTick()
+
+  const stored = JSON.parse(localStorage.getItem(`editor.preferences.${TEST_USER_ID}`) ?? '{}') as unknown
+  expect(stored).toMatchObject({ fetchUrlTitles: false })
+})
+
 test('goes back and forward between opened notes', async () => {
   const editor = useEditorStore()
   const navigation = useNavigationStore()

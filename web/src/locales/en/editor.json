@@ -36,7 +36,9 @@
         "smart": "All but the table or code under the cursor",
         "all": "All lines",
         "prose": "Prose only"
-      }
+      },
+      "fetchUrlTitles": "Title of pasted links",
+      "fetchUrlTitlesHint": "A pasted web address is sent to the {name} server, which reads the title of the page."
     },
     "toolbar": {
       "label": "Formatting (Alt+F10)",
@@ -175,6 +177,12 @@
         "storage": "{filename} could not be saved on this device.",
         "dismiss": "Dismiss"
       }
+    },
+    "urlPaste": {
+      "label": "Link format (Alt+F10)",
+      "titled": "Link with title",
+      "bare": "Address only",
+      "autolink": "In angle brackets"
     }
   }
 }

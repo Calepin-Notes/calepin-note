@@ -36,7 +36,9 @@
         "smart": "Tout sauf le tableau ou le code sous le curseur",
         "all": "Toutes les lignes",
         "prose": "Prose seule"
-      }
+      },
+      "fetchUrlTitles": "Titre des liens collés",
+      "fetchUrlTitlesHint": "Une adresse web collée est envoyée au serveur {name}, qui lit le titre de la page."
     },
     "toolbar": {
       "label": "Mise en forme (Alt+F10)",
@@ -175,6 +177,12 @@
         "storage": "{filename} n’a pas pu être enregistré sur cet appareil.",
         "dismiss": "Fermer"
       }
+    },
+    "urlPaste": {
+      "label": "Format du lien (Alt+F10)",
+      "titled": "Lien avec titre",
+      "bare": "Adresse seule",
+      "autolink": "Entre chevrons"
     }
   }
 }

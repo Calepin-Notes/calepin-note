@@ -10,6 +10,8 @@ export interface EditorLabels {
   alerts: Record<string, string>
   /** Sizes offered next to an attachment image (`size` names the group). */
   image: { size: string; small: string; medium: string; large: string; original: string }
+  /** Formats offered next to a pasted web address (`label` names the group). */
+  urlPaste: { label: string; titled: string; bare: string; autolink: string }
 }
 
 export const wrapModeFacet = Facet.define<WrapMode, WrapMode>({

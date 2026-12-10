@@ -10,13 +10,19 @@ test('falls back to the defaults for missing or broken values', () => {
   expect(parseEditorPreferences(null)).toEqual(defaultEditorPreferences)
   expect(parseEditorPreferences('{oops')).toEqual(defaultEditorPreferences)
   expect(parseEditorPreferences('"text"')).toEqual(defaultEditorPreferences)
-  expect(parseEditorPreferences('{"mode":"wysiwyg","wrap":1,"lineNumbers":"yes"}')).toEqual(
-    defaultEditorPreferences
-  )
+  expect(
+    parseEditorPreferences('{"mode":"wysiwyg","wrap":1,"lineNumbers":"yes","fetchUrlTitles":"no"}')
+  ).toEqual(defaultEditorPreferences)
 })
 
 test('keeps valid stored values', () => {
-  const stored = { mode: 'split', wrap: 'prose', lineNumbers: true, readingWidth: 'full' }
+  const stored = {
+    mode: 'split',
+    wrap: 'prose',
+    lineNumbers: true,
+    readingWidth: 'full',
+    fetchUrlTitles: false,
+  }
   expect(parseEditorPreferences(JSON.stringify(stored))).toEqual(stored)
 })
 
@@ -27,4 +33,10 @@ test('toggles the preview and side-by-side modes', () => {
   expect(toggleSplit('editor')).toBe('split')
   expect(toggleSplit('preview')).toBe('split')
   expect(toggleSplit('split')).toBe('editor')
+})
+
+test('looks up the titles of pasted addresses unless it was turned off', () => {
+  expect(defaultEditorPreferences.fetchUrlTitles).toBe(true)
+  expect(parseEditorPreferences('{"lineNumbers":true}').fetchUrlTitles).toBe(true)
+  expect(parseEditorPreferences('{"fetchUrlTitles":false}').fetchUrlTitles).toBe(false)
 })

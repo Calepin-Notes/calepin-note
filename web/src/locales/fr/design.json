@@ -48,6 +48,7 @@
     "menuChoiceComfortable": "Confortable",
     "buttonLink": "Lien en forme de bouton",
     "skipLink": "Lien d'évitement",
-    "skipLinkHint": "Appuyez sur Tab en haut de la page : le premier arrêt saute au contenu principal."
+    "skipLinkHint": "Appuyez sur Tab en haut de la page : le premier arrêt saute au contenu principal.",
+    "toggleHint": "Une aide dit ce que fait le réglage."
   }
 }

@@ -29,6 +29,7 @@ import { markdownSupport } from './markdown_support'
 import { noteLinkCompletions, noteLinkProviderFacet, type NoteLinkProvider } from './note_link_completion'
 import { linkPaste } from './paste'
 import { editorLook } from './theme'
+import { urlPaste, urlTitlesExtension, type UrlTitleFetcher } from './url_paste'
 
 /**
  * Everything the note editor is made of (SPEC §8.2). Read-only state, line
@@ -44,12 +45,16 @@ export interface EditorSetup {
   onUpdate: (update: ViewUpdate) => void
   /** Stores image files as attachments and returns their Markdown references (paste, drop, `/image`). */
   insertImages?: ImageInserter
+  /** Reads the title of the page behind a pasted address (never throws). */
+  fetchUrlTitle?: UrlTitleFetcher
 }
 
 export interface EditorOptions {
   readOnly: boolean
   lineNumbers: boolean
   wrap: WrapMode
+  /** Look up the title of pasted web addresses (a device setting, on unless set to false). */
+  fetchUrlTitles?: boolean
 }
 
 export const compartments = {
@@ -58,6 +63,7 @@ export const compartments = {
   wrap: new Compartment(),
   labels: new Compartment(),
   shortcuts: new Compartment(),
+  urlTitles: new Compartment(),
 }
 
 export function readOnlyExtension(readOnly: boolean): Extension {
@@ -100,6 +106,14 @@ export function labelsExtension(labels: EditorLabels, ariaLabel: string): Extens
   ]
 }
 
+/** The title lookup, unless the setting turns it off or the app gave none. */
+export function urlTitleFetcherOf(
+  setup: Pick<EditorSetup, 'fetchUrlTitle'>,
+  options: Pick<EditorOptions, 'fetchUrlTitles'>
+): UrlTitleFetcher | null {
+  return options.fetchUrlTitles === false ? null : (setup.fetchUrlTitle ?? null)
+}
+
 export function editorExtensions(setup: EditorSetup, options: EditorOptions): Extension[] {
   return [
     markdownSupport(),
@@ -125,6 +139,8 @@ export function editorExtensions(setup: EditorSetup, options: EditorOptions): Ex
     compartments.shortcuts.of(shortcutsExtension(setup.keyBindings)),
     editorKeymap(),
     linkPaste,
+    urlPaste(),
+    compartments.urlTitles.of(urlTitlesExtension(urlTitleFetcherOf(setup, options))),
     setup.insertImages ? imageInserterFacet.of(setup.insertImages) : [],
     imageTransfer,
     imageSizeActions(),

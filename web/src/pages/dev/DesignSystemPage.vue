@@ -58,7 +58,11 @@ const choiceLabels = computed(() => ({
   comfortable: t('design.menuChoiceComfortable'),
 }))
 const choiceItems = computed(() =>
-  Object.entries(choiceLabels.value).map(([key, label]) => ({ key, label, checked: key === menuChoice.value }))
+  Object.entries(choiceLabels.value).map(([key, label]) => ({
+    key,
+    label,
+    checked: key === menuChoice.value,
+  }))
 )
 const sampleTags = pastelTokens.map((color) =>
   buildTag({ userId: 'demo', id: color, now: '2026-01-01T00:00:00.000Z' }, color, color)
@@ -136,6 +140,7 @@ const sampleTags = pastelTokens.map((color) =>
       </div>
       <BaseToggle v-model="checked" :label="t('design.toggle')" />
       <BaseToggle v-model="checked" :label="t('design.disabled')" disabled />
+      <BaseToggle v-model="checked" :label="t('design.toggle')" :hint="t('design.toggleHint')" />
     </section>
 
     <section class="flex flex-col gap-4">
