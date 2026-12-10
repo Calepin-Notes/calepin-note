@@ -101,7 +101,7 @@ Tous les identifiants sont des UUID v7 générés côté client.
 
 **Tables techniques**
 
-- `users` : `email` (unique), `password` (haché), `email_verified_at`, `locale`, `plan` (`free` par défaut), `plan_expires_at`, `storage_used_bytes`, `totp_secret` (chiffré), `recovery_codes` (hachés), `deleted_at`
+- `users` : `email` (unique), `password` (haché), `email_verified_at`, `locale`, `time_zone`, `theme` (thème de couleurs choisi, nul tant qu'aucun ne l'est), `theme_step_seen_at` (étape « Personnalisez » vue ou passée), `plan` (`free` par défaut), `plan_expires_at`, `storage_used_bytes`, `totp_secret` (chiffré), `recovery_codes` (hachés), `deleted_at`
 - `access_tokens` (jetons pour le MCP, rattachés à un utilisateur, avec nom et portée `read` ou `read_write`)
 - Côté client : `outbox`, `sync_state` (curseur `last_seq`), `conflicts`. La base Dexie est nommée d'après l'identifiant de l'utilisateur, pour que deux comptes sur le même appareil ne se mélangent jamais ; à la déconnexion, proposer d'effacer les données locales.
 
@@ -159,7 +159,7 @@ Tous les identifiants sont des UUID v7 générés côté client.
 
 ## 8. Fonctionnalités et expérience utilisateur : parité avec Inkdrop
 
-**Principe.** Calepin Notes reproduit le fonctionnement et l'ergonomie d'Inkdrop (mise en page, parcours, comportements, logique des raccourcis), avec sa propre identité visuelle (section 8 bis). Référence à consulter avant chaque phase : https://www.inkdrop.app/features et https://docs.inkdrop.app. On reproduit des comportements, jamais des éléments protégés : ne copie ni code, ni textes, ni icônes, ni noms de thèmes ou de modèles d'Inkdrop. Exceptions décidées : l'interface est dense (tailles, espacements, rayons, épaisseurs de bordure, section 8 bis), et un thème de couleurs **optionnel**, Graphite, utilise des gris neutres et un accent bleu de la palette Tailwind CSS (licence MIT). Graphite n'est jamais le thème par défaut : l'identité de Calepin Notes reste crème et corail.
+**Principe.** Calepin Notes reproduit le fonctionnement et l'ergonomie d'Inkdrop (mise en page, parcours, comportements, logique des raccourcis), avec sa propre identité visuelle (section 8 bis). Référence à consulter avant chaque phase : https://www.inkdrop.app/features et https://docs.inkdrop.app. On reproduit des comportements, jamais des éléments protégés : ne copie ni code, ni textes, ni icônes, ni noms de thèmes ou de modèles d'Inkdrop. Exceptions décidées : l'interface est dense (tailles, espacements, rayons, épaisseurs de bordure, section 8 bis), et des thèmes de couleurs **optionnels** reprennent des palettes ouvertes, sous leur propre nom et leur propre licence : Graphite (gris neutres et accent bleu de la palette Tailwind CSS, licence MIT), Nord, Solarized, Catppuccin et Gruvbox (licence MIT). Aucun n'est le thème par défaut : l'identité de Calepin Notes reste crème et corail.
 
 Tout ce qui figure dans cette section fait partie de la version initiale : il n'y a pas de seconde version prévue pour y reporter des points. Les phases de la section 11 fixent seulement l'ordre de construction. La mention **[Bureau]** signale ce qui n'existe que dans l'application de bureau (Tauri), le reste fonctionnant aussi dans l'application web.
 
@@ -251,7 +251,10 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 - Raccourcis personnalisables par contexte (éditeur, liste de notes, application), y compris les séquences de plusieurs touches. Liste consultable dans l'application.
 - Mode Vim en option (extension Vim de CodeMirror), avec numéros de ligne relatifs.
 - Assistant de premier lancement : création de carnets de départ, connexion d'un agent IA, courte visite. Relançable depuis l'aide.
-- Thèmes : thèmes par variables CSS, chacun en clair et en sombre, le mode suivant celui du système ou forcé. Deux thèmes de couleurs : Calepin (par défaut) et Graphite (gris neutres, accent bleu). Choix gardés sur l'appareil.
+- Thèmes : thèmes par variables CSS, chacun en clair et en sombre, le mode suivant celui du système ou forcé. Six thèmes de couleurs : Calepin (par défaut), Graphite, Nord, Solarized, Catppuccin et Gruvbox.
+  - Le thème de couleurs est gardé sur le compte et suit l'utilisateur sur tous ses appareils ; la copie locale sert au premier affichage et hors ligne. Le mode (système, clair ou sombre) reste propre à chaque appareil.
+  - Sélecteur visuel, le même dans Réglages > Apparence et à la première entrée : une carte par thème, miniature d'une note dessinée avec les couleurs du thème, et une carte par mode (« Comme le système » montre les deux moitiés). Un clic applique aussitôt le choix.
+  - Étape « Personnalisez » : affichée une seule fois par compte, à la première entrée dans l'application une fois l'adresse e-mail vérifiée, avec « Passer » (Calepin, mode du système) et « Suivant ». Elle précède l'assistant de premier lancement et n'en fait pas partie.
 
 ### 8.10 Application de bureau [Bureau]
 
@@ -303,7 +306,8 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 - Tout texte respecte un contraste d'au moins 4,5:1.
 - Chaque carnet et chaque tag reçoit une couleur pastel (menthe, lavande, rose, soleil), affichée en tuile arrondie à côté du titre.
 - Mode sombre : dérivé de ces jetons ; le mode clair est l'identité de référence.
-- Thème optionnel Graphite (clair et sombre) : les mêmes jetons portent des gris neutres et un accent bleu de la palette Tailwind CSS, avec un jeton `selected` pour la ligne sélectionnée. Mêmes seuils de contraste.
+- Thèmes optionnels (chacun en clair et en sombre) : les mêmes jetons portent les couleurs d'une palette ouverte, avec un jeton `selected` pour la ligne sélectionnée. Graphite : gris neutres et accent bleu de la palette Tailwind CSS. Nord, Solarized, Catppuccin (Latte et Mocha) et Gruvbox : palettes du même nom. Toutes sont sous licence MIT ; nom, auteur, licence et source de chacune sont consignés dans `shared/src/brand.ts`.
+- Mêmes seuils de contraste pour tous les thèmes. Quand la couleur d'une palette ne les atteint pas dans son rôle, elle est ajustée au plus juste et l'écart est noté à côté de la valeur.
 
 **Typographies (auto-hébergées, jamais chargées depuis un CDN)**
 
@@ -374,7 +378,7 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 7. **Serveur MCP** et gestion des jetons.
 8. **Mobile et finitions** : mise en page téléphone, thèmes, accessibilité clavier, performances.
 9. **Images et pièces jointes** : collage, dépôt, stockage, synchronisation, redimensionnement, visionneuse.
-10. **Thèmes et finitions d'éditeur** : mode sombre dérivé des jetons, thèmes par variables CSS, extraits GitHub, récupération des titres d'URL, statistiques d'activité.
+10. **Thèmes et finitions d'éditeur** : mode sombre dérivé des jetons, thèmes par variables CSS, thèmes de couleurs supplémentaires, sélecteur visuel de thèmes et étape « Personnalisez », extraits GitHub, récupération des titres d'URL, statistiques d'activité.
 11. **Assistant IA en ligne** : réglages du fournisseur, modification d'une sélection, préréglages, suggestions en texte fantôme.
 12. **Import, partage et sécurité du compte** : import Markdown et HTML, partage par lien public, double authentification, modèles et carnets de départ.
 13. **Compte et préparation commerciale** : réglages du compte, suppression de compte, export complet, `PlanService`, pages légales, limitation de débit par compte.
