@@ -46,7 +46,7 @@ notes-export/
 - Les notes verrouillées : leur nom est listé à la fin. Déverrouillez-les dans Notes (ou retirez le verrou) puis relancez.
 - Les pièces jointes autres que les images intégrées (PDF, documents scannés, dessins, enregistrements audio) : seul leur nombre est indiqué.
 - Les étiquettes (`#tag`) restent dans le texte ; les notes partagées sont exportées comme les autres.
-- Les cases à cocher : Notes ne donne pas leur état au script, elles arrivent en listes simples.
+- Les cases à cocher : leur état (cochée ou non) ne semble pas transmis par Notes au script ; elles arrivent alors en listes simples. Point à confirmer sur votre Mac.
 
 ## Vérification
 
