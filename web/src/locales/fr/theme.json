@@ -1,0 +1,33 @@
+{
+  "theme": {
+    "family": "Thème de couleurs",
+    "families": {
+      "calepin": "Calepin",
+      "graphite": "Graphite",
+      "nord": "Nord",
+      "solarized": "Solarized",
+      "catppuccin": "Catppuccin",
+      "gruvbox": "Gruvbox"
+    },
+    "mode": "Clair ou sombre",
+    "modes": {
+      "system": "Comme le système",
+      "light": "Clair",
+      "dark": "Sombre"
+    },
+    "sample": {
+      "heading": "Notes de réunion",
+      "bold": "Gras",
+      "italic": "italique",
+      "code": "code",
+      "link": "lien",
+      "quote": "Une citation à retenir"
+    },
+    "welcome": {
+      "title": "Personnalisez",
+      "description": "Choisissez les couleurs de vos notes. Un clic applique le thème aussitôt, et vous pourrez en changer à tout moment dans les réglages.",
+      "skip": "Passer",
+      "next": "Suivant"
+    }
+  }
+}

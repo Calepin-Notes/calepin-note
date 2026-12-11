@@ -4,6 +4,8 @@
  * the web client agree on their shape from day one.
  */
 
+import type { ThemeFamily } from './brand.js'
+
 export const locales = ['fr', 'en'] as const
 export type Locale = (typeof locales)[number]
 export const defaultLocale: Locale = 'en'
@@ -85,9 +87,18 @@ export interface AuthUser {
   id: Uuid
   email: string
   emailVerified: boolean
+  /**
+   * The operator exempts this address from e-mail verification where a
+   * feature waits for it (the theme step of the first entry).
+   */
+  verificationExempt: boolean
   locale: Locale
   /** IANA time zone, used by the server to render templates (MCP). */
   timeZone: string
+  /** Color theme chosen for the account (SPEC §8.9); `null` until one is chosen. */
+  theme: ThemeFamily | null
+  /** Whether the theme step of the first entry was already shown (or skipped). */
+  themeStepSeen: boolean
   plan: Plan
   createdAt: IsoDateTime
 }

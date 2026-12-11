@@ -21,6 +21,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   APP_KEY: Env.schema.secret(),
   APP_URL: Env.schema.string({ format: 'url', tld: false }),
   REGISTRATION_OPEN: Env.schema.boolean(),
+  // Comma-separated addresses that features waiting for a verified e-mail let through
+  EMAIL_VERIFICATION_EXEMPT: Env.schema.string.optional(),
 
   // Session and CSRF
   SESSION_DRIVER: Env.schema.enum(['cookie', 'memory', 'database'] as const),

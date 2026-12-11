@@ -46,7 +46,7 @@
       "stats": "Ouvrir les statistiques d'activité",
       "shortcuts": "Raccourcis clavier",
       "toggleTheme": "Basculer entre thème clair et sombre",
-      "toggleThemeFamily": "Basculer entre les thèmes de couleurs Calepin et Graphite"
+      "toggleThemeFamily": "Passer au thème de couleurs suivant"
     },
     "format": {
       "bold": "Gras",

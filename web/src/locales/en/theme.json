@@ -1,0 +1,33 @@
+{
+  "theme": {
+    "family": "Color theme",
+    "families": {
+      "calepin": "Calepin",
+      "graphite": "Graphite",
+      "nord": "Nord",
+      "solarized": "Solarized",
+      "catppuccin": "Catppuccin",
+      "gruvbox": "Gruvbox"
+    },
+    "mode": "Light or dark",
+    "modes": {
+      "system": "Match system",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "sample": {
+      "heading": "Meeting notes",
+      "bold": "Bold",
+      "italic": "italic",
+      "code": "code",
+      "link": "link",
+      "quote": "A quote to remember"
+    },
+    "welcome": {
+      "title": "Make it yours",
+      "description": "Pick the colors of your notes. A click applies a theme at once, and you can change it anytime in the settings.",
+      "skip": "Skip",
+      "next": "Next"
+    }
+  }
+}

@@ -21,23 +21,21 @@ test('takes white from the brand file instead of a literal', () => {
   expect(renderBrandTheme()).toContain(`--color-white: ${lightColors.white};`)
 })
 
-test.each(themeNames.filter((theme) => theme !== 'light'))(
-  'redefines every token for the %s theme attribute',
-  (theme) => {
-    const block = blockAfter(renderBrandTheme(), `[data-theme='${theme}'] {`)
-    expect(
-      Object.entries(themePalettes[theme]).every(([token, hex]) =>
-        block.includes(`--color-${token}: ${hex};`)
-      )
-    ).toBe(true)
-  }
-)
+// The light theme too: an element can preview it inside a dark page.
+test.each(themeNames)('redefines every token for the %s theme attribute', (theme) => {
+  const block = blockAfter(renderBrandTheme(), `[data-theme='${theme}'] {`)
+  expect(
+    Object.entries(themePalettes[theme]).every(([token, hex]) => block.includes(`--color-${token}: ${hex};`))
+  ).toBe(true)
+})
 
 test('gives each theme its color scheme', () => {
   const css = renderBrandTheme()
   expect(blockAfter(css, "[data-theme='dark'] {")).toContain('color-scheme: dark;')
   expect(blockAfter(css, "[data-theme='graphite-dark'] {")).toContain('color-scheme: dark;')
   expect(blockAfter(css, "[data-theme='graphite-light'] {")).toContain('color-scheme: light;')
+  expect(blockAfter(css, "[data-theme='light'] {")).toContain('color-scheme: light;')
+  expect(blockAfter(css, "[data-theme='nord-dark'] {")).toContain('color-scheme: dark;')
 })
 
 test('declares the density tokens in the Tailwind theme', () => {
@@ -54,9 +52,18 @@ test('follows a dark system scheme until the app sets the theme attribute', () =
 })
 
 test('declares a Tailwind dark variant bound to every dark theme', () => {
-  expect(renderBrandTheme()).toContain(
-    '@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, [data-theme=graphite-dark], [data-theme=graphite-dark] *));'
-  )
+  const selectors = [
+    'dark',
+    'graphite-dark',
+    'nord-dark',
+    'solarized-dark',
+    'catppuccin-dark',
+    'gruvbox-dark',
+  ]
+    .flatMap((theme) => [`[data-theme=${theme}]`, `[data-theme=${theme}] *`])
+    .join(', ')
+
+  expect(renderBrandTheme()).toContain(`@custom-variant dark (&:where(${selectors}));`)
 })
 
 test('injects the brand name in index.html', () => {

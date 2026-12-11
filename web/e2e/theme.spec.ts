@@ -4,23 +4,16 @@ import {
   graphiteDarkColors,
   graphiteLightColors,
   lightColors,
+  nordDarkColors,
+  nordLightColors,
+  solarizedLightColors,
   themeColors,
+  themeFamilies,
+  themeOf,
+  themePalettes,
 } from '@calepin/shared/brand'
+import { waitForMailLink } from './mailpit'
 import { signIn, signUp } from './session'
-
-let email: string
-
-/** One account for the file (registration is rate limited). */
-test.beforeAll(async ({ browser }) => {
-  const page = await browser.newPage()
-  email = await signUp(page, 'theme')
-  await page.close()
-})
-
-test.beforeEach(async ({ page }) => {
-  await signIn(page, email, { goto: true })
-  await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
-})
 
 /** `#RRGGBB` as the browser reports a computed color. */
 function rgb(hex: string): string {
@@ -37,62 +30,242 @@ async function openAppearanceSettings(page: Page): Promise<void> {
   await expect(appearance(page)).toBeVisible()
 }
 
-test('the dark theme chosen in the settings applies at once and is kept after a reload', async ({ page }) => {
-  await openAppearanceSettings(page)
-  await expect(appearance(page).getByRole('radio', { name: 'Match system' })).toBeChecked()
+test.describe('in the settings', () => {
+  // The color theme belongs to the account: each test has its own.
+  test.beforeEach(async ({ page }) => {
+    await signUp(page, 'theme')
+  })
 
-  await appearance(page).getByText('Dark', { exact: true }).click()
+  test('the dark theme chosen in the settings applies at once and is kept after a reload', async ({
+    page,
+  }) => {
+    await openAppearanceSettings(page)
+    await expect(appearance(page).getByRole('radio', { name: 'Match system' })).toBeChecked()
 
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  expect(await pageBackground(page)).toBe(rgb(darkColors.cream))
+    await appearance(page).getByText('Dark', { exact: true }).click()
 
-  await page.reload()
-
-  await expect(appearance(page).getByRole('radio', { name: 'Dark' })).toBeChecked()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  expect(await pageBackground(page)).toBe(rgb(darkColors.cream))
-})
-
-test('the Graphite color theme chosen in the settings applies at once and is kept after a reload', async ({
-  page,
-}) => {
-  await openAppearanceSettings(page)
-  await expect(appearance(page).getByRole('radio', { name: /^Calepin/ })).toBeChecked()
-
-  await appearance(page).getByText('Graphite (gray and blue)', { exact: true }).click()
-
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite-light')
-  expect(await pageBackground(page)).toBe(rgb(graphiteLightColors.cream))
-
-  await appearance(page).getByText('Dark', { exact: true }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite-dark')
-
-  await page.reload()
-
-  await expect(appearance(page).getByRole('radio', { name: /^Graphite/ })).toBeChecked()
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite-dark')
-  expect(await pageBackground(page)).toBe(rgb(graphiteDarkColors.cream))
-})
-
-test.describe('on a system that prefers a dark scheme', () => {
-  test.use({ colorScheme: 'dark' })
-
-  test('follows the system by default and can be forced to light', async ({ page }) => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     expect(await pageBackground(page)).toBe(rgb(darkColors.cream))
 
-    await openAppearanceSettings(page)
-    await expect(appearance(page).getByRole('radio', { name: 'Match system' })).toBeChecked()
-    await appearance(page).getByText('Light', { exact: true }).click()
+    await page.reload()
 
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-    expect(await pageBackground(page)).toBe(rgb(lightColors.cream))
-    await expect(page.locator('meta[name="theme-color"][media*="dark"]')).toHaveAttribute(
-      'content',
-      themeColors.light.theme
-    )
+    await expect(appearance(page).getByRole('radio', { name: 'Dark' })).toBeChecked()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+    expect(await pageBackground(page)).toBe(rgb(darkColors.cream))
+  })
+
+  test('the Graphite color theme chosen in the settings applies at once and is kept after a reload', async ({
+    page,
+  }) => {
+    await openAppearanceSettings(page)
+    await expect(appearance(page).getByRole('radio', { name: 'Calepin' })).toBeChecked()
+
+    await appearance(page).getByText('Graphite', { exact: true }).click()
+
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite-light')
+    expect(await pageBackground(page)).toBe(rgb(graphiteLightColors.cream))
+
+    await appearance(page).getByText('Dark', { exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite-dark')
 
     await page.reload()
+
+    await expect(appearance(page).getByRole('radio', { name: 'Graphite' })).toBeChecked()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite-dark')
+    expect(await pageBackground(page)).toBe(rgb(graphiteDarkColors.cream))
+  })
+
+  test.describe('on a system that prefers a dark scheme', () => {
+    test.use({ colorScheme: 'dark' })
+
+    test('follows the system by default and can be forced to light', async ({ page }) => {
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+      expect(await pageBackground(page)).toBe(rgb(darkColors.cream))
+
+      await openAppearanceSettings(page)
+      await expect(appearance(page).getByRole('radio', { name: 'Match system' })).toBeChecked()
+      await appearance(page).getByText('Light', { exact: true }).click()
+
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+      expect(await pageBackground(page)).toBe(rgb(lightColors.cream))
+      await expect(page.locator('meta[name="theme-color"][media*="dark"]')).toHaveAttribute(
+        'content',
+        themeColors.light.theme
+      )
+
+      await page.reload()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    })
+  })
+
+  test('each color theme has a card drawn in its own colors, and a click applies it', async ({ page }) => {
+    await openAppearanceSettings(page)
+
+    for (const family of themeFamilies) {
+      const card = appearance(page).getByTestId(`theme-card-${family}`)
+      // The miniature shows its theme whatever theme the page is in.
+      const preview = card.getByTestId('theme-preview')
+      await expect(preview).toHaveAttribute('data-theme', themeOf(family, 'light'))
+      expect(await preview.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(
+        rgb(themePalettes[themeOf(family, 'light')].white)
+      )
+
+      await card.click()
+
+      await expect(card.getByRole('radio')).toBeChecked()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', themeOf(family, 'light'))
+      expect(await pageBackground(page)).toBe(rgb(themePalettes[themeOf(family, 'light')].cream))
+      await expect(page.locator('meta[name="theme-color"][media*="light"]')).toHaveAttribute(
+        'content',
+        themeColors[themeOf(family, 'light')].theme
+      )
+    }
+  })
+
+  test('the theme picker is a pair of radio groups driven from the keyboard', async ({ page }) => {
+    await openAppearanceSettings(page)
+    await expect(appearance(page).getByRole('group', { name: 'Color theme' })).toBeVisible()
+    await expect(appearance(page).getByRole('group', { name: 'Light or dark' })).toBeVisible()
+
+    await appearance(page).getByRole('radio', { name: 'Calepin' }).focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(appearance(page).getByRole('radio', { name: 'Graphite' })).toBeChecked()
+    await page.keyboard.press('ArrowRight')
+
+    await expect(appearance(page).getByRole('radio', { name: 'Nord' })).toBeChecked()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord-light')
+
+    await page.keyboard.press('Tab')
+    await expect(appearance(page).getByRole('radio', { name: 'Match system' })).toBeFocused()
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('ArrowRight')
+
+    await expect(appearance(page).getByRole('radio', { name: 'Dark' })).toBeChecked()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord-dark')
+    expect(await pageBackground(page)).toBe(rgb(nordDarkColors.cream))
+  })
+
+  test('"Match system" shows the light and the dark halves of the chosen color theme', async ({ page }) => {
+    await openAppearanceSettings(page)
+    await appearance(page).getByText('Solarized', { exact: true }).click()
+
+    const halves = appearance(page).getByTestId('theme-mode-system').getByTestId('theme-preview')
+
+    await expect(halves).toHaveCount(2)
+    await expect(halves.nth(0)).toHaveAttribute('data-theme', 'solarized-light')
+    await expect(halves.nth(1)).toHaveAttribute('data-theme', 'solarized-dark')
+  })
+
+  test('the next color theme command of the palette walks every theme', async ({ page }) => {
+    for (const family of [...themeFamilies.slice(1), themeFamilies[0]]) {
+      const palette = page.getByRole('dialog', { name: 'Command palette' })
+      const search = palette.getByRole('combobox')
+      // A key pressed while the previous palette finishes closing is lost: try again.
+      await expect(async () => {
+        if (!(await palette.isVisible())) await page.keyboard.press('ControlOrMeta+k')
+        await expect(search).toBeFocused({ timeout: 1_000 })
+      }).toPass()
+      await search.fill('>next color theme')
+      await expect(palette.getByRole('option').first()).toContainText('Switch to the next color theme')
+      await page.keyboard.press('Enter')
+      await expect(palette).toBeHidden()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', themeOf(family ?? 'calepin', 'light'))
+    }
+  })
+})
+
+test.describe('for the account', () => {
+  /** Signs up, confirms the address from the e-mail and follows the link into the app. */
+  async function signUpAndVerify(page: Page, prefix: string): Promise<string> {
+    const fresh = await signUp(page, prefix)
+    await page.goto(await waitForMailLink(fresh, '/verify-email'))
+    await expect(page.getByText('Your email address is confirmed.')).toBeVisible()
+    await page.getByRole('link', { name: 'Continue' }).click()
+    return fresh
+  }
+
+  const step = (page: Page) => page.getByTestId('welcome-step')
+
+  test('a new account picks its theme on first entry; the choice follows the account', async ({
+    page,
+    browser,
+  }) => {
+    const fresh = await signUpAndVerify(page, 'theme-step')
+
+    await expect(page).toHaveURL('/welcome')
+    await expect(step(page).getByRole('heading', { name: 'Make it yours' })).toBeVisible()
+    await expect(step(page).getByRole('radio', { name: 'Calepin' })).toBeChecked()
+    await expect(step(page).getByRole('radio', { name: 'Match system' })).toBeChecked()
+
+    // A click applies the theme at once, before "Next".
+    await step(page).getByText('Nord', { exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord-light')
+    expect(await pageBackground(page)).toBe(rgb(nordLightColors.cream))
+    await expect(step(page).getByRole('radio', { name: 'Nord' })).toBeChecked()
+
+    const recorded = page.waitForResponse(
+      (response) => response.url().endsWith('/api/account') && response.ok()
+    )
+    await step(page).getByRole('button', { name: 'Next' }).click()
+    await recorded
+
+    await expect(page).toHaveURL('/')
+    await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord-light')
+
+    // A full reload: the theme is still there and the step does not come back.
+    await page.reload()
+    await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+    await expect(page).toHaveURL('/')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord-light')
+    expect(await pageBackground(page)).toBe(rgb(nordLightColors.cream))
+    await page.goto('/welcome')
+    await expect(page).toHaveURL('/')
+
+    // Another device (empty storage): the account brings its theme, without the step.
+    const context = await browser.newContext()
+    const other = await context.newPage()
+    await signIn(other, fresh, { goto: true })
+    await expect(other).toHaveURL('/')
+    await expect(other.locator('html')).toHaveAttribute('data-theme', 'nord-light')
+    await context.close()
+  })
+
+  test('skipping the theme step keeps Calepin following the system, once and for all', async ({ page }) => {
+    await signUpAndVerify(page, 'theme-skip')
+    await expect(step(page)).toBeVisible()
+    await step(page).getByText('Gruvbox', { exact: true }).click()
+    await step(page).getByText('Dark', { exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'gruvbox-dark')
+
+    await step(page).getByRole('button', { name: 'Skip' }).click()
+
+    await expect(page).toHaveURL('/')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    expect(await pageBackground(page)).toBe(rgb(lightColors.cream))
+
+    await page.reload()
+    await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+    await expect(page).toHaveURL('/')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  })
+
+  test('a theme picked in the settings reaches another device of the account', async ({ page, browser }) => {
+    const fresh = await signUp(page, 'theme-sync')
+    await openAppearanceSettings(page)
+    const recorded = page.waitForResponse(
+      (response) => response.url().endsWith('/api/account') && response.ok()
+    )
+    await appearance(page).getByText('Solarized', { exact: true }).click()
+    await recorded
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'solarized-light')
+
+    const context = await browser.newContext()
+    const other = await context.newPage()
+    await signIn(other, fresh, { goto: true })
+
+    await expect(other.locator('html')).toHaveAttribute('data-theme', 'solarized-light')
+    expect(await pageBackground(other)).toBe(rgb(solarizedLightColors.cream))
+    await context.close()
   })
 })

@@ -1,11 +1,13 @@
-import { expect, test } from 'vitest'
-import { themeColors } from '@calepin/shared/brand'
+import { describe, expect, test } from 'vitest'
+import { themeColors, themeFamilies } from '@calepin/shared/brand'
 import {
   browserThemeColor,
   effectiveTheme,
+  nextThemeFamily,
   oppositeAppearance,
   parseThemeFamily,
   parseThemePreference,
+  themeFamilyToRecord,
 } from './theme'
 
 test('reads a stored preference', () => {
@@ -73,4 +75,49 @@ test('tints the browser chrome with the chosen color theme', () => {
 test('tints the browser chrome with a forced appearance on every scheme', () => {
   expect(browserThemeColor('dark', 'calepin', '(prefers-color-scheme: light)')).toBe(themeColors.dark.theme)
   expect(browserThemeColor('light', 'calepin', '(prefers-color-scheme: dark)')).toBe(themeColors.light.theme)
+})
+
+describe('nextThemeFamily', () => {
+  test('walks every family in the picker order and comes back to Calepin', () => {
+    const walked = themeFamilies.map((family) => nextThemeFamily(family))
+
+    expect(walked).toEqual([...themeFamilies.slice(1), 'calepin'])
+  })
+})
+
+describe('themeFamilyToRecord', () => {
+  test('records nothing when the account already has the family', () => {
+    expect(themeFamilyToRecord('nord', 'nord')).toBeNull()
+  })
+
+  test('records nothing when neither the account nor the device ever chose', () => {
+    expect(themeFamilyToRecord(null, 'calepin')).toBeNull()
+  })
+
+  test('records the family of the device when the account has none', () => {
+    expect(themeFamilyToRecord(null, 'graphite')).toBe('graphite')
+  })
+
+  test('records a change, back to Calepin included', () => {
+    expect(themeFamilyToRecord('nord', 'gruvbox')).toBe('gruvbox')
+    expect(themeFamilyToRecord('nord', 'calepin')).toBe('calepin')
+  })
+})
+
+describe('with the open palettes', () => {
+  test.each(themeFamilies)('reads %s back from the storage', (family) => {
+    expect(parseThemeFamily(JSON.stringify(family))).toBe(family)
+  })
+
+  test('shows a family in the appearance chosen or in the system one', () => {
+    expect(effectiveTheme('dark', 'solarized', false)).toBe('solarized-dark')
+    expect(effectiveTheme('system', 'catppuccin', true)).toBe('catppuccin-dark')
+    expect(effectiveTheme('system', 'gruvbox', false)).toBe('gruvbox-light')
+  })
+
+  test('tints the browser chrome with the family colors', () => {
+    expect(browserThemeColor('system', 'nord', '(prefers-color-scheme: dark)')).toBe(
+      themeColors['nord-dark'].theme
+    )
+  })
 })

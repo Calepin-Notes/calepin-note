@@ -310,9 +310,9 @@
   /*
    * Shiki writes the light color inline and the dark one in `--shiki-dark`
    * (helpers/code_html.ts). Exports keep the light colors: their sheet has
-   * no dark theme.
+   * no dark theme. Every dark theme is named `dark` or `<family>-dark`.
    */
-  :is([data-theme='dark'], [data-theme='graphite-dark']) .code-block .line span[style*='--shiki-dark'] {
+  :is([data-theme='dark'], [data-theme$='-dark']) .code-block .line span[style*='--shiki-dark'] {
     color: var(--shiki-dark) !important;
   }
   .code-block-header {

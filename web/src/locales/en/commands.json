@@ -46,7 +46,7 @@
       "stats": "Open the activity statistics",
       "shortcuts": "Keyboard shortcuts",
       "toggleTheme": "Switch between light and dark theme",
-      "toggleThemeFamily": "Switch between the Calepin and Graphite color themes"
+      "toggleThemeFamily": "Switch to the next color theme"
     },
     "format": {
       "bold": "Bold",
