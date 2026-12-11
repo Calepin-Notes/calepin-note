@@ -32,7 +32,7 @@ test('shows its title, the appearance, storage and templates sections', async ()
 
   expect(wrapper.get('h1').text()).toBe('Settings')
   expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(
-    expect.arrayContaining(['Appearance', 'Storage and offline', 'Templates'])
+    expect.arrayContaining(['Appearance', 'Storage and offline', 'Templates', 'Security'])
   )
 })
 

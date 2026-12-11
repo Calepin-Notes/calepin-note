@@ -11,7 +11,9 @@
       "id": "Identifiant copié",
       "secret": "Jeton copié",
       "command": "Commande copiée",
-      "failed": "Impossible de copier l'identifiant"
+      "setupKey": "Clé copiée",
+      "recoveryCodes": "Codes de récupération copiés",
+      "failed": "Copie impossible"
     }
   }
 }

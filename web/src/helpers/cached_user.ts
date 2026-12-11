@@ -33,6 +33,8 @@ function withThemeFields(user: AuthUser): AuthUser {
     verificationExempt: raw.verificationExempt === true,
     // Cached before the first-launch assistant existed: an existing account.
     onboardingCompleted: typeof raw.onboardingCompleted === 'boolean' ? raw.onboardingCompleted : true,
+    // Cached before two-factor authentication existed: off until the server says otherwise.
+    twoFactorEnabled: raw.twoFactorEnabled === true,
   }
 }
 

@@ -34,6 +34,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/session_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'auth.twoFactor': {
+    methods: ["POST"]
+    pattern: '/api/auth/two-factor'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/two_factor').twoFactorSignInValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/two_factor').twoFactorSignInValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/two_factor_challenge_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/two_factor_challenge_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/two_factor_challenge_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'auth.verifyEmail': {
     methods: ["POST"]
     pattern: '/api/auth/verify-email'
@@ -227,6 +240,58 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/account_controller').default['update']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/account_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/account_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'account.twoFactor.setup': {
+    methods: ["POST"]
+    pattern: '/api/account/two-factor/setup'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/two_factor').twoFactorSetupValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/two_factor').twoFactorSetupValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/two_factor_controller').default['setup']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/two_factor_controller').default['setup']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/two_factor_controller').default['setup']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'account.twoFactor.confirm': {
+    methods: ["POST"]
+    pattern: '/api/account/two-factor/confirm'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/two_factor').twoFactorConfirmValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/two_factor').twoFactorConfirmValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/two_factor_controller').default['confirm']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/two_factor_controller').default['confirm']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/two_factor_controller').default['confirm']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'account.twoFactor.recoveryCodes': {
+    methods: ["POST"]
+    pattern: '/api/account/two-factor/recovery-codes'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/two_factor').regenerateRecoveryCodesValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/two_factor').regenerateRecoveryCodesValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/two_factor_controller').default['recoveryCodes']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/two_factor_controller').default['recoveryCodes']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/two_factor_controller').default['recoveryCodes']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'account.twoFactor.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/account/two-factor'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/two_factor').disableTwoFactorValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/two_factor').disableTwoFactorValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/two_factor_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/two_factor_controller').default['destroy']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/two_factor_controller').default['destroy']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'tokens.index': {

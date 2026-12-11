@@ -39,3 +39,23 @@ test('passes a length limit to the input', () => {
       .attributes('maxlength')
   ).toBeUndefined()
 })
+
+test('asks for the numeric keyboard only when told to', () => {
+  const plain = mount(BaseTextField, { props: { label: 'L', modelValue: '' } })
+  expect(plain.get('input').attributes('inputmode')).toBeUndefined()
+
+  const numeric = mount(BaseTextField, {
+    props: { label: 'Code', modelValue: '', inputmode: 'numeric', autocomplete: 'one-time-code' },
+  })
+  expect(numeric.get('input').attributes('inputmode')).toBe('numeric')
+  expect(numeric.get('input').attributes('autocomplete')).toBe('one-time-code')
+})
+
+test('takes the focus when asked', () => {
+  const wrapper = mount(BaseTextField, { props: { label: 'L', modelValue: '' }, attachTo: document.body })
+
+  ;(wrapper.vm as unknown as { focus: () => void }).focus()
+
+  expect(document.activeElement).toBe(wrapper.get('input').element)
+  wrapper.unmount()
+})

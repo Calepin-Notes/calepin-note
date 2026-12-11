@@ -30,6 +30,50 @@
         "help": "Une archive de vos notes, disponible même hors ligne, en cas de besoin."
       }
     },
+    "security": {
+      "title": "Sécurité",
+      "description": "La façon dont vous prouvez votre identité à la connexion.",
+      "offline": "Indisponible hors ligne : ces réglages se modifient sur le serveur.",
+      "wrongPassword": "Mot de passe incorrect.",
+      "twoFactor": {
+        "title": "Double authentification",
+        "explanation": "Après votre mot de passe, la connexion demande un code fourni par une application d'authentification sur votre téléphone. Des codes de récupération vous permettent d'entrer si vous la perdez.",
+        "on": "La double authentification est activée.",
+        "off": "La double authentification est désactivée.",
+        "enable": "Activer",
+        "disable": "Désactiver",
+        "newCodes": "Nouveaux codes de récupération"
+      },
+      "setup": {
+        "title": "Activer la double authentification",
+        "passwordIntro": "Saisissez votre mot de passe pour commencer.",
+        "continue": "Continuer",
+        "scanIntro": "Scannez ce QR code avec votre application d'authentification, ou saisissez-y la clé. Puis entrez le code à 6 chiffres qu'elle affiche.",
+        "qrAlt": "QR code à scanner avec votre application d'authentification",
+        "qrFailed": "Le QR code ne peut pas être dessiné. Saisissez plutôt la clé dans votre application.",
+        "key": "Clé de configuration",
+        "confirm": "Activer"
+      },
+      "codes": {
+        "title": "Vos codes de récupération",
+        "enabled": "La double authentification est activée.",
+        "intro": "Conservez ces codes en lieu sûr. Chacun permet une connexion si vous perdez votre application d'authentification. Ils ne seront plus affichés.",
+        "copy": "Copier",
+        "download": "Télécharger (.txt)",
+        "saved": "Je les ai enregistrés",
+        "fileHeading": "{name} : codes de récupération"
+      },
+      "regenerate": {
+        "title": "Nouveaux codes de récupération",
+        "intro": "Vos anciens codes de récupération cessent de fonctionner dès que les nouveaux sont créés.",
+        "submit": "Créer de nouveaux codes"
+      },
+      "disable": {
+        "title": "Désactiver la double authentification ?",
+        "intro": "La connexion ne demandera plus que votre mot de passe, et vos codes de récupération cesseront de fonctionner.",
+        "submit": "Désactiver"
+      }
+    },
     "agents": {
       "title": "Agents IA",
       "description": "Permettez à un agent IA (Claude Code ou tout client MCP) de chercher, lire et écrire vos notes. Chaque agent reçoit son propre jeton, révocable à tout moment.",

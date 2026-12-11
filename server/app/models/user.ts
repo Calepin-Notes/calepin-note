@@ -41,6 +41,11 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
     }
   }
 
+  /** Two-factor authentication is on when the account holds a TOTP secret (SPEC §8.8). */
+  get isTwoFactorEnabled(): boolean {
+    return Boolean(this.totpSecret)
+  }
+
   get isEmailVerified(): boolean {
     return Boolean(this.emailVerifiedAt)
   }

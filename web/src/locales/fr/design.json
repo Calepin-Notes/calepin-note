@@ -8,6 +8,7 @@
     "fields": "Champs",
     "sampleLabel": "Libellé",
     "sampleHint": "Texte d'aide",
+    "sampleNumeric": "Code numérique",
     "sampleError": "Message d'erreur",
     "cards": "Cartes",
     "cardBody": "Une carte blanche avec une bordure de 1 px.",

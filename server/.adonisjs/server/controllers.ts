@@ -15,5 +15,7 @@ export const controllers = {
   Session: () => import('#controllers/session_controller'),
   Stats: () => import('#controllers/stats_controller'),
   Sync: () => import('#controllers/sync_controller'),
+  TwoFactorChallenge: () => import('#controllers/two_factor_challenge_controller'),
+  TwoFactor: () => import('#controllers/two_factor_controller'),
   UrlTitle: () => import('#controllers/url_title_controller'),
 }

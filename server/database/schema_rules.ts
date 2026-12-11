@@ -46,6 +46,10 @@ export default {
           tsType: 'string',
           decorators: [{ name: '@column', args: { serializeAs: null } }],
         },
+        totp_last_step: {
+          tsType: 'number',
+          decorators: [{ name: '@column', args: { serializeAs: null } }],
+        },
         storage_used_bytes: { tsType: 'number', decorators: [{ name: '@column' }] },
       },
     },

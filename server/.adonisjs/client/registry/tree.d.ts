@@ -5,6 +5,7 @@ export interface ApiDefinition {
   auth: {
     register: typeof routes['auth.register']
     login: typeof routes['auth.login']
+    twoFactor: typeof routes['auth.twoFactor']
     verifyEmail: typeof routes['auth.verifyEmail'] & {
       resend: typeof routes['auth.verifyEmail.resend']
     }
@@ -31,6 +32,12 @@ export interface ApiDefinition {
   }
   account: {
     update: typeof routes['account.update']
+    twoFactor: {
+      setup: typeof routes['account.twoFactor.setup']
+      confirm: typeof routes['account.twoFactor.confirm']
+      recoveryCodes: typeof routes['account.twoFactor.recoveryCodes']
+      destroy: typeof routes['account.twoFactor.destroy']
+    }
   }
   tokens: {
     index: typeof routes['tokens.index']

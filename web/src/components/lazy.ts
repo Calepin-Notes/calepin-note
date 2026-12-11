@@ -17,3 +17,11 @@ export const LazyNotePreview = defineAsyncComponent(async () => {
   const [preview] = await Promise.all([import('@/components/preview/NotePreview.vue'), loadMath()])
   return preview.default
 })
+
+/**
+ * The QR code of the two-factor enrolment (settings): the `qrcode` package
+ * is only needed there, the day the user turns it on.
+ */
+export const LazyTwoFactorQrCode = defineAsyncComponent(
+  () => import('@/components/settings/security/TwoFactorQrCode.vue')
+)

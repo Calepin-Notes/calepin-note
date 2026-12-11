@@ -1,6 +1,11 @@
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
-import { throttleAuth, throttleEmails, throttleRegistration } from '#start/limiter'
+import {
+  throttleAuth,
+  throttleEmails,
+  throttleRegistration,
+  throttleTwoFactorIp,
+} from '#start/limiter'
 
 import { controllers } from '#generated/controllers'
 
@@ -14,6 +19,10 @@ router
       .post('login', [controllers.Session, 'store'])
       .as('login')
       .use([middleware.guest(), throttleAuth])
+    router
+      .post('two-factor', [controllers.TwoFactorChallenge, 'store'])
+      .as('twoFactor')
+      .use([middleware.guest(), throttleTwoFactorIp])
     router
       .post('verify-email', [controllers.EmailVerification, 'store'])
       .as('verifyEmail')

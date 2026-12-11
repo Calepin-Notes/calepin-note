@@ -28,6 +28,7 @@ const user: AuthUser = {
   theme: 'calepin',
   themeStepSeen: true,
   onboardingCompleted: true,
+  twoFactorEnabled: false,
   plan: 'free',
   createdAt: '2026-12-08T00:00:00.000Z',
 }
@@ -105,6 +106,88 @@ test('logs in, verifies and logs out', async () => {
 
   await store.logout()
   expect(store.user).toBeNull()
+})
+
+test('a login of an account without two-factor authentication opens the session', async () => {
+  vi.spyOn(authApi, 'login').mockResolvedValue(user)
+  const store = useAuthStore()
+
+  const outcome = await store.login({ email: user.email, password: 'x' })
+
+  expect(outcome).toBe('signed-in')
+  expect(store.user).toEqual(user)
+})
+
+test('a login asking for the second step signs nobody in', async () => {
+  vi.spyOn(authApi, 'login').mockResolvedValue({ twoFactorRequired: true })
+  const store = useAuthStore()
+
+  const outcome = await store.login({ email: user.email, password: 'x' })
+
+  expect(outcome).toBe('two-factor')
+  expect(store.user).toBeNull()
+  expect(readCachedUser(localStorage)).toBeNull()
+})
+
+test('the second step opens the session with the code', async () => {
+  const signedIn = { ...user, twoFactorEnabled: true }
+  const verify = vi.spyOn(authApi, 'verifyTwoFactor').mockResolvedValue(signedIn)
+  const store = useAuthStore()
+
+  await store.completeTwoFactor(user.email, { code: '123456' })
+
+  expect(verify).toHaveBeenCalledExactlyOnceWith({ code: '123456' })
+  expect(store.user).toEqual(signedIn)
+  expect(readCachedUser(localStorage)).toEqual(signedIn)
+})
+
+test('a refused code at the second step signs nobody in', async () => {
+  vi.spyOn(authApi, 'verifyTwoFactor').mockRejectedValue(new ApiError(401, 'E_TWO_FACTOR_INVALID_CODE'))
+  const store = useAuthStore()
+
+  await expect(store.completeTwoFactor(user.email, { recoveryCode: 'K7QMX-4TPRD' })).rejects.toMatchObject({
+    code: 'E_TWO_FACTOR_INVALID_CODE',
+  })
+
+  expect(store.user).toBeNull()
+})
+
+test('shows two-factor authentication turned on at once, then the profile of the server', async () => {
+  const me = vi.spyOn(authApi, 'me').mockResolvedValue(user)
+  const store = useAuthStore()
+  await store.load()
+  let answer: (profile: AuthUser) => void = () => undefined
+  me.mockReturnValue(new Promise<AuthUser>((resolve) => (answer = resolve)))
+
+  const done = store.setTwoFactorEnabled(true)
+
+  expect(store.user?.twoFactorEnabled).toBe(true)
+  expect(readCachedUser(localStorage)?.twoFactorEnabled).toBe(true)
+  answer({ ...user, twoFactorEnabled: true, emailVerified: true })
+  await done
+  expect(store.user).toEqual({ ...user, twoFactorEnabled: true, emailVerified: true })
+})
+
+test('keeps two-factor authentication as just changed when the profile cannot be read again', async () => {
+  const me = vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, twoFactorEnabled: true })
+  const store = useAuthStore()
+  await store.load()
+  me.mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+
+  await store.setTwoFactorEnabled(false)
+
+  expect(store.user?.twoFactorEnabled).toBe(false)
+  expect(readCachedUser(localStorage)?.twoFactorEnabled).toBe(false)
+})
+
+test('changing two-factor authentication without a session does nothing', async () => {
+  const me = vi.spyOn(authApi, 'me')
+  const store = useAuthStore()
+
+  await store.setTwoFactorEnabled(true)
+
+  expect(store.user).toBeNull()
+  expect(me).not.toHaveBeenCalled()
 })
 
 test('logs out locally when offline and closes the session at the next start', async () => {

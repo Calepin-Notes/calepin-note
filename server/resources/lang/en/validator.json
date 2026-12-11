@@ -6,7 +6,10 @@
       "minLength": "Must be at least {min} characters.",
       "maxLength": "Must be at most {max} characters.",
       "enum": "Invalid value.",
-      "httpUrl": "Enter an http or https URL."
+      "httpUrl": "Enter an http or https URL.",
+      "regex": "Invalid format.",
+      "requiredIfMissing": "This field is required.",
+      "notWith": "Send only one of the two codes."
     }
   }
 }

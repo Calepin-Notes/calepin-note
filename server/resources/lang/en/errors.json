@@ -6,5 +6,9 @@
   "E_TOO_MANY_REQUESTS": "Too many attempts. Try again later.",
   "E_NOTE_NOT_FOUND": "This note does not exist.",
   "E_NOTE_REVISION_NOT_FOUND": "This version of the note does not exist.",
-  "E_SESSION_USER_MISMATCH": "This session belongs to another account. Reload the page."
+  "E_SESSION_USER_MISMATCH": "This session belongs to another account. Reload the page.",
+  "E_TWO_FACTOR_INVALID_CODE": "This code is incorrect or has already been used.",
+  "E_TWO_FACTOR_CHALLENGE_EXPIRED": "Your sign-in took too long. Enter your password again.",
+  "E_TWO_FACTOR_ALREADY_ENABLED": "Two-factor authentication is already on.",
+  "E_TWO_FACTOR_NOT_ENABLED": "Two-factor authentication is not on, or its setup has expired."
 }

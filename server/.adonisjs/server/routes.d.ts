@@ -6,6 +6,7 @@ export type ScannedRoutes = {
   ALL: {
     'auth.register': { paramsTuple?: []; params?: {} }
     'auth.login': { paramsTuple?: []; params?: {} }
+    'auth.twoFactor': { paramsTuple?: []; params?: {} }
     'auth.verifyEmail': { paramsTuple?: []; params?: {} }
     'auth.forgotPassword': { paramsTuple?: []; params?: {} }
     'auth.resetPassword': { paramsTuple?: []; params?: {} }
@@ -21,6 +22,10 @@ export type ScannedRoutes = {
     'attachments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'attachments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'account.update': { paramsTuple?: []; params?: {} }
+    'account.twoFactor.setup': { paramsTuple?: []; params?: {} }
+    'account.twoFactor.confirm': { paramsTuple?: []; params?: {} }
+    'account.twoFactor.recoveryCodes': { paramsTuple?: []; params?: {} }
+    'account.twoFactor.destroy': { paramsTuple?: []; params?: {} }
     'tokens.index': { paramsTuple?: []; params?: {} }
     'tokens.store': { paramsTuple?: []; params?: {} }
     'tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -36,6 +41,7 @@ export type ScannedRoutes = {
   POST: {
     'auth.register': { paramsTuple?: []; params?: {} }
     'auth.login': { paramsTuple?: []; params?: {} }
+    'auth.twoFactor': { paramsTuple?: []; params?: {} }
     'auth.verifyEmail': { paramsTuple?: []; params?: {} }
     'auth.forgotPassword': { paramsTuple?: []; params?: {} }
     'auth.resetPassword': { paramsTuple?: []; params?: {} }
@@ -43,6 +49,9 @@ export type ScannedRoutes = {
     'auth.verifyEmail.resend': { paramsTuple?: []; params?: {} }
     'sync.push': { paramsTuple?: []; params?: {} }
     'notes.revisions.restore': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
+    'account.twoFactor.setup': { paramsTuple?: []; params?: {} }
+    'account.twoFactor.confirm': { paramsTuple?: []; params?: {} }
+    'account.twoFactor.recoveryCodes': { paramsTuple?: []; params?: {} }
     'tokens.store': { paramsTuple?: []; params?: {} }
     'mcp.handle': { paramsTuple?: []; params?: {} }
     'url_title.show': { paramsTuple?: []; params?: {} }
@@ -77,6 +86,7 @@ export type ScannedRoutes = {
   }
   DELETE: {
     'attachments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'account.twoFactor.destroy': { paramsTuple?: []; params?: {} }
     'tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mcp.sessions': { paramsTuple?: []; params?: {} }
   }

@@ -20,6 +20,12 @@ const routes = {
     tokens: [[0,"api"],[0,"auth"],[0,"login"]],
     types: placeholder as Registry['auth.login']['types'],
   },
+  'auth.twoFactor': {
+    methods: ["POST"],
+    pattern: '/api/auth/two-factor',
+    tokens: [[0,"api"],[0,"auth"],[0,"two-factor"]],
+    types: placeholder as Registry['auth.twoFactor']['types'],
+  },
   'auth.verifyEmail': {
     methods: ["POST"],
     pattern: '/api/auth/verify-email',
@@ -109,6 +115,30 @@ const routes = {
     pattern: '/api/account',
     tokens: [[0,"api"],[0,"account"]],
     types: placeholder as Registry['account.update']['types'],
+  },
+  'account.twoFactor.setup': {
+    methods: ["POST"],
+    pattern: '/api/account/two-factor/setup',
+    tokens: [[0,"api"],[0,"account"],[0,"two-factor"],[0,"setup"]],
+    types: placeholder as Registry['account.twoFactor.setup']['types'],
+  },
+  'account.twoFactor.confirm': {
+    methods: ["POST"],
+    pattern: '/api/account/two-factor/confirm',
+    tokens: [[0,"api"],[0,"account"],[0,"two-factor"],[0,"confirm"]],
+    types: placeholder as Registry['account.twoFactor.confirm']['types'],
+  },
+  'account.twoFactor.recoveryCodes': {
+    methods: ["POST"],
+    pattern: '/api/account/two-factor/recovery-codes',
+    tokens: [[0,"api"],[0,"account"],[0,"two-factor"],[0,"recovery-codes"]],
+    types: placeholder as Registry['account.twoFactor.recoveryCodes']['types'],
+  },
+  'account.twoFactor.destroy': {
+    methods: ["DELETE"],
+    pattern: '/api/account/two-factor',
+    tokens: [[0,"api"],[0,"account"],[0,"two-factor"]],
+    types: placeholder as Registry['account.twoFactor.destroy']['types'],
   },
   'tokens.index': {
     methods: ["GET","HEAD"],

@@ -11,7 +11,9 @@
       "id": "ID copied",
       "secret": "Token copied",
       "command": "Command copied",
-      "failed": "Could not copy the ID"
+      "setupKey": "Key copied",
+      "recoveryCodes": "Recovery codes copied",
+      "failed": "Could not copy"
     }
   }
 }

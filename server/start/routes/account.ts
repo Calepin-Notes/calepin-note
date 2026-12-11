@@ -1,6 +1,6 @@
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
-import { throttleAccount } from '#start/limiter'
+import { throttleAccount, throttleTwoFactorIp } from '#start/limiter'
 
 import { controllers } from '#generated/controllers'
 
@@ -12,3 +12,19 @@ router
   .patch('/api/account', [controllers.Account, 'update'])
   .as('account.update')
   .use([middleware.auth({ guards: ['web'] }), throttleAccount])
+
+/**
+ * Two-factor authentication of the account (SPEC §8.8), session only: an
+ * MCP token never manages it. Wrong passwords and codes are also counted
+ * per account by `TwoFactorService`.
+ */
+router
+  .group(() => {
+    router.post('setup', [controllers.TwoFactor, 'setup']).as('setup')
+    router.post('confirm', [controllers.TwoFactor, 'confirm']).as('confirm')
+    router.post('recovery-codes', [controllers.TwoFactor, 'recoveryCodes']).as('recoveryCodes')
+    router.delete('/', [controllers.TwoFactor, 'destroy']).as('destroy')
+  })
+  .prefix('/api/account/two-factor')
+  .as('account.twoFactor')
+  .use([middleware.auth({ guards: ['web'] }), throttleTwoFactorIp])

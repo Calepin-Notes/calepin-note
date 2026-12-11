@@ -9,6 +9,7 @@ import {
   syncErrorCodes,
   type ApiErrorBody,
   tokenErrorCodes,
+  twoFactorErrorCodes,
 } from '@calepin/shared'
 import DomainException from '#exceptions/domain_exception'
 
@@ -31,6 +32,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     ...Object.values(syncErrorCodes),
     ...Object.values(tokenErrorCodes),
     ...Object.values(agentErrorCodes),
+    ...Object.values(twoFactorErrorCodes),
   ]
 
   async handle(error: unknown, ctx: HttpContext) {

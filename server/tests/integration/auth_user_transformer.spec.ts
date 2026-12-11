@@ -3,7 +3,12 @@ import { DateTime } from 'luxon'
 import env from '#start/env'
 import testUtils from '@adonisjs/core/services/test_utils'
 import AuthUserTransformer from '#transformers/auth_user_transformer'
-import { UserFactory } from '#database/factories/user_factory'
+import User from '#models/user'
+import {
+  DEFAULT_TEST_RECOVERY_CODES,
+  DEFAULT_TEST_TOTP_SECRET,
+  UserFactory,
+} from '#database/factories/user_factory'
 
 test.group('AuthUserTransformer', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
@@ -24,6 +29,7 @@ test.group('AuthUserTransformer', (group) => {
       'theme',
       'themeStepSeen',
       'timeZone',
+      'twoFactorEnabled',
       'verificationExempt',
     ])
     assert.equal(output.locale, 'fr')
@@ -89,14 +95,57 @@ test.group('AuthUserTransformer', (group) => {
     assert.isFalse(output.themeStepSeen)
   })
 
-  test('never leaks secrets', async ({ assert }) => {
-    const user = await UserFactory.merge({ totpSecret: 'secret', recoveryCodes: ['x'] }).create()
+  test('reports two-factor authentication off for an account without a secret', async ({
+    assert,
+  }) => {
+    const user = await UserFactory.create()
 
-    const serialized = JSON.stringify(new AuthUserTransformer(user).toObject())
+    assert.isFalse(new AuthUserTransformer(user).toObject().twoFactorEnabled)
+  })
 
-    assert.notInclude(serialized, user.password)
-    assert.notInclude(serialized, 'secret')
-    assert.notInclude(serialized, 'recovery')
+  test('reports two-factor authentication on, right after create and once reloaded', async ({
+    assert,
+  }) => {
+    const user = await UserFactory.apply('withTwoFactor').create()
+    const reloaded = await User.findOrFail(user.id)
+
+    assert.isTrue(new AuthUserTransformer(user).toObject().twoFactorEnabled)
+    assert.isTrue(new AuthUserTransformer(reloaded).toObject().twoFactorEnabled)
+  })
+
+  test('never leaks the password, the TOTP secret, the recovery codes or the last step', async ({
+    assert,
+  }) => {
+    const user = await UserFactory.apply('withTwoFactor').merge({ totpLastStep: 60000123 }).create()
+    const stored = await User.findOrFail(user.id)
+
+    const serialized = JSON.stringify(new AuthUserTransformer(stored).toObject())
+
+    assert.notInclude(serialized, stored.password)
+    assert.notInclude(serialized, stored.totpSecret!)
+    assert.notInclude(serialized, DEFAULT_TEST_TOTP_SECRET)
+    for (const hashed of stored.recoveryCodes!) {
+      assert.notInclude(serialized, hashed)
+    }
+    for (const code of DEFAULT_TEST_RECOVERY_CODES) {
+      assert.notInclude(serialized, code)
+    }
+    assert.notInclude(serialized, '60000123')
+    assert.notMatch(serialized, /secret|recovery|totp|lastStep|password/i)
+  })
+
+  test('the model itself serializes none of its secrets', async ({ assert }) => {
+    const user = await UserFactory.apply('withTwoFactor').merge({ totpLastStep: 60000123 }).create()
+    const stored = await User.findOrFail(user.id)
+
+    const serialized = stored.serialize()
+
+    assert.notProperty(serialized, 'password')
+    assert.notProperty(serialized, 'totpSecret')
+    assert.notProperty(serialized, 'recoveryCodes')
+    assert.notProperty(serialized, 'totpLastStep')
+    assert.notInclude(JSON.stringify(serialized), stored.totpSecret!)
+    assert.notInclude(JSON.stringify(serialized), '60000123')
   })
 
   test('reports an unverified address', async ({ assert }) => {
