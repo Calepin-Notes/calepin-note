@@ -1,0 +1,19 @@
+{
+  "help": {
+    "open": "Help",
+    "title": "Help",
+    "backToNotes": "Back to notes",
+    "start": {
+      "title": "First steps",
+      "description": "Go through the setup again, or take the tour of the screen once more. Relaunching the assistant changes nothing by itself.",
+      "relaunch": "Relaunch the first-launch assistant",
+      "restartTour": "Restart the tour"
+    },
+    "guide": {
+      "title": "Guide",
+      "description": "Working with an AI agent, step by step.",
+      "failed": "The guide could not be loaded. Check your connection, then try again.",
+      "retry": "Try again"
+    }
+  }
+}

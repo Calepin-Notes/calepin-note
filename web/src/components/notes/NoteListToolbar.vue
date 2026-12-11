@@ -33,6 +33,7 @@ const count = computed(() => navigation.visibleNotes.length)
         v-if="canCreate"
         :label="t('notes.list.newNote')"
         data-testid="new-note"
+        data-tour="new-note"
         @click="emit('create')"
       >
         <SquarePen class="size-4" aria-hidden="true" />

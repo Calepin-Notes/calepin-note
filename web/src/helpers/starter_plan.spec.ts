@@ -1,0 +1,327 @@
+import { describe, expect, test } from 'vitest'
+import type { Note, Notebook, Tag, Template } from '@calepin/shared'
+import { validate, version } from 'uuid'
+import type { EntityRecords, EntityWrite } from '@/db/writes'
+import { agentPlanningId, starterContent, type StarterPack } from '@/onboarding/starter_content'
+import { buildNote, buildNotebook, buildTag, buildTemplate } from './entities'
+import {
+  fillStarterPack,
+  fillStarterText,
+  planStarterContent,
+  starterCandidateIds,
+  starterId,
+  type StarterPlanInput,
+} from './starter_plan'
+
+const userId = '0190c0de-0000-7000-8000-000000000001'
+const otherUserId = '0190c0de-0000-7000-8000-000000000002'
+const now = '2026-12-11T10:00:00.000Z'
+const tokens = { year: '2026', project: 'My website' }
+
+function packs(locale: 'fr' | 'en', ids: readonly StarterPack['id'][], project = tokens.project): StarterPack[] {
+  return ids.map((id) => fillStarterPack(starterContent[locale].packs[id], { ...tokens, project }))
+}
+
+function input(overrides: Partial<StarterPlanInput> = {}): StarterPlanInput {
+  let fresh = 0
+  return {
+    userId,
+    locale: 'en',
+    now,
+    newId: () => `fresh-${++fresh}`,
+    packs: packs('en', ['product']),
+    existing: { notebooks: [], tags: [], templates: [], notes: [] },
+    deletedIds: new Set(),
+    defaultNotebookId: 'inbox',
+    ...overrides,
+  }
+}
+
+function records<E extends EntityWrite['entity']>(writes: readonly EntityWrite[], entity: E): EntityRecords[E][] {
+  return writes.filter((write) => write.entity === entity).map((write) => write.record as EntityRecords[E])
+}
+
+/** The local rows once the writes are stored. */
+function after(base: StarterPlanInput, writes: readonly EntityWrite[]): StarterPlanInput['existing'] {
+  return {
+    notebooks: [...base.existing.notebooks, ...records(writes, 'notebooks')],
+    tags: [...base.existing.tags, ...records(writes, 'tags')],
+    templates: [...base.existing.templates, ...records(writes, 'templates')],
+    notes: [...base.existing.notes, ...records(writes, 'notes')],
+  }
+}
+
+describe('tokens', () => {
+  test('replaces the year and the project name', () => {
+    expect(fillStarterText('%PROJECT% %YEAR%', tokens)).toBe('My website 2026')
+  })
+
+  test('writes a quoted token as a YAML scalar', () => {
+    expect(fillStarterText('notebook: ["%PROJECT%"]', { year: '2026', project: 'Say "hi"' })).toBe(
+      'notebook: ["Say \\"hi\\""]'
+    )
+  })
+
+  test('fills names, titles, bodies and notebook keys of a pack', () => {
+    const [journal] = packs('en', ['journal'])
+    const [project] = packs('en', ['agent-project'], '  My Site ')
+
+    expect(journal?.notebooks[0]?.children?.[0]?.name).toBe('2026')
+    expect(project?.notebooks[0]?.name).toBe('  My Site ')
+    expect(JSON.stringify([journal, project])).not.toMatch(/%[A-Z]+%/)
+  })
+})
+
+describe('identifiers', () => {
+  test('are valid UUIDs (version 5), stable for a user and a key', () => {
+    const id = starterId(userId, 'en/product/notebooks/product')
+
+    expect(validate(id)).toBe(true)
+    expect(version(id)).toBe(5)
+    expect(starterId(userId, 'en/product/notebooks/product')).toBe(id)
+  })
+
+  test('differ from one user to another and from one key to another', () => {
+    expect(starterId(otherUserId, 'k')).not.toBe(starterId(userId, 'k'))
+    expect(starterId(userId, 'k2')).not.toBe(starterId(userId, 'k'))
+  })
+
+  test('the candidates list every id the plan writes on an empty library', () => {
+    const base = input({ packs: packs('en', ['product', agentPlanningId]) })
+    const candidates = starterCandidateIds(base)
+    const writes = planStarterContent(base)
+
+    for (const entity of ['notebooks', 'tags', 'templates', 'notes', 'note_tags'] as const) {
+      expect(records(writes, entity).map((record) => record.id)).toEqual(candidates[entity])
+    }
+  })
+})
+
+describe('plan on an empty library', () => {
+  test('creates the notebooks as a tree, in order, with their icons', () => {
+    const notebooks = records(planStarterContent(input()), 'notebooks')
+    const root = notebooks.find((item) => item.name === 'Product')
+
+    expect(notebooks.map((item) => item.name)).toEqual([
+      'Product',
+      'Features',
+      'Bugs',
+      'Decisions',
+      'Release notes',
+    ])
+    expect(root).toMatchObject({ parent_id: null, icon: 'briefcase', is_default: false, revision: 0 })
+    expect(notebooks.slice(1).every((item) => item.parent_id === root?.id)).toBe(true)
+    expect(notebooks.slice(1).map((item) => item.position)).toEqual([1, 2, 3, 4])
+  })
+
+  test('creates the tags with their pastel and the templates with their body', () => {
+    const writes = planStarterContent(input())
+
+    expect(records(writes, 'tags').map((tag) => [tag.name, tag.color])).toEqual([
+      ['feature', 'mint'],
+      ['bug', 'rose'],
+      ['decision', 'lavender'],
+    ])
+    expect(records(writes, 'templates').map((template) => template.title)).toEqual([
+      'Bug report',
+      'Feature spec',
+      'Decision record (ADR)',
+    ])
+    expect(records(writes, 'templates')[0]?.body).toContain('<!-- agent:')
+  })
+
+  test('places top-level notebooks after the existing ones', () => {
+    const inbox = buildNotebook({ userId, id: 'inbox', now }, { name: 'Inbox', parentId: null, position: 1 })
+
+    const notebooks = records(
+      planStarterContent(input({ packs: packs('en', ['learning']), existing: { ...input().existing, notebooks: [inbox] } })),
+      'notebooks'
+    )
+
+    expect(notebooks.map((item) => [item.name, item.position])).toEqual([
+      ['Learning', 2],
+      ['Research', 3],
+      ['Tools', 4],
+    ])
+  })
+
+  test('names the project notebook as asked', () => {
+    const notebooks = records(
+      planStarterContent(input({ packs: packs('en', ['agent-project'], 'Blog') })),
+      'notebooks'
+    )
+
+    expect(notebooks.map((item) => item.name)).toEqual(['Blog', 'Design', 'Pages'])
+  })
+
+  test('puts the starter note in the default notebook, tagged', () => {
+    const writes = planStarterContent(input({ packs: packs('en', [agentPlanningId]) }))
+    const [note] = records(writes, 'notes')
+    const [tag] = records(writes, 'tags')
+
+    expect(note).toMatchObject({ title: 'Plan with your agent', notebook_id: 'inbox', status: 'none' })
+    expect(records(writes, 'note_tags')).toMatchObject([{ note_id: note?.id, tag_id: tag?.id }])
+    expect(records(writes, 'templates').map((template) => template.title)).toEqual(['Implementation plan'])
+  })
+
+  test('leaves the starter note out when there is no notebook for it', () => {
+    const writes = planStarterContent(input({ packs: packs('en', [agentPlanningId]), defaultNotebookId: null }))
+
+    expect(records(writes, 'notes')).toEqual([])
+    expect(records(writes, 'note_tags')).toEqual([])
+    expect(records(writes, 'templates')).toHaveLength(1)
+  })
+
+  test('creates the content of the language asked for', () => {
+    const writes = planStarterContent(input({ locale: 'fr', packs: packs('fr', ['product']) }))
+
+    expect(records(writes, 'notebooks').map((item) => item.name)).toContain('Fonctionnalités')
+  })
+})
+
+describe('applied again', () => {
+  const everything = packs('en', ['product', 'learning', 'journal', 'agent-project', agentPlanningId])
+
+  test('plans nothing the second time', () => {
+    const base = input({ packs: everything })
+    const first = planStarterContent(base)
+
+    const second = planStarterContent({ ...base, existing: after(base, first) })
+
+    expect(first.length).toBeGreaterThan(0)
+    expect(second).toEqual([])
+  })
+
+  test('two devices plan the same rows, so the sync merges them', () => {
+    const first = planStarterContent(input({ packs: everything }))
+    const second = planStarterContent(input({ packs: everything, now: '2026-12-12T08:00:00.000Z' }))
+
+    expect(second.map((write) => [write.entity, write.record.id])).toEqual(
+      first.map((write) => [write.entity, write.record.id])
+    )
+  })
+
+  test('only adds what a second structure brings', () => {
+    const base = input()
+    const first = planStarterContent(base)
+
+    const second = planStarterContent({
+      ...base,
+      packs: packs('en', ['product', 'journal']),
+      existing: after(base, first),
+    })
+
+    expect(records(second, 'notebooks').map((item) => item.name)).toEqual(['Journal', '2026'])
+    expect(records(second, 'templates').map((item) => item.title)).toEqual(['Daily report'])
+  })
+
+  test('a renamed or moved starter notebook is still recognized by its id', () => {
+    const base = input()
+    const first = planStarterContent(base)
+    const existing = after(base, first)
+    const renamed = existing.notebooks.map((item) =>
+      item.name === 'Features' ? { ...item, name: 'Ideas', parent_id: null } : item
+    )
+
+    const second = planStarterContent({ ...base, existing: { ...existing, notebooks: renamed } })
+
+    expect(second).toEqual([])
+  })
+
+  test('another project name creates another project', () => {
+    const base = input({ packs: packs('en', ['agent-project'], 'Blog') })
+    const first = planStarterContent(base)
+
+    const second = planStarterContent({
+      ...base,
+      packs: packs('en', ['agent-project'], 'Shop'),
+      existing: after(base, first),
+    })
+
+    expect(records(second, 'notebooks').map((item) => item.name)).toEqual(['Shop', 'Design', 'Pages'])
+    expect(records(second, 'templates')).toEqual([])
+  })
+})
+
+describe('with content the user already has', () => {
+  test('reuses a notebook of the same name at the same place, whatever the case', () => {
+    const mine: Notebook = buildNotebook({ userId, id: 'mine', now }, { name: 'PRODUCT', parentId: null, position: 1 })
+
+    const notebooks = records(
+      planStarterContent(input({ existing: { ...input().existing, notebooks: [mine] } })),
+      'notebooks'
+    )
+
+    expect(notebooks.map((item) => item.name)).not.toContain('Product')
+    expect(notebooks.every((item) => item.parent_id === 'mine')).toBe(true)
+  })
+
+  test('does not take a notebook of the same name elsewhere in the tree', () => {
+    const parent = buildNotebook({ userId, id: 'work', now }, { name: 'Work', parentId: null, position: 1 })
+    const nested = buildNotebook({ userId, id: 'nested', now }, { name: 'Product', parentId: 'work', position: 1 })
+
+    const notebooks = records(
+      planStarterContent(input({ existing: { ...input().existing, notebooks: [parent, nested] } })),
+      'notebooks'
+    )
+
+    expect(notebooks.map((item) => item.name)).toContain('Product')
+  })
+
+  test('reuses a tag and a template of the same name', () => {
+    const tag: Tag = buildTag({ userId, id: 'my-bug', now }, 'Bug', 'sun')
+    const template: Template = buildTemplate({ userId, id: 'my-template', now }, { title: 'bug report' })
+
+    const writes = planStarterContent(
+      input({ existing: { ...input().existing, tags: [tag], templates: [template] } })
+    )
+
+    expect(records(writes, 'tags').map((item) => item.name)).toEqual(['feature', 'decision'])
+    expect(records(writes, 'templates').map((item) => item.title)).not.toContain('Bug report')
+  })
+
+  test('links the starter note to an existing tag of the same name', () => {
+    const tag: Tag = buildTag({ userId, id: 'my-plan', now }, 'Plan', 'sun')
+
+    const writes = planStarterContent(
+      input({ packs: packs('en', [agentPlanningId]), existing: { ...input().existing, tags: [tag] } })
+    )
+
+    expect(records(writes, 'tags')).toEqual([])
+    expect(records(writes, 'note_tags').map((link) => link.tag_id)).toEqual(['my-plan'])
+  })
+
+  test('does not add the starter note next to a note of the same title', () => {
+    const note: Note = buildNote({ userId, id: 'mine', now }, { notebookId: 'inbox', title: 'Plan with your agent' })
+
+    const writes = planStarterContent(
+      input({ packs: packs('en', [agentPlanningId]), existing: { ...input().existing, notes: [note] } })
+    )
+
+    expect(records(writes, 'notes')).toEqual([])
+    expect(records(writes, 'note_tags')).toEqual([])
+  })
+})
+
+describe('after a deletion for good', () => {
+  test('creates the item again under a fresh id, its children under it', () => {
+    const base = input()
+    const rootId = starterCandidateIds(base).notebooks[0] ?? ''
+
+    const notebooks = records(planStarterContent({ ...base, deletedIds: new Set([rootId]) }), 'notebooks')
+
+    expect(notebooks[0]).toMatchObject({ id: 'fresh-1', name: 'Product' })
+    expect(notebooks.slice(1).every((item) => item.parent_id === 'fresh-1')).toBe(true)
+    expect(notebooks.slice(1).map((item) => item.id)).toEqual(starterCandidateIds(base).notebooks.slice(1))
+  })
+
+  test('then finds it by name the next time', () => {
+    const base = input()
+    const deletedIds = new Set(starterCandidateIds(base).notebooks.slice(0, 1))
+    const first = planStarterContent({ ...base, deletedIds })
+
+    const second = planStarterContent({ ...base, deletedIds, existing: after(base, first) })
+
+    expect(second).toEqual([])
+  })
+})

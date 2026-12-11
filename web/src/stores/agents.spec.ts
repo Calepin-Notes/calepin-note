@@ -131,3 +131,17 @@ test('opening a note written by an agent marks it as read', async () => {
 
   await eventually(() => expect(notes.byId.get(note.id)?.agent_unread).toBe(false))
 })
+
+test('remembers which agents signalled a call, until the channel closes', () => {
+  const agents = useAgentsStore()
+  agents.start(TEST_USER_ID)
+
+  agents.receive({ type: 'agent_activity', action: 'read', note_id: null, token_name: 'first agent' })
+
+  expect([...agents.signalledAgents]).toEqual(['first agent'])
+  expect(agents.blinking.size).toBe(0)
+
+  agents.stop()
+
+  expect(agents.signalledAgents.size).toBe(0)
+})

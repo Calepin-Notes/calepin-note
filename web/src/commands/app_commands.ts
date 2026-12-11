@@ -2,6 +2,8 @@ import type { Router } from 'vue-router'
 import { allowsNewNotes } from '@/helpers/note_filters'
 import type { useEditorStore } from '@/stores/editor'
 import type { useLayoutStore } from '@/stores/layout'
+import type { useOnboardingStore } from '@/stores/onboarding'
+import type { useTourStore } from '@/stores/tour'
 import type { useNavigationStore } from '@/stores/navigation'
 import type { usePaletteStore } from '@/stores/palette'
 import type { useSearchStore } from '@/stores/search'
@@ -22,6 +24,8 @@ export interface AppCommandDeps {
   sync: ReturnType<typeof useSyncStore>
   search: ReturnType<typeof useSearchStore>
   templates: ReturnType<typeof useTemplatesStore>
+  onboarding: Pick<ReturnType<typeof useOnboardingStore>, 'relaunch'>
+  tour: Pick<ReturnType<typeof useTourStore>, 'start'>
   router: Pick<Router, 'push'>
   theme: Pick<ThemeState, 'toggle' | 'toggleFamily'>
   createNote: () => Promise<void>
@@ -216,6 +220,27 @@ export function appCommands(deps: AppCommandDeps): AppCommand[] {
       context: 'app',
       bindings: [],
       run: () => deps.theme.toggleFamily(),
+    },
+    {
+      id: 'help.open',
+      label: 'commands.help.open',
+      context: 'app',
+      bindings: [],
+      run: () => deps.router.push({ name: 'help' }),
+    },
+    {
+      id: 'help.relaunchAssistant',
+      label: 'commands.help.relaunchAssistant',
+      context: 'app',
+      bindings: [],
+      run: () => deps.onboarding.relaunch(),
+    },
+    {
+      id: 'help.restartTour',
+      label: 'commands.help.restartTour',
+      context: 'app',
+      bindings: [],
+      run: () => deps.tour.start(),
     },
   ]
 }

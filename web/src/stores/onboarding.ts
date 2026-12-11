@@ -1,0 +1,241 @@
+import { computed, ref, shallowRef, watch } from 'vue'
+import { defineStore } from 'pinia'
+import { tokenErrorCodes, type Locale } from '@calepin/shared'
+import { ApiError } from '@/api/errors'
+import { useAccessTokens } from '@/composables/useAccessTokens'
+import { needsOnboarding } from '@/helpers/account_update'
+import { tokenWasUsed, type TokenRef } from '@/helpers/agent_activity'
+import { newId } from '@/helpers/clock'
+import { cleanNotebookName } from '@/helpers/field_limits'
+import {
+  isLastWizardStep,
+  moveWizardStep,
+  toggleInOrder,
+  wizardStepAt,
+} from '@/helpers/onboarding_wizard'
+import { fillStarterPack, planStarterContent, starterCandidateIds } from '@/helpers/starter_plan'
+import {
+  agentPlanningId,
+  starterContent,
+  starterStructureIds,
+  type StarterPack,
+  type StarterPackId,
+  type StarterStructureId,
+} from '@/onboarding/starter_content'
+import { useAgentsStore } from './agents'
+import { useAuthStore } from './auth'
+import { useLibraryStore } from './library'
+import { useTourStore } from './tour'
+
+/**
+ * Where the agent step stands: nothing asked yet, the token being created,
+ * created (its secret is shown), a token of that name already there (made
+ * by an earlier run: its secret cannot be shown again), or a failure.
+ */
+export type AgentSetupStatus = 'idle' | 'creating' | 'ready' | 'exists' | 'failed'
+
+/** The token the assistant created, with the secret the server answers once. */
+export interface AgentSetupToken extends TokenRef {
+  secret: string
+}
+
+/**
+ * First-launch assistant (SPEC §8.9): a wizard opened once per account on
+ * the first entry into the app after the theme step, and again from the
+ * help. Finishing it creates the starter content chosen (SPEC §8.6);
+ * finishing or skipping it is recorded on the account. Its choices and the
+ * token it created live here, so going back and forth between the steps
+ * (or reopening it) keeps them.
+ */
+export const useOnboardingStore = defineStore('onboarding', () => {
+  const auth = useAuthStore()
+  const library = useLibraryStore()
+  const agents = useAgentsStore()
+  const tour = useTourStore()
+  const tokens = useAccessTokens()
+
+  const open = ref(false)
+  const stepIndex = ref(0)
+  const step = computed(() => wizardStepAt(stepIndex.value))
+  const isLastStep = computed(() => isLastWizardStep(stepIndex.value))
+  /** Closed without an answer (Escape): not opened again by itself before the next load. */
+  const dismissed = ref(false)
+
+  const selected = ref<StarterStructureId[]>([])
+  const projectName = ref('')
+  const includesAgentExample = ref(true)
+  const applying = ref(false)
+  const applyFailed = ref(false)
+
+  const agentStatus = ref<AgentSetupStatus>('idle')
+  const agentToken = shallowRef<AgentSetupToken | null>(null)
+  const agentConnected = computed(
+    () =>
+      agentToken.value !== null &&
+      tokenWasUsed(library.agentActivity, agentToken.value, agents.signalledAgents)
+  )
+
+  /** Opens the assistant by itself when the account has not been through it. */
+  function openIfNeeded(): void {
+    if (open.value || dismissed.value || !auth.user || !needsOnboarding(auth.user)) return
+    stepIndex.value = 0
+    open.value = true
+  }
+
+  /** Opens the assistant again from the help; the account stays as it is. */
+  function relaunch(): void {
+    tour.stop()
+    stepIndex.value = 0
+    applyFailed.value = false
+    open.value = true
+  }
+
+  function next(): void {
+    stepIndex.value = moveWizardStep(stepIndex.value, 1)
+  }
+
+  function back(): void {
+    stepIndex.value = moveWizardStep(stepIndex.value, -1)
+  }
+
+  function toggleStructure(id: StarterStructureId): void {
+    selected.value = toggleInOrder(selected.value, id, starterStructureIds)
+  }
+
+  /** Closes without recording anything: the assistant opens again at the next load. */
+  function dismiss(): void {
+    open.value = false
+    dismissed.value = true
+  }
+
+  /** "Skip setup": nothing is created, and the assistant never opens by itself again. */
+  function skip(): void {
+    auth.completeOnboarding()
+    open.value = false
+  }
+
+  /** The packs chosen, in the language asked for, tokens replaced. */
+  function chosenPacks(locale: Locale): StarterPack[] {
+    const content = starterContent[locale]
+    const ids: StarterPackId[] = [...selected.value, ...(includesAgentExample.value ? [agentPlanningId] : [])]
+    const tokenValues = {
+      year: String(new Date().getFullYear()),
+      project: cleanNotebookName(projectName.value) || content.defaultProjectName,
+    }
+    return ids.map((id) => fillStarterPack(content.packs[id], tokenValues))
+  }
+
+  /**
+   * Creates the starter content chosen, in one local transaction (with its
+   * outbox entries). What is already there is left alone, so applying
+   * twice adds nothing (see `planStarterContent`).
+   */
+  async function applyStarterContent(locale: Locale): Promise<void> {
+    const packs = chosenPacks(locale)
+    if (packs.length === 0) return
+    const { userId, now } = library.newContext()
+    const candidates = starterCandidateIds({ userId, locale, packs })
+    await library.transact(async (tx) => {
+      // Reads awaited right here (see `queueWrites` on early commits).
+      const notebooks = await tx.all('notebooks')
+      const existing = {
+        notebooks,
+        tags: await tx.all('tags'),
+        templates: await tx.all('templates'),
+        notes: await tx.all('notes'),
+      }
+      const deletedIds = new Set([
+        ...(await tx.deletedIds('notebooks', candidates.notebooks)),
+        ...(await tx.deletedIds('tags', candidates.tags)),
+        ...(await tx.deletedIds('templates', candidates.templates)),
+        ...(await tx.deletedIds('notes', candidates.notes)),
+        ...(await tx.deletedIds('note_tags', candidates.note_tags)),
+      ])
+      const defaultNotebookId = (notebooks.find((item) => item.is_default) ?? notebooks[0])?.id ?? null
+      await tx.put(
+        planStarterContent({ userId, locale, now, newId, packs, existing, deletedIds, defaultNotebookId })
+      )
+    })
+  }
+
+  /**
+   * End of the assistant: creates the starter content in `locale`, records
+   * the assistant as done, then starts the tour when asked. A failed write
+   * keeps the assistant open, to try again. Resolves to whether it closed.
+   */
+  async function finish(options: { locale: Locale; tour: boolean }): Promise<boolean> {
+    if (applying.value) return false
+    applying.value = true
+    applyFailed.value = false
+    try {
+      await applyStarterContent(options.locale)
+    } catch {
+      applyFailed.value = true
+      return false
+    } finally {
+      applying.value = false
+    }
+    auth.completeOnboarding()
+    open.value = false
+    if (options.tour) tour.start()
+    return true
+  }
+
+  /**
+   * Creates the token of the agent step, once: while one is being created
+   * or shown, nothing more is asked. A token of that name already on the
+   * account (an earlier run of the assistant) is not replaced.
+   */
+  async function setUpAgent(name: string): Promise<void> {
+    if (agentStatus.value === 'creating' || agentStatus.value === 'ready') return
+    agentStatus.value = 'creating'
+    try {
+      const created = await tokens.create({ name, ability: 'read_write' })
+      agentToken.value = { id: created.token.id, name: created.token.name, secret: created.secret }
+      agentStatus.value = 'ready'
+    } catch (error) {
+      const taken = error instanceof ApiError && error.code === tokenErrorCodes.tokenNameTaken
+      agentStatus.value = taken ? 'exists' : 'failed'
+    }
+  }
+
+  function reset(): void {
+    open.value = false
+    dismissed.value = false
+    stepIndex.value = 0
+    selected.value = []
+    projectName.value = ''
+    includesAgentExample.value = true
+    applyFailed.value = false
+    agentStatus.value = 'idle'
+    agentToken.value = null
+  }
+
+  // Sign-out or another account: choices and the token's secret go with it.
+  watch(() => library.userId, reset)
+
+  return {
+    open,
+    stepIndex,
+    step,
+    isLastStep,
+    selected,
+    projectName,
+    includesAgentExample,
+    applying,
+    applyFailed,
+    agentStatus,
+    agentToken,
+    agentConnected,
+    openIfNeeded,
+    relaunch,
+    next,
+    back,
+    toggleStructure,
+    dismiss,
+    skip,
+    finish,
+    applyStarterContent,
+    setUpAgent,
+  }
+})

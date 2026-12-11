@@ -24,6 +24,8 @@ beforeEach(async () => {
     sync: useSyncStore(),
     search: useSearchStore(),
     templates: useTemplatesStore(),
+    onboarding: { relaunch: vi.fn() },
+    tour: { start: vi.fn() },
     router: { push: vi.fn() },
     theme: { toggle: vi.fn(), toggleFamily: vi.fn() },
     createNote: vi.fn(async () => undefined),
@@ -160,4 +162,18 @@ test('switches between the Calepin and Graphite color themes from the palette', 
 
   expect(deps.theme.toggleFamily).toHaveBeenCalledOnce()
   expect(toggleFamily.inPalette ?? true).toBe(true)
+})
+
+test('opens the help page', () => {
+  command('help.open').run()
+
+  expect(deps.router.push).toHaveBeenCalledWith({ name: 'help' })
+})
+
+test('relaunches the first-launch assistant and restarts the tour', () => {
+  command('help.relaunchAssistant').run()
+  command('help.restartTour').run()
+
+  expect(deps.onboarding.relaunch).toHaveBeenCalledOnce()
+  expect(deps.tour.start).toHaveBeenCalledOnce()
 })

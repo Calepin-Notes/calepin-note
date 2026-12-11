@@ -118,3 +118,19 @@ test('keeps the transaction open for operations after a put', async () => {
 
   expect(await db.conflicts.get('c')).toEqual(conflict)
 })
+
+test('tells which of some ids belong to rows deleted for good', async () => {
+  const live = buildNotebook({ userId: TEST_USER_ID, id: 'nb-live', now }, { name: 'Live', parentId: null, position: 1 })
+  const gone = {
+    ...buildNotebook({ userId: TEST_USER_ID, id: 'nb-gone', now }, { name: 'Gone', parentId: null, position: 2 }),
+    deleted_at: now,
+  }
+  await writeEntities(db, [
+    { entity: 'notebooks', record: live },
+    { entity: 'notebooks', record: gone },
+  ])
+
+  const deleted = await runWrite(db, (tx) => tx.deletedIds('notebooks', ['nb-live', 'nb-gone', 'nb-unknown']))
+
+  expect(deleted).toEqual(['nb-gone'])
+})

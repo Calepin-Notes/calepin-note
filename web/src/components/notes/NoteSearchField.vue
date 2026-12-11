@@ -46,6 +46,7 @@ watch(() => search.focusPending, takeRequestedFocus, { flush: 'post' })
     role="search"
     class="flex items-center gap-1 rounded-control border border-outline bg-white pl-2.5 focus-within:border-coral"
     data-testid="note-search"
+    data-tour="search"
   >
     <Search class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />
     <input

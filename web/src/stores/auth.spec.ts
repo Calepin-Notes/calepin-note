@@ -27,6 +27,7 @@ const user: AuthUser = {
   timeZone: deviceTimeZone() ?? 'UTC',
   theme: 'calepin',
   themeStepSeen: true,
+  onboardingCompleted: true,
   plan: 'free',
   createdAt: '2026-12-08T00:00:00.000Z',
 }
@@ -330,6 +331,7 @@ describe('color theme of the account', () => {
         ...current,
         theme: input.theme ?? current.theme,
         themeStepSeen: current.themeStepSeen || input.themeStepSeen === true,
+        onboardingCompleted: current.onboardingCompleted || input.onboardingCompleted === true,
       }
       return Promise.resolve(current)
     })
@@ -521,6 +523,51 @@ describe('color theme of the account', () => {
 
     expect(online).toHaveBeenCalledWith({ theme: 'nord' })
     expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({})
+  })
+
+  test('completing the first-launch assistant shows at once and is recorded on the account', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, onboardingCompleted: false })
+    const update = fakeAccount({ ...user, onboardingCompleted: false })
+    const store = useAuthStore()
+    await store.load()
+
+    store.completeOnboarding()
+    expect(store.user?.onboardingCompleted).toBe(true)
+    await settle()
+
+    expect(update).toHaveBeenCalledWith({ onboardingCompleted: true })
+    expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({})
+    expect(readCachedUser(localStorage)).toMatchObject({ onboardingCompleted: true })
+  })
+
+  test('a completion made offline waits on the device and survives the stale profile', async () => {
+    const stale = { ...user, onboardingCompleted: false }
+    vi.spyOn(authApi, 'me').mockResolvedValue(stale)
+    const update = vi.spyOn(accountApi, 'update').mockRejectedValue(new TypeError('offline'))
+    const store = useAuthStore()
+    await store.load()
+
+    store.completeOnboarding()
+    await settle()
+
+    // The older account also records the theme of its device, in the same request.
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ onboardingCompleted: true }))
+    expect(readPendingAccountUpdate(localStorage, user.id)).toMatchObject({ onboardingCompleted: true })
+    expect(store.user?.onboardingCompleted).toBe(true)
+  })
+
+  test('an account that completed the assistant records nothing more', async () => {
+    const update = fakeAccount()
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const store = useAuthStore()
+    await store.load()
+    await settle()
+    update.mockClear()
+
+    store.completeOnboarding()
+    await settle()
+
+    expect(update).not.toHaveBeenCalled()
   })
 
   test('undoes on screen what the server refuses for good', async () => {

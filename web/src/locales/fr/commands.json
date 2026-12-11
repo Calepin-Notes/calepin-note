@@ -65,6 +65,11 @@
     },
     "assistant": {
       "edit": "Modifier la sélection avec l'IA"
+    },
+    "help": {
+      "open": "Ouvrir l'aide",
+      "relaunchAssistant": "Relancer l'assistant de premier lancement",
+      "restartTour": "Relancer la visite"
     }
   }
 }

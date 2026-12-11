@@ -31,3 +31,9 @@ test('is wider with the wide size', () => {
   expect(narrow.get('dialog').classes()).toContain('w-[min(32rem,calc(100vw-2rem))]')
   expect(wide.get('dialog').classes()).toContain('max-w-5xl')
 })
+
+test('has a medium size between the two', () => {
+  const medium = mount(BaseDialog, { props: { title: 'A', open: false, size: 'medium' } })
+
+  expect(medium.get('dialog').classes()).toContain('max-w-2xl')
+})

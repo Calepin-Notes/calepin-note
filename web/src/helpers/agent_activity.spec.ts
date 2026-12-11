@@ -6,6 +6,7 @@ import {
   connectedAgents,
   notesToBlink,
   pullsOnSignal,
+  tokenWasUsed,
 } from './agent_activity'
 
 const now = Date.parse('2026-12-09T12:00:00.000Z')
@@ -103,4 +104,13 @@ test('pullsOnSignal ignores only the changed signal of this tab own push', () =>
   expect(
     pullsOnSignal({ type: 'agent_activity', action: 'read', note_id: null, token_name: 'x' }, 'tab-a')
   ).toBe(true)
+})
+
+test('a token was used once a pulled row or a live signal names it', () => {
+  const token = { id: 7, name: 'My first agent' }
+
+  expect(tokenWasUsed([], token, new Set())).toBe(false)
+  expect(tokenWasUsed([row('a', { token_id: 1 })], token, new Set(['claude-code']))).toBe(false)
+  expect(tokenWasUsed([row('a', { token_id: 7 })], token, new Set())).toBe(true)
+  expect(tokenWasUsed([], token, new Set(['My first agent']))).toBe(true)
 })

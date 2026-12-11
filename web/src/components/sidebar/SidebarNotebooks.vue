@@ -77,6 +77,7 @@ function onSaved(id: string) {
       </BaseIconButton>
       <BaseIconButton
         :label="t('notes.sidebar.newNotebook')"
+        data-tour="new-notebook"
         @click="
           dialog = {
             open: true,

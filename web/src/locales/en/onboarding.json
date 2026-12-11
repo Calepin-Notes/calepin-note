@@ -1,0 +1,85 @@
+{
+  "onboarding": {
+    "label": "First-launch assistant",
+    "progress": "Step {current} of {total}",
+    "skip": "Skip setup",
+    "back": "Back",
+    "next": "Next",
+    "applyFailed": "The starter content could not be created on this device. Try again.",
+    "welcome": {
+      "title": "Welcome to {name}",
+      "intro": "A few steps to get you going. Each one is optional, and nothing is created before the end.",
+      "points": {
+        "structures": "Pick starter notebooks, tags and templates.",
+        "agent": "Connect an AI agent so that it can read and write your notes.",
+        "plan": "See one way of working with your agent.",
+        "tour": "Take a short tour of the screen."
+      },
+      "later": "You can open this assistant again from the Help page."
+    },
+    "structures": {
+      "title": "Pick a starting structure",
+      "intro": "Choose one or several, or none. Everything created can be renamed or deleted afterwards.",
+      "list": "Starting structures",
+      "notebooks": "Notebooks",
+      "tags": "Tags",
+      "templates": "Templates",
+      "projectName": "Notebook name",
+      "projectNameHint": "The name of your project. Left empty, it is “{name}”.",
+      "items": {
+        "product": {
+          "title": "Product development",
+          "description": "Follow features, bugs, decisions and releases of a product."
+        },
+        "learning": {
+          "title": "Learning and research",
+          "description": "Keep what you read and what you understand, ready to be found again."
+        },
+        "journal": {
+          "title": "Daily journal",
+          "description": "One short report a day: done, blocked, next."
+        },
+        "agent-project": {
+          "title": "Project with an AI agent",
+          "description": "One notebook per project, with briefs your agent can work from."
+        }
+      }
+    },
+    "agent": {
+      "title": "Connect your AI agent",
+      "intro": "{name} has an MCP server: with an access token, an AI agent such as Claude Code can search, read and write your notes, and you see what it does.",
+      "learnMore": "Learn more",
+      "setUp": "Set up your AI agent",
+      "setUpHint": "Creates an access token for your agent and shows the command that connects it.",
+      "tokenName": "My first agent",
+      "command": "Command for Claude Code",
+      "commandHint": "Run this command in a terminal, then start Claude Code. The token is shown this one time only.",
+      "waiting": "Waiting for the first call of your agent…",
+      "connected": "Your agent is connected.",
+      "offline": "This step needs a connection: the token is created on the server. You can go on, and connect an agent later in Settings › AI agents.",
+      "failed": "The token could not be created. Check your connection, then try again.",
+      "retry": "Try again",
+      "exists": "A token named “{name}” already exists on your account, and its secret is only shown once. Create another one in Settings › AI agents.",
+      "later": "You can also do this later, in Settings › AI agents."
+    },
+    "plan": {
+      "title": "Plan with your agent",
+      "subtitle": "An example of working together",
+      "intro": "Plan a task with your agent in a note, then let it work from that note.",
+      "steps": {
+        "ask": "Ask your agent to write an implementation plan in a note: requirements, current state, phases.",
+        "review": "Review and annotate the plan here, in the app.",
+        "work": "Ask the agent to work from the note, and follow it: the status goes from active to completed, and the note is marked unread when the agent has written in it."
+      },
+      "include": "Add the example note and the “{template}” template to my notes",
+      "guide": "Read the guide"
+    },
+    "tour": {
+      "title": "A short tour",
+      "intro": "A few stops on the screen, less than a minute. You can leave it at any time with Escape, and start it again from the Help page.",
+      "summary": "Your starter content is created when you leave this assistant.",
+      "start": "Start the tour",
+      "finish": "Finish without the tour"
+    }
+  }
+}

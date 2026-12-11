@@ -4,13 +4,14 @@ import { useModalDialog } from '@/composables/useModalDialog'
 
 interface Props {
   title: string
-  /** `wide` for content that needs room (revision history). */
-  size?: 'default' | 'wide'
+  /** `medium` for a wizard step, `wide` for content that needs room (revision history). */
+  size?: 'default' | 'medium' | 'wide'
 }
 
 const props = withDefaults(defineProps<Props>(), { size: 'default' })
 const widths: Record<NonNullable<Props['size']>, string> = {
   default: 'w-[min(32rem,calc(100vw-2rem))]',
+  medium: 'w-11/12 max-w-2xl',
   wide: 'w-11/12 max-w-5xl',
 }
 const open = defineModel<boolean>('open', { required: true })

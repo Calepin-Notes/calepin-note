@@ -20,6 +20,7 @@ const user: AuthUser = {
   timeZone: deviceTimeZone() ?? 'UTC',
   theme: null,
   themeStepSeen: false,
+  onboardingCompleted: false,
   plan: 'free',
   createdAt: '2026-12-10T00:00:00.000Z',
 }
