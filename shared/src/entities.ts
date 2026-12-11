@@ -99,6 +99,11 @@ export interface AuthUser {
   theme: ThemeFamily | null
   /** Whether the theme step of the first entry was already shown (or skipped). */
   themeStepSeen: boolean
+  /**
+   * Whether the first-launch assistant (SPEC §8.9) was finished or skipped.
+   * It can still be opened again from the help.
+   */
+  onboardingCompleted: boolean
   plan: Plan
   createdAt: IsoDateTime
 }

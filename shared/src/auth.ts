@@ -42,6 +42,11 @@ export interface UpdateAccountInput {
   theme?: ThemeFamily
   /** Only ever set: the step is shown once per account. */
   themeStepSeen?: true
+  /**
+   * Only ever set: the first-launch assistant (SPEC §8.9) was finished or
+   * skipped, and does not open by itself again on any device.
+   */
+  onboardingCompleted?: true
 }
 
 /** Error payload returned by the API for expected (domain) errors. */
