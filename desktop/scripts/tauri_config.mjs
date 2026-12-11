@@ -45,11 +45,14 @@ export function resolveServerUrl(brand, { configured, dev }) {
 /**
  * Content Security Policy of the bundled SPA. The server is absent from
  * `connect-src` on purpose: API calls leave through the HTTP plugin (IPC),
- * never from the webview. Images of a note may come from anywhere, as on
- * the web; Shiki needs WebAssembly.
+ * never from the webview. The one host the webview calls itself is the public
+ * one GitHub snippets are read from. Images of a note may come from anywhere,
+ * as on the web; Shiki needs WebAssembly.
  */
+export const GITHUB_RAW_ORIGIN = 'https://raw.githubusercontent.com'
+
 export function contentSecurityPolicy({ dev }) {
-  const connect = ["'self'", 'ipc:', 'http://ipc.localhost']
+  const connect = ["'self'", 'ipc:', 'http://ipc.localhost', GITHUB_RAW_ORIGIN]
   if (dev) connect.push(`ws://localhost:${DEV_PORT}`, `http://localhost:${DEV_PORT}`)
   return {
     'default-src': ["'self'"],

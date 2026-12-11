@@ -49,6 +49,8 @@ export default defineConfigWithVueTs(
       'src/api/transport.ts',
       'src/api/server_url.ts',
       'src/helpers/external_links.ts',
+      // Reads public files from GitHub, not from the server: no session to carry.
+      'src/api/github.ts',
     ],
     rules: {
       'no-restricted-globals': [

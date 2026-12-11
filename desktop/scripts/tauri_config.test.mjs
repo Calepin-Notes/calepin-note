@@ -8,6 +8,7 @@ import {
   DEV_PORT,
   DEV_SERVER_URL,
   buildTauriConfig,
+  GITHUB_RAW_ORIGIN,
   contentSecurityPolicy,
   mainCapability,
   resolveServerUrl,
@@ -73,7 +74,12 @@ test('keeps the server out of the webview: requests leave through the IPC only',
   const csp = contentSecurityPolicy({ dev: false })
 
   assert.deepEqual(csp['default-src'], ["'self'"])
-  assert.deepEqual(csp['connect-src'], ["'self'", 'ipc:', 'http://ipc.localhost'])
+  assert.deepEqual(csp['connect-src'], [
+    "'self'",
+    'ipc:',
+    'http://ipc.localhost',
+    'https://raw.githubusercontent.com',
+  ])
   assert.equal(csp['script-src'].includes("'unsafe-inline'"), false)
   assert.equal(csp['script-src'].includes("'unsafe-eval'"), false)
   assert.deepEqual(config().app.security.csp, csp)
@@ -129,6 +135,13 @@ test('builds the installer on demand only, never on a push or a pull request', (
 
   assert.match(triggers, /^\s+workflow_dispatch:/m)
   assert.doesNotMatch(triggers, /^\s+(push|pull_request|pull_request_target|schedule|release):/m)
+})
+
+test('lets the webview reach the host GitHub snippets are read from', () => {
+  const helper = read('shared', 'src', 'helpers', 'github_permalink.ts')
+
+  assert.ok(helper.includes(`\`${GITHUB_RAW_ORIGIN}/`))
+  assert.ok(contentSecurityPolicy({ dev: false })['connect-src'].includes(GITHUB_RAW_ORIGIN))
 })
 
 test('gives the Rust crate the version of the package', () => {
