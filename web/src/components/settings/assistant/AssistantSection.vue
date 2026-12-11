@@ -3,14 +3,16 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { brand } from '@calepin/shared/brand'
 import {
+  assistantBaseUrl,
   assistantFieldLimits,
   assistantProviders,
   endpointError,
+  providerProfiles,
   type AssistantProvider,
 } from '@/helpers/assistant_settings'
 import { useAssistantStore } from '@/stores/assistant'
 import BaseAlert from '@/components/base/BaseAlert.vue'
-import BaseRadioGroup from '@/components/base/BaseRadioGroup.vue'
+import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import BaseToggle from '@/components/base/BaseToggle.vue'
 import SettingsSection from '../SettingsSection.vue'
@@ -28,10 +30,11 @@ const providerOptions = computed(() =>
   assistantProviders.map((value) => ({ value, label: t(`assistant.settings.providers.${value}`) }))
 )
 const provider = computed(() => assistant.settings.provider)
-const modelField = computed(() => (provider.value === 'anthropic' ? 'anthropicModel' : 'openaiModel'))
+const profile = computed(() => providerProfiles[provider.value])
+const isLocal = computed(() => provider.value === 'ollama' || provider.value === 'lmstudio')
 
 const baseUrlError = computed(() => {
-  const error = endpointError(assistant.settings.openaiBaseUrl)
+  const error = endpointError(assistant.settings.customBaseUrl)
   return error ? t(`assistant.settings.baseUrlErrors.${error}`) : null
 })
 
@@ -55,35 +58,40 @@ const status = computed(() => {
           <p>{{ t('assistant.settings.warning', { name: brand.name }) }}</p>
           <p class="mt-1">{{ t('assistant.settings.privacy') }}</p>
         </BaseAlert>
-        <BaseRadioGroup
+        <BaseSelect
           :model-value="provider"
-          :legend="t('assistant.settings.provider')"
+          :label="t('assistant.settings.provider')"
           :options="providerOptions"
           @update:model-value="assistant.update('provider', $event as AssistantProvider)"
         />
         <BaseTextField
-          v-if="provider === 'openai'"
-          :model-value="assistant.settings.openaiBaseUrl"
+          v-if="provider === 'custom'"
+          :model-value="assistant.settings.customBaseUrl"
           :label="t('assistant.settings.baseUrl')"
           :hint="t('assistant.settings.baseUrlHint')"
           :error="baseUrlError"
           :maxlength="assistantFieldLimits.baseUrl"
-          @update:model-value="assistant.update('openaiBaseUrl', $event)"
+          @update:model-value="assistant.update('customBaseUrl', $event)"
         />
+        <p v-else-if="profile.baseUrl" class="text-sm text-cocoa-soft" data-testid="assistant-endpoint">
+          {{ t('assistant.settings.endpoint', { url: assistantBaseUrl(assistant.settings) }) }}
+        </p>
+        <p v-if="isLocal" class="text-sm text-cocoa-soft">{{ t('assistant.settings.localHint') }}</p>
         <BaseTextField
           :key="`model-${provider}`"
-          :model-value="assistant.settings[modelField]"
+          :model-value="assistant.settings.models[provider]"
           :label="t('assistant.settings.model')"
           :hint="t('assistant.settings.modelHint')"
           :maxlength="assistantFieldLimits.model"
-          @update:model-value="assistant.update(modelField, $event)"
+          @update:model-value="assistant.setModel(provider, $event)"
         />
         <BaseTextField
+          v-if="!isLocal"
           :key="`key-${provider}`"
           :model-value="assistant.keys[provider]"
           type="password"
           :label="t('assistant.settings.key')"
-          :hint="provider === 'openai' ? t('assistant.settings.keyHintOptional') : undefined"
+          :hint="profile.keyRequired ? undefined : t('assistant.settings.keyHintOptional')"
           :maxlength="assistantFieldLimits.key"
           @update:model-value="assistant.setKey(provider, $event)"
         />

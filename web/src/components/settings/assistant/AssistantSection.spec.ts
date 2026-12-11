@@ -61,23 +61,79 @@ test('Anthropic has a default model and no address field', async () => {
   expect(wrapper.findAll('label').some((label) => label.text() === 'API address')).toBe(false)
 })
 
-test('an OpenAI-compatible provider has its own address, model and optional key', async () => {
+test('offers every provider by name', async () => {
+  const wrapper = mountSection()
+  await wrapper.get('input[type="checkbox"]').setValue(true)
+
+  const options = field(wrapper, 'Provider')
+    .findAll('option')
+    .map((option) => option.text())
+
+  expect(options).toEqual([
+    'Anthropic (Claude)',
+    'OpenAI',
+    'Mistral',
+    'Google Gemini',
+    'OpenRouter',
+    'Groq',
+    'DeepSeek',
+    'xAI (Grok)',
+    'Ollama',
+    'LM Studio',
+    'Other (OpenAI-compatible)',
+  ])
+})
+
+test('a named provider shows its address and keeps its own model and key', async () => {
   const wrapper = mountSection()
   const assistant = useAssistantStore()
   await wrapper.get('input[type="checkbox"]').setValue(true)
   await field(wrapper, 'API key').setValue('sk-ant-test')
 
-  await wrapper.get('input[type="radio"][value="openai"]').setValue(true)
+  await field(wrapper, 'Provider').setValue('mistral')
 
-  expect(assistant.settings.provider).toBe('openai')
-  expect((field(wrapper, 'API address').element as HTMLInputElement).value).toBe('https://api.openai.com/v1')
+  expect(assistant.settings.provider).toBe('mistral')
+  expect(wrapper.get('[data-testid="assistant-endpoint"]').text()).toBe(
+    'API address: https://api.mistral.ai/v1'
+  )
+  expect(wrapper.findAll('label').some((label) => label.text() === 'API address')).toBe(false)
   expect((field(wrapper, 'API key').element as HTMLInputElement).value).toBe('')
-  expect(wrapper.text()).toContain('Leave empty for a local model without a key.')
+  await field(wrapper, 'Model').setValue('mistral-small')
   expect(status(wrapper).attributes('data-status')).toBe('incomplete')
+  await field(wrapper, 'API key').setValue('sk-mistral')
+
+  expect(assistant.settings.models.mistral).toBe('mistral-small')
+  expect(assistant.settings.models.anthropic).toBe('claude-opus-5-5')
+  expect(assistant.keys).toMatchObject({ anthropic: 'sk-ant-test', mistral: 'sk-mistral' })
+  expect(status(wrapper).attributes('data-status')).toBe('ready')
+})
+
+test('a local model needs no key and says what its server must allow', async () => {
+  const wrapper = mountSection()
+  await wrapper.get('input[type="checkbox"]').setValue(true)
+
+  await field(wrapper, 'Provider').setValue('ollama')
+  await field(wrapper, 'Model').setValue('llama3')
+
+  expect(wrapper.find('input[type="password"]').exists()).toBe(false)
+  expect(wrapper.text()).toContain('API address: http://localhost:11434/v1')
+  expect(wrapper.text()).toContain('The local server must allow calls from this page')
+  expect(status(wrapper).attributes('data-status')).toBe('ready')
+})
+
+test('any other OpenAI-compatible service takes a typed address and an optional key', async () => {
+  const wrapper = mountSection()
+  const assistant = useAssistantStore()
+  await wrapper.get('input[type="checkbox"]').setValue(true)
+
+  await field(wrapper, 'Provider').setValue('custom')
   await field(wrapper, 'Model').setValue('local-model')
 
-  expect(assistant.settings.openaiModel).toBe('local-model')
-  expect(assistant.settings.anthropicModel).toBe('claude-opus-5-5')
+  expect(wrapper.text()).toContain('Leave empty if the service does not ask for one.')
+  expect(status(wrapper).attributes('data-status')).toBe('incomplete')
+  await field(wrapper, 'API address').setValue('https://llm.example.test/v1')
+
+  expect(assistant.settings.customBaseUrl).toBe('https://llm.example.test/v1')
   expect(status(wrapper).attributes('data-status')).toBe('ready')
 })
 
@@ -85,8 +141,8 @@ test('refuses an address without HTTPS on another machine', async () => {
   const wrapper = mountSection()
   const assistant = useAssistantStore()
   assistant.update('enabled', true)
-  assistant.update('provider', 'openai')
-  assistant.update('openaiModel', 'local-model')
+  assistant.update('provider', 'custom')
+  assistant.setModel('custom', 'local-model')
   await wrapper.vm.$nextTick()
 
   await field(wrapper, 'API address').setValue('http://example.test/v1')

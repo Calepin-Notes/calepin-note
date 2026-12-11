@@ -237,7 +237,7 @@ test('Escape in the prompt closes it without calling the provider', async ({ pag
   expect(calls).toHaveLength(0)
 })
 
-test('a prompt of the user, with an OpenAI-compatible provider, is offered and applied with the button', async ({
+test('a prompt of the user, with any other OpenAI-compatible service, is offered and applied with the button', async ({
   page,
 }) => {
   const calls = await mockProvider(
@@ -247,9 +247,7 @@ test('a prompt of the user, with an OpenAI-compatible provider, is offered and a
   )
   await openSettings(page)
   await section(page).getByRole('checkbox', { name: 'Turn on the AI assistant' }).check()
-  // The radio itself is visually hidden: its label is what a pointer reaches.
-  await section(page).getByText('OpenAI-compatible', { exact: true }).click()
-  await expect(section(page).getByRole('radio', { name: 'OpenAI-compatible' })).toBeChecked()
+  await section(page).getByLabel('Provider').selectOption({ label: 'Other (OpenAI-compatible)' })
   await section(page).getByLabel('API address').fill('https://llm.example.test/v1')
   await section(page).getByLabel('Model').fill('local-model')
   await section(page).getByRole('button', { name: 'New prompt' }).click()
@@ -272,6 +270,60 @@ test('a prompt of the user, with an OpenAI-compatible provider, is offered and a
   expect(calls[0]?.authorization).toBeUndefined()
   expect(calls[0]?.body.model).toBe('local-model')
   expect(calls[0]?.body.messages[1]?.content).toContain('Translate into English.')
+})
+
+test('a provider chosen by name is called at its own address with its own key', async ({ page }) => {
+  const calls = await mockProvider(
+    page,
+    'https://api.mistral.ai/v1/chat/completions',
+    stream(openaiBody('Bonjour'))
+  )
+  await openSettings(page)
+  await section(page).getByRole('checkbox', { name: 'Turn on the AI assistant' }).check()
+  await section(page).getByLabel('Provider').selectOption({ label: 'Mistral' })
+  await expect(page.getByTestId('assistant-endpoint')).toHaveText('API address: https://api.mistral.ai/v1')
+  await section(page).getByLabel('Model').fill('mistral-small-latest')
+  await expect(page.getByTestId('assistant-status')).toHaveAttribute('data-status', 'incomplete')
+  await section(page).getByLabel('API key').fill('sk-mistral-e2e')
+  await expect(page.getByTestId('assistant-status')).toHaveText('The assistant is ready.')
+  await page.reload()
+  await expect(section(page).getByLabel('Provider')).toHaveValue('mistral')
+  await page.getByRole('link', { name: 'Back to notes' }).click()
+  await createNote(page, 'Assistant named provider', 'Hello')
+  await selectAll(page)
+
+  await assistantButton(page).click()
+  await prompt(page).getByLabel('Describe the change').fill('Translate into French.')
+  await prompt(page).getByRole('button', { name: 'Propose' }).click()
+  await expect(ghost(page)).toHaveText('Bonjour')
+  await page.keyboard.press('Tab')
+
+  await expect(content(page)).toHaveText('Bonjour')
+  expect(calls[0]?.authorization).toBe('Bearer sk-mistral-e2e')
+  expect(calls[0]?.body.model).toBe('mistral-small-latest')
+})
+
+test('a provider that cannot be reached from the browser says so and leaves the note alone', async ({
+  page,
+}) => {
+  await page.route('https://api.groq.com/openai/v1/chat/completions', (route) => route.abort())
+  await openSettings(page)
+  await section(page).getByRole('checkbox', { name: 'Turn on the AI assistant' }).check()
+  await section(page).getByLabel('Provider').selectOption({ label: 'Groq' })
+  await section(page).getByLabel('Model').fill('some-model')
+  await section(page).getByLabel('API key').fill('gsk-e2e')
+  await page.getByRole('link', { name: 'Back to notes' }).click()
+  await createNote(page, 'Assistant unreachable', 'some text')
+  await selectAll(page)
+
+  await assistantButton(page).click()
+  await prompt(page).getByLabel('Describe the change').fill('Shorten.')
+  await prompt(page).getByRole('button', { name: 'Propose' }).click()
+
+  await expect(page.getByTestId('assistant-error')).toContainText(
+    'Some providers refuse calls made from a browser'
+  )
+  await expect(content(page)).toHaveText('some text')
 })
 
 test('a key refused by the provider is reported and the note is left alone', async ({ page }) => {

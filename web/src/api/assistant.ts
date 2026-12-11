@@ -1,4 +1,6 @@
 import {
+  assistantBaseUrl,
+  assistantKey,
   assistantModel,
   endpointUrl,
   type AssistantKeys,
@@ -37,7 +39,7 @@ async function streamAnthropic(call: EditCall): Promise<void> {
   // Loaded on first use: most sessions never call the assistant.
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
   const client = new Anthropic({
-    apiKey: call.keys.anthropic.trim(),
+    apiKey: assistantKey(call.settings, call.keys),
     // The key is the user's own, kept on their device (SPEC §9).
     dangerouslyAllowBrowser: true,
     fetch: call.fetch,
@@ -66,9 +68,9 @@ async function streamAnthropic(call: EditCall): Promise<void> {
 }
 
 async function streamOpenai(call: EditCall): Promise<void> {
-  const key = call.keys.openai.trim()
+  const key = assistantKey(call.settings, call.keys)
   const send = call.fetch ?? globalThis.fetch
-  const response = await send(endpointUrl(call.settings.openaiBaseUrl, 'chat/completions'), {
+  const response = await send(endpointUrl(assistantBaseUrl(call.settings), 'chat/completions'), {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) },
     body: JSON.stringify({

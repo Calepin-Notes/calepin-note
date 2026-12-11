@@ -31,7 +31,7 @@
     "errors": {
       "unauthorized": "Le fournisseur d'IA a refusé la clé. Vérifiez-la dans les réglages.",
       "rate_limited": "Le fournisseur d'IA reçoit trop de demandes, ou votre quota est épuisé. Réessayez plus tard.",
-      "network": "Le fournisseur d'IA est injoignable. Vérifiez votre connexion et l'adresse dans les réglages.",
+      "network": "Le fournisseur d'IA est injoignable. Vérifiez votre connexion et l'adresse dans les réglages. Certains fournisseurs refusent les appels faits depuis un navigateur : dans ce cas, choisissez-en un autre.",
       "refused": "Le fournisseur d'IA a décliné cette demande.",
       "truncated": "La réponse a été coupée : sélectionnez un passage plus court.",
       "empty": "Le fournisseur d'IA a renvoyé une réponse vide.",
@@ -46,19 +46,30 @@
       "enabledHint": "Désactivé, aucune fonction d'IA n'apparaît dans l'éditeur et rien n'est envoyé.",
       "provider": "Fournisseur",
       "providers": {
-        "anthropic": "Anthropic",
-        "openai": "Compatible OpenAI"
+        "anthropic": "Anthropic (Claude)",
+        "openai": "OpenAI",
+        "mistral": "Mistral",
+        "gemini": "Google Gemini",
+        "openrouter": "OpenRouter",
+        "groq": "Groq",
+        "deepseek": "DeepSeek",
+        "xai": "xAI (Grok)",
+        "ollama": "Ollama",
+        "lmstudio": "LM Studio",
+        "custom": "Autre (compatible OpenAI)"
       },
       "model": "Modèle",
       "modelHint": "Identifiant du modèle, tel que votre fournisseur le nomme.",
       "baseUrl": "Adresse de l'API",
-      "baseUrlHint": "Jusqu'à /v1, par exemple https://api.openai.com/v1 ou http://localhost:11434/v1.",
+      "baseUrlHint": "Tout service au format OpenAI. Adresse jusqu'à /v1, par exemple https://api.exemple.com/v1.",
+      "endpoint": "Adresse de l'API : {url}",
+      "localHint": "Le modèle tourne sur cet appareil : rien ne sort sur Internet. Le serveur local doit autoriser les appels venant de cette page (origines autorisées, CORS).",
       "baseUrlErrors": {
         "invalid": "Saisissez une adresse complète commençant par https://.",
         "insecure": "Sans HTTPS, seule une adresse sur cet appareil (localhost) est acceptée."
       },
       "key": "Clé d'API",
-      "keyHintOptional": "Laissez vide pour un modèle local sans clé.",
+      "keyHintOptional": "Laissez vide si le service n'en demande pas.",
       "warning": "Votre clé est conservée dans le stockage de ce navigateur, sur cet appareil uniquement : {name} ne la reçoit jamais. Toute personne utilisant ce profil de navigateur, ou une extension, pourrait la lire. Utilisez une clé avec un plafond de dépenses, et ne la saisissez pas sur un ordinateur partagé.",
       "privacy": "Chaque demande envoie le passage sélectionné, le titre et le texte voisin de la note directement de cet appareil à votre fournisseur.",
       "status": {

@@ -31,7 +31,7 @@
     "errors": {
       "unauthorized": "The AI provider refused the key. Check it in the settings.",
       "rate_limited": "The AI provider is receiving too many requests, or your quota is used up. Try again later.",
-      "network": "The AI provider cannot be reached. Check your connection and the address in the settings.",
+      "network": "The AI provider cannot be reached. Check your connection and the address in the settings. Some providers refuse calls made from a browser: in that case, choose another one.",
       "refused": "The AI provider declined this request.",
       "truncated": "The reply was cut short: select a shorter passage.",
       "empty": "The AI provider sent an empty reply.",
@@ -46,19 +46,30 @@
       "enabledHint": "Off, no AI feature shows in the editor and nothing is sent.",
       "provider": "Provider",
       "providers": {
-        "anthropic": "Anthropic",
-        "openai": "OpenAI-compatible"
+        "anthropic": "Anthropic (Claude)",
+        "openai": "OpenAI",
+        "mistral": "Mistral",
+        "gemini": "Google Gemini",
+        "openrouter": "OpenRouter",
+        "groq": "Groq",
+        "deepseek": "DeepSeek",
+        "xai": "xAI (Grok)",
+        "ollama": "Ollama",
+        "lmstudio": "LM Studio",
+        "custom": "Other (OpenAI-compatible)"
       },
       "model": "Model",
       "modelHint": "Identifier of the model, as your provider names it.",
       "baseUrl": "API address",
-      "baseUrlHint": "Up to /v1, for example https://api.openai.com/v1 or http://localhost:11434/v1.",
+      "baseUrlHint": "Any service in the OpenAI format. Address up to /v1, for example https://api.example.com/v1.",
+      "endpoint": "API address: {url}",
+      "localHint": "The model runs on this device: nothing goes out to the Internet. The local server must allow calls from this page (allowed origins, CORS).",
       "baseUrlErrors": {
         "invalid": "Enter a full address starting with https://.",
         "insecure": "Without HTTPS, only an address on this device (localhost) is accepted."
       },
       "key": "API key",
-      "keyHintOptional": "Leave empty for a local model without a key.",
+      "keyHintOptional": "Leave empty if the service does not ask for one.",
       "warning": "Your key is kept in this browser's storage, on this device only: {name} never receives it. Anyone using this browser profile, or an extension, could read it. Use a key with a spending limit, and do not enter it on a shared computer.",
       "privacy": "Each request sends the selected passage, the title and the surrounding text of the note straight from this device to your provider.",
       "status": {

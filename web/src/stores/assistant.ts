@@ -35,6 +35,10 @@ export const useAssistantStore = defineStore('assistant', () => {
     settings.value = { ...settings.value, [name]: value }
   }
 
+  function setModel(provider: AssistantProvider, value: string): void {
+    update('models', { ...settings.value.models, [provider]: value })
+  }
+
   function setKey(provider: AssistantProvider, value: string): void {
     keys.value = { ...keys.value, [provider]: value }
   }
@@ -74,6 +78,7 @@ export const useAssistantStore = defineStore('assistant', () => {
     available,
     canAddPrompt,
     update,
+    setModel,
     setKey,
     forgetKeys,
     savePrompt,

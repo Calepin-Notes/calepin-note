@@ -1,5 +1,9 @@
 import { describe, expect, test, vi } from 'vitest'
-import { defaultAssistantSettings, type AssistantSettings } from '@/helpers/assistant_settings'
+import {
+  defaultAssistantSettings,
+  emptyAssistantKeys,
+  type AssistantSettings,
+} from '@/helpers/assistant_settings'
 import { AssistantError } from '@/helpers/assistant_errors'
 import { streamEdit, type EditCall } from './assistant'
 
@@ -70,7 +74,12 @@ function callOf(settings: Partial<AssistantSettings>, fetch: typeof globalThis.f
   const texts: string[] = []
   const call: EditCall = {
     settings: { ...defaultAssistantSettings, enabled: true, ...settings },
-    keys: { anthropic: ' sk-ant-test ', openai: 'sk-openai-test' },
+    keys: {
+      ...emptyAssistantKeys,
+      anthropic: ' sk-ant-test ',
+      custom: 'sk-openai-test',
+      mistral: 'sk-mistral',
+    },
     request,
     signal: new AbortController().signal,
     onText: (text) => texts.push(text),
@@ -121,7 +130,9 @@ describe('streamEdit with Anthropic', () => {
     const error = { type: 'error', error: { type: 'not_found_error', message: 'model: nope' } }
     const { fetch } = fakeFetch(() => Response.json(error, { status: 404 }))
 
-    const failure = await failureOf(streamEdit(callOf({ anthropicModel: 'nope' }, fetch).call))
+    const failure = await failureOf(
+      streamEdit(callOf({ models: { ...defaultAssistantSettings.models, anthropic: 'nope' } }, fetch).call)
+    )
 
     expect(failure.code).toBe('provider')
     expect(failure.detail).toContain('model: nope')
@@ -151,9 +162,9 @@ describe('streamEdit with Anthropic', () => {
 
 describe('streamEdit with an OpenAI-compatible API', () => {
   const openai = {
-    provider: 'openai' as const,
-    openaiBaseUrl: 'https://llm.example.test/v1/',
-    openaiModel: 'local',
+    provider: 'custom' as const,
+    customBaseUrl: 'https://llm.example.test/v1/',
+    models: { ...defaultAssistantSettings.models, custom: 'local', mistral: 'mistral-small' },
   }
 
   test('posts a streamed chat completion with the key as a bearer token', async () => {
@@ -175,11 +186,22 @@ describe('streamEdit with an OpenAI-compatible API', () => {
     })
   })
 
+  test('calls a named provider at its own address, with its own key and model', async () => {
+    const { fetch, sent } = fakeFetch(() => openaiReply(['ok']))
+    const { call } = callOf({ ...openai, provider: 'mistral' }, fetch)
+
+    await streamEdit(call)
+
+    expect(sent[0]?.url).toBe('https://api.mistral.ai/v1/chat/completions')
+    expect(sent[0]?.headers.get('authorization')).toBe('Bearer sk-mistral')
+    expect(sent[0]?.body).toMatchObject({ model: 'mistral-small' })
+  })
+
   test('sends no authorization header without a key (a local model)', async () => {
     const { fetch, sent } = fakeFetch(() => openaiReply(['ok']))
     const { call } = callOf(openai, fetch)
 
-    await streamEdit({ ...call, keys: { anthropic: '', openai: '' } })
+    await streamEdit({ ...call, keys: emptyAssistantKeys })
 
     expect(sent[0]?.headers.has('authorization')).toBe(false)
   })

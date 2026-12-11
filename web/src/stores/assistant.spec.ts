@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { nextTick } from 'vue'
 import { TEST_USER_ID } from '@/db/test_database'
 import { promptLimits } from '@/helpers/assistant_prompts'
+import { emptyAssistantKeys } from '@/helpers/assistant_settings'
 import { startTestLibrary } from '@/test/library'
 import { useAssistantStore } from './assistant'
 import { useLibraryStore } from './library'
@@ -33,7 +34,10 @@ test('becomes available once switched on with a key, and remembers it per user',
     enabled: true,
     provider: 'anthropic',
   })
-  expect(JSON.parse(stored('assistant.keys') ?? '{}')).toEqual({ anthropic: 'sk-ant-test', openai: '' })
+  expect(JSON.parse(stored('assistant.keys') ?? '{}')).toEqual({
+    ...emptyAssistantKeys,
+    anthropic: 'sk-ant-test',
+  })
 })
 
 test('keeps one key per provider', () => {
@@ -42,7 +46,16 @@ test('keeps one key per provider', () => {
   assistant.setKey('anthropic', 'a')
   assistant.setKey('openai', 'b')
 
-  expect(assistant.keys).toEqual({ anthropic: 'a', openai: 'b' })
+  expect(assistant.keys).toEqual({ ...emptyAssistantKeys, anthropic: 'a', openai: 'b' })
+})
+
+test('keeps one model per provider', () => {
+  const assistant = useAssistantStore()
+
+  assistant.setModel('mistral', 'mistral-small')
+
+  expect(assistant.settings.models.mistral).toBe('mistral-small')
+  expect(assistant.settings.models.anthropic).toBe('claude-opus-5-5')
 })
 
 test('the master switch turns the assistant off whatever is configured', () => {
@@ -64,7 +77,7 @@ test('forgets the keys, in memory and in storage', async () => {
   assistant.forgetKeys()
 
   expect(stored('assistant.keys')).toBeNull()
-  expect(assistant.keys).toEqual({ anthropic: '', openai: '' })
+  expect(assistant.keys).toEqual(emptyAssistantKeys)
   expect(assistant.available).toBe(false)
   await nextTick()
   expect(stored('assistant.keys')).not.toContain('sk-ant-test')
