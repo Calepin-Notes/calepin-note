@@ -8,6 +8,7 @@ import { NoteTagFactory } from '#database/factories/note_tag_factory'
 import { TemplateFactory } from '#database/factories/template_factory'
 import { NoteRevisionFactory } from '#database/factories/note_revision_factory'
 import { AgentActivityFactory } from '#database/factories/agent_activity_factory'
+import { SharedNoteFactory } from '#database/factories/shared_note_factory'
 import User from '#models/user'
 
 /** Index of the seeded note written by the seeded agent. */
@@ -20,8 +21,9 @@ const agentNoteIndex = 1
  * Two users, to check per-user isolation by hand. Password of both: see
  * DEFAULT_TEST_PASSWORD in database/factories/user_factory.ts. Each one
  * gets nested notebooks, notes in every status (one pinned, one in the
- * trash), tags, a template, a short note history, an MCP token and some
- * agent activity (a note written by the agent stays unread).
+ * trash), tags, a template, a short note history, an MCP token, some agent
+ * activity (a note written by the agent stays unread) and public links (the
+ * first note is shared, the third one was and its link is revoked).
  */
 export default class MainSeeder extends BaseSeeder {
   static environment = ['development']
@@ -86,6 +88,11 @@ export default class MainSeeder extends BaseSeeder {
       title: first!.title,
       body: first!.body,
     }).create()
+
+    await SharedNoteFactory.merge({ userId: user.id, noteId: first!.id }).create()
+    await SharedNoteFactory.apply('revoked')
+      .merge({ userId: user.id, noteId: notes[2]!.id })
+      .create()
 
     await this.seedAgent(user, notes[agentNoteIndex]!.id)
   }

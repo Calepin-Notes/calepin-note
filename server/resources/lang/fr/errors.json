@@ -11,5 +11,6 @@
   "E_TWO_FACTOR_CHALLENGE_EXPIRED": "La connexion a pris trop de temps. Saisissez à nouveau votre mot de passe.",
   "E_TWO_FACTOR_ALREADY_ENABLED": "La double authentification est déjà activée.",
   "E_TWO_FACTOR_NOT_ENABLED": "La double authentification n'est pas activée.",
-  "E_TWO_FACTOR_SETUP_EXPIRED": "La configuration a pris trop de temps. Recommencez-la."
+  "E_TWO_FACTOR_SETUP_EXPIRED": "La configuration a pris trop de temps. Recommencez-la.",
+  "E_SHARED_NOTE_NOT_FOUND": "Cette note partagée n'existe pas ou n'est plus partagée."
 }

@@ -29,6 +29,7 @@ import {
   AttachmentTooLargeError,
   AttachmentUnsupportedTypeError,
 } from '#exceptions/attachment_errors'
+import type { AttachmentFile } from '#types/attachments'
 
 /** What a client announces with an upload (already validated). */
 export interface AttachmentUploadInput {
@@ -121,12 +122,25 @@ export default class AttachmentService {
    *
    * @throws AttachmentNotFoundError when missing, deleted, foreign or lost on disk
    */
-  async read(user: User, id: string): Promise<{ attachment: Attachment; bytes: Buffer }> {
-    const attachment = await new OwnedRepository(Attachment, user.id).find(id)
+  async read(user: User, id: string): Promise<AttachmentFile> {
+    return this.readOfOwner(user.id, id)
+  }
+
+  /**
+   * A live attachment of an owner with its bytes; with `noteId`, only when
+   * it is attached to that note (public links serve the images of the
+   * shared note only).
+   *
+   * @throws AttachmentNotFoundError when missing, deleted, foreign, of
+   * another note or lost on disk
+   */
+  async readOfOwner(ownerId: string, id: string, noteId?: string): Promise<AttachmentFile> {
+    const attachment = await new OwnedRepository(Attachment, ownerId).find(id)
     if (!attachment || attachment.deletedAt) throw new AttachmentNotFoundError()
-    const bytes = await this.storage.read(user.id, id)
+    if (noteId !== undefined && attachment.noteId !== noteId) throw new AttachmentNotFoundError()
+    const bytes = await this.storage.read(ownerId, id)
     if (!bytes) {
-      logger.warn({ userId: user.id, attachmentId: id }, 'attachment file missing on disk')
+      logger.warn({ userId: ownerId, attachmentId: id }, 'attachment file missing on disk')
       throw new AttachmentNotFoundError()
     }
     return { attachment, bytes }

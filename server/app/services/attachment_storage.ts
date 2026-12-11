@@ -3,12 +3,11 @@ import { access, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises
 import { isAbsolute, join } from 'node:path'
 import app from '@adonisjs/core/services/app'
 import env from '#start/env'
-
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+import { isUuid } from '#helpers/uuid'
 
 /** Refuses anything that is not a UUID: the path is never built from free text. */
 function assertUuid(...values: string[]): void {
-  if (!values.every((value) => uuidPattern.test(value))) {
+  if (!values.every((value) => isUuid(value))) {
     throw new TypeError('Attachment storage expects UUIDs')
   }
 }

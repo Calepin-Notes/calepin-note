@@ -263,6 +263,22 @@ test.group('AttachmentService', (group) => {
     assert.instanceOf(foreign, AttachmentNotFoundError)
   })
 
+  test('readOfOwner with a note id reads only the attachments of that note', async ({ assert }) => {
+    const service = await app.container.make(AttachmentService)
+    const user = await UserFactory.create()
+    const [note, other] = await NoteFactory.merge({ userId: user.id }).createMany(2)
+    const input = upload(note!.id)
+    await service.store(user, input)
+
+    const anyNote = await service.readOfOwner(user.id, input.id)
+    const sameNote = await service.readOfOwner(user.id, input.id, note!.id)
+    const otherNote = await service.readOfOwner(user.id, input.id, other!.id).catch((e) => e)
+
+    assert.equal(anyNote.attachment.id, input.id)
+    assert.equal(sameNote.bytes.length, 256)
+    assert.instanceOf(otherNote, AttachmentNotFoundError)
+  })
+
   test('tombstones the attachments of a deleted note with its date and keeps the files', async ({
     assert,
   }) => {

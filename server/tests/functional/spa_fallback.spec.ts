@@ -6,4 +6,15 @@ test.group('SPA fallback', () => {
 
     response.assertStatus(404)
   })
+
+  test('the page of a public link asks search engines not to index it', async ({
+    client,
+    assert,
+  }) => {
+    const shared = await client.get('/s/AAAAAAAAAAAAAAAAAAAAAA')
+    const other = await client.get('/settings')
+
+    assert.equal(shared.header('x-robots-tag'), 'noindex, nofollow')
+    assert.isUndefined(other.header('x-robots-tag'))
+  })
 })

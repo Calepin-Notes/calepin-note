@@ -1,3 +1,5 @@
+import { isUuid } from '#helpers/uuid'
+
 /**
  * Whether the signed-in user (`undefined` when signed out) may subscribe to
  * the channel of `channelUserId`: their own channel only.
@@ -9,8 +11,6 @@ export function canSubscribeToUserChannel(
   return signedInUserId !== undefined && signedInUserId === channelUserId
 }
 
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-
 /**
  * The client tab named by the `X-Sync-Client` header of a push, echoed as
  * the `origin` of the `changed` signal; `undefined` when the header is
@@ -18,5 +18,5 @@ const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
  */
 export function syncClientOrigin(header: string | undefined): string | undefined {
   const value = header?.trim().toLowerCase()
-  return value && uuidPattern.test(value) ? value : undefined
+  return isUuid(value) ? value : undefined
 }

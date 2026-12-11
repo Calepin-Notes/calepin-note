@@ -8,6 +8,8 @@ import Notebook from '#models/notebook'
 import Note from '#models/note'
 import Tag from '#models/tag'
 import NoteTag from '#models/note_tag'
+import SharedNote from '#models/shared_note'
+import SharedNoteTransformer from '#transformers/shared_note_transformer'
 import Template from '#models/template'
 import NotebookTransformer from '#transformers/notebook_transformer'
 import NoteTransformer from '#transformers/note_transformer'
@@ -97,6 +99,10 @@ const pullOnlyEntities: Record<
   attachments: {
     model: Attachment,
     toWire: (row) => new AttachmentTransformer(row as Attachment).toObject(),
+  },
+  shared_notes: {
+    model: SharedNote,
+    toWire: (row) => new SharedNoteTransformer(row as SharedNote).toObject(),
   },
 }
 

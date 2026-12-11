@@ -6,6 +6,7 @@ import { agentErrorCodes } from '#constants/agents'
 import {
   authErrorCodes,
   noteErrorCodes,
+  shareErrorCodes,
   syncErrorCodes,
   type ApiErrorBody,
   tokenErrorCodes,
@@ -29,6 +30,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     'E_REQUEST_ENTITY_TOO_LARGE',
     ...Object.values(authErrorCodes),
     ...Object.values(noteErrorCodes),
+    ...Object.values(shareErrorCodes),
     ...Object.values(syncErrorCodes),
     ...Object.values(tokenErrorCodes),
     ...Object.values(agentErrorCodes),

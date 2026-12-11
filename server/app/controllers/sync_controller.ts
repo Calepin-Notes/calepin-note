@@ -4,6 +4,7 @@ import {
   defaultPullLimit,
   pullIncludeActivityParam,
   pullIncludeAttachmentsParam,
+  pullIncludeSharesParam,
   syncClientHeader,
 } from '@calepin/shared'
 import { syncClientOrigin } from '#helpers/realtime'
@@ -37,6 +38,7 @@ export default class SyncController {
       limit: query.limit ?? defaultPullLimit,
       includeActivity: query[pullIncludeActivityParam] ?? false,
       includeAttachments: query[pullIncludeAttachmentsParam] ?? false,
+      includeShares: query[pullIncludeSharesParam] ?? false,
     })
     return serialize.withoutWrapping({
       changes: SyncChangeTransformer.transform(page.changes),

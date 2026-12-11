@@ -122,6 +122,7 @@ export function pullAs(
     limit?: number
     include_activity?: boolean
     include_attachments?: boolean
+    include_shares?: boolean
   } = {}
 ) {
   return client.get('/api/sync/pull').qs(query).loginAs(user).header(expectedUserHeader, user.id)

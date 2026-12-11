@@ -51,4 +51,5 @@ export const middleware = router.named({
   guest: () => import('#middleware/guest_middleware'),
   expectedUser: () => import('#middleware/expected_user_middleware'),
   mcpAuth: () => import('#middleware/mcp_auth_middleware'),
+  publicShareHeaders: () => import('#middleware/public_share_headers_middleware'),
 })
