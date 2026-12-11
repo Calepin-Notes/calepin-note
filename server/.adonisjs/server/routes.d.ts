@@ -7,6 +7,7 @@ export type ScannedRoutes = {
     'auth.register': { paramsTuple?: []; params?: {} }
     'auth.login': { paramsTuple?: []; params?: {} }
     'auth.twoFactor': { paramsTuple?: []; params?: {} }
+    'auth.twoFactor.cancel': { paramsTuple?: []; params?: {} }
     'auth.verifyEmail': { paramsTuple?: []; params?: {} }
     'auth.forgotPassword': { paramsTuple?: []; params?: {} }
     'auth.resetPassword': { paramsTuple?: []; params?: {} }
@@ -58,6 +59,13 @@ export type ScannedRoutes = {
     'realtime.subscribe': { paramsTuple?: []; params?: {} }
     'realtime.unsubscribe': { paramsTuple?: []; params?: {} }
   }
+  DELETE: {
+    'auth.twoFactor.cancel': { paramsTuple?: []; params?: {} }
+    'attachments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'account.twoFactor.destroy': { paramsTuple?: []; params?: {} }
+    'tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'mcp.sessions': { paramsTuple?: []; params?: {} }
+  }
   GET: {
     'auth.me': { paramsTuple?: []; params?: {} }
     'sync.pull': { paramsTuple?: []; params?: {} }
@@ -83,12 +91,6 @@ export type ScannedRoutes = {
   }
   PUT: {
     'attachments.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-  }
-  DELETE: {
-    'attachments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'account.twoFactor.destroy': { paramsTuple?: []; params?: {} }
-    'tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'mcp.sessions': { paramsTuple?: []; params?: {} }
   }
   PATCH: {
     'account.update': { paramsTuple?: []; params?: {} }

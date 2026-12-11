@@ -60,3 +60,4 @@ After editing `shared/src`, rebuild it (`pnpm --filter @calepin/shared build`) o
 - Phase 10 (themes and editor finishing touches): done, merged. GitHub snippets, URL titles (`POST /api/url-title`, SSRF guard), activity statistics (`/stats`).
 - Phase 11 (inline AI assistant): done, awaiting approval. Web only: provider key stays on the device, Anthropic SDK or OpenAI-compatible endpoint, ghost-text proposal (Tab / Esc).
 - Phase 12, first-launch assistant (#82, #34, #84, #80): done, awaiting approval. Wizard, starter content, tour, Help page; `users.onboarding_completed_at`.
+- Two-factor authentication (SPEC §8.8, part of phase 12, issue #141): done, pending approval. TOTP + recovery codes, two-step sign-in (`POST /api/auth/two-factor`), operator command `node ace two-factor:disable <email>`.

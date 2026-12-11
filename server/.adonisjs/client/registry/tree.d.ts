@@ -5,7 +5,9 @@ export interface ApiDefinition {
   auth: {
     register: typeof routes['auth.register']
     login: typeof routes['auth.login']
-    twoFactor: typeof routes['auth.twoFactor']
+    twoFactor: typeof routes['auth.twoFactor'] & {
+      cancel: typeof routes['auth.twoFactor.cancel']
+    }
     verifyEmail: typeof routes['auth.verifyEmail'] & {
       resend: typeof routes['auth.verifyEmail.resend']
     }

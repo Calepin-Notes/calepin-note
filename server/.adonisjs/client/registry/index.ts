@@ -26,6 +26,12 @@ const routes = {
     tokens: [[0,"api"],[0,"auth"],[0,"two-factor"]],
     types: placeholder as Registry['auth.twoFactor']['types'],
   },
+  'auth.twoFactor.cancel': {
+    methods: ["DELETE"],
+    pattern: '/api/auth/two-factor',
+    tokens: [[0,"api"],[0,"auth"],[0,"two-factor"]],
+    types: placeholder as Registry['auth.twoFactor.cancel']['types'],
+  },
   'auth.verifyEmail': {
     methods: ["POST"],
     pattern: '/api/auth/verify-email',
