@@ -103,28 +103,42 @@ export default class SyncPushService {
           ? known.result
           : this.withServerVersion(scope, rejectedResult(mutation.mutation_id, 'invalid'))
       }
+      const before = await this.noteDeletedAt(scope)
       const applied = await this.applyInSavepoint(scope)
-      await this.cleanUpDeletedNote(scope, applied)
+      await this.syncNoteAttachments(scope, applied, before)
       const result = await this.withServerVersion(scope, applied)
       await records.create({ mutationId: mutation.mutation_id, fingerprint, result })
       return result
     })
   }
 
+  /** The deletion date of the note a `notes` mutation targets, before it is applied. */
+  private async noteDeletedAt({ trx, ownerId, mutation }: MutationScope): Promise<DateTime | null> {
+    if (mutation.entity !== 'notes') {
+      return null
+    }
+    const note = await new OwnedRepository(Note, ownerId, trx).find(mutation.id)
+    return note?.deletedAt ?? null
+  }
+
   /**
-   * A note deleted by an accepted mutation takes its attachments with it
-   * (rows tombstoned, files removed once the push transaction commits).
+   * Attachments follow their note: one deleted by an accepted mutation takes
+   * them with it (rows tombstoned, files kept), and one brought back (a
+   * modification wins over a delete) restores the rows tombstoned with it.
    */
-  private async cleanUpDeletedNote(
+  private async syncNoteAttachments(
     { trx, ownerId, mutation }: MutationScope,
-    result: SyncMutationResult
+    result: SyncMutationResult,
+    deletedBefore: DateTime | null
   ): Promise<void> {
     if (mutation.entity !== 'notes' || result.status !== 'accepted') {
       return
     }
     const note = await new OwnedRepository(Note, ownerId, trx).find(mutation.id)
     if (note?.deletedAt) {
-      await this.attachments.softDeleteForNote(trx, ownerId, note.id)
+      await this.attachments.softDeleteForNote(trx, ownerId, note.id, note.deletedAt)
+    } else if (note && deletedBefore) {
+      await this.attachments.restoreForNote(trx, ownerId, note.id, deletedBefore)
     }
   }
 
