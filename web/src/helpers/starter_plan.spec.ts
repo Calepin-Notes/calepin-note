@@ -69,6 +69,11 @@ describe('tokens', () => {
     )
   })
 
+  test('keeps a lone double quote next to a token', () => {
+    expect(fillStarterText('He said "%PROJECT%', tokens)).toBe('He said "My website')
+    expect(fillStarterText('%YEAR%" is the year', tokens)).toBe('2026" is the year')
+  })
+
   test('fills names, titles, bodies and notebook keys of a pack', () => {
     const [journal] = packs('en', ['journal'])
     const [project] = packs('en', ['agent-project'], '  My Site ')

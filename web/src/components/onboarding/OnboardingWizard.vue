@@ -87,6 +87,7 @@ function finish(withTour: boolean): Promise<boolean> {
         variant="secondary"
         class="mr-auto"
         data-testid="onboarding-skip"
+        :disabled="onboarding.applying"
         @click="onboarding.skip()"
       >
         {{ t('onboarding.skip') }}

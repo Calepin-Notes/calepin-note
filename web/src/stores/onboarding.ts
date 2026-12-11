@@ -117,6 +117,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
 
   /** "Skip setup": nothing is created, and the assistant never opens by itself again. */
   function skip(): void {
+    if (applying.value) return
     auth.completeOnboarding()
     open.value = false
   }
@@ -144,9 +145,9 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     const candidates = starterCandidateIds({ userId, locale, packs })
     await library.transact(async (tx) => {
       // Reads awaited right here (see `queueWrites` on early commits).
-      const notebooks = await tx.all('notebooks')
+      const existingNotebooks = await tx.all('notebooks')
       const existing = {
-        notebooks,
+        notebooks: existingNotebooks,
         tags: await tx.all('tags'),
         templates: await tx.all('templates'),
         notes: await tx.all('notes'),
@@ -158,7 +159,8 @@ export const useOnboardingStore = defineStore('onboarding', () => {
         ...(await tx.deletedIds('notes', candidates.notes)),
         ...(await tx.deletedIds('note_tags', candidates.note_tags)),
       ])
-      const defaultNotebookId = (notebooks.find((item) => item.is_default) ?? notebooks[0])?.id ?? null
+      const defaultNotebookId =
+        (existingNotebooks.find((item) => item.is_default) ?? existingNotebooks[0])?.id ?? null
       await tx.put(
         planStarterContent({ userId, locale, now, newId, packs, existing, deletedIds, defaultNotebookId })
       )

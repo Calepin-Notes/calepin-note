@@ -163,6 +163,28 @@ describe('skipping', () => {
     expect(useTourStore().active).toBe(false)
   })
 
+  test('is ignored while the starter content is being written', async () => {
+    const onboarding = await signedIn()
+    onboarding.openIfNeeded()
+    let release: (() => void) | null = null
+    vi.spyOn(useLibraryStore(), 'transact').mockImplementationOnce(
+      () => new Promise<void>((resolve) => (release = resolve))
+    )
+    onboarding.toggleStructure('product')
+
+    const finishing = onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
+    await eventually(() => expect(release).not.toBeNull())
+    onboarding.skip()
+    expect(onboarding.open).toBe(true)
+    expect(useAuthStore().user?.onboardingCompleted).toBe(false)
+    ;(release as (() => void) | null)?.()
+    await finishing
+
+    expect(useAuthStore().user?.onboardingCompleted).toBe(true)
+    expect(onboarding.open).toBe(false)
+    expect(update).toHaveBeenCalledTimes(1)
+  })
+
   test('does not come back once skipped', async () => {
     const onboarding = await signedIn()
     onboarding.skip()

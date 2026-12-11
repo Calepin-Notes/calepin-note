@@ -42,7 +42,7 @@ export interface StarterTokens {
   project: string
 }
 
-const tokenPattern = /"?%(YEAR|PROJECT)%"?/g
+const tokenPattern = /"%(YEAR|PROJECT)%"|%(YEAR|PROJECT)%/g
 
 /** Form of a token value inside a key: case and outer spaces do not count. */
 function keyPart(value: string): string {
@@ -56,9 +56,10 @@ function keyPart(value: string): string {
  */
 export function fillStarterText(text: string, tokens: StarterTokens): string {
   const values: Record<string, string> = { YEAR: tokens.year, PROJECT: tokens.project }
-  return text.replace(tokenPattern, (match, name: string) => {
+  return text.replace(tokenPattern, (match, quoted: string | undefined, bare: string | undefined) => {
+    const name = quoted ?? bare ?? ''
     const value = values[name] ?? ''
-    return match.startsWith('"') && match.endsWith('"') ? yamlQuote(value) : value
+    return match.startsWith('"') ? yamlQuote(value) : value
   })
 }
 
