@@ -1,4 +1,4 @@
-import { isLocale, plans, type AuthUser } from '@calepin/shared'
+import { isLocale, isThemeFamily, plans, type AuthUser } from '@calepin/shared'
 
 /**
  * The signed-in profile is cached so the app opens offline (SPEC §2: the
@@ -19,10 +19,25 @@ function isAuthUser(value: unknown): value is AuthUser {
   )
 }
 
+/**
+ * A profile cached before the account had a color theme lacks the two
+ * theme fields: it is an existing account, which keeps the device's theme
+ * and never sees the theme step.
+ */
+function withThemeFields(user: AuthUser): AuthUser {
+  const raw = user as unknown as Record<string, unknown>
+  return {
+    ...user,
+    theme: isThemeFamily(raw.theme) ? raw.theme : null,
+    themeStepSeen: typeof raw.themeStepSeen === 'boolean' ? raw.themeStepSeen : true,
+    verificationExempt: raw.verificationExempt === true,
+  }
+}
+
 export function readCachedUser(storage: Storage): AuthUser | null {
   try {
     const parsed: unknown = JSON.parse(storage.getItem(CACHED_USER_KEY) ?? 'null')
-    return isAuthUser(parsed) ? parsed : null
+    return isAuthUser(parsed) ? withThemeFields(parsed) : null
   } catch {
     return null
   }

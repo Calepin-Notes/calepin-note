@@ -114,6 +114,23 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Proportions indicatives d'un écran : environ 70 % crème et blanc, 15 % beurre, 10 % pastels, 5 % corail.
 - Mode sombre (validé en phase 8) : dérivé des mêmes jetons, redéfinis sous `[data-theme='dark']` (`darkColors` dans `shared/src/brand.ts`). Fonds cacao chauds, jamais de noir pur ; les pastels deviennent des teintes profondes qui portent du texte crème clair ; `coral-deep` devient un corail clair pour le texte d'accent. Les mêmes seuils de contraste s'appliquent, vérifiés par les tests de `brand.spec.ts`. Le mode clair reste l'identité de référence (manifeste, exports).
 - Thème optionnel Graphite (clair et sombre) : les mêmes jetons portent des valeurs de la palette Tailwind CSS (licence MIT) : gris neutres, accent bleu (`graphiteLightColors` et `graphiteDarkColors` dans `shared/src/brand.ts`). Il n'est jamais le thème par défaut.
+- Thèmes optionnels Nord, Solarized, Catppuccin et Gruvbox (chacun en clair et en sombre) : palettes ouvertes, utilisées sous leur nom et leur licence. Aucun n'est le thème par défaut.
+
+| Thème | Palette | Auteur | Licence | Source |
+|---|---|---|---|---|
+| Graphite | Tailwind CSS | Tailwind Labs, Inc. | MIT | https://github.com/tailwindlabs/tailwindcss |
+| Nord | Nord | Sven Greb | MIT | https://github.com/nordtheme/nord |
+| Solarized | Solarized | Ethan Schoonover | MIT | https://github.com/altercation/solarized |
+| Catppuccin | Catppuccin (Latte, Mocha) | Catppuccin | MIT | https://github.com/catppuccin/palette |
+| Gruvbox | Gruvbox | Pavel Pertsev | MIT | https://github.com/morhetz/gruvbox |
+
+- Règles communes aux palettes ouvertes (`themeCredits` et les palettes dans `shared/src/brand.ts`) :
+  - chaque jeton prend la couleur de la palette qui tient son rôle (fond de page, barre latérale, texte, accent) ;
+  - quand cette couleur n'atteint pas le seuil de contraste, elle est rapprochée du noir ou du blanc, juste assez, et la valeur est marquée « adjusted » ;
+  - aucune palette n'a de pastels portant du texte : les quatre teintes de classement mélangent un accent de la palette avec le fond de page (« mixed ») ;
+  - Solarized : le texte courant est base02 (base2 en sombre), car le texte prévu par la palette (base00, base0) reste sous 4,5:1 ;
+  - Catppuccin Latte : le texte courant est un « text » assombri, et « text » sert de texte secondaire, pour que les teintes de syntaxe de l'éditeur (pastel mélangé au texte) gardent 4,5:1.
+- La coloration du code (Shiki) garde les thèmes `github-light` et `github-dark` dans tous les thèmes de couleurs.
 - Jeton `selected` : fond de la ligne sélectionnée dans la barre latérale et la liste de notes (outline en Calepin clair, slate-200 en Graphite clair). Seuls `cocoa` et `cocoa-soft` y portent du texte (4,5:1) ; `coral-deep` (la date de la liste) y passe en `cocoa-soft`.
 
 ## 5. Typographie

@@ -97,47 +97,117 @@ export const density = {
 } as const;
 
 /**
- * Color themes of the apps (SPEC §8 bis). Two families, each in light and
- * dark: Calepin, the reference identity (`light`, `dark`), and Graphite,
- * the optional neutral theme (`graphite-light`, `graphite-dark`).
+ * Color themes of the apps (SPEC §8 bis). Each family comes in light and
+ * dark: Calepin, the reference identity (`light`, `dark`), and optional
+ * ones named `<family>-light` and `<family>-dark`. Graphite uses the
+ * Tailwind CSS palette; Nord, Solarized, Catppuccin and Gruvbox are open
+ * palettes used under their own names and licenses (`themeCredits`).
  */
-export const themeNames = [
-  "light",
-  "dark",
-  "graphite-light",
-  "graphite-dark",
+export const themeFamilies = [
+  "calepin",
+  "graphite",
+  "nord",
+  "solarized",
+  "catppuccin",
+  "gruvbox",
 ] as const;
-export type ThemeName = (typeof themeNames)[number];
-
-export const themeFamilies = ["calepin", "graphite"] as const;
 export type ThemeFamily = (typeof themeFamilies)[number];
 
-export type ThemeAppearance = "light" | "dark";
+/** The family of a new account and of a device that never chose. */
+export const defaultThemeFamily: ThemeFamily = "calepin";
 
-/** Whether each theme is light or dark (color scheme, code, diagrams, logo). */
-export const themeAppearance: Readonly<Record<ThemeName, ThemeAppearance>> = {
-  light: "light",
-  dark: "dark",
-  "graphite-light": "light",
-  "graphite-dark": "dark",
-};
-
-export function isDarkTheme(theme: ThemeName): boolean {
-  return themeAppearance[theme] === "dark";
+export function isThemeFamily(value: unknown): value is ThemeFamily {
+  return (themeFamilies as readonly unknown[]).includes(value);
 }
+
+export const themeAppearances = ["light", "dark"] as const;
+export type ThemeAppearance = (typeof themeAppearances)[number];
+
+export type ThemeName =
+  | ThemeAppearance
+  | `${Exclude<ThemeFamily, "calepin">}-${ThemeAppearance}`;
 
 /** The theme of a family for an appearance. */
 export function themeOf(
   family: ThemeFamily,
   appearance: ThemeAppearance,
 ): ThemeName {
-  return family === "calepin" ? appearance : `graphite-${appearance}`;
+  return family === "calepin" ? appearance : `${family}-${appearance}`;
 }
+
+/** Every theme, family by family, light then dark. */
+export const themeNames: readonly ThemeName[] = themeFamilies.flatMap(
+  (family) => themeAppearances.map((appearance) => themeOf(family, appearance)),
+);
 
 /** The family a theme belongs to. */
 export function themeFamilyOf(theme: ThemeName): ThemeFamily {
-  return theme.startsWith("graphite-") ? "graphite" : "calepin";
+  return (
+    themeFamilies.find((family) => theme.startsWith(`${family}-`)) ?? "calepin"
+  );
 }
+
+/** Whether a theme is light or dark (color scheme, code, diagrams, logo). */
+export function appearanceOf(theme: ThemeName): ThemeAppearance {
+  return theme === "dark" || theme.endsWith("-dark") ? "dark" : "light";
+}
+
+/** Whether each theme is light or dark. */
+export const themeAppearance = Object.fromEntries(
+  themeNames.map((theme) => [theme, appearanceOf(theme)]),
+) as Readonly<Record<ThemeName, ThemeAppearance>>;
+
+export function isDarkTheme(theme: ThemeName): boolean {
+  return appearanceOf(theme) === "dark";
+}
+
+/**
+ * Where the colors of a family come from. The open palettes keep their
+ * name and their license; the notice is shown with the theme picker's
+ * documentation (docs/brand-brief.md) and kept here with the values.
+ */
+export interface ThemeCredit {
+  /** Name of the palette, never translated. */
+  name: string;
+  author: string;
+  license: string;
+  url: string;
+}
+
+export const themeCredits: Readonly<
+  Record<Exclude<ThemeFamily, "calepin">, ThemeCredit>
+> = {
+  graphite: {
+    name: "Tailwind CSS",
+    author: "Tailwind Labs, Inc.",
+    license: "MIT",
+    url: "https://github.com/tailwindlabs/tailwindcss",
+  },
+  nord: {
+    name: "Nord",
+    author: "Sven Greb",
+    license: "MIT",
+    url: "https://github.com/nordtheme/nord",
+  },
+  solarized: {
+    name: "Solarized",
+    author: "Ethan Schoonover",
+    license: "MIT",
+    url: "https://github.com/altercation/solarized",
+  },
+  catppuccin: {
+    name: "Catppuccin",
+    author: "Catppuccin",
+    license: "MIT",
+    url: "https://github.com/catppuccin/palette",
+  },
+  gruvbox: {
+    name: "Gruvbox",
+    author: "Pavel Pertsev",
+    license: "MIT",
+    url: "https://github.com/morhetz/gruvbox",
+  },
+};
 
 /**
  * Tokens a theme defines: the brand colors, plus `white` (cards, fields,
@@ -221,32 +291,197 @@ export const graphiteDarkColors: ThemePalette = {
   selected: "#1E293B", // slate-800
 };
 
+/*
+ * The four open palettes below follow the same rules. A token takes the
+ * palette's own color for its role whenever that color meets the brief's
+ * contrasts; a value marked "adjusted" is the palette's color moved toward
+ * black or white, just enough for 4.5:1 (text) or 3:1 (shapes). No palette
+ * has pastels that carry text: the four classification tints mix an accent
+ * with the page background ("mixed").
+ */
+
+/** Nord, light (Snow Storm surfaces, Polar Night text, Frost accent). */
+export const nordLightColors: ThemePalette = {
+  coral: "#5E81AC", // nord10
+  "coral-deep": "#506E92", // nord10, adjusted (3.5:1 as is)
+  sun: "#EBCB8B", // nord13
+  mint: "#A3BE8C", // nord14
+  lavender: "#B690AF", // nord15, adjusted
+  rose: "#D18B74", // nord12, adjusted
+  butter: "#E5E9F0", // nord5, sidebar
+  outline: "#D8DEE9", // nord4
+  cream: "#ECEFF4", // nord6
+  cocoa: "#2E3440", // nord0
+  "cocoa-soft": "#4C566A", // nord3
+  white: "#ECEFF4", // nord6
+  scrim: "#2E3440", // nord0
+  selected: "#D8DEE9", // nord4
+};
+
+/** Nord, dark (Polar Night surfaces, Snow Storm text, Frost accent). */
+export const nordDarkColors: ThemePalette = {
+  coral: "#88C0D0", // nord8
+  "coral-deep": "#88C0D0", // nord8: carries dark (cream) text
+  sun: "#665E4F", // nord13 mixed with nord0
+  mint: "#566256", // nord14 mixed with nord0
+  lavender: "#64586C", // nord15 mixed with nord0
+  rose: "#684651", // nord11 mixed with nord0
+  butter: "#3B4252", // nord1, sidebar
+  outline: "#4C566A", // nord3
+  cream: "#2E3440", // nord0
+  cocoa: "#ECEFF4", // nord6
+  "cocoa-soft": "#D8DEE9", // nord4
+  white: "#2E3440", // nord0
+  scrim: "#000000",
+  selected: "#434C5E", // nord2
+};
+
+/**
+ * Solarized, light. Body text is base02 and secondary text a darker
+ * base01: the palette's own body text (base00) is 4.1:1 on base3.
+ */
+export const solarizedLightColors: ThemePalette = {
+  coral: "#268BD2", // blue
+  "coral-deep": "#2076B3", // blue, adjusted (3.4:1 as is)
+  sun: "#E0CA88", // yellow mixed with base3
+  mint: "#A9D4C5", // cyan mixed with base3
+  lavender: "#C3C1D7", // violet mixed with base3
+  rose: "#ECA9BC", // magenta mixed with base3
+  butter: "#EEE8D5", // base2, sidebar
+  outline: "#CECFC3", // base2 mixed with base1
+  cream: "#FDF6E3", // base3
+  cocoa: "#073642", // base02
+  "cocoa-soft": "#50646A", // base01, adjusted
+  white: "#FDF6E3", // base3
+  scrim: "#002B36", // base03
+  selected: "#E0DDCD", // base2 mixed with base1
+};
+
+/** Solarized, dark: base2 body text, secondary text a lighter base1. */
+export const solarizedDarkColors: ThemePalette = {
+  coral: "#268BD2", // blue
+  "coral-deep": "#3794D6", // blue, adjusted (4.1:1 as is)
+  sun: "#485120", // yellow mixed with base03
+  mint: "#115A5D", // cyan mixed with base03
+  lavender: "#2B476F", // violet mixed with base03
+  rose: "#542F54", // magenta mixed with base03
+  butter: "#073642", // base02, sidebar
+  outline: "#234A54", // base02 mixed with base01
+  cream: "#002B36", // base03
+  cocoa: "#EEE8D5", // base2
+  "cocoa-soft": "#95A3A3", // base1, adjusted
+  white: "#002B36", // base03
+  scrim: "#000000",
+  selected: "#113D48", // base02 mixed with base01
+};
+
+/**
+ * Catppuccin Latte (light): base, mantle and crust surfaces, mauve accent.
+ * Latte's text is light for a body color: mixed with a pastel, as the
+ * editor does for strings and numbers, it falls under 4.5:1. Body text is
+ * therefore a darker "text", and the palette's own "text" is the secondary
+ * color.
+ */
+export const catppuccinLightColors: ThemePalette = {
+  coral: "#8839EF", // mauve
+  "coral-deep": "#8738ED", // mauve, adjusted (4.45:1 as is)
+  sun: "#E19833", // yellow mixed with base
+  mint: "#73B766", // green mixed with base
+  lavender: "#91A2FB", // lavender mixed with base
+  rose: "#EB84D0", // pink mixed with base
+  butter: "#DCE0E8", // crust, sidebar
+  outline: "#CCD0DA", // surface0
+  cream: "#E6E9EF", // mantle
+  cocoa: "#383A4E", // text, adjusted
+  "cocoa-soft": "#4C4F69", // text
+  white: "#EFF1F5", // base
+  scrim: "#4C4F69", // text
+  selected: "#CCD0DA", // surface0
+};
+
+/** Catppuccin Mocha (dark). */
+export const catppuccinDarkColors: ThemePalette = {
+  coral: "#CBA6F7", // mauve
+  "coral-deep": "#CBA6F7", // mauve: carries dark (cream) text
+  sun: "#564F49", // yellow mixed with base
+  mint: "#43554A", // green mixed with base
+  lavender: "#4C4E6C", // lavender mixed with base
+  rose: "#5A4B5F", // pink mixed with base
+  butter: "#11111B", // crust, sidebar
+  outline: "#313244", // surface0
+  cream: "#181825", // mantle
+  cocoa: "#CDD6F4", // text
+  "cocoa-soft": "#A6ADC8", // subtext0
+  white: "#1E1E2E", // base
+  scrim: "#000000",
+  selected: "#313244", // surface0
+};
+
+/** Gruvbox, light: every surface and text color is the palette's own. */
+export const gruvboxLightColors: ThemePalette = {
+  coral: "#D65D0E", // neutral orange
+  "coral-deep": "#AF3A03", // faded orange
+  sun: "#E9C574", // neutral yellow mixed with light0
+  mint: "#B2C799", // neutral aqua mixed with light0
+  lavender: "#D6AAA7", // neutral purple mixed with light0
+  rose: "#E89F83", // neutral red mixed with light0
+  butter: "#F2E5BC", // light0 soft, sidebar
+  outline: "#D5C4A1", // light2
+  cream: "#FBF1C7", // light0
+  cocoa: "#3C3836", // dark1
+  "cocoa-soft": "#665C54", // dark3
+  white: "#F9F5D7", // light0 hard
+  scrim: "#282828", // dark0
+  selected: "#EBDBB2", // light1
+};
+
+/** Gruvbox, dark. */
+export const gruvboxDarkColors: ThemePalette = {
+  coral: "#FE8019", // bright orange
+  "coral-deep": "#FE8019", // bright orange: carries dark (cream) text
+  sun: "#675023", // neutral yellow mixed with dark0
+  mint: "#425742", // neutral aqua mixed with dark0
+  lavender: "#5F3F4E", // neutral purple mixed with dark0
+  rose: "#6A2624", // neutral red mixed with dark0
+  butter: "#32302F", // dark0 soft, sidebar
+  outline: "#504945", // dark2
+  cream: "#1D2021", // dark0 hard
+  cocoa: "#EBDBB2", // light1
+  "cocoa-soft": "#BDAE93", // light3
+  white: "#282828", // dark0
+  scrim: "#000000",
+  selected: "#3C3836", // dark1
+};
+
 export const themePalettes: Readonly<Record<ThemeName, ThemePalette>> = {
   light: lightColors,
   dark: darkColors,
   "graphite-light": graphiteLightColors,
   "graphite-dark": graphiteDarkColors,
+  "nord-light": nordLightColors,
+  "nord-dark": nordDarkColors,
+  "solarized-light": solarizedLightColors,
+  "solarized-dark": solarizedDarkColors,
+  "catppuccin-light": catppuccinLightColors,
+  "catppuccin-dark": catppuccinDarkColors,
+  "gruvbox-light": gruvboxLightColors,
+  "gruvbox-dark": gruvboxDarkColors,
 };
 
 /**
  * Colors of the browser chrome (`<meta name="theme-color">`) for each
- * theme. The PWA manifest only has one pair and no standard dark field: it
- * keeps the light pair, the reference identity.
+ * theme: its page background. The PWA manifest only has one pair and no
+ * standard dark field: it keeps the light pair, the reference identity.
  */
-export const themeColors: Readonly<
-  Record<ThemeName, { background: string; theme: string }>
-> = {
-  light: { background: lightColors.cream, theme: lightColors.cream },
-  dark: { background: darkColors.cream, theme: darkColors.cream },
-  "graphite-light": {
-    background: graphiteLightColors.cream,
-    theme: graphiteLightColors.cream,
-  },
-  "graphite-dark": {
-    background: graphiteDarkColors.cream,
-    theme: graphiteDarkColors.cream,
-  },
-};
+export const themeColors = Object.fromEntries(
+  themeNames.map((theme) => [
+    theme,
+    {
+      background: themePalettes[theme].cream,
+      theme: themePalettes[theme].cream,
+    },
+  ]),
+) as Readonly<Record<ThemeName, { background: string; theme: string }>>;
 
 /** `--color-<token>` custom properties of a theme. */
 export function themeCssVariables(theme: ThemeName): Record<string, string> {

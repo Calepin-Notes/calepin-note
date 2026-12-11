@@ -58,3 +58,4 @@ After editing `shared/src`, rebuild it (`pnpm --filter @calepin/shared build`) o
 - Import of Markdown/HTML files and folders (SPEC §8.8, extracted from phase 12, issue #74): done, pending approval. Text only: images wait for phase 9 (#76).
 - Phase 9 (images and attachments): done, merged.
 - Phase 10 (themes and editor finishing touches): done, awaiting approval. GitHub snippets, URL titles (`POST /api/url-title`, SSRF guard), activity statistics (`/stats`).
+- Color themes and visual theme picker (SPEC §8.9, part of phase 10, issue #79): done, pending approval. Nord, Solarized, Catppuccin, Gruvbox; theme kept on the account; "Make it yours" step.

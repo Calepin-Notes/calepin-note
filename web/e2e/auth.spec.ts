@@ -18,7 +18,10 @@ test('sign up, confirm the e-mail, sign out and sign back in', async ({ page }) 
   await page.goto(link)
   await expect(page.getByText('Your email address is confirmed.')).toBeVisible()
 
+  // First entry of a verified account: the theme step, once (e2e/theme.spec.ts).
   await page.getByRole('link', { name: 'Continue' }).click()
+  await expect(page).toHaveURL('/welcome')
+  await page.getByRole('button', { name: 'Skip' }).click()
   await expect(page).toHaveURL('/')
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
   await expect(page.getByText(/Confirm your email address/)).toBeHidden()
@@ -63,6 +66,9 @@ test('reset a forgotten password', async ({ page }) => {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill('second-password-2')
   await page.getByRole('button', { name: 'Sign in' }).click()
+  // The reset link confirmed the address: first entry of a verified account, theme step.
+  await expect(page).toHaveURL('/welcome')
+  await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
 })
 
