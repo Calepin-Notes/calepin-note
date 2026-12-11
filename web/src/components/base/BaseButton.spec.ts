@@ -54,3 +54,12 @@ test('renders a RouterLink with the button look when given a route', async () =>
   )
   expect(router.currentRoute.value.name).toBe('home')
 })
+
+test('the primary hover state keeps the fill under the text, to stay readable', () => {
+  const wrapper = mount(BaseButton, { slots: { default: 'Go' } })
+
+  const classes = wrapper.classes()
+
+  expect(classes).toContain('bg-coral-deep')
+  expect(classes.some((name) => /^hover:bg-/.test(name))).toBe(false)
+})
