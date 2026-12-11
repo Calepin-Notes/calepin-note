@@ -32,8 +32,9 @@ const statusCodes: Record<number, AssistantErrorCode> = {
 
 /** The failure an HTTP status of the provider stands for. */
 export function statusFailure(status: number, detail = ''): AssistantError {
-  const code = statusCodes[status]
-  return code ? new AssistantError(code) : new AssistantError('provider', detail.slice(0, 300))
+  // A 403 may be a region or a model the key has no right to: the provider's words tell which.
+  const shown = status === 401 || status === 429 ? '' : detail.slice(0, 300)
+  return new AssistantError(statusCodes[status] ?? 'provider', shown)
 }
 
 /** The message of an OpenAI-style error body (`{ error: { message } }`), or ''. */

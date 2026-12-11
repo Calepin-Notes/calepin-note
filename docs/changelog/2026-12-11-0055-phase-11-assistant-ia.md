@@ -42,3 +42,14 @@
 - Suites possibles : liste des modèles lue chez le fournisseur, test de la clé depuis les réglages, nouvelle tentative après une erreur (#135).
 - Fournisseurs qui refusent les appels d'un navigateur : joignables seulement depuis l'application de bureau, à venir (#136). Les adresses des fournisseurs nommés n'ont pas été vérifiées par un appel réel.
 - Application de bureau : clés dans le trousseau du système (#111). Commande dans la palette (#32).
+
+## Corrections après relecture (2026-12-11)
+
+- Barre d'édition tactile : le bouton de l'assistant est désactivé tant qu'aucun passage n'est sélectionné (il ne faisait rien, sans retour).
+- Fournisseurs au format OpenAI : une coupure de connexion pendant la réponse est signalée comme « fournisseur injoignable », et la connexion est fermée dès que la lecture s'arrête (`sse.ts`).
+- Adresse d'un fournisseur « Autre » : plus de `URL.parse`, absent de Safari 17 et antérieurs.
+- Champ de clé : `autocomplete="new-password"`, pour que le navigateur n'y propose pas le mot de passe du compte.
+- Erreur 403 : le message du fournisseur est affiché (région ou modèle non autorisé, pas toujours une clé invalide).
+- Anthropic : la demande passe par l'API bêta avec `fallbacks: "default"` (`server-side-fallback-2026-07-01`) : une demande déclinée par le modèle est reprise par le modèle de repli désigné par Anthropic, facturée sur la même clé. Sans effet sur un modèle qui n'a pas de repli.
+- Le panneau d'invite suit le passage quand l'éditeur défile ; une erreur de l'assistant ne reste plus affichée après un changement de note.
+- La politique de sécurité de contenu (CSP) reste à faire : issue #133.

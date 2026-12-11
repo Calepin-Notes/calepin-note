@@ -24,9 +24,11 @@ interface Props {
   inTable: boolean
   /** Offers the AI assistant for the selection (SPEC §8.7). */
   assistant?: boolean
+  /** A passage is selected: without one, the assistant has nothing to work on. */
+  hasSelection?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { assistant: false })
+const props = withDefaults(defineProps<Props>(), { assistant: false, hasSelection: false })
 const emit = defineEmits<{ run: [command: Command] }>()
 const { t } = useI18n()
 
@@ -54,7 +56,12 @@ const atBottom = computed(() => props.bottom === 0)
   >
     <TableToolbar v-if="props.inTable" scrolls @run="emit('run', $event)" />
     <div role="toolbar" :aria-label="t('editor.editBar.label')" class="flex overflow-x-auto">
-      <BaseIconButton v-if="props.assistant" :label="t('assistant.open')" @click="emit('run', openAssistant)">
+      <BaseIconButton
+        v-if="props.assistant"
+        :label="t('assistant.open')"
+        :disabled="!props.hasSelection"
+        @click="emit('run', openAssistant)"
+      >
         <Sparkles class="size-5" aria-hidden="true" />
       </BaseIconButton>
       <BaseIconButton

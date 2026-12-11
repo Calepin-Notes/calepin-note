@@ -117,6 +117,15 @@ describe('streamEdit with Anthropic', () => {
     })
   })
 
+  test('asks the provider to retry a declined request on its fallback model', async () => {
+    const { fetch, sent } = fakeFetch(() => anthropicReply(['ok']))
+
+    await streamEdit(callOf({}, fetch).call)
+
+    expect(sent[0]?.headers.get('anthropic-beta')).toContain('server-side-fallback-2026-07-01')
+    expect(sent[0]?.body.fallbacks).toBe('default')
+  })
+
   test('fails as unauthorized when the key is refused', async () => {
     const error = { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }
     const { fetch } = fakeFetch(() => Response.json(error, { status: 401 }))
@@ -225,6 +234,27 @@ describe('streamEdit with an OpenAI-compatible API', () => {
       streamEdit(callOf(openai, fetch as unknown as typeof globalThis.fetch).call)
     )
 
+    expect(failure.code).toBe('network')
+  })
+
+  test('fails as a network error when the connection drops while the reply comes in', async () => {
+    const encoder = new TextEncoder()
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('data: {"choices":[{"delta":{"content":"par"}}]}\n\n'))
+      },
+      pull(controller) {
+        controller.error(new TypeError('network error'))
+      },
+    })
+    const { fetch } = fakeFetch(
+      () => new Response(body, { headers: { 'content-type': 'text/event-stream' } })
+    )
+    const { call, texts } = callOf(openai, fetch)
+
+    const failure = await failureOf(streamEdit(call))
+
+    expect(texts).toEqual(['par'])
     expect(failure.code).toBe('network')
   })
 

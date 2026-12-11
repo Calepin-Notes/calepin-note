@@ -114,6 +114,15 @@ export function parseAssistantKeys(raw: string | null): AssistantKeys {
 
 const localHosts = new Set(['localhost', '127.0.0.1', '[::1]'])
 
+/** `URL.parse` is too recent for the browsers we still serve. */
+function parseUrl(value: string): URL | null {
+  try {
+    return new URL(value)
+  } catch {
+    return null
+  }
+}
+
 export type EndpointError = 'invalid' | 'insecure'
 
 /**
@@ -122,7 +131,7 @@ export type EndpointError = 'invalid' | 'insecure'
  * served on this very device.
  */
 export function endpointError(baseUrl: string): EndpointError | null {
-  const url = URL.parse(baseUrl.trim())
+  const url = parseUrl(baseUrl.trim())
   if (!url || (url.protocol !== 'https:' && url.protocol !== 'http:')) return 'invalid'
   if (url.protocol === 'http:' && !localHosts.has(url.hostname)) return 'insecure'
   return null

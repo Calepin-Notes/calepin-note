@@ -24,6 +24,13 @@ describe('statusFailure', () => {
     expect(failure.detail).toHaveLength(300)
   })
 
+  test('keeps what the provider said on a 403, which is not always a bad key', () => {
+    const failure = statusFailure(403, 'model not available in your region')
+
+    expect(failure.code).toBe('unauthorized')
+    expect(failure.detail).toBe('model not available in your region')
+  })
+
   test('does not repeat the provider text for a refused key', () => {
     expect(statusFailure(401, 'invalid x-api-key').detail).toBe('')
   })

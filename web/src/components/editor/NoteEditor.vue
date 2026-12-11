@@ -93,11 +93,24 @@ const toolbarPosition = computed(() => {
   return { top: top - box.top - 4, left: Math.max(left - box.left, 0) }
 })
 
+/** Counts the scrolls of the editor: what is placed next to the text is placed again. */
+const scrolls = ref(0)
+
+function onScroll(): void {
+  scrolls.value += 1
+  emit('scroll', editor.topLine())
+}
+
+// A failure is about the note it happened in.
+watch(() => props.noteId, assistant.clearFailure)
+
 /** Size kept free for the assistant's prompt panel (its `w-80 max-h-80`). */
 const promptPanel = { width: 320, height: 320 }
 
 /** Where the assistant's prompt goes: next to the passage it is about. */
 const assistantPlacement = computed(() => {
+  // Read so that the panel follows the passage while the editor scrolls.
+  void scrolls.value
   const session = editor.assistant.value
   const view = editor.view.value
   const box = wrapper.value?.getBoundingClientRect()
@@ -162,7 +175,7 @@ defineExpose({ revealLines: editor.revealLines, topLine: editor.topLine })
       ref="host"
       class="min-h-0 flex-1 overflow-hidden"
       :class="{ 'pb-14': showsEditBar && !inTable, 'pb-28': showsEditBar && inTable }"
-      @scroll.capture="emit('scroll', editor.topLine())"
+      @scroll.capture="onScroll"
     ></div>
     <SelectionToolbar
       v-if="toolbarPosition"
@@ -203,6 +216,7 @@ defineExpose({ revealLines: editor.revealLines, topLine: editor.topLine })
       :bottom="editBar.bottom.value"
       :in-table="inTable"
       :assistant="assistantStore.available"
+      :has-selection="!editor.selection.value.empty"
       @run="run"
     />
   </div>

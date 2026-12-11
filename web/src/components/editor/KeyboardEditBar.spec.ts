@@ -105,7 +105,7 @@ test('shows the table tools only in a table, and runs them', async () => {
 
 test('offers the AI assistant first when it is on', async () => {
   const wrapper = mount(KeyboardEditBar, {
-    props: { bottom: 0, inTable: false, assistant: true },
+    props: { bottom: 0, inTable: false, assistant: true, hasSelection: true },
     global: { plugins: [testI18n()] },
   })
   const first = wrapper.get('[role="toolbar"][aria-label="Editing"]').findAll('button')[0]
@@ -120,4 +120,15 @@ test('has no AI assistant button while it is off', () => {
   const wrapper = mountBar()
 
   expect(wrapper.find('button[aria-label="Edit with AI (Ctrl/Cmd+Alt+A)"]').exists()).toBe(false)
+})
+
+test('the AI assistant button is disabled without a selected passage', () => {
+  const wrapper = mount(KeyboardEditBar, {
+    props: { bottom: 0, inTable: false, assistant: true },
+    global: { plugins: [testI18n()] },
+  })
+
+  const button = wrapper.get('button[aria-label="Edit with AI (Ctrl/Cmd+Alt+A)"]')
+
+  expect(button.attributes('disabled')).toBeDefined()
 })

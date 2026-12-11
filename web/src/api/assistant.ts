@@ -30,6 +30,8 @@ export interface EditCall {
 /** Room for a rewritten passage plus the model's own reasoning. */
 const maxTokens = 32_000
 
+const fallbackBeta = 'server-side-fallback-2026-07-01'
+
 const stopFailures: Record<string, AssistantError> = {
   refusal: new AssistantError('refused'),
   max_tokens: new AssistantError('truncated'),
@@ -45,10 +47,14 @@ async function streamAnthropic(call: EditCall): Promise<void> {
     fetch: call.fetch,
   })
   try {
-    const stream = client.messages.stream(
+    const stream = client.beta.messages.stream(
       {
         model: assistantModel(call.settings),
         max_tokens: maxTokens,
+        // A request the model declines is retried by the provider on the
+        // model it names as fallback; ignored by models without one.
+        betas: [fallbackBeta],
+        fallbacks: 'default',
         system: call.request.system,
         messages: [{ role: 'user', content: call.request.user }],
       },
@@ -86,10 +92,16 @@ async function streamOpenai(call: EditCall): Promise<void> {
     throw call.signal.aborted ? error : new AssistantError('network')
   })
   if (!response.ok || !response.body) throw await openaiFailure(response)
-  for await (const data of sseData(response.body)) {
-    const event = openaiStreamEvent(data)
-    if (event.text) call.onText(event.text)
-    if (event.failure) throw event.failure
+  try {
+    for await (const data of sseData(response.body)) {
+      const event = openaiStreamEvent(data)
+      if (event.text) call.onText(event.text)
+      if (event.failure) throw event.failure
+    }
+  } catch (error) {
+    // The connection dropped while the reply was coming in.
+    if (error instanceof AssistantError || call.signal.aborted) throw error
+    throw new AssistantError('network')
   }
 }
 

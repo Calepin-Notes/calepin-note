@@ -26,6 +26,8 @@ export async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator
       if (done) return
     }
   } finally {
+    // Left early (a failure, an abort): the connection is closed, not kept until collected.
+    await reader.cancel().catch(() => undefined)
     reader.releaseLock()
   }
 }

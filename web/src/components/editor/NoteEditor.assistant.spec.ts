@@ -234,3 +234,16 @@ test('an empty reply is an error, not an empty replacement', async () => {
   expect(editor.get('[data-testid="assistant-error"]').text()).toContain('empty reply')
   expect(view.state.doc.toString()).toBe('one two three')
 })
+
+test('a failure does not follow the user to another note', async () => {
+  turnOn()
+  const provider = fakeProvider()
+  const { editor, view } = mountEditor('one two three')
+  await openOn(view, 'two')
+  await prompt(editor).get('[data-preset="fix"]').trigger('click')
+  await provider.fail(new AssistantError('provider', 'boom'))
+
+  await editor.setProps({ noteId: 'n2', body: 'another note' })
+
+  expect(editor.find('[data-testid="assistant-error"]').exists()).toBe(false)
+})

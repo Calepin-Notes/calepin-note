@@ -90,6 +90,7 @@ const status = computed(() => {
           :key="`key-${provider}`"
           :model-value="assistant.keys[provider]"
           type="password"
+          autocomplete="new-password"
           :label="t('assistant.settings.key')"
           :hint="profile.keyRequired ? undefined : t('assistant.settings.keyHintOptional')"
           :maxlength="assistantFieldLimits.key"

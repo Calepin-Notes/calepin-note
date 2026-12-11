@@ -48,6 +48,8 @@ test('a key makes the assistant ready, and is typed in a password field', async 
   await field(wrapper, 'API key').setValue('sk-ant-test')
 
   expect(field(wrapper, 'API key').attributes('type')).toBe('password')
+  // Not the account's password: the browser must not offer to fill it in.
+  expect(field(wrapper, 'API key').attributes('autocomplete')).toBe('new-password')
   expect(useAssistantStore().keys.anthropic).toBe('sk-ant-test')
   expect(status(wrapper).text()).toBe('The assistant is ready.')
   expect(status(wrapper).attributes('data-status')).toBe('ready')

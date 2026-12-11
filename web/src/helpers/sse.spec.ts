@@ -45,4 +45,24 @@ describe('sseData', () => {
   test('yields nothing for an empty body', async () => {
     expect(await collect([])).toEqual([])
   })
+
+  test('closes the connection when the reader stops before the end', async () => {
+    let cancelled = false
+    const encoder = new TextEncoder()
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(encoder.encode('data: one\n\ndata: two\n\n'))
+      },
+      cancel() {
+        cancelled = true
+      },
+    })
+
+    for await (const data of sseData(body)) {
+      expect(data).toBe('one')
+      break
+    }
+
+    expect(cancelled).toBe(true)
+  })
 })
