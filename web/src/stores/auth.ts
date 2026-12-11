@@ -226,6 +226,16 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
+   * The first-launch assistant was finished or skipped (SPEC §8.9): it never
+   * opens by itself again, on any device. Recorded like the theme step:
+   * shown at once, sent as soon as the server answers.
+   */
+  function completeOnboarding(): void {
+    if (user.value?.onboardingCompleted === true) return
+    updatePreferences({ onboardingCompleted: true })
+  }
+
+  /**
    * Records the device time zone on the account when it differs (the MCP
    * server writes template dates in it). Best effort: retried at the next
    * sign-in or page load.
@@ -342,6 +352,7 @@ export const useAuthStore = defineStore('auth', () => {
     forgetSession,
     finishPendingLogout,
     finishThemeStep,
+    completeOnboarding,
     recordPreferences,
   }
 })

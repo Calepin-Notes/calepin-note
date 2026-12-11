@@ -147,10 +147,7 @@ test.group('Account: first-launch assistant', (group) => {
     assert.isFalse((response.body() as { data: AuthUser }).data.onboardingCompleted)
   })
 
-  test('marks the assistant as completed without touching the rest', async ({
-    client,
-    assert,
-  }) => {
+  test('marks the assistant as completed without touching the rest', async ({ client, assert }) => {
     const user = await UserFactory.merge({ timeZone: 'Europe/Paris', theme: 'nord' }).create()
 
     const response = await client

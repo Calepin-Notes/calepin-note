@@ -31,6 +31,8 @@ function withThemeFields(user: AuthUser): AuthUser {
     theme: isThemeFamily(raw.theme) ? raw.theme : null,
     themeStepSeen: typeof raw.themeStepSeen === 'boolean' ? raw.themeStepSeen : true,
     verificationExempt: raw.verificationExempt === true,
+    // Cached before the first-launch assistant existed: an existing account.
+    onboardingCompleted: typeof raw.onboardingCompleted === 'boolean' ? raw.onboardingCompleted : true,
   }
 }
 
