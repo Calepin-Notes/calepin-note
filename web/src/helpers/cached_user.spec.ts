@@ -18,6 +18,7 @@ const user: AuthUser = {
   timeZone: 'UTC',
   theme: 'calepin',
   themeStepSeen: true,
+  onboardingCompleted: true,
   plan: 'free',
   createdAt: '2026-01-01T00:00:00.000Z',
 }
@@ -54,6 +55,20 @@ test('keeps the cached theme and theme step, and drops an unknown theme', () => 
 
   localStorage.setItem(CACHED_USER_KEY, JSON.stringify({ ...user, theme: 'dracula' }))
   expect(readCachedUser(localStorage)?.theme).toBeNull()
+})
+
+test('reads a profile cached before the first-launch assistant as an account that completed it', () => {
+  const older: Partial<AuthUser> = { ...user }
+  delete older.onboardingCompleted
+  localStorage.setItem(CACHED_USER_KEY, JSON.stringify(older))
+
+  expect(readCachedUser(localStorage)?.onboardingCompleted).toBe(true)
+})
+
+test('keeps a cached assistant still to show', () => {
+  writeCachedUser(localStorage, { ...user, onboardingCompleted: false })
+
+  expect(readCachedUser(localStorage)?.onboardingCompleted).toBe(false)
 })
 
 test('clears the cache', () => {

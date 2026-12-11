@@ -1,5 +1,5 @@
 import Dexie from 'dexie'
-import type { Note, NoteTag, Notebook, SyncEntity, Tag, Template } from '@calepin/shared'
+import type { Note, NoteTag, Notebook, SyncEntity, SyncedEntityBase, Tag, Template } from '@calepin/shared'
 import { newId } from '@/helpers/clock'
 import { outboxEntry } from '@/helpers/outbox'
 import type { ConflictEntry, LocalDatabase } from './database'
@@ -24,6 +24,8 @@ export interface WriteTransaction {
   get<E extends SyncEntity>(entity: E, id: string): Promise<EntityRecords[E] | undefined>
   getMany<E extends SyncEntity>(entity: E, ids: Iterable<string>): Promise<EntityRecords[E][]>
   all<E extends SyncEntity>(entity: E): Promise<EntityRecords[E][]>
+  /** Among `ids`, those of rows deleted for good (soft-deleted, kept for the sync). */
+  deletedIds(entity: SyncEntity, ids: Iterable<string>): Promise<string[]>
   /** Live tag links of some notes or of some tags, read through the index. */
   linksBy(field: 'note_id' | 'tag_id', ids: Iterable<string>): Promise<NoteTag[]>
   put(writes: readonly EntityWrite[]): Promise<void>
@@ -44,6 +46,10 @@ function transactionOf(db: LocalDatabase, onPut: () => void): WriteTransaction {
     },
     getMany: async (entity, ids) => (await table(entity).bulkGet([...ids])).filter(isLive),
     all: async (entity) => (await table(entity).toArray()).filter(isLive),
+    deletedIds: async (entity, ids) =>
+      (await db.table<SyncedEntityBase, string>(entity).bulkGet([...ids])).flatMap((row) =>
+        row && row.deleted_at !== null ? [row.id] : []
+      ),
     linksBy: async (field, ids) =>
       (
         await db.note_tags

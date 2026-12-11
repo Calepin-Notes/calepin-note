@@ -61,6 +61,7 @@ function showConflicts(): void {
     :aria-label="t('sync.indicator.label')"
     class="flex flex-wrap items-center gap-1"
     data-testid="sync-indicator"
+    data-tour="sync"
   >
     <div
       class="flex items-center gap-2 rounded-control bg-butter py-0.5 text-xs"

@@ -1,0 +1,78 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { CircleCheck, LoaderCircle } from 'lucide-vue-next'
+import { mcpConnectCommand } from '@calepin/shared'
+import { brand } from '@calepin/shared/brand'
+import { useOnline } from '@/composables/useOnline'
+import { useOnboardingStore } from '@/stores/onboarding'
+import BaseAlert from '@/components/base/BaseAlert.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
+import CopyableValue from '@/components/settings/agents/CopyableValue.vue'
+import GuideLink from './GuideLink.vue'
+
+/**
+ * "Connect your AI agent" (SPEC §8.7, §8.9): creates one MCP token and
+ * shows the command that connects Claude Code, token included, then tells
+ * when the agent has made its first call. The token lives in the store:
+ * coming back to this step shows the same one. Offline, the step says it
+ * needs a connection and lets the user go on.
+ */
+const { t } = useI18n()
+const onboarding = useOnboardingStore()
+const online = useOnline()
+
+const command = computed(() =>
+  onboarding.agentToken
+    ? mcpConnectCommand({ origin: window.location.origin, secret: onboarding.agentToken.secret })
+    : ''
+)
+const canSetUp = computed(() => onboarding.agentStatus === 'idle' || onboarding.agentStatus === 'creating')
+const tokenName = computed(() => t('onboarding.agent.tokenName'))
+</script>
+
+<template>
+  <div class="flex flex-col gap-3" data-testid="onboarding-step-agent">
+    <p class="text-ui">
+      {{ t('onboarding.agent.intro', { name: brand.name }) }}
+      <GuideLink>{{ t('onboarding.agent.learnMore') }}</GuideLink>
+    </p>
+    <div v-if="onboarding.agentStatus === 'ready'" class="flex flex-col gap-2" data-testid="agent-ready">
+      <CopyableValue :label="t('onboarding.agent.command')" :value="command" kind="command" />
+      <p class="text-sm text-cocoa-soft">{{ t('onboarding.agent.commandHint') }}</p>
+      <p role="status" class="flex items-center gap-2 text-ui font-semibold" data-testid="agent-connection">
+        <template v-if="onboarding.agentConnected">
+          <CircleCheck class="size-4 shrink-0 text-cocoa" aria-hidden="true" />
+          {{ t('onboarding.agent.connected') }}
+        </template>
+        <template v-else>
+          <LoaderCircle class="size-4 shrink-0 text-cocoa-soft motion-safe:animate-spin" aria-hidden="true" />
+          {{ t('onboarding.agent.waiting') }}
+        </template>
+      </p>
+    </div>
+    <BaseAlert v-else-if="onboarding.agentStatus === 'exists'" data-testid="agent-exists">
+      {{ t('onboarding.agent.exists', { name: tokenName }) }}
+    </BaseAlert>
+    <BaseAlert v-else-if="!online" data-testid="agent-offline">{{ t('onboarding.agent.offline') }}</BaseAlert>
+    <template v-else>
+      <BaseAlert v-if="onboarding.agentStatus === 'failed'" tone="error">
+        {{ t('onboarding.agent.failed') }}
+      </BaseAlert>
+      <div class="flex flex-col items-start gap-1">
+        <BaseButton
+          variant="secondary"
+          :loading="onboarding.agentStatus === 'creating'"
+          data-testid="agent-set-up"
+          @click="onboarding.setUpAgent(tokenName)"
+        >
+          {{ canSetUp ? t('onboarding.agent.setUp') : t('onboarding.agent.retry') }}
+        </BaseButton>
+        <p class="text-sm text-cocoa-soft">{{ t('onboarding.agent.setUpHint') }}</p>
+      </div>
+    </template>
+    <p v-if="onboarding.agentStatus !== 'ready'" class="text-sm text-cocoa-soft">
+      {{ t('onboarding.agent.later') }}
+    </p>
+  </div>
+</template>

@@ -5,6 +5,8 @@ import { editorCommands } from '@/editor/editor_commands'
 import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
 import { useNavigationStore } from '@/stores/navigation'
+import { useOnboardingStore } from '@/stores/onboarding'
+import { useTourStore } from '@/stores/tour'
 import { usePaletteStore } from '@/stores/palette'
 import { useSearchStore } from '@/stores/search'
 import { useShortcutsStore } from '@/stores/shortcuts'
@@ -29,6 +31,8 @@ export function useCommands() {
     sync: useSyncStore(),
     search: useSearchStore(),
     templates: useTemplatesStore(),
+    onboarding: useOnboardingStore(),
+    tour: useTourStore(),
     router,
     theme: useTheme(),
     createNote,

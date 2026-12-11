@@ -111,6 +111,7 @@ test('links to the settings page', async () => {
       { path: '/', name: 'home', component: { render: () => null } },
       { path: '/settings', name: 'settings', component: { render: () => null } },
       { path: '/stats', name: 'stats', component: { render: () => null } },
+      { path: '/help', name: 'help', component: { render: () => null } },
     ],
   })
   const wrapper = mount(AppSidebar, { global: { plugins: [...testPlugins(), router] } })
@@ -130,6 +131,7 @@ function routerWithSettings() {
       { path: '/', name: 'home', component: { render: () => null } },
       { path: '/settings', name: 'settings', component: { render: () => null } },
       { path: '/stats', name: 'stats', component: { render: () => null } },
+      { path: '/help', name: 'help', component: { render: () => null } },
     ],
   })
 }
@@ -180,4 +182,24 @@ test('leaves the sync status to the header on a phone', async () => {
   expect(wrapper.find('[data-testid="sync-indicator"]').exists()).toBe(false)
   wrapper.unmount()
   vi.unstubAllGlobals()
+})
+
+test('links to the help page from its footer', async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'home', component: { render: () => null } },
+      { path: '/settings', name: 'settings', component: { render: () => null } },
+      { path: '/stats', name: 'stats', component: { render: () => null } },
+      { path: '/help', name: 'help', component: { render: () => null } },
+    ],
+  })
+  const wrapper = mount(AppSidebar, { global: { plugins: [...testPlugins(), router] } })
+
+  const link = wrapper.get('[data-testid="sidebar-help"]')
+
+  expect(link.text()).toBe('Help')
+  expect(link.attributes('href')).toBe('/help')
+  expect(wrapper.get('[data-tour="settings"]').text()).toBe('Settings')
+  wrapper.unmount()
 })

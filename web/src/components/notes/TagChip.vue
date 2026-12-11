@@ -3,7 +3,8 @@ import type { Tag } from '@calepin/shared'
 import { pastelClass } from '@/helpers/pastel'
 
 interface Props {
-  tag: Tag
+  /** A tag, or what a tag will be (starter content): only its name and color show. */
+  tag: Pick<Tag, 'name' | 'color'>
 }
 
 const props = defineProps<Props>()

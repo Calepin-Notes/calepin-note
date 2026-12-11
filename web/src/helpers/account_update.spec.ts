@@ -9,6 +9,7 @@ import {
   writeThemeOwner,
   applyAccountPreferences,
   hasAccountPreferences,
+  needsOnboarding,
   needsThemeStep,
   readPendingAccountUpdate,
   sameAccountPreferences,
@@ -25,6 +26,7 @@ const user: AuthUser = {
   timeZone: 'UTC',
   theme: null,
   themeStepSeen: false,
+  onboardingCompleted: false,
   plan: 'free',
   createdAt: '2026-01-01T00:00:00.000Z',
 }
@@ -230,5 +232,34 @@ describe('themeStepQuery', () => {
 
   test('adds nothing for the notes', () => {
     expect(themeStepQuery('/')).toEqual({})
+  })
+})
+
+describe('first-launch assistant', () => {
+  test('waits in the pending update with the other preferences', () => {
+    writePendingAccountUpdate(localStorage, 'u1', { onboardingCompleted: true })
+
+    expect(readPendingAccountUpdate(localStorage, 'u1')).toEqual({ onboardingCompleted: true })
+    expect(hasAccountPreferences({ onboardingCompleted: true })).toBe(true)
+    expect(sameAccountPreferences({ onboardingCompleted: true }, {})).toBe(false)
+    expect(sameAccountPreferences({ onboardingCompleted: true }, { onboardingCompleted: true })).toBe(true)
+  })
+
+  test('is shown as completed ahead of the server, and never undone', () => {
+    expect(applyAccountPreferences(user, { onboardingCompleted: true }).onboardingCompleted).toBe(true)
+    expect(applyAccountPreferences({ ...user, onboardingCompleted: true }, {}).onboardingCompleted).toBe(true)
+    expect(applyAccountPreferences(user, {}).onboardingCompleted).toBe(false)
+  })
+
+  test('opens once, after the theme step', () => {
+    expect(needsOnboarding({ themeStepSeen: true, onboardingCompleted: false })).toBe(true)
+    expect(needsOnboarding({ themeStepSeen: false, onboardingCompleted: false })).toBe(false)
+    expect(needsOnboarding({ themeStepSeen: true, onboardingCompleted: true })).toBe(false)
+  })
+
+  test('never opens for a profile without the field (older server)', () => {
+    const older = { themeStepSeen: true } as Pick<AuthUser, 'themeStepSeen' | 'onboardingCompleted'>
+
+    expect(needsOnboarding(older)).toBe(false)
   })
 })

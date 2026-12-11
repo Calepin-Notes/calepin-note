@@ -32,6 +32,18 @@ test.group('POST /api/auth/register', (group) => {
     assert.equal(response.session('auth_web'), user.id)
   })
 
+  test('creates an account that has not completed the first-launch assistant', async ({
+    client,
+    assert,
+  }) => {
+    const response = await client.post('/api/auth/register').json(validPayload)
+
+    response.assertStatus(201)
+    response.assertBodyContains({ data: { onboardingCompleted: false } })
+    const user = await User.findByOrFail('email', 'new.user@example.test')
+    assert.isNull(user.onboardingCompletedAt)
+  })
+
   test('uses the request language when no locale is given', async ({ client }) => {
     const response = await client
       .post('/api/auth/register')

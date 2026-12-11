@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { columnBounds } from '@/helpers/layout'
 import { mainContentColumn, mainContentId, type ShellColumn } from '@/helpers/skip_link'
@@ -8,6 +8,7 @@ import { usePhoneStack } from '@/composables/usePhoneStack'
 import { useScreen } from '@/composables/useScreen'
 import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
+import { useOnboardingStore } from '@/stores/onboarding'
 import NoteList from '@/components/notes/NoteList.vue'
 import NotePanel from '@/components/notes/NotePanel.vue'
 import AppSidebar from '@/components/sidebar/AppSidebar.vue'
@@ -15,13 +16,16 @@ import TemplatePicker from '@/components/templates/TemplatePicker.vue'
 import ColumnHeaderButton from './ColumnHeaderButton.vue'
 import ColumnResizer from './ColumnResizer.vue'
 import CommandPalette from './CommandPalette.vue'
+import AppTour from '@/components/onboarding/AppTour.vue'
+import OnboardingWizard from '@/components/onboarding/OnboardingWizard.vue'
 
 /**
  * Three resizable, collapsible columns: sidebar, note list, note (SPEC §8.1).
  * On a phone, one column at a time, stacked: sidebar, list, then editor.
  * The keyboard shortcuts, the command palette and the template picker live
  * here, with the notes screen: other pages of the signed-in layout (settings)
- * never trigger them.
+ * never trigger them. So do the first-launch assistant, opened once per
+ * account on the first entry here (SPEC §8.9), and the tour of this screen.
  */
 const { t } = useI18n()
 useKeyboardShortcuts()
@@ -29,6 +33,8 @@ const layout = useLayoutStore()
 const editor = useEditorStore()
 const { isPhone } = useScreen()
 const stack = usePhoneStack(isPhone)
+const onboarding = useOnboardingStore()
+onMounted(() => onboarding.openIfNeeded())
 
 /** Distraction-free mode hides both columns without forgetting their state (SPEC §8.1). */
 const showsSidebar = computed(() =>
@@ -115,5 +121,7 @@ watch(
     </section>
     <CommandPalette />
     <TemplatePicker />
+    <OnboardingWizard />
+    <AppTour />
   </div>
 </template>

@@ -53,9 +53,20 @@ export const useAgentsStore = defineStore('agents', () => {
     now.value = Date.now()
   }
 
+  /** Names of the tokens that signalled a call since the channel opened. */
+  const signalledAgents = shallowRef<ReadonlySet<string>>(new Set())
+
+  /** Forgets the signals heard under a token name (the name is about to be used by a new token). */
+  function forgetSignal(tokenName: string): void {
+    signalledAgents.value = new Set([...signalledAgents.value].filter((name) => name !== tokenName))
+  }
+
   /** A signal of the user channel. */
   function receive(message: RealtimeMessage): void {
-    if (message.type === 'agent_activity' && message.note_id) blink([message.note_id])
+    if (message.type === 'agent_activity') {
+      signalledAgents.value = new Set([...signalledAgents.value, message.token_name])
+      if (message.note_id) blink([message.note_id])
+    }
     if (pullsOnSignal(message, syncClientId)) sync.serverChanged()
   }
 
@@ -92,11 +103,22 @@ export const useAgentsStore = defineStore('agents', () => {
     if (ticker !== null) clearInterval(ticker)
     ticker = null
     blinkEnds.value = new Map()
+    signalledAgents.value = new Set()
   }
 
   function isBlinking(noteId: string): boolean {
     return blinking.value.has(noteId)
   }
 
-  return { connected, recentActivity, blinking, isBlinking, receive, start, stop }
+  return {
+    connected,
+    recentActivity,
+    blinking,
+    signalledAgents,
+    isBlinking,
+    forgetSignal,
+    receive,
+    start,
+    stop,
+  }
 })

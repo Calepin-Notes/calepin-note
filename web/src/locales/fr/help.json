@@ -1,0 +1,19 @@
+{
+  "help": {
+    "open": "Aide",
+    "title": "Aide",
+    "backToNotes": "Retour aux notes",
+    "start": {
+      "title": "Premiers pas",
+      "description": "Reprenez la configuration, ou refaites la visite de l'écran. Relancer l'assistant ne change rien par lui-même.",
+      "relaunch": "Relancer l'assistant de premier lancement",
+      "restartTour": "Relancer la visite"
+    },
+    "guide": {
+      "title": "Guide",
+      "description": "Travailler avec un agent IA, pas à pas.",
+      "failed": "Le guide n'a pas pu être chargé. Vérifiez votre connexion, puis réessayez.",
+      "retry": "Réessayer"
+    }
+  }
+}

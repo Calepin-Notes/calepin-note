@@ -299,7 +299,7 @@ export class UserTokenSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'email', 'emailVerifiedAt', 'id', 'locale', 'password', 'plan', 'planExpiresAt', 'recoveryCodes', 'storageUsedBytes', 'theme', 'themeStepSeenAt', 'timeZone', 'totpSecret', 'updatedAt'] as const
+  static $columns = ['createdAt', 'deletedAt', 'email', 'emailVerifiedAt', 'id', 'locale', 'onboardingCompletedAt', 'password', 'plan', 'planExpiresAt', 'recoveryCodes', 'storageUsedBytes', 'theme', 'themeStepSeenAt', 'timeZone', 'totpSecret', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -313,6 +313,8 @@ export class UserSchema extends BaseModel {
   declare id: string
   @column()
   declare locale: Locale
+  @column.dateTime()
+  declare onboardingCompletedAt: DateTime | null
   @column({ serializeAs: null })
   declare password: string
   @column()

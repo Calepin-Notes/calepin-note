@@ -95,6 +95,10 @@ En local, l'adresse est `http://localhost:3333/mcp`. Un jeton se révoque depuis
 - **Activité** : chaque appel est journalisé 30 jours (`agent_activity`), visible dans la barre latérale ; une note lue ou écrite clignote, une note écrite porte la marque « Écrite par un agent » jusqu'à son ouverture. Purge : `node ace agents:purge-activity` (à planifier chaque jour en production).
 - **Temps réel** : les applications ouvertes reçoivent un signal SSE (`/__transmit`, AdonisJS Transmit) et tirent la synchronisation aussitôt ; sans ce signal, le tirage périodique de 30 s prend le relais. Une seule instance de serveur pour l'instant (le transport Redis viendra au déploiement).
 
+### Planifier avec un agent
+
+L'assistant de premier lancement (rouvrable depuis la page **Aide**) connecte un agent, puis propose une façon de travailler à deux : l'agent écrit un plan dans une note à partir du modèle « Plan d'implémentation », vous le relisez et l'annotez, puis l'agent travaille à partir de la note. Mode d'emploi, affiché aussi dans l'application (page Aide) : `docs/plan-with-your-agent.md` (anglais : `docs/plan-with-your-agent.en.md`).
+
 ## Variables d'environnement
 
 Voir `server/.env.example`. Notables : `APP_URL` (liens des e-mails), `REGISTRATION_OPEN` (fermer l'inscription publique), `MAIL_MAILER` (`smtp` en local, `resend` en production avec `RESEND_API_KEY`).

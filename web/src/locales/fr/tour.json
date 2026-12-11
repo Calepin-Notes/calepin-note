@@ -1,0 +1,44 @@
+{
+  "tour": {
+    "label": "Visite de l'application",
+    "counter": "{current} sur {total}",
+    "skip": "Passer la visite",
+    "back": "Retour",
+    "next": "Suivant",
+    "done": "Terminé",
+    "steps": {
+      "newNote": {
+        "title": "Nouvelle note",
+        "body": "Crée une note dans le carnet affiché. Avec des modèles, vous en choisissez d'abord un."
+      },
+      "newNotebook": {
+        "title": "Nouveau carnet",
+        "body": "Les carnets rangent vos notes et peuvent s'imbriquer. Faites-les glisser pour les réordonner."
+      },
+      "search": {
+        "title": "Recherche",
+        "body": "Trouve les notes par leurs mots pendant la frappe, même hors ligne. Des filtres comme tag: ou status: affinent la recherche."
+      },
+      "statuses": {
+        "title": "Statuts",
+        "body": "Une note peut être active, en attente, terminée ou abandonnée. Cliquez sur un statut pour voir ses notes."
+      },
+      "tags": {
+        "title": "Tags",
+        "body": "Les tags traversent les carnets. Ajoutez-les depuis une note, puis filtrez ici."
+      },
+      "sync": {
+        "title": "Synchronisation",
+        "body": "Vos notes sont d'abord enregistrées sur cet appareil, puis synchronisées. Vous voyez ici si tout a été envoyé."
+      },
+      "agents": {
+        "title": "Agents IA",
+        "body": "Connectez un agent avec un jeton MCP dans Réglages › Agents IA. Son activité s'affiche ensuite dans cette barre latérale."
+      },
+      "settings": {
+        "title": "Réglages",
+        "body": "Thème, modèles, import, raccourcis et stockage hors ligne se trouvent ici."
+      }
+    }
+  }
+}

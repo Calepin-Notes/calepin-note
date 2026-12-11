@@ -49,6 +49,17 @@
     "buttonLink": "Button-styled link",
     "skipLink": "Skip link",
     "skipLinkHint": "Press Tab at the top of the page: the first stop jumps to the main content.",
-    "toggleHint": "A hint says what the setting does."
+    "toggleHint": "A hint says what the setting does.",
+    "guidance": "Progress and anchored popover",
+    "progressLabel": "Step {current} of {total}",
+    "previous": "Previous",
+    "next": "Next",
+    "popoverAnchor": "Anchor",
+    "popoverAnchored": "Show on the anchor",
+    "popoverCentered": "Show without an anchor",
+    "popoverTitle": "Anchored popover",
+    "popoverCounter": "1 of 3",
+    "popoverBody": "It points at a control, highlights it and keeps the focus until it is closed (Escape works too).",
+    "popoverClose": "Close"
   }
 }

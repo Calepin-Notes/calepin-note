@@ -19,9 +19,10 @@ export default class AuthUserTransformer extends BaseTransformer<User> {
       ),
       locale: this.resource.locale,
       timeZone: this.resource.timeZone,
-      // Both are undefined on a model that was just created: null in the database.
+      // These are undefined on a model that was just created: null in the database.
       theme: this.resource.theme ?? null,
       themeStepSeen: Boolean(this.resource.themeStepSeenAt),
+      onboardingCompleted: Boolean(this.resource.onboardingCompletedAt),
       plan: this.resource.plan,
       createdAt: this.resource.createdAt.toISO()!,
     }

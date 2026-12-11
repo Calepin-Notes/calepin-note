@@ -70,3 +70,21 @@ export async function signOut(page: Page, { wipe = false } = {}): Promise<void> 
   }
   await expect(page).toHaveURL(/\/login/)
 }
+
+/**
+ * Leaves the first-launch assistant with "Skip setup" (SPEC §8.9). It opens
+ * once per account on the first entry into the notes after the theme step:
+ * `signUp` accounts never see it (their address is not verified, so they
+ * have not been through the theme step), a test that verifies its account
+ * does. Waits for the account to record it.
+ */
+export async function skipOnboarding(page: Page): Promise<void> {
+  const wizard = page.getByTestId('onboarding-wizard')
+  await expect(wizard).toBeVisible()
+  const recorded = page.waitForResponse(
+    (response) => response.url().endsWith('/api/account') && response.ok()
+  )
+  await wizard.getByRole('button', { name: 'Skip setup' }).click()
+  await recorded
+  await expect(wizard).toBeHidden()
+}

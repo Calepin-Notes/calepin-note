@@ -37,6 +37,7 @@ const user: AuthUser = {
   timeZone: deviceTimeZone() ?? 'UTC',
   theme: 'calepin',
   themeStepSeen: true,
+  onboardingCompleted: true,
   plan: 'free',
   createdAt: '2026-01-15T10:00:00.000Z',
 }
@@ -73,6 +74,7 @@ function mountPage() {
       { path: '/', name: 'home', component: AppShell },
       { path: '/settings', name: 'settings', component: { render: () => h('p', 'Settings stub') } },
       { path: '/stats', name: 'stats', component: { render: () => null } },
+      { path: '/help', name: 'help', component: { render: () => null } },
       { path: '/login', name: 'login', component: { render: () => null } },
     ],
   })

@@ -42,7 +42,7 @@ export function adoptsDeviceTheme(
 }
 
 /** The preferences a device records on its own; the time zone is sent at once. */
-export type AccountPreferences = Pick<UpdateAccountInput, 'theme' | 'themeStepSeen'>
+export type AccountPreferences = Pick<UpdateAccountInput, 'theme' | 'themeStepSeen' | 'onboardingCompleted'>
 
 function parsePreferences(value: unknown): AccountPreferences {
   if (typeof value !== 'object' || value === null) return {}
@@ -50,11 +50,16 @@ function parsePreferences(value: unknown): AccountPreferences {
   const preferences: AccountPreferences = {}
   if (isThemeFamily(raw.theme)) preferences.theme = raw.theme
   if (raw.themeStepSeen === true) preferences.themeStepSeen = true
+  if (raw.onboardingCompleted === true) preferences.onboardingCompleted = true
   return preferences
 }
 
 export function hasAccountPreferences(preferences: AccountPreferences): boolean {
-  return preferences.theme !== undefined || preferences.themeStepSeen === true
+  return (
+    preferences.theme !== undefined ||
+    preferences.themeStepSeen === true ||
+    preferences.onboardingCompleted === true
+  )
 }
 
 /** The preferences of `userId` waiting to be recorded (empty when none). */
@@ -85,11 +90,17 @@ export function applyAccountPreferences(user: AuthUser, preferences: AccountPref
     ...user,
     theme: preferences.theme ?? user.theme,
     themeStepSeen: user.themeStepSeen || preferences.themeStepSeen === true,
+    // Only ever set: a profile without the field (an older server) keeps none.
+    ...(preferences.onboardingCompleted === true ? { onboardingCompleted: true } : {}),
   }
 }
 
 export function sameAccountPreferences(left: AccountPreferences, right: AccountPreferences): boolean {
-  return left.theme === right.theme && (left.themeStepSeen === true) === (right.themeStepSeen === true)
+  return (
+    left.theme === right.theme &&
+    (left.themeStepSeen === true) === (right.themeStepSeen === true) &&
+    (left.onboardingCompleted === true) === (right.onboardingCompleted === true)
+  )
 }
 
 type ThemeStepUser = Pick<AuthUser, 'emailVerified' | 'verificationExempt' | 'themeStepSeen'>
@@ -117,4 +128,14 @@ export function themeStepRedirect(user: ThemeStepUser, routeName: unknown): 'wel
 /** Query of the theme step keeping the page first asked for (none for the notes). */
 export function themeStepQuery(fullPath: string): { redirect?: string } {
   return fullPath === '/' ? {} : { redirect: fullPath }
+}
+
+/**
+ * Whether the first-launch assistant (SPEC §8.9) opens by itself: once per
+ * account, after the theme step. A profile without the field (cached by an
+ * older version, answered by an older server) is an existing account, which
+ * never sees it.
+ */
+export function needsOnboarding(user: Pick<AuthUser, 'themeStepSeen' | 'onboardingCompleted'>): boolean {
+  return user.themeStepSeen && user.onboardingCompleted === false
 }

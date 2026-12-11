@@ -93,3 +93,22 @@ export function blinkingNotes(ends: ReadonlyMap<string, number>, now: number): S
 export function pullsOnSignal(message: RealtimeMessage, ownClientId: string): boolean {
   return !(message.type === 'changed' && message.origin === ownClientId)
 }
+
+/** An MCP token as the first-launch assistant remembers the one it created. */
+export interface TokenRef {
+  id: number
+  name: string
+}
+
+/**
+ * Whether an agent already called the server with a token: a pulled
+ * activity row of that token, or a live `agent_activity` signal under its
+ * name (the row then follows with the next pull).
+ */
+export function tokenWasUsed(
+  activity: readonly AgentActivity[],
+  token: TokenRef,
+  signalledNames: ReadonlySet<string>
+): boolean {
+  return signalledNames.has(token.name) || activity.some((row) => row.token_id === token.id)
+}

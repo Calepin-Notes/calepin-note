@@ -50,7 +50,7 @@ const actions: Record<string, (id: string) => void> = {
 </script>
 
 <template>
-  <SidebarSection :title="t('notes.sidebar.tags')" collapse-id="tags">
+  <SidebarSection :title="t('notes.sidebar.tags')" collapse-id="tags" data-tour="tags">
     <template #action>
       <BaseIconButton :label="t('notes.sidebar.searchTags')" @click="palette.show('#')">
         <Search class="size-4" aria-hidden="true" />

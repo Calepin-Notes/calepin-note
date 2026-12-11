@@ -1,0 +1,85 @@
+{
+  "onboarding": {
+    "label": "Assistant de premier lancement",
+    "progress": "Étape {current} sur {total}",
+    "skip": "Passer la configuration",
+    "back": "Retour",
+    "next": "Suivant",
+    "applyFailed": "Le contenu de départ n'a pas pu être créé sur cet appareil. Réessayez.",
+    "welcome": {
+      "title": "Bienvenue dans {name}",
+      "intro": "Quelques étapes pour démarrer. Chacune est facultative, et rien n'est créé avant la fin.",
+      "points": {
+        "structures": "Choisissez des carnets, des tags et des modèles de départ.",
+        "agent": "Connectez un agent IA pour qu'il lise et écrive vos notes.",
+        "plan": "Découvrez une façon de travailler avec votre agent.",
+        "tour": "Faites une courte visite de l'écran."
+      },
+      "later": "Vous pouvez rouvrir cet assistant depuis la page Aide."
+    },
+    "structures": {
+      "title": "Choisissez une structure de départ",
+      "intro": "Une, plusieurs, ou aucune. Tout ce qui est créé peut être renommé ou supprimé ensuite.",
+      "list": "Structures de départ",
+      "notebooks": "Carnets",
+      "tags": "Tags",
+      "templates": "Modèles",
+      "projectName": "Nom du carnet",
+      "projectNameHint": "Le nom de votre projet. Laissé vide, ce sera « {name} ».",
+      "items": {
+        "product": {
+          "title": "Développement produit",
+          "description": "Suivez les fonctionnalités, les bugs, les décisions et les versions d'un produit."
+        },
+        "learning": {
+          "title": "Apprentissage et recherche",
+          "description": "Gardez ce que vous lisez et ce que vous comprenez, prêt à être retrouvé."
+        },
+        "journal": {
+          "title": "Journal quotidien",
+          "description": "Un court rapport par jour : fait, bloqué, ensuite."
+        },
+        "agent-project": {
+          "title": "Projet avec un agent IA",
+          "description": "Un carnet par projet, avec des briefs à partir desquels votre agent travaille."
+        }
+      }
+    },
+    "agent": {
+      "title": "Connectez votre agent IA",
+      "intro": "{name} a un serveur MCP : avec un jeton d'accès, un agent IA comme Claude Code peut chercher, lire et écrire vos notes, et vous voyez ce qu'il fait.",
+      "learnMore": "En savoir plus",
+      "setUp": "Configurer votre agent IA",
+      "setUpHint": "Crée un jeton d'accès pour votre agent et affiche la commande qui le connecte.",
+      "tokenName": "Mon premier agent",
+      "command": "Commande pour Claude Code",
+      "commandHint": "Lancez cette commande dans un terminal, puis démarrez Claude Code. Le jeton n'est affiché que cette fois.",
+      "waiting": "En attente du premier appel de votre agent…",
+      "connected": "Votre agent est connecté.",
+      "offline": "Cette étape a besoin d'une connexion : le jeton est créé sur le serveur. Vous pouvez continuer, et connecter un agent plus tard dans Réglages › Agents IA.",
+      "failed": "Le jeton n'a pas pu être créé. Vérifiez votre connexion, puis réessayez.",
+      "retry": "Réessayer",
+      "exists": "Un jeton nommé « {name} » existe déjà sur votre compte, et son secret n'est affiché qu'une fois. Créez-en un autre dans Réglages › Agents IA.",
+      "later": "Vous pouvez aussi le faire plus tard, dans Réglages › Agents IA."
+    },
+    "plan": {
+      "title": "Planifiez avec votre agent",
+      "subtitle": "Un exemple de travail à deux",
+      "intro": "Planifiez une tâche avec votre agent dans une note, puis laissez-le travailler à partir de cette note.",
+      "steps": {
+        "ask": "Demandez à votre agent d'écrire un plan d'implémentation dans une note : exigences, état actuel, phases.",
+        "review": "Relisez et annotez le plan ici, dans l'application.",
+        "work": "Demandez à l'agent de travailler à partir de la note, et suivez-le : le statut passe d'actif à terminé, et la note est marquée non lue quand l'agent y a écrit."
+      },
+      "include": "Ajouter la note d'exemple et le modèle « {template} » à mes notes",
+      "guide": "Lire le guide"
+    },
+    "tour": {
+      "title": "Une courte visite",
+      "intro": "Quelques arrêts à l'écran, moins d'une minute. Vous pouvez la quitter à tout moment avec Échap, et la relancer depuis la page Aide.",
+      "summary": "Votre contenu de départ est créé quand vous quittez cet assistant.",
+      "start": "Commencer la visite",
+      "finish": "Terminer sans la visite"
+    }
+  }
+}

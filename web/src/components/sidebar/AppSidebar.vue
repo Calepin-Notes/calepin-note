@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
   ChartColumn,
+  CircleQuestionMark,
   FolderTree,
   Layers,
   LayoutTemplate,
@@ -110,9 +111,15 @@ const workspace = computed(() =>
         </RouterLink>
       </li>
       <li>
-        <RouterLink :to="{ name: 'settings' }" :class="linkClass">
+        <RouterLink :to="{ name: 'settings' }" :class="linkClass" data-tour="settings">
           <Settings class="size-4 text-cocoa-soft" aria-hidden="true" />
           {{ t('settings.open') }}
+        </RouterLink>
+      </li>
+      <li>
+        <RouterLink :to="{ name: 'help' }" :class="linkClass" data-testid="sidebar-help">
+          <CircleQuestionMark class="size-4 text-cocoa-soft" aria-hidden="true" />
+          {{ t('help.open') }}
         </RouterLink>
       </li>
       <li v-if="syncInSidebar" class="mt-1 border-t border-outline pt-1">

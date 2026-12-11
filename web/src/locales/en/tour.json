@@ -1,0 +1,44 @@
+{
+  "tour": {
+    "label": "Tour of the app",
+    "counter": "{current} of {total}",
+    "skip": "Skip tour",
+    "back": "Back",
+    "next": "Next",
+    "done": "Done",
+    "steps": {
+      "newNote": {
+        "title": "New note",
+        "body": "Creates a note in the notebook shown. With templates, it lets you pick one first."
+      },
+      "newNotebook": {
+        "title": "New notebook",
+        "body": "Notebooks sort your notes and can be nested. Drag them to reorder."
+      },
+      "search": {
+        "title": "Search",
+        "body": "Finds notes by their words as you type, even offline. Filters such as tag: or status: narrow it down."
+      },
+      "statuses": {
+        "title": "Statuses",
+        "body": "A note can be active, on hold, completed or dropped. Click a status to see its notes."
+      },
+      "tags": {
+        "title": "Tags",
+        "body": "Tags cut across notebooks. Add them from a note, then filter here."
+      },
+      "sync": {
+        "title": "Sync",
+        "body": "Your notes are saved on this device first, then synced. This shows whether everything has been sent."
+      },
+      "agents": {
+        "title": "AI agents",
+        "body": "Connect an agent with an MCP token in Settings › AI agents. Its activity then shows in this sidebar."
+      },
+      "settings": {
+        "title": "Settings",
+        "body": "Theme, templates, import, shortcuts and offline storage are here."
+      }
+    }
+  }
+}
