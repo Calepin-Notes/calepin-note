@@ -4,6 +4,7 @@ import {
   browserThemeColor,
   darkSchemeQuery,
   effectiveTheme,
+  nextThemeFamily,
   oppositeAppearance,
   parseThemeFamily,
   parseThemePreference,
@@ -15,10 +16,12 @@ import { useMediaQuery } from './useMediaQuery'
 import { useStoredRef } from './useStoredRef'
 
 /**
- * Theme of the app (SPEC §8.9, §8 bis): a color theme (Calepin or Graphite)
- * shown light or dark. Both choices are kept on this device; following the
- * system, the theme changes live with it. The
- * theme shown goes on `<html data-theme>`, where the brand variables are
+ * Theme of the app (SPEC §8.9, §8 bis): a color theme (Calepin or an
+ * optional family) shown light or dark. Light or dark is a choice of this
+ * device; following the system, the theme changes live with it. The color
+ * theme belongs to the account: the auth store records the changes made
+ * here and brings back the account's choice at sign-in. The theme shown
+ * goes on `<html data-theme>`, where the brand variables are
  * redefined, and tints the browser chrome (`<meta name="theme-color">`).
  *
  * One state for the whole app, created on first use (main.ts, before the
@@ -34,7 +37,7 @@ export interface ThemeState {
   setFamily: (family: ThemeFamily) => void
   /** Forces the appearance that is not shown (command palette). */
   toggle: () => void
-  /** Switches to the other color theme (command palette). */
+  /** Switches to the next color theme, in the picker's order (command palette). */
   toggleFamily: () => void
 }
 
@@ -71,7 +74,7 @@ function createState(): ThemeState {
       preference.value = oppositeAppearance(theme.value)
     },
     toggleFamily: () => {
-      family.value = family.value === 'calepin' ? 'graphite' : 'calepin'
+      family.value = nextThemeFamily(family.value)
     },
   }
 }

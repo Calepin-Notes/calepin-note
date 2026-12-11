@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { themeStepQuery, themeStepRedirect } from '@/helpers/account_update'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -21,6 +22,13 @@ const routes: RouteRecordRaw[] = [
       { path: 'settings', name: 'settings', component: () => import('@/pages/app/SettingsPage.vue') },
       { path: 'stats', name: 'stats', component: () => import('@/pages/app/StatsPage.vue') },
     ],
+  },
+  {
+    // Theme step of the first entry (SPEC §8.9), shown once per account.
+    path: '/welcome',
+    name: 'welcome',
+    component: () => import('@/pages/app/WelcomePage.vue'),
+    meta: { requiresAuth: true },
   },
   {
     path: '/login',
@@ -73,6 +81,11 @@ router.beforeEach(async (to) => {
   }
   if (to.meta.guestOnly && auth.isAuthenticated) {
     return { name: 'home' }
+  }
+  if (auth.user && to.meta.requiresAuth) {
+    const redirect = themeStepRedirect(auth.user, to.name)
+    if (redirect === 'welcome') return { name: 'welcome', query: themeStepQuery(to.fullPath) }
+    if (redirect) return { name: redirect }
   }
   return true
 })

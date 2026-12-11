@@ -5,7 +5,7 @@
  */
 
 import { BaseModel, column } from '@adonisjs/lucid/orm'
-import type { AgentAction, AttachmentMimeType, RevisionAuthorKind, NoteStatus, SyncMutationResult, Locale, Plan } from '@calepin/shared'
+import type { AgentAction, AttachmentMimeType, RevisionAuthorKind, NoteStatus, SyncMutationResult, Locale, Plan, ThemeFamily } from '@calepin/shared'
 import { DateTime } from 'luxon'
 import type { UserTokenType } from '#constants/user_tokens'
 
@@ -299,7 +299,7 @@ export class UserTokenSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'email', 'emailVerifiedAt', 'id', 'locale', 'password', 'plan', 'planExpiresAt', 'recoveryCodes', 'storageUsedBytes', 'timeZone', 'totpSecret', 'updatedAt'] as const
+  static $columns = ['createdAt', 'deletedAt', 'email', 'emailVerifiedAt', 'id', 'locale', 'password', 'plan', 'planExpiresAt', 'recoveryCodes', 'storageUsedBytes', 'theme', 'themeStepSeenAt', 'timeZone', 'totpSecret', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -323,6 +323,10 @@ export class UserSchema extends BaseModel {
   declare recoveryCodes: string[] | null
   @column()
   declare storageUsedBytes: number
+  @column()
+  declare theme: ThemeFamily | null
+  @column.dateTime()
+  declare themeStepSeenAt: DateTime | null
   @column()
   declare timeZone: string
   @column({ serializeAs: null })

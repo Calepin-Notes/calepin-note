@@ -1,5 +1,5 @@
 import vine from '@vinejs/vine'
-import { isTimeZone, maxTimeZoneLength } from '@calepin/shared'
+import { isTimeZone, maxTimeZoneLength, themeFamilies } from '@calepin/shared'
 
 const timeZoneRule = vine.createRule((value, _options, field) => {
   if (!isTimeZone(value)) {
@@ -7,6 +7,12 @@ const timeZoneRule = vine.createRule((value, _options, field) => {
   }
 })
 
+/**
+ * Every field is optional and only the ones given change; `themeStepSeen`
+ * can only be set (the step is shown once per account).
+ */
 export const updateAccountValidator = vine.create({
-  timeZone: vine.string().trim().maxLength(maxTimeZoneLength).use(timeZoneRule()),
+  timeZone: vine.string().trim().maxLength(maxTimeZoneLength).use(timeZoneRule()).optional(),
+  theme: vine.enum(themeFamilies).optional(),
+  themeStepSeen: vine.literal(true).optional(),
 })

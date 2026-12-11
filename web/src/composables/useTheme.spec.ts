@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
-import { themeColors } from '@calepin/shared/brand'
+import { themeColors, themeFamilies, themeOf } from '@calepin/shared/brand'
 import { themeFamilyStorageKey, themeStorageKey } from '@/helpers/theme'
 import { resetTheme, useTheme } from './useTheme'
 
@@ -155,16 +155,36 @@ test('keeps the color theme when toggling light and dark', async () => {
   expect(document.documentElement.dataset.theme).toBe('graphite-dark')
 })
 
-test('switches to the other color theme', async () => {
+test('switches to the next color theme, back to Calepin after the last', async () => {
   const { toggleFamily, family } = useTheme()
 
   toggleFamily()
   await nextTick()
   expect(family.value).toBe('graphite')
+  expect(document.documentElement.dataset.theme).toBe('graphite-light')
 
+  for (const expected of themeFamilies.slice(2)) {
+    toggleFamily()
+    expect(family.value).toBe(expected)
+  }
   toggleFamily()
   await nextTick()
+  expect(family.value).toBe('calepin')
   expect(document.documentElement.dataset.theme).toBe('light')
+})
+
+test.each(themeFamilies)('shows the %s color theme light and dark', async (chosen) => {
+  const { setFamily, setPreference } = useTheme()
+
+  setFamily(chosen)
+  setPreference('dark')
+  await nextTick()
+
+  expect(document.documentElement.dataset.theme).toBe(themeOf(chosen, 'dark'))
+  expect(metaContents()).toEqual([
+    themeColors[themeOf(chosen, 'dark')].theme,
+    themeColors[themeOf(chosen, 'dark')].theme,
+  ])
 })
 
 test('tints the browser chrome with the Graphite colors', async () => {

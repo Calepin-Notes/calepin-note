@@ -1,4 +1,5 @@
 import {
+  defaultThemeFamily,
   isDarkTheme,
   themeColors,
   themeFamilies,
@@ -19,8 +20,10 @@ export type ThemePreference = (typeof themePreferences)[number]
 export const themeStorageKey = 'appearance.theme'
 
 /**
- * Color theme of this device (SPEC §8 bis): Calepin, the reference
- * identity (default), or Graphite. Each comes in light and dark.
+ * Color theme (SPEC §8.9, §8 bis): Calepin, the reference identity
+ * (default), or one of the optional families; each comes in light and
+ * dark. The choice belongs to the account (`AuthUser.theme`); this copy
+ * gives the first paint its colors and keeps the choice offline.
  */
 export const themeFamilyStorageKey = 'appearance.palette'
 
@@ -45,11 +48,29 @@ export function parseThemePreference(raw: string | null): ThemePreference {
 
 /** Stored color theme (JSON), falling back to Calepin. */
 export function parseThemeFamily(raw: string | null): ThemeFamily {
-  return parseStored(raw, themeFamilies, 'calepin')
+  return parseStored(raw, themeFamilies, defaultThemeFamily)
+}
+
+/** The family after this one, back to the first after the last (command palette). */
+export function nextThemeFamily(family: ThemeFamily): ThemeFamily {
+  const next = themeFamilies[(themeFamilies.indexOf(family) + 1) % themeFamilies.length]
+  return next ?? defaultThemeFamily
+}
+
+/**
+ * The family to record on the account, or `null` when there is nothing to
+ * record: the account already has the device's family, or it has none and
+ * the device shows the default (nothing was ever chosen).
+ */
+export function themeFamilyToRecord(
+  accountFamily: ThemeFamily | null,
+  deviceFamily: ThemeFamily
+): ThemeFamily | null {
+  return deviceFamily === (accountFamily ?? defaultThemeFamily) ? null : deviceFamily
 }
 
 /** Light or dark, for a preference and the system's scheme. */
-function appearanceOf(preference: ThemePreference, systemPrefersDark: boolean): ThemeAppearance {
+function chosenAppearance(preference: ThemePreference, systemPrefersDark: boolean): ThemeAppearance {
   if (preference !== 'system') return preference
   return systemPrefersDark ? 'dark' : 'light'
 }
@@ -60,7 +81,7 @@ export function effectiveTheme(
   family: ThemeFamily,
   systemPrefersDark: boolean
 ): ThemeName {
-  return themeOf(family, appearanceOf(preference, systemPrefersDark))
+  return themeOf(family, chosenAppearance(preference, systemPrefersDark))
 }
 
 /** The forced appearance that switches away from the theme shown. */
