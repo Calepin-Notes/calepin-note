@@ -1,0 +1,41 @@
+import { beforeEach, expect, test, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
+import { useAuthStore } from '@/stores/auth'
+import { router } from './index'
+
+vi.mock('@/pages/shared/SharedNotePage.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/pages/auth/LoginPage.vue', () => ({ default: { template: '<div />' } }))
+
+const slug = 'AAAAAAAAAAAAAAAAAAAAAA'
+
+beforeEach(() => {
+  setActivePinia(createPinia())
+})
+
+test('opens the public page of a shared note without loading the session', async () => {
+  const load = vi.spyOn(useAuthStore(), 'load').mockResolvedValue()
+
+  await router.push(`/s/${slug}`)
+
+  expect(router.currentRoute.value.name).toBe('shared-note')
+  expect(router.currentRoute.value.params.slug).toBe(slug)
+  expect(load).not.toHaveBeenCalled()
+})
+
+test('the public page is neither guarded nor for guests only', () => {
+  const { meta } = router.resolve(`/s/${slug}`)
+
+  expect(meta.public).toBe(true)
+  expect(meta.requiresAuth).toBeUndefined()
+  expect(meta.guestOnly).toBeUndefined()
+})
+
+test('still sends a signed-out visitor of the app to the login page', async () => {
+  const load = vi.spyOn(useAuthStore(), 'load').mockResolvedValue()
+
+  await router.push('/settings')
+
+  expect(load).toHaveBeenCalled()
+  expect(router.currentRoute.value.name).toBe('login')
+  expect(router.currentRoute.value.query.redirect).toBe('/settings')
+})

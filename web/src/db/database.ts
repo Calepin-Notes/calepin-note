@@ -5,6 +5,7 @@ import type {
   Note,
   NoteTag,
   Notebook,
+  SharedNote,
   SyncEntity,
   SyncMutation,
   SyncRejectionReason,
@@ -139,6 +140,8 @@ export class LocalDatabase extends Dexie {
   github_snippets!: EntityTable<GithubSnippetRow, 'key'>
   /** Tasks checked per revision, as answered by the server (activity statistics cache). */
   task_checks!: EntityTable<TaskCheck, 'id'>
+  /** Public links of notes (SPEC §8.8): written by the server, pulled, never in the outbox. */
+  shared_notes!: EntityTable<SharedNote, 'id'>
 
   constructor(name: string) {
     super(name)
@@ -193,6 +196,10 @@ export class LocalDatabase extends Dexie {
     // v8 (phase 10): tasks checked per revision, fetched for the activity
     // statistics and cached on the device only (never pushed), pruned by `at`.
     this.version(8).stores({ task_checks: 'id, at' })
+    // v9 (issue #140): public links of notes, pulled from the server (never
+    // pushed). The table starts empty: the sync engine pulls again from 0 once
+    // (`ensurePullBackfill`) to receive the links created before this version.
+    this.version(9).stores({ shared_notes: 'id, note_id' })
     this.use(noteSummariesMiddleware)
   }
 

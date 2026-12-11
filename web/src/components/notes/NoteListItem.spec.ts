@@ -18,6 +18,7 @@ interface ItemProps {
   highlight?: HighlightTerms | null
   snippet?: string | null
   blinking?: boolean
+  shared?: boolean
 }
 
 // Rows share one minute clock: a row left mounted would keep it running.
@@ -176,6 +177,14 @@ test('puts the dragged ids in the drag data', async () => {
 
   expect(dataTransfer.setData).toHaveBeenCalledExactlyOnceWith(dragTypes.notes, JSON.stringify(['a', 'b']))
   expect(dataTransfer.effectAllowed).toBe('move')
+})
+
+test('shows no shared badge by default', () => {
+  expect(mountItem().find('[data-testid="shared-badge"]').exists()).toBe(false)
+})
+
+test('shows the shared badge on a note with a public link', () => {
+  expect(mountItem({ shared: true }).get('[data-testid="shared-badge"]').text()).toBe('Shared')
 })
 
 test('shows no conflict badge by default', () => {

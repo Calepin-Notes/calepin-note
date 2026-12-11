@@ -1,0 +1,36 @@
+{
+  "share": {
+    "action": "Partager…",
+    "badge": "Partagée",
+    "dialog": {
+      "title": "Partager cette note",
+      "explanation": "Toute personne qui a le lien peut lire cette note, sans compte. Elle est en lecture seule et montre toujours la dernière version synchronisée.",
+      "link": "Lien public",
+      "create": "Créer un lien public",
+      "open": "Ouvrir",
+      "revoke": "Révoquer le lien",
+      "revokeConfirm": "Révoquer ce lien ? Il ne fonctionnera plus pour personne. Partager la note à nouveau crée un nouveau lien.",
+      "confirmRevoke": "Révoquer",
+      "cancel": "Annuler",
+      "close": "Fermer",
+      "offline": "Vous êtes hors ligne. Un lien public ne peut être créé ou révoqué qu'une fois connecté.",
+      "problems": {
+        "offline": "Le serveur est injoignable. Rien n'a été modifié : réessayez une fois connecté.",
+        "failed": "La demande a échoué. Rien n'a été modifié : synchronisez la note, puis réessayez."
+      }
+    },
+    "public": {
+      "loading": "Chargement de la note…",
+      "untitled": "Sans titre",
+      "updated": "Dernière mise à jour le {date}",
+      "empty": "Cette note est vide.",
+      "content": "Contenu de la note",
+      "notFoundTitle": "Ce lien n'existe pas ou n'est plus partagé",
+      "notFoundBody": "Demandez un nouveau lien à la personne qui vous l'a envoyé.",
+      "errorTitle": "La note n'a pas pu être chargée",
+      "errorBody": "Vérifiez votre connexion, puis réessayez.",
+      "retry": "Réessayer",
+      "footer": "Partagé avec {name}"
+    }
+  }
+}

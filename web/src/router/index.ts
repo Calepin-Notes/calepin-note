@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { sharedNotePathPrefix } from '@calepin/shared'
 import { useAuthStore } from '@/stores/auth'
 import { themeStepQuery, themeStepRedirect } from '@/helpers/account_update'
 
@@ -8,6 +9,11 @@ declare module 'vue-router' {
     requiresAuth?: boolean
     /** Only for signed-out visitors (login, register). */
     guestOnly?: boolean
+    /**
+     * Outside the account (the public page of a shared note): the guard does
+     * not even load the session, signed in or not.
+     */
+    public?: boolean
   }
 }
 
@@ -58,6 +64,13 @@ const routes: RouteRecordRaw[] = [
     name: 'verify-email',
     component: () => import('@/pages/auth/VerifyEmailPage.vue'),
   },
+  {
+    // Public page of a shared note (SPEC §8.8): for anyone who has the link.
+    path: `${sharedNotePathPrefix}:slug`,
+    name: 'shared-note',
+    component: () => import('@/pages/shared/SharedNotePage.vue'),
+    meta: { public: true },
+  },
   { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },
 ]
 
@@ -75,6 +88,7 @@ export const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+  if (to.meta.public) return true
   const auth = useAuthStore()
   await auth.load().catch(() => undefined)
   if (to.meta.requiresAuth && !auth.isAuthenticated) {

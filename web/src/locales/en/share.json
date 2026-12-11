@@ -1,0 +1,36 @@
+{
+  "share": {
+    "action": "Share…",
+    "badge": "Shared",
+    "dialog": {
+      "title": "Share this note",
+      "explanation": "Anyone with the link can read this note, without an account. It is read-only and always shows the latest synced version.",
+      "link": "Public link",
+      "create": "Create public link",
+      "open": "Open",
+      "revoke": "Revoke link",
+      "revokeConfirm": "Revoke this link? It will stop working for everyone who has it. Sharing the note again creates a new link.",
+      "confirmRevoke": "Revoke",
+      "cancel": "Cancel",
+      "close": "Close",
+      "offline": "You are offline. A public link can only be created or revoked while connected.",
+      "problems": {
+        "offline": "The server could not be reached. Nothing was changed: try again once connected.",
+        "failed": "The request failed. Nothing was changed: sync the note, then try again."
+      }
+    },
+    "public": {
+      "loading": "Loading the note…",
+      "untitled": "Untitled",
+      "updated": "Last updated on {date}",
+      "empty": "This note is empty.",
+      "content": "Note content",
+      "notFoundTitle": "This link does not exist or is no longer shared",
+      "notFoundBody": "Ask the person who sent it to you for a new link.",
+      "errorTitle": "The note could not be loaded",
+      "errorBody": "Check your connection, then try again.",
+      "retry": "Try again",
+      "footer": "Shared with {name}"
+    }
+  }
+}

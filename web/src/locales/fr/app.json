@@ -10,6 +10,7 @@
     "copy": {
       "id": "Identifiant copié",
       "secret": "Jeton copié",
+      "link": "Lien copié",
       "command": "Commande copiée",
       "setupKey": "Clé copiée",
       "recoveryCodes": "Codes de récupération copiés",

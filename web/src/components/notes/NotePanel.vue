@@ -11,6 +11,7 @@ import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
+import { useSharesStore } from '@/stores/shares'
 import { useSyncStore } from '@/stores/sync'
 import BaseSearchSelect from '@/components/base/BaseSearchSelect.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
@@ -18,6 +19,7 @@ import EditorHeader from '@/components/editor/EditorHeader.vue'
 import NoteBody from '@/components/editor/NoteBody.vue'
 import ExportNotice from '@/components/export/ExportNotice.vue'
 import EmptyNoteTemplateButton from '@/components/templates/EmptyNoteTemplateButton.vue'
+import SharedBadge from '@/components/share/SharedBadge.vue'
 import ConflictBanner from './ConflictBanner.vue'
 import NoteTagEditor from './NoteTagEditor.vue'
 
@@ -32,6 +34,7 @@ const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
 const notes = useNotesStore()
 const sync = useSyncStore()
+const shares = useSharesStore()
 const note = computed(() => navigation.openNote)
 const conflict = computed(() => (note.value ? (sync.conflictByCopyId.get(note.value.id) ?? null) : null))
 const draft = useNoteDraft(note, notes.saveDraft, { keepCopy: notes.keepDraftCopy })
@@ -73,12 +76,13 @@ const statusChoices = computed(() =>
     </EditorHeader>
     <ConflictBanner v-if="conflict" :conflict="conflict" />
     <ExportNotice :scopes="['note']" />
-    <p class="text-xs text-cocoa-soft">
+    <p class="flex flex-wrap items-center gap-2 text-xs text-cocoa-soft">
       {{
         note.trashed_at
           ? t('notes.editor.trashed', { date: format(note.trashed_at) })
           : t('notes.editor.updated', { date: format(note.updated_at, 'dateTime') })
       }}
+      <SharedBadge v-if="!note.trashed_at && shares.isShared(note.id)" />
     </p>
     <label :for="titleId" class="sr-only">{{ t('notes.editor.title') }}</label>
     <input

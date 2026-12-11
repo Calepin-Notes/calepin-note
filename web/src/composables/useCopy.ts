@@ -4,7 +4,7 @@ import { readonly, ref } from 'vue'
 export const copyNoticeMs = 2000
 
 /** What was copied: names the notice (`app.copy.<kind>`). */
-export type CopyKind = 'id' | 'secret' | 'command' | 'setupKey' | 'recoveryCodes'
+export type CopyKind = 'id' | 'secret' | 'command' | 'setupKey' | 'recoveryCodes' | 'link'
 
 export type CopyNotice = CopyKind | 'failed'
 
@@ -21,7 +21,7 @@ function show(next: CopyNotice): void {
 /**
  * Copies text to the clipboard and announces the result: ids of notes,
  * notebooks and tags (SPEC §8.7, agents take ids), a new MCP token and its
- * connection command.
+ * connection command, the public link of a note.
  */
 export function useCopy() {
   async function copy(text: string, kind: CopyKind): Promise<void> {

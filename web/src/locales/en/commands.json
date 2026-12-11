@@ -17,7 +17,8 @@
     },
     "note": {
       "new": "New note",
-      "duplicate": "Duplicate the note"
+      "duplicate": "Duplicate the note",
+      "share": "Share the note"
     },
     "history": {
       "back": "Back to the previous note",

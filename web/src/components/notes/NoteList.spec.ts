@@ -262,3 +262,31 @@ test('New note opens the template picker instead of creating a note when templat
   expect([templates.pickerOpen, templates.pickerOffersBlank]).toEqual([true, true])
   expect(useNotesStore().all).toEqual([])
 })
+
+test('marks the notes that have an active public link, and only those', async () => {
+  const [sharedId, revokedId] = await createNotes(['Public', 'Private again'])
+  const base = {
+    user_id: TEST_USER_ID,
+    revision: 1,
+    sync_seq: 1,
+    created_at: '2026-12-10T10:00:00.000Z',
+    updated_at: '2026-12-10T10:00:00.000Z',
+    deleted_at: null,
+  }
+  await useLocalDatabase().shared_notes.bulkPut([
+    { ...base, id: 's1', note_id: sharedId ?? '', public_slug: 'AAAAAAAAAAAAAAAAAAAAAA', revoked_at: null },
+    {
+      ...base,
+      id: 's2',
+      note_id: revokedId ?? '',
+      public_slug: 'BBBBBBBBBBBBBBBBBBBBBB',
+      revoked_at: '2026-12-10T11:00:00.000Z',
+    },
+  ])
+
+  const wrapper = mountWithStores(NoteList)
+
+  await eventually(() => expect(wrapper.findAll('[data-testid="shared-badge"]')).toHaveLength(1))
+  const row = wrapper.findAll('[data-testid="note-item"]').find((item) => item.text().includes('Public'))
+  expect(row?.find('[data-testid="shared-badge"]').exists()).toBe(true)
+})

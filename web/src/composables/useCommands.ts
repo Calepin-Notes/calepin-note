@@ -9,6 +9,7 @@ import { useOnboardingStore } from '@/stores/onboarding'
 import { useTourStore } from '@/stores/tour'
 import { usePaletteStore } from '@/stores/palette'
 import { useSearchStore } from '@/stores/search'
+import { useSharesStore } from '@/stores/shares'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { useSyncStore } from '@/stores/sync'
 import { useTemplatesStore } from '@/stores/templates'
@@ -30,6 +31,7 @@ export function useCommands() {
     palette: usePaletteStore(),
     sync: useSyncStore(),
     search: useSearchStore(),
+    shares: useSharesStore(),
     templates: useTemplatesStore(),
     onboarding: useOnboardingStore(),
     tour: useTourStore(),
