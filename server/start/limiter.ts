@@ -27,12 +27,28 @@ export const throttleRegistration = limiter.define('registration', (ctx) => {
     .usingKey(`ip:${ctx.request.ip()}`)
 })
 
+/**
+ * Requests per minute an IP may send to sign-in, e-mail confirmation and
+ * password reset. Raised only by the end-to-end run, whose parallel workers
+ * all share one address.
+ */
+export const authLimitPerMinute = env.get('AUTH_LIMIT_PER_MINUTE') ?? 30
+
 export const throttleAuth = limiter.define('auth', (ctx) => {
-  return limiter.allowRequests(30).every('1 minute').usingKey(`ip:${ctx.request.ip()}`)
+  return limiter
+    .allowRequests(authLimitPerMinute)
+    .every('1 minute')
+    .usingKey(`ip:${ctx.request.ip()}`)
 })
 
+/** Mails (forgotten password, confirmation again) an IP may ask for per 15 minutes; raised like `authLimitPerMinute`. */
+export const emailsLimitPer15Minutes = env.get('EMAILS_LIMIT_PER_15_MINUTES') ?? 5
+
 export const throttleEmails = limiter.define('emails', (ctx) => {
-  return limiter.allowRequests(5).every('15 minutes').usingKey(`ip:${ctx.request.ip()}`)
+  return limiter
+    .allowRequests(emailsLimitPer15Minutes)
+    .every('15 minutes')
+    .usingKey(`ip:${ctx.request.ip()}`)
 })
 
 /**
