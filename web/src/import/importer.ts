@@ -1,4 +1,5 @@
 import { classifyImportFile, folderNames, type NoteFileKind, type SkippedFile } from '@/helpers/import_files'
+import { buildImageIndex, namedImageFile, type ImageIndex, type IndexedImage } from '@/helpers/import_images'
 import { importedNote, markdownDraft, type ImportedNote, type NoteDraft } from '@/helpers/import_note'
 import { decodeText } from '@/helpers/import_text'
 import { readHtmlNote } from './html_note'
@@ -19,11 +20,20 @@ export interface ImportSource {
   /** `File.lastModified`, when known. */
   modified?: number
   read: () => Promise<Uint8Array>
+  /** Image files picked with this one (same folder pick, same archive), by key. */
+  images: ImageIndex
 }
 
 export interface CollectedSources {
   sources: ImportSource[]
   skipped: SkippedFile[]
+}
+
+/** What one picked file holds; `images` are those its sources do not index yet. */
+interface PickedFile {
+  sources: (Omit<ImportSource, 'images'> & { images?: ImageIndex })[]
+  skipped: SkippedFile[]
+  images: IndexedImage[]
 }
 
 /** Path of a picked file: relative to the picked folder when there is one. */
@@ -32,42 +42,57 @@ function pickedPath(file: File): { path: string; fromFolder: boolean } {
   return relative ? { path: relative, fromFolder: true } : { path: file.name, fromFolder: false }
 }
 
-async function archiveSources(file: File): Promise<CollectedSources> {
+/** Notes of an archive find their images in the archive, by their paths in it. */
+async function archiveSources(file: File): Promise<PickedFile> {
   try {
-    const { entries, skipped } = await unzipNoteFiles(new Uint8Array(await file.arrayBuffer()))
-    const sources = entries.map((entry) => ({
+    const unzipped = await unzipNoteFiles(new Uint8Array(await file.arrayBuffer()))
+    const images = buildImageIndex(unzipped.images)
+    const sources = unzipped.entries.map((entry) => ({
       path: entry.path,
       folders: folderNames(entry.path),
       kind: entry.kind,
       read: entry.read,
+      images,
     }))
-    return { sources, skipped }
+    return { sources, skipped: unzipped.skipped, images: [] }
   } catch {
-    return { sources: [], skipped: [{ path: file.name, reason: 'unreadable' }] }
+    return { sources: [], skipped: [{ path: file.name, reason: 'unreadable' }], images: [] }
   }
 }
 
-async function fileSources(file: File): Promise<CollectedSources> {
+async function fileSources(file: File): Promise<PickedFile> {
   const { path, fromFolder } = pickedPath(file)
   const kind = classifyImportFile(path, file.size)
-  if (kind === 'ignored' || kind === 'image') return { sources: [], skipped: [] }
+  if (kind === 'ignored') return { sources: [], skipped: [], images: [] }
+  if (kind === 'image') {
+    const image = { path, size: file.size, file: async () => namedImageFile(file, path) }
+    return { sources: [], skipped: [], images: [image] }
+  }
   if (kind === 'zip') return archiveSources(file)
-  if (kind !== 'markdown' && kind !== 'html') return { sources: [], skipped: [{ path, reason: kind }] }
-  const source: ImportSource = {
+  if (kind !== 'markdown' && kind !== 'html') {
+    return { sources: [], skipped: [{ path, reason: kind }], images: [] }
+  }
+  const source = {
     path,
     folders: folderNames(path, { stripRoot: fromFolder }),
     kind,
     modified: file.lastModified || undefined,
     read: async () => new Uint8Array(await file.arrayBuffer()),
   }
-  return { sources: [source], skipped: [] }
+  return { sources: [source], skipped: [], images: [] }
 }
 
-/** Lists what the picked files hold, archives opened, in the order given. */
+/**
+ * Lists what the picked files hold, archives opened, in the order given.
+ * Image files are not sources: each note file knows those picked with it.
+ */
 export async function collectSources(files: readonly File[]): Promise<CollectedSources> {
   const collected = await Promise.all(files.map(fileSources))
+  const picked = buildImageIndex(collected.flatMap((item) => item.images))
   return {
-    sources: collected.flatMap((item) => item.sources),
+    sources: collected.flatMap((item) =>
+      item.sources.map((source) => ({ ...source, images: source.images ?? picked }))
+    ),
     skipped: collected.flatMap((item) => item.skipped),
   }
 }
@@ -84,6 +109,7 @@ async function htmlDraft(source: ImportSource, text: string): Promise<NoteDraft>
     created: note.created,
     updated: note.updated,
     images: note.imageMarkers.length,
+    inlineImages: note.inlineImages,
   }
 }
 

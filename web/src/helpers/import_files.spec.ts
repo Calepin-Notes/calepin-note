@@ -37,8 +37,15 @@ test.each(['.DS_Store', 'Work/.DS_Store', '.git/config.md', '__MACOSX/Work/._not
   }
 )
 
-test('ignores image files, counted where notes show them', () => {
-  expect(isIgnoredPath('Pie.assets/image-1.png')).toBe(true)
+test('keeps image files: notes may show them', () => {
+  expect(isIgnoredPath('Pie.assets/image-1.png')).toBe(false)
+  expect(isIgnoredPath('.thumbnails/image-1.png')).toBe(true)
+})
+
+test('classifies an image as an image, whatever its size', () => {
+  expect(classifyImportFile('Pie.assets/image-1.png', 10)).toBe('image')
+  expect(classifyImportFile('scan.TIFF', 10)).toBe('image')
+  expect(classifyImportFile('photo.jpg', maxImportFileBytes + 1)).toBe('image')
 })
 
 test('keeps note files and unknown files', () => {

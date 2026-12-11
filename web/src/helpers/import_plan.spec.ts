@@ -3,7 +3,7 @@ import { entityFieldLimits, type Note, type NoteTag, type Notebook, type Tag } f
 import type { EntityWrite } from '@/db/writes'
 import { buildNotebook, buildTag, type EntityContext } from './entities'
 import type { ImportedNote } from './import_note'
-import { planImportChunk, type ImportPlanInput } from './import_plan'
+import { findImportedNotes, planImportChunk, type ImportPlanInput } from './import_plan'
 
 const now = '2026-12-10T12:00:00.000Z'
 
@@ -24,6 +24,7 @@ function imported(overrides: Partial<ImportedNote>): ImportedNote {
     created_at: '2024-05-01T08:00:00.000Z',
     updated_at: '2024-06-01T09:00:00.000Z',
     images: 0,
+    inlineImages: [],
     truncated: false,
     ...overrides,
   }
@@ -177,4 +178,71 @@ test('writes notebooks before the notes they hold', () => {
   const result = plan({ notes: [imported({ notebook: ['A'], tags: ['t'] })] })
 
   expect(result.writes.map((write) => write.entity)).toEqual(['notebooks', 'tags', 'notes', 'note_tags'])
+})
+
+test('gives the id of each note written, in the order of the imported notes', () => {
+  const { writes, noteIds } = plan({ notes: [imported({ title: 'A' }), imported({ title: 'B' })] })
+
+  const titles = new Map(
+    writes.flatMap((write) =>
+      write.entity === 'notes' ? [[write.record.id, write.record.title] as const] : []
+    )
+  )
+  expect(noteIds.map((id) => titles.get(id))).toEqual(['A', 'B'])
+})
+
+const work = buildNotebook({ userId: 'u1', id: 'work', now }, { name: 'Work', parentId: null, position: 2 })
+const projects = buildNotebook(
+  { userId: 'u1', id: 'projects', now },
+  { name: 'Projects', parentId: 'work', position: 1 }
+)
+const stored = [
+  { id: 'n1', title: 'Roadmap', notebook_id: 'projects', trashed_at: null },
+  { id: 'n2', title: 'Roadmap', notebook_id: 'projects', trashed_at: null },
+  { id: 'n3', title: 'Roadmap', notebook_id: 'work', trashed_at: null },
+  { id: 'n4', title: 'Roadmap', notebook_id: 'projects', trashed_at: now },
+  { id: 'n5', title: 'Loose', notebook_id: 'inbox', trashed_at: null },
+  { id: 'n6', title: 'Loose', notebook_id: 'work', trashed_at: null },
+]
+
+function find(note: { title: string; notebook: string[] }, targetId: string | null = null) {
+  return findImportedNotes({
+    note,
+    notes: stored,
+    notebooks: [inbox, work, projects],
+    targetId,
+    defaultNotebookId: 'inbox',
+  }).map((found) => found.id)
+}
+
+test('finds every note an earlier import wrote for a file, out of the trash', () => {
+  expect(find({ title: 'Roadmap', notebook: ['work', 'PROJECTS'] })).toEqual(['n1', 'n2'])
+})
+
+test('looks under the import target, and in the default notebook for a file without folder', () => {
+  expect(find({ title: 'Roadmap', notebook: ['Projects'] }, 'work')).toEqual(['n1', 'n2'])
+  expect(find({ title: 'Loose', notebook: [] })).toEqual(['n5'])
+  expect(find({ title: 'Loose', notebook: [] }, 'work')).toEqual(['n6'])
+})
+
+test('finds nothing for a notebook that does not exist or a title that changed', () => {
+  expect(find({ title: 'Roadmap', notebook: ['Work', 'Archive'] })).toEqual([])
+  expect(find({ title: 'Roadmap v2', notebook: ['Work', 'Projects'] })).toEqual([])
+})
+
+test('compares the title as the import stored it, cut at its limit', () => {
+  const long = 'x'.repeat(entityFieldLimits.title + 10)
+  const notes = [
+    { id: 'n1', title: long.slice(0, entityFieldLimits.title), notebook_id: 'inbox', trashed_at: null },
+  ]
+
+  const found = findImportedNotes({
+    note: { title: long, notebook: [] },
+    notes,
+    notebooks: [inbox],
+    targetId: null,
+    defaultNotebookId: 'inbox',
+  })
+
+  expect(found).toHaveLength(1)
 })

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { maxAttachmentsBytesPerUser } from '@calepin/shared'
 import { ApiError } from '@/api/errors'
 import { freshTestDatabase, closeTestDatabase, TEST_USER_ID } from '@/db/test_database'
 import { useLocalDatabase } from '@/db/session'
@@ -72,7 +73,50 @@ test('keeps adding the other files when one is refused, and says why', async () 
 })
 
 test('adds nothing before it is started', async () => {
-  expect(await useAttachmentsStore().addImages('n1', [imageFile()])).toEqual([])
+  const store = useAttachmentsStore()
+
+  expect(await store.addImages('n1', [imageFile('a.png'), imageFile('b.png')])).toEqual([])
+  expect(store.notice).toEqual({ reason: 'storage', filename: 'a.png' })
+})
+
+test('attaches one image and gives its id and reference, without a notice', async () => {
+  const store = await started()
+
+  const attached = await store.attachImage('n1', imageFile('cat.png'))
+
+  if (!('id' in attached)) throw new Error('Expected an attachment')
+  expect(attached.reference).toBe(`![cat](attachment:${attached.id})`)
+  expect(await useLocalDatabase().attachments.get(attached.id)).toMatchObject({
+    note_id: 'n1',
+    upload_state: 'pending',
+  })
+  expect(store.notice).toBeNull()
+})
+
+test('gives the reason one image was refused, without a notice', async () => {
+  const store = await started()
+
+  expect(await store.attachImage('n1', imageFile('notes.pdf', 'application/pdf'))).toEqual({
+    reason: 'not_image',
+  })
+  expect(await store.attachImage('n1', imageFile('a.svg', 'image/svg+xml'))).toEqual({
+    reason: 'unsupported',
+  })
+  expect(store.notice).toBeNull()
+})
+
+test('refuses one image past the quota of the account when asked to check it', async () => {
+  const store = await started()
+  const first = await store.attachImage('n1', imageFile())
+  if (!('id' in first)) throw new Error('Expected an attachment')
+  await useLocalDatabase().attachments.update(first.id, { size_bytes: maxAttachmentsBytesPerUser })
+
+  expect(await store.attachImage('n1', imageFile(), { withinQuota: true })).toEqual({ reason: 'quota' })
+  expect(await store.attachImage('n1', imageFile())).toHaveProperty('id')
+})
+
+test('says the storage is unavailable for one image before it is started', async () => {
+  expect(await useAttachmentsStore().attachImage('n1', imageFile())).toEqual({ reason: 'storage' })
 })
 
 test('counts files the server refused for good', async () => {

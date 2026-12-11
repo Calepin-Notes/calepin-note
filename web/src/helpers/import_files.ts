@@ -20,6 +20,11 @@ const kindByExtension: Record<string, ImportKind> = {
   webp: 'image',
   heic: 'image',
   svg: 'image',
+  avif: 'image',
+  bmp: 'image',
+  ico: 'image',
+  tif: 'image',
+  tiff: 'image',
 }
 
 /** Extensions offered by the file picker. */
@@ -53,16 +58,14 @@ const systemFiles = new Set(['thumbs.db', 'desktop.ini'])
 
 /**
  * Files no one chose to import: hidden files and folders (`.DS_Store`,
- * `.git/`…), macOS archive metadata, Windows folder files. Image files are
- * left out too: images are counted where notes show them.
+ * `.git/`…), macOS archive metadata, Windows folder files.
  */
 export function isIgnoredPath(path: string): boolean {
   const segments = pathSegments(path)
   const name = segments.at(-1) ?? ''
   return (
     segments.some((segment) => segment.startsWith('.') || segment === '__MACOSX') ||
-    systemFiles.has(name.toLowerCase()) ||
-    importKind(path) === 'image'
+    systemFiles.has(name.toLowerCase())
   )
 }
 
@@ -97,12 +100,14 @@ export interface SkippedFile {
 
 /**
  * What the import does with a file: reads it (its kind), leaves it out
- * silently (`ignored`), or reports why it was skipped.
+ * silently (`ignored`), or reports why it was skipped. An image is never a
+ * note and never skipped: it is read when a note shows it, and reported there.
  */
 export function classifyImportFile(path: string, size: number): ImportKind | 'ignored' | SkipReason {
   if (isIgnoredPath(path)) return 'ignored'
   const kind = importKind(path)
   if (kind === null) return 'unsupported'
+  if (kind === 'image') return 'image'
   const limit = kind === 'zip' ? maxArchiveBytes : maxImportFileBytes
   return size > limit ? 'tooLarge' : kind
 }

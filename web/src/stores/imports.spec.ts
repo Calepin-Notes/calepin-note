@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import { entityFieldLimits } from '@calepin/shared'
 import { cleanUpLibraryTest, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
 import { useLocalDatabase } from '@/db/session'
@@ -26,6 +27,7 @@ function imported(overrides: Partial<ImportedNote>): ImportedNote {
     created_at: '2024-05-01T08:00:00.000Z',
     updated_at: '2024-06-01T09:00:00.000Z',
     images: 0,
+    inlineImages: [],
     truncated: false,
     ...overrides,
   }
@@ -65,15 +67,17 @@ test('publishes the report when the import ends', async () => {
 
   await imports.writeBatch([imported({ notebook: ['Work'], images: 2 }), imported({ truncated: true })], null)
   imports.skip({ path: 'broken.md', reason: 'unreadable' })
-  expect(imports.progress).toEqual({ done: 3, total: 3 })
+  expect(imports.progress).toEqual({ done: 3, total: 3, images: 0 })
   expect(imports.report).toBeNull()
   imports.finish()
 
   expect(imports.report).toEqual({
+    kind: 'import',
     notebooks: 1,
     notes: 2,
     tags: 0,
-    images: 2,
+    images: 0,
+    imageFailures: [],
     truncated: 1,
     skipped: [
       { path: 'budget.pdf', reason: 'unsupported' },
@@ -140,4 +144,79 @@ test('dismisses the report', () => {
   imports.dismiss()
 
   expect(imports.report).toBeNull()
+})
+
+test('gives the id of each note written, in order', async () => {
+  const imports = useImportsStore()
+  imports.begin()
+
+  const ids = await imports.writeBatch([imported({ title: 'A' }), imported({ title: 'B' })], null)
+
+  const notes = await useLocalDatabase().notes.bulkGet(ids)
+  expect(notes.map((note) => note?.title)).toEqual(['A', 'B'])
+  expect(await imports.writeBatch([], null)).toEqual([])
+})
+
+test('writes image references in a stored note, keeping its dates and queuing the change', async () => {
+  const imports = useImportsStore()
+  const db = useLocalDatabase()
+  imports.begin()
+  const [id = ''] = await imports.writeBatch(
+    [imported({ body: 'A <!-- image: a.png --> B <!-- image: b.png -->' })],
+    null
+  )
+  const outboxBefore = await db.outbox.count()
+
+  const used = await imports.writeImageReferences(id, [
+    { name: 'a.png', reference: '![a](attachment:1)' },
+    { name: 'b.png', reference: null },
+  ])
+
+  expect(used).toEqual([0])
+  expect(await db.notes.get(id)).toMatchObject({
+    body: 'A ![a](attachment:1) B <!-- image: b.png -->',
+    updated_at: '2024-06-01T09:00:00.000Z',
+  })
+  expect((await db.outbox.count()) - outboxBefore).toBe(1)
+})
+
+test('writes nothing when no marker is replaced or the note is gone', async () => {
+  const imports = useImportsStore()
+  const db = useLocalDatabase()
+  imports.begin()
+  const [id = ''] = await imports.writeBatch([imported({ body: '<!-- image: a.png -->' })], null)
+  const outboxBefore = await db.outbox.count()
+
+  expect(await imports.writeImageReferences(id, [{ name: 'a.png', reference: null }])).toEqual([])
+  expect(await imports.writeImageReferences('missing', [{ name: 'a.png', reference: 'x' }])).toEqual([])
+  expect(await db.outbox.count()).toBe(outboxBefore)
+})
+
+test('leaves the markers when the references would outgrow the note', async () => {
+  const imports = useImportsStore()
+  imports.begin()
+  const marker = '<!-- image: a.png -->'
+  const body = marker + 'x'.repeat(entityFieldLimits.body - marker.length)
+  const [id = ''] = await imports.writeBatch([imported({ body })], null)
+
+  const used = await imports.writeImageReferences(id, [
+    { name: 'a.png', reference: `![a](${'y'.repeat(40)})` },
+  ])
+
+  expect(used).toEqual([])
+  expect((await useLocalDatabase().notes.get(id))?.body).toBe(body)
+})
+
+test('reports the images attached and left out, and counts them in the progress', () => {
+  const imports = useImportsStore()
+  const missing = { note: 'a.md', name: 'a.png', reason: 'missing' as const }
+  imports.begin('reattach')
+  imports.expect(2, [])
+
+  imports.recordImages({ attached: 2, failures: [missing] })
+  imports.advance()
+  expect(imports.progress).toEqual({ done: 1, total: 2, images: 2 })
+  imports.finish()
+
+  expect(imports.report).toMatchObject({ kind: 'reattach', notes: 0, images: 2, imageFailures: [missing] })
 })

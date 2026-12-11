@@ -5,19 +5,22 @@
     "files": "Choisir des fichiers",
     "folder": "Choisir un dossier",
     "formats": "Fichiers .md et .html, ou archive .zip (par exemple un « Exporter tout »).",
-    "imagesNote": "Les images locales ne sont pas encore importées : leur emplacement est conservé dans la note.",
+    "imagesNote": "Les images rangées avec les notes (même dossier ou même archive) et les images intégrées deviennent des pièces jointes. Une image introuvable ou refusée laisse un marqueur à sa place dans la note.",
     "target": {
       "label": "Importer dans",
       "root": "Racine (nouveaux carnets)"
     },
     "busy": "Import en cours…",
     "progress": "{done} sur {total}",
+    "progressImages": "{done} sur {total}, {n} image | {done} sur {total}, {n} images",
     "report": {
       "title": "Import terminé",
       "notes": "Aucune note importée | {n} note importée | {n} notes importées",
       "notebooks": "{n} carnet créé | {n} carnets créés",
       "tags": "{n} étiquette créée | {n} étiquettes créées",
-      "images": "{n} image non importée | {n} images non importées",
+      "images": "{n} image importée | {n} images importées",
+      "imageFailures": "{n} image non importée | {n} images non importées",
+      "imageFailure": "{note}, {name} : {reason}",
       "truncated": "{n} note trop longue, coupée | {n} notes trop longues, coupées",
       "skipped": "{n} fichier ignoré | {n} fichiers ignorés",
       "skippedFile": "{path} : {reason}"
@@ -27,7 +30,24 @@
       "tooLarge": "fichier trop volumineux",
       "unreadable": "fichier illisible"
     },
+    "imageReason": {
+      "missing": "image introuvable dans les fichiers choisis",
+      "not_image": "ce fichier n’est pas une image",
+      "unsupported": "format d’image non pris en charge",
+      "unreadable": "image illisible",
+      "too_large": "image trop volumineuse",
+      "animated_too_large": "GIF animé trop volumineux",
+      "quota": "espace des pièces jointes du compte plein",
+      "storage": "enregistrement impossible sur cet appareil",
+      "note_missing": "note introuvable dans le carnet choisi"
+    },
     "empty": "Aucun fichier Markdown ou HTML à importer.",
+    "reattach": {
+      "action": "Rattacher des images",
+      "hint": "Des images n’ont pas été importées ? Choisissez de nouveau le même dossier ou la même archive, avec le même « Importer dans » : les images retrouvées sont rattachées aux notes déjà importées, sans créer de note.",
+      "title": "Rattachement terminé",
+      "empty": "Aucune image à rattacher : les notes de ces fichiers n’attendent plus d’image."
+    },
     "failure": "L’import s’est arrêté avant la fin. Les notes déjà importées sont conservées.",
     "details": "Détails techniques",
     "dismiss": "Fermer",

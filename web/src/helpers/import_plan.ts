@@ -1,7 +1,7 @@
 import { untitledFileName, type Notebook, type Tag } from '@calepin/shared'
 import type { EntityWrite } from '@/db/writes'
 import { buildNote, buildNoteTag, buildNotebook, buildTag, type EntityContext } from './entities'
-import { cleanNotebookName } from './field_limits'
+import { cleanNotebookName, limitNoteText } from './field_limits'
 import type { ImportedNote } from './import_note'
 import { nextChildPosition, sameName } from './notebook_tree'
 import { pastelForId } from './pastel'
@@ -33,6 +33,8 @@ export interface ImportCounts {
 export interface ImportPlan {
   writes: EntityWrite[]
   created: ImportCounts
+  /** Id of the note written for each imported note, in the same order. */
+  noteIds: string[]
 }
 
 interface NotebookState {
@@ -120,5 +122,50 @@ export function planImportChunk(input: ImportPlanInput): ImportPlan {
       ...tags.links.map((record) => ({ entity: 'note_tags' as const, record })),
     ],
     created: { notebooks: state.created.length, notes: notes.length, tags: tags.created.length },
+    noteIds: notes.map((note) => note.id),
   }
+}
+
+/** What tells a stored note from another, for `findImportedNotes`. */
+export interface PlacedNote {
+  id: string
+  title: string
+  notebook_id: string
+  trashed_at: string | null
+}
+
+export interface ImportedNoteQuery<T extends PlacedNote> {
+  /** The note as its file reads today. */
+  note: Pick<ImportedNote, 'title' | 'notebook'>
+  /** Live notes and notebooks, as stored. */
+  notes: readonly T[]
+  notebooks: readonly Notebook[]
+  /** Same meaning as for the import that wrote the notes. */
+  targetId: string | null
+  defaultNotebookId: string
+}
+
+/** The notebook an import placed (or would place) the note in, when it exists. */
+function importedNotebookId<T extends PlacedNote>(query: ImportedNoteQuery<T>): string | null {
+  const targetId = query.notebooks.some((item) => item.id === query.targetId) ? query.targetId : null
+  const deepest = query.note.notebook.reduce<string | null | undefined>((parentId, name) => {
+    if (parentId === undefined) return undefined
+    const wanted = importedNotebookName(name)
+    return query.notebooks.find((item) => item.parent_id === parentId && sameName(item, wanted))?.id
+  }, targetId)
+  return deepest === undefined ? null : (deepest ?? query.defaultNotebookId)
+}
+
+/**
+ * Notes an earlier import of the same file wrote, out of the trash: same
+ * title, in the notebook the file goes to. A note renamed or moved since is
+ * not found; a file imported twice finds both notes.
+ */
+export function findImportedNotes<T extends PlacedNote>(query: ImportedNoteQuery<T>): T[] {
+  const notebookId = importedNotebookId(query)
+  if (notebookId === null) return []
+  const { title } = limitNoteText({ title: query.note.title })
+  return query.notes.filter(
+    (note) => note.notebook_id === notebookId && note.title === title && note.trashed_at === null
+  )
 }

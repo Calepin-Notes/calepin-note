@@ -39,7 +39,7 @@ notes-export/
 
 - Un dossier par dossier de Notes, imbriqué comme dans Notes : ils deviennent des carnets imbriqués. Avec plusieurs comptes (iCloud, « Sur mon Mac »…), un dossier par compte au premier niveau.
 - Un fichier `.html` par note : titre dans `<title>`, dates dans `<meta name="created">` et `<meta name="modified">` (ISO 8601), puis le contenu tel que Notes le fournit. La date de modification du fichier est aussi celle de la note.
-- Les images intégrées à une note sont enregistrées à côté, dans `<note>.assets/`, et la note y fait référence. L'import actuel ne reprend que le texte : il laisse à leur place un commentaire `<!-- image: … -->`, et les images seront rattachées quand les pièces jointes existeront (issue #76). Gardez donc le dossier exporté.
+- Les images intégrées à une note sont enregistrées à côté, dans `<note>.assets/`, et la note y fait référence. L'import les reprend comme pièces jointes de la note, à condition de choisir le dossier exporté entier (« Choisir un dossier ») : avec les seuls fichiers `.html`, les images restent à l'état de commentaire `<!-- image: … -->`. « Rattacher des images » les ajoute après coup aux notes déjà importées (voir `docs/import.md`).
 - Deux notes de même titre dans un dossier : `Titre.html`, `Titre (2).html`…
 
 ## Ce qui n'est pas exporté

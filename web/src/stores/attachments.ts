@@ -4,7 +4,7 @@ import { isAttachmentMimeType } from '@calepin/shared'
 import { liveQuery, type Subscription } from 'dexie'
 import { attachmentTransportFor, type AttachmentTransport } from '@/api/attachments'
 import { browserImageCodec } from '@/attachments/browser_codec'
-import { AttachmentLibrary } from '@/attachments/library'
+import { AttachmentLibrary, AttachmentQuotaError, type AddAttachmentOptions } from '@/attachments/library'
 import { AttachmentUploader, type AttachmentUploaderOptions } from '@/attachments/uploader'
 import type { LocalDatabase } from '@/db/database'
 import { useLocalDatabase } from '@/db/session'
@@ -16,6 +16,17 @@ import { ImageRejectedError, type ImageCodec, type ImageRejection } from '@/help
 export interface AttachmentNotice {
   reason: ImageRejection | 'storage'
   filename: string
+}
+
+/** An image stored for a note, or why it was refused. */
+export type AttachedImage =
+  | { id: string; reference: string }
+  | { reason: AttachmentNotice['reason'] | 'quota' }
+
+/** Reason of a refusal, from what `AttachmentLibrary.add` threw. */
+function refusalReason(error: unknown): AttachmentNotice['reason'] | 'quota' {
+  if (error instanceof AttachmentQuotaError) return 'quota'
+  return error instanceof ImageRejectedError ? error.reason : 'storage'
 }
 
 export interface AttachmentsStartOverrides {
@@ -85,27 +96,38 @@ export const useAttachmentsStore = defineStore('attachments', () => {
   }
 
   /**
+   * Stores one image file for a note (resized, queued for upload) and gives
+   * its Markdown reference, or the reason it was refused. Raises no notice:
+   * the caller says what happened (the editor's notice, the import report).
+   */
+  async function attachImage(
+    noteId: string,
+    file: File,
+    options: AddAttachmentOptions = {}
+  ): Promise<AttachedImage> {
+    // The queue is not running (signed out, database closed): nothing can be stored.
+    if (!library) return { reason: 'storage' }
+    try {
+      const { id, alt } = await library.add(noteId, file, options)
+      return { id, reference: imageMarkdown(id, alt) }
+    } catch (error) {
+      return { reason: refusalReason(error) }
+    }
+  }
+
+  /**
    * Stores the image files for a note and returns the Markdown reference of
    * each one that was accepted; the others raise the notice.
    */
   async function addImages(noteId: string, files: readonly File[]): Promise<string[]> {
-    if (!library) {
-      // The queue is not running (signed out, database closed): nothing can be stored.
-      const [first] = files
-      if (first) notice.value = { reason: 'storage', filename: first.name }
-      return []
-    }
     const references: string[] = []
     for (const file of files) {
-      try {
-        const { id, alt } = await library.add(noteId, file)
-        references.push(imageMarkdown(id, alt))
-      } catch (error) {
-        notice.value = {
-          reason: error instanceof ImageRejectedError ? error.reason : 'storage',
-          filename: file.name,
-        }
-      }
+      const attached = await attachImage(noteId, file)
+      if ('reference' in attached) references.push(attached.reference)
+      // Never `quota` here: the editor does not ask for that check.
+      else if (attached.reason !== 'quota') notice.value = { reason: attached.reason, filename: file.name }
+      // Without a queue no file can be stored: one notice says it.
+      if (!library) break
     }
     return references
   }
@@ -182,6 +204,7 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     failedCount,
     start,
     stop,
+    attachImage,
     addImages,
     remove,
     evict,
