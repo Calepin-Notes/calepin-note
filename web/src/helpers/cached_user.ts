@@ -30,6 +30,7 @@ function withThemeFields(user: AuthUser): AuthUser {
     ...user,
     theme: isThemeFamily(raw.theme) ? raw.theme : null,
     themeStepSeen: typeof raw.themeStepSeen === 'boolean' ? raw.themeStepSeen : true,
+    verificationExempt: raw.verificationExempt === true,
   }
 }
 

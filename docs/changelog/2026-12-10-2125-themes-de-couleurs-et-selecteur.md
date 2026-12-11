@@ -30,6 +30,7 @@
   - affichée une seule fois par compte, à la première entrée dans l'application une fois l'adresse e-mail vérifiée (lien de vérification ou de réinitialisation du mot de passe) ;
   - « Suivant » garde le choix ; « Passer » revient à Calepin et au mode du système. Dans les deux cas le thème gardé est enregistré sur le compte, Calepin compris ;
   - la page demandée au départ (par exemple `/settings`) s'ouvre une fois l'étape terminée ;
+  - les adresses listées dans la variable d'environnement `EMAIL_VERIFICATION_EXEMPT` du serveur (séparées par des virgules) la voient sans attendre la vérification : `AuthUser` gagne `verificationExempt`. La liste reste dans l'environnement, jamais dans le dépôt, et ne dispense de rien d'autre ;
   - les comptes existants ne la voient pas (la migration les marque comme l'ayant vue) ;
   - elle fonctionne hors ligne : l'étape est notée comme vue sur l'appareil, puis enregistrée sur le compte.
 - **Réglages > Apparence** : le sélecteur visuel remplace les deux listes d'options. Les libellés des thèmes sont leurs noms (« Calepin », « Graphite », « Nord »…), dans `web/src/locales/*/theme.json`.

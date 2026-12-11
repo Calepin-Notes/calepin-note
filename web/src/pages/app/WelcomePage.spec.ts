@@ -15,6 +15,7 @@ const user: AuthUser = {
   id: 'u1',
   email: 'new@example.test',
   emailVerified: true,
+  verificationExempt: false,
   locale: 'en',
   timeZone: deviceTimeZone() ?? 'UTC',
   theme: null,

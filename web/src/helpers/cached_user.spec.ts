@@ -13,6 +13,7 @@ const user: AuthUser = {
   id: 'u1',
   email: 'alice@example.test',
   emailVerified: true,
+  verificationExempt: false,
   locale: 'fr',
   timeZone: 'UTC',
   theme: 'calepin',
@@ -35,6 +36,16 @@ test('reads a profile cached before accounts had a theme as an account that saw 
   localStorage.setItem(CACHED_USER_KEY, JSON.stringify(older))
 
   expect(readCachedUser(localStorage)).toEqual({ ...user, theme: null, themeStepSeen: true })
+})
+
+test('keeps a cached verification exemption and reads a missing one as none', () => {
+  writeCachedUser(localStorage, { ...user, verificationExempt: true })
+  expect(readCachedUser(localStorage)?.verificationExempt).toBe(true)
+
+  const older: Partial<AuthUser> = { ...user }
+  delete older.verificationExempt
+  localStorage.setItem(CACHED_USER_KEY, JSON.stringify(older))
+  expect(readCachedUser(localStorage)?.verificationExempt).toBe(false)
 })
 
 test('keeps the cached theme and theme step, and drops an unknown theme', () => {

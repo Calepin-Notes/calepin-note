@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
+import env from '#start/env'
 import testUtils from '@adonisjs/core/services/test_utils'
 import AuthUserTransformer from '#transformers/auth_user_transformer'
 import { UserFactory } from '#database/factories/user_factory'
@@ -22,6 +23,7 @@ test.group('AuthUserTransformer', (group) => {
       'theme',
       'themeStepSeen',
       'timeZone',
+      'verificationExempt',
     ])
     assert.equal(output.locale, 'fr')
     assert.equal(output.timeZone, 'UTC')
@@ -35,6 +37,28 @@ test.group('AuthUserTransformer', (group) => {
 
     assert.isNull(output.theme)
     assert.isFalse(output.themeStepSeen)
+  })
+
+  test('reports no verification exemption by default', async ({ assert }) => {
+    const user = await UserFactory.apply('unverified').create()
+
+    assert.isFalse(new AuthUserTransformer(user).toObject().verificationExempt)
+  })
+
+  test('reports the exemption of an address listed by the operator, and of no other', async ({
+    assert,
+    cleanup,
+  }) => {
+    const listed = await UserFactory.apply('unverified')
+      .merge({ email: 'owner@example.test' })
+      .create()
+    const other = await UserFactory.apply('unverified').create()
+    env.set('EMAIL_VERIFICATION_EXEMPT', 'someone@example.test, Owner@Example.test')
+    cleanup(() => env.set('EMAIL_VERIFICATION_EXEMPT', undefined))
+
+    assert.isTrue(new AuthUserTransformer(listed).toObject().verificationExempt)
+    assert.isFalse(new AuthUserTransformer(listed).toObject().emailVerified)
+    assert.isFalse(new AuthUserTransformer(other).toObject().verificationExempt)
   })
 
   test('reports the chosen theme and the seen theme step', async ({ assert }) => {

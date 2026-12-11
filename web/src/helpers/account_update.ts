@@ -92,22 +92,22 @@ export function sameAccountPreferences(left: AccountPreferences, right: AccountP
   return left.theme === right.theme && (left.themeStepSeen === true) === (right.themeStepSeen === true)
 }
 
+type ThemeStepUser = Pick<AuthUser, 'emailVerified' | 'verificationExempt' | 'themeStepSeen'>
+
 /**
  * Whether the theme step of the first entry is still to show (SPEC §8.9):
- * once per account, after the e-mail address is verified.
+ * once per account, after the e-mail address is verified, or at once for
+ * an address the operator exempts from verification.
  */
-export function needsThemeStep(user: Pick<AuthUser, 'emailVerified' | 'themeStepSeen'>): boolean {
-  return user.emailVerified && !user.themeStepSeen
+export function needsThemeStep(user: ThemeStepUser): boolean {
+  return (user.emailVerified || user.verificationExempt) && !user.themeStepSeen
 }
 
 /**
  * Where a signed-in route must go instead, for the theme step: to the step
  * while it is still to show, away from it afterwards; `null` to stay.
  */
-export function themeStepRedirect(
-  user: Pick<AuthUser, 'emailVerified' | 'themeStepSeen'>,
-  routeName: unknown
-): 'welcome' | 'home' | null {
+export function themeStepRedirect(user: ThemeStepUser, routeName: unknown): 'welcome' | 'home' | null {
   const stepToShow = needsThemeStep(user)
   if (stepToShow && routeName !== 'welcome') return 'welcome'
   if (!stepToShow && routeName === 'welcome') return 'home'

@@ -20,6 +20,7 @@ const user: AuthUser = {
   id: 'u1',
   email: 'alice@example.test',
   emailVerified: true,
+  verificationExempt: false,
   locale: 'en',
   timeZone: 'UTC',
   theme: null,
@@ -119,21 +120,39 @@ test('compares preferences by value', () => {
 
 describe('needsThemeStep', () => {
   test('shows the step to a verified account that has not seen it', () => {
-    expect(needsThemeStep({ emailVerified: true, themeStepSeen: false })).toBe(true)
+    expect(needsThemeStep({ emailVerified: true, verificationExempt: false, themeStepSeen: false })).toBe(
+      true
+    )
   })
 
   test('waits for the e-mail address to be verified', () => {
-    expect(needsThemeStep({ emailVerified: false, themeStepSeen: false })).toBe(false)
+    expect(needsThemeStep({ emailVerified: false, verificationExempt: false, themeStepSeen: false })).toBe(
+      false
+    )
+  })
+
+  test('does not wait for the verification of an exempt address', () => {
+    expect(needsThemeStep({ emailVerified: false, verificationExempt: true, themeStepSeen: false })).toBe(
+      true
+    )
+  })
+
+  test('shows it once to an exempt address too', () => {
+    expect(needsThemeStep({ emailVerified: false, verificationExempt: true, themeStepSeen: true })).toBe(
+      false
+    )
   })
 
   test('shows it once', () => {
-    expect(needsThemeStep({ emailVerified: true, themeStepSeen: true })).toBe(false)
+    expect(needsThemeStep({ emailVerified: true, verificationExempt: false, themeStepSeen: true })).toBe(
+      false
+    )
   })
 })
 
 describe('themeStepRedirect', () => {
-  const fresh = { emailVerified: true, themeStepSeen: false }
-  const settled = { emailVerified: true, themeStepSeen: true }
+  const fresh = { emailVerified: true, verificationExempt: false, themeStepSeen: false }
+  const settled = { emailVerified: true, verificationExempt: false, themeStepSeen: true }
 
   test('sends a new verified account to the theme step from any signed-in page', () => {
     expect(themeStepRedirect(fresh, 'home')).toBe('welcome')
@@ -144,14 +163,25 @@ describe('themeStepRedirect', () => {
     expect(themeStepRedirect(fresh, 'welcome')).toBeNull()
   })
 
+  test('sends an unverified but exempt account to the theme step', () => {
+    const exempt = { emailVerified: false, verificationExempt: true, themeStepSeen: false }
+
+    expect(themeStepRedirect(exempt, 'home')).toBe('welcome')
+    expect(themeStepRedirect(exempt, 'welcome')).toBeNull()
+  })
+
   test('sends an account that saw the step back to the notes', () => {
     expect(themeStepRedirect(settled, 'welcome')).toBe('home')
   })
 
   test('leaves the other pages alone once the step was seen or before verification', () => {
     expect(themeStepRedirect(settled, 'home')).toBeNull()
-    expect(themeStepRedirect({ emailVerified: false, themeStepSeen: false }, 'home')).toBeNull()
-    expect(themeStepRedirect({ emailVerified: false, themeStepSeen: false }, 'welcome')).toBe('home')
+    expect(
+      themeStepRedirect({ emailVerified: false, verificationExempt: false, themeStepSeen: false }, 'home')
+    ).toBeNull()
+    expect(
+      themeStepRedirect({ emailVerified: false, verificationExempt: false, themeStepSeen: false }, 'welcome')
+    ).toBe('home')
   })
 })
 

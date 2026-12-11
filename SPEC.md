@@ -254,7 +254,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 - Thèmes : thèmes par variables CSS, chacun en clair et en sombre, le mode suivant celui du système ou forcé. Six thèmes de couleurs : Calepin (par défaut), Graphite, Nord, Solarized, Catppuccin et Gruvbox.
   - Le thème de couleurs est gardé sur le compte et suit l'utilisateur sur tous ses appareils ; la copie locale sert au premier affichage et hors ligne. Le mode (système, clair ou sombre) reste propre à chaque appareil.
   - Sélecteur visuel, le même dans Réglages > Apparence et à la première entrée : une carte par thème, miniature d'une note dessinée avec les couleurs du thème, et une carte par mode (« Comme le système » montre les deux moitiés). Un clic applique aussitôt le choix.
-  - Étape « Personnalisez » : affichée une seule fois par compte, à la première entrée dans l'application une fois l'adresse e-mail vérifiée, avec « Passer » (Calepin, mode du système) et « Suivant ». Elle précède l'assistant de premier lancement et n'en fait pas partie.
+  - Étape « Personnalisez » : affichée une seule fois par compte, à la première entrée dans l'application une fois l'adresse e-mail vérifiée, avec « Passer » (Calepin, mode du système) et « Suivant ». Les adresses que l'exploitant dispense de vérification (variable d'environnement `EMAIL_VERIFICATION_EXEMPT`) la voient sans attendre. Elle précède l'assistant de premier lancement et n'en fait pas partie.
 
 ### 8.10 Application de bureau [Bureau]
 

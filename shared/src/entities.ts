@@ -87,6 +87,11 @@ export interface AuthUser {
   id: Uuid
   email: string
   emailVerified: boolean
+  /**
+   * The operator exempts this address from e-mail verification where a
+   * feature waits for it (the theme step of the first entry).
+   */
+  verificationExempt: boolean
   locale: Locale
   /** IANA time zone, used by the server to render templates (MCP). */
   timeZone: string
