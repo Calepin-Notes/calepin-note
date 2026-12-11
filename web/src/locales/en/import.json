@@ -5,19 +5,22 @@
     "files": "Choose files",
     "folder": "Choose a folder",
     "formats": ".md and .html files, or a .zip archive (for example an “Export everything”).",
-    "imagesNote": "Local images are not imported yet: their place is kept in the note.",
+    "imagesNote": "Images stored with the notes (same folder or same archive) and embedded images become attachments. An image that is missing or refused leaves a marker at its place in the note.",
     "target": {
       "label": "Import into",
       "root": "Top level (new notebooks)"
     },
     "busy": "Importing…",
     "progress": "{done} of {total}",
+    "progressImages": "{done} of {total}, {n} image | {done} of {total}, {n} images",
     "report": {
       "title": "Import complete",
       "notes": "No note imported | {n} note imported | {n} notes imported",
       "notebooks": "{n} notebook created | {n} notebooks created",
       "tags": "{n} tag created | {n} tags created",
-      "images": "{n} image not imported | {n} images not imported",
+      "images": "{n} image imported | {n} images imported",
+      "imageFailures": "{n} image not imported | {n} images not imported",
+      "imageFailure": "{note}, {name}: {reason}",
       "truncated": "{n} note too long, cut | {n} notes too long, cut",
       "skipped": "{n} file skipped | {n} files skipped",
       "skippedFile": "{path}: {reason}"
@@ -27,7 +30,24 @@
       "tooLarge": "file too large",
       "unreadable": "unreadable file"
     },
+    "imageReason": {
+      "missing": "image not found in the chosen files",
+      "not_image": "this file is not an image",
+      "unsupported": "unsupported image format",
+      "unreadable": "unreadable image",
+      "too_large": "image too large",
+      "animated_too_large": "animated GIF too large",
+      "quota": "the account’s attachment storage is full",
+      "storage": "could not be stored on this device",
+      "note_missing": "note not found in the chosen notebook"
+    },
     "empty": "No Markdown or HTML file to import.",
+    "reattach": {
+      "action": "Re-attach images",
+      "hint": "Some images were not imported? Choose the same folder or archive again, with the same “Import into”: the images found are attached to the notes already imported, and no note is created.",
+      "title": "Re-attachment complete",
+      "empty": "No image to re-attach: the notes of these files are not waiting for any image."
+    },
     "failure": "The import stopped before the end. Notes already imported are kept.",
     "details": "Technical details",
     "dismiss": "Dismiss",

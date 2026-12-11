@@ -18,6 +18,7 @@ test('fills the defaults of a bare file', () => {
     created_at: now,
     updated_at: now,
     images: 0,
+    inlineImages: [],
     truncated: false,
   })
 })
@@ -86,5 +87,5 @@ test('leaves the title to the file name without heading', () => {
 test('removes and counts local images', () => {
   const draft = markdownDraft({ path: 'x.md', folders: [], text: 'A ![p](p.png) B' })
 
-  expect(draft).toMatchObject({ body: 'A <!-- image: p.png --> B', images: 1 })
+  expect(draft).toMatchObject({ body: 'A <!-- image: p.png --> B', images: 1, inlineImages: [] })
 })

@@ -1,16 +1,28 @@
 import { nowIso } from '@/helpers/clock'
 import type { SkippedFile } from '@/helpers/import_files'
+import { imageMarkerNames } from '@/helpers/import_images'
 import type { ImportedNote } from '@/helpers/import_note'
+import { findImportedNotes } from '@/helpers/import_plan'
 import { batches, importBatchSize } from '@/helpers/import_report'
 import { collectSources, parseSource, type ImportSource } from '@/import/importer'
 import { useImportsStore } from '@/stores/imports'
+import { useLibraryStore } from '@/stores/library'
+import { useImportImages } from './useImportImages'
+
+interface ReadNote {
+  note: ImportedNote
+  source: ImportSource
+}
 
 /**
  * Import of Markdown and HTML files, folders and ZIP archives (SPEC §8.8),
- * on the device: it works offline, and the notes sync like any other.
+ * on the device: it works offline, and the notes sync like any other. The
+ * images picked with the notes become their attachments.
  */
 export function useImport() {
   const imports = useImportsStore()
+  const library = useLibraryStore()
+  const { attachNoteImages } = useImportImages()
 
   async function readOrSkip(source: ImportSource, now: string): Promise<ImportedNote | SkippedFile> {
     try {
@@ -20,16 +32,40 @@ export function useImport() {
     }
   }
 
-  /** Reads a batch one file after the other (bounded memory), then writes it. */
+  function attachImagesOf({ note, source }: ReadNote, noteId: string): Promise<void> {
+    return attachNoteImages({ noteId, path: note.path, inline: note.inlineImages, index: source.images })
+  }
+
+  /**
+   * Reads a batch one file after the other (bounded memory), writes it,
+   * then attaches the images: an attachment needs its note stored first.
+   */
   async function importBatch(sources: readonly ImportSource[], targetId: string | null): Promise<void> {
     const now = nowIso()
-    const notes: ImportedNote[] = []
+    const read: ReadNote[] = []
     for (const source of sources) {
-      const read = await readOrSkip(source, now)
-      if ('reason' in read) imports.skip(read)
-      else notes.push(read)
+      const note = await readOrSkip(source, now)
+      if ('reason' in note) imports.skip(note)
+      else read.push({ note, source })
     }
-    await imports.writeBatch(notes, targetId)
+    const ids = await imports.writeBatch(
+      read.map((item) => item.note),
+      targetId
+    )
+    for (const [index, item] of read.entries()) {
+      const noteId = ids[index]
+      if (noteId !== undefined && item.note.images > 0) await attachImagesOf(item, noteId)
+    }
+  }
+
+  /** Runs one import or re-attachment; a failure is reported, never thrown. */
+  async function run(work: () => Promise<void>): Promise<void> {
+    try {
+      await work()
+      imports.finish()
+    } catch (error) {
+      imports.finish(error instanceof Error ? error.message : String(error))
+    }
   }
 
   /**
@@ -39,15 +75,53 @@ export function useImport() {
    */
   async function importFiles(files: readonly File[], targetId: string | null): Promise<void> {
     if (!imports.begin()) return
-    try {
+    await run(async () => {
       const { sources, skipped } = await collectSources(files)
       imports.expect(sources.length, skipped)
       for (const batch of batches(sources, importBatchSize)) await importBatch(batch, targetId)
-      imports.finish()
-    } catch (error) {
-      imports.finish(error instanceof Error ? error.message : String(error))
-    }
+    })
   }
 
-  return { importFiles }
+  /** Attaches the images of one note file to the notes an earlier import wrote for it. */
+  async function reattachSource(source: ImportSource, targetId: string | null): Promise<void> {
+    const note = await readOrSkip(source, nowIso())
+    if ('reason' in note || note.images === 0) return
+    const fallback = library.notebooks.find((notebook) => notebook.is_default) ?? library.notebooks[0]
+    const stored = findImportedNotes({
+      note,
+      notes: library.notes,
+      notebooks: library.notebooks,
+      targetId,
+      defaultNotebookId: fallback?.id ?? '',
+    })
+    if (stored.length === 0) {
+      const failures = imageMarkerNames(note.body).map((name) => ({
+        note: note.path,
+        name,
+        reason: 'note_missing' as const,
+      }))
+      return imports.recordImages({ attached: 0, failures })
+    }
+    for (const { id } of stored) await attachImagesOf({ note, source }, id)
+  }
+
+  /**
+   * Attaches images to notes imported earlier, from the same files picked
+   * again with the same target: the markers whose image is found become
+   * attachments, the others stay. No note is created; running it again
+   * changes nothing more.
+   */
+  async function reattachImages(files: readonly File[], targetId: string | null): Promise<void> {
+    if (!imports.begin('reattach')) return
+    await run(async () => {
+      const { sources } = await collectSources(files)
+      imports.expect(sources.length, [])
+      for (const source of sources) {
+        await reattachSource(source, targetId)
+        imports.advance()
+      }
+    })
+  }
+
+  return { importFiles, reattachImages }
 }

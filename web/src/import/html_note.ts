@@ -1,4 +1,11 @@
-import { imageMarker, imagePlaceholder, isRemoteSource, oneLine, splitKeywords } from '@/helpers/import_text'
+import {
+  imageMarker,
+  imagePlaceholder,
+  isDataSource,
+  isRemoteSource,
+  oneLine,
+  splitKeywords,
+} from '@/helpers/import_text'
 
 /**
  * Reads an imported HTML file (SPEC §8.8) into a detached document: its
@@ -16,6 +23,8 @@ export interface HtmlNote {
   root: HTMLElement
   /** Markers of the local images removed, by placeholder number. */
   imageMarkers: string[]
+  /** `data:` URIs of the inline images removed, in the order of the content. */
+  inlineImages: string[]
 }
 
 function metaContent(doc: Document, names: readonly string[]): string | undefined {
@@ -26,14 +35,14 @@ function metaContent(doc: Document, names: readonly string[]): string | undefine
   return meta?.getAttribute('content')?.trim() || undefined
 }
 
-/** Replaces local images by numbered placeholders; resolves to their markers. */
+/** Replaces local images by numbered placeholders; resolves to their sources. */
 function removeLocalImages(root: HTMLElement): string[] {
   const local = [...root.querySelectorAll('img')].filter(
     (image) => !isRemoteSource(image.getAttribute('src') ?? '')
   )
   return local.map((image, index) => {
     image.replaceWith(root.ownerDocument.createTextNode(imagePlaceholder(index)))
-    return imageMarker(image.getAttribute('src') ?? '')
+    return image.getAttribute('src') ?? ''
   })
 }
 
@@ -79,9 +88,10 @@ export function readHtmlNote(html: string): HtmlNote {
   }
   const unwanted = root.querySelectorAll('script, style, noscript, template, title, meta, link')
   for (const node of unwanted) node.remove()
-  const imageMarkers = removeLocalImages(root)
+  const sources = removeLocalImages(root)
+  const images = { imageMarkers: sources.map(imageMarker), inlineImages: sources.filter(isDataSource) }
   if (title) removeRepeatedTitle(root, title)
   removeTrailingBreaks(root)
   removeEmptyLines(root)
-  return { title: title || null, ...head, root, imageMarkers }
+  return { title: title || null, ...head, root, ...images }
 }

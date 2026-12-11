@@ -2,17 +2,19 @@ import type { UnzipFileInfo } from 'fflate'
 import {
   classifyImportFile,
   maxArchiveBytes,
+  maxImportFileBytes,
   type NoteFileKind,
   type SkippedFile,
 } from '@/helpers/import_files'
 import { inflateWindows } from '@/helpers/import_archive'
+import { namedImageFile, type IndexedImage } from '@/helpers/import_images'
 
 /**
  * Note files of an imported ZIP (SPEC §8.8), such as the app's own
- * « Exporter tout ». fflate is loaded on first use, like for exports. The
- * archive is only listed at first; its note files are inflated a few at a
- * time when they are read, and only up to a total size: an archive built to
- * exhaust memory is not unpacked.
+ * « Exporter tout », and the image files beside them. fflate is loaded on
+ * first use, like for exports. The archive is only listed at first; its
+ * files are inflated a few at a time when they are read, and only up to a
+ * total size: an archive built to exhaust memory is not unpacked.
  */
 export interface ZipEntry {
   path: string
@@ -23,20 +25,29 @@ export interface ZipEntry {
 
 export interface Unzipped {
   entries: ZipEntry[]
+  /** Image files, read when a note shows them. */
+  images: IndexedImage[]
   skipped: SkippedFile[]
 }
 
 interface Listed {
   path: string
-  kind: NoteFileKind
+  kind: NoteFileKind | 'image'
   size: number
+  /** Not inflated: too large by itself, or past the budget of the archive. */
+  tooLarge: boolean
+}
+
+interface Listing {
+  listed: Listed[]
+  skipped: SkippedFile[]
 }
 
 function isNoteKind(kind: string): kind is NoteFileKind {
   return kind === 'markdown' || kind === 'html'
 }
 
-async function listNoteFiles(archive: Uint8Array, limit: number): Promise<{ listed: Listed[]; skipped: SkippedFile[] }> {
+async function listFiles(archive: Uint8Array, limit: number): Promise<Listing> {
   const { unzipSync } = await import('fflate')
   const listed: Listed[] = []
   const skipped: SkippedFile[] = []
@@ -47,10 +58,12 @@ async function listNoteFiles(archive: Uint8Array, limit: number): Promise<{ list
     if (file.name.endsWith('/')) return false
     const kind = classifyImportFile(file.name, file.originalSize)
     if (kind === 'ignored') return false
-    const tooLarge = kind === 'tooLarge' || total + file.originalSize > limit
-    if (isNoteKind(kind) && !tooLarge) {
-      total += file.originalSize
-      listed.push({ path: file.name, kind, size: file.originalSize })
+    const readable = isNoteKind(kind) || kind === 'image'
+    const oversizedImage = kind === 'image' && file.originalSize > maxImportFileBytes
+    const tooLarge = kind === 'tooLarge' || oversizedImage || total + file.originalSize > limit
+    if (readable && !tooLarge) total += file.originalSize
+    if (kind === 'image' || (readable && !tooLarge)) {
+      listed.push({ path: file.name, kind, size: file.originalSize, tooLarge })
     } else {
       skipped.push({ path: file.name, reason: tooLarge ? 'tooLarge' : 'unsupported' })
     }
@@ -78,9 +91,38 @@ function windowReader(archive: Uint8Array, listed: readonly Listed[]): (path: st
   }
 }
 
+/**
+ * Images of the archive, inflated apart from the notes (their own windows):
+ * the images of a note sit together, and are read after the notes of a batch.
+ */
+function archiveImages(archive: Uint8Array, listed: readonly Listed[]): IndexedImage[] {
+  const read = windowReader(
+    archive,
+    listed.filter((entry) => !entry.tooLarge)
+  )
+  return listed.map(({ path, size, tooLarge }) => ({
+    path,
+    size,
+    tooLarge,
+    file: async () => {
+      if (tooLarge) throw new Error(`Archive entry too large: ${path}`)
+      return namedImageFile((await read(path)) as Uint8Array<ArrayBuffer>, path)
+    },
+  }))
+}
+
 export async function unzipNoteFiles(archive: Uint8Array, limit = maxArchiveBytes): Promise<Unzipped> {
-  const { listed, skipped } = await listNoteFiles(archive, limit)
-  const read = windowReader(archive, listed)
-  const entries = listed.map(({ path, kind }) => ({ path, kind, read: () => read(path) }))
-  return { entries, skipped }
+  const { listed, skipped } = await listFiles(archive, limit)
+  const read = windowReader(
+    archive,
+    listed.filter((entry) => isNoteKind(entry.kind))
+  )
+  const entries = listed.flatMap(({ path, kind }) =>
+    isNoteKind(kind) ? [{ path, kind, read: () => read(path) }] : []
+  )
+  const images = archiveImages(
+    archive,
+    listed.filter((entry) => entry.kind === 'image')
+  )
+  return { entries, images, skipped }
 }

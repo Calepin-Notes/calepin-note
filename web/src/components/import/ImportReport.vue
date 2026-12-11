@@ -1,21 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronRight } from 'lucide-vue-next'
 import { isEmptyImport } from '@/helpers/import_report'
 import { useImportsStore } from '@/stores/imports'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import ImportReportDetails from './ImportReportDetails.vue'
 
 /**
- * Report of the last import (SPEC §8.8), shown until dismissed: what was
- * created and everything left out (images, long notes, skipped files with
- * the reason), so nothing disappears silently.
+ * Report of the last import, or of the last re-attachment of images (SPEC
+ * §8.8), shown until dismissed: what was created and everything left out
+ * (images with the reason, long notes, skipped files with the reason), so
+ * nothing disappears silently.
  */
 const { t } = useI18n()
 const imports = useImportsStore()
 
 const report = computed(() => imports.report)
+const reattached = computed(() => report.value?.kind === 'reattach')
 const lines = computed(() => {
   const value = report.value
   if (!value) return []
@@ -25,8 +27,10 @@ const lines = computed(() => {
     { key: 'images', count: value.images },
     { key: 'truncated', count: value.truncated },
   ] as const
+  // A re-attachment imports no note: « no note imported » would mislead.
+  const notes = reattached.value ? [] : [{ key: 'notes', text: t('import.report.notes', value.notes) }]
   return [
-    { key: 'notes', text: t('import.report.notes', value.notes) },
+    ...notes,
     ...counts
       .filter((line) => line.count > 0)
       .map((line) => ({ key: line.key, text: t(`import.report.${line.key}`, line.count) })),
@@ -38,21 +42,43 @@ const lines = computed(() => {
   <BaseAlert v-if="report" :tone="report.failed === undefined ? 'info' : 'error'" data-testid="import-report">
     <div class="flex flex-col items-start gap-2">
       <p v-if="report.failed !== undefined" class="font-semibold">{{ t('import.failure') }}</p>
-      <p v-else-if="isEmptyImport(report)">{{ t('import.empty') }}</p>
-      <p v-else class="font-semibold">{{ t('import.report.title') }}</p>
-      <ul v-if="!isEmptyImport(report)" class="list-disc pl-5">
+      <p v-else-if="isEmptyImport(report)">
+        {{ reattached ? t('import.reattach.empty') : t('import.empty') }}
+      </p>
+      <p v-else class="font-semibold">
+        {{ reattached ? t('import.reattach.title') : t('import.report.title') }}
+      </p>
+      <ul v-if="!isEmptyImport(report) && lines.length > 0" class="list-disc pl-5">
         <li v-for="line in lines" :key="line.key" :data-testid="`import-report-${line.key}`">
           {{ line.text }}
         </li>
       </ul>
-      <details v-if="report.skipped.length > 0" class="group text-xs text-cocoa-soft">
-        <summary
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer list-none items-center gap-1"
-          data-testid="import-report-skipped"
-        >
-          <ChevronRight class="size-3 transition-transform group-open:rotate-90" aria-hidden="true" />
-          {{ t('import.report.skipped', report.skipped.length) }}
-        </summary>
+      <ImportReportDetails
+        v-if="report.imageFailures.length > 0"
+        :summary="t('import.report.imageFailures', report.imageFailures.length)"
+        test-id="import-report-image-failures"
+      >
+        <ul class="list-disc pl-5">
+          <li
+            v-for="(image, index) in report.imageFailures"
+            :key="`${index}:${image.note}:${image.name}`"
+            class="break-words"
+          >
+            {{
+              t('import.report.imageFailure', {
+                note: image.note,
+                name: image.name,
+                reason: t(`import.imageReason.${image.reason}`),
+              })
+            }}
+          </li>
+        </ul>
+      </ImportReportDetails>
+      <ImportReportDetails
+        v-if="report.skipped.length > 0"
+        :summary="t('import.report.skipped', report.skipped.length)"
+        test-id="import-report-skipped"
+      >
         <ul class="list-disc pl-5">
           <li v-for="(file, index) in report.skipped" :key="`${index}:${file.path}`" class="break-words">
             {{
@@ -60,14 +86,10 @@ const lines = computed(() => {
             }}
           </li>
         </ul>
-      </details>
-      <details v-if="report.failed" class="group text-xs text-cocoa-soft">
-        <summary class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer list-none items-center gap-1">
-          <ChevronRight class="size-3 transition-transform group-open:rotate-90" aria-hidden="true" />
-          {{ t('import.details') }}
-        </summary>
+      </ImportReportDetails>
+      <ImportReportDetails v-if="report.failed" :summary="t('import.details')">
         <p class="font-mono break-words" data-testid="import-failure-detail">{{ report.failed }}</p>
-      </details>
+      </ImportReportDetails>
       <BaseButton variant="secondary" @click="imports.dismiss()">{{ t('import.dismiss') }}</BaseButton>
     </div>
   </BaseAlert>

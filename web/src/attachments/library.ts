@@ -1,5 +1,5 @@
 import type { LocalDatabase, LocalAttachment } from '@/db/database'
-import type { AttachmentMimeType } from '@calepin/shared'
+import { maxAttachmentsBytesPerUser, type AttachmentMimeType } from '@calepin/shared'
 import type { AttachmentTransport } from '@/api/attachments'
 import { newId, nowIso } from '@/helpers/clock'
 import {
@@ -27,6 +27,22 @@ export interface AddedAttachment {
   alt: string
 }
 
+export interface AddAttachmentOptions {
+  /**
+   * Refuses the file (`AttachmentQuotaError`) when the account would hold
+   * more than the server stores: for bulk additions (import), which must not
+   * queue files the server will refuse one by one.
+   */
+  withinQuota?: boolean
+}
+
+/** The account's attachments would outgrow `maxAttachmentsBytesPerUser`. */
+export class AttachmentQuotaError extends Error {
+  constructor() {
+    super('Attachment quota exceeded')
+  }
+}
+
 /**
  * Attachments of one user on this device (SPEC §8, phase 9): creating one
  * stores the (resized) file and its metadata in Dexie at once, so the note
@@ -39,9 +55,10 @@ export class AttachmentLibrary {
   constructor(private readonly options: AttachmentLibraryOptions) {}
 
   /** Resizes and stores an image for a note; rejects with `ImageRejectedError` for a file that is no image. */
-  async add(noteId: string, file: File): Promise<AddedAttachment> {
+  async add(noteId: string, file: File, options: AddAttachmentOptions = {}): Promise<AddedAttachment> {
     const { db, userId } = this.options
     const processed = await processImage(file, this.options.codec)
+    if (options.withinQuota) await this.assertWithinQuota(processed.blob.size)
     const now = (this.options.now ?? nowIso)()
     const id = (this.options.newId ?? newId)()
     const mime = processed.blob.type as AttachmentMimeType
@@ -66,6 +83,18 @@ export class AttachmentLibrary {
     })
     this.options.onChange?.()
     return { id, alt: altFromFilename(file.name) }
+  }
+
+  /**
+   * Counts what this device knows of the account (metadata of every device
+   * is pulled), without the files the server already refused.
+   */
+  private async assertWithinQuota(size: number): Promise<void> {
+    const rows = await this.options.db.attachments.toArray()
+    const stored = rows
+      .filter((row) => row.deleted_at === null && row.upload_state !== 'failed')
+      .reduce((sum, row) => sum + row.size_bytes, 0)
+    if (stored + size > maxAttachmentsBytesPerUser) throw new AttachmentQuotaError()
   }
 
   /**

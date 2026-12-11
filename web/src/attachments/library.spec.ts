@@ -6,7 +6,8 @@ import type { LocalDatabase } from '@/db/database'
 import { ImageRejectedError } from '@/helpers/image_processing'
 import { sha256Hex } from '@/helpers/sha256'
 import { fakeAttachmentServer, fakeCodec, imageFile, type FakeAttachmentServer } from '@/test/attachments'
-import { AttachmentLibrary } from './library'
+import { maxAttachmentsBytesPerUser } from '@calepin/shared'
+import { AttachmentLibrary, AttachmentQuotaError } from './library'
 
 let db: LocalDatabase
 let server: FakeAttachmentServer
@@ -63,6 +64,35 @@ test('stores nothing for a file that is not an image', async () => {
   expect(await db.attachments.count()).toBe(0)
   expect(await db.attachment_blobs.count()).toBe(0)
   expect(onChange).not.toHaveBeenCalled()
+})
+
+async function fillAccount(sizeBytes: number, overrides: object = {}): Promise<void> {
+  const { id } = await library.add(noteId, imageFile('first.png'))
+  await db.attachments.update(id, { id, size_bytes: sizeBytes, ...overrides })
+}
+
+test('refuses a file past the quota of the account when asked to check it', async () => {
+  await fillAccount(maxAttachmentsBytesPerUser - 5)
+  library = new AttachmentLibrary({ db, userId: TEST_USER_ID, transport: server, codec: fakeCodec, onChange })
+  onChange.mockClear()
+
+  const error = await library.add(noteId, imageFile(), { withinQuota: true }).catch((e: unknown) => e)
+
+  expect(error).toBeInstanceOf(AttachmentQuotaError)
+  expect(await db.attachments.count()).toBe(1)
+  expect(onChange).not.toHaveBeenCalled()
+})
+
+test('does not check the quota unless asked, and does not count refused or deleted files', async () => {
+  library = new AttachmentLibrary({ db, userId: TEST_USER_ID, transport: server, codec: fakeCodec, onChange })
+  await fillAccount(maxAttachmentsBytesPerUser - 5)
+
+  await library.add(noteId, imageFile())
+  expect(await db.attachments.count()).toBe(2)
+
+  await db.attachments.toCollection().modify({ upload_state: 'failed' })
+  await library.add(noteId, imageFile(), { withinQuota: true })
+  expect(await db.attachments.count()).toBe(3)
 })
 
 test('stores the re-encoded WebP of a type the server does not accept', async () => {

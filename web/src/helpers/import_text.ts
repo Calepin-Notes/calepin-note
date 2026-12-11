@@ -1,6 +1,6 @@
 /**
- * Text of imported files (SPEC §8.8): decoding, and the clean-up of what
- * the app cannot store yet (local images, see `imageMarker`).
+ * Text of imported files (SPEC §8.8): decoding, and local images set apart
+ * (see `imageMarker`) until they are attached to the note.
  */
 
 function hasPrefix(bytes: Uint8Array, prefix: readonly number[]): boolean {
@@ -73,15 +73,23 @@ function decoded(source: string): string {
   }
 }
 
+/** Name of a `data:` image in its marker: it has no file. */
+export const inlineImageName = 'inline'
+
+/** Whether an image source carries its own bytes (`data:` URI). */
+export function isDataSource(source: string): boolean {
+  return /^\s*<?\s*data:/i.test(source)
+}
+
 /**
- * Comment left where a local image was: invisible in the preview, it lets
- * a later import of images put them back at their place (attachments are
- * not stored yet). Names the file as referenced, or `inline` for a `data:`
- * image.
+ * Comment left where a local image was: invisible in the preview, it is
+ * replaced by the attachment once the image is stored, and stays when the
+ * image cannot be imported, so that it can be attached later. Names the
+ * file as referenced, or `inline` for a `data:` image.
  */
 export function imageMarker(source: string): string {
   const trimmed = source.trim().replace(/^<|>$/g, '')
-  const name = /^data:/i.test(trimmed) ? 'inline' : decoded(trimmed.replace(/^file:\/\//i, ''))
+  const name = isDataSource(trimmed) ? inlineImageName : decoded(trimmed.replace(/^file:\/\//i, ''))
   return `<!-- image: ${name
     .replace(/-{2,}/g, '-')
     .replace(/[<>\r\n]/g, ' ')
@@ -92,40 +100,38 @@ export function imageMarker(source: string): string {
  * Brackets, angle brackets and quotes never run past the next opening one:
  * each attempt stops early, so hostile text (`![![![…`) is read in linear time.
  */
-const markdownImage = /!\[[^\][]*\]\(\s*(<[^<>\n]*>|[^)\s]+)(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)/g
-const htmlImage = /<img\b[^<>]*?\bsrc\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)'|([^\s<>]+))[^<>]*>/gi
+const markdownImage = /!\[[^\][]*\]\(\s*(<[^<>\n]*>|[^)\s]+)(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)/
+const htmlImage = /<img\b[^<>]*?\bsrc\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)'|([^\s<>]+))[^<>]*>/
 const inlineCode = /(`[^`\n]*`)/
 
-interface Stripped {
+/** A Markdown image or an HTML one, in one pass: images are found in the order of the text. */
+const localImage = new RegExp(`${markdownImage.source}|${htmlImage.source}`, 'gi')
+
+export interface Stripped {
   body: string
+  /** Local images replaced by a marker. */
   images: number
+  /** `data:` URIs of the inline ones, in the order of their markers. */
+  inline: string[]
 }
 
 function stripFromText(text: string): Stripped {
-  let images = 0
-  const replace = (match: string, source: string) => {
+  const sources: string[] = []
+  const body = text.replace(localImage, (match: string, ...groups: (string | undefined)[]) => {
+    const source = groups.slice(0, 4).find((group) => group !== undefined) ?? ''
     if (isRemoteSource(source.replace(/^</, ''))) return match
-    images += 1
+    sources.push(source)
     return imageMarker(source)
-  }
-  const body = text
-    .replace(markdownImage, (match, source: string) => replace(match, source))
-    .replace(htmlImage, (match, a?: string, b?: string, c?: string) => replace(match, a ?? b ?? c ?? ''))
-  return { body, images }
+  })
+  return { body, images: sources.length, inline: sources.filter(isDataSource) }
 }
 
 function joined(parts: readonly Stripped[]): Stripped {
   return {
     body: parts.map((part) => part.body).join(''),
     images: parts.reduce((sum, part) => sum + part.images, 0),
+    inline: parts.flatMap((part) => part.inline),
   }
-}
-
-/** Prose without its local images; what is written as inline code is kept. */
-function stripFromProse(text: string): Stripped {
-  return joined(
-    text.split(inlineCode).map((part, index) => (index % 2 === 1 ? { body: part, images: 0 } : stripFromText(part)))
-  )
 }
 
 const fenceLine = /^ {0,3}(`{3,}|~{3,})/
@@ -135,7 +141,7 @@ function fenceOf(line: string): string | null {
   return fenceLine.exec(line)?.[1]?.charAt(0) ?? null
 }
 
-interface Segment {
+export interface Segment {
   text: string
   code: boolean
 }
@@ -168,14 +174,26 @@ export function fencedSegments(markdown: string): Segment[] {
 }
 
 /**
+ * Markdown cut into prose and code (fenced blocks and inline code), in
+ * order: what is written as code is never read as an image or a marker.
+ */
+export function codeSegments(markdown: string): Segment[] {
+  return fencedSegments(markdown).flatMap((segment) =>
+    segment.code
+      ? [segment]
+      : segment.text.split(inlineCode).map((text, index) => ({ text, code: index % 2 === 1 }))
+  )
+}
+
+/**
  * Markdown without its local images (relative paths, `file:` and `data:`
  * sources), each replaced by `imageMarker`; images on the web are kept.
  * Fenced code blocks and inline code are left untouched.
  */
 export function stripLocalImages(markdown: string): Stripped {
   return joined(
-    fencedSegments(markdown).map((segment) =>
-      segment.code ? { body: segment.text, images: 0 } : stripFromProse(segment.text)
+    codeSegments(markdown).map((segment) =>
+      segment.code ? { body: segment.text, images: 0, inline: [] } : stripFromText(segment.text)
     )
   )
 }

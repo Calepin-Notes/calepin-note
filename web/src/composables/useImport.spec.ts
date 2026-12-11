@@ -2,6 +2,12 @@ import { strToU8, zipSync } from 'fflate'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { noteMarkdown } from '@calepin/shared'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
+import { fakeAttachmentServer, fakeCodec, imageFile } from '@/test/attachments'
+import { eventually } from '@/test/library'
+import { TEST_USER_ID } from '@/db/test_database'
+import appleNote from '../../../scripts/fixtures/apple-note.html?raw'
+import { useAttachmentsStore } from '@/stores/attachments'
+import { useNotebooksStore } from '@/stores/notebooks'
 import { useLocalDatabase } from '@/db/session'
 import * as report from '@/helpers/import_report'
 import { useImportsStore } from '@/stores/imports'
@@ -10,8 +16,23 @@ import { useImport } from './useImport'
 beforeEach(startLibraryWithInbox)
 afterEach(async () => {
   vi.restoreAllMocks()
+  await useAttachmentsStore().stop()
   await cleanUpLibraryTest()
 })
+
+async function startAttachments() {
+  const server = fakeAttachmentServer()
+  await useAttachmentsStore().start(TEST_USER_ID, { transport: server, codec: fakeCodec })
+  return server
+}
+
+function pickedImage(folderPath: string, type = 'image/png'): File {
+  const file = imageFile(folderPath.split('/').at(-1), type)
+  Object.defineProperty(file, 'webkitRelativePath', { value: folderPath })
+  return file
+}
+
+const reference = (alt: string) => new RegExp(`!\\[${alt}\\]\\(attachment:[0-9a-f-]{36}\\)`)
 
 function picked(name: string, content: BlobPart, folderPath = ''): File {
   const file = new File([content], name, { lastModified: Date.UTC(2024, 0, 2) })
@@ -49,10 +70,12 @@ test('imports a folder of Markdown and HTML files into nested notebooks', async 
     'Work',
   ])
   expect(useImportsStore().report).toEqual({
+    kind: 'import',
     notebooks: 3,
     notes: 2,
     tags: 0,
-    images: 1,
+    images: 0,
+    imageFailures: [{ note: 'export/Home/Pie.html', name: 'pie.png', reason: 'missing' }],
     truncated: 0,
     skipped: [{ path: 'export/budget.pdf', reason: 'unsupported' }],
   })
@@ -138,4 +161,164 @@ test('keeps what was written when a later batch fails', async () => {
   expect(imports.report).toMatchObject({ notes: 1, failed: 'quota exceeded' })
   expect(await useLocalDatabase().notes.count()).toBe(1)
   expect(imports.busy).toBe(false)
+})
+
+test('imports the images found next to the notes as their attachments', async () => {
+  const server = await startAttachments()
+  const { importFiles } = withSetup(useImport).result
+
+  await importFiles(
+    [
+      picked('trip.md', '# Trip\n\n![Map](img/My%20map.png)\n\n![](../shared.jpg)', 'export/Travel/trip.md'),
+      pickedImage('export/Travel/img/My map.png'),
+      pickedImage('export/shared.jpg', 'image/jpeg'),
+      pickedImage('export/unused.png'),
+    ],
+    null
+  )
+
+  const db = useLocalDatabase()
+  const [note] = await db.notes.toArray()
+  expect(note?.body).toMatch(
+    /^!\[My map\]\(attachment:[0-9a-f-]{36}\)\n\n!\[shared\]\(attachment:[0-9a-f-]{36}\)$/
+  )
+  expect(note?.updated_at).toBe('2024-01-02T00:00:00.000Z')
+  const attachments = await db.attachments.toArray()
+  expect(attachments.map((item) => [item.note_id, item.filename]).toSorted()).toEqual([
+    [note?.id, 'My map.webp'],
+    [note?.id, 'shared.webp'],
+  ])
+  expect(useImportsStore().report).toMatchObject({ notes: 1, images: 2, imageFailures: [], skipped: [] })
+  await eventually(() => expect(server.uploads).toHaveLength(2))
+})
+
+test('imports inline data images and the images of an archive', async () => {
+  await startAttachments()
+  const zip = zipSync({
+    'Home/Pie.md': strToU8('![pie](pie.png)'),
+    'Home/pie.png': strToU8('png'),
+  })
+  const html = `<title>Scan</title><p>Seen <img src="data:image/png;base64,${btoa('png')}"></p>`
+  const { importFiles } = withSetup(useImport).result
+
+  await importFiles([picked('export.zip', zip as Uint8Array<ArrayBuffer>), picked('Scan.html', html)], null)
+
+  const notes = await useLocalDatabase().notes.toArray()
+  const bodies = new Map(notes.map((note) => [note.title, note.body]))
+  expect(bodies.get('Pie')).toMatch(reference('pie'))
+  expect(bodies.get('Scan')).toMatch(reference('image'))
+  expect(useImportsStore().report).toMatchObject({ notes: 2, images: 2, imageFailures: [] })
+})
+
+test('imports the images the Apple Notes export script saves next to a note', async () => {
+  await startAttachments()
+  const folder = 'notes-export/Recettes'
+  const { importFiles } = withSetup(useImport).result
+
+  await importFiles(
+    [
+      picked('Tarte aux pommes & poires.html', appleNote, `${folder}/Tarte aux pommes & poires.html`),
+      pickedImage(`${folder}/Tarte aux pommes & poires.assets/image-1.png`),
+      pickedImage(`${folder}/Tarte aux pommes & poires.assets/image-2.jpg`, 'image/jpeg'),
+    ],
+    null
+  )
+
+  const [note] = await useLocalDatabase().notes.toArray()
+  expect(note?.body).toMatch(reference('image-1'))
+  expect(note?.body).toMatch(reference('image-2'))
+  expect(note?.body).not.toContain('<!-- image:')
+  expect(useImportsStore().report).toMatchObject({ images: 2, imageFailures: [] })
+})
+
+test('keeps the marker of an image that cannot be imported and still imports the notes', async () => {
+  await startAttachments()
+  const { importFiles } = withSetup(useImport).result
+
+  await importFiles(
+    [
+      picked('a.md', '![](draw.svg) ![](gone.png) ![web](https://example.test/a.png)', 'export/a.md'),
+      pickedImage('export/draw.svg', 'image/svg+xml'),
+      picked('b.md', 'B', 'export/b.md'),
+    ],
+    null
+  )
+
+  const db = useLocalDatabase()
+  const bodies = (await db.notes.toArray()).map((note) => note.body).toSorted()
+  expect(bodies).toEqual([
+    '<!-- image: draw.svg --> <!-- image: gone.png --> ![web](https://example.test/a.png)',
+    'B',
+  ])
+  expect(await db.attachments.count()).toBe(0)
+  expect(useImportsStore().report).toMatchObject({
+    notes: 2,
+    images: 0,
+    imageFailures: [
+      { note: 'export/a.md', name: 'draw.svg', reason: 'unsupported' },
+      { note: 'export/a.md', name: 'gone.png', reason: 'missing' },
+    ],
+  })
+  expect(useImportsStore().report?.failed).toBeUndefined()
+})
+
+test('re-attaches images to notes imported without them, creating no note', async () => {
+  await startAttachments()
+  const work = await useNotebooksStore().create({ name: 'Target', parentId: null })
+  const note = () => picked('trip.md', '# Trip\n\n![](map.png) ![](gone.png)', 'export/Travel/trip.md')
+  const { importFiles, reattachImages } = withSetup(useImport).result
+  await importFiles([note()], work.id)
+  await importFiles([note()], work.id)
+
+  await reattachImages([note(), pickedImage('export/Travel/map.png')], work.id)
+
+  const db = useLocalDatabase()
+  const notes = await db.notes.toArray()
+  expect(notes).toHaveLength(2)
+  expect(
+    notes.every((item) => /^!\[map\]\(attachment:[0-9a-f-]{36}\) <!-- image: gone.png -->$/.test(item.body))
+  ).toBe(true)
+  expect(await db.attachments.count()).toBe(2)
+  expect(useImportsStore().report).toMatchObject({
+    kind: 'reattach',
+    notes: 0,
+    images: 2,
+    imageFailures: [
+      { note: 'export/Travel/trip.md', name: 'gone.png', reason: 'missing' },
+      { note: 'export/Travel/trip.md', name: 'gone.png', reason: 'missing' },
+    ],
+  })
+})
+
+test('changes nothing when images are re-attached a second time', async () => {
+  await startAttachments()
+  const files = () => [picked('trip.md', '![](map.png)', 'export/trip.md'), pickedImage('export/map.png')]
+  const { importFiles, reattachImages } = withSetup(useImport).result
+  await importFiles([files()[0] as File], null)
+  await reattachImages(files(), null)
+  const db = useLocalDatabase()
+  const before = (await db.notes.toArray()).map((note) => note.body)
+
+  await reattachImages(files(), null)
+
+  expect((await db.notes.toArray()).map((note) => note.body)).toEqual(before)
+  expect(await db.attachments.count()).toBe(1)
+  expect(useImportsStore().report).toMatchObject({ kind: 'reattach', images: 0, imageFailures: [] })
+})
+
+test('reports the images of a file whose note is not found when re-attaching', async () => {
+  await startAttachments()
+  const { reattachImages } = withSetup(useImport).result
+
+  await reattachImages(
+    [picked('never.md', '![](map.png)', 'export/never.md'), pickedImage('export/map.png')],
+    null
+  )
+
+  expect(await useLocalDatabase().notes.count()).toBe(0)
+  expect(useImportsStore().report).toMatchObject({
+    kind: 'reattach',
+    images: 0,
+    imageFailures: [{ note: 'export/never.md', name: 'map.png', reason: 'note_missing' }],
+  })
 })

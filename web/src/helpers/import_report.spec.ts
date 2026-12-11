@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { ImportedNote } from './import_note'
-import { addImportBatch, batches, emptyImportReport, isEmptyImport } from './import_report'
+import { addImportBatch, addImportImages, batches, emptyImportReport, isEmptyImport } from './import_report'
 
 function imported(overrides: Partial<ImportedNote>): ImportedNote {
   return {
@@ -14,6 +14,7 @@ function imported(overrides: Partial<ImportedNote>): ImportedNote {
     created_at: '2026-12-10T12:00:00.000Z',
     updated_at: '2026-12-10T12:00:00.000Z',
     images: 0,
+    inlineImages: [],
     truncated: false,
     ...overrides,
   }
@@ -23,10 +24,12 @@ test('starts with the files already skipped', () => {
   const report = emptyImportReport([{ path: 'a.pdf', reason: 'unsupported' }])
 
   expect(report).toEqual({
+    kind: 'import',
     notebooks: 0,
     notes: 0,
     tags: 0,
     images: 0,
+    imageFailures: [],
     truncated: 0,
     skipped: [{ path: 'a.pdf', reason: 'unsupported' }],
   })
@@ -45,7 +48,25 @@ test('adds up batches', () => {
 
   const report = addImportBatch(first, [imported({ images: 1 })], { notebooks: 0, notes: 1, tags: 0 })
 
-  expect(report).toMatchObject({ notebooks: 1, notes: 3, tags: 3, images: 3, truncated: 1 })
+  expect(report).toMatchObject({ notebooks: 1, notes: 3, tags: 3, images: 0, truncated: 1 })
+})
+
+test('adds up the images attached and those left out, note after note', () => {
+  const missing = { note: 'a.md', name: 'a.png', reason: 'missing' as const }
+  const first = addImportImages(emptyImportReport([], 'reattach'), { attached: 2, failures: [missing] })
+
+  const report = addImportImages(first, { attached: 1, failures: [] })
+
+  expect(report).toMatchObject({ kind: 'reattach', images: 3, imageFailures: [missing] })
+})
+
+test('tells a run that only handled images from one that found nothing', () => {
+  const missing = { note: 'a.md', name: 'a.png', reason: 'missing' as const }
+
+  expect(isEmptyImport(addImportImages(emptyImportReport(), { attached: 1, failures: [] }))).toBe(false)
+  expect(isEmptyImport(addImportImages(emptyImportReport(), { attached: 0, failures: [missing] }))).toBe(
+    false
+  )
 })
 
 test('tells an import that found nothing', () => {

@@ -64,6 +64,44 @@ test('imports into the chosen notebook', async () => {
   expect((await useLocalDatabase().notes.toArray())[0]?.notebook_id).toBe(work.id)
 })
 
+test('re-attaches the images of files picked again, without importing notes', async () => {
+  const wrapper = mountWithStores(ImportSection)
+  await pick(wrapper, 'import-files-input', [new File(['![](map.png)'], 'trip.md')])
+  await eventually(() => expect(useImportsStore().report?.notes).toBe(1))
+
+  await pick(wrapper, 'import-reattach-input', [new File(['![](map.png)'], 'trip.md')])
+
+  await eventually(() => expect(useImportsStore().report?.kind).toBe('reattach'))
+  expect(wrapper.get('[data-testid="import-reattach"]').text()).toBe('Re-attach images')
+  expect(wrapper.get('[data-testid="import-report-image-failures"]').text()).toBe('1 image not imported')
+  expect(await useLocalDatabase().notes.count()).toBe(1)
+})
+
+test('picks a folder to re-attach images where the browser can, else files', () => {
+  const picker = vi.spyOn(files, 'supportsFolderPicker').mockReturnValue(true)
+  const withFolders = mountWithStores(ImportSection).get('[data-testid="import-reattach-input"]')
+  picker.mockReturnValue(false)
+  const withFiles = mountWithStores(ImportSection).get('[data-testid="import-reattach-input"]')
+
+  expect(withFolders.attributes('webkitdirectory')).toBeDefined()
+  expect(withFolders.attributes('accept')).toBeUndefined()
+  expect(withFiles.attributes('webkitdirectory')).toBeUndefined()
+  expect(withFiles.attributes('accept')).toBe(files.importAccept)
+})
+
+test('shows the images attached so far in the progress', async () => {
+  const imports = useImportsStore()
+  const wrapper = mountWithStores(ImportSection)
+
+  imports.begin()
+  imports.expect(10, [])
+  imports.recordImages({ attached: 2, failures: [] })
+  await wrapper.vm.$nextTick()
+
+  expect(wrapper.get('[data-testid="import-progress"]').text()).toBe('0 of 10, 2 images')
+  expect(wrapper.get('[data-testid="import-reattach"]').attributes('disabled')).toBeDefined()
+})
+
 test('hides the folder button when the browser cannot pick a folder', () => {
   vi.spyOn(files, 'supportsFolderPicker').mockReturnValue(false)
 

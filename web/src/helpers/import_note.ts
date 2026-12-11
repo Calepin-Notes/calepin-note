@@ -19,8 +19,10 @@ export interface ImportedNote {
   pinned: boolean
   created_at: string
   updated_at: string
-  /** Local images removed from the body. */
+  /** Local images of the body, each replaced by a marker until it is attached. */
   images: number
+  /** `data:` URIs of the inline ones, in the order of their `inline` markers. */
+  inlineImages: string[]
   /** Whether the body is longer than a note can hold (it will be cut). */
   truncated: boolean
 }
@@ -40,6 +42,7 @@ export interface NoteDraft {
   updated?: string
   fileModified?: number
   images?: number
+  inlineImages?: readonly string[]
 }
 
 /** A title on one line, without NUL characters. */
@@ -60,6 +63,7 @@ export function importedNote(draft: NoteDraft, now: string): ImportedNote {
     pinned: draft.pinned ?? false,
     ...importDates({ created: draft.created, updated: draft.updated, fileModified: draft.fileModified, now }),
     images: draft.images ?? 0,
+    inlineImages: [...(draft.inlineImages ?? [])],
     truncated: body.length > entityFieldLimits.body,
   }
 }
@@ -74,7 +78,7 @@ export interface MarkdownFile {
 /**
  * Draft of a Markdown file. Front matter wins (ours reads back as exported);
  * without a title there, a leading `# heading` becomes the title and leaves
- * the body, else the file name is the title. Local images are removed.
+ * the body, else the file name is the title. Local images become markers.
  */
 export function markdownDraft(file: MarkdownFile): NoteDraft {
   const { fields, body } = parseFrontMatter(file.text)
@@ -86,6 +90,7 @@ export function markdownDraft(file: MarkdownFile): NoteDraft {
     fileModified: file.fileModified,
     body: stripped.body,
     images: stripped.images,
+    inlineImages: stripped.inline,
     title: fields.title ?? heading?.title,
     notebook: fields.notebook,
     tags: fields.tags,

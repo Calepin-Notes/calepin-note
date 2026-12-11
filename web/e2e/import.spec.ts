@@ -1,13 +1,18 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Download, type Page } from '@playwright/test'
 import { strFromU8, unzipSync } from 'fflate'
+import { attachmentStatus, expectImageShown, pngBuffer } from './image'
 import { signIn, signUp } from './session'
 
 let email: string
 
-/** Folder of note files: Apple-Notes-like HTML, Markdown with front matter, and files to leave out. */
+/**
+ * Folder of note files: Apple-Notes-like HTML, Markdown with front matter, files to leave out, and one
+ * image (`photo.png`, shown by `loose.md`). The images of the two other notes are missing on purpose.
+ */
 const fixtures = fileURLToPath(new URL('./fixtures/import', import.meta.url))
 
 /**
@@ -33,6 +38,9 @@ const sidebar = (page: Page) => page.getByRole('navigation', { name: 'Sidebar' }
 const tree = (page: Page) => page.getByTestId('notebook-tree')
 const panel = (page: Page) => page.getByTestId('note-panel')
 const report = (page: Page) => page.getByTestId('import-report')
+const preview = (page: Page) => panel(page).getByTestId('note-preview')
+const content = (page: Page) => panel(page).getByRole('textbox', { name: 'Content' })
+const attachedImage = (page: Page) => preview(page).locator('img[data-attachment-id]')
 const unique = () => String(Date.now()).slice(-6)
 
 async function createNotebook(page: Page, name: string): Promise<void> {
@@ -86,7 +94,12 @@ test('import a folder: sub-folders become nested notebooks, kept after a reload'
 
   await expect(page.getByTestId('import-report-notes')).toHaveText('3 notes imported')
   await expect(page.getByTestId('import-report-notebooks')).toHaveText('3 notebooks created')
-  await expect(page.getByTestId('import-report-images')).toHaveText('2 images not imported')
+  await expect(page.getByTestId('import-report-images')).toHaveText('1 image imported')
+  await page.getByTestId('import-report-image-failures').click()
+  await expect(page.getByTestId('import-report-image-failures')).toHaveText('2 images not imported')
+  await expect(report(page)).toContainText(
+    'import/Travail/Projets/roadmap.md, images/schema.png: image not found in the chosen files'
+  )
   await page.getByTestId('import-report-skipped').click()
   await expect(report(page)).toContainText('budget.pdf: unsupported format')
   await expect(report(page)).not.toContainText('.DS_Store')
@@ -110,6 +123,83 @@ test('import a folder: sub-folders become nested notebooks, kept after a reload'
   await expect(panel(page).getByTestId('note-tags')).toContainText('#import-plan')
   await notebookRow(page, target).click()
   await expect(page.getByTestId('note-list').getByRole('button', { name: 'Note volante' })).toBeVisible()
+})
+
+test('import a folder with an image next to a note: shown in the note, uploaded, kept after a reload', async ({
+  page,
+}) => {
+  const target = `Images ${unique()}`
+  await createNotebook(page, target)
+
+  await importFixtureFolder(page, target)
+
+  await expect(page.getByTestId('import-report-images')).toHaveText('1 image imported')
+  await backToNotes(page)
+  await notebookRow(page, target).click()
+  await page.getByTestId('note-list').getByRole('button', { name: 'Note volante' }).click()
+  await expect(content(page)).toContainText('![photo](attachment:')
+  await expect(content(page)).not.toContainText('<!-- image: photo.png -->')
+  await content(page).click()
+  await page.keyboard.press('ControlOrMeta+e')
+  await expectImageShown(attachedImage(page))
+  const id = (await attachedImage(page).getAttribute('data-attachment-id')) ?? ''
+  await expect.poll(() => attachmentStatus(page, id), { timeout: 60_000 }).toBe(200)
+
+  await page.reload()
+  await notebookRow(page, target).click()
+  await page.getByTestId('note-list').getByRole('button', { name: 'Note volante' }).click()
+  await expectImageShown(attachedImage(page))
+})
+
+/** A copy of the fixture folder where the image of « Tarte aux pommes » exists. */
+async function folderWithPieImage(): Promise<{ folder: string; remove: () => Promise<void> }> {
+  const root = await mkdtemp(join(tmpdir(), 'import-images-'))
+  const folder = join(root, 'import')
+  await cp(fixtures, folder, { recursive: true })
+  const assets = join(folder, 'Recettes', 'Tarte aux pommes.assets')
+  await mkdir(assets)
+  await writeFile(join(assets, 'image-1.png'), pngBuffer)
+  return { folder, remove: () => rm(root, { recursive: true, force: true }) }
+}
+
+test('re-attach images to notes already imported, from the folder picked again', async ({ page }) => {
+  const target = `Reattach ${unique()}`
+  await createNotebook(page, target)
+  await importFixtureFolder(page, target)
+  const { folder, remove } = await folderWithPieImage()
+
+  try {
+    await page.getByTestId('import-reattach-input').setInputFiles(folder)
+    await expect(report(page)).toContainText('Re-attachment complete')
+    await expect(page.getByTestId('import-report-images')).toHaveText('1 image imported')
+    await expect(page.getByTestId('import-report-image-failures')).toHaveText('1 image not imported')
+    await expect(page.getByTestId('import-report-notes')).toHaveCount(0)
+
+    // A second run finds nothing more to attach.
+    await report(page).getByRole('button', { name: 'Dismiss' }).click()
+    await page.getByTestId('import-reattach-input').setInputFiles(folder)
+    await expect(report(page)).toContainText('Re-attachment complete')
+    await expect(page.getByTestId('import-report-images')).toHaveCount(0)
+  } finally {
+    await remove()
+  }
+
+  await backToNotes(page)
+  await expand(page, target)
+  await notebookRow(page, 'Recettes').click()
+  await expect(page.getByTestId('note-list').getByRole('button', { name: 'Tarte aux pommes' })).toHaveCount(1)
+  await page.getByTestId('note-list').getByRole('button', { name: 'Tarte aux pommes' }).click()
+  await expect(content(page)).toContainText('![image-1](attachment:')
+  await expect(content(page)).not.toContainText('<!-- image:')
+  await content(page).click()
+  await page.keyboard.press('ControlOrMeta+e')
+  await expectImageShown(attachedImage(page))
+
+  await page.reload()
+  await expand(page, target)
+  await notebookRow(page, 'Recettes').click()
+  await page.getByTestId('note-list').getByRole('button', { name: 'Tarte aux pommes' }).click()
+  await expectImageShown(attachedImage(page))
 })
 
 test('imported notes keep the dates written in their files', async ({ page }) => {

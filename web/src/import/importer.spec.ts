@@ -40,7 +40,7 @@ test('turns the sub-folders of a picked folder into notebooks', async () => {
   expect(sources.map((source) => source.folders)).toEqual([['Work', 'Projects'], []])
 })
 
-test('leaves system files and images out, and reports unreadable kinds', async () => {
+test('leaves system files and images out of the notes, and reports unreadable kinds', async () => {
   const { sources, skipped } = await collectSources([
     picked('.DS_Store', 'x'),
     picked('photo.png', 'x'),
@@ -58,6 +58,36 @@ test('opens archives and keeps their folders', async () => {
 
   expect(sources.map((source) => [source.path, source.folders])).toEqual([['Home/Pie.md', ['Home']]])
   expect(skipped).toEqual([{ path: 'notes.txt', reason: 'unsupported' }])
+})
+
+test('gives each note file the images picked with it', async () => {
+  const zip = zipSync({ 'Home/Pie.md': strToU8('# Pie'), 'Home/pie.png': strToU8('ZIP') })
+
+  const { sources } = await collectSources([
+    picked('trip.md', 'x', { folderPath: 'export/Travel/trip.md' }),
+    picked('Map.PNG', 'PICKED', { folderPath: 'export/Travel/Map.PNG' }),
+    picked('export.zip', zip as Uint8Array<ArrayBuffer>),
+  ])
+
+  const [trip, pie] = sources
+  expect([...(trip?.images.keys() ?? [])]).toEqual(['export/travel/map.png'])
+  expect([...(pie?.images.keys() ?? [])]).toEqual(['home/pie.png'])
+  const map = await trip?.images.get('export/travel/map.png')?.file()
+  expect([map?.name, map?.type, await map?.text()]).toEqual(['Map.PNG', 'image/png', 'PICKED'])
+})
+
+test('keeps the data of the inline images of an HTML file', async () => {
+  const { sources } = await collectSources([
+    picked('Pie.html', '<p>Bake <img src="data:image/png;base64,AAAA"></p>'),
+  ])
+
+  const note = await parseSource(only(sources), now)
+
+  expect(note).toMatchObject({
+    body: 'Bake <!-- image: inline -->',
+    images: 1,
+    inlineImages: ['data:image/png;base64,AAAA'],
+  })
 })
 
 test('reports an archive it cannot open', async () => {

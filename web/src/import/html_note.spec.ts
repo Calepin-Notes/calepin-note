@@ -58,10 +58,9 @@ test('replaces local images by placeholders and keeps web images', () => {
   )
 
   expect(note.imageMarkers).toEqual(['<!-- image: a.png -->', '<!-- image: inline -->'])
+  expect(note.inlineImages).toEqual(['data:image/png;base64,AAAA'])
   expect(note.root.querySelectorAll('img')).toHaveLength(1)
-  expect(note.root.textContent).toBe(
-    `${imagePlaceholder(0)}${imagePlaceholder(1)}`
-  )
+  expect(note.root.textContent).toBe(`${imagePlaceholder(0)}${imagePlaceholder(1)}`)
 })
 
 test('removes scripts, styles and empty lines', () => {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { FolderUp, NotebookPen, Upload } from 'lucide-vue-next'
+import { FolderUp, ImagePlus, NotebookPen, Upload } from 'lucide-vue-next'
 import { importAccept, supportsFolderPicker } from '@/helpers/import_files'
 import { isMacComputer } from '@/helpers/key_display'
 import { notebookPathLabels } from '@/helpers/notebook_tree'
@@ -21,12 +21,13 @@ import SettingsSection from './SettingsSection.vue'
 const { t } = useI18n()
 const imports = useImportsStore()
 const notebooks = useNotebooksStore()
-const { importFiles } = useImport()
+const { importFiles, reattachImages } = useImport()
 
 /** Chosen notebook id; empty for the top level. */
 const target = ref('')
 const filesInput = ref<HTMLInputElement | null>(null)
 const folderInput = ref<HTMLInputElement | null>(null)
+const reattachInput = ref<HTMLInputElement | null>(null)
 const canPickFolder = supportsFolderPicker()
 /** The Apple Notes guide needs a Mac: its script runs with `osascript`. */
 const onMac = isMacComputer(navigator)
@@ -40,12 +41,23 @@ const targets = computed(() => {
   return [{ value: '', label: t('import.target.root') }, ...options]
 })
 
-/** Imports the picked files, then clears the input so the same pick can be made again. */
-async function onPick(event: Event): Promise<void> {
+/** The picked files; the input is cleared so the same pick can be made again. */
+function takeFiles(event: Event): File[] {
   const input = event.target as HTMLInputElement
   const files = [...(input.files ?? [])]
   input.value = ''
+  return files
+}
+
+async function onPick(event: Event): Promise<void> {
+  const files = takeFiles(event)
   if (files.length > 0) await importFiles(files, target.value || null)
+}
+
+/** The same files picked again: their images go to the notes already imported. */
+async function onPickAgain(event: Event): Promise<void> {
+  const files = takeFiles(event)
+  if (files.length > 0) await reattachImages(files, target.value || null)
 }
 
 /** Last step of the Apple Notes guide: the exported folder, or its files where folders cannot be picked. */
@@ -112,13 +124,45 @@ function pickExportedFolder(): void {
       <p class="max-w-prose text-sm text-cocoa-soft">
         {{ t('import.formats') }} {{ t('import.imagesNote') }}
       </p>
+      <div class="flex flex-col items-start gap-2">
+        <p class="max-w-prose text-sm text-cocoa-soft">{{ t('import.reattach.hint') }}</p>
+        <BaseButton
+          variant="secondary"
+          :disabled="imports.busy"
+          data-testid="import-reattach"
+          @click="reattachInput?.click()"
+        >
+          <ImagePlus class="size-4" aria-hidden="true" />
+          {{ t('import.reattach.action') }}
+        </BaseButton>
+        <!-- A folder where the browser can pick one, else files (an archive on a phone). -->
+        <input
+          ref="reattachInput"
+          type="file"
+          hidden
+          multiple
+          :webkitdirectory="canPickFolder || undefined"
+          :accept="canPickFolder ? undefined : importAccept"
+          data-testid="import-reattach-input"
+          @change="onPickAgain"
+        />
+      </div>
       <p
         role="status"
         aria-live="polite"
         class="font-mono text-sm text-cocoa-soft"
         data-testid="import-progress"
       >
-        <template v-if="imports.progress">
+        <template v-if="imports.progress && imports.progress.images > 0">
+          {{
+            t(
+              'import.progressImages',
+              { done: imports.progress.done, total: imports.progress.total, n: imports.progress.images },
+              imports.progress.images
+            )
+          }}
+        </template>
+        <template v-else-if="imports.progress">
           {{ t('import.progress', { done: imports.progress.done, total: imports.progress.total }) }}
         </template>
       </p>

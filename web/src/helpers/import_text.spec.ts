@@ -1,15 +1,17 @@
 import { expect, test } from 'vitest'
 import {
+  codeSegments,
   decodeText,
   fencedSegments,
+  imageMarker,
   imagePlaceholder,
+  isDataSource,
+  isRemoteSource,
+  leadingHeading,
   markdownListItem,
   oneLine,
   restoreImageMarkers,
   splitKeywords,
-  imageMarker,
-  isRemoteSource,
-  leadingHeading,
   stripLocalImages,
   stripNul,
 } from './import_text'
@@ -76,13 +78,14 @@ test('replaces local images by markers and counts them', () => {
       '<!-- image: inline -->',
     ].join('\n'),
     images: 3,
+    inline: ['data:image/png;base64,AAAA'],
   })
 })
 
 test('keeps images on the web', () => {
   const markdown = '![logo](https://example.test/logo.png) <img src="http://example.test/a.gif">'
 
-  expect(stripLocalImages(markdown)).toEqual({ body: markdown, images: 0 })
+  expect(stripLocalImages(markdown)).toEqual({ body: markdown, images: 0, inline: [] })
 })
 
 test('leaves fenced code blocks untouched', () => {
@@ -125,10 +128,11 @@ test('leaves an unclosed fenced block and tilde fences untouched', () => {
   const unclosed = 'Text\n```\n![a](a.png)\n'
   const tildes = '~~~\n![a](a.png)\n```\n![b](b.png)\n~~~\n![c](c.png)'
 
-  expect(stripLocalImages(unclosed)).toEqual({ body: unclosed, images: 0 })
+  expect(stripLocalImages(unclosed)).toEqual({ body: unclosed, images: 0, inline: [] })
   expect(stripLocalImages(tildes)).toEqual({
     body: '~~~\n![a](a.png)\n```\n![b](b.png)\n~~~\n<!-- image: c.png -->',
     images: 1,
+    inline: [],
   })
 })
 
@@ -138,7 +142,39 @@ test('leaves images written in inline code untouched', () => {
   expect(stripLocalImages(markdown)).toEqual({
     body: 'Write `<img src="a.png">` or `![a](a.png)`, then <!-- image: b.png -->',
     images: 1,
+    inline: [],
   })
+})
+
+test('keeps the data of inline images in the order of the text, Markdown and HTML mixed', () => {
+  const markdown = [
+    '<img src="data:image/png;base64,ONE">',
+    '![two](data:image/jpeg;base64,TWO)',
+    '![file](a.png)',
+    "<img src='data:image/gif;base64,THREE'>",
+  ].join('\n')
+
+  expect(stripLocalImages(markdown).inline).toEqual([
+    'data:image/png;base64,ONE',
+    'data:image/jpeg;base64,TWO',
+    'data:image/gif;base64,THREE',
+  ])
+})
+
+test('tells a data URI from a path', () => {
+  expect(isDataSource('data:image/png;base64,AAAA')).toBe(true)
+  expect(isDataSource(' <DATA:image/png;base64,AAAA>')).toBe(true)
+  expect(isDataSource('data/photo.png')).toBe(false)
+})
+
+test('cuts Markdown into prose and code, fenced or inline', () => {
+  expect(codeSegments('a `b` c\n```\nd\n```\ne')).toEqual([
+    { text: 'a ', code: false },
+    { text: '`b`', code: true },
+    { text: ' c\n', code: false },
+    { text: '```\nd\n```\n', code: true },
+    { text: 'e', code: false },
+  ])
 })
 
 test('splits Markdown into prose and fenced code', () => {
