@@ -143,7 +143,7 @@ export default class AttachmentService {
       const repository = new OwnedRepository(Attachment, user.id, trx)
       const attachment = await repository.find(id)
       if (!attachment || attachment.deletedAt) throw new AttachmentNotFoundError()
-      await this.softDeleteRow(repository, attachment)
+      await this.setDeletedAt(repository, attachment, DateTime.now())
     })
     await this.storage.remove(user.id, id).catch((error: unknown) => {
       logger.error({ err: error, userId: user.id }, 'attachment cleanup failed')
@@ -153,15 +153,20 @@ export default class AttachmentService {
 
   /**
    * Soft-deletes the live attachments of a note that was just deleted (sync
-   * tombstone) and removes their files when `trx` commits. Call it inside
-   * the write transaction of the note. Only the sync push path deletes notes
-   * for good and calls this: the MCP `trash_note` just moves a note to the
-   * trash, its attachments stay.
+   * tombstone), stamped with the note's own `deleted_at` so that
+   * `restoreForNote` can tell them from attachments deleted on their own.
+   * The files stay on disk: a later accepted mutation may bring the note
+   * back (a modification wins over a delete, docs/sync-protocol.md), and
+   * their purge belongs to the trash purge (#68). Call it inside the write
+   * transaction of the note. Only the sync push path deletes notes for good
+   * and calls this: the MCP `trash_note` just moves a note to the trash, its
+   * attachments stay.
    */
   async softDeleteForNote(
     trx: TransactionClientContract,
     ownerId: string,
-    noteId: string
+    noteId: string,
+    deletedAt: DateTime
   ): Promise<void> {
     const repository = new OwnedRepository(Attachment, ownerId, trx)
     const attachments = await repository
@@ -170,14 +175,29 @@ export default class AttachmentService {
       .whereNull('attachments.deleted_at')
     // One at a time: they share the transaction's connection.
     for (const attachment of attachments) {
-      await this.softDeleteRow(repository, attachment)
+      await this.setDeletedAt(repository, attachment, deletedAt)
     }
-    trx.on('commit', () => {
-      void Promise.all(attachments.map((item) => this.storage.remove(ownerId, item.id))).catch(
-        (error: unknown) =>
-          logger.error({ err: error, userId: ownerId }, 'attachment cleanup failed')
-      )
-    })
+  }
+
+  /**
+   * Brings back the attachments tombstoned by `softDeleteForNote` when the
+   * note was deleted at `deletedAt` (matched on that exact stamp): the ones
+   * deleted on their own keep their own date and stay deleted.
+   */
+  async restoreForNote(
+    trx: TransactionClientContract,
+    ownerId: string,
+    noteId: string,
+    deletedAt: DateTime
+  ): Promise<void> {
+    const repository = new OwnedRepository(Attachment, ownerId, trx)
+    const attachments = await repository
+      .query()
+      .where('attachments.note_id', noteId)
+      .where('attachments.deleted_at', deletedAt.toSQL({ includeOffset: true })!)
+    for (const attachment of attachments) {
+      await this.setDeletedAt(repository, attachment, null)
+    }
   }
 
   /**
@@ -190,9 +210,13 @@ export default class AttachmentService {
     await this.storage.removeUser(userId)
   }
 
-  private softDeleteRow(repository: OwnedRepository<typeof Attachment>, attachment: Attachment) {
+  private setDeletedAt(
+    repository: OwnedRepository<typeof Attachment>,
+    attachment: Attachment,
+    deletedAt: DateTime | null
+  ) {
     return this.writer.update(repository, attachment, {
-      attributes: { deletedAt: DateTime.now() },
+      attributes: { deletedAt },
       author: appRevisionAuthor,
     })
   }

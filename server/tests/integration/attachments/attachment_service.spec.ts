@@ -3,6 +3,7 @@ import { Readable } from 'node:stream'
 import { v7 as uuidv7 } from 'uuid'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
+import { DateTime } from 'luxon'
 import AttachmentService, { type AttachmentUploadInput } from '#services/attachment_service'
 import AttachmentStorage from '#services/attachment_storage'
 import EntityWriteService from '#services/entity_write_service'
@@ -262,7 +263,9 @@ test.group('AttachmentService', (group) => {
     assert.instanceOf(foreign, AttachmentNotFoundError)
   })
 
-  test('removes the files of a deleted note once the transaction commits', async ({ assert }) => {
+  test('tombstones the attachments of a deleted note with its date and keeps the files', async ({
+    assert,
+  }) => {
     const service = await app.container.make(AttachmentService)
     const storage = await app.container.make(AttachmentStorage)
     const writer = await app.container.make(EntityWriteService)
@@ -273,36 +276,64 @@ test.group('AttachmentService', (group) => {
     const kept = upload(other.id)
     await service.store(user, mine)
     await service.store(user, kept)
+    const deletedAt = DateTime.fromISO('2026-05-06T07:08:09.000Z')
 
-    await writer.transaction(user.id, (trx) => service.softDeleteForNote(trx, user.id, note.id))
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await writer.transaction(user.id, (trx) =>
+      service.softDeleteForNote(trx, user.id, note.id, deletedAt)
+    )
 
-    assert.isFalse(await storage.exists(user.id, mine.id))
-    assert.isTrue(await storage.exists(user.id, kept.id))
+    assert.isTrue(await storage.exists(user.id, mine.id))
     const rows = await db.from('attachments').select('id', 'deleted_at', 'revision')
-    assert.isNotNull(rows.find((row) => row.id === mine.id)!.deleted_at)
-    assert.equal(rows.find((row) => row.id === mine.id)!.revision, 2)
-    assert.isNull(rows.find((row) => row.id === kept.id)!.deleted_at)
+    const row = rows.find((item) => item.id === mine.id)!
+    assert.equal(new Date(row.deleted_at).getTime(), deletedAt.toMillis())
+    assert.equal(row.revision, 2)
+    assert.isNull(rows.find((item) => item.id === kept.id)!.deleted_at)
   })
 
-  test('keeps the files when the transaction rolls back', async ({ assert }) => {
+  test('restores the attachments tombstoned with the note, not the ones deleted on their own', async ({
+    assert,
+  }) => {
     const service = await app.container.make(AttachmentService)
-    const storage = await app.container.make(AttachmentStorage)
     const writer = await app.container.make(EntityWriteService)
     const user = await UserFactory.create()
     const note = await NoteFactory.merge({ userId: user.id }).create()
-    const input = upload(note.id)
-    await service.store(user, input)
+    const withNote = upload(note.id)
+    const alone = upload(note.id)
+    await service.store(user, withNote)
+    await service.store(user, alone)
+    await service.remove(user, alone.id)
+    const deletedAt = DateTime.fromISO('2026-05-06T07:08:09.000Z')
+    await writer.transaction(user.id, (trx) =>
+      service.softDeleteForNote(trx, user.id, note.id, deletedAt)
+    )
 
-    await writer
-      .transaction(user.id, async (trx) => {
-        await service.softDeleteForNote(trx, user.id, note.id)
-        throw new Error('rollback')
-      })
-      .catch(() => null)
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await writer.transaction(user.id, (trx) =>
+      service.restoreForNote(trx, user.id, note.id, deletedAt)
+    )
 
-    assert.isTrue(await storage.exists(user.id, input.id))
+    const rows = await db.from('attachments').select('id', 'deleted_at', 'revision')
+    const restored = rows.find((item) => item.id === withNote.id)!
+    assert.isNull(restored.deleted_at)
+    assert.equal(restored.revision, 3)
+    assert.isNotNull(rows.find((item) => item.id === alone.id)!.deleted_at)
+  })
+
+  test('restoring leaves another user attachments with the same deletion date alone', async ({
+    assert,
+  }) => {
+    const service = await app.container.make(AttachmentService)
+    const writer = await app.container.make(EntityWriteService)
+    const [alice, bob] = await UserFactory.createMany(2)
+    const aliceNote = await NoteFactory.merge({ userId: alice!.id }).create()
+    const deletedAt = DateTime.fromISO('2026-05-06T07:08:09.000Z')
+    const foreign = await AttachmentFactory.merge({ userId: bob!.id, deletedAt }).create()
+
+    await writer.transaction(alice!.id, (trx) =>
+      service.restoreForNote(trx, alice!.id, aliceNote.id, deletedAt)
+    )
+
+    const row = await db.from('attachments').where('id', foreign.id).first()
+    assert.isNotNull(row.deleted_at)
   })
 
   test('deletes every row and file of a user, and only theirs', async ({ assert }) => {
