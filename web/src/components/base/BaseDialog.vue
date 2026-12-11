@@ -6,9 +6,14 @@ interface Props {
   title: string
   /** `medium` for a wizard step, `wide` for content that needs room (revision history). */
   size?: 'default' | 'medium' | 'wide'
+  /**
+   * The user cannot dismiss the dialog (Escape) while true: only its own
+   * actions close it. For a pending request whose answer is shown once.
+   */
+  locked?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { size: 'default' })
+const props = withDefaults(defineProps<Props>(), { size: 'default', locked: false })
 const widths: Record<NonNullable<Props['size']>, string> = {
   default: 'w-[min(32rem,calc(100vw-2rem))]',
   medium: 'w-11/12 max-w-2xl',
@@ -22,7 +27,11 @@ const titleId = useId()
  * Native modal <dialog>: focus trap, Escape and backdrop come from the
  * browser; the focus goes back to the trigger once closed.
  */
-useModalDialog(dialog, { isOpen: () => open.value, onClosed: () => (open.value = false) })
+useModalDialog(dialog, {
+  isOpen: () => open.value,
+  onClosed: () => (open.value = false),
+  isLocked: () => props.locked,
+})
 </script>
 
 <template>

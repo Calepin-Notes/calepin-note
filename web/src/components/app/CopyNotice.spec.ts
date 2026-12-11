@@ -23,5 +23,5 @@ test('announces a failed copy', async () => {
   await useCopy().copyId('x')
   await wrapper.vm.$nextTick()
 
-  expect(wrapper.get('[role="status"]').text()).toBe('Could not copy the ID')
+  expect(wrapper.get('[role="status"]').text()).toBe('Could not copy')
 })

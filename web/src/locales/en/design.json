@@ -8,6 +8,7 @@
     "fields": "Fields",
     "sampleLabel": "Label",
     "sampleHint": "Help text",
+    "sampleNumeric": "Numeric code",
     "sampleError": "Error message",
     "cards": "Cards",
     "cardBody": "A white card with a 1 px outline border.",

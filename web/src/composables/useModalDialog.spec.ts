@@ -8,19 +8,20 @@ afterEach(() => document.body.replaceChildren())
 /** A trigger button and a dialog with one field, open while `open` is true. */
 function setup() {
   const open = ref(false)
+  const locked = ref(false)
   const onClosed = vi.fn(() => (open.value = false))
   const onShown = vi.fn()
   const Host = defineComponent({
     setup() {
       const dialog = ref<HTMLDialogElement | null>(null)
-      useModalDialog(dialog, { isOpen: () => open.value, onClosed, onShown })
+      useModalDialog(dialog, { isOpen: () => open.value, onClosed, onShown, isLocked: () => locked.value })
       return () => [h('button', { id: 'trigger' }, 'Open'), h('dialog', { ref: dialog }, [h('input')])]
     },
   })
   const wrapper = mount(Host, { attachTo: document.body })
   const trigger = document.getElementById('trigger') as HTMLButtonElement
   const dialog = wrapper.get('dialog').element as HTMLDialogElement
-  return { open, onClosed, onShown, trigger, dialog }
+  return { open, locked, onClosed, onShown, trigger, dialog }
 }
 
 test('shows the dialog as a modal when opened', async () => {
@@ -77,4 +78,45 @@ test('leaves the focus where the closing action put it', async () => {
 
   expect(dialog.open).toBe(false)
   expect(document.activeElement).toBe(elsewhere)
+})
+
+test('refuses Escape while locked, and takes it again once unlocked', async () => {
+  const { open, locked, dialog } = setup()
+  open.value = true
+  locked.value = true
+  await flushPromises()
+
+  const refused = new Event('cancel', { cancelable: true })
+  dialog.dispatchEvent(refused)
+  expect(refused.defaultPrevented).toBe(true)
+
+  locked.value = false
+  const taken = new Event('cancel', { cancelable: true })
+  dialog.dispatchEvent(taken)
+  expect(taken.defaultPrevented).toBe(false)
+})
+
+test('shows a locked dialog again when the browser closed it anyway', async () => {
+  const { open, locked, onClosed, dialog } = setup()
+  open.value = true
+  locked.value = true
+  await flushPromises()
+
+  dialog.close()
+
+  expect(dialog.open).toBe(true)
+  expect(onClosed).not.toHaveBeenCalled()
+  expect(open.value).toBe(true)
+})
+
+test('closes a locked dialog when its open state says so', async () => {
+  const { open, locked, dialog } = setup()
+  open.value = true
+  locked.value = true
+  await flushPromises()
+
+  open.value = false
+  await nextTick()
+
+  expect(dialog.open).toBe(false)
 })

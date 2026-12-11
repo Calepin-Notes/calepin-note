@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { ref, useId } from 'vue'
 
 interface Props {
   label: string
   type?: 'text' | 'email' | 'password'
   autocomplete?: string
+  /** Keyboard a touch screen shows: `numeric` for a code made of digits. */
+  inputmode?: 'text' | 'numeric'
   hint?: string
   error?: string | null
   required?: boolean
@@ -15,6 +17,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
   type: 'text',
   autocomplete: 'off',
+  inputmode: undefined,
   hint: undefined,
   error: null,
   required: false,
@@ -23,6 +26,10 @@ const props = withDefaults(defineProps<Props>(), {
 
 const model = defineModel<string>({ required: true })
 const id = useId()
+const input = ref<HTMLInputElement | null>(null)
+
+/** For a form that puts the focus on this field when a step shows it. */
+defineExpose({ focus: () => input.value?.focus() })
 </script>
 
 <template>
@@ -30,9 +37,11 @@ const id = useId()
     <label :for="id" class="text-xs font-semibold text-cocoa-soft">{{ props.label }}</label>
     <input
       :id="id"
+      ref="input"
       v-model="model"
       :type="props.type"
       :autocomplete="props.autocomplete"
+      :inputmode="props.inputmode"
       :required="props.required"
       :maxlength="props.maxlength"
       :aria-invalid="props.error ? 'true' : undefined"

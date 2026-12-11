@@ -6,7 +6,10 @@
       "minLength": "Au moins {min} caractères.",
       "maxLength": "Au plus {max} caractères.",
       "enum": "Valeur invalide.",
-      "httpUrl": "Saisissez une URL http ou https."
+      "httpUrl": "Saisissez une URL http ou https.",
+      "regex": "Format invalide.",
+      "requiredIfMissing": "Ce champ est obligatoire.",
+      "notWith": "Envoyez un seul des deux codes."
     }
   }
 }

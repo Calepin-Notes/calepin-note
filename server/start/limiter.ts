@@ -4,7 +4,8 @@
 |--------------------------------------------------------------------------
 |
 | Per-IP throttles applied on public auth routes. Failed logins are also
-| limited per account inside LoginThrottleService. Sync and revision
+| limited per account inside LoginService, and two-factor codes inside
+| TwoFactorService. Sync and revision
 | routes are throttled per account (they sit behind the auth middleware)
 | and per IP, so that many accounts driven from one address stay bounded.
 |
@@ -59,6 +60,12 @@ export const apiRateLimits = {
   /** Token and account management requests of an address. */
   tokensPerIp: 300,
   accountPerUser: 30,
+  /**
+   * Two-factor codes (sign-in and account routes) sent by an address, all
+   * accounts together. Wrong ones are also counted per account
+   * (`twoFactorAttempts`, TwoFactorService).
+   */
+  twoFactorPerIp: 10,
   /**
    * MCP requests per account and per IP (free plan limits; PlanService
    * will raise them for paid plans in phase 13).
@@ -135,6 +142,13 @@ export const throttleAccount = limiter.define('account', (ctx) => {
     .allowRequests(apiRateLimits.accountPerUser)
     .every(rateLimitWindow)
     .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
+})
+
+export const throttleTwoFactorIp = limiter.define('two_factor_ip', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.twoFactorPerIp)
+    .every(rateLimitWindow)
+    .usingKey(`ip:${ctx.request.ip()}`)
 })
 
 export const throttleMcpIp = limiter.define('mcp_ip', (ctx) => {

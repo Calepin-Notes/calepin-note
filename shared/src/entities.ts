@@ -104,6 +104,8 @@ export interface AuthUser {
    * It can still be opened again from the help.
    */
   onboardingCompleted: boolean
+  /** Whether two-factor authentication is on (SPEC §8.8). The secret never leaves the server. */
+  twoFactorEnabled: boolean
   plan: Plan
   createdAt: IsoDateTime
 }

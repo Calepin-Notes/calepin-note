@@ -1,6 +1,12 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
-import type { AuthUser, LoginInput, RegisterInput } from '@calepin/shared'
+import type {
+  AuthUser,
+  LoginInput,
+  RegisterInput,
+  TwoFactorChallengeResponse,
+  TwoFactorCodeInput,
+} from '@calepin/shared'
 import { authApi } from '@/api/auth'
 import { accountApi } from '@/api/account'
 import { deviceTimeZone, timeZoneToRecord } from '@/helpers/time_zone'
@@ -14,6 +20,7 @@ import {
   writeCachedUser,
 } from '@/helpers/cached_user'
 import { sameEmail } from '@/helpers/email'
+import { isTwoFactorChallenge } from '@/helpers/two_factor'
 import { logoutFailureOutcome } from '@/helpers/logout'
 import { withSessionLock } from '@/helpers/session_lock'
 import {
@@ -68,6 +75,9 @@ function finishPendingLogout(): Promise<void> {
 // A logout made offline is finished as soon as the network is back. One
 // listener for the page, independent of any store instance.
 window.addEventListener('online', () => void finishPendingLogout())
+
+/** How a sign-in request ended: a session, or the second step still to pass. */
+export type SignInOutcome = 'signed-in' | 'two-factor'
 
 /**
  * Signed-in user, fed by GET /api/auth/me and updated by login/logout.
@@ -260,18 +270,26 @@ export const useAuthStore = defineStore('auth', () => {
    * under the cross-tab session lock. If the server still answers 409
    * E_ALREADY_SIGNED_IN, the open session is adopted only when it is the
    * same account: another account's session is never closed behind its back.
+   * An account with two-factor authentication gets no session from its
+   * password alone: the outcome says the second step is due.
    */
-  async function signIn(email: string, request: () => Promise<AuthUser>): Promise<void> {
+  async function signIn(
+    email: string,
+    request: () => Promise<AuthUser | TwoFactorChallengeResponse>
+  ): Promise<SignInOutcome> {
     await finishPendingLogout()
-    await withSessionLock(async () => {
+    return withSessionLock(async () => {
       try {
-        setUser(await request())
+        const answer = await request()
+        if (isTwoFactorChallenge(answer)) return 'two-factor'
+        setUser(answer)
       } catch (error) {
         if (!(error instanceof ApiError && error.code === 'E_ALREADY_SIGNED_IN')) throw error
         const current = await authApi.me()
         if (!sameEmail(current.email, email)) throw error
         setUser(current)
       }
+      return 'signed-in'
     })
   }
 
@@ -307,8 +325,47 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
-  async function login(input: LoginInput) {
-    await signIn(input.email, () => authApi.login(input))
+  function login(input: LoginInput): Promise<SignInOutcome> {
+    return signIn(input.email, () => authApi.login(input))
+  }
+
+  /**
+   * Second step of the sign-in of `email`, whose password was just
+   * accepted: a code of the authenticator app or a recovery code.
+   */
+  async function completeTwoFactor(email: string, input: TwoFactorCodeInput): Promise<void> {
+    await signIn(email, () => authApi.verifyTwoFactor(input))
+  }
+
+  /**
+   * Gives up the second step (« Back »): the server forgets the accepted
+   * password. Best effort, never throws: unreachable, the pending sign-in
+   * ends by itself after a few minutes.
+   */
+  async function cancelTwoFactor(): Promise<void> {
+    try {
+      await authApi.cancelTwoFactor()
+    } catch {
+      // Offline or refused: the user goes back to the password all the same.
+    }
+  }
+
+  /**
+   * Two-factor authentication was just turned on or off in the settings:
+   * shown at once, then the profile is read again from the server (best
+   * effort: the next load answers it otherwise).
+   */
+  async function setTwoFactorEnabled(enabled: boolean): Promise<void> {
+    const current = user.value
+    if (!current) return
+    user.value = { ...current, twoFactorEnabled: enabled }
+    writeCachedUser(localStorage, user.value)
+    try {
+      const profile = await authApi.me()
+      if (user.value?.id === profile.id) setUser(profile)
+    } catch {
+      // Unreachable now: what was just done is already shown.
+    }
   }
 
   async function register(input: RegisterInput) {
@@ -346,6 +403,9 @@ export const useAuthStore = defineStore('auth', () => {
     sessionChangedElsewhere,
     load,
     login,
+    completeTwoFactor,
+    cancelTwoFactor,
+    setTwoFactorEnabled,
     register,
     verifyEmail,
     logout,

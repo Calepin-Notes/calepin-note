@@ -120,6 +120,12 @@ const sampleTags = pastelTokens.map((color) =>
       <h2 class="text-2xl font-extrabold">{{ t('design.fields') }}</h2>
       <BaseTextField v-model="sample" :label="t('design.sampleLabel')" :hint="t('design.sampleHint')" />
       <BaseTextField v-model="sample" :label="t('design.sampleLabel')" :error="t('design.sampleError')" />
+      <BaseTextField
+        v-model="sample"
+        :label="t('design.sampleNumeric')"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+      />
     </section>
 
     <section class="flex max-w-md flex-col gap-4">

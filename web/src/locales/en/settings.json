@@ -30,6 +30,50 @@
         "help": "An archive of your notes, available even offline, just in case."
       }
     },
+    "security": {
+      "title": "Security",
+      "description": "How you prove it is you when signing in.",
+      "offline": "Not available offline: these settings are changed on the server.",
+      "wrongPassword": "Incorrect password.",
+      "twoFactor": {
+        "title": "Two-factor authentication",
+        "explanation": "After your password, signing in asks for a code from an authenticator app on your phone. Recovery codes let you in if you lose it.",
+        "on": "Two-factor authentication is on.",
+        "off": "Two-factor authentication is off.",
+        "enable": "Turn on",
+        "disable": "Turn off",
+        "newCodes": "New recovery codes"
+      },
+      "setup": {
+        "title": "Turn on two-factor authentication",
+        "passwordIntro": "Enter your password to start.",
+        "continue": "Continue",
+        "scanIntro": "Scan this QR code with your authenticator app, or type the key into it. Then enter the 6-digit code the app shows.",
+        "qrAlt": "QR code to scan with your authenticator app",
+        "qrFailed": "The QR code cannot be drawn. Type the key into your app instead.",
+        "key": "Setup key",
+        "confirm": "Turn on"
+      },
+      "codes": {
+        "title": "Your recovery codes",
+        "enabled": "Two-factor authentication is on.",
+        "intro": "Keep these codes somewhere safe. Each one signs you in once if you lose your authenticator app. They will not be shown again.",
+        "copy": "Copy",
+        "download": "Download (.txt)",
+        "saved": "I saved them",
+        "fileHeading": "{name}: recovery codes"
+      },
+      "regenerate": {
+        "title": "New recovery codes",
+        "intro": "Your previous recovery codes stop working as soon as the new ones are created.",
+        "submit": "Create new codes"
+      },
+      "disable": {
+        "title": "Turn off two-factor authentication?",
+        "intro": "Signing in will only ask for your password, and your recovery codes will stop working.",
+        "submit": "Turn off"
+      }
+    },
     "agents": {
       "title": "AI agents",
       "description": "Let an AI agent (Claude Code or any MCP client) search, read and write your notes. Each agent gets its own token; revoke it at any time.",

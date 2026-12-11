@@ -1,18 +1,32 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
+import type { TwoFactorChallengeResponse } from '@calepin/shared'
 import LoginService from '#services/login_service'
+import TwoFactorSession from '#services/two_factor_session'
 import { loginValidator } from '#validators/auth'
 import AuthUserTransformer from '#transformers/auth_user_transformer'
 
 @inject()
 export default class SessionController {
-  constructor(private loginService: LoginService) {}
+  constructor(
+    private loginService: LoginService,
+    private twoFactorSession: TwoFactorSession
+  ) {}
 
-  async store({ request, auth, session, serialize }: HttpContext) {
+  /**
+   * Signs the user in, unless the account has two-factor authentication:
+   * the right password then opens no session, the answer is 202
+   * `TwoFactorChallengeResponse` and `POST /api/auth/two-factor` follows.
+   */
+  async store({ request, response, serialize }: HttpContext) {
     const { email, password } = await request.validateUsing(loginValidator)
     const user = await this.loginService.attempt(email, password)
-    session.regenerate()
-    await auth.use('web').login(user)
+    if (user.isTwoFactorEnabled) {
+      this.twoFactorSession.startSignIn(user)
+      response.status(202)
+      return serialize.withoutWrapping<TwoFactorChallengeResponse>({ twoFactorRequired: true })
+    }
+    await this.twoFactorSession.open(user)
     return serialize(AuthUserTransformer.transform(user))
   }
 

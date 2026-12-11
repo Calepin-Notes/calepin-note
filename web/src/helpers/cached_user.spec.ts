@@ -19,6 +19,7 @@ const user: AuthUser = {
   theme: 'calepin',
   themeStepSeen: true,
   onboardingCompleted: true,
+  twoFactorEnabled: false,
   plan: 'free',
   createdAt: '2026-01-01T00:00:00.000Z',
 }
@@ -28,6 +29,14 @@ beforeEach(() => localStorage.clear())
 test('round-trips the cached profile', () => {
   writeCachedUser(localStorage, user)
   expect(readCachedUser(localStorage)).toEqual(user)
+})
+
+test('reads a profile cached before two-factor authentication existed as an account without it', () => {
+  const older: Partial<AuthUser> = { ...user }
+  delete older.twoFactorEnabled
+  localStorage.setItem(CACHED_USER_KEY, JSON.stringify(older))
+
+  expect(readCachedUser(localStorage)).toEqual({ ...user, twoFactorEnabled: false })
 })
 
 test('reads a profile cached before accounts had a theme as an account that saw the theme step', () => {

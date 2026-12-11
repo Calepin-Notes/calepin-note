@@ -15,6 +15,12 @@ export interface ModalDialogOptions {
   onClosed: () => void
   /** After `showModal`, rendered (focus a field, for instance). */
   onShown?: () => void | Promise<void>
+  /**
+   * While true, the user cannot dismiss the dialog (Escape, the browser's
+   * back gesture): only the open state closes it. For a request whose
+   * answer is shown once, and for that answer.
+   */
+  isLocked?: () => boolean
 }
 
 export function useModalDialog(dialog: Ref<HTMLDialogElement | null>, options: ModalDialogOptions) {
@@ -40,8 +46,17 @@ export function useModalDialog(dialog: Ref<HTMLDialogElement | null>, options: M
     if (!isOpen && element.open) element.close()
   }
 
+  const isLocked = () => options.isLocked?.() === true
+
+  /** The `cancel` event (Escape): refused while locked. */
+  function onCancel(event: Event): void {
+    if (isLocked()) event.preventDefault()
+  }
+
   /** The `close` event, whatever closed the dialog. */
   function onClose(): void {
+    // A browser may close on a repeated Escape without asking: shown again at once.
+    if (isLocked() && options.isOpen()) return void dialog.value?.showModal?.()
     restoreFocus()
     if (options.isOpen()) options.onClosed()
   }
@@ -50,7 +65,11 @@ export function useModalDialog(dialog: Ref<HTMLDialogElement | null>, options: M
   watch(options.isOpen, sync, { flush: 'post' })
   onMounted(() => {
     dialog.value?.addEventListener('close', onClose)
+    dialog.value?.addEventListener('cancel', onCancel)
     void sync(options.isOpen())
   })
-  onBeforeUnmount(() => dialog.value?.removeEventListener('close', onClose))
+  onBeforeUnmount(() => {
+    dialog.value?.removeEventListener('close', onClose)
+    dialog.value?.removeEventListener('cancel', onCancel)
+  })
 }
