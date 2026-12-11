@@ -108,7 +108,9 @@ export const twoFactorErrorCodes = {
   challengeExpired: 'E_TWO_FACTOR_CHALLENGE_EXPIRED',
   /** HTTP 409: setup or confirm on an account where it is already on. */
   alreadyEnabled: 'E_TWO_FACTOR_ALREADY_ENABLED',
-  /** HTTP 409: confirm without a pending setup, or an account action while it is off. */
+  /** HTTP 409: an account action (new recovery codes, turning it off) while it is off. */
   notEnabled: 'E_TWO_FACTOR_NOT_ENABLED',
+  /** HTTP 409: confirm without a pending setup, or once it expired: start the setup again. */
+  setupExpired: 'E_TWO_FACTOR_SETUP_EXPIRED',
 } as const
 export type TwoFactorErrorCode = (typeof twoFactorErrorCodes)[keyof typeof twoFactorErrorCodes]

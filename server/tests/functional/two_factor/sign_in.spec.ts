@@ -369,13 +369,46 @@ test.group('Two-factor sign-in: code step', (group) => {
     response.assertStatus(409)
   })
 
-  test('blocks the account after the allowed wrong codes, even for the right one', async ({
+  test('giving the sign-in up forgets it: the right code is then refused', async ({
+    client,
+    assert,
+  }) => {
+    const user = await UserFactory.apply('withTwoFactor').create()
+    const pending = await passwordStep(client, user.email)
+
+    const cancelled = await client.delete('/api/auth/two-factor').withSession(pending)
+    const response = await client
+      .post('/api/auth/two-factor')
+      .withSession(cancelled.session())
+      .json({ code: await totpCodeAt(TEST_EPOCH) })
+
+    cancelled.assertStatus(204)
+    response.assertStatus(401)
+    response.assertBodyContains({ code: 'E_TWO_FACTOR_CHALLENGE_EXPIRED' })
+    assert.isNull(await storedLastStep(user.id))
+  })
+
+  test('giving up without a pending sign-in answers the same', async ({ client }) => {
+    const response = await client.delete('/api/auth/two-factor')
+
+    response.assertStatus(204)
+  })
+
+  test('giving up is refused to a session that is already signed in', async ({ client }) => {
+    const user = await UserFactory.apply('withTwoFactor').create()
+
+    const response = await client.delete('/api/auth/two-factor').loginAs(user)
+
+    response.assertStatus(409)
+  })
+
+  test('blocks an address on the account after its wrong codes, even for the right one', async ({
     client,
   }) => {
     const user = await UserFactory.apply('withTwoFactor').create()
     const pending = await passwordStep(client, user.email)
     const wrong = await wrongTotpCodeAt(TEST_EPOCH)
-    for (let attempt = 0; attempt < twoFactorAttempts.perAccount; attempt++) {
+    for (let attempt = 0; attempt < twoFactorAttempts.signInPerAccountAndIp; attempt++) {
       await client.post('/api/auth/two-factor').withSession(pending).json({ code: wrong })
     }
 
@@ -531,7 +564,7 @@ test.group('Two-factor sign-in: parallel requests', (group) => {
       .post('/api/auth/login')
       .json({ email: user.email, password: DEFAULT_TEST_PASSWORD })
     const wrong = await wrongTotpCodeAt(TEST_EPOCH)
-    const sent = twoFactorAttempts.perAccount + 3
+    const sent = twoFactorAttempts.signInPerAccountAndIp + 3
 
     const responses = await Promise.all(
       Array.from({ length: sent }, () =>
@@ -541,7 +574,7 @@ test.group('Two-factor sign-in: parallel requests', (group) => {
 
     const checked = responses.filter((response) => response.status() === 401)
     const blocked = responses.filter((response) => response.status() === 429)
-    assert.lengthOf(checked, twoFactorAttempts.perAccount)
-    assert.lengthOf(blocked, sent - twoFactorAttempts.perAccount)
+    assert.lengthOf(checked, twoFactorAttempts.signInPerAccountAndIp)
+    assert.lengthOf(blocked, sent - twoFactorAttempts.signInPerAccountAndIp)
   })
 })

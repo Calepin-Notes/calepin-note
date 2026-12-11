@@ -17,11 +17,15 @@ export const twoFactorSessionKeys = {
 } as const
 
 /**
- * Wrong codes or passwords an account may send before it is blocked, on
- * the second step of the sign-in and on the account routes alike.
+ * Wrong codes or passwords accepted before a block of `blockFor`.
+ * `perAccount`: the account routes (signed-in session). Second step of
+ * the sign-in: `signInPerAccountAndIp` for one address on one account,
+ * and `signInPerAccount` for the account, all addresses together.
  */
 export const twoFactorAttempts = {
   perAccount: 5,
+  signInPerAccountAndIp: 5,
+  signInPerAccount: 10,
   window: '20 minutes',
   blockFor: '20 minutes',
 } as const

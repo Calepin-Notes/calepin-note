@@ -24,6 +24,10 @@ router
       .as('twoFactor')
       .use([middleware.guest(), throttleTwoFactorIp])
     router
+      .delete('two-factor', [controllers.TwoFactorChallenge, 'destroy'])
+      .as('twoFactor.cancel')
+      .use([middleware.guest(), throttleTwoFactorIp])
+    router
       .post('verify-email', [controllers.EmailVerification, 'store'])
       .as('verifyEmail')
       .use(throttleAuth)

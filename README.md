@@ -104,7 +104,7 @@ L'assistant de premier lancement (rouvrable depuis la page **Aide**) connecte un
 Un compte peut ajouter un code TOTP (application d'authentification) à son mot de passe, depuis les réglages. La connexion se fait alors en deux étapes : `POST /api/auth/login` répond 202 sans ouvrir de session, puis `POST /api/auth/two-factor` attend le code (ou un code de récupération à usage unique) dans les 10 minutes.
 
 - **Stockage** : le secret est chiffré avec `APP_KEY` et lié au compte ; les codes de récupération sont hachés. Changer `APP_KEY` rend les secrets illisibles : les codes de récupération et la commande ci-dessous restent les seuls recours.
-- **Limites** : 5 codes ou mots de passe erronés bloquent les codes du compte pendant 20 minutes ; 10 envois de code par minute et par adresse IP. Un code TOTP accepté ne l'est jamais deux fois.
+- **Limites** : à la connexion, 5 codes erronés depuis une adresse IP bloquent cette adresse sur le compte pendant 20 minutes, et 10 toutes adresses confondues bloquent la connexion du compte ; dans les réglages, 5 codes ou mots de passe erronés bloquent 20 minutes ; 10 envois de code par minute et par adresse IP. Un code TOTP accepté ne l'est jamais deux fois.
 - **Utilisateur bloqué** (application et codes de récupération perdus) : après avoir vérifié son identité, `node ace two-factor:disable <email>` désactive la double authentification du compte, qui n'est plus protégé que par son mot de passe.
 - Les jetons MCP ne sont pas concernés.
 

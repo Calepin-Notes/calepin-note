@@ -13,7 +13,7 @@ import {
 import {
   TwoFactorAlreadyEnabledError,
   TwoFactorChallengeExpiredError,
-  TwoFactorNotEnabledError,
+  TwoFactorSetupExpiredError,
 } from '#exceptions/two_factor_errors'
 
 /**
@@ -86,7 +86,7 @@ export default class TwoFactorSession {
   /**
    * The secret of the user's pending enrolment. Throws
    * `TwoFactorAlreadyEnabledError` when the account has it on already,
-   * `TwoFactorNotEnabledError` when there is no pending enrolment, it
+   * `TwoFactorSetupExpiredError` when there is no pending enrolment, it
    * expired or it was started by another account.
    */
   setupSecret(user: User): string {
@@ -98,7 +98,7 @@ export default class TwoFactorSession {
       pending?.userId === user.id && isSetupFresh(pending.startedAt, this.clock.now())
     const secret = isUsable ? this.vault.open(user.id, pending.encryptedSecret) : null
     if (secret === null) {
-      throw new TwoFactorNotEnabledError()
+      throw new TwoFactorSetupExpiredError()
     }
     return secret
   }

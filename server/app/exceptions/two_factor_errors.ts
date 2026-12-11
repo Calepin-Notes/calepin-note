@@ -26,6 +26,12 @@ export class TwoFactorNotEnabledError extends DomainException {
   }
 }
 
+export class TwoFactorSetupExpiredError extends DomainException {
+  constructor(message: string = 'Start the setup again') {
+    super(message, { status: 409, code: twoFactorErrorCodes.setupExpired })
+  }
+}
+
 /**
  * Whether an error means a wrong password or code was sent: the only
  * failures counted against the account's two-factor attempts.

@@ -258,7 +258,7 @@ test.group('POST /api/account/two-factor/confirm', (group) => {
       .json({ code: await totpCodeAt(TEST_EPOCH) })
 
     response.assertStatus(409)
-    response.assertBodyContains({ code: 'E_TWO_FACTOR_NOT_ENABLED' })
+    response.assertBodyContains({ code: 'E_TWO_FACTOR_SETUP_EXPIRED' })
     assert.deepEqual(await storedTwoFactor(user.id), off)
   })
 
@@ -311,7 +311,7 @@ test.group('POST /api/account/two-factor/confirm', (group) => {
       .json({ code: await totpCodeAt(clock.now(), setup.body().secret) })
 
     response.assertStatus(409)
-    response.assertBodyContains({ code: 'E_TWO_FACTOR_NOT_ENABLED' })
+    response.assertBodyContains({ code: 'E_TWO_FACTOR_SETUP_EXPIRED' })
     assert.deepEqual(await storedTwoFactor(user.id), off)
   })
 
@@ -329,7 +329,7 @@ test.group('POST /api/account/two-factor/confirm', (group) => {
       .json({ code: await totpCodeAt(TEST_EPOCH, setup.body().secret) })
 
     response.assertStatus(409)
-    response.assertBodyContains({ code: 'E_TWO_FACTOR_NOT_ENABLED' })
+    response.assertBodyContains({ code: 'E_TWO_FACTOR_SETUP_EXPIRED' })
     assert.deepEqual(await storedTwoFactor(bob!.id), off)
     assert.deepEqual(await storedTwoFactor(alice!.id), off)
   })

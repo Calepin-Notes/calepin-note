@@ -10,5 +10,6 @@
   "E_TWO_FACTOR_INVALID_CODE": "This code is incorrect or has already been used.",
   "E_TWO_FACTOR_CHALLENGE_EXPIRED": "Your sign-in took too long. Enter your password again.",
   "E_TWO_FACTOR_ALREADY_ENABLED": "Two-factor authentication is already on.",
-  "E_TWO_FACTOR_NOT_ENABLED": "Two-factor authentication is not on, or its setup has expired."
+  "E_TWO_FACTOR_NOT_ENABLED": "Two-factor authentication is not on.",
+  "E_TWO_FACTOR_SETUP_EXPIRED": "The setup took too long. Start it again."
 }

@@ -15,6 +15,7 @@ import TotpSecretVault from '#services/totp_secret_vault'
 import { normalizeEmail } from '#helpers/email'
 import { generateRecoveryCodes } from '#helpers/two_factor'
 import { type OperatorDisableOutcome, twoFactorAttempts } from '#constants/two_factor'
+import type { AttemptCounter, CodeProof, NewRecoveryCodes, SignInAttempt } from '#types/two_factor'
 import { InvalidCredentialsError } from '#exceptions/auth_errors'
 import {
   isWrongSecretError,
@@ -29,9 +30,12 @@ import {
  * sign-in, recovery codes and turning it off. An account has it on when
  * `users.totp_secret` is set.
  *
- * Every check of a code or password counts against the account
- * (`twoFactorAttempts`), and a code is checked and spent under a row lock:
- * a TOTP time step or a recovery code is accepted once.
+ * Every check of a code or password is counted (`twoFactorAttempts`): the
+ * second step of the sign-in per account and address, then per account;
+ * the account routes on a counter of their own, which a sign-in cannot
+ * reach. A code is spent under a row lock: a TOTP time step or a recovery
+ * code is accepted once. The slow hashes (password, recovery codes) are
+ * computed before the lock, which only holds cheap comparisons.
  */
 @inject()
 export default class TwoFactorService {
@@ -49,7 +53,7 @@ export default class TwoFactorService {
     if (user.isTwoFactorEnabled) {
       throw new TwoFactorAlreadyEnabledError()
     }
-    await this.counted(user.id, () => this.assertPassword(user, password))
+    await this.counted(this.accountCounters(user.id), () => this.assertPassword(user, password))
     const secret = this.totp.generateSecret()
     return { secret, otpauthUrl: this.totp.otpauthUrl(user.email, secret) }
   }
@@ -59,23 +63,18 @@ export default class TwoFactorService {
    * is right, and answers the recovery codes, in clear this one time.
    */
   async confirmSetup(user: User, secret: string, code: string): Promise<string[]> {
-    const recoveryCodes = await this.counted(user.id, () =>
-      db.transaction(async (trx) => {
-        const account = await this.lock(user.id, trx)
-        if (!account || account.isTwoFactorEnabled) {
-          throw new TwoFactorAlreadyEnabledError()
-        }
-        const step = await this.totp.check(secret, code)
-        if (step === null) {
-          throw new InvalidTwoFactorCodeError()
-        }
-        account.totpSecret = this.vault.seal(account.id, secret)
-        account.totpLastStep = step
-        const codes = await this.replaceRecoveryCodes(account)
-        await account.save()
-        return codes
-      })
-    )
+    const recoveryCodes = await this.counted(this.accountCounters(user.id), async () => {
+      if (user.isTwoFactorEnabled) {
+        throw new TwoFactorAlreadyEnabledError()
+      }
+      const step = await this.totp.check(secret, code)
+      if (step === null) {
+        throw new InvalidTwoFactorCodeError()
+      }
+      const fresh = await this.newRecoveryCodes()
+      await this.enable(user.id, { secret, step, recoveryHashes: fresh.hashes })
+      return fresh.codes
+    })
     logger.info({ userId: user.id }, 'two-factor authentication enabled')
     return recoveryCodes
   }
@@ -85,7 +84,14 @@ export default class TwoFactorService {
    * working. Asks for the password and a code.
    */
   async regenerateRecoveryCodes(user: User, input: TwoFactorProtectedInput): Promise<string[]> {
-    return this.confirmed(user, input, (account) => this.replaceRecoveryCodes(account))
+    return this.counted(this.accountCounters(user.id), async () => {
+      const proof = await this.proveOwnership(user, input)
+      const fresh = await this.newRecoveryCodes()
+      await this.spendThen(proof, (account) => {
+        account.recoveryCodes = fresh.hashes
+      })
+      return fresh.codes
+    })
   }
 
   /**
@@ -93,7 +99,10 @@ export default class TwoFactorService {
    * codes are erased. Asks for the password and a code.
    */
   async disable(user: User, input: TwoFactorProtectedInput): Promise<void> {
-    await this.confirmed(user, input, async (account) => this.clear(account))
+    await this.counted(this.accountCounters(user.id), async () => {
+      const proof = await this.proveOwnership(user, input)
+      await this.spendThen(proof, (account) => this.clear(account))
+    })
     logger.info({ userId: user.id }, 'two-factor authentication disabled')
   }
 
@@ -101,18 +110,15 @@ export default class TwoFactorService {
    * Second step of the sign-in: answers the user whose password was
    * accepted when the TOTP or recovery code is right, and spends that code.
    */
-  async verifySignIn(userId: string, input: TwoFactorCodeInput): Promise<User> {
-    return this.counted(userId, () =>
-      db.transaction(async (trx) => {
-        const account = await this.lock(userId, trx)
-        if (!account || account.deletedAt || !account.isTwoFactorEnabled) {
-          throw new TwoFactorChallengeExpiredError()
-        }
-        await this.spendCode(account, input)
-        await account.save()
-        return account
-      })
-    )
+  async verifySignIn(attempt: SignInAttempt, input: TwoFactorCodeInput): Promise<User> {
+    return this.counted(this.signInCounters(attempt), async () => {
+      const account = await User.find(attempt.userId)
+      if (!account || account.deletedAt || !account.isTwoFactorEnabled) {
+        throw new TwoFactorChallengeExpiredError()
+      }
+      const proof = await this.precheckCode(account, input)
+      return this.spendThen(proof, () => {}, new TwoFactorChallengeExpiredError())
+    })
   }
 
   /**
@@ -129,72 +135,148 @@ export default class TwoFactorService {
     }
     this.clear(user)
     await user.save()
-    await this.attempts().delete(this.attemptsKey(user.id))
+    await this.forgetAttempts(user.id)
     logger.info({ userId: user.id }, 'two-factor authentication disabled by the operator')
     return 'disabled'
   }
 
   /**
-   * Runs `change` on the locked account once the password and a code are
-   * right, and saves it.
+   * Checks the password and the code of an account action, before any
+   * lock. Throws `TwoFactorNotEnabledError` when the account has it off.
    */
-  private async confirmed<T>(
-    user: User,
-    input: TwoFactorProtectedInput,
-    change: (account: User) => Promise<T>
-  ): Promise<T> {
+  private async proveOwnership(user: User, input: TwoFactorProtectedInput): Promise<CodeProof> {
     if (!user.isTwoFactorEnabled) {
       throw new TwoFactorNotEnabledError()
     }
-    return this.counted(user.id, () =>
-      db.transaction(async (trx) => {
-        const account = await this.lock(user.id, trx)
-        if (!account || !account.isTwoFactorEnabled) {
-          throw new TwoFactorNotEnabledError()
-        }
-        await this.assertPassword(account, input.password)
-        await this.spendCode(account, input)
-        const result = await change(account)
-        await account.save()
-        return result
-      })
-    )
+    await this.assertPassword(user, input.password)
+    return this.precheckCode(user, input)
+  }
+
+  /**
+   * Checks the TOTP or recovery code against the account as it was read,
+   * without spending it: a wrong code stops here, before any lock or new
+   * hash. `spendThen` decides, under the lock, whether it still counts.
+   */
+  private async precheckCode(account: User, input: TwoFactorCodeInput): Promise<CodeProof> {
+    const seen = { userId: account.id, passwordHash: account.password }
+    if (input.recoveryCode !== undefined) {
+      const recoveryHash = await this.matchRecoveryCode(account, input.recoveryCode)
+      return { ...seen, recoveryHash }
+    }
+    const code = input.code ?? ''
+    await this.acceptedStep(account, code)
+    return { ...seen, totpCode: code }
+  }
+
+  /**
+   * Spends the proven code on the locked account, applies `change` and
+   * saves. The account must still be as the proof saw it: two-factor on
+   * (`whenOff` otherwise), same password, code not spent meanwhile.
+   */
+  private async spendThen(
+    proof: CodeProof,
+    change: (account: User) => void,
+    whenOff: Error = new TwoFactorNotEnabledError()
+  ): Promise<User> {
+    return db.transaction(async (trx) => {
+      const account = await this.lock(proof.userId, trx)
+      if (!account || account.deletedAt || !account.isTwoFactorEnabled) {
+        throw whenOff
+      }
+      if (account.password !== proof.passwordHash) {
+        throw new InvalidCredentialsError()
+      }
+      await this.spendCode(account, proof)
+      change(account)
+      await account.save()
+      return account
+    })
+  }
+
+  /** Stores the confirmed secret, unless the account got one meanwhile. */
+  private async enable(
+    userId: string,
+    confirmed: { secret: string; step: number; recoveryHashes: string[] }
+  ): Promise<void> {
+    await db.transaction(async (trx) => {
+      const account = await this.lock(userId, trx)
+      if (!account || account.isTwoFactorEnabled) {
+        throw new TwoFactorAlreadyEnabledError()
+      }
+      account.totpSecret = this.vault.seal(account.id, confirmed.secret)
+      account.totpLastStep = confirmed.step
+      account.recoveryCodes = confirmed.recoveryHashes
+      await account.save()
+    })
   }
 
   /**
    * Counts the attempt before it runs, so that parallel requests cannot
-   * outrun the limit, and forgets the account's attempts when it succeeds.
+   * outrun the limit, and forgets the counted attempts when it succeeds.
    * A failure that is not a wrong password or code is not counted.
-   * Beyond the limit: `E_TOO_MANY_REQUESTS`, and the account's codes are
-   * blocked for `twoFactorAttempts.blockFor`.
+   * Beyond a limit: `E_TOO_MANY_REQUESTS`, for `twoFactorAttempts.blockFor`.
    */
-  private async counted<T>(userId: string, attempt: () => Promise<T>): Promise<T> {
-    const attempts = this.attempts()
-    const key = this.attemptsKey(userId)
-    await attempts.consume(key)
+  private async counted<T>(counters: AttemptCounter[], attempt: () => Promise<T>): Promise<T> {
+    // One after the other: the narrowest counter refuses before the wider one is touched.
+    for (const counter of counters) {
+      await this.attempts(counter.requests).consume(counter.key)
+    }
     try {
       const result = await attempt()
-      await attempts.delete(key)
+      await Promise.all(counters.map((c) => this.attempts(c.requests).delete(c.key)))
       return result
     } catch (error) {
       // Only a wrong password or code is an attempt: anything else gives it back.
       if (!isWrongSecretError(error)) {
-        await attempts.decrement(key)
+        await Promise.all(counters.map((c) => this.attempts(c.requests).decrement(c.key)))
       }
       throw error
     }
   }
 
-  private attempts() {
+  private attempts(requests: number) {
     return limiter.use({
-      requests: twoFactorAttempts.perAccount,
+      requests,
       duration: twoFactorAttempts.window,
       blockDuration: twoFactorAttempts.blockFor,
     })
   }
 
-  private attemptsKey(userId: string): string {
-    return `two_factor:${userId}`
+  /**
+   * Counters of the second step of a sign-in. One address is stopped after
+   * a few wrong codes without closing the door to the others: whoever knows
+   * the password cannot, from one address, keep the owner out. The whole
+   * account has a wider limit, which bounds a guess spread over addresses.
+   */
+  private signInCounters(attempt: SignInAttempt): AttemptCounter[] {
+    return [
+      {
+        key: `two_factor:sign_in:${attempt.userId}:ip:${attempt.ip}`,
+        requests: twoFactorAttempts.signInPerAccountAndIp,
+      },
+      { key: this.signInKey(attempt.userId), requests: twoFactorAttempts.signInPerAccount },
+    ]
+  }
+
+  /** Counter of the account routes: only a signed-in session reaches it. */
+  private accountCounters(userId: string): AttemptCounter[] {
+    return [{ key: this.accountKey(userId), requests: twoFactorAttempts.perAccount }]
+  }
+
+  private signInKey(userId: string): string {
+    return `two_factor:sign_in:${userId}`
+  }
+
+  private accountKey(userId: string): string {
+    return `two_factor:account:${userId}`
+  }
+
+  /** Account-wide counters; those of an address run out by themselves. */
+  private async forgetAttempts(userId: string): Promise<void> {
+    await Promise.all([
+      this.attempts(twoFactorAttempts.signInPerAccount).delete(this.signInKey(userId)),
+      this.attempts(twoFactorAttempts.perAccount).delete(this.accountKey(userId)),
+    ])
   }
 
   private lock(userId: string, trx: TransactionClientContract): Promise<User | null> {
@@ -208,43 +290,54 @@ export default class TwoFactorService {
   }
 
   /**
-   * Accepts the TOTP or recovery code of the input on the locked account
-   * and marks it used on the model (the caller saves), or throws.
+   * Marks the proven code used on the locked account (the caller saves),
+   * or throws when it was spent since the proof: only cheap comparisons.
    */
-  private async spendCode(account: User, input: TwoFactorCodeInput): Promise<void> {
-    if (input.recoveryCode !== undefined) {
-      return this.spendRecoveryCode(account, input.recoveryCode)
+  private async spendCode(account: User, proof: CodeProof): Promise<void> {
+    if (proof.recoveryHash !== undefined) {
+      const hashes = account.recoveryCodes ?? []
+      if (!hashes.includes(proof.recoveryHash)) {
+        throw new InvalidTwoFactorCodeError()
+      }
+      account.recoveryCodes = hashes.filter((hashed) => hashed !== proof.recoveryHash)
+      return
     }
+    account.totpLastStep = await this.acceptedStep(account, proof.totpCode ?? '')
+  }
+
+  /** The time step of a TOTP code the account accepts now, or throws. */
+  private async acceptedStep(account: User, code: string): Promise<number> {
     const secret = this.vault.open(account.id, account.totpSecret ?? '')
     if (secret === null) {
       logger.error({ userId: account.id }, 'two-factor secret cannot be decrypted')
       throw new InvalidTwoFactorCodeError()
     }
-    const step = await this.totp.check(secret, input.code ?? '', {
-      afterStep: account.totpLastStep,
-    })
+    const step = await this.totp.check(secret, code, { afterStep: account.totpLastStep })
     if (step === null) {
       throw new InvalidTwoFactorCodeError()
     }
-    account.totpLastStep = step
+    return step
   }
 
-  /** Every stored hash is compared, whichever matches: the time tells nothing. */
-  private async spendRecoveryCode(account: User, recoveryCode: string): Promise<void> {
+  /**
+   * The stored hash of a recovery code, or throws. Every stored hash is
+   * compared, whichever matches: the time tells nothing.
+   */
+  private async matchRecoveryCode(account: User, recoveryCode: string): Promise<string> {
     const hashes = account.recoveryCodes ?? []
     const matches = await Promise.all(hashes.map((hashed) => hash.verify(hashed, recoveryCode)))
-    const used = matches.indexOf(true)
-    if (used === -1) {
+    const matched = hashes[matches.indexOf(true)]
+    if (matched === undefined) {
       throw new InvalidTwoFactorCodeError()
     }
-    account.recoveryCodes = hashes.filter((_, index) => index !== used)
+    return matched
   }
 
-  /** Puts a new set of hashed recovery codes on the model and answers them in clear. */
-  private async replaceRecoveryCodes(account: User): Promise<string[]> {
+  /** A new set of recovery codes, in clear and hashed. */
+  private async newRecoveryCodes(): Promise<NewRecoveryCodes> {
     const codes = generateRecoveryCodes()
-    account.recoveryCodes = await Promise.all(codes.map((code) => hash.make(code)))
-    return codes
+    const hashes = await Promise.all(codes.map((code) => hash.make(code)))
+    return { codes, hashes }
   }
 
   private clear(account: User): void {

@@ -38,6 +38,11 @@ import {
 const password = DEFAULT_TEST_PASSWORD
 const [recoveryCode, otherRecoveryCode] = DEFAULT_TEST_RECOVERY_CODES
 
+/** A sign-in attempt on the account, from one address unless told otherwise. */
+function from(userId: string, ip: string = '203.0.113.1') {
+  return { userId, ip }
+}
+
 function subject() {
   const clock = new FakeClock()
   const vault = new TotpSecretVault()
@@ -161,7 +166,7 @@ test.group('TwoFactorService: enrolment', (group) => {
     const code = await totpCodeAt(TEST_EPOCH, secret)
     await service.confirmSetup(user, secret, code)
 
-    const error = await errorOf(() => service.verifySignIn(user.id, { code }))
+    const error = await errorOf(() => service.verifySignIn(from(user.id), { code }))
 
     assert.instanceOf(error, InvalidTwoFactorCodeError)
   })
@@ -174,7 +179,9 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const user = await UserFactory.apply('withTwoFactor').create()
     const { service } = subject()
 
-    const signedIn = await service.verifySignIn(user.id, { code: await totpCodeAt(TEST_EPOCH) })
+    const signedIn = await service.verifySignIn(from(user.id), {
+      code: await totpCodeAt(TEST_EPOCH),
+    })
 
     assert.equal(signedIn.id, user.id)
     assert.equal(await storedLastStep(user.id), totpStepAt(TEST_EPOCH))
@@ -185,7 +192,7 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const { service } = subject()
     const code = await totpCodeAt(TEST_EPOCH - totpPeriodSeconds)
 
-    await service.verifySignIn(user.id, { code })
+    await service.verifySignIn(from(user.id), { code })
 
     assert.equal(await storedLastStep(user.id), totpStepAt(TEST_EPOCH) - 1)
   })
@@ -195,7 +202,7 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const { service } = subject()
     const code = await totpCodeAt(TEST_EPOCH + totpPeriodSeconds)
 
-    await service.verifySignIn(user.id, { code })
+    await service.verifySignIn(from(user.id), { code })
 
     assert.equal(await storedLastStep(user.id), totpStepAt(TEST_EPOCH) + 1)
   })
@@ -207,8 +214,8 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const tooEarly = await totpCodeAt(TEST_EPOCH + 2 * totpPeriodSeconds)
 
     const errors = [
-      await errorOf(() => service.verifySignIn(user.id, { code: tooOld })),
-      await errorOf(() => service.verifySignIn(user.id, { code: tooEarly })),
+      await errorOf(() => service.verifySignIn(from(user.id), { code: tooOld })),
+      await errorOf(() => service.verifySignIn(from(user.id), { code: tooEarly })),
     ]
 
     assert.instanceOf(errors[0], InvalidTwoFactorCodeError)
@@ -222,7 +229,7 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const code = await totpCodeAt(TEST_EPOCH)
     clock.advanceSteps(2)
 
-    const error = await errorOf(() => service.verifySignIn(user.id, { code }))
+    const error = await errorOf(() => service.verifySignIn(from(user.id), { code }))
 
     assert.instanceOf(error, InvalidTwoFactorCodeError)
   })
@@ -231,9 +238,9 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const user = await UserFactory.apply('withTwoFactor').create()
     const { service } = subject()
     const code = await totpCodeAt(TEST_EPOCH)
-    await service.verifySignIn(user.id, { code })
+    await service.verifySignIn(from(user.id), { code })
 
-    const error = await errorOf(() => service.verifySignIn(user.id, { code }))
+    const error = await errorOf(() => service.verifySignIn(from(user.id), { code }))
 
     assert.instanceOf(error, InvalidTwoFactorCodeError)
   })
@@ -241,10 +248,10 @@ test.group('TwoFactorService.verifySignIn', (group) => {
   test('refuses the code of an earlier step once a later one was accepted', async ({ assert }) => {
     const user = await UserFactory.apply('withTwoFactor').create()
     const { service } = subject()
-    await service.verifySignIn(user.id, { code: await totpCodeAt(TEST_EPOCH) })
+    await service.verifySignIn(from(user.id), { code: await totpCodeAt(TEST_EPOCH) })
     const earlier = await totpCodeAt(TEST_EPOCH - totpPeriodSeconds)
 
-    const error = await errorOf(() => service.verifySignIn(user.id, { code: earlier }))
+    const error = await errorOf(() => service.verifySignIn(from(user.id), { code: earlier }))
 
     assert.instanceOf(error, InvalidTwoFactorCodeError)
   })
@@ -252,10 +259,12 @@ test.group('TwoFactorService.verifySignIn', (group) => {
   test('accepts the code of the next step after a first sign-in', async ({ assert }) => {
     const user = await UserFactory.apply('withTwoFactor').create()
     const { service, clock } = subject()
-    await service.verifySignIn(user.id, { code: await totpCodeAt(TEST_EPOCH) })
+    await service.verifySignIn(from(user.id), { code: await totpCodeAt(TEST_EPOCH) })
     clock.advanceSteps(1)
 
-    const signedIn = await service.verifySignIn(user.id, { code: await totpCodeAt(clock.now()) })
+    const signedIn = await service.verifySignIn(from(user.id), {
+      code: await totpCodeAt(clock.now()),
+    })
 
     assert.equal(signedIn.id, user.id)
   })
@@ -265,11 +274,11 @@ test.group('TwoFactorService.verifySignIn', (group) => {
   }) => {
     const user = await UserFactory.apply('withTwoFactor').create()
     const { service, clock } = subject()
-    await service.verifySignIn(user.id, { code: await totpCodeAt(TEST_EPOCH) })
+    await service.verifySignIn(from(user.id), { code: await totpCodeAt(TEST_EPOCH) })
     clock.advanceSteps(-10)
 
     const error = await errorOf(async () =>
-      service.verifySignIn(user.id, { code: await totpCodeAt(clock.now()) })
+      service.verifySignIn(from(user.id), { code: await totpCodeAt(clock.now()) })
     )
 
     assert.instanceOf(error, InvalidTwoFactorCodeError)
@@ -280,7 +289,7 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const { service } = subject()
 
     const error = await errorOf(async () =>
-      service.verifySignIn(user.id, { code: await wrongTotpCodeAt(TEST_EPOCH) })
+      service.verifySignIn(from(user.id), { code: await wrongTotpCodeAt(TEST_EPOCH) })
     )
 
     assert.instanceOf(error, InvalidTwoFactorCodeError)
@@ -293,7 +302,7 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const { service } = subject()
     const bobCode = await totpCodeAt(TEST_EPOCH, OTHER_TEST_TOTP_SECRET)
 
-    const error = await errorOf(() => service.verifySignIn(alice.id, { code: bobCode }))
+    const error = await errorOf(() => service.verifySignIn(from(alice.id), { code: bobCode }))
 
     assert.instanceOf(error, InvalidTwoFactorCodeError)
     assert.isNull(await storedLastStep(bob.id))
@@ -307,7 +316,7 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const { service } = subject()
 
     const error = await errorOf(async () =>
-      service.verifySignIn(bob.id, { code: await totpCodeAt(TEST_EPOCH) })
+      service.verifySignIn(from(bob.id), { code: await totpCodeAt(TEST_EPOCH) })
     )
 
     assert.instanceOf(error, InvalidTwoFactorCodeError)
@@ -317,7 +326,7 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const user = await UserFactory.apply('withTwoFactor').create()
     const { service } = subject()
 
-    const signedIn = await service.verifySignIn(user.id, { recoveryCode })
+    const signedIn = await service.verifySignIn(from(user.id), { recoveryCode })
 
     const stored = await storedTwoFactor(user.id)
     assert.equal(signedIn.id, user.id)
@@ -328,10 +337,10 @@ test.group('TwoFactorService.verifySignIn', (group) => {
   test('refuses a recovery code used once, and still accepts another', async ({ assert }) => {
     const user = await UserFactory.apply('withTwoFactor').create()
     const { service } = subject()
-    await service.verifySignIn(user.id, { recoveryCode })
+    await service.verifySignIn(from(user.id), { recoveryCode })
 
-    const error = await errorOf(() => service.verifySignIn(user.id, { recoveryCode }))
-    const signedIn = await service.verifySignIn(user.id, { recoveryCode: otherRecoveryCode })
+    const error = await errorOf(() => service.verifySignIn(from(user.id), { recoveryCode }))
+    const signedIn = await service.verifySignIn(from(user.id), { recoveryCode: otherRecoveryCode })
 
     assert.instanceOf(error, InvalidTwoFactorCodeError)
     assert.equal(signedIn.id, user.id)
@@ -342,7 +351,7 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const { service } = subject()
 
     const error = await errorOf(() =>
-      service.verifySignIn(user.id, { recoveryCode: 'AAAAA-AAAAA' })
+      service.verifySignIn(from(user.id), { recoveryCode: 'AAAAA-AAAAA' })
     )
 
     assert.instanceOf(error, InvalidTwoFactorCodeError)
@@ -358,9 +367,11 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const code = await totpCodeAt(TEST_EPOCH)
 
     const errors = [
-      await errorOf(() => service.verifySignIn('0190c0de-0000-7000-8000-00000000abcd', { code })),
-      await errorOf(() => service.verifySignIn(deleted.id, { code })),
-      await errorOf(() => service.verifySignIn(unprotected.id, { code })),
+      await errorOf(() =>
+        service.verifySignIn(from('0190c0de-0000-7000-8000-00000000abcd'), { code })
+      ),
+      await errorOf(() => service.verifySignIn(from(deleted.id), { code })),
+      await errorOf(() => service.verifySignIn(from(unprotected.id), { code })),
     ]
 
     for (const error of errors) {
@@ -368,20 +379,22 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     }
   })
 
-  test('blocks the account after the allowed wrong codes, even for the right one', async ({
+  test('blocks an address on the account after its wrong codes, even for the right one', async ({
     assert,
   }) => {
     const user = await UserFactory.apply('withTwoFactor').create()
     const { service } = subject()
     const wrong = await wrongTotpCodeAt(TEST_EPOCH)
-    for (let attempt = 0; attempt < twoFactorAttempts.perAccount; attempt++) {
-      await errorOf(() => service.verifySignIn(user.id, { code: wrong }))
+    for (let attempt = 0; attempt < twoFactorAttempts.signInPerAccountAndIp; attempt++) {
+      await errorOf(() => service.verifySignIn(from(user.id), { code: wrong }))
     }
 
     const error = await errorOf(async () =>
-      service.verifySignIn(user.id, { code: await totpCodeAt(TEST_EPOCH) })
+      service.verifySignIn(from(user.id), { code: await totpCodeAt(TEST_EPOCH) })
     )
-    const withRecoveryCode = await errorOf(() => service.verifySignIn(user.id, { recoveryCode }))
+    const withRecoveryCode = await errorOf(() =>
+      service.verifySignIn(from(user.id), { recoveryCode })
+    )
 
     assert.instanceOf(error, limiterErrors.E_TOO_MANY_REQUESTS)
     assert.instanceOf(withRecoveryCode, limiterErrors.E_TOO_MANY_REQUESTS)
@@ -392,11 +405,13 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const [alice, bob] = await UserFactory.apply('withTwoFactor').createMany(2)
     const { service } = subject()
     const wrong = await wrongTotpCodeAt(TEST_EPOCH)
-    for (let attempt = 0; attempt <= twoFactorAttempts.perAccount; attempt++) {
-      await errorOf(() => service.verifySignIn(alice!.id, { code: wrong }))
+    for (let attempt = 0; attempt <= twoFactorAttempts.signInPerAccountAndIp; attempt++) {
+      await errorOf(() => service.verifySignIn(from(alice!.id), { code: wrong }))
     }
 
-    const signedIn = await service.verifySignIn(bob!.id, { code: await totpCodeAt(TEST_EPOCH) })
+    const signedIn = await service.verifySignIn(from(bob!.id), {
+      code: await totpCodeAt(TEST_EPOCH),
+    })
 
     assert.equal(signedIn.id, bob!.id)
   })
@@ -406,18 +421,70 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     const { service, clock } = subject()
     const wrong = await wrongTotpCodeAt(TEST_EPOCH)
     const failBelowTheLimit = async () => {
-      for (let attempt = 0; attempt < twoFactorAttempts.perAccount - 1; attempt++) {
-        await errorOf(() => service.verifySignIn(user.id, { code: wrong }))
+      for (let attempt = 0; attempt < twoFactorAttempts.signInPerAccountAndIp - 1; attempt++) {
+        await errorOf(() => service.verifySignIn(from(user.id), { code: wrong }))
       }
     }
     await failBelowTheLimit()
-    await service.verifySignIn(user.id, { code: await totpCodeAt(TEST_EPOCH) })
+    await service.verifySignIn(from(user.id), { code: await totpCodeAt(TEST_EPOCH) })
     await failBelowTheLimit()
     clock.advanceSteps(1)
 
-    const signedIn = await service.verifySignIn(user.id, { code: await totpCodeAt(clock.now()) })
+    const signedIn = await service.verifySignIn(from(user.id), {
+      code: await totpCodeAt(clock.now()),
+    })
 
     assert.equal(signedIn.id, user.id)
+  })
+
+  test('an address blocked on an account leaves the other addresses a way in', async ({
+    assert,
+  }) => {
+    const user = await UserFactory.apply('withTwoFactor').create()
+    const { service } = subject()
+    const wrong = await wrongTotpCodeAt(TEST_EPOCH)
+    for (let attempt = 0; attempt <= twoFactorAttempts.signInPerAccountAndIp; attempt++) {
+      await errorOf(() => service.verifySignIn(from(user.id, '198.51.100.7'), { code: wrong }))
+    }
+
+    const signedIn = await service.verifySignIn(from(user.id), {
+      code: await totpCodeAt(TEST_EPOCH),
+    })
+
+    assert.equal(signedIn.id, user.id)
+  })
+
+  test('blocks the account, all addresses together, after its wider limit', async ({ assert }) => {
+    const user = await UserFactory.apply('withTwoFactor').create()
+    const { service } = subject()
+    const wrong = await wrongTotpCodeAt(TEST_EPOCH)
+    for (let attempt = 0; attempt < twoFactorAttempts.signInPerAccount; attempt++) {
+      await errorOf(() =>
+        service.verifySignIn(from(user.id, `198.51.100.${attempt}`), { code: wrong })
+      )
+    }
+
+    const error = await errorOf(async () =>
+      service.verifySignIn(from(user.id), { code: await totpCodeAt(TEST_EPOCH) })
+    )
+
+    assert.instanceOf(error, limiterErrors.E_TOO_MANY_REQUESTS)
+    assert.isNull(await storedLastStep(user.id))
+  })
+
+  test('wrong codes at the sign-in do not block the account routes', async ({ assert }) => {
+    const user = await UserFactory.apply('withTwoFactor').create()
+    const { service } = subject()
+    const wrong = await wrongTotpCodeAt(TEST_EPOCH)
+    for (let attempt = 0; attempt < twoFactorAttempts.signInPerAccount; attempt++) {
+      await errorOf(() =>
+        service.verifySignIn(from(user.id, `198.51.100.${attempt}`), { code: wrong })
+      )
+    }
+
+    await service.disable(user, { password, code: await totpCodeAt(TEST_EPOCH) })
+
+    assert.isNull(await storedTotpSecret(user.id))
   })
 })
 
@@ -436,8 +503,8 @@ test.group('TwoFactorService: recovery codes and turning off', (group) => {
     })
 
     clock.advanceSteps(1)
-    const withOld = await errorOf(() => service.verifySignIn(user.id, { recoveryCode }))
-    const withNew = await service.verifySignIn(user.id, { recoveryCode: codes[0] })
+    const withOld = await errorOf(() => service.verifySignIn(from(user.id), { recoveryCode }))
+    const withNew = await service.verifySignIn(from(user.id), { recoveryCode: codes[0] })
     assert.lengthOf(codes, recoveryCodeCount)
     assert.isTrue(codes.every((code) => isRecoveryCode(code)))
     assert.instanceOf(withOld, InvalidTwoFactorCodeError)
@@ -494,7 +561,7 @@ test.group('TwoFactorService: recovery codes and turning off', (group) => {
     const user = await UserFactory.apply('withTwoFactor').create()
     const { service } = subject()
     const code = await totpCodeAt(TEST_EPOCH)
-    await service.verifySignIn(user.id, { code })
+    await service.verifySignIn(from(user.id), { code })
 
     const error = await errorOf(() => service.regenerateRecoveryCodes(user, { password, code }))
 
