@@ -138,6 +138,7 @@ test('goes back to the password, emptied, when the server stopped waiting for th
 
 test('"Back" returns to the password step without an error', async () => {
   vi.spyOn(authApi, 'login').mockResolvedValue({ twoFactorRequired: true })
+  vi.spyOn(authApi, 'cancelTwoFactor').mockResolvedValue(null)
   const { wrapper } = await mountPage()
   await submitPassword(wrapper)
 

@@ -152,6 +152,20 @@ test('a refused code at the second step signs nobody in', async () => {
   expect(store.user).toBeNull()
 })
 
+test('giving up the second step tells the server', async () => {
+  const cancel = vi.spyOn(authApi, 'cancelTwoFactor').mockResolvedValue(null)
+
+  await useAuthStore().cancelTwoFactor()
+
+  expect(cancel).toHaveBeenCalledOnce()
+})
+
+test('giving up the second step never fails, even offline', async () => {
+  vi.spyOn(authApi, 'cancelTwoFactor').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+
+  await expect(useAuthStore().cancelTwoFactor()).resolves.toBeUndefined()
+})
+
 test('shows two-factor authentication turned on at once, then the profile of the server', async () => {
   const me = vi.spyOn(authApi, 'me').mockResolvedValue(user)
   const store = useAuthStore()

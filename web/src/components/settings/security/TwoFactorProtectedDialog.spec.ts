@@ -130,3 +130,48 @@ test('cancelling runs nothing and empties the form', async () => {
   expect(action).not.toHaveBeenCalled()
   expect((wrapper.get('input[type="password"]').element as HTMLInputElement).value).toBe('')
 })
+
+test('cannot be closed while the request is away: the new codes are shown afterwards', async () => {
+  let answer: (codes: string[] | null) => void = () => undefined
+  action.mockReturnValue(new Promise<string[] | null>((resolve) => (answer = resolve)))
+  const wrapper = mountDialog()
+  await fill(wrapper, 'secret-password', '123456')
+
+  const escape = new Event('cancel', { cancelable: true })
+  wrapper.get('dialog').element.dispatchEvent(escape)
+  await wrapper.get('dialog').trigger('close')
+  await dialogButton(wrapper, 'Cancel').trigger('click')
+
+  expect(escape.defaultPrevented).toBe(true)
+  expect(dialogButton(wrapper, 'Cancel').attributes('disabled')).toBeDefined()
+  expect(shown).toBe(true)
+
+  answer(['AAAAA-BBBBB'])
+  await flushPromises()
+
+  expect(shown).toBe(true)
+  expect(wrapper.findAll('[data-testid="recovery-code"]').map((item) => item.text())).toEqual(['AAAAA-BBBBB'])
+})
+
+test('the new codes only leave with "I saved them", not with Escape', async () => {
+  action.mockResolvedValue(['AAAAA-BBBBB'])
+  const wrapper = mountDialog()
+  await fill(wrapper, 'secret-password', '123456')
+
+  await wrapper.get('dialog').trigger('close')
+
+  expect(shown).toBe(true)
+  expect(wrapper.findAll('[data-testid="recovery-code"]')).toHaveLength(1)
+
+  await dialogButton(wrapper, 'I saved them').trigger('click')
+  expect(shown).toBe(false)
+})
+
+test('can be left with Escape before anything is sent', async () => {
+  const wrapper = mountDialog()
+
+  await wrapper.get('dialog').trigger('close')
+
+  expect(shown).toBe(false)
+  expect(action).not.toHaveBeenCalled()
+})

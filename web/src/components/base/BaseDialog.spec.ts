@@ -37,3 +37,14 @@ test('has a medium size between the two', () => {
 
   expect(medium.get('dialog').classes()).toContain('max-w-2xl')
 })
+
+test('cannot be dismissed while locked', async () => {
+  const wrapper = mount(BaseDialog, { props: { title: 'Confirm', open: true, locked: true } })
+  const cancel = new Event('cancel', { cancelable: true })
+
+  wrapper.get('dialog').element.dispatchEvent(cancel)
+  await wrapper.get('dialog').trigger('close')
+
+  expect(cancel.defaultPrevented).toBe(true)
+  expect(wrapper.emitted('update:open')).toBeUndefined()
+})

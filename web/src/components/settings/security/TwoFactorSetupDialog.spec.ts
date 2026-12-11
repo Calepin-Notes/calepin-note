@@ -159,3 +159,96 @@ test('writes neither the secret nor the codes to the storage of the device', asy
   expect(stored).not.toContain(codes[0])
   expect(window.location.href).not.toContain(enrolment.secret)
 })
+
+test('cannot be closed while the code is being confirmed: the recovery codes are shown afterwards', async () => {
+  let answer: (codes: string[]) => void = () => undefined
+  confirm.mockReturnValue(new Promise<string[]>((resolve) => (answer = resolve)))
+  const wrapper = mountDialog()
+  await givePassword(wrapper)
+  await wrapper.get('[data-testid="two-factor-enrolment"] input').setValue('123456')
+  await dialogButton(wrapper, 'Turn on').trigger('click')
+
+  const escape = new Event('cancel', { cancelable: true })
+  wrapper.get('dialog').element.dispatchEvent(escape)
+  await wrapper.get('dialog').trigger('close')
+  await dialogButton(wrapper, 'Cancel').trigger('click')
+
+  expect(escape.defaultPrevented).toBe(true)
+  expect(dialogButton(wrapper, 'Cancel').attributes('disabled')).toBeDefined()
+  expect(shown).toBe(true)
+
+  answer(codes)
+  await flushPromises()
+
+  expect(shown).toBe(true)
+  expect(wrapper.findAll('[data-testid="recovery-code"]').map((item) => item.text())).toEqual(codes)
+})
+
+test('cannot be closed while the password is being checked', async () => {
+  let answer: (enrolment: TwoFactorSetupResponse) => void = () => undefined
+  setup.mockReturnValue(new Promise<TwoFactorSetupResponse>((resolve) => (answer = resolve)))
+  const wrapper = mountDialog()
+  await wrapper.get('input[type="password"]').setValue('secret-password')
+  await dialogButton(wrapper, 'Continue').trigger('click')
+
+  await wrapper.get('dialog').trigger('close')
+
+  expect(shown).toBe(true)
+  answer(enrolment)
+  await flushPromises()
+  expect(wrapper.get('[data-testid="copyable-value"]').text()).toBe(enrolment.secret)
+})
+
+test('the recovery codes only leave with "I saved them", not with Escape', async () => {
+  const wrapper = mountDialog()
+  await givePassword(wrapper)
+  await giveCode(wrapper, '123456')
+
+  const escape = new Event('cancel', { cancelable: true })
+  wrapper.get('dialog').element.dispatchEvent(escape)
+  await wrapper.get('dialog').trigger('close')
+
+  expect(escape.defaultPrevented).toBe(true)
+  expect(shown).toBe(true)
+  expect(wrapper.findAll('[data-testid="recovery-code"]')).toHaveLength(codes.length)
+
+  await dialogButton(wrapper, 'I saved them').trigger('click')
+  expect(shown).toBe(false)
+})
+
+test('can be left with Escape before anything is confirmed', async () => {
+  const wrapper = mountDialog()
+  await givePassword(wrapper)
+
+  await wrapper.get('dialog').trigger('close')
+
+  expect(shown).toBe(false)
+})
+
+test('goes back to the password, without the dead QR code, when the setup expired', async () => {
+  confirm.mockRejectedValue(new ApiError(409, 'E_TWO_FACTOR_SETUP_EXPIRED'))
+  const wrapper = mountDialog()
+  await givePassword(wrapper)
+  await expect.poll(() => wrapper.find('[data-testid="two-factor-qr"]').exists()).toBe(true)
+
+  await giveCode(wrapper, '123456')
+
+  expect(wrapper.find('[data-testid="two-factor-enrolment"]').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="two-factor-qr"]').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="copyable-value"]').exists()).toBe(false)
+  expect(wrapper.get('[role="alert"]').text()).toBe(
+    'The setup took too long and has expired. Enter your password to start again.'
+  )
+  const password = wrapper.get('input[type="password"]')
+  expect(document.activeElement).toBe(password.element)
+  expect(shown).toBe(true)
+
+  // Starting again asks the server for a new secret and an empty code.
+  confirm.mockResolvedValue(codes)
+  await givePassword(wrapper)
+  expect(setup).toHaveBeenCalledTimes(2)
+  expect((wrapper.get('[data-testid="two-factor-enrolment"] input').element as HTMLInputElement).value).toBe(
+    ''
+  )
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+})

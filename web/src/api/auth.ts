@@ -38,6 +38,10 @@ export const authApi = {
   async verifyTwoFactor(input: TwoFactorCodeInput): Promise<AuthUser> {
     return (await apiRequest<Wrapped<AuthUser>>('POST', '/api/auth/two-factor', input)).data
   },
+  /** Forgets the sign-in waiting for its second step (« Back »); nothing pending is fine too. */
+  cancelTwoFactor(): Promise<null> {
+    return apiRequest('DELETE', '/api/auth/two-factor')
+  },
   logout(): Promise<null> {
     return apiRequest('POST', '/api/auth/logout')
   },

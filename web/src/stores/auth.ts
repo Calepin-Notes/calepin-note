@@ -338,6 +338,19 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   /**
+   * Gives up the second step (« Back »): the server forgets the accepted
+   * password. Best effort, never throws: unreachable, the pending sign-in
+   * ends by itself after a few minutes.
+   */
+  async function cancelTwoFactor(): Promise<void> {
+    try {
+      await authApi.cancelTwoFactor()
+    } catch {
+      // Offline or refused: the user goes back to the password all the same.
+    }
+  }
+
+  /**
    * Two-factor authentication was just turned on or off in the settings:
    * shown at once, then the profile is read again from the server (best
    * effort: the next load answers it otherwise).
@@ -391,6 +404,7 @@ export const useAuthStore = defineStore('auth', () => {
     load,
     login,
     completeTwoFactor,
+    cancelTwoFactor,
     setTwoFactorEnabled,
     register,
     verifyEmail,

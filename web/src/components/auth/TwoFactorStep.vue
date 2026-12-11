@@ -40,6 +40,12 @@ async function onSubmit() {
   if (errorKey.value === expiredKey) emit('expired')
 }
 
+/** The server is told to forget the accepted password; the page does not wait for it. */
+function goBack() {
+  void auth.cancelTwoFactor()
+  emit('back')
+}
+
 onMounted(() => field.value?.focus())
 </script>
 
@@ -51,6 +57,6 @@ onMounted(() => field.value?.focus())
     <AuthFormError :message-key="errorKey" />
     <TwoFactorCodeField ref="field" v-model="text" v-model:mode="mode" />
     <BaseButton type="submit" block :loading="pending">{{ t('auth.twoFactor.submit') }}</BaseButton>
-    <BaseButton variant="secondary" block @click="emit('back')">{{ t('auth.twoFactor.back') }}</BaseButton>
+    <BaseButton variant="secondary" block @click="goBack">{{ t('auth.twoFactor.back') }}</BaseButton>
   </form>
 </template>

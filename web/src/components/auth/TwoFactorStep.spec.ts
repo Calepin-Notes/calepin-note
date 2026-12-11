@@ -1,6 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { flushPromises } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
+import { authApi } from '@/api/auth'
 import { ApiError } from '@/api/errors'
 import { useAuthStore } from '@/stores/auth'
 import { buttonByText, mountWithStores } from '@/test/components'
@@ -105,8 +106,29 @@ test('reports a sign-in the server no longer waits for', async () => {
   expect(wrapper.emitted('done')).toBeUndefined()
 })
 
-test('goes back to the password on request', async () => {
+test('goes back to the password on request, telling the server to forget the sign-in', async () => {
   const { wrapper } = mountStep()
+  const cancel = vi.spyOn(authApi, 'cancelTwoFactor').mockResolvedValue(null)
+
+  await buttonByText(wrapper, 'Back').trigger('click')
+
+  expect(cancel).toHaveBeenCalledOnce()
+  expect(wrapper.emitted('back')).toHaveLength(1)
+})
+
+test('goes back at once even when the server cannot be told', async () => {
+  const { wrapper } = mountStep()
+  vi.spyOn(authApi, 'cancelTwoFactor').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+
+  await buttonByText(wrapper, 'Back').trigger('click')
+  await flushPromises()
+
+  expect(wrapper.emitted('back')).toHaveLength(1)
+})
+
+test('goes back without waiting for the answer of the server', async () => {
+  const { wrapper } = mountStep()
+  vi.spyOn(authApi, 'cancelTwoFactor').mockReturnValue(new Promise(() => undefined))
 
   await buttonByText(wrapper, 'Back').trigger('click')
 

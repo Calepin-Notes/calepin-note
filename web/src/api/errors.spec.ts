@@ -18,6 +18,9 @@ test('falls back to an unknown error', () => {
 test('chooses the message key', () => {
   expect(errorMessageKey(new ApiError(0, 'E_NETWORK'))).toBe('common.errors.network')
   expect(errorMessageKey(new ApiError(400, 'E_INVALID_TOKEN'))).toBe('common.errors.E_INVALID_TOKEN')
+  expect(errorMessageKey(new ApiError(409, 'E_TWO_FACTOR_SETUP_EXPIRED'))).toBe(
+    'common.errors.E_TWO_FACTOR_SETUP_EXPIRED'
+  )
   expect(errorMessageKey(new ApiError(500, 'E_WHATEVER'))).toBe('common.errors.unknown')
   expect(errorMessageKey(new Error('x'))).toBe('common.errors.unknown')
 })

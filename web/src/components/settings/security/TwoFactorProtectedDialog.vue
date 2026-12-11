@@ -28,7 +28,9 @@ interface Props {
 /**
  * An action on an account that has two-factor authentication (new recovery
  * codes, turning it off): asks for the password and a code of the app or a
- * recovery code, and confirms what will happen.
+ * recovery code, and confirms what will happen. While the request is away
+ * the dialog cannot be closed (its answer may be the new codes, given
+ * once), and the codes only leave with « I saved them ».
  */
 const props = defineProps<Props>()
 const open = defineModel<boolean>('open', { required: true })
@@ -43,6 +45,7 @@ const recoveryCodes = ref<string[] | null>(null)
 const codesPanel = ref<InstanceType<typeof RecoveryCodesPanel> | null>(null)
 
 const shownError = computed(() => securityErrorKey(errorKey.value))
+const locked = computed(() => pending.value || recoveryCodes.value !== null)
 
 watch(open, (isOpen) => {
   if (isOpen) return
@@ -76,7 +79,7 @@ async function run() {
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" :title="props.title">
+  <BaseDialog v-model:open="open" :title="props.title" :locked="locked">
     <RecoveryCodesPanel v-if="recoveryCodes" ref="codesPanel" :codes="recoveryCodes" />
     <template v-else>
       <p class="text-sm text-cocoa-soft">{{ props.intro }}</p>
@@ -96,7 +99,9 @@ async function run() {
         {{ t('settings.security.codes.saved') }}
       </BaseButton>
       <template v-else>
-        <BaseButton variant="secondary" @click="open = false">{{ t('notes.confirm.cancel') }}</BaseButton>
+        <BaseButton variant="secondary" :disabled="pending" @click="open = false">
+          {{ t('notes.confirm.cancel') }}
+        </BaseButton>
         <BaseButton type="submit" :loading="pending" :disabled="!password" @click="run">
           {{ props.submitLabel }}
         </BaseButton>

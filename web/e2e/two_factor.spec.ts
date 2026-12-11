@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { recoveryCodeCount, recoveryCodePattern } from '@calepin/shared'
+import { recoveryCodeCount, recoveryCodePattern, twoFactorErrorCodes } from '@calepin/shared'
 import { violations } from './axe'
 import { E2E_PASSWORD, signIn, signOut, signUp } from './session'
 import { freshTotpCode, wrongTotpCode } from './totp'
@@ -117,7 +117,8 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect(qr.locator('rect')).toHaveCSS('fill', 'rgb(255, 255, 255)')
   await expect(qr.locator('path')).toHaveCSS('fill', 'rgb(0, 0, 0)')
-  expect(await violations(page)).toEqual([])
+  // Polled: the buttons fade to the colors of the new theme, checked once they are there.
+  await expect.poll(() => violations(page)).toEqual([])
   await page.emulateMedia({ colorScheme: 'light' })
 
   await codeField.fill(await wrongTotpCode(secret))
@@ -174,11 +175,28 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   await expect(page).toHaveURL('/settings')
   await expect(status(page)).toHaveText('Two-factor authentication is on.')
 
-  // "Back" returns to the password; a recovery code signs in once.
+  // "Back" returns to the password and gives up the pending sign-in; a recovery code signs in once.
   await signOut(page)
   await givePassword(page, email)
+  const forgotten = page.waitForResponse(
+    (response) => response.url().endsWith('/api/auth/two-factor') && response.request().method() === 'DELETE'
+  )
+  await paced()
   await page.getByRole('button', { name: 'Back' }).click()
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  expect((await forgotten).status()).toBe(204)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+  // The server forgot the accepted password: even a right code no longer signs in.
+  const cookies = await page.context().cookies()
+  const xsrf = decodeURIComponent(cookies.find((cookie) => cookie.name === 'XSRF-TOKEN')?.value ?? '')
+  await paced()
+  const refused = await page.request.post('/api/auth/two-factor', {
+    data: { code: await freshTotpCode(secret) },
+    headers: { 'X-XSRF-TOKEN': xsrf },
+  })
+  expect(refused.status()).toBe(401)
+  expect(await refused.json()).toMatchObject({ code: twoFactorErrorCodes.challengeExpired })
   await givePassword(page, email)
   await page.getByRole('button', { name: 'Use a recovery code' }).click()
   const recoveryField = page.getByLabel('Recovery code')

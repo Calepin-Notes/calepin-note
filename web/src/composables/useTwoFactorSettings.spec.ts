@@ -124,3 +124,14 @@ test('a refusal saying it is off corrects the profile shown', async () => {
 
   expect(settings.enabled.value).toBe(false)
 })
+
+test('an expired setup leaves it off and changes nothing in the profile', async () => {
+  const me = await signedIn()
+  vi.spyOn(twoFactorApi, 'confirm').mockRejectedValue(new ApiError(409, 'E_TWO_FACTOR_SETUP_EXPIRED'))
+  const settings = useTwoFactorSettings()
+
+  await expect(settings.confirm('123456')).rejects.toMatchObject({ code: 'E_TWO_FACTOR_SETUP_EXPIRED' })
+
+  expect(settings.enabled.value).toBe(false)
+  expect(me).toHaveBeenCalledTimes(1)
+})

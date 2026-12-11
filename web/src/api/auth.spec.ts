@@ -51,3 +51,11 @@ test('the second step takes a recovery code and reports a refused one', async ()
     expect.objectContaining({ body: JSON.stringify({ recoveryCode: 'K7QMX-4TPRD' }) })
   )
 })
+
+test('giving up the second step asks the server to forget the pending sign-in', async () => {
+  const fetch = respond(204, null)
+  vi.stubGlobal('fetch', fetch)
+
+  expect(await authApi.cancelTwoFactor()).toBeNull()
+  expect(fetch).toHaveBeenCalledWith('/api/auth/two-factor', expect.objectContaining({ method: 'DELETE' }))
+})

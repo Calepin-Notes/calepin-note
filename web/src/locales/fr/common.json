@@ -24,7 +24,8 @@
       "E_TWO_FACTOR_INVALID_CODE": "Ce code n'est pas valide. Vérifiez-le ou attendez le code suivant.",
       "E_TWO_FACTOR_CHALLENGE_EXPIRED": "La vérification a pris trop de temps. Connectez-vous à nouveau.",
       "E_TWO_FACTOR_ALREADY_ENABLED": "La double authentification est déjà activée sur ce compte.",
-      "E_TWO_FACTOR_NOT_ENABLED": "La double authentification n'est pas activée sur ce compte. Recommencez."
+      "E_TWO_FACTOR_NOT_ENABLED": "La double authentification n'est pas activée sur ce compte. Recommencez.",
+      "E_TWO_FACTOR_SETUP_EXPIRED": "La configuration a pris trop de temps et a expiré. Saisissez votre mot de passe pour recommencer."
     },
     "validation": {
       "required": "Ce champ est obligatoire.",

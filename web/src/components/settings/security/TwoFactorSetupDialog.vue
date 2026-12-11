@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { TwoFactorSetupResponse } from '@calepin/shared'
+import { twoFactorErrorCodes, type TwoFactorSetupResponse } from '@calepin/shared'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useTwoFactorCode } from '@/composables/useTwoFactorCode'
@@ -24,7 +24,9 @@ interface Props {
  * Turns two-factor authentication on in three steps: the password, the
  * secret to scan (or type) with a first code, then the recovery codes,
  * shown once. Closing before the code is accepted turns nothing on; the
- * secret and the codes are forgotten with the dialog.
+ * secret and the codes are forgotten with the dialog. While a request is
+ * away the dialog cannot be closed (its answer may be the codes, given
+ * once), and the codes only leave with « I saved them ».
  */
 const props = defineProps<Props>()
 const open = defineModel<boolean>('open', { required: true })
@@ -37,10 +39,13 @@ const { mode: codeMode, text: codeText } = code
 const password = ref('')
 const enrolment = ref<TwoFactorSetupResponse | null>(null)
 const recoveryCodes = ref<string[] | null>(null)
+const passwordField = ref<InstanceType<typeof BaseTextField> | null>(null)
 const codeField = ref<InstanceType<typeof TwoFactorCodeField> | null>(null)
 const codesPanel = ref<InstanceType<typeof RecoveryCodesPanel> | null>(null)
 
 const shownError = computed(() => securityErrorKey(errorKey.value))
+const locked = computed(() => pending.value || recoveryCodes.value !== null)
+const setupExpiredKey = `common.errors.${twoFactorErrorCodes.setupExpired}`
 
 watch(open, (isOpen) => {
   if (isOpen) return
@@ -72,15 +77,24 @@ async function turnOn() {
   const ok = await submit(async () => {
     recoveryCodes.value = await props.confirm(typed)
   })
-  if (!ok) return
+  if (!ok) return restartIfExpired()
   enrolment.value = null
   await nextTick()
   codesPanel.value?.focus()
 }
+
+/** The server no longer waits for this secret: back to the password, its QR code gone. */
+async function restartIfExpired() {
+  if (errorKey.value !== setupExpiredKey) return
+  enrolment.value = null
+  code.reset()
+  await nextTick()
+  passwordField.value?.focus()
+}
 </script>
 
 <template>
-  <BaseDialog v-model:open="open" :title="t('settings.security.setup.title')">
+  <BaseDialog v-model:open="open" :title="t('settings.security.setup.title')" :locked="locked">
     <BaseAlert v-if="shownError" tone="error">{{ t(shownError) }}</BaseAlert>
     <template v-if="recoveryCodes">
       <p class="text-sm font-semibold text-cocoa">{{ t('settings.security.codes.enabled') }}</p>
@@ -102,6 +116,7 @@ async function turnOn() {
     <template v-else>
       <p class="text-sm text-cocoa-soft">{{ t('settings.security.setup.passwordIntro') }}</p>
       <BaseTextField
+        ref="passwordField"
         v-model="password"
         :label="t('auth.fields.password')"
         type="password"
@@ -115,7 +130,9 @@ async function turnOn() {
         {{ t('settings.security.codes.saved') }}
       </BaseButton>
       <template v-else>
-        <BaseButton variant="secondary" @click="open = false">{{ t('notes.confirm.cancel') }}</BaseButton>
+        <BaseButton variant="secondary" :disabled="pending" @click="open = false">
+          {{ t('notes.confirm.cancel') }}
+        </BaseButton>
         <BaseButton v-if="enrolment" type="submit" :loading="pending" @click="turnOn">
           {{ t('settings.security.setup.confirm') }}
         </BaseButton>
