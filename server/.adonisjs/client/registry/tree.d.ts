@@ -26,11 +26,19 @@ export interface ApiDefinition {
       show: typeof routes['notes.revisions.show']
       restore: typeof routes['notes.revisions.restore']
     }
+    share: {
+      store: typeof routes['notes.share.store']
+      destroy: typeof routes['notes.share.destroy']
+    }
   }
   attachments: {
     store: typeof routes['attachments.store']
     show: typeof routes['attachments.show']
     destroy: typeof routes['attachments.destroy']
+  }
+  shared: {
+    show: typeof routes['shared.show']
+    attachment: typeof routes['shared.attachment']
   }
   account: {
     update: typeof routes['account.update']
