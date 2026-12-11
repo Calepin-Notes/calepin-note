@@ -1,8 +1,6 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
-import { afterEach, expect, test, vi } from 'vitest'
-import { createPinia, setActivePinia } from 'pinia'
-import { useAttachmentsStore } from '@/stores/attachments'
+import { afterEach, expect, test } from 'vitest'
 import { LocalDatabase } from '@/db/database'
 import { applyPullPage } from './local_store'
 
@@ -67,17 +65,24 @@ test('does not bring back an attachment deleted here and not yet deleted on the 
   db.close()
 })
 
-test('evicts the object URL of a file deleted on another device', async () => {
-  setActivePinia(createPinia())
-  const evict = vi.spyOn(useAttachmentsStore(), 'evict')
+test('returns the ids of the attachments deleted by the page, without any Pinia', async () => {
   const db = new LocalDatabase(name)
 
-  await applyPullPage(db, {
+  const removed = await applyPullPage(db, {
     changes: [{ entity: 'attachments', data: { ...row, deleted_at: '2026-12-10T11:00:00.000Z' } }],
     next_seq: 5,
     has_more: false,
   })
 
-  expect(evict).toHaveBeenCalledWith(['f1'])
+  expect(removed).toEqual(['f1'])
+  db.close()
+})
+
+test('returns nothing when the page removes no attachment', async () => {
+  const db = new LocalDatabase(name)
+
+  const removed = await applyPullPage(db, { changes: [{ entity: 'attachments', data: { ...row } }], next_seq: 4, has_more: false })
+
+  expect(removed).toEqual([])
   db.close()
 })

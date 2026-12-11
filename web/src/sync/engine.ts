@@ -56,6 +56,8 @@ export interface SyncEngineOptions {
   copyTitle: (title: string, now: string) => string
   onStatus?: (status: SyncStatus) => void
   onRejected?: (rejection: RejectionLog) => void
+  /** Attachments removed by a pull (deleted on another device): their object URLs must not outlive them. */
+  onAttachmentsRemoved?: (ids: string[]) => void
   /** Web Locks (default: the browser's, if any). */
   locks?: LockManagerLike | null
   now?: () => string
@@ -247,7 +249,8 @@ export class SyncEngine {
     let since = await readCursor(db)
     for (;;) {
       const page = await this.request(() => transport.pull(since, defaultPullLimit))
-      await applyPullPage(db, page)
+      const removed = await applyPullPage(db, page)
+      if (removed.length > 0) this.options.onAttachmentsRemoved?.(removed)
       const stalled = page.next_seq <= since
       since = page.next_seq
       if (!page.has_more || stalled) break

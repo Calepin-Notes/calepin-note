@@ -5,6 +5,7 @@ import { formatDayStamp, type Note } from '@calepin/shared'
 import { syncTransportFor } from '@/api/sync'
 import type { ConflictEntry, LocalDatabase } from '@/db/database'
 import { useLocalDatabase } from '@/db/session'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { i18n } from '@/i18n'
 import { fitCopyTitle } from '@/helpers/field_limits'
 import {
@@ -167,6 +168,7 @@ export const useSyncStore = defineStore('sync', () => {
       transport: syncTransportFor(userId),
       copyTitle: conflictCopyTitle,
       onRejected: logRejection,
+      onAttachmentsRemoved: (ids) => useAttachmentsStore().evict(ids),
       onStatus: (next) => {
         status.value = next
         if (next.problem === 'offline') initialSync.cancel()
