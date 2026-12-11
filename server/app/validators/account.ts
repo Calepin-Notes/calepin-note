@@ -9,10 +9,12 @@ const timeZoneRule = vine.createRule((value, _options, field) => {
 
 /**
  * Every field is optional and only the ones given change; `themeStepSeen`
- * can only be set (the step is shown once per account).
+ * and `onboardingCompleted` can only be set (the step is shown once per
+ * account, the assistant opens by itself once per account).
  */
 export const updateAccountValidator = vine.create({
   timeZone: vine.string().trim().maxLength(maxTimeZoneLength).use(timeZoneRule()).optional(),
   theme: vine.enum(themeFamilies).optional(),
   themeStepSeen: vine.literal(true).optional(),
+  onboardingCompleted: vine.literal(true).optional(),
 })

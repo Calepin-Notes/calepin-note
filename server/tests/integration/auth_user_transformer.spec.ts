@@ -19,6 +19,7 @@ test.group('AuthUserTransformer', (group) => {
       'emailVerified',
       'id',
       'locale',
+      'onboardingCompleted',
       'plan',
       'theme',
       'themeStepSeen',
@@ -71,6 +72,21 @@ test.group('AuthUserTransformer', (group) => {
 
     assert.equal(output.theme, 'nord')
     assert.isTrue(output.themeStepSeen)
+  })
+
+  test('reports an assistant that was not completed for a new account', async ({ assert }) => {
+    const user = await UserFactory.create()
+
+    assert.isFalse(new AuthUserTransformer(user).toObject().onboardingCompleted)
+  })
+
+  test('reports the completed assistant without touching the theme step', async ({ assert }) => {
+    const user = await UserFactory.merge({ onboardingCompletedAt: DateTime.now() }).create()
+
+    const output = new AuthUserTransformer(user).toObject()
+
+    assert.isTrue(output.onboardingCompleted)
+    assert.isFalse(output.themeStepSeen)
   })
 
   test('never leaks secrets', async ({ assert }) => {

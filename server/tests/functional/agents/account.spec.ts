@@ -135,3 +135,97 @@ test.group('Account: color theme', (group) => {
     response.assertStatus(401)
   })
 })
+
+test.group('Account: first-launch assistant', (group) => {
+  setupHttpGroup(group)
+
+  test('new accounts have not completed the assistant', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+
+    const response = await client.get('/api/auth/me').loginAs(user)
+
+    assert.isFalse((response.body() as { data: AuthUser }).data.onboardingCompleted)
+  })
+
+  test('marks the assistant as completed without touching the rest', async ({
+    client,
+    assert,
+  }) => {
+    const user = await UserFactory.merge({ timeZone: 'Europe/Paris', theme: 'nord' }).create()
+
+    const response = await client
+      .patch('/api/account')
+      .json({ onboardingCompleted: true })
+      .loginAs(user)
+
+    response.assertStatus(200)
+    const profile = (response.body() as { data: AuthUser }).data
+    assert.isTrue(profile.onboardingCompleted)
+    assert.isFalse(profile.themeStepSeen)
+    const stored = await User.findOrFail(user.id)
+    assert.isNotNull(stored.onboardingCompletedAt)
+    assert.isNull(stored.themeStepSeenAt)
+    assert.equal(stored.theme, 'nord')
+    assert.equal(stored.timeZone, 'Europe/Paris')
+  })
+
+  test('keeps the first completion time when the mark is sent again', async ({
+    client,
+    assert,
+  }) => {
+    const completedAt = DateTime.fromISO('2026-01-02T03:04:05.000Z')
+    const user = await UserFactory.merge({ onboardingCompletedAt: completedAt }).create()
+
+    const response = await client
+      .patch('/api/account')
+      .json({ onboardingCompleted: true })
+      .loginAs(user)
+
+    response.assertStatus(200)
+    const stored = await User.findOrFail(user.id)
+    assert.equal(stored.onboardingCompletedAt?.toMillis(), completedAt.toMillis())
+  })
+
+  test('refuses to mark the assistant as not completed', async ({ client, assert }) => {
+    const user = await UserFactory.merge({ onboardingCompletedAt: DateTime.now() }).create()
+
+    const response = await client
+      .patch('/api/account')
+      .json({ onboardingCompleted: false } as object)
+      .loginAs(user)
+
+    response.assertStatus(422)
+    const stored = await User.findOrFail(user.id)
+    assert.isNotNull(stored.onboardingCompletedAt)
+  })
+
+  test('refuses a value other than true and stores nothing', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+
+    const response = await client
+      .patch('/api/account')
+      .json({ onboardingCompleted: 'yes', theme: 'nord' } as object)
+      .loginAs(user)
+
+    response.assertStatus(422)
+    const stored = await User.findOrFail(user.id)
+    assert.isNull(stored.onboardingCompletedAt)
+    assert.isNull(stored.theme)
+  })
+
+  test("never changes another user's assistant mark", async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    const other = await UserFactory.create()
+
+    await client.patch('/api/account').json({ onboardingCompleted: true }).loginAs(user)
+
+    const stored = await User.findOrFail(other.id)
+    assert.isNull(stored.onboardingCompletedAt)
+  })
+
+  test('requires a session', async ({ client }) => {
+    const response = await client.patch('/api/account').json({ onboardingCompleted: true })
+
+    response.assertStatus(401)
+  })
+})
