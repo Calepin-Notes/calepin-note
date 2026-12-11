@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { openAssistant } from '@/editor/assistant'
 import { toggleBold } from '@/editor/formatting'
 import { testI18n } from '@/test/i18n'
 import SelectionToolbar from './SelectionToolbar.vue'
@@ -29,4 +30,18 @@ test('moves between buttons with the arrows and asks to leave on Escape', async 
 
   expect(wrapper.emitted('escape')).toHaveLength(1)
   wrapper.unmount()
+})
+
+test('offers the AI assistant first when it is on, and not otherwise', async () => {
+  const off = mount(SelectionToolbar, { props: { top: 0, left: 0 }, global: { plugins: [testI18n()] } })
+  const on = mount(SelectionToolbar, {
+    props: { top: 0, left: 0, assistant: true },
+    global: { plugins: [testI18n()] },
+  })
+
+  expect(off.find('button[aria-label="Edit with AI (Ctrl/Cmd+Alt+A)"]').exists()).toBe(false)
+  expect(on.findAll('button')[0]?.attributes('aria-label')).toBe('Edit with AI (Ctrl/Cmd+Alt+A)')
+  await on.findAll('button')[0]?.trigger('click')
+
+  expect(on.emitted('run')?.[0]?.[0]).toBe(openAssistant)
 })

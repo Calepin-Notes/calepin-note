@@ -5,6 +5,7 @@ import { mainContentId } from '@/helpers/skip_link'
 import BaseButton from '@/components/base/BaseButton.vue'
 import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import AgentsSection from '@/components/settings/agents/AgentsSection.vue'
+import AssistantSection from '@/components/settings/assistant/AssistantSection.vue'
 import ImportSection from '@/components/settings/ImportSection.vue'
 import ShortcutsSection from '@/components/settings/ShortcutsSection.vue'
 import StorageSection from '@/components/settings/StorageSection.vue'
@@ -37,6 +38,7 @@ const { t } = useI18n()
       <ImportSection />
       <TemplatesSection />
       <AgentsSection />
+      <AssistantSection />
       <ShortcutsSection />
     </div>
   </main>

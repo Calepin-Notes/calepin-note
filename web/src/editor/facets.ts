@@ -12,6 +12,8 @@ export interface EditorLabels {
   image: { size: string; small: string; medium: string; large: string; original: string }
   /** Formats offered next to a pasted web address (`label` names the group). */
   urlPaste: { label: string; titled: string; bare: string; autolink: string }
+  /** Ghost text of the AI assistant: shown while it writes, and read out once the proposal is ready. */
+  assistant: { loading: string; ready: (proposal: string) => string }
 }
 
 export const wrapModeFacet = Facet.define<WrapMode, WrapMode>({

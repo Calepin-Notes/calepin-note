@@ -53,6 +53,10 @@ export function useEditorLabels() {
       bare: t('editor.urlPaste.bare'),
       autolink: t('editor.urlPaste.autolink'),
     },
+    assistant: {
+      loading: t('assistant.proposal.loading'),
+      ready: (proposal) => t('assistant.proposal.announce', { proposal }),
+    },
   }))
 
   const previewLabels = computed<PreviewLabels>(() => ({

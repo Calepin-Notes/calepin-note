@@ -19,6 +19,7 @@ const labels: EditorLabels = {
     bare: 'Address only',
     autolink: 'In angle brackets',
   },
+  assistant: { loading: 'Writing…', ready: (proposal) => `Proposal ready: ${proposal}` },
   alerts: {},
 }
 

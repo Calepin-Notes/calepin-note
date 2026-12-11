@@ -22,7 +22,7 @@ test('has unique ids, translated labels and valid default bindings', () => {
 
 test('binds the editor commands in CodeMirror notation', () => {
   const keys = editorKeyBindings({ ...defaults, appCommands: [] }).map((binding) => binding.key)
-  expect(keys).toEqual(['Mod-b', 'Mod-i', 'Mod-Alt-j', 'Mod-Alt-s', 'Mod-Alt-u'])
+  expect(keys).toEqual(['Mod-b', 'Mod-i', 'Mod-Alt-j', 'Mod-Alt-s', 'Mod-Alt-u', 'Mod-Alt-a'])
 })
 
 test('uses the user bindings and leaves out disabled commands', () => {

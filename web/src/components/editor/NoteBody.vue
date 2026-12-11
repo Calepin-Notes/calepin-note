@@ -19,11 +19,13 @@ import type NoteEditor from './NoteEditor.vue'
  */
 interface Props {
   note: Note
+  /** Title as typed (the draft's), sent to the AI assistant as context. */
+  title?: string
   body: string
   readOnly: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { title: undefined })
 const emit = defineEmits<{ change: [body: string] }>()
 const editor = useEditorStore()
 const search = useSearchStore()
@@ -103,6 +105,7 @@ watch(
       v-if="showsEditor"
       ref="editorPane"
       :note-id="props.note.id"
+      :title="props.title ?? props.note.title"
       :body="props.body"
       :read-only="props.readOnly"
       :preferences="editor.preferences"

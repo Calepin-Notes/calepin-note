@@ -3,6 +3,7 @@ import type { KeyBinding } from '@codemirror/view'
 import type { CommandInfo } from '@/commands/types'
 import { codeMirrorKey } from '@/helpers/key_display'
 import { startsWithModKey } from '@/helpers/key_bindings'
+import { openAssistant } from './assistant'
 import { toggleBold, toggleItalic } from './formatting'
 import { cycleCase, joinSelectedLines, sortSelectedLines } from './line_commands'
 
@@ -52,6 +53,13 @@ export const editorCommands: readonly EditorCommand[] = [
     context: 'editor',
     bindings: ['mod+alt+u'],
     command: cycleCase,
+  },
+  {
+    id: 'assistant.edit',
+    label: 'commands.assistant.edit',
+    context: 'editor',
+    bindings: ['mod+alt+a'],
+    command: () => openAssistant,
   },
 ]
 

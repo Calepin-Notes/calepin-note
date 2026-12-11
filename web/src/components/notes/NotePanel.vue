@@ -111,6 +111,7 @@ const statusChoices = computed(() =>
     <EmptyNoteTemplateButton v-if="isEmpty && !readOnly" :note-id="note.id" />
     <NoteBody
       :note="note"
+      :title="draft.title.value"
       :body="draft.body.value"
       :read-only="readOnly"
       @change="draft.edit({ body: $event })"

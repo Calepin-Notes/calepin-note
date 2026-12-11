@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@adonisjs/transmit-client": "^1.1.0",
+    "@anthropic-ai/sdk": "^1.19.0",
     "@calepin/shared": "workspace:*",
     "@codemirror/autocomplete": "^6.20.4",
     "@codemirror/commands": "^6.11.2",

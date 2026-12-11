@@ -1,0 +1,230 @@
+import { describe, expect, test, vi } from 'vitest'
+import { defaultAssistantSettings, type AssistantSettings } from '@/helpers/assistant_settings'
+import { AssistantError } from '@/helpers/assistant_errors'
+import { streamEdit, type EditCall } from './assistant'
+
+const request = { system: 'SYSTEM', user: 'USER' }
+
+function sse(events: { event?: string; data: unknown }[]): Response {
+  const body = events
+    .map(({ event, data }) => {
+      const payload = typeof data === 'string' ? data : JSON.stringify(data)
+      return `${event ? `event: ${event}\n` : ''}data: ${payload}\n\n`
+    })
+    .join('')
+  return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })
+}
+
+function anthropicReply(texts: string[], stopReason = 'end_turn'): Response {
+  const usage = { input_tokens: 1, output_tokens: 1 }
+  const message = { id: 'msg_1', type: 'message', role: 'assistant', model: 'm', content: [], usage }
+  return sse([
+    { event: 'message_start', data: { type: 'message_start', message } },
+    {
+      event: 'content_block_start',
+      data: { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+    },
+    ...texts.map((text) => ({
+      event: 'content_block_delta',
+      data: { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text } },
+    })),
+    { event: 'content_block_stop', data: { type: 'content_block_stop', index: 0 } },
+    {
+      event: 'message_delta',
+      data: { type: 'message_delta', delta: { stop_reason: stopReason, stop_sequence: null }, usage },
+    },
+    { event: 'message_stop', data: { type: 'message_stop' } },
+  ])
+}
+
+function openaiReply(texts: string[], finish = 'stop'): Response {
+  return sse([
+    ...texts.map((content) => ({ data: { choices: [{ delta: { content }, finish_reason: null }] } })),
+    { data: { choices: [{ delta: {}, finish_reason: finish }] } },
+    { data: '[DONE]' },
+  ])
+}
+
+interface Sent {
+  url: string
+  headers: Headers
+  body: Record<string, unknown>
+}
+
+/** A `fetch` answering with `respond`, and what it was asked. */
+function fakeFetch(respond: () => Response | Promise<Response>) {
+  const sent: Sent[] = []
+  const fetch = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const sentRequest = new Request(input, init)
+    sent.push({
+      url: sentRequest.url,
+      headers: sentRequest.headers,
+      body: JSON.parse(await sentRequest.text()) as Record<string, unknown>,
+    })
+    return respond()
+  })
+  return { fetch: fetch as unknown as typeof globalThis.fetch, sent }
+}
+
+function callOf(settings: Partial<AssistantSettings>, fetch: typeof globalThis.fetch) {
+  const texts: string[] = []
+  const call: EditCall = {
+    settings: { ...defaultAssistantSettings, enabled: true, ...settings },
+    keys: { anthropic: ' sk-ant-test ', openai: 'sk-openai-test' },
+    request,
+    signal: new AbortController().signal,
+    onText: (text) => texts.push(text),
+    fetch,
+  }
+  return { call, texts }
+}
+
+async function failureOf(promise: Promise<void>): Promise<AssistantError> {
+  const error: unknown = await promise.then(
+    () => null,
+    (reason: unknown) => reason
+  )
+  expect(error).toBeInstanceOf(AssistantError)
+  return error as AssistantError
+}
+
+describe('streamEdit with Anthropic', () => {
+  test('sends the request with the user key straight to the provider and streams the reply', async () => {
+    const { fetch, sent } = fakeFetch(() => anthropicReply(['Hel', 'lo']))
+    const { call, texts } = callOf({}, fetch)
+
+    await streamEdit(call)
+
+    expect(texts.join('')).toBe('Hello')
+    expect(sent).toHaveLength(1)
+    expect(sent[0]?.url).toBe('https://api.anthropic.com/v1/messages')
+    expect(sent[0]?.headers.get('authorization')).toBe('Bearer sk-ant-test')
+    expect(sent[0]?.headers.get('anthropic-dangerous-direct-browser-access')).toBe('true')
+    expect(sent[0]?.body).toMatchObject({
+      model: 'claude-opus-5-5',
+      stream: true,
+      system: 'SYSTEM',
+      messages: [{ role: 'user', content: 'USER' }],
+    })
+  })
+
+  test('fails as unauthorized when the key is refused', async () => {
+    const error = { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }
+    const { fetch } = fakeFetch(() => Response.json(error, { status: 401 }))
+
+    const failure = await failureOf(streamEdit(callOf({}, fetch).call))
+
+    expect(failure.code).toBe('unauthorized')
+  })
+
+  test('fails as a provider error, with its message, on a bad request', async () => {
+    const error = { type: 'error', error: { type: 'not_found_error', message: 'model: nope' } }
+    const { fetch } = fakeFetch(() => Response.json(error, { status: 404 }))
+
+    const failure = await failureOf(streamEdit(callOf({ anthropicModel: 'nope' }, fetch).call))
+
+    expect(failure.code).toBe('provider')
+    expect(failure.detail).toContain('model: nope')
+  })
+
+  test('fails as a network error when the provider cannot be reached', async () => {
+    const fetch = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+
+    const failure = await failureOf(
+      streamEdit({ ...callOf({}, fetch as unknown as typeof globalThis.fetch).call })
+    )
+
+    expect(failure.code).toBe('network')
+  }, 15_000)
+
+  test.each([
+    ['refusal', 'refused'],
+    ['max_tokens', 'truncated'],
+  ])('fails when the reply stops on %s', async (stopReason, code) => {
+    const { fetch } = fakeFetch(() => anthropicReply(['partial'], stopReason))
+
+    const failure = await failureOf(streamEdit(callOf({}, fetch).call))
+
+    expect(failure.code).toBe(code)
+  })
+})
+
+describe('streamEdit with an OpenAI-compatible API', () => {
+  const openai = {
+    provider: 'openai' as const,
+    openaiBaseUrl: 'https://llm.example.test/v1/',
+    openaiModel: 'local',
+  }
+
+  test('posts a streamed chat completion with the key as a bearer token', async () => {
+    const { fetch, sent } = fakeFetch(() => openaiReply(['Bon', 'jour']))
+    const { call, texts } = callOf(openai, fetch)
+
+    await streamEdit(call)
+
+    expect(texts.join('')).toBe('Bonjour')
+    expect(sent[0]?.url).toBe('https://llm.example.test/v1/chat/completions')
+    expect(sent[0]?.headers.get('authorization')).toBe('Bearer sk-openai-test')
+    expect(sent[0]?.body).toEqual({
+      model: 'local',
+      stream: true,
+      messages: [
+        { role: 'system', content: 'SYSTEM' },
+        { role: 'user', content: 'USER' },
+      ],
+    })
+  })
+
+  test('sends no authorization header without a key (a local model)', async () => {
+    const { fetch, sent } = fakeFetch(() => openaiReply(['ok']))
+    const { call } = callOf(openai, fetch)
+
+    await streamEdit({ ...call, keys: { anthropic: '', openai: '' } })
+
+    expect(sent[0]?.headers.has('authorization')).toBe(false)
+  })
+
+  test.each([
+    [401, 'unauthorized'],
+    [429, 'rate_limited'],
+    [500, 'provider'],
+  ])('fails on status %i as %s', async (status, code) => {
+    const { fetch } = fakeFetch(() => Response.json({ error: { message: 'no' } }, { status }))
+
+    const failure = await failureOf(streamEdit(callOf(openai, fetch).call))
+
+    expect(failure.code).toBe(code)
+  })
+
+  test('fails as a network error when the address cannot be reached', async () => {
+    const fetch = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')))
+
+    const failure = await failureOf(
+      streamEdit(callOf(openai, fetch as unknown as typeof globalThis.fetch).call)
+    )
+
+    expect(failure.code).toBe('network')
+  })
+
+  test('fails when the reply is cut short', async () => {
+    const { fetch } = fakeFetch(() => openaiReply(['partial'], 'length'))
+
+    const failure = await failureOf(streamEdit(callOf(openai, fetch).call))
+
+    expect(failure.code).toBe('truncated')
+  })
+
+  test('rejects with the abort error, not a network failure, once aborted', async () => {
+    const controller = new AbortController()
+    const abort = new DOMException('Aborted', 'AbortError')
+    const fetch = vi.fn(() => Promise.reject(abort))
+    controller.abort()
+
+    const call = {
+      ...callOf(openai, fetch as unknown as typeof globalThis.fetch).call,
+      signal: controller.signal,
+    }
+
+    await expect(streamEdit(call)).rejects.toBe(abort)
+  })
+})
