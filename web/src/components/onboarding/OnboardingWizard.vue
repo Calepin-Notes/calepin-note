@@ -63,7 +63,11 @@ function onOpenChange(isOpen: boolean): void {
 }
 
 function finish(withTour: boolean): Promise<boolean> {
-  return onboarding.finish({ locale: locale.value, tour: withTour })
+  return onboarding.finish({
+    locale: locale.value,
+    tour: withTour,
+    defaultNotebookName: t('notes.notebook.defaultName'),
+  })
 }
 </script>
 

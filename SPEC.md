@@ -101,7 +101,7 @@ Tous les identifiants sont des UUID v7 générés côté client.
 
 **Tables techniques**
 
-- `users` : `email` (unique), `password` (haché), `email_verified_at`, `locale`, `time_zone`, `theme` (thème de couleurs choisi, nul tant qu'aucun ne l'est), `theme_step_seen_at` (étape « Personnalisez » vue ou passée), `plan` (`free` par défaut), `plan_expires_at`, `storage_used_bytes`, `totp_secret` (chiffré), `recovery_codes` (hachés), `deleted_at`
+- `users` : `email` (unique), `password` (haché), `email_verified_at`, `locale`, `time_zone`, `theme` (thème de couleurs choisi, nul tant qu'aucun ne l'est), `theme_step_seen_at` (étape « Personnalisez » vue ou passée), `onboarding_completed_at` (assistant de premier lancement terminé ou passé), `plan` (`free` par défaut), `plan_expires_at`, `storage_used_bytes`, `totp_secret` (chiffré), `recovery_codes` (hachés), `deleted_at`
 - `access_tokens` (jetons pour le MCP, rattachés à un utilisateur, avec nom et portée `read` ou `read_write`)
 - Côté client : `outbox`, `sync_state` (curseur `last_seq`), `conflicts`. La base Dexie est nommée d'après l'identifiant de l'utilisateur, pour que deux comptes sur le même appareil ne se mélangent jamais ; à la déconnexion, proposer d'effacer les données locales.
 

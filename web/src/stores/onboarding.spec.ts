@@ -179,7 +179,7 @@ describe('finishing', () => {
     onboarding.toggleStructure('product')
     const outboxBefore = await db().outbox.count()
 
-    const closed = await onboarding.finish({ locale: 'en', tour: false })
+    const closed = await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
 
     expect(closed).toBe(true)
     const notebooks = await db().notebooks.toArray()
@@ -200,11 +200,27 @@ describe('finishing', () => {
     expect((await db().outbox.count()) - outboxBefore).toBe(written)
   })
 
+  test('creates the default notebook first on a fresh local database, for the example note', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    update = vi.spyOn(accountApi, 'update').mockResolvedValue({ ...user, onboardingCompleted: true })
+    await useAuthStore().load()
+    const onboarding = useOnboardingStore()
+
+    const closed = await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
+
+    expect(closed).toBe(true)
+    const notebooks = await db().notebooks.toArray()
+    const fallback = notebooks.find((item) => item.is_default)
+    expect(fallback?.name).toBe('Notes')
+    const [note] = await db().notes.toArray()
+    expect(note).toMatchObject({ title: 'Plan with your agent', notebook_id: fallback?.id })
+  })
+
   test('records the assistant as done and closes', async () => {
     const onboarding = await signedIn()
     onboarding.openIfNeeded()
 
-    await onboarding.finish({ locale: 'en', tour: false })
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
 
     expect(onboarding.open).toBe(false)
     expect(useAuthStore().user?.onboardingCompleted).toBe(true)
@@ -214,7 +230,7 @@ describe('finishing', () => {
   test('leads into the tour when asked', async () => {
     const onboarding = await signedIn()
 
-    await onboarding.finish({ locale: 'en', tour: true })
+    await onboarding.finish({ locale: 'en', tour: true, defaultNotebookName: 'Notes' })
 
     expect(useTourStore().active).toBe(true)
   })
@@ -223,7 +239,7 @@ describe('finishing', () => {
     const onboarding = await signedIn()
     onboarding.toggleStructure('learning')
 
-    await onboarding.finish({ locale: 'fr', tour: false })
+    await onboarding.finish({ locale: 'fr', tour: false, defaultNotebookName: 'Notes' })
 
     expect((await db().notebooks.toArray()).map((item) => item.name)).toContain('Apprentissage')
     expect((await db().notes.toArray()).map((item) => item.title)).toEqual(['Planifier avec votre agent'])
@@ -235,9 +251,9 @@ describe('finishing', () => {
     onboarding.includesAgentExample = false
     onboarding.projectName = '  Blog  '
 
-    await onboarding.finish({ locale: 'en', tour: false })
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
     onboarding.projectName = '   '
-    await onboarding.finish({ locale: 'en', tour: false })
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
 
     const names = (await db().notebooks.toArray()).map((item) => item.name)
     expect(names).toEqual(expect.arrayContaining(['Blog', 'My website']))
@@ -249,7 +265,7 @@ describe('finishing', () => {
     onboarding.includesAgentExample = false
     const outboxBefore = await db().outbox.count()
 
-    await onboarding.finish({ locale: 'en', tour: false })
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
 
     expect(await db().outbox.count()).toBe(outboxBefore)
     expect(useAuthStore().user?.onboardingCompleted).toBe(true)
@@ -259,7 +275,7 @@ describe('finishing', () => {
     const onboarding = await signedIn()
     onboarding.toggleStructure('product')
     onboarding.toggleStructure('journal')
-    await onboarding.finish({ locale: 'en', tour: false })
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
     const counts = async () => [
       await db().notebooks.count(),
       await db().tags.count(),
@@ -271,7 +287,7 @@ describe('finishing', () => {
     const before = await counts()
 
     onboarding.relaunch()
-    await onboarding.finish({ locale: 'en', tour: false })
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
 
     expect(await counts()).toEqual(before)
   })
@@ -280,12 +296,12 @@ describe('finishing', () => {
     const onboarding = await signedIn()
     onboarding.toggleStructure('learning')
     onboarding.includesAgentExample = false
-    await onboarding.finish({ locale: 'en', tour: false })
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
     const tools = (await db().notebooks.toArray()).find((item) => item.name === 'Tools')
     await useNotebooksStore().remove(tools?.id ?? '')
 
-    await onboarding.finish({ locale: 'en', tour: false })
-    await onboarding.finish({ locale: 'en', tour: false })
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
 
     const again = live(await db().notebooks.toArray()).filter((item) => item.name === 'Tools')
     expect(again).toHaveLength(1)
@@ -297,7 +313,7 @@ describe('finishing', () => {
     onboarding.openIfNeeded()
     vi.spyOn(useLibraryStore(), 'transact').mockRejectedValueOnce(new Error('quota'))
 
-    const closed = await onboarding.finish({ locale: 'en', tour: true })
+    const closed = await onboarding.finish({ locale: 'en', tour: true, defaultNotebookName: 'Notes' })
 
     expect(closed).toBe(false)
     expect(onboarding.open).toBe(true)
@@ -384,6 +400,20 @@ describe('agent step', () => {
     await db().agent_activity.bulkPut([activity(7)])
 
     await eventually(() => expect(onboarding.agentConnected).toBe(true))
+  })
+
+  test('a token answered after sign-out is dropped, its secret never shown to the next account', async () => {
+    let answer: (value: typeof created) => void = () => undefined
+    vi.spyOn(tokensApi, 'create').mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const onboarding = await signedIn()
+
+    const pending = onboarding.setUpAgent('My first agent')
+    await useLibraryStore().stop()
+    answer(created)
+    await pending
+
+    expect(onboarding.agentToken).toBeNull()
+    expect(onboarding.agentStatus).toBe('idle')
   })
 
   test('a token of that name already on the account is reported, not replaced', async () => {

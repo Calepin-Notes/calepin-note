@@ -20,6 +20,8 @@ import {
 import { useAgentsStore } from './agents'
 import { useAuthStore } from './auth'
 import { useLibraryStore } from './library'
+import { useNotebooksStore } from './notebooks'
+import { useSyncStore } from './sync'
 import { useTourStore } from './tour'
 
 /**
@@ -34,6 +36,14 @@ export interface AgentSetupToken extends TokenRef {
   secret: string
 }
 
+/** What ending the assistant needs from the screen. */
+export interface FinishOptions {
+  locale: Locale
+  tour: boolean
+  /** Name of the default notebook, created first on a fresh local database. */
+  defaultNotebookName: string
+}
+
 /**
  * First-launch assistant (SPEC §8.9): a wizard opened once per account on
  * the first entry into the app after the theme step, and again from the
@@ -46,6 +56,8 @@ export const useOnboardingStore = defineStore('onboarding', () => {
   const auth = useAuthStore()
   const library = useLibraryStore()
   const agents = useAgentsStore()
+  const notebooks = useNotebooksStore()
+  const sync = useSyncStore()
   const tour = useTourStore()
   const tokens = useAccessTokens()
 
@@ -157,13 +169,23 @@ export const useOnboardingStore = defineStore('onboarding', () => {
    * End of the assistant: creates the starter content in `locale`, records
    * the assistant as done, then starts the tour when asked. A failed write
    * keeps the assistant open, to try again. Resolves to whether it closed.
+   *
+   * The content waits for the first pull and the default notebook (a second
+   * device with an empty local database): the example note needs that
+   * notebook, and what the account already holds must be seen to be reused.
+   * An account that changed meanwhile (sign-out) gets nothing.
    */
-  async function finish(options: { locale: Locale; tour: boolean }): Promise<boolean> {
+  async function finish(options: FinishOptions): Promise<boolean> {
     if (applying.value) return false
+    const userId = library.userId
     applying.value = true
     applyFailed.value = false
     try {
+      await sync.waitForInitialSync()
+      if (library.userId !== userId) return false
+      await notebooks.ensureDefault(options.defaultNotebookName)
       await applyStarterContent(options.locale)
+      if (library.userId !== userId) return false
     } catch {
       applyFailed.value = true
       return false
@@ -185,10 +207,14 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     if (agentStatus.value === 'creating' || agentStatus.value === 'ready') return
     agentStatus.value = 'creating'
     try {
+      const userId = library.userId
       const created = await tokens.create({ name, ability: 'read_write' })
+      // Signed out meanwhile: the secret must not reach the next account.
+      if (library.userId !== userId) return
       agentToken.value = { id: created.token.id, name: created.token.name, secret: created.secret }
       agentStatus.value = 'ready'
     } catch (error) {
+      if (agentStatus.value !== 'creating') return
       const taken = error instanceof ApiError && error.code === tokenErrorCodes.tokenNameTaken
       agentStatus.value = taken ? 'exists' : 'failed'
     }
