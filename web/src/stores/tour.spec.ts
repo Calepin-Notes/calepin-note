@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { stubScreen } from '@/test/media'
 import { startTestLibrary } from '@/test/library'
+import { useEditorStore } from './editor'
+import { useLayoutStore } from './layout'
 import { useLibraryStore } from './library'
 import { useTourStore } from './tour'
 
@@ -86,4 +88,27 @@ test('never stays open for another account', async () => {
   await useLibraryStore().stop()
 
   expect(tour.active).toBe(false)
+})
+
+test('reveals the columns folded away and leaves focus mode', () => {
+  const layout = useLayoutStore()
+  const editor = useEditorStore()
+  layout.toggle('sidebar')
+  layout.toggle('list')
+  editor.focusMode = true
+
+  useTourStore().revealColumns()
+
+  expect(layout.columns.sidebar.collapsed).toBe(false)
+  expect(layout.columns.list.collapsed).toBe(false)
+  expect(editor.focusMode).toBe(false)
+})
+
+test('leaves the columns already shown as they are', () => {
+  const layout = useLayoutStore()
+
+  useTourStore().revealColumns()
+
+  expect(layout.columns.sidebar.collapsed).toBe(false)
+  expect(layout.columns.list.collapsed).toBe(false)
 })

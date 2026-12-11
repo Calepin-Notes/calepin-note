@@ -9,6 +9,7 @@ import { newId } from '@/helpers/clock'
 import { cleanNotebookName } from '@/helpers/field_limits'
 import { isLastWizardStep, moveWizardStep, toggleInOrder, wizardStepAt } from '@/helpers/onboarding_wizard'
 import { fillStarterPack, planStarterContent, starterCandidateIds } from '@/helpers/starter_plan'
+import { withTimeout } from '@/helpers/timeout'
 import {
   agentPlanningId,
   starterContent,
@@ -35,6 +36,9 @@ export type AgentSetupStatus = 'idle' | 'creating' | 'ready' | 'exists' | 'faile
 export interface AgentSetupToken extends TokenRef {
   secret: string
 }
+
+/** How long the end of the assistant waits for the first pull before failing (ms). */
+export const initialSyncTimeoutMs = 20_000
 
 /** What ending the assistant needs from the screen. */
 export interface FinishOptions {
@@ -111,6 +115,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
 
   /** Closes without recording anything: the assistant opens again at the next load. */
   function dismiss(): void {
+    if (applying.value) return
     open.value = false
     dismissed.value = true
   }
@@ -183,7 +188,9 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     applying.value = true
     applyFailed.value = false
     try {
-      await sync.waitForInitialSync()
+      // A server error keeps the wait open (see `waitForFirstPull`): bounded,
+      // so the wizard fails visibly and can retry or be skipped.
+      await withTimeout(sync.waitForInitialSync(), initialSyncTimeoutMs)
       if (library.userId !== userId) return false
       await notebooks.ensureDefault(options.defaultNotebookName)
       await applyStarterContent(options.locale)
@@ -211,8 +218,15 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     try {
       const userId = library.userId
       const created = await tokens.create({ name, ability: 'read_write' })
-      // Signed out meanwhile: the secret must not reach the next account.
-      if (library.userId !== userId) return
+      // Signed out meanwhile: the secret must not reach the next account. The
+      // session is gone, so the token cannot be revoked from here: it stays
+      // listed on its account, where its owner can revoke it.
+      if (library.userId !== userId) {
+        agentStatus.value = 'idle'
+        return
+      }
+      // A signal heard under this name came from an earlier token.
+      agents.forgetSignal(created.token.name)
       agentToken.value = { id: created.token.id, name: created.token.name, secret: created.secret }
       agentStatus.value = 'ready'
     } catch (error) {

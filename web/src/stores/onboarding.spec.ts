@@ -13,7 +13,8 @@ import { useAgentsStore } from './agents'
 import { useAuthStore } from './auth'
 import { useLibraryStore } from './library'
 import { useNotebooksStore } from './notebooks'
-import { useOnboardingStore } from './onboarding'
+import { initialSyncTimeoutMs, useOnboardingStore } from './onboarding'
+import { useSyncStore } from './sync'
 import { useTourStore } from './tour'
 
 vi.mock('@/api/realtime', () => ({ connectRealtime: vi.fn(() => ({ close: vi.fn() })) }))
@@ -185,6 +186,25 @@ describe('skipping', () => {
     expect(update).toHaveBeenCalledTimes(1)
   })
 
+  test('closing is ignored while the starter content is being written', async () => {
+    const onboarding = await signedIn()
+    onboarding.openIfNeeded()
+    let release: (() => void) | null = null
+    vi.spyOn(useLibraryStore(), 'transact').mockImplementationOnce(
+      () => new Promise<void>((resolve) => (release = resolve))
+    )
+    onboarding.toggleStructure('product')
+
+    const finishing = onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
+    await eventually(() => expect(release).not.toBeNull())
+    onboarding.dismiss()
+    expect(onboarding.open).toBe(true)
+    ;(release as (() => void) | null)?.()
+    await finishing
+
+    expect(onboarding.open).toBe(false)
+  })
+
   test('does not come back once skipped', async () => {
     const onboarding = await signedIn()
     onboarding.skip()
@@ -196,6 +216,26 @@ describe('skipping', () => {
 })
 
 describe('finishing', () => {
+  test('fails after a bounded wait when the first pull never completes, to retry or skip', async () => {
+    const onboarding = await signedIn()
+    onboarding.openIfNeeded()
+    vi.spyOn(useSyncStore(), 'waitForInitialSync').mockReturnValue(new Promise<void>(() => undefined))
+    vi.useFakeTimers()
+
+    const finishing = onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
+    expect(onboarding.applying).toBe(true)
+    await vi.advanceTimersByTimeAsync(initialSyncTimeoutMs)
+    const closed = await finishing
+    vi.useRealTimers()
+
+    expect(closed).toBe(false)
+    expect(onboarding.applying).toBe(false)
+    expect(onboarding.applyFailed).toBe(true)
+    expect(onboarding.open).toBe(true)
+    onboarding.skip()
+    expect(onboarding.open).toBe(false)
+  })
+
   test('creates the chosen structures and the agent example, each write with its outbox entry', async () => {
     const onboarding = await signedIn()
     onboarding.toggleStructure('product')
@@ -398,6 +438,21 @@ describe('agent step', () => {
     expect(onboarding.agentToken?.secret).toBe('cpn_secret')
   })
 
+  test('ignores a signal heard under the name before the token was created', async () => {
+    vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
+    const onboarding = await signedIn()
+    useAgentsStore().receive({
+      type: 'agent_activity',
+      action: 'read',
+      note_id: null,
+      token_name: 'My first agent',
+    })
+
+    await onboarding.setUpAgent('My first agent')
+
+    expect(onboarding.agentConnected).toBe(false)
+  })
+
   test('shows the agent as connected at the first live signal of that token', async () => {
     vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
     const onboarding = await signedIn()
@@ -435,6 +490,19 @@ describe('agent step', () => {
     await pending
 
     expect(onboarding.agentToken).toBeNull()
+    expect(onboarding.agentStatus).toBe('idle')
+  })
+
+  test('a token answered after sign-out leaves the step idle at once, without waiting for the reset', async () => {
+    let answer: (value: typeof created) => void = () => undefined
+    vi.spyOn(tokensApi, 'create').mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const onboarding = await signedIn()
+
+    const pending = onboarding.setUpAgent('My first agent')
+    await useLibraryStore().stop()
+    answer(created)
+    await pending
+
     expect(onboarding.agentStatus).toBe('idle')
   })
 

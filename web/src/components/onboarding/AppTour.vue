@@ -6,8 +6,6 @@ import { useScreen } from '@/composables/useScreen'
 import { focusIsLost } from '@/helpers/focus'
 import { paneFromQuery, queryForPane, type StackPane } from '@/helpers/phone_stack'
 import { findTourAnchor, type TourStep } from '@/helpers/tour'
-import { useEditorStore } from '@/stores/editor'
-import { useLayoutStore } from '@/stores/layout'
 import { useTourStore } from '@/stores/tour'
 import BaseAnchoredPopover from '@/components/base/BaseAnchoredPopover.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -22,20 +20,11 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const tour = useTourStore()
-const layout = useLayoutStore()
-const editor = useEditorStore()
 const { isPhone } = useScreen()
 const anchor = shallowRef<HTMLElement | null>(null)
 const nextButton = ref<InstanceType<typeof BaseButton> | null>(null)
 
 const counter = computed(() => t('tour.counter', { current: tour.index + 1, total: tour.steps.length }))
-
-/** The controls of the tour live in the sidebar and the list: both are shown. */
-function showColumns(): void {
-  editor.focusMode = false
-  if (layout.columns.sidebar.collapsed) layout.toggle('sidebar')
-  if (layout.columns.list.collapsed) layout.toggle('list')
-}
 
 /** Phone: opens the column of the step, in place of the one shown. */
 async function showPane(pane: StackPane): Promise<void> {
@@ -48,7 +37,7 @@ async function follow(step: TourStep | null): Promise<void> {
     anchor.value = null
     return
   }
-  showColumns()
+  tour.revealColumns()
   await showPane(step.pane)
   await nextTick()
   // The tour may have moved on, or ended, while the column changed.

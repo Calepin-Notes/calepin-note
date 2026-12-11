@@ -56,6 +56,11 @@ export const useAgentsStore = defineStore('agents', () => {
   /** Names of the tokens that signalled a call since the channel opened. */
   const signalledAgents = shallowRef<ReadonlySet<string>>(new Set())
 
+  /** Forgets the signals heard under a token name (the name is about to be used by a new token). */
+  function forgetSignal(tokenName: string): void {
+    signalledAgents.value = new Set([...signalledAgents.value].filter((name) => name !== tokenName))
+  }
+
   /** A signal of the user channel. */
   function receive(message: RealtimeMessage): void {
     if (message.type === 'agent_activity') {
@@ -105,5 +110,15 @@ export const useAgentsStore = defineStore('agents', () => {
     return blinking.value.has(noteId)
   }
 
-  return { connected, recentActivity, blinking, signalledAgents, isBlinking, receive, start, stop }
+  return {
+    connected,
+    recentActivity,
+    blinking,
+    signalledAgents,
+    isBlinking,
+    forgetSignal,
+    receive,
+    start,
+    stop,
+  }
 })

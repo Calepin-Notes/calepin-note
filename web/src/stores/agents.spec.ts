@@ -145,3 +145,14 @@ test('remembers which agents signalled a call, until the channel closes', () => 
 
   expect(agents.signalledAgents.size).toBe(0)
 })
+
+test('forgets the signals of one token name only', () => {
+  const agents = useAgentsStore()
+  agents.start(TEST_USER_ID)
+  agents.receive({ type: 'agent_activity', action: 'read', note_id: null, token_name: 'first agent' })
+  agents.receive({ type: 'agent_activity', action: 'read', note_id: null, token_name: 'second agent' })
+
+  agents.forgetSignal('first agent')
+
+  expect([...agents.signalledAgents]).toEqual(['second agent'])
+})

@@ -2,6 +2,8 @@ import { computed, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { currentScreen } from '@/composables/useScreen'
 import { moveTourStep, tourSteps, type TourLayout } from '@/helpers/tour'
+import { useEditorStore } from './editor'
+import { useLayoutStore } from './layout'
 import { useLibraryStore } from './library'
 
 /**
@@ -11,20 +13,29 @@ import { useLibraryStore } from './library'
  */
 export const useTourStore = defineStore('tour', () => {
   const library = useLibraryStore()
+  const layout = useLayoutStore()
+  const editor = useEditorStore()
   const active = ref(false)
-  const layout = ref<TourLayout>('wide')
+  const layoutKind = ref<TourLayout>('wide')
   const index = ref(0)
 
-  const steps = computed(() => tourSteps(layout.value))
+  const steps = computed(() => tourSteps(layoutKind.value))
   const step = computed(() => (active.value ? (steps.value[index.value] ?? null) : null))
   const isFirst = computed(() => index.value === 0)
   const isLast = computed(() => index.value >= steps.value.length - 1)
 
   /** Starts at the first step, for the screen of the moment unless told otherwise. */
   function start(startLayout: TourLayout = currentScreen() === 'phone' ? 'phone' : 'wide'): void {
-    layout.value = startLayout
+    layoutKind.value = startLayout
     index.value = 0
     active.value = true
+  }
+
+  /** The controls of the tour live in the sidebar and the list: leaves focus mode and unfolds both. */
+  function revealColumns(): void {
+    editor.focusMode = false
+    if (layout.columns.sidebar.collapsed) layout.toggle('sidebar')
+    if (layout.columns.list.collapsed) layout.toggle('list')
   }
 
   /** Next step; on the last one, the tour is over. */
@@ -46,5 +57,5 @@ export const useTourStore = defineStore('tour', () => {
   // Sign-out or another account: the tour never stays open for it.
   watch(() => library.userId, stop)
 
-  return { active, layout, index, steps, step, isFirst, isLast, start, next, back, stop }
+  return { active, layout: layoutKind, index, steps, step, isFirst, isLast, start, revealColumns, next, back, stop }
 })
