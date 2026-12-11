@@ -7,12 +7,7 @@ import { needsOnboarding } from '@/helpers/account_update'
 import { tokenWasUsed, type TokenRef } from '@/helpers/agent_activity'
 import { newId } from '@/helpers/clock'
 import { cleanNotebookName } from '@/helpers/field_limits'
-import {
-  isLastWizardStep,
-  moveWizardStep,
-  toggleInOrder,
-  wizardStepAt,
-} from '@/helpers/onboarding_wizard'
+import { isLastWizardStep, moveWizardStep, toggleInOrder, wizardStepAt } from '@/helpers/onboarding_wizard'
 import { fillStarterPack, planStarterContent, starterCandidateIds } from '@/helpers/starter_plan'
 import {
   agentPlanningId,

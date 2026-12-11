@@ -26,7 +26,10 @@ test('French and English guides have the same sections', async () => {
 })
 
 test('splits the first-level title from the rest', () => {
-  expect(splitGuideTitle('# Title\n\nText\n\n## Section')).toEqual({ title: 'Title', body: 'Text\n\n## Section' })
+  expect(splitGuideTitle('# Title\n\nText\n\n## Section')).toEqual({
+    title: 'Title',
+    body: 'Text\n\n## Section',
+  })
 })
 
 test('leaves a text without a first-level title as it is', () => {

@@ -30,5 +30,11 @@ export function splitGuideTitle(markdown: string): { title: string; body: string
   const index = lines.findIndex((line) => line.trim() !== '')
   const heading = /^#\s+(.*)$/.exec(lines[index] ?? '')
   if (!heading) return { title: '', body: markdown }
-  return { title: (heading[1] ?? '').trim(), body: lines.slice(index + 1).join('\n').replace(/^\n+/, '') }
+  return {
+    title: (heading[1] ?? '').trim(),
+    body: lines
+      .slice(index + 1)
+      .join('\n')
+      .replace(/^\n+/, ''),
+  }
 }

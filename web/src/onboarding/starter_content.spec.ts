@@ -85,7 +85,9 @@ describe.each(locales)('in %s', (locale) => {
     expect(notebooks.every((item) => item.name.length <= entityFieldLimits.notebookName)).toBe(true)
     expect(notebooks.every((item) => item.icon === undefined || isNotebookIcon(item.icon))).toBe(true)
     const tags = packs.flatMap((pack) => pack.tags)
-    expect(tags.every((tag) => tag.name.length <= entityFieldLimits.tagName && isPastel(tag.color))).toBe(true)
+    expect(tags.every((tag) => tag.name.length <= entityFieldLimits.tagName && isPastel(tag.color))).toBe(
+      true
+    )
   })
 
   test('template and note titles are unique across packs (they are looked up by title)', () => {
@@ -117,7 +119,10 @@ describe.each(locales)('in %s', (locale) => {
       const paths = allPaths(pack.notebooks)
       for (const template of pack.templates) {
         const { fields } = parseTemplate(template.body)
-        expect(fields.tags.every((tag) => tagNames.includes(tag)), template.key).toBe(true)
+        expect(
+          fields.tags.every((tag) => tagNames.includes(tag)),
+          template.key
+        ).toBe(true)
         if (fields.notebook) expect(paths, template.key).toContainEqual(fields.notebook)
       }
     }

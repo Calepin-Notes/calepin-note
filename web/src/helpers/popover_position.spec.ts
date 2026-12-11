@@ -40,8 +40,12 @@ describe('placePopover', () => {
   })
 
   test('is centered when the anchor is out of the screen or has no size', () => {
-    expect(placePopover({ top: 900, left: 0, width: 10, height: 10 }, popover, viewport).placement).toBe('center')
-    expect(placePopover({ top: 10, left: 10, width: 0, height: 0 }, popover, viewport).placement).toBe('center')
+    expect(placePopover({ top: 900, left: 0, width: 10, height: 10 }, popover, viewport).placement).toBe(
+      'center'
+    )
+    expect(placePopover({ top: 10, left: 10, width: 0, height: 0 }, popover, viewport).placement).toBe(
+      'center'
+    )
   })
 
   test('is centered when no side has room', () => {

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DesignGuidanceSection from './DesignGuidanceSection.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Pin, Settings2 } from 'lucide-vue-next'
@@ -220,5 +221,6 @@ const sampleTags = pastelTokens.map((color) =>
       <BaseAlert>{{ t('design.info') }}</BaseAlert>
       <BaseAlert tone="error">{{ t('design.error') }}</BaseAlert>
     </section>
+    <DesignGuidanceSection />
   </main>
 </template>

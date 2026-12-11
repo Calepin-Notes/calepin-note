@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { waitForMailLink } from './mailpit'
-import { signOut } from './session'
+import { signOut, skipOnboarding } from './session'
 
 test('sign up, confirm the e-mail, sign out and sign back in', async ({ page }) => {
   const email = `e2e-${Date.now()}@example.test`
@@ -23,6 +23,8 @@ test('sign up, confirm the e-mail, sign out and sign back in', async ({ page }) 
   await expect(page).toHaveURL('/welcome')
   await page.getByRole('button', { name: 'Skip' }).click()
   await expect(page).toHaveURL('/')
+  // Then the first-launch assistant, once (e2e/onboarding.spec.ts).
+  await skipOnboarding(page)
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
   await expect(page.getByText(/Confirm your email address/)).toBeHidden()
 

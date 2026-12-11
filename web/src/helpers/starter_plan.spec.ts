@@ -18,7 +18,11 @@ const otherUserId = '0190c0de-0000-7000-8000-000000000002'
 const now = '2026-12-11T10:00:00.000Z'
 const tokens = { year: '2026', project: 'My website' }
 
-function packs(locale: 'fr' | 'en', ids: readonly StarterPack['id'][], project = tokens.project): StarterPack[] {
+function packs(
+  locale: 'fr' | 'en',
+  ids: readonly StarterPack['id'][],
+  project = tokens.project
+): StarterPack[] {
   return ids.map((id) => fillStarterPack(starterContent[locale].packs[id], { ...tokens, project }))
 }
 
@@ -37,7 +41,10 @@ function input(overrides: Partial<StarterPlanInput> = {}): StarterPlanInput {
   }
 }
 
-function records<E extends EntityWrite['entity']>(writes: readonly EntityWrite[], entity: E): EntityRecords[E][] {
+function records<E extends EntityWrite['entity']>(
+  writes: readonly EntityWrite[],
+  entity: E
+): EntityRecords[E][] {
   return writes.filter((write) => write.entity === entity).map((write) => write.record as EntityRecords[E])
 }
 
@@ -134,7 +141,9 @@ describe('plan on an empty library', () => {
     const inbox = buildNotebook({ userId, id: 'inbox', now }, { name: 'Inbox', parentId: null, position: 1 })
 
     const notebooks = records(
-      planStarterContent(input({ packs: packs('en', ['learning']), existing: { ...input().existing, notebooks: [inbox] } })),
+      planStarterContent(
+        input({ packs: packs('en', ['learning']), existing: { ...input().existing, notebooks: [inbox] } })
+      ),
       'notebooks'
     )
 
@@ -165,7 +174,9 @@ describe('plan on an empty library', () => {
   })
 
   test('leaves the starter note out when there is no notebook for it', () => {
-    const writes = planStarterContent(input({ packs: packs('en', [agentPlanningId]), defaultNotebookId: null }))
+    const writes = planStarterContent(
+      input({ packs: packs('en', [agentPlanningId]), defaultNotebookId: null })
+    )
 
     expect(records(writes, 'notes')).toEqual([])
     expect(records(writes, 'note_tags')).toEqual([])
@@ -245,7 +256,10 @@ describe('applied again', () => {
 
 describe('with content the user already has', () => {
   test('reuses a notebook of the same name at the same place, whatever the case', () => {
-    const mine: Notebook = buildNotebook({ userId, id: 'mine', now }, { name: 'PRODUCT', parentId: null, position: 1 })
+    const mine: Notebook = buildNotebook(
+      { userId, id: 'mine', now },
+      { name: 'PRODUCT', parentId: null, position: 1 }
+    )
 
     const notebooks = records(
       planStarterContent(input({ existing: { ...input().existing, notebooks: [mine] } })),
@@ -258,7 +272,10 @@ describe('with content the user already has', () => {
 
   test('does not take a notebook of the same name elsewhere in the tree', () => {
     const parent = buildNotebook({ userId, id: 'work', now }, { name: 'Work', parentId: null, position: 1 })
-    const nested = buildNotebook({ userId, id: 'nested', now }, { name: 'Product', parentId: 'work', position: 1 })
+    const nested = buildNotebook(
+      { userId, id: 'nested', now },
+      { name: 'Product', parentId: 'work', position: 1 }
+    )
 
     const notebooks = records(
       planStarterContent(input({ existing: { ...input().existing, notebooks: [parent, nested] } })),
@@ -292,7 +309,10 @@ describe('with content the user already has', () => {
   })
 
   test('does not add the starter note next to a note of the same title', () => {
-    const note: Note = buildNote({ userId, id: 'mine', now }, { notebookId: 'inbox', title: 'Plan with your agent' })
+    const note: Note = buildNote(
+      { userId, id: 'mine', now },
+      { notebookId: 'inbox', title: 'Plan with your agent' }
+    )
 
     const writes = planStarterContent(
       input({ packs: packs('en', [agentPlanningId]), existing: { ...input().existing, notes: [note] } })

@@ -46,10 +46,7 @@ const tokenName = computed(() => t('onboarding.agent.tokenName'))
           {{ t('onboarding.agent.connected') }}
         </template>
         <template v-else>
-          <LoaderCircle
-            class="size-4 shrink-0 text-cocoa-soft motion-safe:animate-spin"
-            aria-hidden="true"
-          />
+          <LoaderCircle class="size-4 shrink-0 text-cocoa-soft motion-safe:animate-spin" aria-hidden="true" />
           {{ t('onboarding.agent.waiting') }}
         </template>
       </p>

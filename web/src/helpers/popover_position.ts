@@ -35,7 +35,11 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 /** Top-left corner of the popover on each side of the anchor, before clamping. */
-function candidates(anchor: Rect, popover: Size, gap: number): Record<(typeof popoverPlacements)[number], Rect> {
+function candidates(
+  anchor: Rect,
+  popover: Size,
+  gap: number
+): Record<(typeof popoverPlacements)[number], Rect> {
   const centeredLeft = anchor.left + anchor.width / 2 - popover.width / 2
   const centeredTop = anchor.top + anchor.height / 2 - popover.height / 2
   return {

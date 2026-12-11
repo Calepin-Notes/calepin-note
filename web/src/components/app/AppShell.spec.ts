@@ -9,6 +9,12 @@ import { useNotesStore } from '@/stores/notes'
 import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
 import { useTemplatesStore } from '@/stores/templates'
+import { accountApi } from '@/api/account'
+import { authApi } from '@/api/auth'
+import { newAccount } from '@/test/onboarding'
+import { useAuthStore } from '@/stores/auth'
+import { useOnboardingStore } from '@/stores/onboarding'
+import { useTourStore } from '@/stores/tour'
 import AppShell from './AppShell.vue'
 
 let inboxId: string
@@ -23,6 +29,7 @@ beforeEach(async () => {
       { path: '/', name: 'home', component: { render: () => null } },
       { path: '/settings', name: 'settings', component: { render: () => null } },
       { path: '/stats', name: 'stats', component: { render: () => null } },
+      { path: '/help', name: 'help', component: { render: () => null } },
     ],
   })
   await router.push('/')
@@ -292,4 +299,41 @@ test('marks the step shown as the main content on a phone', () => {
   const wrapper = mountWithStores(AppShell)
 
   expect(wrapper.get('#main-content').attributes('data-testid')).toBe('sidebar-column')
+})
+
+test('opens the first-launch assistant on the first entry of a new account', async () => {
+  vi.spyOn(authApi, 'me').mockResolvedValue(newAccount())
+  vi.spyOn(accountApi, 'update').mockResolvedValue(newAccount())
+  await useAuthStore().load()
+
+  const wrapper = mountWithStores(AppShell)
+  await flushPromises()
+
+  expect(useOnboardingStore().open).toBe(true)
+  expect(wrapper.get('[data-testid="onboarding-wizard"] h2').text()).toBe('Welcome to Calepin Notes')
+  vi.restoreAllMocks()
+})
+
+test('leaves an account that completed the assistant alone', async () => {
+  vi.spyOn(authApi, 'me').mockResolvedValue(newAccount({ onboardingCompleted: true }))
+  vi.spyOn(accountApi, 'update').mockResolvedValue(newAccount({ onboardingCompleted: true }))
+  await useAuthStore().load()
+
+  const wrapper = mountWithStores(AppShell)
+  await flushPromises()
+
+  expect(useOnboardingStore().open).toBe(false)
+  expect(wrapper.find('[data-testid="onboarding-wizard"] h2').exists()).toBe(false)
+  vi.restoreAllMocks()
+})
+
+test('runs the tour over the notes screen, anchored on its controls', async () => {
+  const wrapper = mountWithStores(AppShell)
+
+  useTourStore().start('wide')
+  await flushPromises()
+
+  expect(wrapper.get('[data-testid="app-tour"] h2').text()).toBe('New note')
+  const anchors = ['new-note', 'new-notebook', 'search', 'statuses', 'tags', 'sync', 'settings']
+  expect(anchors.filter((name) => !wrapper.find(`[data-tour="${name}"]`).exists())).toEqual([])
 })

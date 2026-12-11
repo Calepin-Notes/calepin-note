@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
+import { computed, nextTick, ref, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { brand } from '@calepin/shared/brand'
 import { useAppLocale } from '@/composables/useAppLocale'
+import { focusIsLost } from '@/helpers/focus'
 import { wizardProgress, type WizardStep } from '@/helpers/onboarding_wizard'
 import { useOnboardingStore } from '@/stores/onboarding'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -39,6 +40,23 @@ const progressLabel = computed(() =>
   t('onboarding.progress', { current: progress.value.value, total: progress.value.max })
 )
 
+/**
+ * A button that had the focus may leave the page with its step ("Back" on
+ * the first one, "Next" on the last one): the main button takes the focus,
+ * so the keyboard keeps driving the wizard.
+ */
+const primaryButton = ref<InstanceType<typeof BaseButton> | null>(null)
+watch(
+  () => onboarding.stepIndex,
+  async () => {
+    await nextTick()
+    if (onboarding.open && focusIsLost(document)) {
+      ;(primaryButton.value?.$el as HTMLElement | undefined)?.focus()
+    }
+  },
+  { flush: 'post' }
+)
+
 /** The dialog closed by itself (Escape). */
 function onOpenChange(isOpen: boolean): void {
   if (!isOpen && onboarding.open) onboarding.dismiss()
@@ -61,7 +79,12 @@ function finish(withTour: boolean): Promise<boolean> {
     <component :is="steps[onboarding.step]" />
     <BaseAlert v-if="onboarding.applyFailed" tone="error">{{ t('onboarding.applyFailed') }}</BaseAlert>
     <template #actions>
-      <BaseButton variant="secondary" class="mr-auto" data-testid="onboarding-skip" @click="onboarding.skip()">
+      <BaseButton
+        variant="secondary"
+        class="mr-auto"
+        data-testid="onboarding-skip"
+        @click="onboarding.skip()"
+      >
         {{ t('onboarding.skip') }}
       </BaseButton>
       <BaseButton v-if="onboarding.stepIndex > 0" variant="secondary" @click="onboarding.back()">
@@ -71,11 +94,13 @@ function finish(withTour: boolean): Promise<boolean> {
         <BaseButton variant="secondary" :disabled="onboarding.applying" @click="finish(false)">
           {{ t('onboarding.tour.finish') }}
         </BaseButton>
-        <BaseButton :loading="onboarding.applying" @click="finish(true)">
+        <BaseButton ref="primaryButton" :loading="onboarding.applying" @click="finish(true)">
           {{ t('onboarding.tour.start') }}
         </BaseButton>
       </template>
-      <BaseButton v-else @click="onboarding.next()">{{ t('onboarding.next') }}</BaseButton>
+      <BaseButton v-else ref="primaryButton" @click="onboarding.next()">{{
+        t('onboarding.next')
+      }}</BaseButton>
     </template>
   </BaseDialog>
 </template>

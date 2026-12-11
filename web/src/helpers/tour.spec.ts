@@ -50,7 +50,8 @@ test('finds the control of an anchor, null when it is missing', () => {
 })
 
 test('prefers the control that is on screen', () => {
-  document.body.innerHTML = '<span data-tour="sync" id="hidden"></span><span data-tour="sync" id="shown"></span>'
+  document.body.innerHTML =
+    '<span data-tour="sync" id="hidden"></span><span data-tour="sync" id="shown"></span>'
   const shown = document.getElementById('shown') as HTMLElement
   vi.spyOn(shown, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 10, 10))
 

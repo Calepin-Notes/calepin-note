@@ -49,6 +49,17 @@
     "buttonLink": "Lien en forme de bouton",
     "skipLink": "Lien d'évitement",
     "skipLinkHint": "Appuyez sur Tab en haut de la page : le premier arrêt saute au contenu principal.",
-    "toggleHint": "Une aide dit ce que fait le réglage."
+    "toggleHint": "Une aide dit ce que fait le réglage.",
+    "guidance": "Progression et bulle ancrée",
+    "progressLabel": "Étape {current} sur {total}",
+    "previous": "Précédent",
+    "next": "Suivant",
+    "popoverAnchor": "Ancre",
+    "popoverAnchored": "Afficher sur l'ancre",
+    "popoverCentered": "Afficher sans ancre",
+    "popoverTitle": "Bulle ancrée",
+    "popoverCounter": "1 sur 3",
+    "popoverBody": "Elle désigne un contrôle, le met en évidence et garde le focus jusqu'à sa fermeture (Échap fonctionne aussi).",
+    "popoverClose": "Fermer"
   }
 }

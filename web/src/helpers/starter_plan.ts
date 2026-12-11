@@ -1,7 +1,21 @@
 import { v5 as uuidv5 } from 'uuid'
-import { yamlQuote, type Locale, type Note, type NoteTag, type Notebook, type Tag, type Template } from '@calepin/shared'
+import {
+  yamlQuote,
+  type Locale,
+  type Note,
+  type NoteTag,
+  type Notebook,
+  type Tag,
+  type Template,
+} from '@calepin/shared'
 import type { EntityWrite } from '@/db/writes'
-import type { StarterNote, StarterNotebook, StarterPack, StarterTag, StarterTemplate } from '@/onboarding/starter_content'
+import type {
+  StarterNote,
+  StarterNotebook,
+  StarterPack,
+  StarterTag,
+  StarterTemplate,
+} from '@/onboarding/starter_content'
 import { buildNote, buildNoteTag, buildNotebook, buildTag, buildTemplate } from './entities'
 import { nextChildPosition, sameName } from './notebook_tree'
 import { findTagByName } from './tags'
@@ -184,7 +198,8 @@ function packRef(pack: StarterPack, key: string): string {
 
 function placeNotebook(placed: Placed<Notebook>, context: PlanContext, flat: FlatNotebook): Placed<Notebook> {
   const ref = packRef(context.pack, flat.path)
-  const parentId = flat.parentPath === null ? null : (placed.ids.get(packRef(context.pack, flat.parentPath)) ?? null)
+  const parentId =
+    flat.parentPath === null ? null : (placed.ids.get(packRef(context.pack, flat.parentPath)) ?? null)
   const id = deterministicId(context, 'notebooks', flat.path)
   const found =
     placed.all.find((item) => item.id === id) ??
@@ -238,7 +253,12 @@ function noteLinks(context: PlanContext, note: StarterNote, noteId: string, tags
   })
 }
 
-function placeNote(placed: PlacedNotes, context: PlanContext, note: StarterNote, targets: NoteTargets): PlacedNotes {
+function placeNote(
+  placed: PlacedNotes,
+  context: PlanContext,
+  note: StarterNote,
+  targets: NoteTargets
+): PlacedNotes {
   const notebookId =
     note.notebook === null
       ? context.input.defaultNotebookId
@@ -258,7 +278,10 @@ function placeNote(placed: PlacedNotes, context: PlanContext, note: StarterNote,
 }
 
 /** Each item of the packs with the context of its pack. */
-function eachItem<T>(input: StarterPlanInput, items: (pack: StarterPack) => readonly T[]): [PlanContext, T][] {
+function eachItem<T>(
+  input: StarterPlanInput,
+  items: (pack: StarterPack) => readonly T[]
+): [PlanContext, T][] {
   return input.packs.flatMap((pack) => items(pack).map((item): [PlanContext, T] => [{ input, pack }, item]))
 }
 

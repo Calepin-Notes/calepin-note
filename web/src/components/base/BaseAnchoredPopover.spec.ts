@@ -45,7 +45,9 @@ test('renders its content only while open, named by its title and described by i
   const dialog = wrapper.get('dialog')
   expect(wrapper.get('h2').text()).toBe('New note')
   expect(dialog.attributes('aria-labelledby')).toBe(wrapper.get('h2').attributes('id'))
-  expect(document.getElementById(dialog.attributes('aria-describedby') ?? '')?.textContent).toBe('Creates a note.')
+  expect(document.getElementById(dialog.attributes('aria-describedby') ?? '')?.textContent).toBe(
+    'Creates a note.'
+  )
   expect(wrapper.get('[data-testid="popover-counter"]').text()).toBe('1 of 8')
   expect(wrapper.get('button').text()).toBe('Next')
 })
@@ -100,7 +102,10 @@ test('follows a new anchor', async () => {
   const wrapper = mountPopover({ anchor: anchorAt({ top: 100, left: 200, width: 80, height: 28 }) })
   await settle()
 
-  await wrapper.setProps({ anchor: anchorAt({ top: 300, left: 200, width: 80, height: 28 }), title: 'Search' })
+  await wrapper.setProps({
+    anchor: anchorAt({ top: 300, left: 200, width: 80, height: 28 }),
+    title: 'Search',
+  })
   await settle()
 
   expect(wrapper.get('dialog').attributes('style')).toContain('--popover-top: 338px')

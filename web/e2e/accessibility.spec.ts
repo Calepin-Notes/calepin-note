@@ -1,7 +1,7 @@
-import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { themeFamilies, themeOf, type ThemeFamily } from '@calepin/shared/brand'
 import { waitForMailLink } from './mailpit'
+import { violations } from './axe'
 import { signIn, signUp } from './session'
 
 /**
@@ -34,16 +34,6 @@ test.beforeAll(async ({ browser }) => {
     await page.close()
   }
 })
-
-/** Readable list of the violations, so a failure names the rule, the node and the cause. */
-async function violations(page: Page): Promise<string[]> {
-  const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
-  return results.violations.flatMap((violation) =>
-    violation.nodes.map(
-      (node) => `${violation.id}: ${node.target.join(' ')} ${node.failureSummary?.replace(/\s+/g, ' ') ?? ''}`
-    )
-  )
-}
 
 const sidebar = (page: Page) => page.getByTestId('sidebar-column')
 const tree = (page: Page) => page.getByRole('tree', { name: 'Notebooks' })

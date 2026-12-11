@@ -120,9 +120,15 @@ test('keeps the transaction open for operations after a put', async () => {
 })
 
 test('tells which of some ids belong to rows deleted for good', async () => {
-  const live = buildNotebook({ userId: TEST_USER_ID, id: 'nb-live', now }, { name: 'Live', parentId: null, position: 1 })
+  const live = buildNotebook(
+    { userId: TEST_USER_ID, id: 'nb-live', now },
+    { name: 'Live', parentId: null, position: 1 }
+  )
   const gone = {
-    ...buildNotebook({ userId: TEST_USER_ID, id: 'nb-gone', now }, { name: 'Gone', parentId: null, position: 2 }),
+    ...buildNotebook(
+      { userId: TEST_USER_ID, id: 'nb-gone', now },
+      { name: 'Gone', parentId: null, position: 2 }
+    ),
     deleted_at: now,
   }
   await writeEntities(db, [
