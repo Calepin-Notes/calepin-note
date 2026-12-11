@@ -21,6 +21,7 @@ const user: AuthUser = {
   theme: 'calepin',
   themeStepSeen: true,
   twoFactorEnabled: true,
+  onboardingCompleted: true,
   plan: 'free',
   createdAt: '2026-12-10T00:00:00.000Z',
 }

@@ -1,6 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
 import { themeFamilies, themeOf, type ThemeFamily } from '@calepin/shared/brand'
-import { violations } from './axe'
 import { waitForMailLink } from './mailpit'
 import { violations } from './axe'
 import { signIn, signUp } from './session'
