@@ -7,6 +7,7 @@ import { buildNote, buildNotebook } from '@/helpers/entities'
 import { i18n } from '@/i18n'
 import { FakeSyncServer } from '@/test/fake_sync_server'
 import { eventually, startTestLibrary } from '@/test/library'
+import { useAttachmentsStore } from './attachments'
 import { useLibraryStore } from './library'
 import { useSyncStore } from './sync'
 
@@ -43,6 +44,39 @@ test('is synced with nothing pending after the first cycle', async () => {
   expect(sync.state).toBe('synced')
   expect(sync.lastSyncedAt).not.toBeNull()
   expect(syncApi.pull).toHaveBeenCalledWith(0, 500, TEST_USER_ID)
+})
+
+test('evicts the object URLs of the attachments removed by a pull', async () => {
+  const evict = vi.spyOn(useAttachmentsStore(), 'evict')
+  vi.mocked(syncApi.pull).mockResolvedValue({
+    changes: [
+      {
+        entity: 'attachments',
+        data: {
+          id: 'f1',
+          user_id: TEST_USER_ID,
+          revision: 2,
+          sync_seq: 5,
+          created_at: now,
+          updated_at: now,
+          deleted_at: now,
+          note_id: 'n1',
+          filename: 'a.webp',
+          mime_type: 'image/webp',
+          size_bytes: 3,
+          sha256: 'abc',
+        },
+      },
+    ],
+    next_seq: 5,
+    has_more: false,
+  })
+  const sync = useSyncStore()
+
+  await sync.start(TEST_USER_ID)
+  await sync.waitForInitialSync()
+
+  expect(evict).toHaveBeenCalledWith(['f1'])
 })
 
 test('counts pending entities live, then pushes them on syncNow', async () => {
