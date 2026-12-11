@@ -86,6 +86,22 @@ test.group('TwoFactorService: enrolment', (group) => {
     assert.instanceOf(error, TwoFactorAlreadyEnabledError)
   })
 
+  test('a refusal that is not a wrong password or code is not counted as an attempt', async ({
+    assert,
+  }) => {
+    const user = await UserFactory.apply('withTwoFactor').create()
+    const { service } = subject()
+    const refusals = twoFactorAttempts.perAccount + 2
+
+    const errors: unknown[] = []
+    for (let index = 0; index < refusals; index += 1) {
+      // One after the other: each refusal gives its attempt back before the next.
+      errors.push(await errorOf(() => service.confirmSetup(user, OTHER_TEST_TOTP_SECRET, '000000')))
+    }
+
+    assert.isTrue(errors.every((error) => error instanceof TwoFactorAlreadyEnabledError))
+  })
+
   test('confirmSetup turns it on: secret encrypted, codes hashed, step recorded', async ({
     assert,
   }) => {

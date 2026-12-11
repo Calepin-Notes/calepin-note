@@ -17,6 +17,7 @@ import { generateRecoveryCodes } from '#helpers/two_factor'
 import { type OperatorDisableOutcome, twoFactorAttempts } from '#constants/two_factor'
 import { InvalidCredentialsError } from '#exceptions/auth_errors'
 import {
+  isWrongSecretError,
   InvalidTwoFactorCodeError,
   TwoFactorAlreadyEnabledError,
   TwoFactorChallengeExpiredError,
@@ -163,6 +164,7 @@ export default class TwoFactorService {
   /**
    * Counts the attempt before it runs, so that parallel requests cannot
    * outrun the limit, and forgets the account's attempts when it succeeds.
+   * A failure that is not a wrong password or code is not counted.
    * Beyond the limit: `E_TOO_MANY_REQUESTS`, and the account's codes are
    * blocked for `twoFactorAttempts.blockFor`.
    */
@@ -170,9 +172,17 @@ export default class TwoFactorService {
     const attempts = this.attempts()
     const key = this.attemptsKey(userId)
     await attempts.consume(key)
-    const result = await attempt()
-    await attempts.delete(key)
-    return result
+    try {
+      const result = await attempt()
+      await attempts.delete(key)
+      return result
+    } catch (error) {
+      // Only a wrong password or code is an attempt: anything else gives it back.
+      if (!isWrongSecretError(error)) {
+        await attempts.decrement(key)
+      }
+      throw error
+    }
   }
 
   private attempts() {

@@ -1,5 +1,6 @@
 import { twoFactorErrorCodes } from '@calepin/shared'
 import DomainException from '#exceptions/domain_exception'
+import { InvalidCredentialsError } from '#exceptions/auth_errors'
 
 export class InvalidTwoFactorCodeError extends DomainException {
   constructor(message: string = 'Invalid code') {
@@ -23,4 +24,12 @@ export class TwoFactorNotEnabledError extends DomainException {
   constructor(message: string = 'Two-factor authentication is not on') {
     super(message, { status: 409, code: twoFactorErrorCodes.notEnabled })
   }
+}
+
+/**
+ * Whether an error means a wrong password or code was sent: the only
+ * failures counted against the account's two-factor attempts.
+ */
+export function isWrongSecretError(error: unknown): boolean {
+  return error instanceof InvalidTwoFactorCodeError || error instanceof InvalidCredentialsError
 }
