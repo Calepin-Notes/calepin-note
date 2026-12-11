@@ -62,6 +62,9 @@
     },
     "search": {
       "focus": "Chercher dans les notes"
+    },
+    "assistant": {
+      "edit": "Modifier la sélection avec l'IA"
     }
   }
 }

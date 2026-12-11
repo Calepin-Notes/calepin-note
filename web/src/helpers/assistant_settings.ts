@@ -1,0 +1,170 @@
+/**
+ * Settings of the inline AI assistant (SPEC §8.7, §9), kept on the device:
+ * the calls leave from here with the user's own key, which never reaches
+ * our server. Each parser accepts anything stored and falls back to the
+ * default.
+ */
+export const assistantProviders = [
+  'anthropic',
+  'openai',
+  'mistral',
+  'gemini',
+  'openrouter',
+  'groq',
+  'deepseek',
+  'xai',
+  'ollama',
+  'lmstudio',
+  'custom',
+] as const
+export type AssistantProvider = (typeof assistantProviders)[number]
+
+export interface ProviderProfile {
+  /**
+   * Base address of the provider's OpenAI-compatible API. `null`: Anthropic
+   * (its own API, through its SDK) and `custom` (address typed by the user).
+   */
+  baseUrl: string | null
+  /** `false` for a model served on the device, or an address we know nothing of. */
+  keyRequired: boolean
+}
+
+/**
+ * The providers offered by name. All but Anthropic speak the OpenAI chat
+ * completions format; `custom` reaches any other service that does.
+ */
+export const providerProfiles: Record<AssistantProvider, ProviderProfile> = {
+  anthropic: { baseUrl: null, keyRequired: true },
+  openai: { baseUrl: 'https://api.openai.com/v1', keyRequired: true },
+  mistral: { baseUrl: 'https://api.mistral.ai/v1', keyRequired: true },
+  gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', keyRequired: true },
+  openrouter: { baseUrl: 'https://openrouter.ai/api/v1', keyRequired: true },
+  groq: { baseUrl: 'https://api.groq.com/openai/v1', keyRequired: true },
+  deepseek: { baseUrl: 'https://api.deepseek.com/v1', keyRequired: true },
+  xai: { baseUrl: 'https://api.x.ai/v1', keyRequired: true },
+  ollama: { baseUrl: 'http://localhost:11434/v1', keyRequired: false },
+  lmstudio: { baseUrl: 'http://localhost:1234/v1', keyRequired: false },
+  custom: { baseUrl: null, keyRequired: false },
+}
+
+/** One value per provider, so switching back and forth loses nothing. */
+export type PerProvider = Record<AssistantProvider, string>
+export type AssistantKeys = PerProvider
+
+export interface AssistantSettings {
+  /** Master switch: off, no AI feature shows anywhere. */
+  enabled: boolean
+  provider: AssistantProvider
+  /** Model identifier, as each provider names it. */
+  models: PerProvider
+  /** Base address of the `custom` provider's API, up to `/v1`. */
+  customBaseUrl: string
+}
+
+function perProvider(value: (provider: AssistantProvider) => string): PerProvider {
+  return Object.fromEntries(assistantProviders.map((provider) => [provider, value(provider)])) as PerProvider
+}
+
+const defaultModels: Partial<PerProvider> = { anthropic: 'claude-opus-5-5' }
+
+export const defaultAssistantSettings: AssistantSettings = {
+  enabled: false,
+  provider: 'anthropic',
+  models: perProvider((provider) => defaultModels[provider] ?? ''),
+  customBaseUrl: '',
+}
+
+export const emptyAssistantKeys: AssistantKeys = perProvider(() => '')
+
+export const assistantFieldLimits = { model: 200, baseUrl: 500, key: 500 } as const
+
+function parseObject(raw: string | null): Record<string, unknown> {
+  try {
+    const value: unknown = JSON.parse(raw ?? 'null')
+    return typeof value === 'object' && value !== null ? (value as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
+}
+
+function text(value: unknown, fallback: string, limit: number): string {
+  return typeof value === 'string' ? value.slice(0, limit) : fallback
+}
+
+function parsePerProvider(raw: unknown, fallback: PerProvider, limit: number): PerProvider {
+  const value = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {}
+  return perProvider((provider) => text(value[provider], fallback[provider], limit))
+}
+
+export function parseAssistantSettings(raw: string | null): AssistantSettings {
+  const value = parseObject(raw)
+  const defaults = defaultAssistantSettings
+  const limits = assistantFieldLimits
+  return {
+    enabled: typeof value.enabled === 'boolean' ? value.enabled : defaults.enabled,
+    provider: assistantProviders.find((provider) => provider === value.provider) ?? defaults.provider,
+    models: parsePerProvider(value.models, defaults.models, limits.model),
+    customBaseUrl: text(value.customBaseUrl, defaults.customBaseUrl, limits.baseUrl),
+  }
+}
+
+export function parseAssistantKeys(raw: string | null): AssistantKeys {
+  return parsePerProvider(parseObject(raw), emptyAssistantKeys, assistantFieldLimits.key)
+}
+
+const localHosts = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+/** `URL.parse` is too recent for the browsers we still serve. */
+function parseUrl(value: string): URL | null {
+  try {
+    return new URL(value)
+  } catch {
+    return null
+  }
+}
+
+export type EndpointError = 'invalid' | 'insecure'
+
+/**
+ * What is wrong with the address of a `custom` API, or `null`.
+ * The key travels with each call: plain HTTP is accepted only for a model
+ * served on this very device.
+ */
+export function endpointError(baseUrl: string): EndpointError | null {
+  const url = parseUrl(baseUrl.trim())
+  if (!url || (url.protocol !== 'https:' && url.protocol !== 'http:')) return 'invalid'
+  if (url.protocol === 'http:' && !localHosts.has(url.hostname)) return 'insecure'
+  return null
+}
+
+/** Address of an endpoint under the base address, whatever its trailing slash. */
+export function endpointUrl(baseUrl: string, path: string): string {
+  return `${baseUrl.trim().replace(/\/+$/, '')}/${path}`
+}
+
+/** The model of the chosen provider. */
+export function assistantModel(settings: AssistantSettings): string {
+  return settings.models[settings.provider].trim()
+}
+
+/** Base address of the chosen provider's OpenAI-compatible API ('' for Anthropic). */
+export function assistantBaseUrl(settings: AssistantSettings): string {
+  if (settings.provider === 'custom') return settings.customBaseUrl.trim()
+  return providerProfiles[settings.provider].baseUrl ?? ''
+}
+
+/** The key of the chosen provider. */
+export function assistantKey(settings: AssistantSettings, keys: AssistantKeys): string {
+  return keys[settings.provider].trim()
+}
+
+/**
+ * Whether the assistant can be offered: switched on, with a model, and with
+ * what its provider needs: a key where one is required, a valid address for
+ * a `custom` API (whose key is optional: a local model has none).
+ */
+export function assistantReady(settings: AssistantSettings, keys: AssistantKeys): boolean {
+  if (!settings.enabled || assistantModel(settings) === '') return false
+  if (providerProfiles[settings.provider].keyRequired && assistantKey(settings, keys) === '') return false
+  return settings.provider !== 'custom' || endpointError(settings.customBaseUrl) === null
+}

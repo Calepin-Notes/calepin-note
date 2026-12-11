@@ -2,7 +2,8 @@
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Command } from '@codemirror/view'
-import { ListIndentDecrease, ListIndentIncrease, Redo2, SquareSlash, Undo2 } from 'lucide-vue-next'
+import { ListIndentDecrease, ListIndentIncrease, Redo2, Sparkles, SquareSlash, Undo2 } from 'lucide-vue-next'
+import { openAssistant } from '@/editor/assistant'
 import { editBarCommands, editBarKeys, type EditBarKey } from '@/editor/edit_bar'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import TableToolbar from './TableToolbar.vue'
@@ -21,9 +22,13 @@ interface Props {
   /** Height of the keyboard: the bar sits right above it. */
   bottom: number
   inTable: boolean
+  /** Offers the AI assistant for the selection (SPEC §8.7). */
+  assistant?: boolean
+  /** A passage is selected: without one, the assistant has nothing to work on. */
+  hasSelection?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { assistant: false, hasSelection: false })
 const emit = defineEmits<{ run: [command: Command] }>()
 const { t } = useI18n()
 
@@ -51,6 +56,14 @@ const atBottom = computed(() => props.bottom === 0)
   >
     <TableToolbar v-if="props.inTable" scrolls @run="emit('run', $event)" />
     <div role="toolbar" :aria-label="t('editor.editBar.label')" class="flex overflow-x-auto">
+      <BaseIconButton
+        v-if="props.assistant"
+        :label="t('assistant.open')"
+        :disabled="!props.hasSelection"
+        @click="emit('run', openAssistant)"
+      >
+        <Sparkles class="size-5" aria-hidden="true" />
+      </BaseIconButton>
       <BaseIconButton
         v-for="key in editBarKeys"
         :key="key"

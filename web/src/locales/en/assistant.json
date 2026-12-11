@@ -1,0 +1,95 @@
+{
+  "assistant": {
+    "open": "Edit with AI (Ctrl/Cmd+Alt+A)",
+    "prompt": {
+      "label": "Edit the selection with AI",
+      "instruction": "Describe the change",
+      "submit": "Propose",
+      "cancel": "Cancel",
+      "presets": "Presets",
+      "custom": "Your prompts",
+      "preset": {
+        "fix": "Fix spelling and grammar",
+        "summarize": "Summarize",
+        "reformat": "Reformat",
+        "table": "Convert to a table",
+        "list": "Convert to a list",
+        "mermaid": "Mermaid diagram"
+      }
+    },
+    "proposal": {
+      "loading": "Writing…",
+      "status": {
+        "loading": "The assistant is writing a proposal…",
+        "ready": "Proposal ready. Tab accepts it, Esc drops it."
+      },
+      "announce": "Proposal ready, Tab accepts it, Escape drops it: {proposal}",
+      "accept": "Accept",
+      "discard": "Discard",
+      "stop": "Stop"
+    },
+    "errors": {
+      "unauthorized": "The AI provider refused the key. Check it in the settings.",
+      "rate_limited": "The AI provider is receiving too many requests, or your quota is used up. Try again later.",
+      "network": "The AI provider cannot be reached. Check your connection and the address in the settings. Some providers refuse calls made from a browser: in that case, choose another one.",
+      "refused": "The AI provider declined this request.",
+      "truncated": "The reply was cut short: select a shorter passage.",
+      "empty": "The AI provider sent an empty reply.",
+      "provider": "The AI provider returned an error.",
+      "detail": "{message} ({detail})",
+      "dismiss": "Dismiss"
+    },
+    "settings": {
+      "title": "AI assistant",
+      "description": "Select a passage in a note, describe a change, and an AI model proposes the new text. Nothing is sent without your asking.",
+      "enabled": "Turn on the AI assistant",
+      "enabledHint": "Off, no AI feature shows in the editor and nothing is sent.",
+      "provider": "Provider",
+      "providers": {
+        "anthropic": "Anthropic (Claude)",
+        "openai": "OpenAI",
+        "mistral": "Mistral",
+        "gemini": "Google Gemini",
+        "openrouter": "OpenRouter",
+        "groq": "Groq",
+        "deepseek": "DeepSeek",
+        "xai": "xAI (Grok)",
+        "ollama": "Ollama",
+        "lmstudio": "LM Studio",
+        "custom": "Other (OpenAI-compatible)"
+      },
+      "model": "Model",
+      "modelHint": "Identifier of the model, as your provider names it.",
+      "baseUrl": "API address",
+      "baseUrlHint": "Any service in the OpenAI format. Address up to /v1, for example https://api.example.com/v1.",
+      "endpoint": "API address: {url}",
+      "localHint": "The model runs on this device: nothing goes out to the Internet. The local server must allow calls from this page (allowed origins, CORS).",
+      "baseUrlErrors": {
+        "invalid": "Enter a full address starting with https://.",
+        "insecure": "Without HTTPS, only an address on this device (localhost) is accepted."
+      },
+      "key": "API key",
+      "keyHintOptional": "Leave empty if the service does not ask for one.",
+      "warning": "Your key is kept in this browser's storage, on this device only: {name} never receives it. Anyone using this browser profile, or an extension, could read it. Use a key with a spending limit, and do not enter it on a shared computer.",
+      "privacy": "Each request sends the selected passage, the title and the surrounding text of the note straight from this device to your provider.",
+      "status": {
+        "ready": "The assistant is ready.",
+        "incomplete": "Fill in the model and the key to use the assistant.",
+        "off": "The assistant is off."
+      },
+      "prompts": {
+        "title": "Your prompts",
+        "description": "Instructions you reuse, offered next to the presets.",
+        "empty": "No prompt of your own yet.",
+        "add": "New prompt",
+        "name": "Name",
+        "instruction": "Instruction",
+        "save": "Save",
+        "cancel": "Cancel",
+        "edit": "Edit {name}",
+        "remove": "Delete {name}",
+        "full": "You have reached the limit of {count} prompts."
+      }
+    }
+  }
+}

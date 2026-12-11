@@ -2,20 +2,25 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { StateCommand } from '@codemirror/state'
+import { Sparkles } from 'lucide-vue-next'
+import { openAssistant } from '@/editor/assistant'
 import { formatCommands, formatKeys } from '@/editor/format_actions'
 import { useRovingFocus } from '@/composables/useRovingFocus'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import { formatIcons } from './format_icons'
 
 /**
- * Floating toolbar over a text selection (SPEC §8.2).
+ * Floating toolbar over a text selection (SPEC §8.2), with the AI
+ * assistant first when it is switched on (SPEC §8.7).
  */
 interface Props {
   top: number
   left: number
+  /** Offers the AI assistant for the selection. */
+  assistant?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { assistant: false })
 const emit = defineEmits<{ run: [command: StateCommand]; escape: [] }>()
 const { t } = useI18n()
 const toolbar = ref<HTMLElement | null>(null)
@@ -41,6 +46,9 @@ defineExpose({ focusFirst })
     @keydown.escape.prevent="emit('escape')"
     @mousedown.prevent
   >
+    <BaseIconButton v-if="props.assistant" :label="t('assistant.open')" @click="emit('run', openAssistant)">
+      <Sparkles class="size-4" aria-hidden="true" />
+    </BaseIconButton>
     <BaseIconButton
       v-for="key in formatKeys"
       :key="key"

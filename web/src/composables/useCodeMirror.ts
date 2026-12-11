@@ -1,6 +1,7 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
 import { Annotation, EditorSelection, EditorState, Transaction } from '@codemirror/state'
 import { EditorView, type Command, type KeyBinding, type ViewUpdate } from '@codemirror/view'
+import { assistantEnabledExtension, assistantSession, type AssistantSession } from '@/editor/assistant'
 import type { ImageInserter } from '@/editor/attachments'
 import type { EditorLabels } from '@/editor/facets'
 import type { NoteLinkProvider } from '@/editor/note_link_completion'
@@ -56,6 +57,8 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
   const focused = ref(false)
   /** Line (1-based) of the main cursor. */
   const cursorLine = ref(1)
+  /** Session of the AI assistant on a passage, if any. */
+  const assistant = shallowRef<AssistantSession | null>(null)
 
   function readSelection(target: EditorView): SelectionInfo {
     const main = target.state.selection.main
@@ -71,6 +74,7 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
       selection.value = readSelection(update.view)
       table.value = tableAt(update.state)
     }
+    assistant.value = assistantSession(update.state)
     if (update.selectionSet || update.docChanged)
       cursorLine.value = update.state.doc.lineAt(update.state.selection.main.head).number
   }
@@ -94,7 +98,10 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
   })
 
   /** Another note: a fresh state, so undo history never crosses notes. */
-  watch(binding.noteId, () => view.value?.setState(createState(binding.doc.value)))
+  watch(binding.noteId, () => {
+    view.value?.setState(createState(binding.doc.value))
+    assistant.value = null
+  })
 
   /**
    * Text changed elsewhere (a task checked in the preview, another tab):
@@ -120,6 +127,7 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
           compartments.lineNumbers.reconfigure(lineNumbersExtension(options.lineNumbers)),
           compartments.wrap.reconfigure(wrapModeFacet.of(options.wrap)),
           compartments.urlTitles.reconfigure(urlTitlesExtension(urlTitleFetcherOf(binding, options))),
+          compartments.assistant.reconfigure(assistantEnabledExtension(options.assistant)),
         ],
       }),
     { deep: true }
@@ -169,5 +177,5 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
     view.value?.focus()
   }
 
-  return { view, selection, table, focused, cursorLine, run, focus, revealLines, topLine }
+  return { view, selection, table, focused, cursorLine, assistant, run, focus, revealLines, topLine }
 }

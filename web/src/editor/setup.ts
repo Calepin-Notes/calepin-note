@@ -19,6 +19,7 @@ import {
   type ViewUpdate,
 } from '@codemirror/view'
 import type { WrapMode } from '@/helpers/editor_preferences'
+import { assistant, assistantEnabledExtension } from './assistant'
 import { imageInserterFacet, imageTransfer, type ImageInserter } from './attachments'
 import { alertCompletions, emojiCompletions, languageCompletions, slashCompletions } from './completions'
 import { markdownDecorationsPlugin } from './decorations'
@@ -55,6 +56,8 @@ export interface EditorOptions {
   wrap: WrapMode
   /** Look up the title of pasted web addresses (a device setting, on unless set to false). */
   fetchUrlTitles?: boolean
+  /** The AI assistant can be used (switched on and configured on this device). */
+  assistant?: boolean
 }
 
 export const compartments = {
@@ -64,6 +67,7 @@ export const compartments = {
   labels: new Compartment(),
   shortcuts: new Compartment(),
   urlTitles: new Compartment(),
+  assistant: new Compartment(),
 }
 
 export function readOnlyExtension(readOnly: boolean): Extension {
@@ -141,6 +145,8 @@ export function editorExtensions(setup: EditorSetup, options: EditorOptions): Ex
     linkPaste,
     urlPaste(),
     compartments.urlTitles.of(urlTitlesExtension(urlTitleFetcherOf(setup, options))),
+    assistant(),
+    compartments.assistant.of(assistantEnabledExtension(options.assistant)),
     setup.insertImages ? imageInserterFacet.of(setup.insertImages) : [],
     imageTransfer,
     imageSizeActions(),

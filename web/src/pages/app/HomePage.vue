@@ -11,6 +11,7 @@ import { useNotebooksStore } from '@/stores/notebooks'
 import { useStorageStore } from '@/stores/storage'
 import { useSyncStore } from '@/stores/sync'
 import { useAgentsStore } from '@/stores/agents'
+import { useAssistantStore } from '@/stores/assistant'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useEditorStore } from '@/stores/editor'
@@ -38,6 +39,7 @@ const notebooks = useNotebooksStore()
 const navigation = useNavigationStore()
 const sync = useSyncStore()
 const agents = useAgentsStore()
+const assistant = useAssistantStore()
 const attachments = useAttachmentsStore()
 const storage = useStorageStore()
 const { pending, errorKey, submit } = useFormSubmit()
@@ -113,6 +115,8 @@ async function logout(wipe: boolean) {
   // Signing out unmounts the editor: its draft is saved first.
   await library.flushPending()
   if (!(await submit(() => auth.logout()))) return
+  // The AI provider keys are local data too (still filed under the account here).
+  if (wipe) assistant.forgetKeys()
   await closeLocalSession()
   if (wipe && userId) await deleteLocalDatabase(userId)
   logoutOpen.value = false

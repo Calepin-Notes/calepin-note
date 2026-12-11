@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
+import { openAssistant } from '@/editor/assistant'
 import { editBarCommands } from '@/editor/edit_bar'
 import { formatCommands } from '@/editor/format_actions'
 import { insertLink, toggleBold, toggleCode, toggleHighlight } from '@/editor/formatting'
@@ -100,4 +101,34 @@ test('shows the table tools only in a table, and runs them', async () => {
 
   expect(wrapper.emitted('run')?.[0]?.[0]).toBe(tableCommands.insertRowAfter)
   expect(wrapper.get('[data-testid="table-toolbar"]').classes()).toContain('overflow-x-auto')
+})
+
+test('offers the AI assistant first when it is on', async () => {
+  const wrapper = mount(KeyboardEditBar, {
+    props: { bottom: 0, inTable: false, assistant: true, hasSelection: true },
+    global: { plugins: [testI18n()] },
+  })
+  const first = wrapper.get('[role="toolbar"][aria-label="Editing"]').findAll('button')[0]
+
+  expect(first?.attributes('aria-label')).toBe('Edit with AI (Ctrl/Cmd+Alt+A)')
+  await first?.trigger('click')
+
+  expect(wrapper.emitted('run')?.[0]?.[0]).toBe(openAssistant)
+})
+
+test('has no AI assistant button while it is off', () => {
+  const wrapper = mountBar()
+
+  expect(wrapper.find('button[aria-label="Edit with AI (Ctrl/Cmd+Alt+A)"]').exists()).toBe(false)
+})
+
+test('the AI assistant button is disabled without a selected passage', () => {
+  const wrapper = mount(KeyboardEditBar, {
+    props: { bottom: 0, inTable: false, assistant: true },
+    global: { plugins: [testI18n()] },
+  })
+
+  const button = wrapper.get('button[aria-label="Edit with AI (Ctrl/Cmd+Alt+A)"]')
+
+  expect(button.attributes('disabled')).toBeDefined()
 })
