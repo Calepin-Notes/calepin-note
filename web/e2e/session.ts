@@ -5,23 +5,43 @@ export const E2E_PASSWORD = 'e2e-password-123'
 /**
  * Registers a fresh account (English UI) and waits for the notes screen and
  * for its default notebook to reach the server.
+ *
+ * The account is created through the API, not the registration form (which
+ * e2e/auth.spec.ts covers): `page.request` shares the browser context's
+ * cookies, so the session it opens is the page's.
  */
 export async function signUp(page: Page, prefix = 'e2e'): Promise<string> {
   const email = `${prefix}-${Date.now()}-${Math.round(Math.random() * 1e6)}@example.test`
-  await page.goto('/register')
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(E2E_PASSWORD)
+  await registerThroughApi(page, email)
   // The first device creates the default notebook after an empty first pull. Wait
   // for it to reach the server: a page closed sooner leaves the account without
   // one, and every later device creates its own Inbox.
   const pushed = page.waitForResponse(
     (response) => response.url().includes('/api/sync/push') && response.ok()
   )
-  await page.getByRole('button', { name: 'Create my account' }).click()
+  await page.goto('/')
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
   await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
   await pushed
   return email
+}
+
+/**
+ * `POST /api/auth/register` like the form sends it: any answer of the API
+ * carries the XSRF-TOKEN cookie, sent back as the X-XSRF-TOKEN header.
+ */
+async function registerThroughApi(page: Page, email: string): Promise<void> {
+  await page.request.get('/api/auth/me', { failOnStatusCode: false })
+  const cookies = await page.context().cookies()
+  const xsrf = cookies.find((cookie) => cookie.name === 'XSRF-TOKEN')
+  const response = await page.request.post('/api/auth/register', {
+    data: { email, password: E2E_PASSWORD, locale: 'en' },
+    headers: {
+      Accept: 'application/json',
+      ...(xsrf ? { 'X-XSRF-TOKEN': decodeURIComponent(xsrf.value) } : {}),
+    },
+  })
+  expect(response.status(), await response.text()).toBe(201)
 }
 
 /**
