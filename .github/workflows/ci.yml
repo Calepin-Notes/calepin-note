@@ -19,7 +19,8 @@ jobs:
   checks:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Setup and unit tests take ~8 min, the e2e suite ~13 min: keep headroom, still stop a hung run.
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:18-alpine
@@ -60,5 +61,3 @@ jobs:
           DB_DATABASE: calepin_test
           # The suite signs up one account per spec file and a few more.
           REGISTRATION_LIMIT_PER_HOUR: '1000'
-          AUTH_LIMIT_PER_MINUTE: '1000'
-          EMAILS_LIMIT_PER_15_MINUTES: '1000'
