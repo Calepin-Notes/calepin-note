@@ -1,6 +1,6 @@
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
-import { throttleAccount, throttleTwoFactorIp } from '#start/limiter'
+import { throttleAccount, throttleAuth, throttleTwoFactorIp } from '#start/limiter'
 
 import { controllers } from '#generated/controllers'
 
@@ -28,3 +28,17 @@ router
   .prefix('/api/account/two-factor')
   .as('account.twoFactor')
   .use([middleware.auth({ guards: ['web'] }), throttleTwoFactorIp])
+
+/**
+ * Account deletion (SPEC §9), session only. `restore` is for a visitor
+ * whose sign-in was just refused with `E_ACCOUNT_PENDING_DELETION`: the
+ * proof of the credentials is in their session (`AccountRestoreSession`).
+ */
+router
+  .delete('/api/account', [controllers.AccountDeletion, 'destroy'])
+  .as('account.destroy')
+  .use([middleware.auth({ guards: ['web'] }), throttleTwoFactorIp])
+router
+  .post('/api/account/restore', [controllers.AccountDeletion, 'restore'])
+  .as('account.restore')
+  .use([middleware.guest(), throttleAuth])

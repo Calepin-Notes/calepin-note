@@ -170,6 +170,18 @@ const routes = {
     tokens: [[0,"api"],[0,"account"],[0,"two-factor"]],
     types: placeholder as Registry['account.twoFactor.destroy']['types'],
   },
+  'account.destroy': {
+    methods: ["DELETE"],
+    pattern: '/api/account',
+    tokens: [[0,"api"],[0,"account"]],
+    types: placeholder as Registry['account.destroy']['types'],
+  },
+  'account.restore': {
+    methods: ["POST"],
+    pattern: '/api/account/restore',
+    tokens: [[0,"api"],[0,"account"],[0,"restore"]],
+    types: placeholder as Registry['account.restore']['types'],
+  },
   'tokens.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/tokens',

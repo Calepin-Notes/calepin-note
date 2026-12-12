@@ -358,10 +358,7 @@ test.group('TwoFactorService.verifySignIn', (group) => {
     assert.lengthOf(await storedRecoveryCodes(user.id), DEFAULT_TEST_RECOVERY_CODES.length)
   })
 
-  test('treats an unknown, deleted or unprotected account as an expired challenge', async ({
-    assert,
-  }) => {
-    const deleted = await UserFactory.apply('withTwoFactor').apply('deleted').create()
+  test('treats an unknown or unprotected account as an expired challenge', async ({ assert }) => {
     const unprotected = await UserFactory.create()
     const { service } = subject()
     const code = await totpCodeAt(TEST_EPOCH)
@@ -370,13 +367,25 @@ test.group('TwoFactorService.verifySignIn', (group) => {
       await errorOf(() =>
         service.verifySignIn(from('0190c0de-0000-7000-8000-00000000abcd'), { code })
       ),
-      await errorOf(() => service.verifySignIn(from(deleted.id), { code })),
       await errorOf(() => service.verifySignIn(from(unprotected.id), { code })),
     ]
 
     for (const error of errors) {
       assert.instanceOf(error, TwoFactorChallengeExpiredError)
     }
+  })
+
+  test('answers an account pending deletion: opening the session refuses it', async ({
+    assert,
+  }) => {
+    const deleted = await UserFactory.apply('withTwoFactor').apply('deleted').create()
+    const { service } = subject()
+    const code = await totpCodeAt(TEST_EPOCH)
+
+    const account = await service.verifySignIn(from(deleted.id), { code })
+
+    assert.equal(account.id, deleted.id)
+    assert.isNotNull(account.deletedAt)
   })
 
   test('blocks an address on the account after its wrong codes, even for the right one', async ({
@@ -685,5 +694,58 @@ test.group('TwoFactorService.disableByEmail', (group) => {
     const { service } = subject()
 
     assert.equal(await service.disableByEmail('ghost@example.test'), 'unknown_account')
+  })
+})
+
+test.group('TwoFactorService.confirmIdentity', (group) => {
+  setupGroup(group)
+
+  test('accepts the right password of an account without two-factor', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const { service } = subject()
+
+    const error = await errorOf(() => service.confirmIdentity(user, { password }))
+
+    assert.isUndefined(error)
+  })
+
+  test('refuses a wrong password', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const { service } = subject()
+
+    const error = await errorOf(() => service.confirmIdentity(user, { password: 'wrong-password' }))
+
+    assert.instanceOf(error, InvalidCredentialsError)
+  })
+
+  test('with two-factor on, refuses the password alone', async ({ assert }) => {
+    const user = await UserFactory.apply('withTwoFactor').create()
+    const { service } = subject()
+
+    const error = await errorOf(() => service.confirmIdentity(user, { password }))
+
+    assert.instanceOf(error, InvalidTwoFactorCodeError)
+  })
+
+  test('with two-factor on, accepts a right code and spends it', async ({ assert }) => {
+    const user = await UserFactory.apply('withTwoFactor').create()
+    const { service } = subject()
+    const code = await totpCodeAt(TEST_EPOCH)
+
+    await service.confirmIdentity(user, { password, code })
+    const again = await errorOf(() => service.confirmIdentity(user, { password, code }))
+
+    assert.equal(await storedLastStep(user.id), totpStepAt(TEST_EPOCH))
+    assert.instanceOf(again, InvalidTwoFactorCodeError)
+  })
+
+  test('with two-factor on, refuses a wrong code', async ({ assert }) => {
+    const user = await UserFactory.apply('withTwoFactor').create()
+    const { service } = subject()
+    const code = await wrongTotpCodeAt(TEST_EPOCH)
+
+    const error = await errorOf(() => service.confirmIdentity(user, { password, code }))
+
+    assert.instanceOf(error, InvalidTwoFactorCodeError)
   })
 })

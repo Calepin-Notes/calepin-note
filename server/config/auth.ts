@@ -1,7 +1,29 @@
 import { defineConfig } from '@adonisjs/auth'
-import { sessionGuard, sessionUserProvider } from '@adonisjs/auth/session'
-import { tokensGuard, tokensUserProvider } from '@adonisjs/auth/access_tokens'
+import { sessionGuard, SessionLucidUserProvider } from '@adonisjs/auth/session'
+import { tokensGuard, AccessTokensLucidUserProvider } from '@adonisjs/auth/access_tokens'
 import type { InferAuthenticators, InferAuthEvents, Authenticators } from '@adonisjs/auth/types'
+import type User from '#models/user'
+import { isActiveAccount } from '#helpers/account_deletion'
+
+/**
+ * Session users, except an account waiting for its purge (SPEC §9): its
+ * sessions are closed when it is deleted, and one the store kept anyway
+ * (opened before sessions were tagged) authenticates no one.
+ */
+class ActiveSessionUserProvider extends SessionLucidUserProvider<typeof User> {
+  override async findById(identifier: string | number | bigint) {
+    const found = await super.findById(identifier)
+    return found && isActiveAccount(found.getOriginal()) ? found : null
+  }
+}
+
+/** MCP token users, except an account waiting for its purge (its tokens are deleted too). */
+class ActiveTokensUserProvider extends AccessTokensLucidUserProvider<'accessTokens', typeof User> {
+  override async findById(identifier: string | number | bigint) {
+    const found = await super.findById(identifier)
+    return found && isActiveAccount(found.getOriginal()) ? found : null
+  }
+}
 
 const authConfig = defineConfig({
   /**
@@ -12,7 +34,7 @@ const authConfig = defineConfig({
   guards: {
     web: sessionGuard({
       useRememberMeTokens: false,
-      provider: sessionUserProvider({
+      provider: new ActiveSessionUserProvider({
         model: () => import('#models/user'),
       }),
     }),
@@ -22,7 +44,7 @@ const authConfig = defineConfig({
      * table and its ownership rules exist from the start.
      */
     api: tokensGuard({
-      provider: tokensUserProvider({
+      provider: new ActiveTokensUserProvider({
         tokens: 'accessTokens',
         model: () => import('#models/user'),
       }),

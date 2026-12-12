@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { twoFactorErrorCodes } from '@calepin/shared'
-import { useAuthStore } from '@/stores/auth'
+import { type SignInOutcome, useAuthStore } from '@/stores/auth'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useTwoFactorCode } from '@/composables/useTwoFactorCode'
 import AuthFormError from '@/components/auth/AuthFormError.vue'
@@ -17,10 +17,11 @@ interface Props {
 /**
  * Second step of the sign-in (SPEC §8.8): a code of the authenticator app
  * or a recovery code. `expired` when the server no longer waits for it (more
- * than ten minutes): the password is asked again.
+ * than ten minutes): the password is asked again. `pendingDeletion` when the
+ * account is deleted: no session, the deletion may be cancelled.
  */
 const props = defineProps<Props>()
-const emit = defineEmits<{ done: []; back: []; expired: [] }>()
+const emit = defineEmits<{ done: []; back: []; expired: []; pendingDeletion: [] }>()
 const { t } = useI18n()
 const auth = useAuthStore()
 const { pending, errorKey, submit } = useFormSubmit()
@@ -35,8 +36,11 @@ async function onSubmit() {
     errorKey.value = malformedKey.value
     return
   }
-  const ok = await submit(() => auth.completeTwoFactor(props.email, body))
-  if (ok) return emit('done')
+  let outcome = 'signed-in' as SignInOutcome
+  const ok = await submit(async () => {
+    outcome = await auth.completeTwoFactor(props.email, body)
+  })
+  if (ok) return outcome === 'pending-deletion' ? emit('pendingDeletion') : emit('done')
   if (errorKey.value === expiredKey) emit('expired')
 }
 

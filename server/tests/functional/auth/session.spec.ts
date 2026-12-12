@@ -37,14 +37,15 @@ test.group('Session: login, me, logout', (group) => {
     response.assertBodyContains({ code: 'E_INVALID_CREDENTIALS' })
   })
 
-  test('refuses a deleted account', async ({ client }) => {
+  test('opens no session for an account pending deletion', async ({ client }) => {
     const user = await UserFactory.apply('deleted').create()
 
     const response = await client
       .post('/api/auth/login')
       .json({ email: user.email, password: DEFAULT_TEST_PASSWORD })
 
-    response.assertStatus(400)
+    response.assertStatus(403)
+    response.assertBodyContains({ code: 'E_ACCOUNT_PENDING_DELETION' })
   })
 
   test('blocks an account after 5 failed attempts', async ({ client }) => {

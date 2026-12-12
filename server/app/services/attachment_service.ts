@@ -216,9 +216,8 @@ export default class AttachmentService {
   }
 
   /**
-   * Removes every attachment row and file of a user (account deletion).
-   * No caller yet: the account deletion flow is tracked by issue #69, which
-   * will call it.
+   * Removes every attachment row and file of a user: called by the purge
+   * of a deleted account (`AccountDeletionService.purgeDue`).
    */
   async deleteAllForUser(userId: string): Promise<void> {
     await new OwnedRepository(Attachment, userId).query().delete()

@@ -14,5 +14,7 @@
   "E_TWO_FACTOR_SETUP_EXPIRED": "The setup took too long. Start it again.",
   "E_SHARED_NOTE_NOT_FOUND": "This shared note does not exist or is no longer shared.",
   "E_TOKEN_LIMIT_REACHED": "Your plan allows no more tokens. Revoke one before creating another.",
-  "E_PLAN_MCP_NOT_INCLUDED": "Your plan does not include access for AI agents (MCP)."
+  "E_PLAN_MCP_NOT_INCLUDED": "Your plan does not include access for AI agents (MCP).",
+  "E_ACCOUNT_PENDING_DELETION": "This account is scheduled for deletion.",
+  "E_ACCOUNT_RESTORE_EXPIRED": "Sign in again to cancel the deletion of your account."
 }

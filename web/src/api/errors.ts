@@ -12,7 +12,9 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
-    readonly fields: Record<string, FieldError> = {}
+    readonly fields: Record<string, FieldError> = {},
+    /** Fields of the error body beyond `code` and `message` (a purge date…). */
+    readonly details: Record<string, unknown> = {}
   ) {
     super(code)
   }
@@ -41,7 +43,10 @@ export function toApiError(status: number, body: unknown): ApiError {
     return new ApiError(status, 'E_VALIDATION_ERROR', fields)
   }
   if (isErrorBody(body)) {
-    return new ApiError(status, body.code)
+    const details = Object.fromEntries(
+      Object.entries(body).filter(([key]) => key !== 'code' && key !== 'message')
+    )
+    return new ApiError(status, body.code, {}, details)
   }
   return new ApiError(status, 'E_UNKNOWN')
 }
@@ -63,6 +68,8 @@ const knownCodes = new Set([
   'E_TWO_FACTOR_ALREADY_ENABLED',
   'E_TWO_FACTOR_NOT_ENABLED',
   'E_TWO_FACTOR_SETUP_EXPIRED',
+  'E_ACCOUNT_PENDING_DELETION',
+  'E_ACCOUNT_RESTORE_EXPIRED',
 ])
 
 /**

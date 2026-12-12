@@ -6,6 +6,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import AgentsSection from '@/components/settings/agents/AgentsSection.vue'
 import AssistantSection from '@/components/settings/assistant/AssistantSection.vue'
+import DeleteAccountSection from '@/components/settings/DeleteAccountSection.vue'
 import ImportSection from '@/components/settings/ImportSection.vue'
 import LegalSection from '@/components/settings/LegalSection.vue'
 import SecuritySection from '@/components/settings/security/SecuritySection.vue'
@@ -44,6 +45,7 @@ const { t } = useI18n()
       <AssistantSection />
       <ShortcutsSection />
       <LegalSection />
+      <DeleteAccountSection />
     </div>
   </main>
 </template>

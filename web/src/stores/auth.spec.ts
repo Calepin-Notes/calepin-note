@@ -3,7 +3,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import type { AuthUser } from '@calepin/shared'
 import { authApi } from '@/api/auth'
 import { accountApi } from '@/api/account'
-import { ApiError } from '@/api/errors'
+import { accountDeletionApi } from '@/api/account_deletion'
+import { ApiError, toApiError } from '@/api/errors'
 import { i18n } from '@/i18n'
 import { useAuthStore } from './auth'
 import { deviceTimeZone } from '@/helpers/time_zone'
@@ -150,6 +151,73 @@ test('a refused code at the second step signs nobody in', async () => {
   })
 
   expect(store.user).toBeNull()
+})
+
+const purgeAt = '2027-01-11T10:00:00.000Z'
+const pendingDeletionError = () =>
+  toApiError(403, { code: 'E_ACCOUNT_PENDING_DELETION', message: 'pending', purgeAt })
+
+test('a login of a deleted account signs nobody in and offers to cancel', async () => {
+  vi.spyOn(authApi, 'login').mockRejectedValue(pendingDeletionError())
+  const store = useAuthStore()
+
+  const outcome = await store.login({ email: user.email, password: 'x' })
+
+  expect(outcome).toBe('pending-deletion')
+  expect(store.user).toBeNull()
+  expect(store.pendingDeletion).toEqual({ email: user.email, purgeAt })
+})
+
+test('the second step of a deleted account offers to cancel too', async () => {
+  vi.spyOn(authApi, 'verifyTwoFactor').mockRejectedValue(pendingDeletionError())
+  const store = useAuthStore()
+
+  const outcome = await store.completeTwoFactor(user.email, { code: '123456' })
+
+  expect(outcome).toBe('pending-deletion')
+  expect(store.pendingDeletion?.purgeAt).toBe(purgeAt)
+})
+
+test('cancelling the deletion restores the account and opens the session', async () => {
+  vi.spyOn(authApi, 'login').mockRejectedValue(pendingDeletionError())
+  const restore = vi.spyOn(accountDeletionApi, 'restore').mockResolvedValue(user)
+  const store = useAuthStore()
+  await store.login({ email: user.email, password: 'x' })
+
+  await store.restoreAccount()
+
+  expect(restore).toHaveBeenCalledOnce()
+  expect(store.user).toEqual(user)
+  expect(store.pendingDeletion).toBeNull()
+})
+
+test('cancelling without a refused sign-in does nothing', async () => {
+  const restore = vi.spyOn(accountDeletionApi, 'restore')
+
+  await useAuthStore().restoreAccount()
+
+  expect(restore).not.toHaveBeenCalled()
+})
+
+test('a refused cancellation keeps nobody signed in', async () => {
+  vi.spyOn(authApi, 'login').mockRejectedValue(pendingDeletionError())
+  vi.spyOn(accountDeletionApi, 'restore').mockRejectedValue(new ApiError(401, 'E_ACCOUNT_RESTORE_EXPIRED'))
+  const store = useAuthStore()
+  await store.login({ email: user.email, password: 'x' })
+
+  await expect(store.restoreAccount()).rejects.toMatchObject({ code: 'E_ACCOUNT_RESTORE_EXPIRED' })
+
+  expect(store.user).toBeNull()
+})
+
+test('giving up the offer to cancel forgets it', async () => {
+  vi.spyOn(authApi, 'login').mockRejectedValue(pendingDeletionError())
+  const store = useAuthStore()
+  await store.login({ email: user.email, password: 'x' })
+
+  store.forgetPendingDeletion()
+
+  expect(store.pendingDeletion).toBeNull()
 })
 
 test('giving up the second step tells the server', async () => {

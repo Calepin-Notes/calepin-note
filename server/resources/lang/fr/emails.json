@@ -14,5 +14,14 @@
     "expiry": "Ce lien expire dans 1 heure et ne peut servir qu'une fois.",
     "action": "Choisir un nouveau mot de passe",
     "footer": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe reste inchangé."
+  },
+  "accountDeletion": {
+    "subject": "Votre compte {brand} va être supprimé",
+    "heading": "Votre compte va être supprimé",
+    "intro": "Vous avez demandé la suppression de votre compte {brand}. Vous avez été déconnecté de tous vos appareils et vos jetons d'accès ne fonctionnent plus.",
+    "purge": "Votre compte et toutes ses données (notes, carnets, étiquettes, modèles, historique et pièces jointes) seront effacés définitivement le {date}.",
+    "cancel": "Vous avez changé d'avis ? Connectez-vous avec votre e-mail et votre mot de passe avant cette date et choisissez « Annuler la suppression ».",
+    "action": "Me connecter pour annuler",
+    "footer": "Si vous n'êtes pas à l'origine de cette demande, connectez-vous tout de suite pour annuler la suppression, puis changez votre mot de passe."
   }
 }

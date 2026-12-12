@@ -74,15 +74,14 @@ export default class AuthService {
   }
 
   /**
-   * Returns the active user matching the credentials, in constant time.
+   * Returns the user matching the credentials, in constant time. An
+   * account waiting for its purge is returned too: the right credentials
+   * let its owner cancel the deletion, and opening the session refuses it
+   * (`TwoFactorSession.open`).
    */
   async attempt(email: string, password: string): Promise<User> {
     try {
-      const user = await User.verifyCredentials(normalizeEmail(email), password)
-      if (user.deletedAt) {
-        throw new InvalidCredentialsError()
-      }
-      return user
+      return await User.verifyCredentials(normalizeEmail(email), password)
     } catch {
       throw new InvalidCredentialsError()
     }

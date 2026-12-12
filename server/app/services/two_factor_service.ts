@@ -109,15 +109,35 @@ export default class TwoFactorService {
   /**
    * Second step of the sign-in: answers the user whose password was
    * accepted when the TOTP or recovery code is right, and spends that code.
+   * An account waiting for its purge passes too: opening the session
+   * refuses it and offers to cancel the deletion.
    */
   async verifySignIn(attempt: SignInAttempt, input: TwoFactorCodeInput): Promise<User> {
     return this.counted(this.signInCounters(attempt), async () => {
       const account = await User.find(attempt.userId)
-      if (!account || account.deletedAt || !account.isTwoFactorEnabled) {
+      if (!account || !account.isTwoFactorEnabled) {
         throw new TwoFactorChallengeExpiredError()
       }
       const proof = await this.precheckCode(account, input)
       return this.spendThen(proof, () => {}, new TwoFactorChallengeExpiredError())
+    })
+  }
+
+  /**
+   * Proves that the signed-in user is the account's owner before a
+   * sensitive action (account deletion): the password, plus a TOTP or
+   * recovery code when two-factor authentication is on, which is then
+   * spent. Counted on the account routes' counter. Throws
+   * `InvalidCredentialsError` or `InvalidTwoFactorCodeError`.
+   */
+  async confirmIdentity(user: User, input: TwoFactorProtectedInput): Promise<void> {
+    await this.counted(this.accountCounters(user.id), async () => {
+      if (!user.isTwoFactorEnabled) {
+        await this.assertPassword(user, input.password)
+        return
+      }
+      const proof = await this.proveOwnership(user, input)
+      await this.spendThen(proof, () => {}, new InvalidTwoFactorCodeError())
     })
   }
 
@@ -180,7 +200,7 @@ export default class TwoFactorService {
   ): Promise<User> {
     return db.transaction(async (trx) => {
       const account = await this.lock(proof.userId, trx)
-      if (!account || account.deletedAt || !account.isTwoFactorEnabled) {
+      if (!account || !account.isTwoFactorEnabled) {
         throw whenOff
       }
       if (account.password !== proof.passwordHash) {
