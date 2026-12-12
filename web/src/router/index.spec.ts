@@ -4,6 +4,7 @@ import { useAuthStore } from '@/stores/auth'
 import { router } from './index'
 
 vi.mock('@/pages/shared/SharedNotePage.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/pages/legal/LegalPage.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/pages/auth/LoginPage.vue', () => ({ default: { template: '<div />' } }))
 
 const slug = 'AAAAAAAAAAAAAAAAAAAAAA'
@@ -38,4 +39,21 @@ test('still sends a signed-out visitor of the app to the login page', async () =
   expect(load).toHaveBeenCalled()
   expect(router.currentRoute.value.name).toBe('login')
   expect(router.currentRoute.value.query.redirect).toBe('/settings')
+})
+
+test('opens a legal page signed out, without loading the session', async () => {
+  const load = vi.spyOn(useAuthStore(), 'load').mockResolvedValue()
+
+  await router.push('/legal/privacy')
+
+  expect(router.currentRoute.value.name).toBe('legal')
+  expect(router.currentRoute.value.params.page).toBe('privacy')
+  expect(load).not.toHaveBeenCalled()
+})
+
+test('an unknown legal page stays on the legal route, for its not-found state', () => {
+  const resolved = router.resolve('/legal/cookies')
+
+  expect(resolved.name).toBe('legal')
+  expect(resolved.meta.public).toBe(true)
 })

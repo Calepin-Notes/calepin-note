@@ -20,6 +20,7 @@ import frOnboarding from './fr/onboarding.json'
 import frTour from './fr/tour.json'
 import frHelp from './fr/help.json'
 import frShare from './fr/share.json'
+import frLegal from './fr/legal.json'
 import enCommon from './en/common.json'
 import enAuth from './en/auth.json'
 import enApp from './en/app.json'
@@ -41,6 +42,7 @@ import enOnboarding from './en/onboarding.json'
 import enTour from './en/tour.json'
 import enHelp from './en/help.json'
 import enShare from './en/share.json'
+import enLegal from './en/legal.json'
 
 /**
  * One file per domain and per language, each wrapped in its domain key (so
@@ -70,6 +72,7 @@ export const messages = {
     ...frTour,
     ...frHelp,
     ...frShare,
+    ...frLegal,
   },
   en: {
     ...enCommon,
@@ -93,6 +96,7 @@ export const messages = {
     ...enTour,
     ...enHelp,
     ...enShare,
+    ...enLegal,
   },
 } satisfies Record<Locale, Record<string, unknown>>
 

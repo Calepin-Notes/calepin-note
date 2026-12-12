@@ -1,0 +1,28 @@
+{
+  "legal": {
+    "pages": {
+      "terms": "Conditions d'utilisation",
+      "privacy": "Politique de confidentialité",
+      "notice": "Mentions légales"
+    },
+    "links": "Informations légales",
+    "provisional": "Contenu provisoire : cette page sera complétée avant l'ouverture du service.",
+    "loading": "Chargement de la page…",
+    "notFoundTitle": "Cette page n'existe pas",
+    "notFoundBody": "Les informations légales sont accessibles par les liens ci-dessous.",
+    "errorTitle": "La page n'a pas pu être chargée",
+    "errorBody": "Vérifiez votre connexion et réessayez.",
+    "retry": "Réessayer",
+    "back": "Retour à l'application",
+    "otherLanguage": "Cette page n'est pas encore disponible dans votre langue ; elle est affichée dans une autre langue.",
+    "consent": {
+      "text": "En créant un compte, vous acceptez les {terms} et la {privacy}.",
+      "terms": "conditions d'utilisation",
+      "privacy": "politique de confidentialité"
+    },
+    "settings": {
+      "title": "Informations légales",
+      "description": "Les conditions d'utilisation, la politique de confidentialité et les mentions légales."
+    }
+  }
+}

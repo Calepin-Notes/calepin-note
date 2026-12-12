@@ -1,0 +1,28 @@
+{
+  "legal": {
+    "pages": {
+      "terms": "Terms of use",
+      "privacy": "Privacy policy",
+      "notice": "Legal notice"
+    },
+    "links": "Legal information",
+    "provisional": "Provisional content: this page will be completed before the service opens.",
+    "loading": "Loading the page…",
+    "notFoundTitle": "This page does not exist",
+    "notFoundBody": "The legal information is available from the links below.",
+    "errorTitle": "The page could not be loaded",
+    "errorBody": "Check your connection and try again.",
+    "retry": "Try again",
+    "back": "Back to the app",
+    "otherLanguage": "This page is not available in your language yet; it is shown in another language.",
+    "consent": {
+      "text": "By creating an account you accept the {terms} and the {privacy}.",
+      "terms": "terms of use",
+      "privacy": "privacy policy"
+    },
+    "settings": {
+      "title": "Legal information",
+      "description": "The terms of use, the privacy policy and the legal notice."
+    }
+  }
+}

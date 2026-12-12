@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { reactive } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { I18nT, useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { passwordRules } from '@calepin/shared'
 import { isLocale } from '@/i18n'
+import { legalPath } from '@/legal/documents'
 import { useAuthStore } from '@/stores/auth'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useFieldErrors } from '@/composables/useFieldErrors'
@@ -52,6 +53,20 @@ async function onSubmit() {
         :hint="t('auth.fields.passwordHint', { min: passwordRules.minLength })"
         :error="fieldError('password')"
       />
+      <I18nT
+        keypath="legal.consent.text"
+        tag="p"
+        scope="global"
+        class="text-sm text-cocoa-soft"
+        data-testid="register-consent"
+      >
+        <template #terms>
+          <BaseLink :to="legalPath('terms')">{{ t('legal.consent.terms') }}</BaseLink>
+        </template>
+        <template #privacy>
+          <BaseLink :to="legalPath('privacy')">{{ t('legal.consent.privacy') }}</BaseLink>
+        </template>
+      </I18nT>
       <BaseButton type="submit" block :loading="pending">{{ t('auth.register.submit') }}</BaseButton>
     </form>
     <p class="mt-6 text-sm text-cocoa-soft">

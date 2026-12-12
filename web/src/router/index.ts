@@ -10,8 +10,8 @@ declare module 'vue-router' {
     /** Only for signed-out visitors (login, register). */
     guestOnly?: boolean
     /**
-     * Outside the account (the public page of a shared note): the guard does
-     * not even load the session, signed in or not.
+     * Outside the account (the public page of a shared note, the legal
+     * pages): the guard does not even load the session, signed in or not.
      */
     public?: boolean
   }
@@ -69,6 +69,13 @@ const routes: RouteRecordRaw[] = [
     path: `${sharedNotePathPrefix}:slug`,
     name: 'shared-note',
     component: () => import('@/pages/shared/SharedNotePage.vue'),
+    meta: { public: true },
+  },
+  {
+    // Terms, privacy policy and legal notice (SPEC §9), signed in or not.
+    path: '/legal/:page',
+    name: 'legal',
+    component: () => import('@/pages/legal/LegalPage.vue'),
     meta: { public: true },
   },
   { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },

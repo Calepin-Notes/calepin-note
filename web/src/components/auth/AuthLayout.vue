@@ -7,6 +7,7 @@ import BaseCard from '@/components/base/BaseCard.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
 import SkipLink from '@/components/base/SkipLink.vue'
+import LegalLinks from '@/components/legal/LegalLinks.vue'
 import { mainContentId } from '@/helpers/skip_link'
 
 interface Props {
@@ -30,5 +31,8 @@ const tagline = computed(() => (isLocale(locale.value) ? brand.tagline[locale.va
       <slot />
     </BaseCard>
     <LocaleSwitcher />
+    <footer>
+      <LegalLinks />
+    </footer>
   </main>
 </template>
