@@ -1,8 +1,9 @@
 name: CI
 
-# Optimised for billed minutes (private repository, each job rounded up to the minute):
+# Optimised for wall-clock time, then billed minutes (private repository, each job rounded up to the minute):
 # - runs only for pull requests that are ready for review, never on push or after a merge;
-# - one job, so install and services are paid once;
+# - `checks` (lint, typecheck, unit tests) and `e2e` (Playwright, 3 shards) run in parallel:
+#   ~8 min instead of ~21 min, for a few more billed minutes (install paid once per job);
 # - converting back to draft or pushing again cancels the run in progress;
 # - documentation-only changes cost nothing.
 # See .claude/rules/ci-minutes.md.
@@ -19,8 +20,45 @@ jobs:
   checks:
     if: ${{ !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
-    # Setup and unit tests take ~8 min, the e2e suite ~13 min: keep headroom, still stop a hung run.
-    timeout-minutes: 30
+    # Usually ~7 min (unit tests ~5 min); the margin absorbs a slow runner.
+    timeout-minutes: 15
+    services:
+      # Server Japa tests run against PostgreSQL; mail is faked, so no Mailpit.
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: calepin
+          POSTGRES_PASSWORD: calepin
+          POSTGRES_DB: calepin_test
+        ports: ['5434:5432']
+        options: >-
+          --health-cmd "pg_isready -U calepin"
+          --health-interval 2s --health-timeout 3s --health-retries 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Prepare server env
+        working-directory: server
+        run: cp .env.example .env && node ace generate:key
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  e2e:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    # Usually ~7 min per shard (build + a third of the suite); the margin absorbs a slow runner.
+    timeout-minutes: 20
+    strategy:
+      # Let every shard finish: one failing shard should not hide the others' results.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     services:
       postgres:
         image: postgres:18-alpine
@@ -46,17 +84,28 @@ jobs:
       - name: Prepare server env
         working-directory: server
         run: cp .env.example .env && node ace generate:key
-      - run: pnpm lint
-      - run: pnpm typecheck
-      - run: pnpm test
+      - name: Read Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('./web/node_modules/@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium
       - name: Install Playwright browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm --filter web exec playwright install --with-deps chromium
+      # The cache holds the browser only; its system libraries still come from apt.
+      - name: Install Playwright system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: pnpm --filter web exec playwright install-deps chromium
       - name: Migrate dev database for end-to-end tests
         working-directory: server
         run: node ace migration:run --force
         env:
           DB_DATABASE: calepin_test
-      - run: pnpm test:e2e --max-failures=3
+      - run: pnpm test:e2e --max-failures=3 --shard=${{ matrix.shard }}/3
         env:
           DB_DATABASE: calepin_test
           # The suite signs up one account per spec file and a few more.
