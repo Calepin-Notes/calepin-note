@@ -10,7 +10,7 @@ import {
 import i18nManager from '@adonisjs/i18n/services/main'
 import { setupHttpGroup } from '#tests/utils/http'
 import { usePlanEntitlements } from '#tests/utils/plans'
-import { exhaustLimiter, pushAs } from '#tests/utils/sync'
+import { exhaustLimiter, pullAs, pushAs } from '#tests/utils/sync'
 import { createAgentToken, mcpUrl } from '#tests/utils/agents'
 import { imageBytes, uploadAs } from '#tests/utils/attachments'
 import { UserFactory } from '#database/factories/user_factory'
@@ -152,7 +152,12 @@ test.group('Plans: MCP server', (group) => {
     const response = await initializeMcp(secret)
 
     assert.equal(response.status, 403)
-    assert.equal(((await response.json()) as ApiErrorBody).code, planErrorCodes.mcpNotIncluded)
+    const body = (await response.json()) as ApiErrorBody
+    assert.equal(body.code, planErrorCodes.mcpNotIncluded)
+    const key = `errors.${planErrorCodes.mcpNotIncluded}`
+    const messages = ['en', 'fr'].map((locale) => i18nManager.locale(locale).t(key))
+    assert.oneOf(body.message, messages)
+    assert.notInclude(messages, key)
   })
 
   test('MCP requests follow the per-account limit of the plan', async ({ assert, cleanup }) => {
@@ -195,6 +200,25 @@ test.group('Plans: sync', (group) => {
     await exhaustLimiter({ name: 'sync_push', key: `user:${user.id}`, limit: 2 })
 
     const response = await pushAs(client, user, [])
+
+    response.assertStatus(200)
+  })
+
+  test('pulls follow the per-account limit of the plan', async ({ client, cleanup }) => {
+    cleanup(usePlanEntitlements({ rateLimits: { syncPullPerMinute: 2 } }))
+    const user = await UserFactory.create()
+    await exhaustLimiter({ name: 'sync_pull', key: `user:${user.id}`, limit: 2 })
+
+    const response = await pullAs(client, user)
+
+    response.assertStatus(429)
+  })
+
+  test('the free plan allows more pulls than that', async ({ client }) => {
+    const user = await UserFactory.create()
+    await exhaustLimiter({ name: 'sync_pull', key: `user:${user.id}`, limit: 2 })
+
+    const response = await pullAs(client, user)
 
     response.assertStatus(200)
   })

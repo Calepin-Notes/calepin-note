@@ -11,8 +11,11 @@ export interface PlanOverrides extends Partial<Omit<PlanEntitlements, 'rateLimit
 
 /** A `PlanService` that grants every account the same, given entitlements. */
 class FixedPlanService extends PlanService {
-  constructor(private entitlements: PlanEntitlements) {
-    super(new Clock())
+  constructor(
+    clock: Clock,
+    private entitlements: PlanEntitlements
+  ) {
+    super(clock)
   }
 
   entitlementsOf(_holder: PlanHolder): PlanEntitlements {
@@ -33,6 +36,9 @@ export function usePlanEntitlements(overrides: PlanOverrides): () => void {
     ...overrides,
     rateLimits: { ...free.rateLimits, ...overrides.rateLimits },
   }
-  app.container.swap(PlanService, () => new FixedPlanService(entitlements))
+  app.container.swap(
+    PlanService,
+    async (resolver) => new FixedPlanService(await resolver.make(Clock), entitlements)
+  )
   return () => app.container.restore(PlanService)
 }

@@ -30,3 +30,9 @@ no route, no provider, no dependency.
 1. Add its name to `plans` in `@calepin/shared` (`shared/src/entities.ts`).
 2. Add a migration that replaces the `users_plan_check` constraint.
 3. Add its row to `planCatalogue` (`app/constants/plans.ts`).
+4. Expose the account's storage quota to the SPA: add `storage_quota_bytes`
+   (from `PlanService.storageQuotaBytes`) to the auth user transformer
+   (`app/transformers/auth_user_transformer.ts`) and its shared contract,
+   then read it in `web/src/attachments/library.ts` instead of the free-plan
+   constant `maxAttachmentsBytesPerUser`, so that the client pre-check
+   matches the server quota.

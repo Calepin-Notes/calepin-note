@@ -6,6 +6,7 @@ import { AccessTokenLimitReachedError, AccessTokenNameTakenError } from '#except
 import { PlanMcpNotIncludedError } from '#exceptions/plan_errors'
 import { UserFactory } from '#database/factories/user_factory'
 import { usePlanEntitlements } from '#tests/utils/plans'
+import { truncateDb } from '#tests/utils/db'
 
 test.group('AccessTokenService.create', (group) => {
   group.each.setup(() => testUtils.db().withGlobalTransaction())
@@ -53,5 +54,30 @@ test.group('AccessTokenService.create', (group) => {
     const error = await service.create(user, { name: 'agent', ability: 'read' }).catch((e) => e)
 
     assert.instanceOf(error, AccessTokenNameTakenError)
+  })
+})
+
+/**
+ * Real concurrency needs real connections: no global transaction here, the
+ * tables are emptied instead.
+ */
+test.group('AccessTokenService.create under concurrency', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('two concurrent creations at the cap leave exactly the cap', async ({ assert, cleanup }) => {
+    cleanup(usePlanEntitlements({ maxAccessTokens: 2 }))
+    const service = await app.container.make(AccessTokenService)
+    const user = await UserFactory.create()
+    await service.create(user, { name: 'one', ability: 'read' })
+
+    const results = await Promise.allSettled([
+      service.create(user, { name: 'two', ability: 'read' }),
+      service.create(user, { name: 'three', ability: 'read' }),
+    ])
+
+    const rejected = results.filter((result) => result.status === 'rejected')
+    assert.lengthOf(rejected, 1)
+    assert.instanceOf(rejected[0]!.reason, AccessTokenLimitReachedError)
+    assert.lengthOf(await service.list(user), 2)
   })
 })
