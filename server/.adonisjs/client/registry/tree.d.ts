@@ -42,6 +42,9 @@ export interface ApiDefinition {
   }
   account: {
     update: typeof routes['account.update']
+    email: {
+      confirm: typeof routes['account.email.confirm']
+    }
     twoFactor: {
       setup: typeof routes['account.twoFactor.setup']
       confirm: typeof routes['account.twoFactor.confirm']

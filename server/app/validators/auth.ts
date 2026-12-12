@@ -1,9 +1,10 @@
 import vine from '@vinejs/vine'
-import { locales, passwordRules } from '@calepin/shared'
-
-const email = () => vine.string().trim().email().maxLength(254)
-const password = () =>
-  vine.string().minLength(passwordRules.minLength).maxLength(passwordRules.maxLength)
+import { locales } from '@calepin/shared'
+import {
+  emailField as email,
+  newPasswordField as password,
+  passwordToCheckField,
+} from '#validators/rules/credentials'
 const token = () => vine.string().trim().minLength(20).maxLength(200)
 
 export const registerValidator = vine.create({
@@ -14,7 +15,7 @@ export const registerValidator = vine.create({
 
 export const loginValidator = vine.create({
   email: email(),
-  password: vine.string().maxLength(passwordRules.maxLength),
+  password: passwordToCheckField(),
 })
 
 export const verifyEmailValidator = vine.create({

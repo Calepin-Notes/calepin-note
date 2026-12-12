@@ -9,6 +9,7 @@ export const controllers = {
   AccountDeletion: () => import('#controllers/account_deletion_controller'),
   AccountExport: () => import('#controllers/account_export_controller'),
   Attachments: () => import('#controllers/attachments_controller'),
+  EmailChange: () => import('#controllers/email_change_controller'),
   EmailVerification: () => import('#controllers/email_verification_controller'),
   Mcp: () => import('#controllers/mcp_controller'),
   NoteRevisions: () => import('#controllers/note_revisions_controller'),

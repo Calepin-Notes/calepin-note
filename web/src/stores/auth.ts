@@ -1,11 +1,13 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
+import { isLocale } from '@calepin/shared'
 import type {
   AuthUser,
   LoginInput,
   RegisterInput,
   TwoFactorChallengeResponse,
   TwoFactorCodeInput,
+  UpdateAccountInput,
 } from '@calepin/shared'
 import { authApi } from '@/api/auth'
 import { accountApi } from '@/api/account'
@@ -13,7 +15,7 @@ import { accountDeletionApi } from '@/api/account_deletion'
 import { pendingDeletionPurgeAt } from '@/helpers/account_deletion'
 import { deviceTimeZone, timeZoneToRecord } from '@/helpers/time_zone'
 import { ApiError } from '@/api/errors'
-import { setLocale } from '@/i18n'
+import { i18n, setLocale } from '@/i18n'
 import {
   hasPendingLogout,
   isSessionChangeElsewhere,
@@ -90,6 +92,14 @@ export interface PendingDeletion {
   /** ISO 8601 date-time of the purge. */
   purgeAt: string
 }
+/** The body of a password change: the new password, proven by the current one. */
+export type ChangePasswordInput = Required<Pick<UpdateAccountInput, 'currentPassword' | 'password'>>
+
+/** The body of an e-mail change request: the new address, proven by the current password. */
+export type EmailChangeInput = Required<Pick<UpdateAccountInput, 'currentPassword' | 'email'>>
+
+/** How a sign-in request ended: a session, or the second step still to pass. */
+export type SignInOutcome = 'signed-in' | 'two-factor'
 
 /**
  * Signed-in user, fed by GET /api/auth/me and updated by login/logout.
@@ -228,6 +238,7 @@ export const useAuthStore = defineStore('auth', () => {
       user.value = profile
       writeCachedUser(localStorage, profile)
       theme.setFamily(profile.theme ?? defaultThemeFamily)
+      setLocale(profile.locale)
     } catch {
       // Unreachable now: the next load answers the account's profile.
     }
@@ -238,6 +249,13 @@ export const useAuthStore = defineStore('auth', () => {
     if (!user.value) return
     const toRecord = themeFamilyToRecord(user.value.theme, family)
     if (toRecord) updatePreferences({ theme: toRecord })
+  })
+
+  // The language chosen anywhere in the app (settings, language menu) is
+  // recorded on the account: every device and the e-mails then use it.
+  watch(i18n.global.locale, (locale) => {
+    if (!user.value || !isLocale(locale) || locale === user.value.locale) return
+    updatePreferences({ locale })
   })
 
   const onOnline = () => void recordPreferences()
@@ -409,6 +427,41 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  /**
+   * Changes the password, proven by the current one (online only). The
+   * server signs the account's other sessions out; this one stays open.
+   */
+  async function changePassword(input: ChangePasswordInput): Promise<void> {
+    if (!user.value) return
+    setUser(await accountApi.update(input))
+  }
+
+  /**
+   * Asks to move the account to another address, proven by the current
+   * password (online only): a link goes to the new address, and the
+   * account keeps its address until the link is opened.
+   */
+  async function requestEmailChange(input: EmailChangeInput): Promise<void> {
+    if (!user.value) return
+    setUser(await accountApi.update(input))
+  }
+
+  /**
+   * Opens the link sent to the new address, signed in or not. A signed-in
+   * tab then shows the new address (best effort: the next load answers it).
+   */
+  async function confirmEmailChange(token: string): Promise<void> {
+    await accountApi.confirmEmailChange({ token })
+    const id = user.value?.id
+    if (!id) return
+    try {
+      const profile = await authApi.me()
+      if (user.value?.id === profile.id) setUser(profile)
+    } catch {
+      // Unreachable now: the address was changed all the same.
+    }
+  }
+
   async function register(input: RegisterInput) {
     await signIn(input.email, () => authApi.register(input))
   }
@@ -450,6 +503,9 @@ export const useAuthStore = defineStore('auth', () => {
     forgetPendingDeletion,
     cancelTwoFactor,
     setTwoFactorEnabled,
+    changePassword,
+    requestEmailChange,
+    confirmEmailChange,
     register,
     verifyEmail,
     logout,
