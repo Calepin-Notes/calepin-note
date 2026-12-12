@@ -119,7 +119,10 @@ test('opens the viewer on a double-click, closes it with Escape and deletes the 
   await page.keyboard.press('Escape')
   await expect(viewer).toBeHidden()
 
-  await image.focus()
+  // The browser puts the focus back before the dialog's `close` event empties the viewer:
+  // wait for that event, or an early Enter is wiped by it.
+  await expect(page.getByTestId('image-viewer').locator('h2')).toHaveCount(0)
+  await expect(image).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(viewer).toBeVisible()
   await viewer.getByRole('button', { name: 'Delete the image' }).click()

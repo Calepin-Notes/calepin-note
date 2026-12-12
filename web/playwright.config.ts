@@ -51,8 +51,13 @@ export default defineConfig({
     {
       // AdonisJS only: no test loads the Vite dev server. A running `pnpm dev` is reused.
       command: 'pnpm --dir .. --filter @calepin/shared build && pnpm --dir .. --filter server dev',
-      // The suite signs up more accounts per hour than the default limit allows.
-      env: { REGISTRATION_LIMIT_PER_HOUR: '1000' },
+      // The suite signs up, signs in and asks for mails far more often than the default limits
+      // allow: its parallel workers share one IP address.
+      env: {
+        REGISTRATION_LIMIT_PER_HOUR: '1000',
+        AUTH_LIMIT_PER_MINUTE: '1000',
+        EMAILS_LIMIT_PER_15_MINUTES: '1000',
+      },
       // Any answer means the API is up (401 without a session).
       url: 'http://localhost:3333/api/auth/me',
       reuseExistingServer: !process.env.CI,

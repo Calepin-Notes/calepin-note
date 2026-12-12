@@ -46,6 +46,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   // Rate limiting
   LIMITER_STORE: Env.schema.enum(['database', 'memory'] as const),
   REGISTRATION_LIMIT_PER_HOUR: Env.schema.number.optional(),
+  AUTH_LIMIT_PER_MINUTE: Env.schema.number.optional(),
+  EMAILS_LIMIT_PER_15_MINUTES: Env.schema.number.optional(),
 
   // Attachments: directory of the stored files (relative to the server root)
   ATTACHMENTS_DIR: Env.schema.string.optional(),

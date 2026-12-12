@@ -3,6 +3,7 @@ import User from '#models/user'
 import AuthLinkMail from '#mails/auth_link_mail'
 import { fakeMailer, setupHttpGroup } from '#tests/utils/http'
 import { lastMailedToken } from '#tests/utils/mails'
+import { authLimitPerMinute } from '#start/limiter'
 
 async function registerAndGetToken(client: import('@japa/api-client').ApiClient) {
   await client
@@ -13,6 +14,19 @@ async function registerAndGetToken(client: import('@japa/api-client').ApiClient)
 
 test.group('E-mail verification', (group) => {
   setupHttpGroup(group)
+
+  test('limits the confirmations an IP address may send per minute', async ({ client }) => {
+    await Promise.all(
+      Array.from({ length: authLimitPerMinute }, () =>
+        client.post('/api/auth/verify-email').json({ token: 'unknown' })
+      )
+    )
+
+    const response = await client.post('/api/auth/verify-email').json({ token: 'unknown' })
+
+    response.assertStatus(429)
+    response.assertBodyContains({ code: 'E_TOO_MANY_REQUESTS' })
+  })
 
   test('verifies the address with the mailed token', async ({ client, assert }) => {
     const token = await registerAndGetToken(client)
