@@ -25,3 +25,9 @@ export const LazyNotePreview = defineAsyncComponent(async () => {
 export const LazyTwoFactorQrCode = defineAsyncComponent(
   () => import('@/components/settings/security/TwoFactorQrCode.vue')
 )
+
+/** The body of a shared note on its public page: the same renderer, KaTeX loaded with it. */
+export const LazySharedNoteBody = defineAsyncComponent(async () => {
+  const [body] = await Promise.all([import('@/components/share/SharedNoteBody.vue'), loadMath()])
+  return body.default
+})

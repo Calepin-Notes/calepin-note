@@ -242,6 +242,58 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/attachments_controller').default['destroy']>>>
     }
   }
+  'notes.share.store': {
+    methods: ["POST"]
+    pattern: '/api/notes/:id/share'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/note_shares_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/note_shares_controller').default['store']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/note_shares_controller').default['store']>>>
+    }
+  }
+  'notes.share.destroy': {
+    methods: ["DELETE"]
+    pattern: '/api/notes/:id/share'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/note_shares_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/note_shares_controller').default['destroy']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/note_shares_controller').default['destroy']>>>
+    }
+  }
+  'shared.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/shared/:slug'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { slug: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/public_shares_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/public_shares_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/public_shares_controller').default['show']>>>
+    }
+  }
+  'shared.attachment': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/shared/:slug/attachments/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { slug: ParamValue; id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/public_shares_controller').default['attachment']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/public_shares_controller').default['attachment']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/public_shares_controller').default['attachment']>>>
+    }
+  }
   'account.update': {
     methods: ["PATCH"]
     pattern: '/api/account'

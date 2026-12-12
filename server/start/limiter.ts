@@ -53,6 +53,12 @@ export const apiRateLimits = {
   /** Uploads, downloads and deletions: a note with many images loads them all at once. */
   attachmentsPerUser: 300,
   attachmentsPerIp: 1200,
+  /**
+   * Public links (no account: per IP only). A page asks for the note once,
+   * then for all of its images at once.
+   */
+  publicSharePerIp: 120,
+  publicShareAttachmentsPerIp: 600,
   revisionsPerUser: 60,
   revisionsPerIp: 300,
   /** Token creations per account and per hour (free plan, phase 13 scales it). */
@@ -208,3 +214,20 @@ export const throttleStatsIp = limiter.define('stats_ip', (ctx) => {
     .every(rateLimitWindow)
     .usingKey(`ip:${ctx.request.ip()}`)
 })
+
+export const throttlePublicShareIp = limiter.define('public_share_ip', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.publicSharePerIp)
+    .every(rateLimitWindow)
+    .usingKey(`ip:${ctx.request.ip()}`)
+})
+
+export const throttlePublicShareAttachmentsIp = limiter.define(
+  'public_share_attachments_ip',
+  (ctx) => {
+    return limiter
+      .allowRequests(apiRateLimits.publicShareAttachmentsPerIp)
+      .every(rateLimitWindow)
+      .usingKey(`ip:${ctx.request.ip()}`)
+  }
+)

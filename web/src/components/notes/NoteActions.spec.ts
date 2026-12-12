@@ -9,6 +9,7 @@ import { useEditorStore } from '@/stores/editor'
 import { useExportsStore } from '@/stores/exports'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
+import { useSharesStore } from '@/stores/shares'
 import { useTemplatesStore } from '@/stores/templates'
 import NoteActions from './NoteActions.vue'
 
@@ -114,6 +115,7 @@ test('opens when the actions shortcut is requested', async () => {
       'Pin to the top',
       'Duplicate',
       'Revision history',
+      'Share…',
       'Save as template',
       'Export as Markdown',
       'Export as HTML',
@@ -146,6 +148,41 @@ test('opens the revision history in a dialog', async () => {
   await eventually(() => expect(wrapper.find('[data-testid="revision-history"]').exists()).toBe(true))
   expect(wrapper.get('dialog h2').text()).toBe('Revision history')
   await eventually(() => expect(wrapper.text()).toContain('No revisions yet.'))
+})
+
+test('opens the share dialog from the menu', async () => {
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
+
+  await choose(wrapper, 'Share…')
+
+  expect(useSharesStore().dialogNoteId).toBe(noteId)
+  await eventually(() => expect(wrapper.find('[data-testid="share-dialog"]').exists()).toBe(true))
+  expect(wrapper.get('[data-testid="share-dialog"]').text()).toContain('Anyone with the link')
+})
+
+test('opens the share dialog when the command asks for this note, not for another one', async () => {
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
+
+  useSharesStore().openDialog('another-note')
+  await nextTick()
+  const forAnother = wrapper.find('[data-testid="share-dialog"]').exists()
+  useSharesStore().openDialog(noteId)
+
+  expect(forAnother).toBe(false)
+  await eventually(() => expect(wrapper.find('[data-testid="share-dialog"]').exists()).toBe(true))
+})
+
+test('never shares a note in the trash', async () => {
+  await useNotesStore().trash([noteId])
+  await eventually(() => expect(current().trashed_at).not.toBeNull())
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
+
+  useSharesStore().openDialog(noteId)
+  await nextTick()
+  await wrapper.get('button[aria-haspopup]').trigger('click')
+
+  expect(itemLabels(wrapper)).not.toContain('Share…')
+  expect(wrapper.find('[data-testid="share-dialog"]').exists()).toBe(false)
 })
 
 test('exports the note as Markdown and as HTML', async () => {

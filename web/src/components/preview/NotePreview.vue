@@ -6,7 +6,7 @@ import 'katex/dist/katex.min.css'
 import { matchesShortcut } from '@/helpers/keyboard'
 import { decodeFragment, parseNoteLink, type NoteLink } from '@/helpers/note_links'
 import { blockIndexForLine, lineAtScroll } from '@/helpers/source_lines'
-import { anchorId } from '@/markdown/sanitize'
+import { anchorElement, copyCodeBlock } from '@/helpers/preview_dom'
 import { useEditorLabels } from '@/composables/useEditorLabels'
 import { usePreviewDiagrams } from '@/composables/usePreviewDiagrams'
 import { usePreviewHtml } from '@/composables/usePreviewHtml'
@@ -55,11 +55,7 @@ const images = usePreviewImages(
 const isEmpty = computed(() => props.source.trim() === '')
 
 function copyCode(button: HTMLElement): void {
-  const code = button.closest('.code-block')?.querySelector('code')?.textContent ?? ''
-  void navigator.clipboard?.writeText(code).then(() => {
-    button.dataset.copied = 'true'
-    button.title = t('editor.preview.copied')
-  })
+  void copyCodeBlock(button, t('editor.preview.copied'))
 }
 
 function onTask(input: HTMLInputElement, event: Event): void {
@@ -135,7 +131,7 @@ function topLine(): number {
 }
 
 function scrollToHeading(slug: string): void {
-  root.value?.querySelector(`[id="${CSS.escape(anchorId(slug))}"]`)?.scrollIntoView({ block: 'start' })
+  anchorElement(root.value, slug)?.scrollIntoView({ block: 'start' })
 }
 
 defineExpose({ scrollToLine, scrollToHeading, topLine, openSearch: () => (search.open.value = true) })

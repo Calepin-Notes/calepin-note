@@ -15,7 +15,7 @@ export function isSyncEntity(value: unknown): value is SyncEntity {
  * Entities a pull returns but a push never accepts: they are written by
  * the server only (agent activity, SPEC §5).
  */
-export const pullOnlyEntities = ['agent_activity', 'attachments'] as const
+export const pullOnlyEntities = ['agent_activity', 'attachments', 'shared_notes'] as const
 export type PullOnlyEntity = (typeof pullOnlyEntities)[number]
 
 /** Every entity a pull may return. */

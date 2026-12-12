@@ -14,6 +14,8 @@ export interface PullCursor {
   includeActivity?: boolean
   /** Also read attachment metadata (`pullIncludeAttachmentsParam`). */
   includeAttachments?: boolean
+  /** Also read the public links (`pullIncludeSharesParam`). */
+  includeShares?: boolean
 }
 
 /**
@@ -36,6 +38,7 @@ export default class SyncPullService {
         for (const entity of entitiesToPull({
           includeActivity: cursor.includeActivity ?? false,
           includeAttachments: cursor.includeAttachments ?? false,
+          includeShares: cursor.includeShares ?? false,
         })) {
           pages.push(await this.readTable(trx, { entity, ownerId: user.id, cursor }))
         }

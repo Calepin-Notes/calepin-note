@@ -22,6 +22,8 @@ export const syncStateKeys = {
   initialPullDone: 'initial_pull_done',
   /** Set once the pull has been (re)started from 0 with attachments included. */
   attachmentsBackfilled: 'attachments_backfilled',
+  /** Same for the public links of notes (`include_shares`). */
+  sharesBackfilled: 'shares_backfilled',
 } as const
 
 /** Every table a sync transaction may touch. */
@@ -37,6 +39,7 @@ export function syncTables(db: LocalDatabase) {
     db.attachments,
     db.attachment_blobs,
     db.attachment_deletions,
+    db.shared_notes,
   ]
 }
 
@@ -123,6 +126,7 @@ export async function applyPullPage(db: LocalDatabase, page: SyncPullResponse): 
     await db.agent_activity.bulkPut(plan.activity)
     await db.attachments.bulkPut(plan.attachments)
     await db.attachment_blobs.bulkDelete(plan.removedAttachments)
+    await db.shared_notes.bulkPut(plan.sharedNotes)
     removed = plan.removedAttachments
     await db.agent_activity.where('created_at').below(activityCutoff(new Date())).delete()
     await db.sync_state.put({ key: syncStateKeys.cursor, value: page.next_seq })
@@ -135,18 +139,24 @@ export async function readCursor(db: LocalDatabase): Promise<number> {
   return typeof entry?.value === 'number' ? entry.value : 0
 }
 
+/** Flags of the pull-only entities sent only when asked for, each needing one pull from 0. */
+const backfillKeys = [syncStateKeys.attachmentsBackfilled, syncStateKeys.sharesBackfilled] as const
+
 /**
- * The server cursor is global and attachments are only sent when asked for
- * (`include_attachments`): a device whose cursor moved before it asked for
- * them would never receive the older ones. Once per device, rewinds the
- * cursor to 0 so that the next pull brings them (applying a page again is
- * idempotent; pending local changes are kept by `planPull`).
+ * The server cursor is global and some entities are only sent when asked
+ * for (`include_attachments`, `include_shares`): a device whose cursor
+ * moved before it asked for them would never receive the older rows. Once
+ * per device and per flag, rewinds the cursor to 0 so that the next pull
+ * brings them (applying a page again is idempotent; pending local changes
+ * are kept by `planPull`). A new device records every flag at once: its
+ * cursor is already 0.
  */
-export async function ensureAttachmentsBackfill(db: LocalDatabase): Promise<void> {
+export async function ensurePullBackfill(db: LocalDatabase): Promise<void> {
   await db.transaction('rw', db.sync_state, async () => {
-    if ((await db.sync_state.get(syncStateKeys.attachmentsBackfilled))?.value === true) return
+    const entries = await db.sync_state.bulkGet([...backfillKeys])
+    if (entries.every((entry) => entry?.value === true)) return
     await db.sync_state.put({ key: syncStateKeys.cursor, value: 0 })
-    await db.sync_state.put({ key: syncStateKeys.attachmentsBackfilled, value: true })
+    await db.sync_state.bulkPut(backfillKeys.map((key) => ({ key, value: true })))
   })
 }
 

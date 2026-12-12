@@ -265,7 +265,7 @@ test('upgrades a v7 database: the task check cache is added, nothing else change
   const db = new LocalDatabase(name)
   await db.open()
 
-  expect(db.verno).toBe(8)
+  expect(db.verno).toBe(9)
   expect((await db.sync_state.get('last_seq'))?.value).toBe(9)
   expect(await db.github_snippets.count()).toBe(1)
   expect(await db.task_checks.count()).toBe(0)
@@ -280,5 +280,53 @@ test('lists task checks by date, for pruning', async () => {
   ])
 
   expect(await db.task_checks.orderBy('at').primaryKeys()).toEqual(['old', 'recent'])
+  db.close()
+})
+
+test('upgrades a v8 database: the public links table is added empty, the cursor is kept', async () => {
+  const v8 = new Dexie(name)
+  v8.version(8).stores({
+    notebooks: 'id, parent_id',
+    notes: 'id, notebook_id, updated_at',
+    tags: 'id',
+    note_tags: 'id, note_id, tag_id',
+    templates: 'id',
+    outbox: '++seq, [entity+id]',
+    bases: '[entity+id]',
+    sync_state: 'key',
+    conflicts: 'id, entity_id, copy_id',
+    sync_failures: '[entity+id]',
+    agent_activity: 'id, created_at',
+    note_summaries: 'id',
+    attachments: 'id, note_id, upload_state',
+    attachment_blobs: 'id',
+    attachment_deletions: 'id',
+    github_snippets: 'key, fetched_at',
+    task_checks: 'id, at',
+  })
+  await v8.table('sync_state').put({ key: 'last_seq', value: 9 })
+  await v8.table('notes').put(buildNote({ userId: 'u', id: 'n1', now }, { notebookId: 'nb', title: 'Kept' }))
+  v8.close()
+
+  const db = new LocalDatabase(name)
+  await db.open()
+
+  expect(db.verno).toBe(9)
+  expect((await db.sync_state.get('last_seq'))?.value).toBe(9)
+  expect(await db.notes.count()).toBe(1)
+  expect(await db.shared_notes.count()).toBe(0)
+  db.close()
+})
+
+test('finds the public links of a note', async () => {
+  const db = new LocalDatabase(name)
+  const base = { user_id: 'u', revision: 1, sync_seq: 1, created_at: now, updated_at: now, deleted_at: null }
+  await db.shared_notes.bulkPut([
+    { ...base, id: 's1', note_id: 'n1', public_slug: 'a', revoked_at: now },
+    { ...base, id: 's2', note_id: 'n1', public_slug: 'b', revoked_at: null },
+    { ...base, id: 's3', note_id: 'n2', public_slug: 'c', revoked_at: null },
+  ])
+
+  expect(await db.shared_notes.where('note_id').equals('n1').primaryKeys()).toEqual(['s1', 's2'])
   db.close()
 })

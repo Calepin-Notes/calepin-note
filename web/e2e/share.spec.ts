@@ -1,0 +1,272 @@
+import { expect, test, type Browser, type Page } from '@playwright/test'
+import { violations } from './axe'
+import { attachmentStatus, expectImageShown, pastePng } from './image'
+import { signIn, signUp } from './session'
+
+/**
+ * Sharing a note by public link (SPEC §8.8): the owner creates and revokes
+ * the link from the note's menu; a visitor without any session reads the
+ * note on `/s/<slug>`.
+ */
+let email: string
+
+/** One account for the file (registration is rate limited). */
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage()
+  email = await signUp(page, 'share')
+  await page.close()
+})
+
+/** A cycle runs 2 s after a write; leave room for slow machines. */
+const syncTimeout = { timeout: 20_000 }
+
+const panel = (page: Page) => page.getByTestId('note-panel')
+const content = (page: Page) => panel(page).getByRole('textbox', { name: 'Content' })
+const noteList = (page: Page) => page.getByTestId('note-list')
+const syncState = (page: Page) => page.getByTestId('sync-state')
+const shareDialog = (page: Page) => page.getByRole('dialog', { name: 'Share this note' })
+/** The row of a note in the list (the account's other notes may be shared too). */
+const noteRow = (page: Page, title: string) =>
+  noteList(page).getByTestId('note-item').filter({ hasText: title })
+const publicPage = (page: Page) => page.getByTestId('shared-note-page')
+const publicBody = (page: Page) => page.getByTestId('shared-note-body')
+
+async function openSignedIn(browser: Browser): Promise<Page> {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await signIn(page, email, { goto: true })
+  await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+  await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+  return page
+}
+
+/** A visitor: a fresh browser context, without session nor local data. */
+async function openAsVisitor(browser: Browser, url: string): Promise<Page> {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  await page.goto(url)
+  return page
+}
+
+async function createNote(page: Page, title: string, body: string): Promise<void> {
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill(title)
+  await content(page).click()
+  await page.keyboard.insertText(body)
+  await expect(noteList(page).getByRole('button', { name: title })).toBeVisible()
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+}
+
+async function openShareDialog(page: Page): Promise<void> {
+  await panel(page).getByRole('button', { name: 'Note actions' }).click()
+  await page.getByRole('menuitem', { name: 'Share…' }).click()
+  await expect(shareDialog(page)).toBeVisible()
+}
+
+/** Creates the public link of the open note and returns it. */
+async function share(page: Page): Promise<string> {
+  await openShareDialog(page)
+  await shareDialog(page).getByRole('button', { name: 'Create public link' }).click()
+  const link = shareDialog(page).getByTestId('copyable-value')
+  await expect(link).toHaveText(/\/s\/[A-Za-z0-9_-]{22}$/)
+  return (await link.textContent()) ?? ''
+}
+
+test('shares a note by a public link that a visitor without session can read, then revokes it', async ({
+  browser,
+}) => {
+  const page = await openSignedIn(browser)
+  await createNote(page, 'Trip plan', '## Steps\n\n- [ ] pack the bags\n\nSome **important** text.\n')
+
+  const url = await share(page)
+
+  expect(new URL(url).origin).toBe(new URL(page.url()).origin)
+  await expect(shareDialog(page).getByRole('link', { name: 'Open' })).toHaveAttribute('target', '_blank')
+  expect(await violations(page)).toEqual([])
+  await shareDialog(page).getByRole('button', { name: 'Close' }).click()
+  await expect(shareDialog(page)).toBeHidden()
+  await expect(panel(page).getByTestId('shared-badge')).toBeVisible()
+  await expect(noteRow(page, 'Trip plan').getByTestId('shared-badge')).toBeVisible()
+
+  // A visitor, in a browser that never signed in.
+  const visitor = await openAsVisitor(browser, url)
+  await expect(visitor.getByRole('heading', { level: 1, name: 'Trip plan' })).toBeVisible()
+  await expect(publicBody(visitor).getByRole('heading', { level: 2, name: 'Steps' })).toBeVisible()
+  await expect(publicBody(visitor).locator('strong')).toHaveText('important')
+  await expect(publicBody(visitor).getByRole('checkbox')).toBeDisabled()
+  await expect(visitor.getByText(/Last updated on/)).toBeVisible()
+  await expect(visitor).toHaveTitle('Trip plan')
+  await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
+  // No app chrome, no account data.
+  await expect(visitor.getByText('Signed in as')).toHaveCount(0)
+  await expect(visitor.getByTestId('note-list')).toHaveCount(0)
+  await expect(visitor.getByTestId('sidebar-column')).toHaveCount(0)
+  await expect(visitor.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
+  expect(await visitor.evaluate(async () => (await indexedDB.databases()).length)).toBe(0)
+  expect(await violations(visitor)).toEqual([])
+
+  // The owner reloads without the server answering a pull: the state comes from Dexie.
+  await page.route('**/api/sync/pull**', (route) => route.abort())
+  await page.reload()
+  await noteList(page).getByRole('button', { name: 'Trip plan' }).click()
+  await expect(panel(page).getByTestId('shared-badge')).toBeVisible()
+  await openShareDialog(page)
+  await expect(shareDialog(page).getByTestId('copyable-value')).toHaveText(url)
+  await shareDialog(page).getByRole('button', { name: 'Close' }).click()
+  await page.unroute('**/api/sync/pull**')
+
+  // An edit reaches the public page once synced.
+  await content(page).click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.insertText('\nAdded after sharing.\n')
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+  await expect(async () => {
+    await visitor.reload()
+    await expect(publicBody(visitor)).toContainText('Added after sharing.', { timeout: 2_000 })
+  }).toPass(syncTimeout)
+
+  // Revoked: the link stops working for the visitor.
+  await openShareDialog(page)
+  await shareDialog(page).getByRole('button', { name: 'Revoke link' }).click()
+  await expect(shareDialog(page)).toContainText('Revoke this link?')
+  await shareDialog(page).getByRole('button', { name: 'Revoke', exact: true }).click()
+  await expect(shareDialog(page).getByRole('button', { name: 'Create public link' })).toBeVisible()
+  await expect(shareDialog(page).getByTestId('copyable-value')).toHaveCount(0)
+  await shareDialog(page).getByRole('button', { name: 'Close' }).click()
+  await expect(panel(page).getByTestId('shared-badge')).toHaveCount(0)
+  await expect(noteRow(page, 'Trip plan').getByTestId('shared-badge')).toHaveCount(0)
+
+  await visitor.reload()
+  await expect(
+    visitor.getByRole('heading', { name: 'This link does not exist or is no longer shared' })
+  ).toBeVisible()
+  await expect(visitor.getByText('Trip plan')).toHaveCount(0)
+  expect(await violations(visitor)).toEqual([])
+
+  // Still not shared after a reload of the owner's app.
+  await page.reload()
+  await noteList(page).getByRole('button', { name: 'Trip plan' }).click()
+  await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Trip plan')
+  await expect(panel(page).getByTestId('shared-badge')).toHaveCount(0)
+  await expect(noteRow(page, 'Trip plan').getByTestId('shared-badge')).toHaveCount(0)
+  await page.context().close()
+  await visitor.context().close()
+})
+
+test('the public page of a signed-in owner shows the note only, and a malformed link is not found', async ({
+  browser,
+}) => {
+  const page = await openSignedIn(browser)
+  await createNote(page, 'Read by its owner', 'Public text.')
+  const url = await share(page)
+
+  // Same browser, signed in: still no app chrome.
+  await page.goto(url)
+  await expect(page.getByRole('heading', { level: 1, name: 'Read by its owner' })).toBeVisible()
+  await expect(publicBody(page)).toContainText('Public text.')
+  await expect(page.getByText('Signed in as')).toHaveCount(0)
+  await expect(page.getByTestId('note-list')).toHaveCount(0)
+
+  await page.goto('/s/not-a-real-link')
+  await expect(publicPage(page)).toHaveAttribute('data-state', 'notFound')
+  await expect(
+    page.getByRole('heading', { name: 'This link does not exist or is no longer shared' })
+  ).toBeVisible()
+
+  await page.goto('/s/AAAAAAAAAAAAAAAAAAAAAA')
+  await expect(publicPage(page)).toHaveAttribute('data-state', 'notFound')
+  await page.context().close()
+})
+
+test('the public page speaks the visitor language and can be retried after a network error', async ({
+  browser,
+}) => {
+  const page = await openSignedIn(browser)
+  await createNote(page, 'Bilingual', 'Text.')
+  const url = await share(page)
+  await page.context().close()
+
+  // French browser, dark system theme.
+  const context = await browser.newContext({ locale: 'fr-FR', colorScheme: 'dark' })
+  const visitor = await context.newPage()
+  let failing = true
+  await visitor.route('**/api/shared/**', (route) => (failing ? route.abort() : route.continue()))
+  await visitor.goto(url)
+
+  await expect(visitor.getByRole('heading', { name: "La note n'a pas pu être chargée" })).toBeVisible()
+  failing = false
+  await visitor.getByRole('button', { name: 'Réessayer' }).click()
+  await expect(visitor.getByRole('heading', { level: 1, name: 'Bilingual' })).toBeVisible()
+  await expect(visitor.getByText(/Dernière mise à jour/)).toBeVisible()
+  await expect(visitor.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(visitor.locator('html')).toHaveAttribute('data-theme', 'dark')
+  expect(await violations(visitor)).toEqual([])
+
+  await visitor.getByLabel('Langue').selectOption('en')
+  await expect(visitor.getByText(/Last updated on/)).toBeVisible()
+  await context.close()
+})
+
+test('offline, a public link cannot be created and nothing is queued; the dialog works from the keyboard', async ({
+  browser,
+}) => {
+  const page = await openSignedIn(browser)
+  await createNote(page, 'Stays private', 'Not for everyone.')
+  await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+
+  await page.context().setOffline(true)
+  // From the command palette, keyboard only.
+  await page.keyboard.press('ControlOrMeta+k')
+  const palette = page.getByRole('dialog', { name: 'Command palette' })
+  await palette.getByRole('combobox').fill('>Share the note')
+  await expect(palette.getByRole('option').first()).toContainText('Share the note')
+  await page.keyboard.press('Enter')
+
+  await expect(shareDialog(page)).toBeVisible()
+  await expect(shareDialog(page).getByRole('button', { name: 'Create public link' })).toBeDisabled()
+  await expect(shareDialog(page).getByTestId('share-offline')).toContainText('You are offline')
+  expect(await violations(page)).toEqual([])
+  await page.keyboard.press('Escape')
+  await expect(shareDialog(page)).toBeHidden()
+  await expect(panel(page).getByTestId('shared-badge')).toHaveCount(0)
+
+  // Back online: nothing was queued, the note is still private and can now be shared.
+  await page.context().setOffline(false)
+  await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+  await openShareDialog(page)
+  await expect(shareDialog(page).getByTestId('copyable-value')).toHaveCount(0)
+  await expect(shareDialog(page).getByRole('button', { name: 'Create public link' })).toBeEnabled()
+  await page.context().close()
+})
+
+test('an image of a shared note is shown to the visitor from the public route of the link', async ({
+  browser,
+}) => {
+  const page = await openSignedIn(browser)
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill('With a picture')
+  await pastePng(content(page), 'holiday.png')
+  await expect(content(page)).toContainText('![holiday](attachment:')
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+  const id = /attachment:([0-9a-f-]{36})/.exec((await content(page).textContent()) ?? '')?.[1] ?? ''
+  await expect.poll(() => attachmentStatus(page, id), { timeout: 30_000 }).toBe(200)
+  const url = await share(page)
+  const slug = url.split('/').at(-1) ?? ''
+
+  const visitor = await openAsVisitor(browser, url)
+
+  const image = publicBody(visitor).locator('img')
+  await expectImageShown(image)
+  await expect(image).toHaveAttribute('src', `/api/shared/${slug}/attachments/${id}`)
+  await expect(image).toHaveAttribute('alt', 'holiday')
+  await expect(image).not.toHaveAttribute('role', 'button')
+  // The account's own route stays closed to the visitor.
+  expect(
+    await visitor.evaluate(
+      async (attachmentId) => (await fetch(`/api/attachments/${attachmentId}`)).status,
+      id
+    )
+  ).toBe(401)
+  await page.context().close()
+  await visitor.context().close()
+})

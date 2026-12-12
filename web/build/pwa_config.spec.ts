@@ -66,6 +66,18 @@ test('falls back to the app shell for navigations, never for the API, and never 
   expect(workbox?.runtimeCaching).toBeUndefined()
 })
 
+test('serves the public page of a shared note from the app shell and never answers its API', () => {
+  const { workbox } = pwaOptions()
+  const denylist = workbox?.navigateFallbackDenylist ?? []
+  const slug = 'AAAAAAAAAAAAAAAAAAAAAA'
+
+  expect(denylist.some((rule) => rule.test(`/s/${slug}`))).toBe(false)
+  expect(denylist.some((rule) => rule.test(`/api/shared/${slug}`))).toBe(true)
+  expect(denylist.some((rule) => rule.test(`/api/shared/${slug}/attachments/a`))).toBe(true)
+  // No runtime cache at all: a revoked link is never answered from the device.
+  expect(workbox?.runtimeCaching).toBeUndefined()
+})
+
 test('asks before updating and registers the worker from the app', () => {
   const options = pwaOptions()
 

@@ -46,6 +46,7 @@ test('an empty page plans nothing', () => {
     activity: [],
     attachments: [],
     removedAttachments: [],
+    sharedNotes: [],
   })
 })
 
@@ -103,4 +104,25 @@ test('ignores an attachment whose deletion is still queued here', () => {
   const plan = planPull([{ entity: 'attachments', data: attachment }], new Set(), new Set(['f1']))
 
   expect(plan.attachments).toEqual([])
+})
+
+test('keeps the public links of notes as they come, revoked ones included', () => {
+  const share = {
+    id: 's1',
+    user_id: 'u1',
+    revision: 2,
+    sync_seq: 12,
+    created_at: '2026-12-10T10:00:00.000Z',
+    updated_at: '2026-12-10T11:00:00.000Z',
+    deleted_at: null,
+    note_id: 'n1',
+    public_slug: 'AAAAAAAAAAAAAAAAAAAAAA',
+    revoked_at: '2026-12-10T11:00:00.000Z',
+  }
+
+  const plan = planPull([{ entity: 'shared_notes', data: share }], new Set())
+
+  expect(plan.sharedNotes).toEqual([share])
+  expect(plan.records.size).toBe(0)
+  expect(plan.bases).toEqual([])
 })

@@ -218,6 +218,31 @@ export class SessionSchema extends BaseModel {
   declare userId: string | null
 }
 
+export class SharedNoteSchema extends BaseModel {
+  static $columns = ['createdAt', 'deletedAt', 'id', 'noteId', 'publicSlug', 'revision', 'revokedAt', 'syncSeq', 'updatedAt', 'userId'] as const
+  $columns = SharedNoteSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare noteId: string
+  @column()
+  declare publicSlug: string
+  @column()
+  declare revision: number
+  @column.dateTime()
+  declare revokedAt: DateTime | null
+  @column()
+  declare syncSeq: number
+  @column.dateTime({ autoCreate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
+}
+
 export class SyncMutationSchema extends BaseModel {
   static $columns = ['createdAt', 'fingerprint', 'mutationId', 'result', 'userId'] as const
   $columns = SyncMutationSchema.$columns

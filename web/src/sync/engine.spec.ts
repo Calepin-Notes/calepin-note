@@ -444,4 +444,23 @@ test('a device that never asked for attachments pulls again from 0, once', async
 
   expect(pull.mock.calls.map((call) => call[0])).toEqual([0, 1])
   expect((await a.db.sync_state.get('attachments_backfilled'))?.value).toBe(true)
+  expect((await a.db.sync_state.get('shares_backfilled'))?.value).toBe(true)
+})
+
+test('a device that pulled attachments before public links existed pulls again from 0, once', async () => {
+  const { notebook } = sampleNote('n1')
+  server.write('notebooks', { ...notebook })
+  const a = await client('device-a')
+  // The state left by the version before public links: cursor moved, attachments asked for.
+  await a.db.sync_state.bulkPut([
+    { key: 'last_seq', value: 1 },
+    { key: 'attachments_backfilled', value: true },
+  ])
+  const pull = vi.spyOn(a.transport, 'pull')
+
+  await a.engine.runCycle()
+  await a.engine.runCycle()
+
+  expect(pull.mock.calls.map((call) => call[0])).toEqual([0, 1])
+  expect((await a.db.sync_state.get('shares_backfilled'))?.value).toBe(true)
 })

@@ -14,6 +14,8 @@ import type NoteRevisionTransformer from '#transformers/note_revision_transforme
 import type NoteTagTransformer from '#transformers/note_tag_transformer'
 import type NoteTransformer from '#transformers/note_transformer'
 import type NotebookTransformer from '#transformers/notebook_transformer'
+import type PublicSharedNoteTransformer from '#transformers/public_shared_note_transformer'
+import type SharedNoteTransformer from '#transformers/shared_note_transformer'
 import type SyncChangeTransformer from '#transformers/sync_change_transformer'
 import type TagTransformer from '#transformers/tag_transformer'
 import type TemplateTransformer from '#transformers/template_transformer'
@@ -54,6 +56,14 @@ export namespace Data {
   export type Notebook = InferData<NotebookTransformer>
   export namespace Notebook {
     export type Variants = InferVariants<NotebookTransformer>
+  }
+  export type PublicSharedNote = InferData<PublicSharedNoteTransformer>
+  export namespace PublicSharedNote {
+    export type Variants = InferVariants<PublicSharedNoteTransformer>
+  }
+  export type SharedNote = InferData<SharedNoteTransformer>
+  export namespace SharedNote {
+    export type Variants = InferVariants<SharedNoteTransformer>
   }
   export type SyncChange = InferData<SyncChangeTransformer>
   export namespace SyncChange {

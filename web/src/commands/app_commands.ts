@@ -1,5 +1,6 @@
 import type { Router } from 'vue-router'
 import { allowsNewNotes } from '@/helpers/note_filters'
+import { canShareNote } from '@/helpers/shared_notes'
 import type { useEditorStore } from '@/stores/editor'
 import type { useLayoutStore } from '@/stores/layout'
 import type { useOnboardingStore } from '@/stores/onboarding'
@@ -7,6 +8,7 @@ import type { useTourStore } from '@/stores/tour'
 import type { useNavigationStore } from '@/stores/navigation'
 import type { usePaletteStore } from '@/stores/palette'
 import type { useSearchStore } from '@/stores/search'
+import type { useSharesStore } from '@/stores/shares'
 import type { useSyncStore } from '@/stores/sync'
 import type { useTemplatesStore } from '@/stores/templates'
 import type { ThemeState } from '@/composables/useTheme'
@@ -23,6 +25,7 @@ export interface AppCommandDeps {
   palette: ReturnType<typeof usePaletteStore>
   sync: ReturnType<typeof useSyncStore>
   search: ReturnType<typeof useSearchStore>
+  shares: Pick<ReturnType<typeof useSharesStore>, 'openDialog'>
   templates: ReturnType<typeof useTemplatesStore>
   onboarding: Pick<ReturnType<typeof useOnboardingStore>, 'relaunch'>
   tour: Pick<ReturnType<typeof useTourStore>, 'start'>
@@ -94,6 +97,15 @@ export function appCommands(deps: AppCommandDeps): AppCommand[] {
       bindings: ['mod+d'],
       enabled: hasNote,
       run: () => (navigation.openNoteId ? deps.duplicateNote(navigation.openNoteId) : undefined),
+    },
+    {
+      // Opens the share dialog of the open note (SPEC §8.8); not for a note in the trash.
+      id: 'note.share',
+      label: 'commands.note.share',
+      context: 'app',
+      bindings: [],
+      enabled: () => canShareNote(navigation.openNote),
+      run: () => (navigation.openNoteId ? deps.shares.openDialog(navigation.openNoteId) : undefined),
     },
     {
       id: 'history.back',

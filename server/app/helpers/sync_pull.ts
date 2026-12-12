@@ -38,10 +38,11 @@ export function mergePullPages<Row extends { syncSeq: number }>(
 export interface PullOptions {
   includeActivity: boolean
   includeAttachments: boolean
+  includeShares: boolean
 }
 
 /**
- * Tables a pull reads: the pull-only ones (agent activity, attachments)
+ * Tables a pull reads: the pull-only ones (agent activity, attachments, public links)
  * only when the client asked for them, so that a client built before they
  * existed never receives rows for a table it does not have.
  */
@@ -49,6 +50,7 @@ export function entitiesToPull(options: PullOptions): readonly PulledEntity[] {
   const optional: Record<PullOnlyEntity, boolean> = {
     agent_activity: options.includeActivity,
     attachments: options.includeAttachments,
+    shared_notes: options.includeShares,
   }
   return pulledEntities.filter((entity) => !isPullOnlyEntity(entity) || optional[entity])
 }

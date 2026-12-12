@@ -9,6 +9,7 @@ import { dragTypes, encodeDraggedIds } from '@/helpers/drag'
 import type { NoteSummary } from '@/helpers/note_summary'
 import type { HighlightTerms } from '@/helpers/note_search'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
+import SharedBadge from '@/components/share/SharedBadge.vue'
 import ConflictBadge from './ConflictBadge.vue'
 import HighlightedText from './HighlightedText.vue'
 import NoteStatusBadge from './NoteStatusBadge.vue'
@@ -25,6 +26,8 @@ interface Props {
   dragIds: readonly string[]
   /** The note is an unresolved conflict copy. */
   conflict?: boolean
+  /** The note has an active public link. */
+  shared?: boolean
   /** Search terms to mark in the title and the excerpt. */
   highlight?: HighlightTerms | null
   /** Part of the body around the first search match, shown instead of the excerpt. */
@@ -35,6 +38,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   conflict: false,
+  shared: false,
   highlight: null,
   snippet: null,
   blinking: false,
@@ -110,6 +114,7 @@ function onDragStart(event: DragEvent) {
           >{{ relative(props.note.updated_at, clock) }}</time
         >
         <ConflictBadge v-if="props.conflict" />
+        <SharedBadge v-if="props.shared" />
         <NoteStatusBadge :status="props.note.status" />
         <TagChip v-for="tag in props.tags" :key="tag.id" :tag="tag" />
       </div>

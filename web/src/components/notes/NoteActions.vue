@@ -8,16 +8,20 @@ import { useNoteTemplates } from '@/composables/useNoteTemplates'
 import { useEditorStore } from '@/stores/editor'
 import { useExportsStore } from '@/stores/exports'
 import { useNotesStore } from '@/stores/notes'
+import { useSharesStore } from '@/stores/shares'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseMenu, { type MenuItem } from '@/components/base/BaseMenu.vue'
 import { useCopy } from '@/composables/useCopy'
+import { canShareNote } from '@/helpers/shared_notes'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import RevisionHistory from '@/components/history/RevisionHistory.vue'
+import NoteShareDialog from '@/components/share/NoteShareDialog.vue'
 
 /**
  * Actions menu of the open note (« ⋯ » or Ctrl/Cmd+J, SPEC §8.1), with the
- * revision history (SPEC §8.4) and the note's export (SPEC §8.8).
+ * revision history (SPEC §8.4), the note's export and its public link
+ * (SPEC §8.8). The share dialog is also opened from the command palette.
  */
 interface Props {
   note: Note
@@ -28,6 +32,7 @@ const { t } = useI18n()
 const notes = useNotesStore()
 const editor = useEditorStore()
 const exports = useExportsStore()
+const shares = useSharesStore()
 const { duplicateNote, restoreNotes } = useNoteActions()
 const { exportNote } = useExport()
 const { saveNoteAsTemplate } = useNoteTemplates()
@@ -35,6 +40,11 @@ const { copyId } = useCopy()
 const confirmDelete = ref(false)
 const historyOpen = ref(false)
 const menu = ref<InstanceType<typeof BaseMenu> | null>(null)
+/** A note in the trash cannot be shared: its dialog never opens. */
+const shareOpen = computed({
+  get: () => shares.dialogNoteId === props.note.id && canShareNote(props.note),
+  set: (isOpen) => (isOpen ? shares.openDialog(props.note.id) : shares.closeDialog()),
+})
 
 const items = computed<MenuItem[]>(() =>
   props.note.trashed_at
@@ -46,6 +56,7 @@ const items = computed<MenuItem[]>(() =>
         { key: 'pin', label: props.note.pinned ? t('notes.editor.unpin') : t('notes.editor.pin') },
         { key: 'duplicate', label: t('notes.editor.duplicate') },
         { key: 'history', label: t('notes.editor.history') },
+        { key: 'share', label: t('share.action') },
         { key: 'saveAsTemplate', label: t('templates.saveAsTemplate') },
         // One export at a time: the items wait while another one runs.
         { key: 'exportMarkdown', label: t('export.note.markdown'), disabled: exports.busy },
@@ -61,6 +72,7 @@ const actions: Record<string, () => unknown> = {
   pin: () => notes.update(props.note.id, { pinned: !props.note.pinned }),
   duplicate: () => duplicateNote(props.note.id),
   history: () => (historyOpen.value = true),
+  share: () => shares.openDialog(props.note.id),
   saveAsTemplate: () => saveNoteAsTemplate(props.note.id),
   exportMarkdown: () => exportNote(props.note.id, 'markdown'),
   exportHtml: () => exportNote(props.note.id, 'html'),
@@ -90,4 +102,5 @@ watch(
       <BaseButton variant="secondary" @click="historyOpen = false">{{ t('sync.history.close') }}</BaseButton>
     </template>
   </BaseDialog>
+  <NoteShareDialog v-model:open="shareOpen" :note-id="props.note.id" />
 </template>

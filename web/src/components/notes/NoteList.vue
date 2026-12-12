@@ -9,6 +9,7 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useSearchStore } from '@/stores/search'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useSyncStore } from '@/stores/sync'
+import { useSharesStore } from '@/stores/shares'
 import { useAgentsStore } from '@/stores/agents'
 import { useTagsStore } from '@/stores/tags'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
@@ -22,6 +23,7 @@ const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
 const tags = useTagsStore()
 const sync = useSyncStore()
+const shares = useSharesStore()
 const agents = useAgentsStore()
 const search = useSearchStore()
 const { newNote, emptyTrash } = useNoteActions()
@@ -85,12 +87,7 @@ function dragIdsFor(id: string): string[] {
     </p>
     <!-- Virtualized (SPEC §12): only the rows in view are rendered, between
          two spacers; each row tells its place in the whole list. -->
-    <div
-      v-else
-      ref="scroller"
-      class="min-h-24 flex-1 overflow-y-auto"
-      data-testid="note-list-scroller"
-    >
+    <div v-else ref="scroller" class="min-h-24 flex-1 overflow-y-auto" data-testid="note-list-scroller">
       <ul
         class="flex flex-col"
         :style="{ paddingTop: `${padding.top}px`, paddingBottom: `${padding.bottom}px` }"
@@ -111,6 +108,7 @@ function dragIdsFor(id: string): string[] {
           :checked="navigation.checkedIds.has(note.id)"
           :drag-ids="dragIdsFor(note.id)"
           :conflict="sync.conflictByCopyId.has(note.id)"
+          :shared="note.trashed_at === null && shares.isShared(note.id)"
           :highlight="highlight"
           :snippet="snippets?.get(note.id) ?? null"
           :blinking="agents.blinking.has(note.id)"

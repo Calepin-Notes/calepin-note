@@ -2,6 +2,7 @@ import {
   expectedUserHeader,
   pullIncludeActivityParam,
   pullIncludeAttachmentsParam,
+  pullIncludeSharesParam,
   syncClientHeader,
   type SyncMutation,
   type SyncPullResponse,
@@ -57,6 +58,7 @@ export const syncApi = {
       limit: String(limit),
       [pullIncludeActivityParam]: 'true',
       [pullIncludeAttachmentsParam]: '1',
+      [pullIncludeSharesParam]: '1',
     })
     return unwrapData(
       await apiRequest<SyncPullResponse | { data: SyncPullResponse }>(

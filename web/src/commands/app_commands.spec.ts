@@ -6,6 +6,9 @@ import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { usePaletteStore } from '@/stores/palette'
 import { useSearchStore } from '@/stores/search'
+import { useNotesStore } from '@/stores/notes'
+import { useSharesStore } from '@/stores/shares'
+import { eventually } from '@/test/library'
 import { useSyncStore } from '@/stores/sync'
 import { useTemplatesStore } from '@/stores/templates'
 import { normalizeBinding } from '@/helpers/key_bindings'
@@ -23,6 +26,7 @@ beforeEach(async () => {
     palette: usePaletteStore(),
     sync: useSyncStore(),
     search: useSearchStore(),
+    shares: useSharesStore(),
     templates: useTemplatesStore(),
     onboarding: { relaunch: vi.fn() },
     tour: { start: vi.fn() },
@@ -176,4 +180,34 @@ test('relaunches the first-launch assistant and restarts the tour', () => {
 
   expect(deps.onboarding.relaunch).toHaveBeenCalledOnce()
   expect(deps.tour.start).toHaveBeenCalledOnce()
+})
+
+test('opens the share dialog of the open note', async () => {
+  const navigation = useNavigationStore()
+  const inbox = useLibraryStore().notebooks[0]?.id ?? ''
+  const note = await useNotesStore().create(inbox)
+  navigation.open(note.id)
+  await eventually(() => expect(navigation.openNote?.id).toBe(note.id))
+
+  const enabled = command('note.share').enabled?.()
+  command('note.share').run()
+
+  expect(enabled).toBe(true)
+  expect(useSharesStore().dialogNoteId).toBe(note.id)
+})
+
+test('does not offer to share without an open note, nor a note in the trash', async () => {
+  const navigation = useNavigationStore()
+  const withoutNote = command('note.share').enabled?.()
+  const inbox = useLibraryStore().notebooks[0]?.id ?? ''
+  const note = await useNotesStore().create(inbox)
+  navigation.open(note.id)
+  await eventually(() => expect(navigation.openNote?.id).toBe(note.id))
+
+  await useNotesStore().trash([note.id])
+  navigation.openNoteId = note.id
+
+  await eventually(() => expect(navigation.openNote?.trashed_at).toBeTruthy())
+  expect(withoutNote).toBe(false)
+  expect(command('note.share').enabled?.()).toBe(false)
 })

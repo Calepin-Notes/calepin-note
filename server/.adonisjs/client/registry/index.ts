@@ -116,6 +116,30 @@ const routes = {
     tokens: [[0,"api"],[0,"attachments"],[1,"id"]],
     types: placeholder as Registry['attachments.destroy']['types'],
   },
+  'notes.share.store': {
+    methods: ["POST"],
+    pattern: '/api/notes/:id/share',
+    tokens: [[0,"api"],[0,"notes"],[1,"id"],[0,"share"]],
+    types: placeholder as Registry['notes.share.store']['types'],
+  },
+  'notes.share.destroy': {
+    methods: ["DELETE"],
+    pattern: '/api/notes/:id/share',
+    tokens: [[0,"api"],[0,"notes"],[1,"id"],[0,"share"]],
+    types: placeholder as Registry['notes.share.destroy']['types'],
+  },
+  'shared.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/shared/:slug',
+    tokens: [[0,"api"],[0,"shared"],[1,"slug"]],
+    types: placeholder as Registry['shared.show']['types'],
+  },
+  'shared.attachment': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/shared/:slug/attachments/:id',
+    tokens: [[0,"api"],[0,"shared"],[1,"slug"],[0,"attachments"],[1,"id"]],
+    types: placeholder as Registry['shared.attachment']['types'],
+  },
   'account.update': {
     methods: ["PATCH"],
     pattern: '/api/account',

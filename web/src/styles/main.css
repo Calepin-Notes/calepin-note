@@ -207,6 +207,10 @@
     & img {
       max-width: 100%;
     }
+    /* Read-only rendering (public page of a shared note): images do not open a viewer. */
+    &.is-static .attachment-image {
+      cursor: auto;
+    }
     & .attachment-image {
       cursor: zoom-in;
       object-fit: contain;

@@ -10,6 +10,7 @@
     "copy": {
       "id": "ID copied",
       "secret": "Token copied",
+      "link": "Link copied",
       "command": "Command copied",
       "setupKey": "Key copied",
       "recoveryCodes": "Recovery codes copied",

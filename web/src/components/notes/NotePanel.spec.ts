@@ -182,6 +182,30 @@ test('shows the conflict banner on a conflict copy only', async () => {
   await eventually(() => expect(wrapper.find('[data-testid="conflict-banner"]').exists()).toBe(true))
 })
 
+test('shows the shared badge while the note has an active public link', async () => {
+  const wrapper = await openNote()
+  const before = wrapper.find('[data-testid="shared-badge"]').exists()
+  const share = {
+    id: 's1',
+    user_id: current().user_id,
+    revision: 1,
+    sync_seq: 1,
+    created_at: '2026-12-10T10:00:00.000Z',
+    updated_at: '2026-12-10T10:00:00.000Z',
+    deleted_at: null,
+    note_id: noteId,
+    public_slug: 'AAAAAAAAAAAAAAAAAAAAAA',
+    revoked_at: null,
+  }
+
+  await useLocalDatabase().shared_notes.put(share)
+  await eventually(() => expect(wrapper.find('[data-testid="shared-badge"]').exists()).toBe(true))
+  await useLocalDatabase().shared_notes.put({ ...share, revoked_at: '2026-12-10T11:00:00.000Z' })
+
+  await eventually(() => expect(wrapper.find('[data-testid="shared-badge"]').exists()).toBe(false))
+  expect(before).toBe(false)
+})
+
 test('takes a server version that replaced the note and does not save the stale draft over it', async () => {
   await useNotesStore().update(noteId, { body: 'line' })
   await eventually(async () => expect(await storedBody()).toBe('line'))

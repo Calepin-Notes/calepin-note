@@ -22,6 +22,10 @@ export type ScannedRoutes = {
     'attachments.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'attachments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'attachments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'notes.share.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'notes.share.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shared.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'shared.attachment': { paramsTuple: [ParamValue,ParamValue]; params: {'slug': ParamValue,'id': ParamValue} }
     'account.update': { paramsTuple?: []; params?: {} }
     'account.twoFactor.setup': { paramsTuple?: []; params?: {} }
     'account.twoFactor.confirm': { paramsTuple?: []; params?: {} }
@@ -50,6 +54,7 @@ export type ScannedRoutes = {
     'auth.verifyEmail.resend': { paramsTuple?: []; params?: {} }
     'sync.push': { paramsTuple?: []; params?: {} }
     'notes.revisions.restore': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
+    'notes.share.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'account.twoFactor.setup': { paramsTuple?: []; params?: {} }
     'account.twoFactor.confirm': { paramsTuple?: []; params?: {} }
     'account.twoFactor.recoveryCodes': { paramsTuple?: []; params?: {} }
@@ -62,6 +67,7 @@ export type ScannedRoutes = {
   DELETE: {
     'auth.twoFactor.cancel': { paramsTuple?: []; params?: {} }
     'attachments.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'notes.share.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'account.twoFactor.destroy': { paramsTuple?: []; params?: {} }
     'tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'mcp.sessions': { paramsTuple?: []; params?: {} }
@@ -72,6 +78,8 @@ export type ScannedRoutes = {
     'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notes.revisions.show': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
     'attachments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shared.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'shared.attachment': { paramsTuple: [ParamValue,ParamValue]; params: {'slug': ParamValue,'id': ParamValue} }
     'tokens.index': { paramsTuple?: []; params?: {} }
     'mcp.sessions': { paramsTuple?: []; params?: {} }
     'stats.task_checks': { paramsTuple?: []; params?: {} }
@@ -84,6 +92,8 @@ export type ScannedRoutes = {
     'notes.revisions.index': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'notes.revisions.show': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
     'attachments.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shared.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
+    'shared.attachment': { paramsTuple: [ParamValue,ParamValue]; params: {'slug': ParamValue,'id': ParamValue} }
     'tokens.index': { paramsTuple?: []; params?: {} }
     'stats.task_checks': { paramsTuple?: []; params?: {} }
     'realtime.events': { paramsTuple?: []; params?: {} }

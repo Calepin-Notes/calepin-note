@@ -14,7 +14,7 @@ import { backoffDelay, delayAfterCycle, syncTimings } from '@/helpers/sync_timin
 import {
   applyPullPage,
   freezeNextBatch,
-  ensureAttachmentsBackfill,
+  ensurePullBackfill,
   markInitialPullDone,
   readCursor,
   reconcileDefaults,
@@ -245,7 +245,7 @@ export class SyncEngine {
 
   private async pullAll(): Promise<void> {
     const { db, transport } = this.options
-    await ensureAttachmentsBackfill(db)
+    await ensurePullBackfill(db)
     let since = await readCursor(db)
     for (;;) {
       const page = await this.request(() => transport.pull(since, defaultPullLimit))

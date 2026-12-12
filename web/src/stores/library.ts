@@ -2,7 +2,16 @@ import { ref, shallowRef, type ShallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import type { Subscription } from 'dexie'
 import { liveQuery } from 'dexie'
-import type { AgentActivity, Note, NoteTag, Notebook, SyncedEntityBase, Tag, Template } from '@calepin/shared'
+import type {
+  AgentActivity,
+  Note,
+  NoteTag,
+  Notebook,
+  SharedNote,
+  SyncedEntityBase,
+  Tag,
+  Template,
+} from '@calepin/shared'
 import type { LocalDatabase } from '@/db/database'
 import { closeLocalDatabase, openLocalDatabase } from '@/db/session'
 import { runWrite, type WriteTransaction } from '@/db/writes'
@@ -38,6 +47,8 @@ export const useLibraryStore = defineStore('library', () => {
   const tags = shallowRef<Tag[]>([])
   const noteTags = shallowRef<NoteTag[]>([])
   const templates = shallowRef<Template[]>([])
+  /** Public links of notes, revoked ones included (the shares store keeps the active ones). */
+  const sharedNotes = shallowRef<SharedNote[]>([])
   /** Latest agent tool calls, newest first (`recentActivityLimit` at most). */
   const agentActivity = shallowRef<AgentActivity[]>([])
   let db: LocalDatabase | null = null
@@ -122,6 +133,7 @@ export const useLibraryStore = defineStore('library', () => {
         mirror(tags, () => opened.tags.toArray()),
         mirror(noteTags, () => opened.note_tags.toArray()),
         mirror(templates, () => opened.templates.toArray()),
+        mirror(sharedNotes, () => opened.shared_notes.toArray()),
         mirrorActivity(opened),
       ])
       ready.value = true
@@ -154,6 +166,7 @@ export const useLibraryStore = defineStore('library', () => {
     tags.value = []
     noteTags.value = []
     templates.value = []
+    sharedNotes.value = []
     agentActivity.value = []
   }
 
@@ -242,6 +255,7 @@ export const useLibraryStore = defineStore('library', () => {
     tags,
     noteTags,
     templates,
+    sharedNotes,
     agentActivity,
     start,
     stop,

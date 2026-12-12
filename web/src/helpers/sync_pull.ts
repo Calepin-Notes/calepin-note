@@ -3,6 +3,7 @@ import {
   isSyncEntity,
   type AgentActivity,
   type Attachment,
+  type SharedNote,
   type SyncChange,
   type SyncEntity,
 } from '@calepin/shared'
@@ -22,6 +23,8 @@ export interface PullPlan {
   attachments: LocalAttachment[]
   /** Ids of pulled attachments that are deleted: their cached file goes. */
   removedAttachments: string[]
+  /** Public links of notes, stored as they come: the server is their only author. */
+  sharedNotes: SharedNote[]
 }
 
 /**
@@ -58,6 +61,9 @@ export function planPull(
     removedAttachments: attachments
       .filter((attachment) => attachment.deleted_at !== null)
       .map((attachment) => attachment.id),
+    sharedNotes: changes
+      .filter((change) => change.entity === 'shared_notes')
+      .map((change) => change.data as unknown as SharedNote),
   }
 }
 

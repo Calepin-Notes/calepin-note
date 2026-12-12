@@ -83,6 +83,7 @@ export default {
         },
       },
     },
+    shared_notes: syncedTable,
     tags: syncedTable,
     note_tags: syncedTable,
     templates: syncedTable,
