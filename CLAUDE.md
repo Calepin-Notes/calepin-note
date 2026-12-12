@@ -27,7 +27,7 @@ server/   AdonisJS 7 API (Lucid + PostgreSQL, VineJS, Japa, session auth + CSRF,
 web/      Vue 3 SPA (Vite, Router, Pinia, Tailwind 4, vue-i18n, Vitest, Playwright); builds into server/public
 shared/   @calepin/shared: brand.ts, entity and API contracts (built to dist/, consumed by server and web)
 desktop/  Tauri 2 (phase 14)
-docker/   docker-compose.yml (Postgres on 5434, Mailpit on 8025/1025), Dockerfiles, Caddyfile
+docker/   docker-compose.yml (Postgres on 5438, Mailpit on 8025/1025), Dockerfiles, Caddyfile
 ```
 
 ## Commands
