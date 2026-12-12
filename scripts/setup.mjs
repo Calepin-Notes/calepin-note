@@ -120,7 +120,7 @@ function main() {
   run(
     'docker',
     ['compose', '-f', composeFile, 'up', '-d', '--wait', 'postgres', 'mailpit'],
-    'A port may already be in use (5434, 8025, 1025): set POSTGRES_HOST_PORT, MAILPIT_UI_PORT or MAILPIT_SMTP_PORT.'
+    'A port may already be in use (5438, 8025, 1025): set POSTGRES_HOST_PORT, MAILPIT_UI_PORT or MAILPIT_SMTP_PORT.'
   )
 
   ensureEnvFile()

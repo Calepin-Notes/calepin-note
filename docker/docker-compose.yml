@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: calepin
       POSTGRES_DB: calepin
     ports:
-      - '${POSTGRES_HOST_PORT:-5434}:5432'
+      - '${POSTGRES_HOST_PORT:-5438}:5432'
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
