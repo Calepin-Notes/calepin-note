@@ -8,7 +8,7 @@ services:
       POSTGRES_PASSWORD: calepin
       POSTGRES_DB: calepin
     ports:
-      - '${POSTGRES_HOST_PORT:-5434}:5432'
+      - '${POSTGRES_HOST_PORT:-5434}:5438'
     volumes:
       - postgres-data:/var/lib/postgresql
       - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -36,7 +36,7 @@ services:
     environment:
       HOST: 0.0.0.0
       DB_HOST: postgres
-      DB_PORT: 5432
+      DB_PORT: 5438
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
       VITE_API_PROXY_TARGET: http://localhost:3333
