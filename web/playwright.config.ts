@@ -24,6 +24,13 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
+  /**
+   * CI would default to `dot`, which hides durations: `list` prints each test
+   * with its time, `github` annotates failures in the PR. Locally `list` stays.
+   */
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
+  /** Ends each run (or shard) with the slowest spec files, to know what to speed up. */
+  reportSlowTests: { max: 10, threshold: 15_000 },
   use: {
     trace: 'retain-on-failure',
   },
