@@ -16,3 +16,10 @@ export class AccessTokenNameTakenError extends DomainException {
     super(message, { status: 409, code: tokenErrorCodes.tokenNameTaken })
   }
 }
+
+/** The account holds as many MCP tokens as its plan allows (`PlanService.maxAccessTokens`). */
+export class AccessTokenLimitReachedError extends DomainException {
+  constructor(message: string = 'Your plan allows no more tokens') {
+    super(message, { status: 403, code: tokenErrorCodes.tokenLimitReached })
+  }
+}

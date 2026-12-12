@@ -5,7 +5,6 @@ import {
   attachmentErrorCodes,
   expectedUserHeader,
   maxAttachmentBytes,
-  maxAttachmentsBytesPerUser,
   type Attachment,
 } from '@calepin/shared'
 import { apiRateLimits } from '#start/limiter'
@@ -21,6 +20,9 @@ import {
 import { UserFactory } from '#database/factories/user_factory'
 import { NoteFactory } from '#database/factories/note_factory'
 import { AttachmentFactory } from '#database/factories/attachment_factory'
+import { planCatalogue } from '#constants/plans'
+
+const freeStorageQuota = planCatalogue.free.storageQuotaBytes
 
 async function rowCount(userId?: string): Promise<number> {
   const query = db.from('attachments')
@@ -30,7 +32,7 @@ async function rowCount(userId?: string): Promise<number> {
 
 /** Rows of 1 MB each until the account holds exactly its quota. */
 async function fillQuota(userId: string, noteId: string, deleted = false) {
-  const count = maxAttachmentsBytesPerUser / maxAttachmentBytes
+  const count = freeStorageQuota / maxAttachmentBytes
   const factory = deleted ? AttachmentFactory.apply('deleted') : AttachmentFactory
   await factory.merge({ userId, noteId, sizeBytes: maxAttachmentBytes }).createMany(count)
 }
@@ -208,7 +210,7 @@ test.group('Attachments: upload', (group) => {
 
     response.assertStatus(413)
     assert.equal((response.body() as { code?: string }).code, attachmentErrorCodes.quotaExceeded)
-    assert.equal(await rowCount(), maxAttachmentsBytesPerUser / maxAttachmentBytes)
+    assert.equal(await rowCount(), freeStorageQuota / maxAttachmentBytes)
   })
 
   test('does not count deleted attachments in the quota', async ({ client }) => {

@@ -1,11 +1,13 @@
 import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
-import { apiRateLimits } from '#start/limiter'
+import { planCatalogue } from '#constants/plans'
 import { setupHttpGroup } from '#tests/utils/http'
 import { exhaustLimiter } from '#tests/utils/sync'
 import { UserFactory } from '#database/factories/user_factory'
 import { NotebookFactory } from '#database/factories/notebook_factory'
 import { callTool, connectAgent, createAgentToken, mcpUrl } from '#tests/utils/agents'
+
+const freeRateLimits = planCatalogue.free.rateLimits
 
 const initialize = {
   jsonrpc: '2.0',
@@ -105,7 +107,11 @@ test.group('MCP: authentication', (group) => {
   test('limits the requests of an account', async ({ assert }) => {
     const user = await UserFactory.create()
     const { secret } = await createAgentToken(user)
-    await exhaustLimiter({ name: 'mcp', key: `user:${user.id}`, limit: apiRateLimits.mcpPerUser })
+    await exhaustLimiter({
+      name: 'mcp',
+      key: `user:${user.id}`,
+      limit: freeRateLimits.mcpPerMinute,
+    })
 
     const response = await rawMcp({ Authorization: `Bearer ${secret}` })
 

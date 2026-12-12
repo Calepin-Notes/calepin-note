@@ -8,7 +8,6 @@ import {
   appRevisionAuthor,
   isAttachmentMimeType,
   maxAttachmentBytes,
-  maxAttachmentsBytesPerUser,
   type AttachmentMimeType,
 } from '@calepin/shared'
 import type User from '#models/user'
@@ -17,6 +16,7 @@ import Note from '#models/note'
 import OwnedRepository from '#services/owned_repository'
 import EntityWriteService from '#services/entity_write_service'
 import RealtimeService from '#services/realtime_service'
+import PlanService from '#services/plan_service'
 import AttachmentStorage from '#services/attachment_storage'
 import { detectImageMimeType } from '#helpers/image_signature'
 import { readLimited } from '#helpers/request_body'
@@ -70,7 +70,8 @@ export default class AttachmentService {
   constructor(
     private writer: EntityWriteService,
     private storage: AttachmentStorage,
-    private realtime: RealtimeService
+    private realtime: RealtimeService,
+    private plans: PlanService
   ) {}
 
   /**
@@ -88,7 +89,7 @@ export default class AttachmentService {
     this.assertAcceptable(input)
     const file = await this.readFile(input)
     const stored = await this.writer.transaction(user.id, (trx) =>
-      this.storeInTransaction(trx, user.id, input, file)
+      this.storeInTransaction(trx, user, input, file)
     )
     if (stored.created) {
       this.realtime.notify(
@@ -114,7 +115,7 @@ export default class AttachmentService {
   ): Promise<StoredAttachment> {
     this.assertAcceptable(input)
     const file = await this.readFile(input)
-    return this.storeInTransaction(trx, user.id, input, file)
+    return this.storeInTransaction(trx, user, input, file)
   }
 
   /**
@@ -262,16 +263,17 @@ export default class AttachmentService {
 
   private async storeInTransaction(
     trx: TransactionClientContract,
-    ownerId: string,
+    owner: User,
     input: AttachmentUploadInput,
     file: ValidatedFile
   ): Promise<StoredAttachment> {
+    const ownerId = owner.id
     const repository = new OwnedRepository(Attachment, ownerId, trx)
     const existing = await repository.find(input.id)
     if (existing) {
       return this.resume(ownerId, existing, { ...file, noteId: input.noteId })
     }
-    await this.assertCanCreate({ trx, ownerId, input, file })
+    await this.assertCanCreate({ trx, owner, input, file })
     const attachment = await this.createRow(repository, input, file)
     await this.storage.write(ownerId, input.id, file.bytes)
     // The file is new (the id was free): a rollback must not leave it orphaned.
@@ -329,18 +331,19 @@ export default class AttachmentService {
 
   private async assertCanCreate(context: {
     trx: TransactionClientContract
-    ownerId: string
+    owner: User
     input: AttachmentUploadInput
     file: ValidatedFile
   }): Promise<void> {
-    const { trx, ownerId, input, file } = context
+    const { trx, owner, input, file } = context
+    const ownerId = owner.id
     const repository = new OwnedRepository(Attachment, ownerId, trx)
     const note = await new OwnedRepository(Note, ownerId, trx).find(input.noteId)
     if (!note || note.deletedAt || (await repository.idTaken(input.id))) {
       throw new AttachmentNotFoundError()
     }
     const used = await this.usedBytes(repository)
-    if (used + file.bytes.length > maxAttachmentsBytesPerUser) {
+    if (used + file.bytes.length > this.plans.storageQuotaBytes(owner)) {
       throw new AttachmentQuotaExceededError()
     }
   }

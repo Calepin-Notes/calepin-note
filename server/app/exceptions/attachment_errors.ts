@@ -8,7 +8,7 @@ export class AttachmentTooLargeError extends DomainException {
   }
 }
 
-/** The account would exceed `maxAttachmentsBytesPerUser`. */
+/** The account would exceed the storage quota of its plan (`PlanService.storageQuotaBytes`). */
 export class AttachmentQuotaExceededError extends DomainException {
   constructor(message: string = 'Attachment storage quota exceeded') {
     super(message, { status: 413, code: attachmentErrorCodes.quotaExceeded })

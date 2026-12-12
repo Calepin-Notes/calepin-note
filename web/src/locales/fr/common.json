@@ -21,6 +21,8 @@
       "E_ALREADY_SIGNED_IN": "Un autre compte est déjà connecté dans ce navigateur. Déconnectez-le d'abord.",
       "E_TOKEN_NAME_TAKEN": "Vous avez déjà un jeton portant ce nom.",
       "E_TOKEN_NOT_FOUND": "Ce jeton n'existe plus.",
+      "E_TOKEN_LIMIT_REACHED": "Votre offre ne permet pas d'autre jeton. Révoquez-en un avant d'en créer un nouveau.",
+      "E_PLAN_MCP_NOT_INCLUDED": "Votre offre n'inclut pas l'accès des agents d'IA (MCP).",
       "E_TWO_FACTOR_INVALID_CODE": "Ce code n'est pas valide. Vérifiez-le ou attendez le code suivant.",
       "E_TWO_FACTOR_CHALLENGE_EXPIRED": "La vérification a pris trop de temps. Connectez-vous à nouveau.",
       "E_TWO_FACTOR_ALREADY_ENABLED": "La double authentification est déjà activée sur ce compte.",

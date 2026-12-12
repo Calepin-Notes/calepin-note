@@ -6,6 +6,7 @@ import { agentErrorCodes } from '#constants/agents'
 import {
   authErrorCodes,
   noteErrorCodes,
+  planErrorCodes,
   shareErrorCodes,
   syncErrorCodes,
   type ApiErrorBody,
@@ -35,6 +36,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     ...Object.values(tokenErrorCodes),
     ...Object.values(agentErrorCodes),
     ...Object.values(twoFactorErrorCodes),
+    ...Object.values(planErrorCodes),
   ]
 
   async handle(error: unknown, ctx: HttpContext) {

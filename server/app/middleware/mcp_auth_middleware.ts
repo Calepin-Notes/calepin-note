@@ -1,7 +1,10 @@
+import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import { canWrite } from '#helpers/access_tokens'
 import { isAllowedMcpOrigin } from '#helpers/mcp_request'
+import PlanService from '#services/plan_service'
+import { PlanMcpNotIncludedError } from '#exceptions/plan_errors'
 import type { AgentCaller } from '#types/agents'
 
 /**
@@ -11,9 +14,13 @@ import type { AgentCaller } from '#types/agents'
  * - a browser request from another site (`Origin` header) is refused (403);
  * - the `Authorization: Bearer` token must be valid (401 with a
  *   `WWW-Authenticate` challenge otherwise, the hook for OAuth later);
+ * - the account's plan must include the MCP server (`PlanService`, 403);
  * - the resolved caller (user, token, ability) is stored on the context.
  */
+@inject()
 export default class McpAuthMiddleware {
+  constructor(private plans: PlanService) {}
+
   async handle(ctx: HttpContext, next: NextFn) {
     if (!isAllowedMcpOrigin(ctx.request.header('origin'), ctx.request.header('host'))) {
       return ctx.response.forbidden({ message: 'Origin not allowed', code: 'E_ORIGIN_NOT_ALLOWED' })
@@ -27,6 +34,9 @@ export default class McpAuthMiddleware {
       })
     }
     const user = guard.getUserOrFail()
+    if (!this.plans.canUseMcp(user)) {
+      throw new PlanMcpNotIncludedError()
+    }
     const token = user.currentAccessToken!
     const caller: AgentCaller = {
       user,
