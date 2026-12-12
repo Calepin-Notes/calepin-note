@@ -40,6 +40,7 @@ export type ScannedRoutes = {
     'mcp.sessions': { paramsTuple?: []; params?: {} }
     'url_title.show': { paramsTuple?: []; params?: {} }
     'stats.task_checks': { paramsTuple?: []; params?: {} }
+    'export.show': { paramsTuple?: []; params?: {} }
     'realtime.events': { paramsTuple?: []; params?: {} }
     'realtime.subscribe': { paramsTuple?: []; params?: {} }
     'realtime.unsubscribe': { paramsTuple?: []; params?: {} }
@@ -87,6 +88,7 @@ export type ScannedRoutes = {
     'tokens.index': { paramsTuple?: []; params?: {} }
     'mcp.sessions': { paramsTuple?: []; params?: {} }
     'stats.task_checks': { paramsTuple?: []; params?: {} }
+    'export.show': { paramsTuple?: []; params?: {} }
     'realtime.events': { paramsTuple?: []; params?: {} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
@@ -100,6 +102,7 @@ export type ScannedRoutes = {
     'shared.attachment': { paramsTuple: [ParamValue,ParamValue]; params: {'slug': ParamValue,'id': ParamValue} }
     'tokens.index': { paramsTuple?: []; params?: {} }
     'stats.task_checks': { paramsTuple?: []; params?: {} }
+    'export.show': { paramsTuple?: []; params?: {} }
     'realtime.events': { paramsTuple?: []; params?: {} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }

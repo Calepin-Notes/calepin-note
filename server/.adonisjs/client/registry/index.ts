@@ -224,6 +224,12 @@ const routes = {
     tokens: [[0,"api"],[0,"stats"],[0,"task-checks"]],
     types: placeholder as Registry['stats.task_checks']['types'],
   },
+  'export.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/api/export',
+    tokens: [[0,"api"],[0,"export"]],
+    types: placeholder as Registry['export.show']['types'],
+  },
   'realtime.events': {
     methods: ["GET","HEAD"],
     pattern: '/__transmit/events',

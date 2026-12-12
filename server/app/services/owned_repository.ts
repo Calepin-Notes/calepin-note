@@ -13,7 +13,7 @@ import { scopeToOwner, type OwnedRow } from '#models/mixins/owned'
  * `deletedAt` is optional: server-only tables (note revisions, stored push
  * results) are owned but never soft-deleted.
  */
-type OwnedModelClass = LucidModel & {
+export type OwnedModelClass = LucidModel & {
   new (): InstanceType<LucidModel> & OwnedRow & { deletedAt?: DateTime | null }
 }
 type Row<M extends OwnedModelClass> = InstanceType<M>

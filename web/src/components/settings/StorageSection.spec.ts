@@ -77,3 +77,12 @@ test('offers the export of all notes', async () => {
   expect(wrapper.text()).toContain('Export all notes')
   expect(wrapper.find('[data-testid="export-all"]').exists()).toBe(true)
 })
+
+test('offers the full export from the server next to it', async () => {
+  stubStorage(undefined)
+
+  const wrapper = mountWithStores(StorageSection)
+  await flushPromises()
+
+  expect(wrapper.get('[data-testid="export-server"]').text()).toBe('Download full export (server)')
+})

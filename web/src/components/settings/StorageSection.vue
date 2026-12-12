@@ -7,6 +7,7 @@ import type { PersistenceState } from '@/helpers/storage_persistence'
 import { useStoragePersistence } from '@/composables/useStoragePersistence'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ExportAllButton from '@/components/export/ExportAllButton.vue'
+import ServerExportButton from '@/components/export/ServerExportButton.vue'
 import SettingsSection from './SettingsSection.vue'
 
 /**
@@ -76,6 +77,9 @@ const usageText = computed(() =>
       <p class="mt-1 max-w-prose text-sm text-cocoa-soft">{{ t('settings.storage.export.help') }}</p>
       <div class="mt-3">
         <ExportAllButton />
+      </div>
+      <div class="mt-4">
+        <ServerExportButton />
       </div>
     </div>
   </SettingsSection>

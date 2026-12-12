@@ -16,6 +16,12 @@
     "success": "Export terminé : {fileName}",
     "failure": "L’export a échoué. Réessayez.",
     "details": "Détails techniques",
-    "dismiss": "Fermer"
+    "dismiss": "Fermer",
+    "server": {
+      "button": "Télécharger l’export complet (serveur)",
+      "busy": "Préparation de l’export…",
+      "hint": "Archive ZIP préparée par le serveur avec vos notes, leurs images et account.json (profil, historique, liens partagés, jetons et activité des agents). Nécessite une connexion.",
+      "tooMany": "Vous avez atteint la limite d’exports complets pour le moment. Réessayez dans une heure."
+    }
   }
 }
