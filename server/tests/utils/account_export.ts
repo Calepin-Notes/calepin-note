@@ -55,10 +55,22 @@ export function exportAs(client: ApiClient, user: User) {
   return request
 }
 
+/**
+ * Raw bytes of an `exportAs` response. The route streams its archive, so the
+ * typed client infers a `void` body: check the parsed value instead of casting.
+ */
+export function archiveBytes(response: { body(): unknown }): Buffer {
+  const body = response.body()
+  if (!Buffer.isBuffer(body)) {
+    throw new TypeError('The export response body was not read as raw bytes')
+  }
+  return body
+}
+
 /** Entries of the archive `GET /api/export` answers to `user`. */
 export async function exportEntriesAs(client: ApiClient, user: User): Promise<ArchiveEntries> {
   const response = await exportAs(client, user)
-  return unzip(response.body())
+  return unzip(archiveBytes(response))
 }
 
 /** Reads a whole archive stream and unzips it. */

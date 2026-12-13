@@ -5,6 +5,7 @@ import User from '#models/user'
 import { setupHttpGroup } from '#tests/utils/http'
 import { exhaustLimiter } from '#tests/utils/sync'
 import {
+  archiveBytes,
   entryText,
   exportAs,
   exportEntriesAs,
@@ -33,7 +34,7 @@ test.group('Account export: GET /api/export', (group) => {
       'content-disposition',
       `attachment; filename="${brand.slug}-account-${formatIsoDay(new Date())}.zip"`
     )
-    const entries = unzip(response.body())
+    const entries = unzip(archiveBytes(response))
     const attachmentPath = `attachments/${seeded.attachmentId}/shot.png`
     assert.sameMembers(Object.keys(entries), [
       'notes/',
