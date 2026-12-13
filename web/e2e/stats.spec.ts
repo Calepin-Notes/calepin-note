@@ -87,12 +87,29 @@ test('shows notes created and tasks checked, then the same figures from the cach
   await expect(notice(page)).toContainText('Offline. Tasks checked last updated')
 })
 
+/**
+ * Two tasks checked today and one the same weekday a week before: ArrowLeft
+ * reaches it whatever today's row (ArrowUp stops on the first weekday).
+ */
+function fakeChecksAWeekApart() {
+  const now = new Date()
+  const weekBefore = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7, 12)
+  return {
+    checks: [
+      { id: '0190c0de-0000-7000-8000-00000000000c', at: weekBefore.toISOString(), count: 1 },
+      { id: '0190c0de-0000-7000-8000-00000000000d', at: now.toISOString(), count: 2 },
+    ],
+    next_since: now.toISOString(),
+    has_more: false,
+  }
+}
+
 test('the heatmap is reached and read with the keyboard, and the switch narrows it to one series', async ({
   page,
 }) => {
   await signUp(page, 'stats')
   await createNote(page, 'Counted note')
-  await page.route(taskChecks, (route) => route.fulfill({ json: fakeChecks() }))
+  await page.route(taskChecks, (route) => route.fulfill({ json: fakeChecksAWeekApart() }))
   await openStats(page)
   await expect(stat(page, 'tasks')).toHaveText('3')
   const heatmap = page.getByRole('grid', { name: /^Activity per day/ })
@@ -105,7 +122,7 @@ test('the heatmap is reached and read with the keyboard, and the switch narrows 
   await expect(today).toBeFocused()
   await expect(detail).toHaveText(/: 1 note created, 2 tasks checked$/)
   await expect(today).toHaveAttribute('data-level', '4')
-  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('ArrowLeft')
   await expect(heatmap.getByRole('gridcell', { name: /: no note created, 1 task checked$/ })).toBeFocused()
   await expect(detail).toHaveText(/: no note created, 1 task checked$/)
 
