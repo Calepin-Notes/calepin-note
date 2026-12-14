@@ -16,10 +16,14 @@ const { pending, errorKey, submit } = useFormSubmit()
 
 const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''))
 const done = ref(false)
+// The way on waits for the answer: leaving before it lands opens the app
+// with a profile still unverified, past the theme step of the first entry.
+const settled = ref(!token.value)
 
 onMounted(async () => {
   if (token.value) {
     done.value = await submit(() => auth.verifyEmail(token.value))
+    settled.value = true
   }
 })
 </script>
@@ -30,7 +34,7 @@ onMounted(async () => {
     <p v-else-if="pending" class="text-cocoa-soft">{{ t('auth.verify.pending') }}</p>
     <BaseAlert v-else-if="done">{{ t('auth.verify.done') }}</BaseAlert>
     <AuthFormError v-else :message-key="errorKey" />
-    <p class="mt-6 text-sm">
+    <p v-if="settled" class="mt-6 text-sm">
       <BaseLink :to="auth.isAuthenticated ? { name: 'home' } : { name: 'login' }">{{
         t('auth.verify.continue')
       }}</BaseLink>
