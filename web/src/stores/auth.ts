@@ -9,6 +9,8 @@ import type {
 } from '@calepin/shared'
 import { authApi } from '@/api/auth'
 import { accountApi } from '@/api/account'
+import { accountDeletionApi } from '@/api/account_deletion'
+import { pendingDeletionPurgeAt } from '@/helpers/account_deletion'
 import { deviceTimeZone, timeZoneToRecord } from '@/helpers/time_zone'
 import { ApiError } from '@/api/errors'
 import { setLocale } from '@/i18n'
@@ -76,8 +78,18 @@ function finishPendingLogout(): Promise<void> {
 // listener for the page, independent of any store instance.
 window.addEventListener('online', () => void finishPendingLogout())
 
-/** How a sign-in request ended: a session, or the second step still to pass. */
-export type SignInOutcome = 'signed-in' | 'two-factor'
+/**
+ * How a sign-in request ended: a session, the second step still to pass,
+ * or no session because the account waits for its purge (`pendingDeletion`).
+ */
+export type SignInOutcome = 'signed-in' | 'two-factor' | 'pending-deletion'
+
+/** A sign-in refused because the account is deleted: whose, and when it is purged. */
+export interface PendingDeletion {
+  email: string
+  /** ISO 8601 date-time of the purge. */
+  purgeAt: string
+}
 
 /**
  * Signed-in user, fed by GET /api/auth/me and updated by login/logout.
@@ -93,6 +105,12 @@ export const useAuthStore = defineStore('auth', () => {
   const sessionChangedElsewhere = ref(0)
 
   const isAuthenticated = computed(() => user.value !== null)
+
+  /**
+   * The last sign-in was refused because the account waits for its purge:
+   * the login page offers to cancel the deletion (`restoreAccount`).
+   */
+  const pendingDeletion = ref<PendingDeletion | null>(null)
 
   /**
    * The cached profile is shared by the tabs; its `storage` event tells
@@ -283,7 +301,13 @@ export const useAuthStore = defineStore('auth', () => {
         const answer = await request()
         if (isTwoFactorChallenge(answer)) return 'two-factor'
         setUser(answer)
+        pendingDeletion.value = null
       } catch (error) {
+        const purgeAt = pendingDeletionPurgeAt(error)
+        if (purgeAt) {
+          pendingDeletion.value = { email, purgeAt }
+          return 'pending-deletion'
+        }
         if (!(error instanceof ApiError && error.code === 'E_ALREADY_SIGNED_IN')) throw error
         const current = await authApi.me()
         if (!sameEmail(current.email, email)) throw error
@@ -333,8 +357,25 @@ export const useAuthStore = defineStore('auth', () => {
    * Second step of the sign-in of `email`, whose password was just
    * accepted: a code of the authenticator app or a recovery code.
    */
-  async function completeTwoFactor(email: string, input: TwoFactorCodeInput): Promise<void> {
-    await signIn(email, () => authApi.verifyTwoFactor(input))
+  function completeTwoFactor(email: string, input: TwoFactorCodeInput): Promise<SignInOutcome> {
+    return signIn(email, () => authApi.verifyTwoFactor(input))
+  }
+
+  /**
+   * Cancels the deletion of the account whose sign-in was just refused
+   * (« Cancel deletion »), and signs in. The server holds the proof of the
+   * credentials in the session for a few minutes; past that it answers
+   * `E_ACCOUNT_RESTORE_EXPIRED` and the user signs in again.
+   */
+  async function restoreAccount(): Promise<void> {
+    const pending = pendingDeletion.value
+    if (!pending) return
+    await signIn(pending.email, () => accountDeletionApi.restore())
+  }
+
+  /** Gives up the offer to cancel the deletion (« Back »). */
+  function forgetPendingDeletion(): void {
+    pendingDeletion.value = null
   }
 
   /**
@@ -401,9 +442,12 @@ export const useAuthStore = defineStore('auth', () => {
     loaded,
     isAuthenticated,
     sessionChangedElsewhere,
+    pendingDeletion,
     load,
     login,
     completeTwoFactor,
+    restoreAccount,
+    forgetPendingDeletion,
     cancelTwoFactor,
     setTwoFactorEnabled,
     register,

@@ -14,5 +14,14 @@
     "expiry": "This link expires in 1 hour and can only be used once.",
     "action": "Choose a new password",
     "footer": "If you did not ask for this, ignore this email: your password stays unchanged."
+  },
+  "accountDeletion": {
+    "subject": "Your {brand} account will be deleted",
+    "heading": "Your account will be deleted",
+    "intro": "You asked to delete your {brand} account. You have been signed out of every device and your access tokens no longer work.",
+    "purge": "Your account and all its data (notes, notebooks, tags, templates, history and attachments) will be erased for good on {date}.",
+    "cancel": "Changed your mind? Sign in with your email and password before that date and choose « Cancel deletion ».",
+    "action": "Sign in to cancel",
+    "footer": "If you did not ask for this, sign in at once to cancel the deletion, then change your password."
   }
 }

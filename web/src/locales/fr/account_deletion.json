@@ -1,0 +1,29 @@
+{
+  "accountDeletion": {
+    "section": {
+      "title": "Supprimer le compte",
+      "description": "Effacer votre compte et tout ce qu'il contient.",
+      "explanation": "Vos notes, carnets, étiquettes, modèles, historique, pièces jointes, liens de partage et jetons d'agents sont tous supprimés. Vous êtes déconnecté de tous vos appareils immédiatement.",
+      "grace": "Vous avez {days} jours pour changer d'avis : reconnectez-vous avant pour annuler. Ensuite, rien ne peut être récupéré.",
+      "offline": "Indisponible hors ligne : la suppression se fait sur le serveur.",
+      "open": "Supprimer mon compte"
+    },
+    "dialog": {
+      "title": "Supprimer votre compte ?",
+      "warning": "Votre compte et toutes ses données seront effacés définitivement dans {days} jours. Les modifications de cet appareil pas encore synchronisées sont perdues.",
+      "understand": "J'ai compris, continuer",
+      "credentialsIntro": "Pour confirmer, saisissez votre mot de passe.",
+      "credentialsIntroTwoFactor": "Pour confirmer, saisissez votre mot de passe et un code de votre application d'authentification (ou un code de récupération).",
+      "submit": "Supprimer définitivement mon compte",
+      "cancel": "Garder mon compte"
+    },
+    "deleted": "Votre compte a été supprimé. Il sera effacé définitivement le {date}. Reconnectez-vous avant cette date pour annuler la suppression.",
+    "pending": {
+      "title": "Compte en cours de suppression",
+      "body": "Ce compte a été supprimé. Il sera effacé définitivement le {date}.",
+      "question": "Voulez-vous annuler la suppression et garder votre compte ?",
+      "restore": "Annuler la suppression",
+      "back": "Retour à la connexion"
+    }
+  }
+}

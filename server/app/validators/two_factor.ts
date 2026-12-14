@@ -9,21 +9,21 @@ import {
 import { notWith } from '#validators/rules/not_with'
 
 /** A TOTP code; spaces typed between the digits are dropped. */
-const totpCode = () =>
+export const totpCode = () =>
   vine
     .string()
     .parse((value) => (typeof value === 'string' ? normalizeTotpCode(value) : value))
     .regex(totpCodePattern)
 
 /** A recovery code, brought to its canonical form (upper case, one dash). */
-const recoveryCode = () =>
+export const recoveryCode = () =>
   vine
     .string()
     .parse((value) => (typeof value === 'string' ? normalizeRecoveryCode(value) : value))
     .regex(recoveryCodePattern)
 
 /** The current password, taken verbatim as at login. */
-const password = () => vine.string().maxLength(passwordRules.maxLength)
+export const password = () => vine.string().maxLength(passwordRules.maxLength)
 
 /** A TOTP code or a recovery code: exactly one of them. */
 const oneCode = () => ({

@@ -71,3 +71,9 @@ test('shows the answer of the first-launch request made while it was opening', a
 
   expect(wrapper.get('[data-testid="storage-persistence-state"]').text()).toBe('Granted')
 })
+
+test('ends with the account deletion section', async () => {
+  const { wrapper } = await mountPage()
+
+  expect(wrapper.findAll('h2').at(-1)?.text()).toBe('Delete account')
+})

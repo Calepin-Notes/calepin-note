@@ -1,0 +1,29 @@
+{
+  "accountDeletion": {
+    "section": {
+      "title": "Delete account",
+      "description": "Erase your account and everything in it.",
+      "explanation": "Your notes, notebooks, tags, templates, history, attachments, shared links and agent tokens are all deleted. You are signed out of every device at once.",
+      "grace": "You have {days} days to change your mind: sign in again before then to cancel. After that, nothing can be recovered.",
+      "offline": "Not available offline: the deletion is made on the server.",
+      "open": "Delete my account"
+    },
+    "dialog": {
+      "title": "Delete your account?",
+      "warning": "Your account and all its data will be erased for good after {days} days. Changes on this device that are not synced yet are lost.",
+      "understand": "I understand, continue",
+      "credentialsIntro": "To confirm, enter your password.",
+      "credentialsIntroTwoFactor": "To confirm, enter your password and a code from your authenticator app (or a recovery code).",
+      "submit": "Delete my account for good",
+      "cancel": "Keep my account"
+    },
+    "deleted": "Your account was deleted. It will be erased for good on {date}. Sign in before then to cancel the deletion.",
+    "pending": {
+      "title": "Account being deleted",
+      "body": "This account was deleted. It will be erased for good on {date}.",
+      "question": "Do you want to cancel the deletion and keep your account?",
+      "restore": "Cancel deletion",
+      "back": "Back to sign-in"
+    }
+  }
+}

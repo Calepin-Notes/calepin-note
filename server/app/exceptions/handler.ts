@@ -4,6 +4,7 @@ import { errors as limiterErrors } from '@adonisjs/limiter'
 import { errors as lucidErrors } from '@adonisjs/lucid'
 import { agentErrorCodes } from '#constants/agents'
 import {
+  accountDeletionErrorCodes,
   authErrorCodes,
   noteErrorCodes,
   planErrorCodes,
@@ -30,6 +31,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     'E_TOO_MANY_REQUESTS',
     'E_REQUEST_ENTITY_TOO_LARGE',
     ...Object.values(authErrorCodes),
+    ...Object.values(accountDeletionErrorCodes),
     ...Object.values(noteErrorCodes),
     ...Object.values(shareErrorCodes),
     ...Object.values(syncErrorCodes),
@@ -60,7 +62,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
 
   private domainBody(error: DomainException, ctx: HttpContext): ApiErrorBody {
     const code = error.code ?? 'E_DOMAIN'
-    return { code, message: ctx.i18n.t(`errors.${code}`, {}, error.message) }
+    return { ...error.details, code, message: ctx.i18n.t(`errors.${code}`, {}, error.message) }
   }
 
   private body(code: string, ctx: HttpContext): ApiErrorBody {

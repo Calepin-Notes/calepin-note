@@ -27,7 +27,7 @@ test('puts the focus in the code field', () => {
 
 test('sends the code without its spaces and reports the sign-in done', async () => {
   const { wrapper, complete } = mountStep()
-  complete.mockResolvedValue()
+  complete.mockResolvedValue('signed-in')
 
   await wrapper.get('input').setValue('123 456')
   await wrapper.get('form').trigger('submit')
@@ -37,9 +37,21 @@ test('sends the code without its spaces and reports the sign-in done', async () 
   expect(wrapper.emitted('done')).toHaveLength(1)
 })
 
+test('reports a deleted account instead of a sign-in', async () => {
+  const { wrapper, complete } = mountStep()
+  complete.mockResolvedValue('pending-deletion')
+
+  await wrapper.get('input').setValue('123456')
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+
+  expect(wrapper.emitted('pendingDeletion')).toHaveLength(1)
+  expect(wrapper.emitted('done')).toBeUndefined()
+})
+
 test('sends a recovery code in its canonical form', async () => {
   const { wrapper, complete } = mountStep()
-  complete.mockResolvedValue()
+  complete.mockResolvedValue('signed-in')
 
   await buttonByText(wrapper, 'Use a recovery code').trigger('click')
   await wrapper.get('input').setValue('k7qmx4tprd')

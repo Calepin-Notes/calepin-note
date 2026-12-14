@@ -6,6 +6,7 @@
 export const controllers = {
   AccessTokens: () => import('#controllers/access_tokens_controller'),
   Account: () => import('#controllers/account_controller'),
+  AccountDeletion: () => import('#controllers/account_deletion_controller'),
   Attachments: () => import('#controllers/attachments_controller'),
   EmailVerification: () => import('#controllers/email_verification_controller'),
   Mcp: () => import('#controllers/mcp_controller'),

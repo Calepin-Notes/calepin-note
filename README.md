@@ -108,6 +108,13 @@ Un compte peut ajouter un code TOTP (application d'authentification) à son mot 
 - **Utilisateur bloqué** (application et codes de récupération perdus) : après avoir vérifié son identité, `node ace two-factor:disable <email>` désactive la double authentification du compte, qui n'est plus protégé que par son mot de passe.
 - Les jetons MCP ne sont pas concernés.
 
+## Suppression du compte
+
+Depuis **Réglages › Supprimer le compte**, avec le mot de passe (et un code si la double authentification est activée). Le compte est marqué supprimé (`users.deleted_at`) : toutes ses sessions et tous ses jetons MCP cessent de fonctionner, un e-mail de confirmation donne la date d'effacement, et l'adresse reste réservée.
+
+- **Délai de grâce** : 30 jours. Une connexion avec le bon mot de passe (et le bon code) n'ouvre pas de session mais propose « Annuler la suppression ».
+- **Purge** : `node ace accounts:purge-deleted` efface les comptes supprimés depuis plus de 30 jours, avec toutes leurs lignes (cascade) et leurs pièces jointes sur le disque. À planifier chaque jour en production (par exemple `30 3 * * *`, Europe/Paris) ; la commande peut être relancée sans risque.
+
 ## Variables d'environnement
 
 Voir `server/.env.example`. Notables : `APP_URL` (liens des e-mails), `REGISTRATION_OPEN` (fermer l'inscription publique), `MAIL_MAILER` (`smtp` en local, `resend` en production avec `RESEND_API_KEY`).

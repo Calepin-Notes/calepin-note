@@ -14,5 +14,7 @@
   "E_TWO_FACTOR_SETUP_EXPIRED": "La configuration a pris trop de temps. Recommencez-la.",
   "E_SHARED_NOTE_NOT_FOUND": "Cette note partagée n'existe pas ou n'est plus partagée.",
   "E_TOKEN_LIMIT_REACHED": "Votre offre ne permet pas d'autre jeton. Révoquez-en un avant d'en créer un nouveau.",
-  "E_PLAN_MCP_NOT_INCLUDED": "Votre offre n'inclut pas l'accès des agents d'IA (MCP)."
+  "E_PLAN_MCP_NOT_INCLUDED": "Votre offre n'inclut pas l'accès des agents d'IA (MCP).",
+  "E_ACCOUNT_PENDING_DELETION": "Ce compte est en cours de suppression.",
+  "E_ACCOUNT_RESTORE_EXPIRED": "Reconnectez-vous pour annuler la suppression de votre compte."
 }

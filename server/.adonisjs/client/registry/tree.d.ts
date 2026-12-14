@@ -48,6 +48,8 @@ export interface ApiDefinition {
       recoveryCodes: typeof routes['account.twoFactor.recoveryCodes']
       destroy: typeof routes['account.twoFactor.destroy']
     }
+    destroy: typeof routes['account.destroy']
+    restore: typeof routes['account.restore']
   }
   tokens: {
     index: typeof routes['tokens.index']

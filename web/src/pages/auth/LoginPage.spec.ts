@@ -5,7 +5,9 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import type { AuthUser } from '@calepin/shared'
 import { testI18n } from '@/test/i18n'
 import { authApi } from '@/api/auth'
-import { ApiError } from '@/api/errors'
+import { ApiError, toApiError } from '@/api/errors'
+import { accountDeletionApi } from '@/api/account_deletion'
+import { buttonByText } from '@/test/components'
 import { useAuthStore } from '@/stores/auth'
 import { resetTheme } from '@/composables/useTheme'
 import { deviceTimeZone } from '@/helpers/time_zone'
@@ -159,5 +161,68 @@ test('shows wrong credentials on the password step', async () => {
 
   expect(wrapper.get('[role="alert"]').text()).toBe('Incorrect email or password.')
   expect(wrapper.find('[data-testid="two-factor-step"]').exists()).toBe(false)
+  wrapper.unmount()
+})
+
+const purgeAt = '2027-01-11T10:00:00.000Z'
+const pendingDeletion = () =>
+  toApiError(403, { code: 'E_ACCOUNT_PENDING_DELETION', message: 'pending', purgeAt })
+
+test('offers to cancel the deletion of a deleted account instead of signing in', async () => {
+  vi.spyOn(authApi, 'login').mockRejectedValue(pendingDeletion())
+  const { wrapper, router } = await mountPage()
+
+  await submitPassword(wrapper)
+
+  expect(wrapper.find('[data-testid="pending-deletion-step"]').exists()).toBe(true)
+  expect(wrapper.text()).toContain('January 11, 2027')
+  expect(router.currentRoute.value.name).toBe('login')
+  wrapper.unmount()
+})
+
+test('enters the app once the deletion is cancelled', async () => {
+  vi.spyOn(authApi, 'login').mockRejectedValue(pendingDeletion())
+  vi.spyOn(accountDeletionApi, 'restore').mockResolvedValue({ ...user, twoFactorEnabled: false })
+  const { wrapper, router } = await mountPage()
+  await submitPassword(wrapper)
+
+  await buttonByText(wrapper, 'Cancel deletion').trigger('click')
+  await flushPromises()
+
+  expect(router.currentRoute.value.name).toBe('home')
+  expect(useAuthStore().isAuthenticated).toBe(true)
+  wrapper.unmount()
+})
+
+test('offers to cancel after the second step too', async () => {
+  vi.spyOn(authApi, 'login').mockResolvedValue({ twoFactorRequired: true })
+  vi.spyOn(authApi, 'verifyTwoFactor').mockRejectedValue(pendingDeletion())
+  const { wrapper } = await mountPage()
+  await submitPassword(wrapper)
+
+  await submitCode(wrapper, '123456')
+
+  expect(wrapper.find('[data-testid="pending-deletion-step"]').exists()).toBe(true)
+  wrapper.unmount()
+})
+
+test('asks for the password again when the offer to cancel expired', async () => {
+  vi.spyOn(authApi, 'login').mockRejectedValue(pendingDeletion())
+  vi.spyOn(accountDeletionApi, 'restore').mockRejectedValue(new ApiError(401, 'E_ACCOUNT_RESTORE_EXPIRED'))
+  const { wrapper } = await mountPage()
+  await submitPassword(wrapper)
+
+  await buttonByText(wrapper, 'Cancel deletion').trigger('click')
+  await flushPromises()
+
+  expect(wrapper.find('input[type="password"]').exists()).toBe(true)
+  expect(wrapper.get('[role="alert"]').text()).toContain('Sign in again to cancel the deletion')
+  wrapper.unmount()
+})
+
+test('tells that the account was just deleted, with its purge date', async () => {
+  const { wrapper } = await mountPage(`/login?deleted=${purgeAt}`)
+
+  expect(wrapper.get('[data-testid="account-deleted-notice"]').text()).toContain('January 11, 2027')
   wrapper.unmount()
 })
