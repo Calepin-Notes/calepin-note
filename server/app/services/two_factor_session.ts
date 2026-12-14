@@ -68,7 +68,7 @@ export default class TwoFactorSession {
 
   /**
    * Opens the session of a user who passed the second step: the pending
- * sign-in is forgotten and the session id changes. The session is tagged
+   * sign-in is forgotten and the session id changes. The session is tagged
    * as the user's (a password change closes the others).
    *
    * An account waiting for its purge gets no session: the sign-in is kept
