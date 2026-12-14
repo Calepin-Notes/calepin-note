@@ -476,6 +476,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/stats_controller').default['taskChecks']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'export.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/export'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/account_export_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/account_export_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/account_export_controller').default['show']>>>
+    }
+  }
   'realtime.events': {
     methods: ["GET","HEAD"]
     pattern: '/__transmit/events'

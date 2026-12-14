@@ -105,6 +105,35 @@ test('export everything as a ZIP mirroring the notebooks, with YAML front matter
   expect(note.endsWith('---\n\n# Goals\n\n- ship')).toBe(true)
 })
 
+test('download the full account export built by the server', async ({ page }) => {
+  const id = unique()
+  await createNotebook(page, `Archive ${id}`)
+  await createNote(page, `Server copy ${id}`, '# Kept\n\nby the server')
+  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+  await sidebar(page).getByRole('link', { name: 'Settings' }).click()
+
+  const download = await downloadOf(page, () =>
+    page.getByRole('button', { name: 'Download full export (server)' }).click()
+  )
+
+  expect(download.suggestedFilename()).toMatch(
+    new RegExp(`^${brand.slug}-account-\\d{4}-\\d{2}-\\d{2}\\.zip$`)
+  )
+  await expect(page.getByTestId('export-server-status')).toContainText(download.suggestedFilename())
+  const files = await unzipDownload(download)
+  const note = files[`notes/Archive ${id}/Server copy ${id}.md`] ?? ''
+  expect(note).toContain(`title: "Server copy ${id}"`)
+  expect(note).toContain(`notebook:\n  - "Archive ${id}"\n`)
+  expect(note.endsWith('---\n\n# Kept\n\nby the server')).toBe(true)
+  const account = JSON.parse(files['account.json'] ?? '{}') as {
+    profile: { email: string }
+    notes: Array<{ path: string }>
+  }
+  expect(account.profile.email).toBe(email)
+  expect(account.notes.map((entry) => entry.path)).toContain(`notes/Archive ${id}/Server copy ${id}.md`)
+  expect(files['account.json']).not.toContain('password')
+})
+
 test('export a notebook with its sub-notebooks from its menu', async ({ page }) => {
   const id = unique()
   await createNotebook(page, `Trip ${id}`)

@@ -66,6 +66,9 @@ export interface ApiDefinition {
   stats: {
     taskChecks: typeof routes['stats.task_checks']
   }
+  export: {
+    show: typeof routes['export.show']
+  }
   realtime: {
     events: typeof routes['realtime.events']
     subscribe: typeof routes['realtime.subscribe']

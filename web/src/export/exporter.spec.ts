@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { strFromU8, unzipSync } from 'fflate'
 import type { ExportFile, ExportLibrary } from '@calepin/shared'
 import { buildNote, buildNoteTag, buildNotebook, buildTag } from '@/helpers/entities'
-import { buildArchive, buildNoteFile, markdownFile } from './exporter'
+import { buildArchive, buildNoteFile } from './exporter'
 
 const ctx = (id: string) => ({ userId: 'u1', id, now: '2026-12-01T10:00:00.000Z' })
 
@@ -31,20 +31,6 @@ const fakeHtml = async (file: ExportFile) => `<html>${file.note.title}</html>`
 function unzipText(data: Uint8Array): Record<string, string> {
   return Object.fromEntries(Object.entries(unzipSync(data)).map(([path, bytes]) => [path, strFromU8(bytes)]))
 }
-
-test('writes a note as front matter followed by its body', () => {
-  const file: ExportFile = {
-    path: 'x.md',
-    note: library().notes[0] ?? buildNote(ctx('x'), { notebookId: 'x' }),
-    notebook: ['Work', 'Projects'],
-    tags: ['idea'],
-  }
-  const text = markdownFile(file)
-  expect(text).toContain('title: "Plan: \\"Q3\\""')
-  expect(text).toContain('notebook:\n  - "Work"\n  - "Projects"\n')
-  expect(text).toContain('tags:\n  - "idea"')
-  expect(text.endsWith('---\n\n# Goals\r\n- ship\r\n')).toBe(true)
-})
 
 test('builds the full Markdown archive without trashed notes', async () => {
   const files = unzipText(await buildArchive(library(), { format: 'markdown', renderHtml: fakeHtml }))

@@ -1,5 +1,5 @@
 import type { AsyncZippable } from 'fflate'
-import { zipTimestamp } from '@/helpers/zip_timestamp'
+import { zipTimestamp } from '@calepin/shared'
 
 /**
  * ZIP archives of exports. fflate is loaded on first use (dynamic import),

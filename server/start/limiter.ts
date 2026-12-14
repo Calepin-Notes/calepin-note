@@ -107,9 +107,18 @@ export const apiRateLimits = {
    */
   statsPerUser: 30,
   statsPerIp: 60,
+  /**
+   * Full account exports per account and per hour (`accountExportWindow`):
+   * each one reads the whole account and its files. Could move to
+   * `PlanService` once plans scale limits.
+   */
+  accountExportsPerHour: 5,
 } as const
 
 export const rateLimitWindow = '1 minute'
+
+/** Window of `apiRateLimits.accountExportsPerHour`. */
+export const accountExportWindow = '1 hour'
 
 /**
  * Per-account rate limits of the user's plan. Resolved per request from the
@@ -264,3 +273,10 @@ export const throttlePublicShareAttachmentsIp = limiter.define(
       .usingKey(`ip:${ctx.request.ip()}`)
   }
 )
+
+export const throttleAccountExport = limiter.define('account_export', (ctx) => {
+  return limiter
+    .allowRequests(apiRateLimits.accountExportsPerHour)
+    .every(accountExportWindow)
+    .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
+})
