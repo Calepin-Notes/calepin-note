@@ -92,14 +92,12 @@ export interface PendingDeletion {
   /** ISO 8601 date-time of the purge. */
   purgeAt: string
 }
+
 /** The body of a password change: the new password, proven by the current one. */
 export type ChangePasswordInput = Required<Pick<UpdateAccountInput, 'currentPassword' | 'password'>>
 
 /** The body of an e-mail change request: the new address, proven by the current password. */
 export type EmailChangeInput = Required<Pick<UpdateAccountInput, 'currentPassword' | 'email'>>
-
-/** How a sign-in request ended: a session, or the second step still to pass. */
-export type SignInOutcome = 'signed-in' | 'two-factor'
 
 /**
  * Signed-in user, fed by GET /api/auth/me and updated by login/logout.
