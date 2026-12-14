@@ -7,6 +7,7 @@ import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import AgentsSection from '@/components/settings/agents/AgentsSection.vue'
 import AssistantSection from '@/components/settings/assistant/AssistantSection.vue'
 import ImportSection from '@/components/settings/ImportSection.vue'
+import LegalSection from '@/components/settings/LegalSection.vue'
 import SecuritySection from '@/components/settings/security/SecuritySection.vue'
 import ShortcutsSection from '@/components/settings/ShortcutsSection.vue'
 import StorageSection from '@/components/settings/StorageSection.vue'
@@ -42,6 +43,7 @@ const { t } = useI18n()
       <AgentsSection />
       <AssistantSection />
       <ShortcutsSection />
+      <LegalSection />
     </div>
   </main>
 </template>

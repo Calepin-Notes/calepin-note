@@ -86,12 +86,15 @@ for (const { family, scheme } of themeCases) {
       email = emails.get(family) ?? ''
     })
 
-    test('login and register pages have no violation', async ({ page }) => {
+    test('login, register and legal pages have no violation', async ({ page }) => {
       await page.goto('/login')
       await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible()
       expect(await violations(page)).toEqual([])
       await page.goto('/register')
       await expect(page.getByRole('button', { name: 'Create my account' })).toBeVisible()
+      expect(await violations(page)).toEqual([])
+      await page.goto('/legal/privacy')
+      await expect(page.getByRole('heading', { level: 1, name: 'Privacy policy' })).toBeVisible()
       expect(await violations(page)).toEqual([])
     })
 
