@@ -7,11 +7,13 @@ import {
   type AccessTokensResponse,
   type CreatedAccessTokenResponse,
 } from '@calepin/shared'
-import { apiRateLimits } from '#start/limiter'
+import { planCatalogue } from '#constants/plans'
 import { setupHttpGroup } from '#tests/utils/http'
 import { exhaustLimiter } from '#tests/utils/sync'
 import { UserFactory } from '#database/factories/user_factory'
 import { connectAgent, createAgentToken, mcpUrl } from '#tests/utils/agents'
+
+const freeRateLimits = planCatalogue.free.rateLimits
 
 async function tokenCount(userId: string): Promise<number> {
   const rows = await db.from('auth_access_tokens').where('tokenable_id', userId).count('* as total')
@@ -162,7 +164,7 @@ test.group('Tokens: create', (group) => {
     await exhaustLimiter({
       name: 'token_creation',
       key: `user:${user.id}`,
-      limit: apiRateLimits.tokenCreationsPerHour,
+      limit: freeRateLimits.tokenCreationsPerHour,
       duration: '1 hour',
     })
 

@@ -24,3 +24,12 @@ test('chooses the message key', () => {
   expect(errorMessageKey(new ApiError(500, 'E_WHATEVER'))).toBe('common.errors.unknown')
   expect(errorMessageKey(new Error('x'))).toBe('common.errors.unknown')
 })
+
+test('has a message for the plan entitlement errors', () => {
+  expect(errorMessageKey(new ApiError(403, 'E_TOKEN_LIMIT_REACHED'))).toBe(
+    'common.errors.E_TOKEN_LIMIT_REACHED'
+  )
+  expect(errorMessageKey(new ApiError(403, 'E_PLAN_MCP_NOT_INCLUDED'))).toBe(
+    'common.errors.E_PLAN_MCP_NOT_INCLUDED'
+  )
+})

@@ -15,7 +15,10 @@ export function isAttachmentMimeType(value: unknown): value is AttachmentMimeTyp
 
 /** Largest stored file, in bytes (1 MB). Clients resize below it. */
 export const maxAttachmentBytes = 1024 * 1024
-/** Total stored attachment bytes per account (50 MB). */
+/**
+ * Total stored attachment bytes per account on the free plan (50 MB). The
+ * server reads the quota of an account from `PlanService`.
+ */
 export const maxAttachmentsBytesPerUser = 50 * 1024 * 1024
 /** Longest side of an image after the client-side resize, in pixels. */
 export const maxAttachmentDimension = 1600

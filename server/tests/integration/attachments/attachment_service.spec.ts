@@ -19,10 +19,14 @@ import { imageBytes, sha256Of } from '#tests/utils/attachments'
 import { truncateDb } from '#tests/utils/db'
 import { UserFactory } from '#database/factories/user_factory'
 import { NoteFactory } from '#database/factories/note_factory'
-import { maxAttachmentBytes, maxAttachmentsBytesPerUser } from '@calepin/shared'
+import { maxAttachmentBytes } from '@calepin/shared'
 import { mkdir, readdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { AttachmentFactory } from '#database/factories/attachment_factory'
+import { planCatalogue } from '#constants/plans'
+import { usePlanEntitlements } from '#tests/utils/plans'
+
+const freeStorageQuota = planCatalogue.free.storageQuotaBytes
 
 function upload(
   noteId: string,
@@ -206,7 +210,7 @@ test.group('AttachmentService', (group) => {
     const service = await app.container.make(AttachmentService)
     const user = await UserFactory.create()
     const note = await NoteFactory.merge({ userId: user.id }).create()
-    const count = maxAttachmentsBytesPerUser / maxAttachmentBytes - 1
+    const count = freeStorageQuota / maxAttachmentBytes - 1
     await AttachmentFactory.merge({
       userId: user.id,
       noteId: note.id,
@@ -223,6 +227,21 @@ test.group('AttachmentService', (group) => {
     const rejected = results.find((result) => result.status === 'rejected')
     assert.instanceOf((rejected as PromiseRejectedResult).reason, AttachmentQuotaExceededError)
     assert.lengthOf(await db.from('attachments'), count + 1)
+  })
+
+  test('reads the storage quota from the account plan', async ({ assert, cleanup }) => {
+    cleanup(usePlanEntitlements({ storageQuotaBytes: 1000 }))
+    const service = await app.container.make(AttachmentService)
+    const user = await UserFactory.create()
+    const note = await NoteFactory.merge({ userId: user.id }).create()
+    await service.store(user, upload(note.id, { bytes: imageBytes('image/png', 900, 1) }))
+
+    const error = await service
+      .store(user, upload(note.id, { bytes: imageBytes('image/png', 200, 2) }))
+      .catch((e: unknown) => e)
+
+    assert.instanceOf(error, AttachmentQuotaExceededError)
+    assert.lengthOf(await db.from('attachments'), 1)
   })
 
   test('logs and goes on when the file cannot be removed after a delete', async ({ assert }) => {

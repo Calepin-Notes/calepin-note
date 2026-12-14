@@ -8,11 +8,24 @@
 | TwoFactorService. Sync and revision
 | routes are throttled per account (they sit behind the auth middleware)
 | and per IP, so that many accounts driven from one address stay bounded.
+| The per-account limits of sync, MCP and token creation come from the
+| account's plan (`PlanService`); per-IP limits are the same for everyone.
+|
+| SPEC §9 coverage (per account / per IP):
+| - registration: per IP only, there is no account yet;
+| - sign-in: per IP here, failed attempts per account in LoginService,
+|   two-factor codes per IP here and per account in TwoFactorService;
+| - sync: per account (push, pull) and per IP;
+| - MCP: per IP before the token check, per account after it.
 |
 */
 
+import app from '@adonisjs/core/services/app'
 import limiter from '@adonisjs/limiter/services/main'
 import env from '#start/env'
+import type User from '#models/user'
+import PlanService from '#services/plan_service'
+import type { PlanRateLimits } from '#types/plans'
 
 /**
  * Accounts one IP address may create per hour. Raised only by the end-to-end
@@ -52,18 +65,12 @@ export const throttleEmails = limiter.define('emails', (ctx) => {
 })
 
 /**
- * Requests allowed per minute on the sync and revision routes. Exported
+ * Requests allowed per minute on the sync and revision routes, per IP and
+ * for the per-account limits that do not depend on the plan. Exported
  * for the tests, which fill a limiter instead of sending thousands of
  * requests.
  */
 export const apiRateLimits = {
-  /** A push every 2 s of typing plus retries leaves ample room. */
-  syncPushPerUser: 120,
-  /**
-   * Generous: the first load of a large account pulls page after page
-   * (1 000 changes each) until `has_more` is false.
-   */
-  syncPullPerUser: 600,
   /** Every sync request of an address, all accounts together. */
   syncPerIp: 1200,
   /** Uploads, downloads and deletions: a note with many images loads them all at once. */
@@ -77,8 +84,6 @@ export const apiRateLimits = {
   publicShareAttachmentsPerIp: 600,
   revisionsPerUser: 60,
   revisionsPerIp: 300,
-  /** Token creations per account and per hour (free plan, phase 13 scales it). */
-  tokenCreationsPerHour: 30,
   /** Token and account management requests of an address. */
   tokensPerIp: 300,
   accountPerUser: 30,
@@ -88,11 +93,7 @@ export const apiRateLimits = {
    * (`twoFactorAttempts`, TwoFactorService).
    */
   twoFactorPerIp: 10,
-  /**
-   * MCP requests per account and per IP (free plan limits; PlanService
-   * will raise them for paid plans in phase 13).
-   */
-  mcpPerUser: 120,
+  /** MCP requests of an address, all accounts together. */
   mcpPerIp: 600,
   /**
    * Page title lookups (one per pasted URL): each one makes the server
@@ -110,18 +111,31 @@ export const apiRateLimits = {
 
 export const rateLimitWindow = '1 minute'
 
-export const throttleSyncPush = limiter.define('sync_push', (ctx) => {
+/**
+ * Per-account rate limits of the user's plan. Resolved per request from the
+ * container, so that tests can swap `PlanService`.
+ */
+async function planRateLimits(user: User): Promise<PlanRateLimits> {
+  const plans = await app.container.make(PlanService)
+  return plans.rateLimitsOf(user)
+}
+
+export const throttleSyncPush = limiter.define('sync_push', async (ctx) => {
+  const user = ctx.auth.getUserOrFail()
+  const limits = await planRateLimits(user)
   return limiter
-    .allowRequests(apiRateLimits.syncPushPerUser)
+    .allowRequests(limits.syncPushPerMinute)
     .every(rateLimitWindow)
-    .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
+    .usingKey(`user:${user.id}`)
 })
 
-export const throttleSyncPull = limiter.define('sync_pull', (ctx) => {
+export const throttleSyncPull = limiter.define('sync_pull', async (ctx) => {
+  const user = ctx.auth.getUserOrFail()
+  const limits = await planRateLimits(user)
   return limiter
-    .allowRequests(apiRateLimits.syncPullPerUser)
+    .allowRequests(limits.syncPullPerMinute)
     .every(rateLimitWindow)
-    .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
+    .usingKey(`user:${user.id}`)
 })
 
 export const throttleSyncIp = limiter.define('sync_ip', (ctx) => {
@@ -145,11 +159,13 @@ export const throttleRevisionsIp = limiter.define('revisions_ip', (ctx) => {
     .usingKey(`ip:${ctx.request.ip()}`)
 })
 
-export const throttleTokenCreation = limiter.define('token_creation', (ctx) => {
+export const throttleTokenCreation = limiter.define('token_creation', async (ctx) => {
+  const user = ctx.auth.getUserOrFail()
+  const limits = await planRateLimits(user)
   return limiter
-    .allowRequests(apiRateLimits.tokenCreationsPerHour)
+    .allowRequests(limits.tokenCreationsPerHour)
     .every('1 hour')
-    .usingKey(`user:${ctx.auth.getUserOrFail().id}`)
+    .usingKey(`user:${user.id}`)
 })
 
 export const throttleTokensIp = limiter.define('tokens_ip', (ctx) => {
@@ -181,12 +197,13 @@ export const throttleMcpIp = limiter.define('mcp_ip', (ctx) => {
 })
 
 /** Runs after `McpAuthMiddleware`, which resolves the token's user. */
-export const throttleMcp = limiter.define('mcp', (ctx) => {
-  const userId = ctx.agentCaller?.user.id ?? ctx.auth.getUserOrFail().id
+export const throttleMcp = limiter.define('mcp', async (ctx) => {
+  const user = ctx.agentCaller?.user ?? ctx.auth.getUserOrFail()
+  const limits = await planRateLimits(user)
   return limiter
-    .allowRequests(apiRateLimits.mcpPerUser)
+    .allowRequests(limits.mcpPerMinute)
     .every(rateLimitWindow)
-    .usingKey(`user:${userId}`)
+    .usingKey(`user:${user.id}`)
 })
 
 export const throttleAttachments = limiter.define('attachments', (ctx) => {

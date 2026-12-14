@@ -7,12 +7,7 @@ import EntityWriteService from '#services/entity_write_service'
 import AgentAttachmentService from '#services/agent_attachment_service'
 import type { AgentCaller } from '#types/agents'
 import db from '@adonisjs/lucid/services/db'
-import {
-  attachmentErrorCodes,
-  maxAttachmentBytes,
-  maxAttachmentsBytesPerUser,
-  noteErrorCodes,
-} from '@calepin/shared'
+import { attachmentErrorCodes, maxAttachmentBytes, noteErrorCodes } from '@calepin/shared'
 import { setupHttpGroup } from '#tests/utils/http'
 import { imageBytes, sha256Of } from '#tests/utils/attachments'
 import { callTool, captureBroadcasts, connectAgent, createAgentToken } from '#tests/utils/agents'
@@ -20,6 +15,9 @@ import { UserFactory } from '#database/factories/user_factory'
 import { NotebookFactory } from '#database/factories/notebook_factory'
 import { NoteFactory } from '#database/factories/note_factory'
 import { AttachmentFactory } from '#database/factories/attachment_factory'
+import { planCatalogue } from '#constants/plans'
+
+const freeStorageQuota = planCatalogue.free.storageQuotaBytes
 
 async function agentSetup(ability: 'read' | 'read_write' = 'read_write') {
   const user = await UserFactory.create()
@@ -269,7 +267,7 @@ test.group('MCP: add_attachment', (group) => {
       userId: user.id,
       noteId: note.id,
       sizeBytes: maxAttachmentBytes,
-    }).createMany(maxAttachmentsBytesPerUser / maxAttachmentBytes)
+    }).createMany(freeStorageQuota / maxAttachmentBytes)
 
     const { data, isError } = await callTool(agent, 'add_attachment', {
       note_id: note.id,
@@ -279,7 +277,7 @@ test.group('MCP: add_attachment', (group) => {
 
     assert.isTrue(isError)
     assert.equal(data.error, attachmentErrorCodes.quotaExceeded)
-    assert.lengthOf(await db.from('attachments'), maxAttachmentsBytesPerUser / maxAttachmentBytes)
+    assert.lengthOf(await db.from('attachments'), freeStorageQuota / maxAttachmentBytes)
     await agent.close()
   })
 })

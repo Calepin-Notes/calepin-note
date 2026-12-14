@@ -14,8 +14,15 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (locales as readonly string[]).includes(value)
 }
 
+/**
+ * Plans an account can hold (`users.plan`, CHECK constraint). Version 1 has
+ * the free plan only; a paid plan is added here, in a migration updating the
+ * constraint, and in the server plan catalogue (`PlanService`).
+ */
 export const plans = ['free'] as const
 export type Plan = (typeof plans)[number]
+/** Plan of every new account, and of an account whose paid plan expired. */
+export const freePlan: Plan = 'free'
 
 /** ISO 8601 timestamp string as sent over the wire. */
 export type IsoDateTime = string

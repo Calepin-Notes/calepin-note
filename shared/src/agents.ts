@@ -52,6 +52,8 @@ export const tokenErrorCodes = {
   tokenNotFound: 'E_TOKEN_NOT_FOUND',
   /** HTTP 409: the account already has a token with this name. */
   tokenNameTaken: 'E_TOKEN_NAME_TAKEN',
+  /** HTTP 403: the account holds as many tokens as its plan allows. */
+  tokenLimitReached: 'E_TOKEN_LIMIT_REACHED',
 } as const
 export type TokenErrorCode = (typeof tokenErrorCodes)[keyof typeof tokenErrorCodes]
 

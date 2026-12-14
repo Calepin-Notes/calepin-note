@@ -7,6 +7,7 @@ import {
   type SyncPushResponse,
 } from '@calepin/shared'
 import { apiRateLimits } from '#start/limiter'
+import { planCatalogue } from '#constants/plans'
 import { setupHttpGroup } from '#tests/utils/http'
 import { UserFactory } from '#database/factories/user_factory'
 import { NotebookFactory } from '#database/factories/notebook_factory'
@@ -19,6 +20,8 @@ import {
   pushAs,
   exhaustLimiterForTestClient,
 } from '#tests/utils/sync'
+
+const freeRateLimits = planCatalogue.free.rateLimits
 
 test.group('Sync rate limits', (group) => {
   setupHttpGroup(group)
@@ -55,7 +58,7 @@ test.group('Sync rate limits', (group) => {
     await exhaustLimiter({
       name: 'sync_push',
       key: `user:${user.id}`,
-      limit: apiRateLimits.syncPushPerUser,
+      limit: freeRateLimits.syncPushPerMinute,
     })
 
     const push = await pushAs(client, user, [])
@@ -63,7 +66,7 @@ test.group('Sync rate limits', (group) => {
 
     push.assertStatus(429)
     pull.assertStatus(200)
-    assert.isAbove(apiRateLimits.syncPullPerUser, apiRateLimits.syncPushPerUser)
+    assert.isAbove(freeRateLimits.syncPullPerMinute, freeRateLimits.syncPushPerMinute)
   })
 
   test('pulls are rate limited per user', async ({ client }) => {
@@ -71,7 +74,7 @@ test.group('Sync rate limits', (group) => {
     await exhaustLimiter({
       name: 'sync_pull',
       key: `user:${user.id}`,
-      limit: apiRateLimits.syncPullPerUser,
+      limit: freeRateLimits.syncPullPerMinute,
     })
 
     const response = await pullAs(client, user)
