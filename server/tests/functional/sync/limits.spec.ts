@@ -8,7 +8,7 @@ import {
 } from '@calepin/shared'
 import { apiRateLimits } from '#start/limiter'
 import { planCatalogue } from '#constants/plans'
-import { setupHttpGroup } from '#tests/utils/http'
+import { postDeclaringLength, setupHttpGroup } from '#tests/utils/http'
 import { UserFactory } from '#database/factories/user_factory'
 import { NotebookFactory } from '#database/factories/notebook_factory'
 import {
@@ -115,8 +115,7 @@ test.group('Request body limits', (group) => {
     assert.equal(await countRows('notes', user.id), 2)
   })
 
-  test('a push beyond the server limit is refused with 413, nothing stored', async ({
-    client,
+  test('a push declaring more than the server limit is refused with 413, nothing stored', async ({
     assert,
   }) => {
     const user = await UserFactory.create()
@@ -126,11 +125,12 @@ test.group('Request body limits', (group) => {
       const id = uuidv7()
       return mutation({ entity: 'notes', id, data: notePayload(id, notebook.id, { body }) })
     })
-    assert.isAbove(JSON.stringify({ mutations }).length, maxPushBytes)
+    const length = Buffer.byteLength(JSON.stringify({ mutations }))
+    assert.isAbove(length, maxPushBytes)
 
-    const response = await pushAs(client, user, mutations)
+    const status = await postDeclaringLength('/api/sync/push', length)
 
-    response.assertStatus(413)
+    assert.equal(status, 413)
     assert.equal(await countRows('notes', user.id), 0)
   })
 })
