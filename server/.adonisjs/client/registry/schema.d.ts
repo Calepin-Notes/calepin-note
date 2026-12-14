@@ -307,6 +307,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/account_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'account.email.confirm': {
+    methods: ["POST"]
+    pattern: '/api/account/email/confirm'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/account').confirmEmailChangeValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/account').confirmEmailChangeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/email_change_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/email_change_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/email_change_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'account.twoFactor.setup': {
     methods: ["POST"]
     pattern: '/api/account/two-factor/setup'

@@ -27,6 +27,7 @@ export type ScannedRoutes = {
     'shared.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'shared.attachment': { paramsTuple: [ParamValue,ParamValue]; params: {'slug': ParamValue,'id': ParamValue} }
     'account.update': { paramsTuple?: []; params?: {} }
+    'account.email.confirm': { paramsTuple?: []; params?: {} }
     'account.twoFactor.setup': { paramsTuple?: []; params?: {} }
     'account.twoFactor.confirm': { paramsTuple?: []; params?: {} }
     'account.twoFactor.recoveryCodes': { paramsTuple?: []; params?: {} }
@@ -58,6 +59,7 @@ export type ScannedRoutes = {
     'sync.push': { paramsTuple?: []; params?: {} }
     'notes.revisions.restore': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
     'notes.share.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'account.email.confirm': { paramsTuple?: []; params?: {} }
     'account.twoFactor.setup': { paramsTuple?: []; params?: {} }
     'account.twoFactor.confirm': { paramsTuple?: []; params?: {} }
     'account.twoFactor.recoveryCodes': { paramsTuple?: []; params?: {} }

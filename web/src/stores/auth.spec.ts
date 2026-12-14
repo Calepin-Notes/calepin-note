@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { createPinia, setActivePinia } from 'pinia'
+import { createPinia, disposePinia, setActivePinia, type Pinia } from 'pinia'
 import type { AuthUser } from '@calepin/shared'
 import { authApi } from '@/api/auth'
 import { accountApi } from '@/api/account'
@@ -34,10 +34,21 @@ const user: AuthUser = {
   createdAt: '2026-12-08T00:00:00.000Z',
 }
 
+const piniasOfTest: Pinia[] = []
+
+/** A new Pinia, disposed before the next test (its stores keep watching otherwise). */
+function trackedPinia(): Pinia {
+  const pinia = createPinia()
+  piniasOfTest.push(pinia)
+  return pinia
+}
+
 beforeEach(() => {
   localStorage.clear()
   resetTheme()
-  setActivePinia(createPinia())
+  // The stores of the previous test watch the global language: they must stop.
+  piniasOfTest.splice(0).map((pinia) => disposePinia(pinia))
+  setActivePinia(trackedPinia())
   vi.restoreAllMocks()
   i18n.global.locale.value = 'en'
 })
@@ -68,7 +79,7 @@ test('treats a 401 as signed out, and loads only once', async () => {
 test('falls back to the cached profile when the server is unreachable', async () => {
   vi.spyOn(authApi, 'me').mockResolvedValueOnce(user).mockRejectedValueOnce(new ApiError(0, 'E_NETWORK'))
   await useAuthStore().load()
-  setActivePinia(createPinia())
+  setActivePinia(trackedPinia())
   const store = useAuthStore()
 
   await store.load()
@@ -81,9 +92,9 @@ test('a 401 clears the cached profile', async () => {
     .mockResolvedValueOnce(user)
     .mockRejectedValue(new ApiError(401, 'E_UNAUTHORIZED_ACCESS'))
   await useAuthStore().load()
-  setActivePinia(createPinia())
+  setActivePinia(trackedPinia())
   await useAuthStore().load()
-  setActivePinia(createPinia())
+  setActivePinia(trackedPinia())
 
   await expect(useAuthStore().load()).resolves.toBeUndefined()
 
@@ -282,7 +293,7 @@ test('logs out locally when offline and closes the session at the next start', a
   expect(useAuthStore().user).toBeNull()
   expect(localStorage.getItem('auth.user')).toBeNull()
 
-  setActivePinia(createPinia())
+  setActivePinia(trackedPinia())
   logout.mockResolvedValue(null)
   await useAuthStore().load()
 
@@ -662,7 +673,7 @@ describe('color theme of the account', () => {
     // Next start: the server still has no theme; the device's choice wins and is sent.
     update.mockRestore()
     const online = fakeAccount()
-    setActivePinia(createPinia())
+    setActivePinia(trackedPinia())
     const restarted = useAuthStore()
     await restarted.load()
     await settle()
@@ -895,5 +906,128 @@ describe('color theme of the account', () => {
     expect(store.user?.themeStepSeen).toBe(true)
     expect(useTheme().family.value).toBe('nord')
     expect(readCachedUser(localStorage)).toMatchObject({ theme: 'nord', themeStepSeen: true, timeZone: zone })
+  })
+})
+
+describe('account settings', () => {
+  const settle = async () => {
+    await nextTick()
+    await new Promise((resolve) => setTimeout(resolve))
+  }
+
+  test("shows the account's language at sign-in", async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue({ ...user, locale: 'fr' })
+
+    await useAuthStore().load()
+
+    expect(i18n.global.locale.value).toBe('fr')
+  })
+
+  test('records a language chosen anywhere in the app', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = vi.spyOn(accountApi, 'update').mockResolvedValue({ ...user, locale: 'en' })
+    const store = useAuthStore()
+    await store.load()
+
+    i18n.global.locale.value = 'en'
+    await settle()
+
+    expect(update).toHaveBeenCalledWith({ locale: 'en' })
+    expect(store.user?.locale).toBe('en')
+    expect(readCachedUser(localStorage)?.locale).toBe('en')
+  })
+
+  test('records no language while signed out', async () => {
+    vi.spyOn(authApi, 'me').mockRejectedValue(new ApiError(401, 'E_UNAUTHORIZED_ACCESS'))
+    const update = vi.spyOn(accountApi, 'update')
+    await useAuthStore().load()
+
+    i18n.global.locale.value = 'fr'
+    await settle()
+
+    expect(update).not.toHaveBeenCalled()
+  })
+
+  test('keeps a language chosen offline and records it later', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+    const store = useAuthStore()
+    await store.load()
+
+    i18n.global.locale.value = 'en'
+    await settle()
+
+    expect(update).toHaveBeenCalledWith({ locale: 'en' })
+    expect(readPendingAccountUpdate(localStorage, user.id)).toEqual({ locale: 'en' })
+    expect(store.user?.locale).toBe('en')
+  })
+
+  test('goes back to the account language when the server refuses it for good', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(422, 'E_VALIDATION_ERROR'))
+    const store = useAuthStore()
+    await store.load()
+
+    i18n.global.locale.value = 'en'
+    await vi.waitFor(() => expect(i18n.global.locale.value).toBe('fr'))
+
+    expect(store.user?.locale).toBe('fr')
+  })
+
+  test('changes the password with the current one', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = vi.spyOn(accountApi, 'update').mockResolvedValue(user)
+    const store = useAuthStore()
+    await store.load()
+
+    await store.changePassword({ currentPassword: 'old-password', password: 'new-password-1' })
+
+    expect(update).toHaveBeenCalledWith({ currentPassword: 'old-password', password: 'new-password-1' })
+    expect(store.user?.id).toBe(user.id)
+  })
+
+  test('asks for an e-mail change and keeps the current address', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const update = vi.spyOn(accountApi, 'update').mockResolvedValue(user)
+    const store = useAuthStore()
+    await store.load()
+
+    await store.requestEmailChange({ currentPassword: 'password-1', email: 'new@b.test' })
+
+    expect(update).toHaveBeenCalledWith({ currentPassword: 'password-1', email: 'new@b.test' })
+    expect(store.user?.email).toBe(user.email)
+  })
+
+  test('lets a refused change reach the form', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(400, 'E_WRONG_PASSWORD'))
+    const store = useAuthStore()
+    await store.load()
+
+    await expect(store.changePassword({ currentPassword: 'wrong', password: 'new-password-1' })).rejects.toThrow(
+      'E_WRONG_PASSWORD'
+    )
+  })
+
+  test('shows the new address once the link is opened in a signed-in tab', async () => {
+    const me = vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    vi.spyOn(accountApi, 'confirmEmailChange').mockResolvedValue()
+    const store = useAuthStore()
+    await store.load()
+    me.mockResolvedValue({ ...user, email: 'new@b.test' })
+
+    await store.confirmEmailChange('token-1')
+
+    expect(store.user?.email).toBe('new@b.test')
+  })
+
+  test('opens the link without a session, reading no profile', async () => {
+    const me = vi.spyOn(authApi, 'me')
+    const confirm = vi.spyOn(accountApi, 'confirmEmailChange').mockResolvedValue()
+
+    await useAuthStore().confirmEmailChange('token-1')
+
+    expect(confirm).toHaveBeenCalledWith({ token: 'token-1' })
+    expect(me).not.toHaveBeenCalled()
   })
 })

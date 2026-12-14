@@ -146,6 +146,12 @@ const routes = {
     tokens: [[0,"api"],[0,"account"]],
     types: placeholder as Registry['account.update']['types'],
   },
+  'account.email.confirm': {
+    methods: ["POST"],
+    pattern: '/api/account/email/confirm',
+    tokens: [[0,"api"],[0,"account"],[0,"email"],[0,"confirm"]],
+    types: placeholder as Registry['account.email.confirm']['types'],
+  },
   'account.twoFactor.setup': {
     methods: ["POST"],
     pattern: '/api/account/two-factor/setup',
