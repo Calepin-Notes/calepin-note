@@ -71,6 +71,17 @@ test('lets the webview reach its server only, open web links and translate the t
   assert.deepEqual(config().app.security.capabilities, [capability])
 })
 
+test('grants the webview no global shortcut: they are registered natively only', () => {
+  const identifiers = mainCapability(SERVER).permissions.map((permission) =>
+    typeof permission === 'string' ? permission : permission.identifier
+  )
+
+  assert.equal(
+    identifiers.some((identifier) => identifier.startsWith('global-shortcut:')),
+    false
+  )
+})
+
 test('keeps the server out of the webview: requests leave through the IPC only', () => {
   const csp = contentSecurityPolicy({ dev: false })
 
@@ -121,7 +132,14 @@ test('builds and serves the web app in desktop mode', () => {
 })
 
 test('keeps the product name out of the Rust project', () => {
-  const sources = ['Cargo.toml', 'build.rs', 'src/main.rs', 'src/lib.rs']
+  const sources = [
+    'Cargo.toml',
+    'build.rs',
+    'src/main.rs',
+    'src/lib.rs',
+    'src/labels.rs',
+    'src/shortcuts.rs',
+  ]
     .map((file) => readFileSync(join(desktopDir, 'src-tauri', file), 'utf8'))
     .join('\n')
 

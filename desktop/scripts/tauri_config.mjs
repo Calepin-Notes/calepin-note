@@ -71,7 +71,9 @@ export function contentSecurityPolicy({ dev }) {
  * What the webview may ask the native side: HTTP requests to the server and
  * nothing else, handing web and mail links to the system, and telling the
  * tray menu its language (the app's own command, declared in build.rs).
- * `core:default` lets it hear the tray's "new note" event.
+ * `core:default` lets it hear the "new note" event (tray item, quick-note
+ * shortcut). The global shortcuts are registered by the native side alone:
+ * the webview gets no `global-shortcut:*` permission.
  */
 export function mainCapability(serverUrl) {
   return {
