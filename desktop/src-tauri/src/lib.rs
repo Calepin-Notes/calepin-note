@@ -18,7 +18,15 @@ static HAS_TRAY: AtomicBool = AtomicBool::new(false);
 /// the language of the tray menu.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // First plugin, as its docs require: a second launch (the window may be
+    // hidden behind the tray icon, or there may be no tray icon to click)
+    // brings this instance's window back and exits.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        tray::show_window(app);
+    }));
+    let app = builder
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![tray::set_tray_locale])
@@ -39,7 +47,8 @@ pub fn run() {
                     api.prevent_close();
                     tray::hide_window(window.app_handle());
                 }
-                // Shown, hidden or minimized by the system (Cmd+H, taskbar…).
+                // Shown, hidden or minimized by the system (Cmd+H, taskbar…);
+                // the item's text only changes when the action does.
                 WindowEvent::Focused(_) | WindowEvent::Resized(_) => {
                     tray::refresh_toggle(window.app_handle());
                 }

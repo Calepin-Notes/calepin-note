@@ -32,16 +32,16 @@ export function followLocaleInTray(
 
 /**
  * Runs the "New note" command for the tray when it can run now (a notebook
- * to create it in, a view that allows new notes). Returns whether it ran.
+ * to create it in, a view that allows new notes); otherwise the tray only
+ * brought the window back.
  */
 export function runTrayNewNote(
   commands: readonly AppCommand[],
   isEnabled: (command: AppCommand) => boolean
-): boolean {
+): void {
   const command = commands.find((candidate) => candidate.id === TRAY_NEW_NOTE_COMMAND)
-  if (!command || !isEnabled(command)) return false
+  if (!command || !isEnabled(command)) return
   void command.run()
-  return true
 }
 
 /** Subscribes to an event of the native side; resolves to the unsubscribe function. */

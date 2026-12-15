@@ -78,23 +78,25 @@ test('stops following the locale once stopped', async () => {
 test('runs the new note command when it can run', () => {
   const newNote = command('note.new')
 
-  const ran = runTrayNewNote([command('palette.open'), newNote], () => true)
+  runTrayNewNote([command('palette.open'), newNote], () => true)
 
-  expect(ran).toBe(true)
   expect(newNote.run).toHaveBeenCalledOnce()
 })
 
 test('leaves the new note command alone when it cannot run now', () => {
   const newNote = command('note.new')
 
-  const ran = runTrayNewNote([newNote], () => false)
+  runTrayNewNote([newNote], () => false)
 
-  expect(ran).toBe(false)
   expect(newNote.run).not.toHaveBeenCalled()
 })
 
 test('does nothing without a new note command', () => {
-  expect(runTrayNewNote([command('palette.open')], () => true)).toBe(false)
+  const palette = command('palette.open')
+
+  runTrayNewNote([palette], () => true)
+
+  expect(palette.run).not.toHaveBeenCalled()
 })
 
 test('calls the handler on each new note event of the tray', async () => {

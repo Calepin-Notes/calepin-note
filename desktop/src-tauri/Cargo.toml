@@ -15,8 +15,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 # Tray icon; on Linux through D-Bus (StatusNotifierItem), which needs no
-# system library and reports left clicks.
-tauri = { version = "2", features = ["tray-icon", "linux-ksni"] }
+# system library and reports left clicks. `image-png` decodes its icon.
+tauri = { version = "2", features = ["tray-icon", "linux-ksni", "image-png"] }
 # Labels of the tray menu, read from the SPA's locale files.
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
@@ -33,3 +33,8 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+# A second launch brings the running app's window back instead of starting
+# another one (the window may be hidden behind the tray icon).
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+tauri-plugin-single-instance = "2"

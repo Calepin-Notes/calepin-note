@@ -39,6 +39,10 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   it needs a desktop that shows such icons (KDE, Xfce; GNOME with the
   AppIndicator extension). When the icon cannot be created at all, closing
   the window quits.
+- Single instance (`tauri-plugin-single-instance`, registered first): a
+  second launch brings the running app's window back, even hidden, and
+  exits. On Linux it goes through D-Bus too (`org.<identifier>.SingleInstance`;
+  a Snap or Flatpak package must declare that name).
 - No service worker and no real-time stream in this build: updating means
   installing a new `.dmg` (#116), and changes from another device arrive with
   the periodic sync (#112).
@@ -89,6 +93,12 @@ If macOS says the app is damaged:
 the application tile of the logo kit, used as is (vector, so every size is
 sharp). Regenerate with `pnpm --filter desktop icons`, then delete the
 `android/`, `ios/` and `Square*` outputs, which this app does not use.
+
+`src-tauri/icons/tray.png` is the tray icon: the kit's symbol alone
+(`png/calepin-notes-symbole.png`, copied as is, no tile behind it), placed at
+run time on a transparent square so no system stretches it. `tauri icon` does
+not touch it. It stays in colour: the kit has no monochrome version, so it is
+not a macOS "template" image (the brand forbids recolouring the logo).
 
 ## Not checked in CI
 
