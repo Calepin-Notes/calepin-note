@@ -58,7 +58,7 @@ test('names the app, its window and its bundle from the brand file', () => {
   assert.equal(built.app.windows[0].title, brand.name)
 })
 
-test('lets the webview reach its server only, and open web links', () => {
+test('lets the webview reach its server only, open web links and translate the tray menu', () => {
   const capability = mainCapability(SERVER)
 
   assert.deepEqual(capability.windows, ['main'])
@@ -66,6 +66,7 @@ test('lets the webview reach its server only, and open web links', () => {
     'core:default',
     { identifier: 'http:default', allow: [{ url: `${SERVER}/*` }] },
     { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }] },
+    'allow-set-tray-locale',
   ])
   assert.deepEqual(config().app.security.capabilities, [capability])
 })

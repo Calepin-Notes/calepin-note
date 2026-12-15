@@ -13,6 +13,7 @@ import { i18n } from './i18n'
 import { router } from './router'
 import { useTheme } from './composables/useTheme'
 import { openExternalLinksWith } from './helpers/external_links'
+import { followLocaleInTray } from './helpers/desktop_tray'
 
 // Before the mount: the first paint already has the chosen theme.
 useTheme()
@@ -24,5 +25,10 @@ if (import.meta.env.MODE === 'desktop') {
   openExternalLinksWith(async (url) => {
     const { openUrl } = await import('@tauri-apps/plugin-opener')
     await openUrl(url)
+  })
+  // The tray menu (native) speaks the language the SPA shows.
+  followLocaleInTray(i18n.global.locale, async (locale) => {
+    const { invoke } = await import('@tauri-apps/api/core')
+    await invoke('set_tray_locale', { locale })
   })
 }

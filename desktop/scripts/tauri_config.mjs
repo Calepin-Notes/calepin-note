@@ -69,17 +69,20 @@ export function contentSecurityPolicy({ dev }) {
 
 /**
  * What the webview may ask the native side: HTTP requests to the server and
- * nothing else, and handing web and mail links to the system.
+ * nothing else, handing web and mail links to the system, and telling the
+ * tray menu its language (the app's own command, declared in build.rs).
+ * `core:default` lets it hear the tray's "new note" event.
  */
 export function mainCapability(serverUrl) {
   return {
     identifier: MAIN_WINDOW,
-    description: 'The main window talks to its server and opens web links in the browser.',
+    description: 'The main window talks to its server, opens web links in the browser and translates the tray menu.',
     windows: [MAIN_WINDOW],
     permissions: [
       'core:default',
       { identifier: 'http:default', allow: [{ url: `${serverUrl}/*` }] },
       { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }] },
+      'allow-set-tray-locale',
     ],
   }
 }
