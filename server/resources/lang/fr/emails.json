@@ -23,5 +23,21 @@
     "cancel": "Vous avez changé d'avis ? Connectez-vous avec votre e-mail et votre mot de passe avant cette date et choisissez « Annuler la suppression ».",
     "action": "Me connecter pour annuler",
     "footer": "Si vous n'êtes pas à l'origine de cette demande, connectez-vous tout de suite pour annuler la suppression, puis changez votre mot de passe."
+  },
+  "emailChange": {
+    "subject": "Confirmez votre nouvelle adresse e-mail pour {brand}",
+    "heading": "Confirmez votre nouvelle adresse e-mail",
+    "intro": "Vous avez demandé à utiliser cette adresse pour votre compte {brand}. Votre compte garde son adresse actuelle tant que vous n'avez pas confirmé.",
+    "expiry": "Ce lien expire dans 24 heures et ne peut servir qu'une fois.",
+    "action": "Confirmer ma nouvelle adresse",
+    "footer": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : rien ne change."
+  },
+  "emailChanged": {
+    "subject": "L'adresse e-mail de votre compte {brand} a changé",
+    "heading": "Votre adresse e-mail a changé",
+    "intro": "L'adresse e-mail de votre compte {brand} est désormais {email}. Cette adresse ne recevra plus de messages à son sujet.",
+    "warning": "Si vous n'êtes pas à l'origine de ce changement, réinitialisez votre mot de passe sans attendre et contactez-nous.",
+    "action": "Réinitialiser mon mot de passe",
+    "footer": "Vous recevez cet e-mail car c'était l'adresse de votre compte."
   }
 }

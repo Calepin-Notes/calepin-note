@@ -4,6 +4,7 @@ import type User from '#models/user'
 import Clock from '#services/clock'
 import TotpSecretVault from '#services/totp_secret_vault'
 import AccountRestoreSession from '#services/account_restore_session'
+import UserSessions from '#services/user_sessions'
 import { twoFactorSessionKeys } from '#constants/two_factor'
 import { purgeDateOf } from '#helpers/account_deletion'
 import { AccountPendingDeletionError } from '#exceptions/account_errors'
@@ -31,7 +32,8 @@ export default class TwoFactorSession {
     private ctx: HttpContext,
     private clock: Clock,
     private vault: TotpSecretVault,
-    private restore: AccountRestoreSession
+    private restore: AccountRestoreSession,
+    private sessions: UserSessions
   ) {}
 
   /**
@@ -67,8 +69,7 @@ export default class TwoFactorSession {
   /**
    * Opens the session of a user who passed the second step: the pending
    * sign-in is forgotten and the session id changes. The session is tagged
-   * with the user id (when the store can), so that deleting the account
-   * closes it.
+   * as the user's (a password change closes the others).
    *
    * An account waiting for its purge gets no session: the sign-in is kept
    * for « Cancel deletion » (`AccountRestoreSession`) and
@@ -83,7 +84,7 @@ export default class TwoFactorSession {
     this.restore.clear()
     this.ctx.session.regenerate()
     await this.ctx.auth.use('web').login(user)
-    if (this.ctx.session.supportsTagging()) await this.ctx.session.tag(user.id)
+    await this.sessions.tagCurrent(user)
   }
 
   /**

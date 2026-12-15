@@ -16,6 +16,12 @@
     "success": "Export complete: {fileName}",
     "failure": "The export failed. Try again.",
     "details": "Technical details",
-    "dismiss": "Dismiss"
+    "dismiss": "Dismiss",
+    "server": {
+      "button": "Download full export (server)",
+      "busy": "Preparing the export…",
+      "hint": "ZIP archive built by the server with your notes, their images and account.json (profile, history, shared links, agent tokens and activity). Needs a connection.",
+      "tooMany": "You have reached the limit of full exports for now. Try again in an hour."
+    }
   }
 }

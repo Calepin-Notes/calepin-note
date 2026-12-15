@@ -31,6 +31,8 @@ test('chooses the message key', () => {
   expect(errorMessageKey(new ApiError(401, 'E_ACCOUNT_RESTORE_EXPIRED'))).toBe(
     'common.errors.E_ACCOUNT_RESTORE_EXPIRED'
   )
+  expect(errorMessageKey(new ApiError(400, 'E_WRONG_PASSWORD'))).toBe('common.errors.E_WRONG_PASSWORD')
+  expect(errorMessageKey(new ApiError(422, 'E_EMAIL_UNCHANGED'))).toBe('common.errors.E_EMAIL_UNCHANGED')
   expect(errorMessageKey(new ApiError(500, 'E_WHATEVER'))).toBe('common.errors.unknown')
   expect(errorMessageKey(new Error('x'))).toBe('common.errors.unknown')
 })

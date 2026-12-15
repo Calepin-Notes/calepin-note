@@ -86,9 +86,18 @@ describe('pending account update', () => {
 
     expect(readPendingAccountUpdate(localStorage, 'u1')).toEqual({})
   })
+
+  test('keeps a language waiting and drops an unknown one', () => {
+    writePendingAccountUpdate(localStorage, 'u1', { locale: 'fr' })
+    expect(readPendingAccountUpdate(localStorage, 'u1')).toEqual({ locale: 'fr' })
+
+    localStorage.setItem(pendingAccountUpdateKey('u1'), JSON.stringify({ locale: 'de' }))
+    expect(readPendingAccountUpdate(localStorage, 'u1')).toEqual({})
+  })
 })
 
 test('tells whether there is something to record', () => {
+  expect(hasAccountPreferences({ locale: 'fr' })).toBe(true)
   expect(hasAccountPreferences({})).toBe(false)
   expect(hasAccountPreferences({ theme: 'calepin' })).toBe(true)
   expect(hasAccountPreferences({ themeStepSeen: true })).toBe(true)
@@ -107,6 +116,10 @@ describe('applyAccountPreferences', () => {
     expect(shown.email).toBe(user.email)
   })
 
+  test('applies the language over the profile', () => {
+    expect(applyAccountPreferences(user, { locale: 'fr' }).locale).toBe('fr')
+  })
+
   test('never marks a seen step as unseen', () => {
     expect(applyAccountPreferences({ ...user, themeStepSeen: true }, { theme: 'nord' }).themeStepSeen).toBe(
       true
@@ -119,6 +132,8 @@ test('compares preferences by value', () => {
   expect(sameAccountPreferences({}, {})).toBe(true)
   expect(sameAccountPreferences({ theme: 'nord' }, { theme: 'gruvbox' })).toBe(false)
   expect(sameAccountPreferences({ theme: 'nord' }, { theme: 'nord', themeStepSeen: true })).toBe(false)
+  expect(sameAccountPreferences({ locale: 'fr' }, { locale: 'fr' })).toBe(true)
+  expect(sameAccountPreferences({ locale: 'fr' }, { locale: 'en' })).toBe(false)
 })
 
 describe('needsThemeStep', () => {

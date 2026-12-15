@@ -114,6 +114,30 @@
       "revokeTitle": "Révoquer {name} ?",
       "revokeBody": "L'agent qui utilise ce jeton perd l'accès immédiatement.",
       "details": "{ability} · créé le {created} · {used}"
+    },
+    "account": {
+      "title": "Compte",
+      "description": "Votre adresse e-mail, votre mot de passe et la langue de l'application.",
+      "offline": "Connectez-vous à Internet pour changer votre adresse e-mail ou votre mot de passe.",
+      "language": {
+        "label": "Langue",
+        "help": "Utilisée sur tous vos appareils et dans les e-mails que vous recevez."
+      },
+      "email": {
+        "title": "Adresse e-mail",
+        "current": "Adresse actuelle : {email}",
+        "newLabel": "Nouvelle adresse e-mail",
+        "currentPassword": "Mot de passe actuel",
+        "submit": "Changer mon adresse e-mail",
+        "sent": "Un lien de confirmation a été envoyé à {email}. Votre adresse change dès que vous l'ouvrez."
+      },
+      "password": {
+        "title": "Mot de passe",
+        "currentPassword": "Mot de passe actuel",
+        "newLabel": "Nouveau mot de passe",
+        "submit": "Changer mon mot de passe",
+        "done": "Votre mot de passe a été changé. Vos autres sessions ont été déconnectées."
+      }
     }
   }
 }

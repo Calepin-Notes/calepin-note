@@ -23,5 +23,21 @@
     "cancel": "Changed your mind? Sign in with your email and password before that date and choose « Cancel deletion ».",
     "action": "Sign in to cancel",
     "footer": "If you did not ask for this, sign in at once to cancel the deletion, then change your password."
+  },
+  "emailChange": {
+    "subject": "Confirm your new email address for {brand}",
+    "heading": "Confirm your new email address",
+    "intro": "You asked to use this address for your {brand} account. Your account keeps its current address until you confirm.",
+    "expiry": "This link expires in 24 hours and can only be used once.",
+    "action": "Confirm my new email",
+    "footer": "If you did not ask for this, ignore this email: nothing changes."
+  },
+  "emailChanged": {
+    "subject": "The email address of your {brand} account was changed",
+    "heading": "Your email address was changed",
+    "intro": "The email address of your {brand} account is now {email}. This address will no longer receive messages about it.",
+    "warning": "If you did not make this change, reset your password right away and contact us.",
+    "action": "Reset my password",
+    "footer": "You receive this email because it was the address of your account."
   }
 }

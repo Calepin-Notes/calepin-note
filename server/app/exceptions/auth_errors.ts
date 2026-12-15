@@ -24,3 +24,17 @@ export class EmailTakenError extends DomainException {
     super(message, { status: 409, code: authErrorCodes.emailTaken })
   }
 }
+
+/** A new e-mail address that is the account's current one. */
+export class EmailUnchangedError extends DomainException {
+  constructor(message: string = 'This is already your email address') {
+    super(message, { status: 422, code: authErrorCodes.emailUnchanged })
+  }
+}
+
+/** The current password asked for by an account change is wrong. */
+export class WrongPasswordError extends DomainException {
+  constructor(message: string = 'Incorrect current password') {
+    super(message, { status: 400, code: authErrorCodes.wrongPassword })
+  }
+}

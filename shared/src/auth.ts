@@ -31,15 +31,26 @@ export interface ResetPasswordInput {
 }
 
 /**
- * Body of `PATCH /api/account`: only the fields given change. The SPA
- * records the browser's time zone (IANA name), the color theme chosen
- * (SPEC §8.9) and, once, that the theme step of the first entry was shown
- * or skipped. E-mail, password and language come with the account settings
- * (phase 13).
+ * Body of `PATCH /api/account` (SPEC §9): only the fields given change. The
+ * SPA records the browser's time zone (IANA name), the color theme chosen
+ * (SPEC §8.9), the interface language and, once, that the theme step of
+ * the first entry was shown or skipped. A new e-mail address or password
+ * needs the current password.
  */
 export interface UpdateAccountInput {
   timeZone?: string
   theme?: ThemeFamily
+  /** Interface language, applied on every device and used by the e-mails. */
+  locale?: Locale
+  /**
+   * New address: a confirmation link goes to it, and the account only
+   * switches to it when that link is opened.
+   */
+  email?: string
+  /** New password: the other sessions of the account are signed out. */
+  password?: string
+  /** Required with `email` or `password`. */
+  currentPassword?: string
   /** Only ever set: the step is shown once per account. */
   themeStepSeen?: true
   /**
@@ -47,6 +58,11 @@ export interface UpdateAccountInput {
    * skipped, and does not open by itself again on any device.
    */
   onboardingCompleted?: true
+}
+
+/** Body of `POST /api/account/email/confirm`: the token of the link sent to the new address. */
+export interface ConfirmEmailChangeInput {
+  token: string
 }
 
 /** Error payload returned by the API for expected (domain) errors. */
@@ -66,5 +82,7 @@ export const authErrorCodes = {
   invalidToken: 'E_INVALID_TOKEN',
   tooManyRequests: 'E_TOO_MANY_REQUESTS',
   emailTaken: 'E_EMAIL_TAKEN',
+  emailUnchanged: 'E_EMAIL_UNCHANGED',
+  wrongPassword: 'E_WRONG_PASSWORD',
 } as const
 export type AuthErrorCode = (typeof authErrorCodes)[keyof typeof authErrorCodes]

@@ -65,6 +65,12 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/pages/auth/VerifyEmailPage.vue'),
   },
   {
+    // Link of an e-mail change, opened from the new address, signed in or not.
+    path: '/confirm-email-change',
+    name: 'confirm-email-change',
+    component: () => import('@/pages/auth/ConfirmEmailChangePage.vue'),
+  },
+  {
     // Public page of a shared note (SPEC §8.8): for anyone who has the link.
     path: `${sharedNotePathPrefix}:slug`,
     name: 'shared-note',

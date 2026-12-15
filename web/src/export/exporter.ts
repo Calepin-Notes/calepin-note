@@ -1,10 +1,4 @@
-import {
-  exportLayout,
-  noteFrontMatter,
-  noteMarkdown,
-  type ExportFile,
-  type ExportLibrary,
-} from '@calepin/shared'
+import { exportFileMarkdown, exportLayout, type ExportFile, type ExportLibrary } from '@calepin/shared'
 import { baseName, exportExtensions, type ExportFormat } from '@/helpers/export_files'
 import { zipFiles, type ZipFile } from './zip'
 
@@ -27,16 +21,8 @@ export interface ExportedFile {
   content: string
 }
 
-/** `.md` file: YAML front matter then the body as stored. */
-export function markdownFile(file: ExportFile): string {
-  return noteMarkdown(
-    noteFrontMatter(file.note, { notebook: file.notebook, tags: file.tags }),
-    file.note.body
-  )
-}
-
 async function fileContent(file: ExportFile, request: ArchiveRequest): Promise<string> {
-  return request.format === 'markdown' ? markdownFile(file) : request.renderHtml(file)
+  return request.format === 'markdown' ? exportFileMarkdown(file) : request.renderHtml(file)
 }
 
 /**
@@ -50,7 +36,7 @@ async function zipEntries(files: readonly ExportFile[], request: ArchiveRequest)
     content,
     mtime: file.note.updated_at,
   })
-  if (request.format === 'markdown') return files.map((file) => entry(file, markdownFile(file)))
+  if (request.format === 'markdown') return files.map((file) => entry(file, exportFileMarkdown(file)))
   const entries: ZipFile[] = []
   for (const file of files) entries.push(entry(file, await fileContent(file, request)))
   return entries

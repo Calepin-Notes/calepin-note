@@ -4,6 +4,8 @@ import env from '#start/env'
 import testUtils from '@adonisjs/core/services/test_utils'
 import AuthUserTransformer from '#transformers/auth_user_transformer'
 import User from '#models/user'
+import UserTokenService from '#services/user_token_service'
+import { hashToken } from '#helpers/tokens'
 import {
   DEFAULT_TEST_RECOVERY_CODES,
   DEFAULT_TEST_TOTP_SECRET,
@@ -146,6 +148,27 @@ test.group('AuthUserTransformer', (group) => {
     assert.notProperty(serialized, 'totpLastStep')
     assert.notInclude(JSON.stringify(serialized), stored.totpSecret!)
     assert.notInclude(JSON.stringify(serialized), '60000123')
+  })
+
+  test('never leaks a pending e-mail change: neither the new address nor its token', async ({
+    assert,
+  }) => {
+    const user = await UserFactory.merge({ email: 'current@example.test' }).create()
+    const token = await new UserTokenService().issueEmailChange(user, 'pending@example.test')
+    const stored = await User.findOrFail(user.id)
+
+    const serialized = JSON.stringify(new AuthUserTransformer(stored).toObject())
+
+    assert.include(serialized, 'current@example.test')
+    assert.notInclude(serialized, 'pending@example.test')
+    assert.notInclude(serialized, token)
+    assert.notInclude(serialized, hashToken(token))
+  })
+
+  test('reports the language of the account', async ({ assert }) => {
+    const user = await UserFactory.merge({ locale: 'en' }).create()
+
+    assert.equal(new AuthUserTransformer(user).toObject().locale, 'en')
   })
 
   test('reports an unverified address', async ({ assert }) => {

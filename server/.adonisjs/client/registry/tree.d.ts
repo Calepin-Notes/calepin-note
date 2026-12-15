@@ -42,6 +42,9 @@ export interface ApiDefinition {
   }
   account: {
     update: typeof routes['account.update']
+    email: {
+      confirm: typeof routes['account.email.confirm']
+    }
     twoFactor: {
       setup: typeof routes['account.twoFactor.setup']
       confirm: typeof routes['account.twoFactor.confirm']
@@ -65,6 +68,9 @@ export interface ApiDefinition {
   }
   stats: {
     taskChecks: typeof routes['stats.task_checks']
+  }
+  export: {
+    show: typeof routes['export.show']
   }
   realtime: {
     events: typeof routes['realtime.events']
