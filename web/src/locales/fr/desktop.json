@@ -1,0 +1,10 @@
+{
+  "desktop": {
+    "tray": {
+      "show": "Afficher la fenêtre",
+      "hide": "Masquer la fenêtre",
+      "newNote": "Nouvelle note",
+      "quit": "Quitter"
+    }
+  }
+}

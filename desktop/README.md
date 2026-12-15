@@ -25,6 +25,24 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
 - `src-tauri/tauri.conf.json` is generated from `shared/src/brand.ts` by
   `scripts/tauri.mjs` and is not versioned: never edit it, change
   `scripts/tauri_config.mjs`.
+- An icon in the system tray (menu bar on macOS) keeps the app running
+  (`src-tauri/src/tray.rs`, issue #106). A left click shows or hides the
+  window; its menu has show/hide, new note and quit. Closing the window
+  only hides it: quit from the tray menu (or Cmd+Q on macOS; a click on the
+  Dock icon brings the window back). "New note" runs the SPA's `note.new`
+  command through the `tray:new-note` event, on the notes screen.
+- The tray menu's labels are the SPA's `web/src/locales/<locale>/desktop.json`,
+  compiled into the binary. The menu starts in the system's language, then
+  follows the SPA's (`set_tray_locale`, an app command declared in
+  `src-tauri/build.rs` and granted in the capability).
+- On Linux the tray goes through D-Bus (StatusNotifierItem, `linux-ksni`):
+  it needs a desktop that shows such icons (KDE, Xfce; GNOME with the
+  AppIndicator extension). When the icon cannot be created at all, closing
+  the window quits.
+- Single instance (`tauri-plugin-single-instance`, registered first): a
+  second launch brings the running app's window back, even hidden, and
+  exits. On Linux it goes through D-Bus too (`org.<identifier>.SingleInstance`;
+  a Snap or Flatpak package must declare that name).
 - No service worker and no real-time stream in this build: updating means
   installing a new `.dmg` (#116), and changes from another device arrive with
   the periodic sync (#112).
@@ -45,6 +63,7 @@ pnpm desktop:build       # .dmg for https://<brand.domain>
 VITE_SERVER_URL=http://localhost:3333 pnpm desktop:build   # .dmg for another server
 
 pnpm --filter desktop test    # configuration tests (node --test)
+(cd desktop/src-tauri && cargo test)   # Rust unit tests (tray labels and logic)
 pnpm --filter desktop icons   # regenerate src-tauri/icons from the logo kit tile
 ```
 
@@ -75,10 +94,16 @@ the application tile of the logo kit, used as is (vector, so every size is
 sharp). Regenerate with `pnpm --filter desktop icons`, then delete the
 `android/`, `ios/` and `Square*` outputs, which this app does not use.
 
+`src-tauri/icons/tray.png` is the tray icon: the kit's symbol alone
+(`png/calepin-notes-symbole.png`, copied as is, no tile behind it), placed at
+run time on a transparent square so no system stretches it. `tauri icon` does
+not touch it. It stays in colour: the kit has no monochrome version, so it is
+not a macOS "template" image (the brand forbids recolouring the logo).
+
 ## Not checked in CI
 
-The Rust project, the window and the `.dmg` are not built by the pull request
-CI. What is tested: the transport and its CSRF handling (Vitest), the session
+The Rust project (and its `cargo test`), the window, the tray icon and the
+`.dmg` are not built by the pull request CI. What is tested: the transport and its CSRF handling (Vitest), the session
 and CSRF contract of the server for this client (Japa,
 `server/tests/functional/desktop/`), and the generated configuration
 (`node --test`).

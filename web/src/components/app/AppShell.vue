@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { columnBounds } from '@/helpers/layout'
 import { mainContentColumn, mainContentId, type ShellColumn } from '@/helpers/skip_link'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
+import { useTrayNewNote } from '@/composables/useTrayNewNote'
 import { usePhoneStack } from '@/composables/usePhoneStack'
 import { useScreen } from '@/composables/useScreen'
 import { useEditorStore } from '@/stores/editor'
@@ -25,10 +26,12 @@ import OnboardingWizard from '@/components/onboarding/OnboardingWizard.vue'
  * The keyboard shortcuts, the command palette and the template picker live
  * here, with the notes screen: other pages of the signed-in layout (settings)
  * never trigger them. So do the first-launch assistant, opened once per
- * account on the first entry here (SPEC §8.9), and the tour of this screen.
+ * account on the first entry here (SPEC §8.9), the tour of this screen and
+ * the "New note" item of the desktop tray icon (SPEC §8.10).
  */
 const { t } = useI18n()
 useKeyboardShortcuts()
+useTrayNewNote()
 const layout = useLayoutStore()
 const editor = useEditorStore()
 const { isPhone } = useScreen()
