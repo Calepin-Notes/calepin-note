@@ -2,7 +2,8 @@
 //! is in the background or its window hidden:
 //!
 //! - Cmd/Ctrl+Shift+Space shows or hides the main window;
-//! - Cmd/Ctrl+Alt+Shift+N opens a quick note.
+//! - Cmd/Ctrl+Alt+Shift+N opens a quick note: a new note in its own window
+//!   (note_window.rs, issue #186), the main window left as it is.
 //!
 //! Registered from Rust only: the webview gets no `global-shortcut:*`
 //! permission (scripts/tauri_config.mjs). A shortcut another app already
@@ -14,6 +15,7 @@ use std::str::FromStr;
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_global_shortcut::{GlobalShortcutExt, Shortcut, ShortcutEvent, ShortcutState};
 
+use crate::note_window;
 use crate::tray::{self, WindowAction};
 
 /// What a global shortcut does.
@@ -57,6 +59,24 @@ pub fn action_for(shortcut: &Shortcut, state: ShortcutState) -> Option<GlobalAct
     match state {
         ShortcutState::Pressed => GlobalAction::of(shortcut),
         ShortcutState::Released => None,
+    }
+}
+
+/// What a pressed shortcut does to the app's windows.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Effect {
+    /// Show or hide the main window ([`toggle_action`]).
+    ToggleMainWindow,
+    /// Open a note in its own window; `None`: a new note.
+    OpenNoteWindow(Option<String>),
+}
+
+/// The effect of an action. The quick note is a new note in a window of its
+/// own, never the main window, which stays shown or hidden as it was.
+pub fn effect(action: GlobalAction) -> Effect {
+    match action {
+        GlobalAction::ToggleWindow => Effect::ToggleMainWindow,
+        GlobalAction::QuickNote => Effect::OpenNoteWindow(None),
     }
 }
 
@@ -119,9 +139,11 @@ where
 }
 
 fn on_shortcut<R: Runtime>(app: &AppHandle<R>, shortcut: &Shortcut, event: ShortcutEvent) {
-    match action_for(shortcut, event.state()) {
-        Some(GlobalAction::ToggleWindow) => toggle_window(app),
-        Some(GlobalAction::QuickNote) => quick_note(app),
+    match action_for(shortcut, event.state()).map(effect) {
+        Some(Effect::ToggleMainWindow) => toggle_window(app),
+        // Through `request`: this handler is synchronous, where creating a
+        // window deadlocks on Windows (note_window::open).
+        Some(Effect::OpenNoteWindow(note_id)) => note_window::request(app, note_id),
         None => {}
     }
 }
@@ -139,12 +161,6 @@ fn toggle_window<R: Runtime>(app: &AppHandle<R>) {
         WindowAction::Show => tray::show_window(app),
         WindowAction::Hide => tray::hide_window(app),
     }
-}
-
-/// A quick note: for now a new note in the main window, as the tray's item
-/// does. The separate note window (issue #107) only has to change this.
-fn quick_note<R: Runtime>(app: &AppHandle<R>) {
-    tray::new_note(app);
 }
 
 #[cfg(test)]
@@ -210,6 +226,19 @@ mod tests {
             Some(GlobalAction::QuickNote)
         );
         assert_eq!(action_for(&shortcut, ShortcutState::Released), None);
+    }
+
+    #[test]
+    fn the_quick_note_opens_a_new_note_in_its_own_window() {
+        assert_eq!(
+            effect(GlobalAction::QuickNote),
+            Effect::OpenNoteWindow(None)
+        );
+    }
+
+    #[test]
+    fn the_show_hide_shortcut_toggles_the_main_window() {
+        assert_eq!(effect(GlobalAction::ToggleWindow), Effect::ToggleMainWindow);
     }
 
     #[test]

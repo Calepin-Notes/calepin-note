@@ -69,20 +69,23 @@ pub fn open<R: Runtime>(app: &AppHandle<R>, note_id: Option<&str>) -> Result<(),
         let _ = window.show();
         return window.set_focus().map_err(|error| error.to_string());
     }
-    WebviewWindowBuilder::new(app, label, WebviewUrl::App(route(note_id).into()))
+    let window = WebviewWindowBuilder::new(app, label, WebviewUrl::App(route(note_id).into()))
         .title(&app.package_info().name)
         .inner_size(720.0, 640.0)
         .min_inner_size(360.0, 320.0)
         .focused(true)
         .build()
-        .map(|_| ())
-        .map_err(|error| error.to_string())
+        .map_err(|error| error.to_string())?;
+    // `focused` only makes the window key: from a global shortcut the app is
+    // in the background (its main window maybe hidden), and macOS brings it
+    // to the front only when asked to.
+    let _ = window.set_focus();
+    Ok(())
 }
 
 /// [`open`] from anywhere (a menu, a global shortcut): the window is created
-/// on the async runtime, where it cannot deadlock. Not called yet: the entry
-/// point of the tray and of the global shortcuts (issue #105).
-#[allow(dead_code)]
+/// on the async runtime, where it cannot deadlock. The quick-note global
+/// shortcut's (shortcuts.rs).
 pub fn request<R: Runtime>(app: &AppHandle<R>, note_id: Option<String>) {
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
