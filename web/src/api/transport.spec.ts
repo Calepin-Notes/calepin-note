@@ -198,3 +198,88 @@ test('desktop: ignores a CSRF cookie that is not properly encoded', async () => 
 
   expect(csrfHeaders()).toEqual({ 'X-XSRF-TOKEN': 'token' })
 })
+
+function csrfRefusal(setCookies: string[] = []): Response {
+  const response = new Response(JSON.stringify({ code: 'E_BAD_CSRF_TOKEN', message: 'Invalid' }), { status: 403 })
+  vi.spyOn(response.headers, 'getSetCookie').mockReturnValue(setCookies)
+  return response
+}
+
+function sentTokens(): (string | null)[] {
+  return (nativeFetch.mock.calls as [string, RequestInit][]).map(([, init]) =>
+    new Headers(init.headers).get('X-XSRF-TOKEN')
+  )
+}
+
+test('desktop: sends the request again with the fresh token of a CSRF refusal', async () => {
+  desktop()
+  nativeFetch
+    .mockResolvedValueOnce(answer(['XSRF-TOKEN=stale; Path=/']))
+    .mockResolvedValueOnce(csrfRefusal(['XSRF-TOKEN=fresh; Path=/']))
+    .mockResolvedValueOnce(answer([], 204))
+  await httpFetch('/api/auth/me')
+
+  const response = await httpFetch('/api/sync/push', { method: 'POST', body: '{}' })
+
+  expect(response.status).toBe(204)
+  expect(sentTokens().slice(1)).toEqual(['stale', 'fresh'])
+  const [, init] = nativeFetch.mock.calls[2] as [string, RequestInit]
+  expect(init.body).toBe('{}')
+})
+
+test('desktop: fetches a new token when the CSRF refusal carries none', async () => {
+  desktop()
+  nativeFetch
+    .mockResolvedValueOnce(answer(['XSRF-TOKEN=stale; Path=/']))
+    .mockResolvedValueOnce(csrfRefusal())
+    .mockResolvedValueOnce(answer(['XSRF-TOKEN=fresh; Path=/'], 401))
+    .mockResolvedValueOnce(answer([], 204))
+  await httpFetch('/api/auth/me')
+
+  await httpFetch('/api/sync/push', { method: 'POST' })
+
+  expect(nativeFetch.mock.calls[2]?.[0]).toBe(`${SERVER}/api/auth/me`)
+  expect(sentTokens()[3]).toBe('fresh')
+})
+
+test('desktop: sends the request again only once after a CSRF refusal', async () => {
+  desktop()
+  nativeFetch
+    .mockResolvedValueOnce(answer(['XSRF-TOKEN=first; Path=/']))
+    .mockResolvedValueOnce(csrfRefusal(['XSRF-TOKEN=second; Path=/']))
+    .mockResolvedValueOnce(csrfRefusal(['XSRF-TOKEN=third; Path=/']))
+  await httpFetch('/api/auth/me')
+
+  const response = await httpFetch('/api/sync/push', { method: 'POST' })
+
+  expect(response.status).toBe(403)
+  expect(nativeFetch).toHaveBeenCalledTimes(3)
+})
+
+test('desktop: does not send again a request refused for another reason', async () => {
+  desktop()
+  const forbidden = new Response(JSON.stringify({ code: 'E_PLAN_MCP_NOT_INCLUDED' }), { status: 403 })
+  vi.spyOn(forbidden.headers, 'getSetCookie').mockReturnValue([])
+  nativeFetch.mockResolvedValueOnce(answer(['XSRF-TOKEN=token; Path=/'])).mockResolvedValueOnce(forbidden)
+  await httpFetch('/api/auth/me')
+
+  const response = await httpFetch('/api/tokens', { method: 'POST' })
+
+  expect(response).toBe(forbidden)
+  expect(nativeFetch).toHaveBeenCalledTimes(2)
+})
+
+test('desktop: reads the CSRF token on an engine without getSetCookie', async () => {
+  desktop()
+  const joined = 'session=s; Expires=Thu, 01 Jan 2099 00:00:00 GMT, XSRF-TOKEN=e%3Aabc; Path=/'
+  const response = new Response('{}')
+  // Headers of WebKit before Safari 17: no getSetCookie(), cookies joined by get().
+  Object.defineProperty(response, 'headers', {
+    value: { get: (name: string) => (name.toLowerCase() === 'set-cookie' ? joined : null) },
+  })
+  nativeFetch.mockResolvedValue(response)
+
+  await httpFetch('/api/auth/me')
+
+  expect(csrfHeaders()).toEqual({ 'X-XSRF-TOKEN': 'e:abc' })
+})

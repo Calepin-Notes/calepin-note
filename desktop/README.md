@@ -12,7 +12,10 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
 - API calls do not leave from the webview. `web/src/api/transport.ts` sends
   them through `tauri-plugin-http` (Rust side), which keeps the session
   cookie in its own jar. The CSRF token is read from the `Set-Cookie` of the
-  server's answers. The server is unchanged: no CORS opening, same cookies.
+  server's answers (also on WebKit before Safari 17, which has no
+  `getSetCookie()`). A token the server no longer accepts gets a
+  `403 E_BAD_CSRF_TOKEN` carrying a fresh one, and the request is sent once
+  more. No CORS opening, same cookies.
 - The app is built **for one server**: `VITE_SERVER_URL` at build time, else
   `http://localhost:3333` for `desktop:dev` and `https://<brand.domain>` for
   `desktop:build`. The webview may only reach that server (capability in

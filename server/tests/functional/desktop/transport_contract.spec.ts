@@ -64,9 +64,49 @@ test.group('Desktop app: session and CSRF contract', (group) => {
     )
     const me = await desktop.get('/api/auth/me')
 
-    // Shield answers a bad token with a redirect back, never with the route.
-    assert.isFalse(login.ok)
+    assert.equal(login.status, 403)
+    assert.containsSubset(await login.json(), { code: 'E_BAD_CSRF_TOKEN' })
     assert.equal(me.status, 401)
+  })
+
+  test('hands a fresh CSRF token with the refusal of a stale one', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const desktop = new DesktopClient()
+    await desktop.get('/api/auth/me')
+    const stale = desktop.xsrfToken
+    desktop.forgetSession()
+    await desktop.get('/api/auth/me')
+    desktop.useXsrfToken(stale)
+
+    const refused = await desktop.post('/api/auth/login', {
+      email: user.email,
+      password: DEFAULT_TEST_PASSWORD,
+    })
+    const retried = await desktop.post('/api/auth/login', {
+      email: user.email,
+      password: DEFAULT_TEST_PASSWORD,
+    })
+
+    assert.equal(refused.status, 403)
+    assert.notEqual(desktop.xsrfToken, stale)
+    assert.equal(retried.status, 200)
+  })
+
+  test('signs in again after signing out, in the same run of the app', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const desktop = new DesktopClient()
+    await desktop.get('/api/auth/me')
+    await desktop.post('/api/auth/login', { email: user.email, password: DEFAULT_TEST_PASSWORD })
+    await desktop.post('/api/auth/logout', {})
+
+    const login = await desktop.post('/api/auth/login', {
+      email: user.email,
+      password: DEFAULT_TEST_PASSWORD,
+    })
+    const me = await desktop.get('/api/auth/me')
+
+    assert.equal(login.status, 200)
+    assert.equal(me.status, 200)
   })
 
   test('grants no cross-origin access to the origin of the desktop webview', async ({ assert }) => {

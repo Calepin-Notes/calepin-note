@@ -2,6 +2,7 @@ import app from '@adonisjs/core/services/app'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import { errors as limiterErrors } from '@adonisjs/limiter'
 import { errors as lucidErrors } from '@adonisjs/lucid'
+import { errors as shieldErrors } from '@adonisjs/shield'
 import { agentErrorCodes } from '#constants/agents'
 import {
   accountDeletionErrorCodes,
@@ -16,6 +17,8 @@ import {
 } from '@calepin/shared'
 import DomainException from '#exceptions/domain_exception'
 
+const BAD_CSRF_TOKEN = 'E_BAD_CSRF_TOKEN'
+
 export default class HttpExceptionHandler extends ExceptionHandler {
   protected debug = !app.inProduction
 
@@ -27,7 +30,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     'E_ROW_NOT_FOUND',
     'E_VALIDATION_ERROR',
     'E_UNAUTHORIZED_ACCESS',
-    'E_BAD_CSRF_TOKEN',
+    BAD_CSRF_TOKEN,
     'E_TOO_MANY_REQUESTS',
     'E_REQUEST_ENTITY_TOO_LARGE',
     ...Object.values(authErrorCodes),
@@ -49,6 +52,14 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       const headers = error.getDefaultHeaders()
       Object.entries(headers).forEach(([name, value]) => ctx.response.header(name, value))
       return ctx.response.status(429).send(this.body(authErrorCodes.tooManyRequests, ctx))
+    }
+    if (error instanceof shieldErrors.E_BAD_CSRF_TOKEN) {
+      // Shield redirects back, which suits HTML forms only: the SPA and the
+      // desktop app need the code. The answer still carries a fresh
+      // XSRF-TOKEN cookie, so the client can try again. Shield runs before
+      // the i18n middleware: no translator yet on this request.
+      const body: ApiErrorBody = { code: BAD_CSRF_TOKEN, message: error.message }
+      return ctx.response.status(403).send(body)
     }
     if (error instanceof lucidErrors.E_ROW_NOT_FOUND) {
       return ctx.response.status(404).send({ message: 'Not found', code: 'E_ROW_NOT_FOUND' })

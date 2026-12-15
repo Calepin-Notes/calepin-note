@@ -30,3 +30,18 @@ export function readSetCookie(setCookies: readonly string[], name: string): stri
   }
   return found
 }
+
+/** A comma that starts a new cookie (`, name=`), not one inside `Expires`. */
+const SET_COOKIE_SEPARATOR = /,\s*(?=[^;,\s=]+=)/
+
+/**
+ * The `Set-Cookie` headers of a response, one entry per cookie. WebKit
+ * before Safari 17 (still found on macOS 12 and 13) has no
+ * `getSetCookie()`: there the headers come joined by `get()`, and are split
+ * at each comma that starts a new cookie.
+ */
+export function setCookiesOf(headers: Headers): string[] {
+  if (typeof headers.getSetCookie === 'function') return headers.getSetCookie()
+  const joined = headers.get('set-cookie')
+  return joined ? joined.split(SET_COOKIE_SEPARATOR) : []
+}
