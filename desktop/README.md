@@ -65,9 +65,10 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
 
   Show/hide hides the window only when it is in front with the focus; a
   window behind another app's, minimized or hidden is brought to the front.
-  Quick note does what the tray's "New note" item does (window shown, then
-  the `tray:new-note` event); the separate note window (#107,
-  Cmd/Ctrl+Shift+N) only has to change `quick_note` in `shortcuts.rs`.
+  Quick note opens a new note in its own window (`note_window::request`,
+  issue #186), as Cmd/Ctrl+Shift+N does, and brings the app to the front;
+  the main window stays shown or hidden as it was. The tray's "New note"
+  item still opens the note in the main window.
   They are fixed (SPEC §8.10 asks for no setting) and stay clear of the
   SPA's own shortcuts (`mod+alt+n` is its "New note"). While the app runs,
   other apps no longer receive these keys.
