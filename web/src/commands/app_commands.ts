@@ -32,6 +32,11 @@ export interface AppCommandDeps {
   router: Pick<Router, 'push'>
   theme: Pick<ThemeState, 'toggle' | 'toggleFamily'>
   createNote: () => Promise<void>
+  /**
+   * Desktop app only: a new note in its own window (SPEC §8.10). Without
+   * it (web), the command is not offered at all.
+   */
+  createNoteInWindow?: () => Promise<void>
   duplicateNote: (id: string) => Promise<void>
 }
 
@@ -56,6 +61,30 @@ function showSearch({ editor, layout, search }: AppCommandDeps): void {
  * shortcut list, and its keys work at once.
  */
 export function appCommands(deps: AppCommandDeps): AppCommand[] {
+  return [...commonCommands(deps), ...desktopCommands(deps)]
+}
+
+/**
+ * Commands of the desktop app only. Cmd/Ctrl+Shift+N opens a new note in a
+ * window of its own (issue #107), in the notebook a new note of the current
+ * view would go to.
+ */
+function desktopCommands(deps: AppCommandDeps): AppCommand[] {
+  const { createNoteInWindow } = deps
+  if (!createNoteInWindow) return []
+  return [
+    {
+      id: 'note.newWindow',
+      label: 'commands.note.newWindow',
+      context: 'app',
+      bindings: ['mod+shift+n'],
+      enabled: () => allowsNewNotes(deps.navigation.view) && deps.navigation.newNoteNotebook !== null,
+      run: createNoteInWindow,
+    },
+  ]
+}
+
+function commonCommands(deps: AppCommandDeps): AppCommand[] {
   const { editor, navigation, layout, palette } = deps
   const hasNote = () => navigation.openNoteId !== null
   return [

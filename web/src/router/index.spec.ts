@@ -57,3 +57,27 @@ test('an unknown legal page stays on the legal route, for its not-found state', 
   expect(resolved.name).toBe('legal')
   expect(resolved.meta.public).toBe(true)
 })
+
+test('opens a note window on the note of its path', () => {
+  const resolved = router.resolve('/note-window/0190aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee')
+
+  expect(resolved.name).toBe('note-window')
+  expect(resolved.params.id).toBe('0190aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee')
+  expect(resolved.meta.requiresAuth).toBe(true)
+})
+
+test('opens a note window without note, for a new one', () => {
+  const resolved = router.resolve('/note-window')
+
+  expect(resolved.name).toBe('note-window')
+  expect(resolved.params.id).toBeFalsy()
+})
+
+test('sends a signed-out note window to the login page, back to its note after', async () => {
+  vi.spyOn(useAuthStore(), 'load').mockResolvedValue()
+
+  await router.push('/note-window/n1')
+
+  expect(router.currentRoute.value.name).toBe('login')
+  expect(router.currentRoute.value.query.redirect).toBe('/note-window/n1')
+})

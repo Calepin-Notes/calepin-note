@@ -31,6 +31,18 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   only hides it: quit from the tray menu (or Cmd+Q on macOS; a click on the
   Dock icon brings the window back). "New note" runs the SPA's `note.new`
   command through the `tray:new-note` event, on the notes screen.
+- Cmd+Shift+N (Ctrl+Shift+N elsewhere) opens a new note in its own window
+  (`src-tauri/src/note_window.rs`, issue #107): the SPA creates the note,
+  then calls the `open_note_window` command (async: creating a window in a
+  synchronous command deadlocks on Windows). The window loads the same SPA
+  on `/note-window/<id>` (`/note-window` alone creates a note in the default
+  notebook: the entry point for the tray and global shortcuts,
+  `note_window::request`). Its label is `note-<id>`, matched by the
+  `note-*` capability. Same origin, so same IndexedDB, `localStorage` and
+  session (the HTTP plugin's cookie jar is the app's); each window syncs
+  like a browser tab, the Web Lock of the sync letting one cycle run at a
+  time. Closing a note window closes it for good, the app and the main
+  window stay as they are.
 - The tray menu's labels are the SPA's `web/src/locales/<locale>/desktop.json`,
   compiled into the binary. The menu starts in the system's language, then
   follows the SPA's (`set_tray_locale`, an app command declared in

@@ -7,10 +7,13 @@ import { brand } from '@calepin/shared/brand'
 import {
   DEV_PORT,
   DEV_SERVER_URL,
+  MAIN_WINDOW,
+  NOTE_WINDOWS,
   buildTauriConfig,
   GITHUB_RAW_ORIGIN,
   contentSecurityPolicy,
   mainCapability,
+  noteCapability,
   resolveServerUrl,
 } from './tauri_config.mjs'
 
@@ -58,7 +61,7 @@ test('names the app, its window and its bundle from the brand file', () => {
   assert.equal(built.app.windows[0].title, brand.name)
 })
 
-test('lets the webview reach its server only, open web links and translate the tray menu', () => {
+test('lets the main window reach its server only, open web links, translate the tray menu and open note windows', () => {
   const capability = mainCapability(SERVER)
 
   assert.deepEqual(capability.windows, ['main'])
@@ -67,8 +70,38 @@ test('lets the webview reach its server only, open web links and translate the t
     { identifier: 'http:default', allow: [{ url: `${SERVER}/*` }] },
     { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }] },
     'allow-set-tray-locale',
+    'allow-open-note-window',
   ])
-  assert.deepEqual(config().app.security.capabilities, [capability])
+})
+
+test('lets a note window reach the same server, open note windows, set its title and close itself', () => {
+  const capability = noteCapability(SERVER)
+
+  assert.deepEqual(capability.windows, ['note-*'])
+  assert.deepEqual(capability.permissions, [
+    'core:default',
+    { identifier: 'http:default', allow: [{ url: `${SERVER}/*` }] },
+    { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }] },
+    'allow-open-note-window',
+    'core:window:allow-set-title',
+    'core:window:allow-close',
+  ])
+})
+
+test('never gives a note window the tray menu', () => {
+  assert.ok(!noteCapability(SERVER).permissions.includes('allow-set-tray-locale'))
+  assert.ok(!noteCapability(SERVER).windows.includes('main'))
+})
+
+test('declares the capability of the main window and of the note windows', () => {
+  assert.deepEqual(config().app.security.capabilities, [mainCapability(SERVER), noteCapability(SERVER)])
+})
+
+test('declares only the main window: note windows are created at run time', () => {
+  assert.deepEqual(
+    config().app.windows.map((window) => window.label),
+    ['main']
+  )
 })
 
 test('grants the webview no global shortcut: they are registered natively only', () => {
@@ -138,6 +171,7 @@ test('keeps the product name out of the Rust project', () => {
     'src/main.rs',
     'src/lib.rs',
     'src/labels.rs',
+    'src/note_window.rs',
     'src/shortcuts.rs',
   ]
     .map((file) => readFileSync(join(desktopDir, 'src-tauri', file), 'utf8'))
@@ -187,7 +221,7 @@ test('agrees with the web app on the desktop mode, port and development server',
 test('compares the mode in place with the desktop mode, where the web build must drop code', () => {
   const mode = /export const DESKTOP_MODE = '(.+)'/.exec(read('web', 'src', 'api', 'server_url.ts'))?.[1]
 
-  for (const file of [['api', 'transport.ts'], ['main.ts']]) {
+  for (const file of [['api', 'transport.ts'], ['main.ts'], ['helpers', 'desktop_window.ts']]) {
     const literals = [...read('web', 'src', ...file).matchAll(/import\.meta\.env\.MODE [!=]== '(.+?)'/g)]
     assert.ok(literals.length > 0, file.join('/'))
     for (const [, literal] of literals) assert.equal(literal, mode)
@@ -203,4 +237,17 @@ test('writes to the repository only in the release job, which replaces an existi
   assert.match(release, /if: \$\{\{ inputs\.draft_release \}\}/)
   assert.match(release, /contents: write/)
   assert.match(release, /gh release upload .* --clobber/)
+})
+
+test('agrees with the Rust side and the web app on the note windows', () => {
+  const rust = read('desktop', 'src-tauri', 'src', 'note_window.rs')
+  const helper = read('web', 'src', 'helpers', 'note_window.ts')
+  const prefix = /pub const LABEL_PREFIX: &str = "(.+)";/.exec(rust)?.[1]
+  const route = /const ROUTE: &str = "(.+)";/.exec(rust)?.[1]
+
+  assert.equal(`${prefix}*`, NOTE_WINDOWS)
+  assert.equal(MAIN_WINDOW.startsWith(prefix ?? ''), false)
+  assert.equal(/export const NOTE_WINDOW_PATH = '\/(.+)'/.exec(helper)?.[1], route)
+  assert.equal(/export const OPEN_NOTE_WINDOW_COMMAND = '(.+)'/.exec(helper)?.[1], 'open_note_window')
+  assert.match(read('desktop', 'src-tauri', 'build.rs'), /"open_note_window"/)
 })

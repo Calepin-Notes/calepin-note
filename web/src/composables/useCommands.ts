@@ -13,6 +13,7 @@ import { useSharesStore } from '@/stores/shares'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { useSyncStore } from '@/stores/sync'
 import { useTemplatesStore } from '@/stores/templates'
+import { desktopWindows } from '@/helpers/desktop_window'
 import { useNoteActions } from './useNoteActions'
 import { useTheme } from './useTheme'
 
@@ -23,7 +24,8 @@ import { useTheme } from './useTheme'
 export function useCommands() {
   const router = useRouter()
   const shortcuts = useShortcutsStore()
-  const { createNote, duplicateNote } = useNoteActions()
+  const { createNote, createNoteInWindow, duplicateNote } = useNoteActions()
+  const windows = desktopWindows()
   const app: AppCommand[] = appCommands({
     editor: useEditorStore(),
     navigation: useNavigationStore(),
@@ -38,6 +40,7 @@ export function useCommands() {
     router,
     theme: useTheme(),
     createNote,
+    createNoteInWindow: windows ? () => createNoteInWindow((id) => windows.openNote(id)) : undefined,
     duplicateNote,
   })
   const all: CommandInfo[] = [...app, ...editorCommands]

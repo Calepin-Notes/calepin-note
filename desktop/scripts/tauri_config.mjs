@@ -9,8 +9,14 @@ export const DEV_SERVER_URL = 'http://localhost:3333'
 /** Port of the web dev server in desktop mode (web/vite.config.ts). */
 export const DEV_PORT = 5174
 
-/** Label of the only window. */
+/** Label of the main window. */
 export const MAIN_WINDOW = 'main'
+
+/**
+ * Labels of the windows a note opens in (`note-<id>`, issue #107), created
+ * at run time by src-tauri/src/note_window.rs.
+ */
+export const NOTE_WINDOWS = 'note-*'
 
 /** Hosts that never leave the machine: the only ones allowed over plain http. */
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
@@ -67,24 +73,60 @@ export function contentSecurityPolicy({ dev }) {
   }
 }
 
+/** The webview's requests to its server, through the HTTP plugin. */
+function serverPermission(serverUrl) {
+  return { identifier: 'http:default', allow: [{ url: `${serverUrl}/*` }] }
+}
+
+/** Web and mail links open in the system's apps. */
+const OPEN_LINKS = {
+  identifier: 'opener:allow-open-url',
+  allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }],
+}
+
 /**
- * What the webview may ask the native side: HTTP requests to the server and
- * nothing else, handing web and mail links to the system, and telling the
- * tray menu its language (the app's own command, declared in build.rs).
- * `core:default` lets it hear the "new note" event (tray item, quick-note
- * shortcut). The global shortcuts are registered by the native side alone:
- * the webview gets no `global-shortcut:*` permission.
+ * What the main window may ask the native side: HTTP requests to the server
+ * and nothing else, handing web and mail links to the system, telling the
+ * tray menu its language and opening a note in its own window (the app's
+ * own commands, declared in build.rs). `core:default` lets it hear the
+ * "new note" event (tray item, quick-note shortcut). The global shortcuts
+ * are registered by the native side alone: the webview gets no
+ * `global-shortcut:*` permission.
  */
 export function mainCapability(serverUrl) {
   return {
     identifier: MAIN_WINDOW,
-    description: 'The main window talks to its server, opens web links in the browser and translates the tray menu.',
+    description:
+      'The main window talks to its server, opens web links in the browser, translates the tray menu and opens note windows.',
     windows: [MAIN_WINDOW],
     permissions: [
       'core:default',
-      { identifier: 'http:default', allow: [{ url: `${serverUrl}/*` }] },
-      { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }] },
+      serverPermission(serverUrl),
+      OPEN_LINKS,
       'allow-set-tray-locale',
+      'allow-open-note-window',
+    ],
+  }
+}
+
+/**
+ * A note window: the same requests and links as the main window, another
+ * note window, and its own title (the note's) and closing (its session
+ * ended). No tray menu.
+ */
+export function noteCapability(serverUrl) {
+  return {
+    identifier: 'note-window',
+    description:
+      'A note window talks to its server, opens web links in the browser, opens note windows, names and closes itself.',
+    windows: [NOTE_WINDOWS],
+    permissions: [
+      'core:default',
+      serverPermission(serverUrl),
+      OPEN_LINKS,
+      'allow-open-note-window',
+      'core:window:allow-set-title',
+      'core:window:allow-close',
     ],
   }
 }
@@ -115,7 +157,7 @@ export function buildTauriConfig(brand, { serverUrl, version, dev = false }) {
       ],
       security: {
         csp: contentSecurityPolicy({ dev }),
-        capabilities: [mainCapability(serverUrl)],
+        capabilities: [mainCapability(serverUrl), noteCapability(serverUrl)],
       },
     },
     bundle: {

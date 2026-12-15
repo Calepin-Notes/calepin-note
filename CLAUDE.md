@@ -70,3 +70,4 @@ In the desktop app the SPA is not same-origin with the server: every request goe
 - Desktop macOS `.dmg`, minimal Tauri wrapper (slice of phase 14, unsigned, issue #104): done, pending approval. Rest of §8.10: issues #105 to #118.
 - Desktop tray icon (phase 14, issue #106): done, pending approval. Closing the window hides it; tray menu labels from `web/src/locales/*/desktop.json`; Rust tests with `cargo test` in `desktop/src-tauri`.
 - Desktop global shortcuts (phase 14, issue #105): done, pending approval. Cmd/Ctrl+Shift+Space shows/hides the window, Cmd/Ctrl+Alt+Shift+N opens a quick note (tray's new-note path until #107); registered natively only, a taken shortcut is skipped.
+- Desktop note window (phase 14, issue #107): done, pending approval. Cmd/Ctrl+Shift+N (`note.newWindow`, desktop only) opens a new note in its own window on `/note-window/:id`; each window syncs like a browser tab (Web Lock), `open_note_window` command in `src-tauri/src/note_window.rs`.

@@ -1,4 +1,5 @@
 mod labels;
+mod note_window;
 #[cfg(desktop)]
 mod shortcuts;
 mod tray;
@@ -13,12 +14,13 @@ use tauri::{Manager, WindowEvent};
 /// or the app would run with no way back to it.
 static HAS_TRAY: AtomicBool = AtomicBool::new(false);
 
-/// The web SPA in one native window, with an icon in the system tray and
-/// system-wide shortcuts (registered natively, none granted to the webview).
+/// The web SPA in a native window, with an icon in the system tray and
+/// system-wide shortcuts (registered natively, none granted to the webview);
+/// a note may open in a window of its own (`note_window`).
 /// Everything the webview may ask of the native side is listed in the
 /// capability of the generated configuration (see `scripts/tauri_config.mjs`):
 /// HTTP requests to the server, opening links in the system browser and
-/// the language of the tray menu.
+/// the language of the tray menu and opening a note window.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -32,7 +34,10 @@ pub fn run() {
     let app = builder
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![tray::set_tray_locale])
+        .invoke_handler(tauri::generate_handler![
+            tray::set_tray_locale,
+            note_window::open_note_window
+        ])
         .setup(|app| {
             match tray::create(app.handle()) {
                 Ok(_) => HAS_TRAY.store(true, Ordering::Relaxed),
@@ -44,6 +49,8 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            // A note window closes for good, like any window: the app and
+            // the main window stay as they are.
             if window.label() != tray::MAIN_WINDOW {
                 return;
             }

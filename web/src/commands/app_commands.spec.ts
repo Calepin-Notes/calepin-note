@@ -211,3 +211,40 @@ test('does not offer to share without an open note, nor a note in the trash', as
   expect(withoutNote).toBe(false)
   expect(command('note.share').enabled?.()).toBe(false)
 })
+
+test('offers no note window outside the desktop app', () => {
+  expect(appCommands(deps).some((item) => item.id === 'note.newWindow')).toBe(false)
+})
+
+test('opens a new note in its own window with Cmd/Ctrl+Shift+N in the desktop app', async () => {
+  deps.createNoteInWindow = vi.fn(async () => undefined)
+  const newWindow = command('note.newWindow')
+
+  await newWindow.run()
+
+  expect(newWindow.bindings).toEqual(['mod+shift+n'])
+  expect(newWindow.context).toBe('app')
+  expect(deps.createNoteInWindow).toHaveBeenCalledOnce()
+})
+
+test('gives the note window command unique ids, a translated label and a valid binding', () => {
+  deps.createNoteInWindow = vi.fn(async () => undefined)
+  const commands = appCommands(deps)
+
+  expect(new Set(commands.map((item) => item.id)).size).toBe(commands.length)
+  expect(labelExists(command('note.newWindow').label)).toBe(true)
+  expect(normalizeBinding('mod+shift+n')).toBe('mod+shift+n')
+})
+
+test('opens no note window where no note can be created', () => {
+  deps.createNoteInWindow = vi.fn(async () => undefined)
+  useNavigationStore().show({ kind: 'trash' })
+
+  expect(command('note.newWindow').enabled?.()).toBe(false)
+})
+
+test('opens a note window from a view that allows new notes', () => {
+  deps.createNoteInWindow = vi.fn(async () => undefined)
+
+  expect(command('note.newWindow').enabled?.()).toBe(true)
+})
