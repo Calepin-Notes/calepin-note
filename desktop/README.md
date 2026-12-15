@@ -43,6 +43,30 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   second launch brings the running app's window back, even hidden, and
   exits. On Linux it goes through D-Bus too (`org.<identifier>.SingleInstance`;
   a Snap or Flatpak package must declare that name).
+- Global shortcuts (`src-tauri/src/shortcuts.rs`, issue #105), active even
+  when the app is in the background or its window hidden:
+
+  | Shortcut (macOS / Windows, Linux) | Action |
+  | --- | --- |
+  | Cmd+Shift+Space / Ctrl+Shift+Space | Show or hide the window |
+  | Cmd+Option+Shift+N / Ctrl+Alt+Shift+N | Quick note |
+
+  Show/hide hides the window only when it is in front with the focus; a
+  window behind another app's, minimized or hidden is brought to the front.
+  Quick note does what the tray's "New note" item does (window shown, then
+  the `tray:new-note` event); the separate note window (#107,
+  Cmd/Ctrl+Shift+N) only has to change `quick_note` in `shortcuts.rs`.
+  They are fixed (SPEC §8.10 asks for no setting) and stay clear of the
+  SPA's own shortcuts (`mod+alt+n` is its "New note"). While the app runs,
+  other apps no longer receive these keys.
+- The shortcuts are registered by the native side alone: the webview gets
+  no `global-shortcut:*` permission. One another app already holds is
+  skipped (logged on stderr) and the app runs without it; the tray menu shows
+  each working shortcut next to its item, so a missing one is visible there.
+  On Windows, Ctrl+Alt is also AltGr: on a keyboard layout where
+  AltGr+Shift+N types a character, the quick-note shortcut takes it. On
+  Linux the plugin goes through X11: under Wayland the shortcuts only fire
+  while an X11 (XWayland) window has the focus, if at all.
 - No service worker and no real-time stream in this build: updating means
   installing a new `.dmg` (#116), and changes from another device arrive with
   the periodic sync (#112).
@@ -63,7 +87,7 @@ pnpm desktop:build       # .dmg for https://<brand.domain>
 VITE_SERVER_URL=http://localhost:3333 pnpm desktop:build   # .dmg for another server
 
 pnpm --filter desktop test    # configuration tests (node --test)
-(cd desktop/src-tauri && cargo test)   # Rust unit tests (tray labels and logic)
+(cd desktop/src-tauri && cargo test)   # Rust unit tests (tray, global shortcuts)
 pnpm --filter desktop icons   # regenerate src-tauri/icons from the logo kit tile
 ```
 
@@ -106,8 +130,8 @@ not a macOS "template" image (the brand forbids recolouring the logo).
 
 ## Not checked in CI
 
-The Rust project (and its `cargo test`), the window, the tray icon and the
-`.dmg` are not built by the pull request CI. What is tested: the transport and its CSRF handling (Vitest), the session
+The Rust project (and its `cargo test`), the window, the tray icon, the
+global shortcuts and the `.dmg` are not built by the pull request CI. What is tested: the transport and its CSRF handling (Vitest), the session
 and CSRF contract of the server for this client (Japa,
 `server/tests/functional/desktop/`), and the generated configuration
 (`node --test`).

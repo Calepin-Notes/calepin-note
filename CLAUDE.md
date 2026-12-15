@@ -69,3 +69,4 @@ In the desktop app the SPA is not same-origin with the server: every request goe
 - Phase 13, account settings (#164): done, pending approval. E-mail change by link to the new address (`POST /api/account/email/confirm`), password change signing out the other sessions (sessions tagged with the user id at sign-in), language on the account.
 - Desktop macOS `.dmg`, minimal Tauri wrapper (slice of phase 14, unsigned, issue #104): done, pending approval. Rest of §8.10: issues #105 to #118.
 - Desktop tray icon (phase 14, issue #106): done, pending approval. Closing the window hides it; tray menu labels from `web/src/locales/*/desktop.json`; Rust tests with `cargo test` in `desktop/src-tauri`.
+- Desktop global shortcuts (phase 14, issue #105): done, pending approval. Cmd/Ctrl+Shift+Space shows/hides the window, Cmd/Ctrl+Alt+Shift+N opens a quick note (tray's new-note path until #107); registered natively only, a taken shortcut is skipped.

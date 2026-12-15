@@ -243,10 +243,25 @@ pub fn hide_window<R: Runtime>(app: &AppHandle<R>) {
 }
 
 /// Shows the window and asks the SPA for a new note (in the main window until
-/// the separate quick-note window, issue #107).
-fn new_note<R: Runtime>(app: &AppHandle<R>) {
+/// the separate quick-note window, issue #107). Also the quick-note global
+/// shortcut's (shortcuts.rs).
+pub fn new_note<R: Runtime>(app: &AppHandle<R>) {
     show_window(app);
     let _ = app.emit_to(MAIN_WINDOW, NEW_NOTE_EVENT, ());
+}
+
+/// Shows the global shortcuts next to the items doing the same, for those
+/// registered (`None`: no shortcut, held by another app).
+pub fn show_shortcuts<R: Runtime>(
+    app: &AppHandle<R>,
+    toggle: Option<&str>,
+    new_note: Option<&str>,
+) {
+    let Some(menu) = app.try_state::<TrayMenu<R>>() else {
+        return;
+    };
+    let _ = menu.toggle.set_accelerator(toggle);
+    let _ = menu.new_note.set_accelerator(new_note);
 }
 
 /// Puts the show/hide item in line with the window's state.
