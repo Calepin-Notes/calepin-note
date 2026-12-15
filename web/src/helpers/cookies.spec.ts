@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { readCookie, readSetCookie } from './cookies'
+import { readCookie, readSetCookie, setCookiesOf } from './cookies'
 
 test('reads and decodes a cookie among others', () => {
   expect(readCookie('a=1; XSRF-TOKEN=e%3Aabc; b=2', 'XSRF-TOKEN')).toBe('e:abc')
@@ -37,4 +37,32 @@ test('does not match a Set-Cookie whose name only starts the same', () => {
 test('ignores a Set-Cookie whose value is not properly encoded', () => {
   expect(readSetCookie(['XSRF-TOKEN=%E0%A4%A; Path=/'], 'XSRF-TOKEN')).toBeUndefined()
   expect(readSetCookie(['XSRF-TOKEN=good; Path=/', 'XSRF-TOKEN=%; Path=/'], 'XSRF-TOKEN')).toBe('good')
+})
+
+/** Headers of an engine without `getSetCookie()` (WebKit before Safari 17). */
+function legacyHeaders(joined: string | null): Headers {
+  return { get: (name: string) => (name.toLowerCase() === 'set-cookie' ? joined : null) } as unknown as Headers
+}
+
+test('lists the Set-Cookie headers with getSetCookie when the engine has it', () => {
+  const headers = new Headers()
+  headers.append('Set-Cookie', 'a=1; Path=/')
+  headers.append('Set-Cookie', 'b=2; Path=/')
+
+  expect(setCookiesOf(headers)).toEqual(['a=1; Path=/', 'b=2; Path=/'])
+})
+
+test('splits joined Set-Cookie headers without cutting an Expires date', () => {
+  const headers = legacyHeaders(
+    'session=s; Expires=Thu, 01 Jan 2099 00:00:00 GMT; HttpOnly, XSRF-TOKEN=e%3Aabc; Path=/'
+  )
+
+  expect(setCookiesOf(headers)).toEqual([
+    'session=s; Expires=Thu, 01 Jan 2099 00:00:00 GMT; HttpOnly',
+    'XSRF-TOKEN=e%3Aabc; Path=/',
+  ])
+})
+
+test('returns no Set-Cookie header when an engine without getSetCookie has none', () => {
+  expect(setCookiesOf(legacyHeaders(null))).toEqual([])
 })

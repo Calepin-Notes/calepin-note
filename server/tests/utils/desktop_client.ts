@@ -46,6 +46,17 @@ export class DesktopClient {
     return raw ? decodeURIComponent(raw) : null
   }
 
+  /** Drops the session cookie: the server sees a new visitor, with a new CSRF secret. */
+  forgetSession(): void {
+    for (const name of [...this.#jar.keys()]) if (name !== XSRF_COOKIE) this.#jar.delete(name)
+  }
+
+  /** Sends this CSRF token from now on (encoded as the cookie carries it). */
+  useXsrfToken(token: string | null): void {
+    if (token === null) this.#jar.delete(XSRF_COOKIE)
+    else this.#jar.set(XSRF_COOKIE, encodeURIComponent(token))
+  }
+
   get(path: string): Promise<Response> {
     return this.#send(path, { method: 'GET' })
   }
