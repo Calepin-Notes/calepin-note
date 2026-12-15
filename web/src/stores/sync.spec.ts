@@ -154,24 +154,44 @@ test('keeps waiting after a server failure of the first cycle', async () => {
   expect(await settled(sync.waitForInitialSync())).toBe(false)
 })
 
-test('does not wait when the browser is offline', async () => {
+test('waits for the first pull when the browser reports offline but the server answers', async () => {
+  // Issue #185: navigator.onLine can be false while the server answers. Creating
+  // the default notebook before the pull gave the account a second Inbox.
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
-  vi.mocked(syncApi.pull).mockReturnValue(new Promise(() => undefined))
+  let answerPull: () => void = () => undefined
+  vi.mocked(syncApi.pull).mockImplementation(
+    (since, limit) =>
+      new Promise((resolve) => (answerPull = () => resolve(structuredClone(server.pull(since, limit)))))
+  )
   const sync = useSyncStore()
-
   await sync.start(TEST_USER_ID)
+  await eventually(() => expect(syncApi.pull).toHaveBeenCalled())
 
+  expect(await settled(sync.waitForInitialSync())).toBe(false)
+  answerPull()
   await expect(sync.waitForInitialSync()).resolves.toBeUndefined()
 })
 
-test('stops waiting when the browser goes offline', async () => {
+test('keeps waiting when the browser says it went offline, until a cycle cannot reach the server', async () => {
   vi.mocked(syncApi.pull).mockReturnValue(new Promise(() => undefined))
   const sync = useSyncStore()
   await sync.start(TEST_USER_ID)
+  await eventually(() => expect(syncApi.pull).toHaveBeenCalled())
 
   window.dispatchEvent(new Event('offline'))
 
+  expect(await settled(sync.waitForInitialSync())).toBe(false)
+})
+
+test('stops waiting once a cycle fails to reach the server', async () => {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  vi.mocked(syncApi.pull).mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+  const sync = useSyncStore()
+
+  await sync.start(TEST_USER_ID)
+
   await expect(sync.waitForInitialSync()).resolves.toBeUndefined()
+  expect(sync.state).toBe('offline')
 })
 
 test('lists entities the server refused, with their name, until they are deleted', async () => {

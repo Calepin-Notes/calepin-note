@@ -233,6 +233,20 @@ test('a 401 stops sync without emptying the outbox', async () => {
   expect(a.transport.pushCalls).toHaveLength(1)
 })
 
+test('reports an unreachable server only when a cycle fails on the network', async () => {
+  const onUnreachable = vi.fn()
+  const a = await createTestClient(server, 'device-a', { onUnreachable })
+  clients.push(a)
+  a.transport.faults.push(503)
+
+  expect(await a.engine.runCycle()).toBe('failed')
+  expect(onUnreachable).not.toHaveBeenCalled()
+
+  a.transport.faults.push('before')
+  expect(await a.engine.runCycle()).toBe('failed')
+  expect(onUnreachable).toHaveBeenCalledOnce()
+})
+
 test('syncNow does not restart a sync stopped by a 401; a new start does', async () => {
   const a = await client('device-a')
   a.engine.start()

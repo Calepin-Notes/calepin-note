@@ -31,9 +31,10 @@ export function useLocalSession() {
 
   /**
    * Opens the local database of the signed-in user and starts syncing it. A
-   * fresh one gets its default notebook once the first pull is done (or at
-   * once offline), so a second device does not create a duplicate. A failure
-   * shows an error with a retry button instead of loading forever.
+   * fresh one gets its default notebook once the first pull is done (or once
+   * a cycle cannot reach the server), so a second device does not create a
+   * duplicate. A failure shows an error with a retry button instead of
+   * loading forever.
    */
   async function open(): Promise<void> {
     if (!auth.user) return
