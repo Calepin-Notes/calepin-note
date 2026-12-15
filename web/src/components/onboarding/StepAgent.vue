@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CircleCheck, LoaderCircle } from 'lucide-vue-next'
 import { mcpConnectCommand } from '@calepin/shared'
+import { serverOrigin } from '@/api/server_url'
 import { brand } from '@calepin/shared/brand'
 import { useOnline } from '@/composables/useOnline'
 import { useOnboardingStore } from '@/stores/onboarding'
@@ -24,7 +25,7 @@ const online = useOnline()
 
 const command = computed(() =>
   onboarding.agentToken
-    ? mcpConnectCommand({ origin: window.location.origin, secret: onboarding.agentToken.secret })
+    ? mcpConnectCommand({ origin: serverOrigin(), secret: onboarding.agentToken.secret })
     : ''
 )
 const canSetUp = computed(() => onboarding.agentStatus === 'idle' || onboarding.agentStatus === 'creating')
