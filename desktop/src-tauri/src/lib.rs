@@ -1,5 +1,7 @@
 mod labels;
 mod note_window;
+#[cfg(desktop)]
+mod shortcuts;
 mod tray;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -12,8 +14,9 @@ use tauri::{Manager, WindowEvent};
 /// or the app would run with no way back to it.
 static HAS_TRAY: AtomicBool = AtomicBool::new(false);
 
-/// The web SPA in a native window, with an icon in the system tray; a note
-/// may open in a window of its own (`note_window`).
+/// The web SPA in a native window, with an icon in the system tray and
+/// system-wide shortcuts (registered natively, none granted to the webview);
+/// a note may open in a window of its own (`note_window`).
 /// Everything the webview may ask of the native side is listed in the
 /// capability of the generated configuration (see `scripts/tauri_config.mjs`):
 /// HTTP requests to the server, opening links in the system browser and
@@ -40,6 +43,9 @@ pub fn run() {
                 Ok(_) => HAS_TRAY.store(true, Ordering::Relaxed),
                 Err(error) => eprintln!("no tray icon, closing the window quits: {error}"),
             }
+            // After the tray: its menu shows the shortcuts that work.
+            #[cfg(desktop)]
+            shortcuts::register(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {

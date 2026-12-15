@@ -5,7 +5,8 @@ import type { AppCommand } from '@/commands/types'
  * Desktop app, tray icon (SPEC §8.10). The menu is native: its labels come
  * from `locales/<locale>/desktop.json`, read by the Rust side, which only
  * needs to know the language the SPA shows. Its "New note" item emits this
- * event to the window (desktop/src-tauri/src/tray.rs).
+ * event to the window (desktop/src-tauri/src/tray.rs), and so does the
+ * quick-note global shortcut (desktop/src-tauri/src/shortcuts.rs).
  */
 export const TRAY_NEW_NOTE_EVENT = 'tray:new-note'
 

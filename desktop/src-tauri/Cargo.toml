@@ -3,7 +3,7 @@ name = "desktop"
 version = "0.1.0"
 description = "Desktop shell of the notes app: the web SPA in a native window"
 edition = "2021"
-rust-version = "1.77.2"
+rust-version = "1.90"
 publish = false
 
 [lib]
@@ -34,7 +34,9 @@ opt-level = "s"
 panic = "abort"
 strip = true
 
+[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
+# System-wide shortcuts: show/hide the window, quick note.
+tauri-plugin-global-shortcut = "2"
 # A second launch brings the running app's window back instead of starting
 # another one (the window may be hidden behind the tray icon).
-[target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
 tauri-plugin-single-instance = "2"

@@ -89,7 +89,9 @@ const OPEN_LINKS = {
  * and nothing else, handing web and mail links to the system, telling the
  * tray menu its language and opening a note in its own window (the app's
  * own commands, declared in build.rs). `core:default` lets it hear the
- * tray's "new note" event.
+ * "new note" event (tray item, quick-note shortcut). The global shortcuts
+ * are registered by the native side alone: the webview gets no
+ * `global-shortcut:*` permission.
  */
 export function mainCapability(serverUrl) {
   return {
