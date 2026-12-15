@@ -27,6 +27,7 @@ export type ScannedRoutes = {
     'shared.show': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'shared.attachment': { paramsTuple: [ParamValue,ParamValue]; params: {'slug': ParamValue,'id': ParamValue} }
     'account.update': { paramsTuple?: []; params?: {} }
+    'account.email.confirm': { paramsTuple?: []; params?: {} }
     'account.twoFactor.setup': { paramsTuple?: []; params?: {} }
     'account.twoFactor.confirm': { paramsTuple?: []; params?: {} }
     'account.twoFactor.recoveryCodes': { paramsTuple?: []; params?: {} }
@@ -40,6 +41,7 @@ export type ScannedRoutes = {
     'mcp.sessions': { paramsTuple?: []; params?: {} }
     'url_title.show': { paramsTuple?: []; params?: {} }
     'stats.task_checks': { paramsTuple?: []; params?: {} }
+    'export.show': { paramsTuple?: []; params?: {} }
     'realtime.events': { paramsTuple?: []; params?: {} }
     'realtime.subscribe': { paramsTuple?: []; params?: {} }
     'realtime.unsubscribe': { paramsTuple?: []; params?: {} }
@@ -57,6 +59,7 @@ export type ScannedRoutes = {
     'sync.push': { paramsTuple?: []; params?: {} }
     'notes.revisions.restore': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'revisionId': ParamValue} }
     'notes.share.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'account.email.confirm': { paramsTuple?: []; params?: {} }
     'account.twoFactor.setup': { paramsTuple?: []; params?: {} }
     'account.twoFactor.confirm': { paramsTuple?: []; params?: {} }
     'account.twoFactor.recoveryCodes': { paramsTuple?: []; params?: {} }
@@ -87,6 +90,7 @@ export type ScannedRoutes = {
     'tokens.index': { paramsTuple?: []; params?: {} }
     'mcp.sessions': { paramsTuple?: []; params?: {} }
     'stats.task_checks': { paramsTuple?: []; params?: {} }
+    'export.show': { paramsTuple?: []; params?: {} }
     'realtime.events': { paramsTuple?: []; params?: {} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }
@@ -100,6 +104,7 @@ export type ScannedRoutes = {
     'shared.attachment': { paramsTuple: [ParamValue,ParamValue]; params: {'slug': ParamValue,'id': ParamValue} }
     'tokens.index': { paramsTuple?: []; params?: {} }
     'stats.task_checks': { paramsTuple?: []; params?: {} }
+    'export.show': { paramsTuple?: []; params?: {} }
     'realtime.events': { paramsTuple?: []; params?: {} }
     'spa': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
   }

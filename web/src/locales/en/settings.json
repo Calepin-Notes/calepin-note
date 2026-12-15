@@ -114,6 +114,30 @@
       "revokeTitle": "Revoke {name}?",
       "revokeBody": "The agent using this token loses access at once.",
       "details": "{ability} · created {created} · {used}"
+    },
+    "account": {
+      "title": "Account",
+      "description": "Your email address, your password and the language of the app.",
+      "offline": "Connect to the internet to change your email address or your password.",
+      "language": {
+        "label": "Language",
+        "help": "Used on all your devices and in the emails you receive."
+      },
+      "email": {
+        "title": "Email address",
+        "current": "Current address: {email}",
+        "newLabel": "New email address",
+        "currentPassword": "Current password",
+        "submit": "Change my email address",
+        "sent": "A confirmation link was sent to {email}. Your address changes once you open it."
+      },
+      "password": {
+        "title": "Password",
+        "currentPassword": "Current password",
+        "newLabel": "New password",
+        "submit": "Change my password",
+        "done": "Your password was changed. Your other sessions were signed out."
+      }
     }
   }
 }

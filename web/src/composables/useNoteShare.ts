@@ -1,5 +1,6 @@
 import { computed, ref, type Ref } from 'vue'
 import { sharedNotePath, sharedNoteUrl } from '@calepin/shared'
+import { serverOrigin } from '@/api/server_url'
 import { shareProblemOf, type ShareProblem } from '@/helpers/shared_notes'
 import { useSharesStore } from '@/stores/shares'
 import { useOnline } from './useOnline'
@@ -17,9 +18,9 @@ export function useNoteShare(noteId: Ref<string>) {
   const problem = ref<ShareProblem | null>(null)
 
   const share = computed(() => shares.activeOf(noteId.value))
-  /** The full link, on the origin the app is served from. */
+  /** The full link, on the server's origin (the desktop app is served from elsewhere). */
   const url = computed(() =>
-    share.value ? sharedNoteUrl(window.location.origin, share.value.public_slug) : null
+    share.value ? sharedNoteUrl(serverOrigin(), share.value.public_slug) : null
   )
   /** In-app path of the public page. */
   const path = computed(() => (share.value ? sharedNotePath(share.value.public_slug) : null))

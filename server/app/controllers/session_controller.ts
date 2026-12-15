@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { TwoFactorChallengeResponse } from '@calepin/shared'
 import LoginService from '#services/login_service'
 import TwoFactorSession from '#services/two_factor_session'
+import UserSessions from '#services/user_sessions'
 import { loginValidator } from '#validators/auth'
 import AuthUserTransformer from '#transformers/auth_user_transformer'
 
@@ -10,7 +11,8 @@ import AuthUserTransformer from '#transformers/auth_user_transformer'
 export default class SessionController {
   constructor(
     private loginService: LoginService,
-    private twoFactorSession: TwoFactorSession
+    private twoFactorSession: TwoFactorSession,
+    private sessions: UserSessions
   ) {}
 
   /**
@@ -34,7 +36,13 @@ export default class SessionController {
     return serialize(AuthUserTransformer.transform(auth.getUserOrFail()))
   }
 
+  /**
+   * Signs out. The session itself stays (it keeps the CSRF secret), no
+   * longer tagged as the user's: closing the user's sessions later (password
+   * reset) must not close this signed-out one.
+   */
   async destroy({ auth, response }: HttpContext) {
+    await this.sessions.untagCurrent(auth.getUserOrFail())
     await auth.use('web').logout()
     return response.noContent()
   }

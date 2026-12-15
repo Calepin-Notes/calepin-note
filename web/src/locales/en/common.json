@@ -29,7 +29,9 @@
       "E_TWO_FACTOR_NOT_ENABLED": "Two-factor authentication is not on for this account. Start again.",
       "E_TWO_FACTOR_SETUP_EXPIRED": "The setup took too long and has expired. Enter your password to start again.",
       "E_ACCOUNT_PENDING_DELETION": "This account is being deleted.",
-      "E_ACCOUNT_RESTORE_EXPIRED": "Too much time has passed. Sign in again to cancel the deletion."
+      "E_ACCOUNT_RESTORE_EXPIRED": "Too much time has passed. Sign in again to cancel the deletion.",
+      "E_EMAIL_UNCHANGED": "This is already your email address.",
+      "E_WRONG_PASSWORD": "Your current password is incorrect."
     },
     "validation": {
       "required": "This field is required.",

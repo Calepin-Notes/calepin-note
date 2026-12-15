@@ -1,4 +1,4 @@
-import { isThemeFamily, type AuthUser, type UpdateAccountInput } from '@calepin/shared'
+import { isLocale, isThemeFamily, type AuthUser, type UpdateAccountInput } from '@calepin/shared'
 
 /**
  * Account preferences changed on this device and not yet recorded on the
@@ -42,13 +42,17 @@ export function adoptsDeviceTheme(
 }
 
 /** The preferences a device records on its own; the time zone is sent at once. */
-export type AccountPreferences = Pick<UpdateAccountInput, 'theme' | 'themeStepSeen' | 'onboardingCompleted'>
+export type AccountPreferences = Pick<
+  UpdateAccountInput,
+  'theme' | 'locale' | 'themeStepSeen' | 'onboardingCompleted'
+>
 
 function parsePreferences(value: unknown): AccountPreferences {
   if (typeof value !== 'object' || value === null) return {}
   const raw = value as Record<string, unknown>
   const preferences: AccountPreferences = {}
   if (isThemeFamily(raw.theme)) preferences.theme = raw.theme
+  if (isLocale(raw.locale)) preferences.locale = raw.locale
   if (raw.themeStepSeen === true) preferences.themeStepSeen = true
   if (raw.onboardingCompleted === true) preferences.onboardingCompleted = true
   return preferences
@@ -57,6 +61,7 @@ function parsePreferences(value: unknown): AccountPreferences {
 export function hasAccountPreferences(preferences: AccountPreferences): boolean {
   return (
     preferences.theme !== undefined ||
+    preferences.locale !== undefined ||
     preferences.themeStepSeen === true ||
     preferences.onboardingCompleted === true
   )
@@ -89,6 +94,7 @@ export function applyAccountPreferences(user: AuthUser, preferences: AccountPref
   return {
     ...user,
     theme: preferences.theme ?? user.theme,
+    locale: preferences.locale ?? user.locale,
     themeStepSeen: user.themeStepSeen || preferences.themeStepSeen === true,
     // Only ever set: a profile without the field (an older server) keeps none.
     ...(preferences.onboardingCompleted === true ? { onboardingCompleted: true } : {}),
@@ -98,6 +104,7 @@ export function applyAccountPreferences(user: AuthUser, preferences: AccountPref
 export function sameAccountPreferences(left: AccountPreferences, right: AccountPreferences): boolean {
   return (
     left.theme === right.theme &&
+    left.locale === right.locale &&
     (left.themeStepSeen === true) === (right.themeStepSeen === true) &&
     (left.onboardingCompleted === true) === (right.onboardingCompleted === true)
   )

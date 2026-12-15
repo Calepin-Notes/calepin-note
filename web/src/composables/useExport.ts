@@ -1,15 +1,10 @@
 import { useI18n } from 'vue-i18n'
-import type { ExportFile, ExportLibrary } from '@calepin/shared'
+import { fullArchiveName, type ExportFile, type ExportLibrary } from '@calepin/shared'
 import { readExportLibrary, readNoteExport } from '@/db/export_snapshot'
 import { useLocalDatabase } from '@/db/session'
 import { buildArchive, buildNoteFile } from '@/export/exporter'
 import { downloadBlob } from '@/helpers/download'
-import {
-  exportMimeTypes,
-  fullArchiveName,
-  notebookArchiveName,
-  type ExportFormat,
-} from '@/helpers/export_files'
+import { exportMimeTypes, notebookArchiveName, type ExportFormat } from '@/helpers/export_files'
 import { htmlDocument } from '@/helpers/html_document'
 import { renderExportHtml } from '@/markdown/export_html'
 import { useAttachmentsStore } from '@/stores/attachments'

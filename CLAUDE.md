@@ -66,5 +66,6 @@ In the desktop app the SPA is not same-origin with the server: every request goe
 - Phase 12, first-launch assistant (#82, #34, #84, #80): done, awaiting approval. Wizard, starter content, tour, Help page; `users.onboarding_completed_at`.
 - Two-factor authentication (SPEC §8.8, part of phase 12, issue #141): done, pending approval. TOTP + recovery codes, two-step sign-in (`POST /api/auth/two-factor`), operator command `node ace two-factor:disable <email>`.
 - Phase 12 (import, sharing and account security), issue #139, in slices. Share a note by public link (#140): done, pending approval. Public page `/s/:slug`, `shared_notes` pulled with `include_shares=1`.
+- Phase 13, account settings (#164): done, pending approval. E-mail change by link to the new address (`POST /api/account/email/confirm`), password change signing out the other sessions (sessions tagged with the user id at sign-in), language on the account.
 - Desktop macOS `.dmg`, minimal Tauri wrapper (slice of phase 14, unsigned, issue #104): done, pending approval. Rest of §8.10: issues #105 to #118.
 - Desktop tray icon (phase 14, issue #106): done, pending approval. Closing the window hides it; tray menu labels from `web/src/locales/*/desktop.json`; Rust tests with `cargo test` in `desktop/src-tauri`.

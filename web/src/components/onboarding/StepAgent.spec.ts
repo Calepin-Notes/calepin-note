@@ -29,6 +29,7 @@ beforeEach(() => startTestLibrary())
 afterEach(async () => {
   mounted.splice(0).map((wrapper) => wrapper.unmount())
   vi.restoreAllMocks()
+  vi.unstubAllEnvs()
   await useLibraryStore().stop()
 })
 
@@ -64,6 +65,18 @@ test('creates the token and shows the ready-to-paste command, with a copy button
   expect(wrapper.get('[data-testid="agent-connection"]').text()).toBe(
     'Waiting for the first call of your agent…'
   )
+})
+
+test('desktop: the command points at the server, not at the app window', async () => {
+  vi.stubEnv('MODE', 'desktop')
+  vi.stubEnv('VITE_SERVER_URL', 'https://notes.example.test')
+  vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
+  const wrapper = await mountStep()
+
+  await setUp(wrapper).trigger('click')
+  await flushPromises()
+
+  expect(wrapper.get('[data-testid="copyable-value"]').text()).toContain('https://notes.example.test/mcp')
 })
 
 test('coming back to the step shows the same token, without creating another', async () => {

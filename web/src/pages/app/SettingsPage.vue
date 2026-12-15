@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { ArrowLeft } from 'lucide-vue-next'
 import { mainContentId } from '@/helpers/skip_link'
 import BaseButton from '@/components/base/BaseButton.vue'
+import AccountSection from '@/components/settings/account/AccountSection.vue'
 import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import AgentsSection from '@/components/settings/agents/AgentsSection.vue'
 import AssistantSection from '@/components/settings/assistant/AssistantSection.vue'
@@ -36,6 +37,7 @@ const { t } = useI18n()
       <h1 class="font-display text-lg font-semibold text-cocoa">{{ t('settings.title') }}</h1>
     </div>
     <div class="flex max-w-3xl flex-col gap-3">
+      <AccountSection />
       <AppearanceSection />
       <StorageSection />
       <ImportSection />

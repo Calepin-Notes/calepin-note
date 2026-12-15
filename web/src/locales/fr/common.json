@@ -29,7 +29,9 @@
       "E_TWO_FACTOR_NOT_ENABLED": "La double authentification n'est pas activée sur ce compte. Recommencez.",
       "E_TWO_FACTOR_SETUP_EXPIRED": "La configuration a pris trop de temps et a expiré. Saisissez votre mot de passe pour recommencer.",
       "E_ACCOUNT_PENDING_DELETION": "Ce compte est en cours de suppression.",
-      "E_ACCOUNT_RESTORE_EXPIRED": "Trop de temps a passé. Reconnectez-vous pour annuler la suppression."
+      "E_ACCOUNT_RESTORE_EXPIRED": "Trop de temps a passé. Reconnectez-vous pour annuler la suppression.",
+      "E_EMAIL_UNCHANGED": "C'est déjà votre adresse e-mail.",
+      "E_WRONG_PASSWORD": "Votre mot de passe actuel est incorrect."
     },
     "validation": {
       "required": "Ce champ est obligatoire.",
