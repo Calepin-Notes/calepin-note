@@ -55,6 +55,12 @@ export interface SyncEngineOptions {
   /** Localized title of a conflict copy, from the note title and the time. */
   copyTitle: (title: string, now: string) => string
   onStatus?: (status: SyncStatus) => void
+  /**
+   * A cycle failed because the server could not be reached (network error).
+   * Unlike `navigator.onLine` or the `offline` event, which can be wrong
+   * while the server still answers, this one tried.
+   */
+  onUnreachable?: () => void
   onRejected?: (rejection: RejectionLog) => void
   /** Attachments removed by a pull (deleted on another device): their object URLs must not outlive them. */
   onAttachmentsRemoved?: (ids: string[]) => void
@@ -181,6 +187,7 @@ export class SyncEngine {
 
   private failed(problem: SyncProblem): CycleOutcome {
     this.setStatus({ syncing: false, problem })
+    if (problem === 'offline' && !this.stopped) this.options.onUnreachable?.()
     if (!isRetryable(problem)) {
       this.halted = true
       this.triggers.detach()

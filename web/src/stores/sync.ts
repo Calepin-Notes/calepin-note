@@ -69,10 +69,11 @@ interface FirstPullWait {
  * "Carnet par défaut"): at once when a first pull completed before;
  * otherwise once it completes, in this tab or another one
  * (`initial_pull_done`, watched live) and this tab is not in the middle of
- * a cycle; or when the device is offline (`navigator.onLine`
- * false; the store also cancels the wait when a cycle cannot reach the
- * server). A busy cycle (another tab syncing) or a server error keeps
- * waiting.
+ * a cycle; or when a cycle could not reach the server (`cancel`, called by
+ * the store). `navigator.onLine` and the `offline` event are not enough:
+ * they can say offline while the server answers, and the device would then
+ * create a second default notebook (issue #185). A busy cycle (another tab
+ * syncing) or a server error keeps waiting.
  */
 function waitForFirstPull(db: LocalDatabase, isSyncing: () => boolean): FirstPullWait {
   const wait: FirstPullWait = { done: Promise.resolve(), cancel: () => undefined, check: () => undefined }
@@ -84,13 +85,10 @@ function waitForFirstPull(db: LocalDatabase, isSyncing: () => boolean): FirstPul
       if (settled) return
       settled = true
       subscription?.unsubscribe()
-      window.removeEventListener('offline', finish)
       resolve()
     }
     wait.cancel = finish
     wait.check = () => (pulled && !isSyncing() ? finish() : undefined)
-    window.addEventListener('offline', finish)
-    if (!navigator.onLine) return finish()
     let first = true
     subscription = liveQuery(() => hasCompletedInitialPull(db)).subscribe({
       next: (value) => {
@@ -101,7 +99,6 @@ function waitForFirstPull(db: LocalDatabase, isSyncing: () => boolean): FirstPul
       },
       error: finish,
     })
-    if (settled) subscription.unsubscribe()
   })
   return wait
 }
@@ -171,9 +168,9 @@ export const useSyncStore = defineStore('sync', () => {
       onAttachmentsRemoved: (ids) => useAttachmentsStore().evict(ids),
       onStatus: (next) => {
         status.value = next
-        if (next.problem === 'offline') initialSync.cancel()
         initialSync.check()
       },
+      onUnreachable: () => initialSync.cancel(),
       ...overrides,
     })
     initialSync = waitForFirstPull(opened, () => status.value.syncing)
@@ -197,7 +194,8 @@ export const useSyncStore = defineStore('sync', () => {
 
   /**
    * Resolves when the default notebook may be created: after a first
-   * complete pull (this tab or another), or at once offline.
+   * complete pull (this tab or another), or once a cycle could not reach
+   * the server (offline).
    */
   function waitForInitialSync(): Promise<void> {
     return initialSync.done

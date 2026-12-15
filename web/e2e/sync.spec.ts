@@ -228,3 +228,27 @@ async function signUpInNewContext(browser: Browser): Promise<string> {
   await context.close()
   return address
 }
+
+test('a device whose browser reports offline while the server answers keeps the account default notebook', async ({
+  browser,
+}) => {
+  // navigator.onLine can be false while the server answers (a network change on the
+  // host, issue #185): the device must not create its own Inbox before its first pull.
+  const context = await browser.newContext()
+  await context.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => false })
+  })
+  const page = await context.newPage()
+  const inbox = page.getByRole('tree', { name: 'Notebooks' }).getByRole('treeitem', { name: /^Inbox\b/ })
+  const pulled = page.waitForResponse((response) => response.url().includes('/api/sync/pull') && response.ok())
+  await signIn(page, email, { goto: true })
+  await pulled
+  await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+
+  // After a reload the tree shows every notebook stored on the device at once.
+  await page.reload()
+
+  await expect(inbox).toHaveCount(1)
+  await expect(inbox).toHaveAccessibleName(/Default notebook/)
+  await context.close()
+})

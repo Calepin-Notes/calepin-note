@@ -218,7 +218,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 
 ### Carnet par défaut
 
-- Au premier lancement, le carnet par défaut n'est créé qu'après le premier tirage complet (indicateur `initial_pull_done`), ou tout de suite si l'appareil est hors ligne (ou si le cycle échoue faute de réseau).
+- Au premier lancement, le carnet par défaut n'est créé qu'après le premier tirage complet (indicateur `initial_pull_done`), ou dès qu'un cycle échoue faute de réseau (appareil hors ligne). `navigator.onLine` et l'événement `offline` ne suffisent pas : ils peuvent annoncer « hors ligne » alors que le serveur répond, et l'appareil créerait un second carnet par défaut avant d'avoir tiré celui du compte (issue #185).
 - Si le premier cycle trouve le verrou pris (un autre onglet synchronise) ou échoue côté serveur, la création attend que `initial_pull_done` passe à vrai (observé par `liveQuery`), au lieu de créer un carnet en double.
 - Si plusieurs carnets restent marqués par défaut après un tirage, celui dont l'identifiant est le plus petit garde la marque, et les autres la perdent par une écriture locale ordinaire.
 
