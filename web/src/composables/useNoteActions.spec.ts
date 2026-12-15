@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
 import { eventually, storedNote } from '@/test/library'
 import { useLibraryStore } from '@/stores/library'
@@ -71,6 +71,42 @@ test('createNote does nothing in the trash', async () => {
   await result.createNote()
 
   expect(useNavigationStore().openNoteId).toBeNull()
+  expect(useNotesStore().all).toHaveLength(0)
+})
+
+test('createNoteInWindow opens the new note in its own window, not in this one', async () => {
+  const openWindow = vi.fn().mockResolvedValue(undefined)
+  const { result } = withSetup(useNoteActions)
+
+  await result.createNoteInWindow(openWindow)
+
+  await eventually(() => expect(useNotesStore().all).toHaveLength(1))
+  const created = useNotesStore().all[0]
+  expect(openWindow).toHaveBeenCalledWith(created?.id)
+  expect(created?.notebook_id).toBe(inboxId)
+  expect(useNavigationStore().openNoteId).toBeNull()
+})
+
+test('createNoteInWindow uses the viewed notebook', async () => {
+  const workId = (await useNotebooksStore().create({ name: 'Work', parentId: null })).id
+  await eventually(() => expect(useNotebooksStore().byId.has(workId)).toBe(true))
+  useNavigationStore().show({ kind: 'notebook', id: workId })
+  const openWindow = vi.fn().mockResolvedValue(undefined)
+  const { result } = withSetup(useNoteActions)
+
+  await result.createNoteInWindow(openWindow)
+
+  await eventually(() => expect(useNotesStore().all[0]?.notebook_id).toBe(workId))
+})
+
+test('createNoteInWindow opens no window in the trash', async () => {
+  useNavigationStore().show({ kind: 'trash' })
+  const openWindow = vi.fn()
+  const { result } = withSetup(useNoteActions)
+
+  await result.createNoteInWindow(openWindow)
+
+  expect(openWindow).not.toHaveBeenCalled()
   expect(useNotesStore().all).toHaveLength(0)
 })
 

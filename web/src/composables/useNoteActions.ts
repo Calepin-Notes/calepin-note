@@ -1,4 +1,5 @@
 import { useI18n } from 'vue-i18n'
+import type { Note } from '@calepin/shared'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
@@ -19,19 +20,34 @@ export function useNoteActions() {
   /**
    * New note in the viewed notebook (otherwise the default notebook, or the
    * workspace's root when the default is outside the workspace), carrying
-   * the viewed tag or status, then opened.
+   * the viewed tag or status; `null` when the view allows no new note.
    */
-  async function createNote(): Promise<void> {
+  async function createNoteInView(): Promise<Note | null> {
     const view = navigation.view
     const notebookId = navigation.newNoteNotebook
-    if (!notebookId) return
+    if (!notebookId) return null
     const note = await notes.create(notebookId)
     if (view.kind === 'status') await notes.setStatus([note.id], view.status)
     if (view.kind === 'tag') {
       const tag = tags.byId.get(view.id)
       if (tag) await tags.addToNotes([note.id], tag.name)
     }
-    navigation.open(note.id)
+    return note
+  }
+
+  /** New note from the current view (see `createNoteInView`), then opened. */
+  async function createNote(): Promise<void> {
+    const note = await createNoteInView()
+    if (note) navigation.open(note.id)
+  }
+
+  /**
+   * Desktop app (SPEC §8.10): new note from the current view, opened in its
+   * own window by `openWindow`; this window keeps showing what it showed.
+   */
+  async function createNoteInWindow(openWindow: (noteId: string) => Promise<void>): Promise<void> {
+    const note = await createNoteInView()
+    if (note) await openWindow(note.id)
   }
 
   /**
@@ -67,5 +83,13 @@ export function useNoteActions() {
     await notes.deleteForever(navigation.trashNotes.map((note) => note.id))
   }
 
-  return { createNote, newNote, duplicateNote, restoreNotes, emptyTrash }
+  return {
+    createNote,
+    createNoteInView,
+    createNoteInWindow,
+    newNote,
+    duplicateNote,
+    restoreNotes,
+    emptyTrash,
+  }
 }

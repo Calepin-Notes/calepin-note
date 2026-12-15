@@ -2,6 +2,7 @@ import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import { sharedNotePathPrefix } from '@calepin/shared'
 import { useAuthStore } from '@/stores/auth'
 import { themeStepQuery, themeStepRedirect } from '@/helpers/account_update'
+import { NOTE_WINDOW_PATH, NOTE_WINDOW_ROUTE } from '@/helpers/note_window'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -29,6 +30,15 @@ const routes: RouteRecordRaw[] = [
       { path: 'stats', name: 'stats', component: () => import('@/pages/app/StatsPage.vue') },
       { path: 'help', name: 'help', component: () => import('@/pages/app/HelpPage.vue') },
     ],
+  },
+  {
+    // A note in its own window (desktop app, SPEC §8.10): the editor alone,
+    // with its own local session; without id, a new note. Reachable on the
+    // web too (a tab on this path behaves like a note window), harmless.
+    path: `${NOTE_WINDOW_PATH}/:id?`,
+    name: NOTE_WINDOW_ROUTE,
+    component: () => import('@/pages/app/NoteWindowPage.vue'),
+    meta: { requiresAuth: true },
   },
   {
     // Theme step of the first entry (SPEC §8.9), shown once per account.

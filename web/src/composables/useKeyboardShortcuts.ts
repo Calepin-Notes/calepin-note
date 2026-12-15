@@ -20,9 +20,13 @@ import { useCommands } from './useCommands'
  * - a held key runs its command once (its repeats are swallowed);
  * - a command that cannot run now (no open note…) leaves its keys to the
  *   browser (Ctrl/Cmd+P prints without a note).
+ *
+ * `only` restricts the keys to some commands (the note window of the
+ * desktop app has no list, sidebar or palette).
  */
-export function useKeyboardShortcuts() {
-  const { app, bound, isEnabled } = useCommands()
+export function useKeyboardShortcuts(only: readonly string[] | null = null) {
+  const { app: all, bound, isEnabled } = useCommands()
+  const app = only ? all.filter((command) => only.includes(command.id)) : all
   const matcher = createSequenceMatcher()
   const apple = isApplePlatform(navigator)
 

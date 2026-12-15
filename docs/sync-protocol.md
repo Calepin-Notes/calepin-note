@@ -225,6 +225,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 ### Session et onglets
 
 - Chaque requête de sync et de révisions porte `X-Expected-User` (l'utilisateur du moteur) : si la session du navigateur a changé de compte, le serveur répond 409 et le moteur s'arrête (motif `account`, message « Un autre compte s'est connecté dans ce navigateur »).
+- Application de bureau : une fenêtre de note (`/note-window/<id>`, issue #107) est un onglet de plus pour ce protocole : même origine, même base locale, son propre moteur qui prend son tour par le même verrou, et les écritures des autres fenêtres reçues par `liveQuery`.
 - Un onglet est prévenu par l'événement `storage` quand un autre onglet se déconnecte ou change de compte : il enregistre son brouillon, arrête la synchronisation et revient à la page de connexion. La file reste dans la base locale du compte et part à la prochaine connexion de ce compte.
 
 ### Indicateur

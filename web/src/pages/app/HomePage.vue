@@ -6,14 +6,10 @@ import { LogOut } from 'lucide-vue-next'
 import { deleteLocalDatabase } from '@/db/session'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
-import { useNavigationStore } from '@/stores/navigation'
-import { useNotebooksStore } from '@/stores/notebooks'
 import { useStorageStore } from '@/stores/storage'
-import { useSyncStore } from '@/stores/sync'
-import { useAgentsStore } from '@/stores/agents'
 import { useAssistantStore } from '@/stores/assistant'
-import { useAttachmentsStore } from '@/stores/attachments'
 import { useFormSubmit } from '@/composables/useFormSubmit'
+import { useLocalSession } from '@/composables/useLocalSession'
 import { useEditorStore } from '@/stores/editor'
 import { useScreen } from '@/composables/useScreen'
 import { useSyncPlacement } from '@/composables/useSyncPlacement'
@@ -35,12 +31,7 @@ const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 const library = useLibraryStore()
-const notebooks = useNotebooksStore()
-const navigation = useNavigationStore()
-const sync = useSyncStore()
-const agents = useAgentsStore()
 const assistant = useAssistantStore()
-const attachments = useAttachmentsStore()
 const storage = useStorageStore()
 const { pending, errorKey, submit } = useFormSubmit()
 const logoutOpen = ref(false)
@@ -58,43 +49,7 @@ const compactHeader = computed(
   () => isPhone.value && route.name === 'home' && paneFromQuery(route.query) !== 'sidebar'
 )
 
-const loadFailed = ref(false)
-const retrying = ref(false)
-
-/**
- * Opens the local database of the signed-in user and starts syncing it. A
- * fresh one gets its default notebook once the first pull is done (or at
- * once offline), so a second device does not create a duplicate. A failure
- * shows an error with a retry button instead of loading forever.
- */
-async function openLibrary(): Promise<void> {
-  if (!auth.user) return
-  loadFailed.value = false
-  try {
-    await library.start(auth.user.id)
-    await sync.start(auth.user.id)
-    agents.start(auth.user.id)
-    await attachments.start(auth.user.id)
-    await sync.waitForInitialSync()
-    if (library.ready) await notebooks.ensureDefault(t('notes.notebook.defaultName'))
-  } catch {
-    loadFailed.value = true
-  }
-}
-
-/** Stops syncing and closes what is left of the failed database, then opens it again. */
-async function retry(): Promise<void> {
-  retrying.value = true
-  try {
-    agents.stop()
-    await attachments.stop().catch(() => undefined)
-    await sync.stop().catch(() => undefined)
-    await library.stop().catch(() => undefined)
-    await openLibrary()
-  } finally {
-    retrying.value = false
-  }
-}
+const { loadFailed, retrying, open: openLibrary, retry, close: closeLocalSession } = useLocalSession()
 
 onMounted(openLibrary)
 // First launch: ask the browser to keep the local notes for good (SPEC §7).
@@ -121,15 +76,6 @@ async function logout(wipe: boolean) {
   if (wipe && userId) await deleteLocalDatabase(userId)
   logoutOpen.value = false
   await router.push({ name: 'login' })
-}
-
-async function closeLocalSession(): Promise<void> {
-  agents.stop()
-  await attachments.stop()
-  await sync.stop()
-  await library.stop()
-  navigation.reset()
-  editor.reset()
 }
 
 /**

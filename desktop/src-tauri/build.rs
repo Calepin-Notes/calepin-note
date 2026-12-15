@@ -1,8 +1,10 @@
 fn main() {
     // Declaring the app's own commands makes them go through the
     // capabilities like plugin commands: `allow-set-tray-locale` is granted
-    // to the main window in scripts/tauri_config.mjs.
-    let attributes = tauri_build::Attributes::new()
-        .app_manifest(tauri_build::AppManifest::new().commands(&["set_tray_locale"]));
+    // to the main window, `allow-open-note-window` to every window, in
+    // scripts/tauri_config.mjs.
+    let attributes = tauri_build::Attributes::new().app_manifest(
+        tauri_build::AppManifest::new().commands(&["set_tray_locale", "open_note_window"]),
+    );
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }

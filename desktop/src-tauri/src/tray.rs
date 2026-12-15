@@ -242,8 +242,8 @@ pub fn hide_window<R: Runtime>(app: &AppHandle<R>) {
     refresh_toggle(app);
 }
 
-/// Shows the window and asks the SPA for a new note (in the main window until
-/// the separate quick-note window, issue #107).
+/// Shows the window and asks the SPA for a new note, in the main window
+/// (`note_window::request` would open it in a window of its own).
 fn new_note<R: Runtime>(app: &AppHandle<R>) {
     show_window(app);
     let _ = app.emit_to(MAIN_WINDOW, NEW_NOTE_EVENT, ());

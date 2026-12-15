@@ -12,8 +12,8 @@ import { useKeyboardShortcuts } from './useKeyboardShortcuts'
 
 let wrapper: VueWrapper
 
-function mountShortcuts(): VueWrapper {
-  return mount(defineComponent({ setup: () => (useKeyboardShortcuts(), () => h('div')) }), {
+function mountShortcuts(only: readonly string[] | null = null): VueWrapper {
+  return mount(defineComponent({ setup: () => (useKeyboardShortcuts(only), () => h('div')) }), {
     global: { plugins: testPlugins() },
   })
 }
@@ -213,4 +213,18 @@ test("leaves a disabled command's keys alone", () => {
 
   expect(press('e').defaultPrevented).toBe(false)
   expect(useEditorStore().mode).toBe('editor')
+})
+
+test('restricted to some commands, leaves the keys of the others alone', () => {
+  wrapper.unmount()
+  wrapper = mountShortcuts(['palette.open'])
+  useNavigationStore().openNoteId = 'n1'
+
+  const toggle = press('e')
+  const palette = press('k')
+
+  expect(toggle.defaultPrevented).toBe(false)
+  expect(useEditorStore().mode).toBe('editor')
+  expect(palette.defaultPrevented).toBe(true)
+  expect(usePaletteStore().open).toBe(true)
 })
