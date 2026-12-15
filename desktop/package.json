@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "node scripts/tauri.mjs dev",
     "build": "node scripts/tauri.mjs build",
-    "icons": "tauri icon ../web/public/favicon.svg",
+    "icons": "node scripts/icons.mjs",
     "test": "node --test \"scripts/*.test.mjs\""
   },
   "dependencies": {
