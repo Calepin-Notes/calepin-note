@@ -1,5 +1,6 @@
 import { accountArchiveName } from '@calepin/shared'
 import { ApiError, toApiError } from '@/api/errors'
+import { httpFetch } from '@/api/transport'
 import { dispositionFileName } from '@/helpers/export_files'
 
 /** The full account export as received: the ZIP and the name to save it under. */
@@ -18,9 +19,9 @@ export const exportApi = {
     let response: Response
     try {
       // Accept JSON: errors (401, 429) answer `{ message, code }`; the ZIP comes whatever the header.
-      response = await fetch('/api/export', {
+      // Through the transport: in the desktop app the ZIP comes back through the native client.
+      response = await httpFetch('/api/export', {
         method: 'GET',
-        credentials: 'same-origin',
         headers: { Accept: 'application/json' },
       })
     } catch {

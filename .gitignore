@@ -12,6 +12,8 @@ web/src/styles/brand.generated.css
 .vite/
 desktop/src-tauri/target/
 desktop/src-tauri/gen/
+# Written from shared/src/brand.ts by desktop/scripts/tauri.mjs
+desktop/src-tauri/tauri.conf.json
 
 # Secrets and local environment (examples and test env stay versioned)
 .env

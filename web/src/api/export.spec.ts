@@ -2,8 +2,17 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { accountArchiveName } from '@calepin/shared'
 import { ApiError } from './errors'
 import { exportApi } from './export'
+import { resetDesktopCsrf } from './transport'
 
-afterEach(() => vi.unstubAllGlobals())
+const nativeFetch = vi.hoisted(() => vi.fn())
+vi.mock('@tauri-apps/plugin-http', () => ({ fetch: nativeFetch }))
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+  vi.clearAllMocks()
+  resetDesktopCsrf()
+})
 
 function zipResponse(headers: Record<string, string>) {
   return vi.fn(() =>
@@ -58,4 +67,30 @@ test('raises a network failure as an ApiError with status 0', async () => {
 
   expect(error).toBeInstanceOf(ApiError)
   expect((error as ApiError).isNetworkError).toBe(true)
+})
+
+test('desktop: downloads the binary archive through the native client', async () => {
+  vi.stubEnv('MODE', 'desktop')
+  vi.stubEnv('VITE_SERVER_URL', 'https://notes.example.test')
+  const response = new Response(new Uint8Array([0x50, 0x4b, 3, 4, 0xff]), {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/zip',
+      'Content-Disposition': 'attachment; filename="calepin-notes-account-2026-12-15.zip"',
+    },
+  })
+  vi.spyOn(response.headers, 'getSetCookie').mockReturnValue([])
+  nativeFetch.mockResolvedValue(response)
+  const webFetch = vi.fn()
+  vi.stubGlobal('fetch', webFetch)
+
+  const archive = await exportApi.account()
+
+  expect(nativeFetch).toHaveBeenCalledWith(
+    'https://notes.example.test/api/export',
+    expect.objectContaining({ method: 'GET' })
+  )
+  expect(webFetch).not.toHaveBeenCalled()
+  expect(archive.fileName).toBe('calepin-notes-account-2026-12-15.zip')
+  expect(new Uint8Array(await archive.blob.arrayBuffer())).toEqual(new Uint8Array([0x50, 0x4b, 3, 4, 0xff]))
 })

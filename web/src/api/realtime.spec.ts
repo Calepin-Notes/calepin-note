@@ -18,6 +18,7 @@ vi.mock('@adonisjs/transmit-client', () => ({
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   vi.clearAllMocks()
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
 })
@@ -55,6 +56,16 @@ test('closes the stream and the subscription', () => {
 
 test('does nothing without EventSource', () => {
   vi.stubGlobal('EventSource', undefined)
+
+  const connection = connectRealtime('u1', vi.fn())
+  connection.close()
+
+  expect(transmit.subscription).not.toHaveBeenCalled()
+})
+
+test('opens no stream in the desktop app', () => {
+  vi.stubGlobal('EventSource', vi.fn())
+  vi.stubEnv('MODE', 'desktop')
 
   const connection = connectRealtime('u1', vi.fn())
   connection.close()

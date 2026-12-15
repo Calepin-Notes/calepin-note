@@ -10,6 +10,7 @@ import {
   type McpConnectTarget,
   type TokenAbility,
 } from '@calepin/shared'
+import { serverOrigin } from '@/api/server_url'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -48,9 +49,7 @@ const targetOptions = computed(() =>
   mcpConnectTargets.map((value) => ({ value, label: t(`settings.agents.targets.${value}`) }))
 )
 const snippet = computed(() =>
-  secret.value
-    ? mcpConnectSnippets({ origin: window.location.origin, secret: secret.value })[target.value]
-    : ''
+  secret.value ? mcpConnectSnippets({ origin: serverOrigin(), secret: secret.value })[target.value] : ''
 )
 
 watch(open, (isOpen) => {

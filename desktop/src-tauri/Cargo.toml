@@ -1,0 +1,28 @@
+[package]
+name = "desktop"
+version = "0.1.0"
+description = "Desktop shell of the notes app: the web SPA in a native window"
+edition = "2021"
+rust-version = "1.77.2"
+publish = false
+
+[lib]
+name = "desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+# API calls of the SPA: sent from here, with a persistent cookie jar.
+tauri-plugin-http = "2"
+# External links open in the system browser.
+tauri-plugin-opener = "2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

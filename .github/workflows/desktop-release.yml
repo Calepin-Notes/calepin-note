@@ -1,0 +1,84 @@
+name: Desktop release
+
+# Builds the macOS installer (.dmg) of the desktop app. Manual only: macOS
+# runner minutes are billed well above Linux ones, so this never runs on a
+# push or a pull request (see .claude/rules/ci-minutes.md). Debug the build
+# on a Mac first (`pnpm desktop:build`), then run this once to publish.
+on:
+  workflow_dispatch:
+    inputs:
+      server_url:
+        description: 'Server the app talks to (empty: the production domain of the brand file)'
+        required: false
+        default: ''
+      draft_release:
+        description: 'Attach the .dmg to a draft GitHub release'
+        type: boolean
+        default: false
+
+concurrency:
+  group: desktop-release
+  # Queued, never cancelled: a cancelled release job can leave a draft
+  # release with half its upload.
+  cancel-in-progress: false
+
+jobs:
+  macos:
+    # Apple Silicon runner; Intel and universal builds wait for issue #117.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # Third-party actions pinned to a commit: a moved tag cannot change the build.
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: desktop/src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: Build the disk image
+        run: pnpm desktop:build
+        env:
+          VITE_SERVER_URL: ${{ inputs.server_url }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos-dmg
+          path: desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    # The only job that may write to the repository, and only when asked.
+    if: ${{ inputs.draft_release }}
+    needs: macos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-macos-dmg
+          path: dmg
+      - name: Draft release
+        # A second run for the same version replaces the file of its release.
+        run: |
+          version="$(node -p "require('./desktop/package.json').version")"
+          tag="desktop-v${version}"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" dmg/*.dmg --clobber
+          else
+            gh release create "$tag" dmg/*.dmg --draft --title "Desktop ${version}" \
+              --notes "Unsigned build: see the README for the first launch on macOS."
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -7,40 +7,61 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { brandPlugin } from './build/brand_plugin.ts'
 import { pwaOptions } from './build/pwa_config.ts'
 
+/** Vite mode of the desktop (Tauri) build: `vite --mode desktop`. */
+export const DESKTOP_MODE = 'desktop'
+/** `pnpm dev` keeps 5173; the desktop shell has its own dev server. */
+export const DESKTOP_DEV_PORT = 5174
+
 const brandCss = fileURLToPath(new URL('./src/styles/brand.generated.css', import.meta.url))
 
-export default defineConfig({
-  plugins: [brandPlugin(brandCss), vue(), tailwindcss(), VitePWA(pwaOptions())],
-  resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
-  },
-  server: {
-    host: process.env.VITE_HOST ?? 'localhost',
-    port: 5173,
-    strictPort: true,
-    proxy: {
-      '/api': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3333', changeOrigin: false },
-      // Real-time signals (SSE, Transmit).
-      '/__transmit': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3333', changeOrigin: false },
+const desktopOutDir = fileURLToPath(new URL('../desktop/dist', import.meta.url))
+const webOutDir = fileURLToPath(new URL('../server/public', import.meta.url))
+
+export default defineConfig(({ mode }) => {
+  const desktop = mode === DESKTOP_MODE
+  return {
+    plugins: [
+      brandPlugin(brandCss),
+      vue(),
+      tailwindcss(),
+      // The desktop app ships its own files: no service worker, no manifest.
+      VitePWA({ ...pwaOptions(), disable: desktop }),
+    ],
+    resolve: {
+      alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },
-  },
-  /**
-   * `vite preview` serves the production build (service worker included)
-   * for the offline end-to-end tests; it inherits `server.proxy` for /api.
-   */
-  preview: {
-    port: 4173,
-    strictPort: true,
-  },
-  build: {
+    server: {
+      host: process.env.VITE_HOST ?? 'localhost',
+      port: desktop ? DESKTOP_DEV_PORT : 5173,
+      strictPort: true,
+      proxy: {
+        '/api': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3333', changeOrigin: false },
+        // Real-time signals (SSE, Transmit).
+        '/__transmit': {
+          target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3333',
+          changeOrigin: false,
+        },
+      },
+    },
     /**
-     * Production: AdonisJS serves the SPA from server/public.
+     * `vite preview` serves the production build (service worker included)
+     * for the offline end-to-end tests; it inherits `server.proxy` for /api.
      */
-    outDir: fileURLToPath(new URL('../server/public', import.meta.url)),
-    emptyOutDir: true,
-  },
-  test: {
-    environment: 'happy-dom',
-    include: ['src/**/*.spec.ts', 'build/**/*.spec.ts'],
-  },
+    preview: {
+      port: 4173,
+      strictPort: true,
+    },
+    build: {
+      /**
+       * Production: AdonisJS serves the SPA from server/public. The desktop
+       * build goes to desktop/dist, which Tauri bundles in the application.
+       */
+      outDir: desktop ? desktopOutDir : webOutDir,
+      emptyOutDir: true,
+    },
+    test: {
+      environment: 'happy-dom',
+      include: ['src/**/*.spec.ts', 'build/**/*.spec.ts'],
+    },
+  }
 })

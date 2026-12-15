@@ -41,6 +41,12 @@ describe("brand", () => {
     expect(brand.tagline.en.length).toBeGreaterThan(0);
   });
 
+  test("declares a desktop bundle identifier in reverse-domain form", () => {
+    expect(brand.desktopIdentifier).toMatch(/^[a-z0-9-]+(\.[a-z0-9-]+){2,}$/);
+    // macOS reads a trailing ".app" as an application bundle.
+    expect(brand.desktopIdentifier.endsWith(".app")).toBe(false);
+  });
+
   test("declares every color of every theme as a 6-digit hex value", () => {
     const values = [colors, ...Object.values(themePalettes)].flatMap(
       (palette) => Object.values(palette),

@@ -27,7 +27,10 @@ beforeEach(async () => {
   vi.restoreAllMocks()
   await startTestLibrary()
 })
-afterEach(cleanUpLibraryTest)
+afterEach(async () => {
+  vi.unstubAllEnvs()
+  await cleanUpLibraryTest()
+})
 
 function setup(noteId = 'n1') {
   return withSetup(() => useNoteShare(ref(noteId))).result
@@ -47,6 +50,15 @@ test('builds the full link of a shared note from the origin of the app', async (
 
   await eventually(() => expect(state.url.value).toBe(`${window.location.origin}/s/${slug}`))
   expect(state.path.value).toBe(`/s/${slug}`)
+})
+
+test('desktop: builds the full link on the server, not on the app window', async () => {
+  vi.stubEnv('MODE', 'desktop')
+  vi.stubEnv('VITE_SERVER_URL', 'https://notes.example.test')
+  await useLocalDatabase().shared_notes.put(stored)
+  const state = setup()
+
+  await eventually(() => expect(state.url.value).toBe(`https://notes.example.test/s/${slug}`))
 })
 
 test('creates the link through the store', async () => {

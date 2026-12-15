@@ -110,6 +110,25 @@ test('switches between the Claude Code command and the JSON configuration', asyn
   expect(wrapper.get('[data-testid="connect-hint"]').text()).toContain('configuration file')
 })
 
+test('points the agent at the server, not at the app, in the desktop app', async () => {
+  vi.stubEnv('MODE', 'desktop')
+  vi.stubEnv('VITE_SERVER_URL', 'https://notes.example.test')
+  vi.spyOn(tokensApi, 'list').mockResolvedValue([])
+  vi.spyOn(tokensApi, 'create').mockResolvedValue({ token: token(3, { name: 'cli' }), secret: 'cpn_secret' })
+  const wrapper = await mountSection()
+  const open = wrapper.findAll('button').find((button) => button.text() === 'New token')
+  await open?.trigger('click')
+  await wrapper.get('dialog input').setValue('cli')
+  await dialogButton(wrapper, 'Create').trigger('click')
+  await flushPromises()
+
+  await wrapper.get('[data-testid="connect-target"] input[value="json"]').setValue()
+
+  const snippet = wrapper.findAll('[data-testid="copyable-value"]')[1]?.text() ?? ''
+  expect(JSON.parse(snippet).mcpServers['calepin-notes'].url).toBe('https://notes.example.test/mcp')
+  vi.unstubAllEnvs()
+})
+
 test('offers the Claude Code command again on the next token', async () => {
   vi.spyOn(tokensApi, 'list').mockResolvedValue([])
   vi.spyOn(tokensApi, 'create').mockResolvedValue({ token: token(3, { name: 'cli' }), secret: 'cpn_secret' })
