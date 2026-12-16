@@ -62,7 +62,7 @@ test('names the app, its window and its bundle from the brand file', () => {
   assert.equal(built.app.windows[0].title, brand.name)
 })
 
-test('lets the main window reach its server only, open web links, translate the tray menu, open note windows, take note links and go full screen', () => {
+test('lets the main window reach its server only, open web links, translate the tray menu, open note windows, take note links, run the local server and go full screen', () => {
   const capability = mainCapability()
 
   assert.deepEqual(capability.windows, ['main'])
@@ -74,6 +74,11 @@ test('lets the main window reach its server only, open web links, translate the 
     'allow-set-tray-locale',
     'allow-open-note-window',
     'allow-take-deep-link-note',
+    'allow-local-api-start',
+    'allow-local-api-stop',
+    'allow-local-api-respond',
+    'allow-local-api-token',
+    'allow-local-api-new-token',
     'core:window:allow-set-fullscreen',
   ])
 })
@@ -98,6 +103,14 @@ test('never gives a note window the tray menu', () => {
   assert.ok(!noteCapability().permissions.includes('allow-set-tray-locale'))
   assert.ok(!noteCapability().permissions.includes('allow-take-deep-link-note'))
   assert.ok(!noteCapability().windows.includes('main'))
+})
+
+test('never lets a note window run the local server or read its token', () => {
+  const localServer = noteCapability().permissions.filter(
+    (permission) => typeof permission === 'string' && permission.startsWith('allow-local-api')
+  )
+
+  assert.deepEqual(localServer, [])
 })
 
 test('declares the capability of the main window and of the note windows', () => {

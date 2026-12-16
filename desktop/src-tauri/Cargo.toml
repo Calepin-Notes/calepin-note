@@ -26,10 +26,18 @@ sys-locale = "0.3"
 # cookie stays on the native side, in memory and in the keychain.
 reqwest = "0.13"
 # Cancels a request or its streamed body when the SPA gives it up.
-tokio = { version = "1", features = ["sync", "macros"] }
+tokio = { version = "1", features = ["sync", "macros", "net", "time"] }
+# The local HTTP server for scripts (src/local_api.rs), on 127.0.0.1 only.
+axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
+# Its token.
+getrandom = "0.3"
 cookie_store = { version = "0.22", default-features = false, features = ["serde", "serde_json"] }
 # External links open in the system browser.
 tauri-plugin-opener = "2"
+
+[dev-dependencies]
+# The local server's tests run it for real.
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 
 [profile.release]
 codegen-units = 1

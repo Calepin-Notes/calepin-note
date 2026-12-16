@@ -130,13 +130,11 @@ pub struct KeychainStore {
 
 #[cfg(target_os = "macos")]
 impl KeychainStore {
-    /// Account of the keychain item; its service is the app's identifier.
-    const ACCOUNT: &'static str = "session-cookies";
-
-    pub fn new(service: &str) -> Result<Self, String> {
+    /// The keychain item `account` of the app whose identifier is `service`.
+    pub fn new(service: &str, account: &str) -> Result<Self, String> {
         let store: std::sync::Arc<keyring_core::CredentialStore> =
             apple_native_keyring_store::keychain::Store::new().map_err(|e| e.to_string())?;
-        let entry = keyring_core::Entry::new_in_store(&store, service, Self::ACCOUNT)
+        let entry = keyring_core::Entry::new_in_store(&store, service, account)
             .map_err(|e| e.to_string())?;
         Ok(Self { entry })
     }
@@ -149,7 +147,7 @@ impl SecretStore for KeychainStore {
             Ok(secret) => Some(secret),
             Err(keyring_core::Error::NoEntry) => None,
             Err(error) => {
-                eprintln!("could not read the session cookie: {error}");
+                eprintln!("could not read a keychain item: {error}");
                 None
             }
         }
@@ -183,14 +181,19 @@ impl SecretStore for NoStore {
     }
 }
 
-/// The store of this system for the app `identifier`.
-pub fn system_store(identifier: &str) -> Box<dyn SecretStore> {
+/// Account of the keychain item holding the server's cookies.
+pub const SESSION_ACCOUNT: &str = "session-cookies";
+
+/// The store of this system for the secret `account` of the app
+/// `identifier` (the keychain item's service): `SESSION_ACCOUNT`, or the
+/// local HTTP server's token (`local_api::TOKEN_ACCOUNT`).
+pub fn system_store(identifier: &str, account: &str) -> Box<dyn SecretStore> {
     #[cfg(target_os = "macos")]
-    match KeychainStore::new(identifier) {
+    match KeychainStore::new(identifier, account) {
         Ok(store) => return Box::new(store),
-        Err(error) => eprintln!("no keychain, the session ends with the app: {error}"),
+        Err(error) => eprintln!("no keychain, {account} lasts as long as the app: {error}"),
     }
-    let _ = identifier;
+    let _ = (identifier, account);
     Box::new(NoStore)
 }
 

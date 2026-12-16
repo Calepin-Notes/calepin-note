@@ -1,6 +1,7 @@
 #[cfg(desktop)]
 mod deep_link;
 mod labels;
+mod local_api;
 mod note_window;
 mod server_api;
 mod session_jar;
@@ -22,7 +23,8 @@ static HAS_TRAY: AtomicBool = AtomicBool::new(false);
 /// a note may open in a window of its own (`note_window`).
 /// Everything the webview may ask of the native side is listed in the
 /// capability of the generated configuration (see `scripts/tauri_config.mjs`):
-/// requests to the server (`server_api`), opening links in the system browser and
+/// requests to the server (`server_api`), the local HTTP server for scripts
+/// (`local_api`, main window only), opening links in the system browser and
 /// the language of the tray menu, opening a note window and taking the note
 /// a `calepin://note/<id>` link opened (`deep_link`).
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -47,7 +49,12 @@ pub fn run() {
             #[cfg(desktop)]
             deep_link::take_deep_link_note,
             server_api::api_fetch,
-            server_api::api_fetch_cancel
+            server_api::api_fetch_cancel,
+            local_api::local_api_start,
+            local_api::local_api_stop,
+            local_api::local_api_respond,
+            local_api::local_api_token,
+            local_api::local_api_new_token
         ])
         // A page that reloads (or leaves) gives up its requests, the
         // real-time stream included: nothing would read their bodies.
@@ -55,6 +62,13 @@ pub fn run() {
             if payload.event() == PageLoadEvent::Started {
                 if let Some(api) = webview.try_state::<server_api::ServerApi>() {
                     api.cancel_webview(webview.label());
+                }
+                // The main window answers the local server's requests: it
+                // starts the server again once its SPA is mounted.
+                if webview.label() == tray::MAIN_WINDOW {
+                    if let Some(local) = webview.try_state::<local_api::LocalApi>() {
+                        local.stop();
+                    }
                 }
             }
         })
@@ -64,6 +78,10 @@ pub fn run() {
                 server_api::remove_legacy_cookie_file(&cache_dir);
             }
             app.manage(server_api(app.handle())?);
+            app.manage(local_api::LocalApi::new(session_jar::system_store(
+                &app.config().identifier,
+                local_api::TOKEN_ACCOUNT,
+            )));
             match tray::create(app.handle()) {
                 Ok(_) => HAS_TRAY.store(true, Ordering::Relaxed),
                 Err(error) => eprintln!("no tray icon, closing the window quits: {error}"),
@@ -110,6 +128,9 @@ pub fn run() {
             if let Some(api) = app.try_state::<server_api::ServerApi>() {
                 api.flush();
             }
+            if let Some(local) = app.try_state::<local_api::LocalApi>() {
+                local.stop();
+            }
         }
         // macOS: a click on the Dock icon brings the hidden window back.
         #[cfg(target_os = "macos")]
@@ -141,7 +162,7 @@ fn server_api(app: &tauri::AppHandle) -> Result<server_api::ServerApi, String> {
     server_api::ServerApi::new(
         origin,
         &user_agent,
-        session_jar::system_store(&config.identifier),
+        session_jar::system_store(&config.identifier, session_jar::SESSION_ACCOUNT),
     )
 }
 

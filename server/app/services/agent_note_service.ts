@@ -2,18 +2,19 @@ import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 import { v7 as uuidv7 } from 'uuid'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { renderTemplate, type NoteStatus } from '@calepin/shared'
-import Note from '#models/note'
-import NoteTag from '#models/note_tag'
-import OwnedRepository from '#services/owned_repository'
-import EntityWriteService from '#services/entity_write_service'
-import AgentLibraryService, { tokenAuthor } from '#services/agent_library_service'
 import {
   appendToBody,
   changedNoteFields,
   fieldOverLimit,
   tagLinkChanges,
-} from '#helpers/agent_notes'
+  renderTemplate,
+  type NoteStatus,
+} from '@calepin/shared'
+import Note from '#models/note'
+import NoteTag from '#models/note_tag'
+import OwnedRepository from '#services/owned_repository'
+import EntityWriteService from '#services/entity_write_service'
+import AgentLibraryService, { tokenAuthor } from '#services/agent_library_service'
 import { toIsoDateTime, toIsoDateTimeOrNull } from '#helpers/iso_date_time'
 import { NoteNotFoundError } from '#exceptions/note_errors'
 import { FieldTooLongError, StaleNoteRevisionError } from '#exceptions/agent_errors'

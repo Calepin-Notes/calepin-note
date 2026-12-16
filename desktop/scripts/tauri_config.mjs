@@ -80,6 +80,19 @@ export function contentSecurityPolicy({ dev }) {
  */
 const SERVER_REQUESTS = ['allow-api-fetch', 'allow-api-fetch-cancel']
 
+/**
+ * The local HTTP server for scripts (issue #109, src-tauri/src/local_api.rs):
+ * the main window starts and stops it, answers its requests from the local
+ * data and shows its token in the settings. Never a note window.
+ */
+const LOCAL_SERVER = [
+  'allow-local-api-start',
+  'allow-local-api-stop',
+  'allow-local-api-respond',
+  'allow-local-api-token',
+  'allow-local-api-new-token',
+]
+
 /** Web and mail links open in the system's apps. */
 const OPEN_LINKS = {
   identifier: 'opener:allow-open-url',
@@ -90,8 +103,9 @@ const OPEN_LINKS = {
  * What the main window may ask the native side: HTTP requests to the server
  * and nothing else, handing web and mail links to the system, telling the
  * tray menu its language, opening a note in its own window and taking the
- * note a `calepin://note/<id>` link opened (the app's own commands, declared
- * in build.rs), and going full screen for the presentation mode.
+ * note a `calepin://note/<id>` link opened, running the local HTTP server
+ * (the app's own commands, declared in build.rs), and going full screen for
+ * the presentation mode.
  * `core:default` lets it hear the "new note" event (tray item, quick-note
  * shortcut) and the "note link" one, and ask whether it is full screen. The global shortcuts and the
  * URL scheme are handled by the native side alone: the webview gets no
@@ -101,7 +115,7 @@ export function mainCapability() {
   return {
     identifier: MAIN_WINDOW,
     description:
-      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, and goes full screen to present a note.',
+      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, runs the local HTTP server for scripts, and goes full screen to present a note.',
     windows: [MAIN_WINDOW],
     permissions: [
       'core:default',
@@ -110,6 +124,7 @@ export function mainCapability() {
       'allow-set-tray-locale',
       'allow-open-note-window',
       'allow-take-deep-link-note',
+      ...LOCAL_SERVER,
       'core:window:allow-set-fullscreen',
     ],
   }

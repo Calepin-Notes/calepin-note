@@ -3,9 +3,8 @@ import type Note from '#models/note'
 import type Notebook from '#models/notebook'
 import type Tag from '#models/tag'
 import type Template from '#models/template'
-import { templateAgentInstructions } from '@calepin/shared'
+import { noteExcerpt, templateAgentInstructions } from '@calepin/shared'
 import { toIsoDateTime } from '#helpers/iso_date_time'
-import { noteExcerpt } from '#helpers/agent_notes'
 import type { AgentNoteHit } from '#types/agents'
 
 /**

@@ -1,7 +1,8 @@
-import { entityFieldLimits } from '@calepin/shared'
+import { entityFieldLimits } from '../entities.js'
 
 /**
- * Pure rules of the MCP note tools (SPEC §10).
+ * Pure rules of the note tools for agents and scripts: the MCP tools
+ * (SPEC §10) and the desktop app's local HTTP server (SPEC §8.10).
  */
 
 /** A notebook as the tools match it. */
