@@ -13,7 +13,7 @@ import PresentationSlide from '@/components/presentation/PresentationSlide.vue'
  * with the arrow keys (or the buttons), Escape to go back.
  */
 const { t } = useI18n()
-const { note, slides, index, slide, next, previous, exit } = usePresentation()
+const { note, slides, index, slide, next, previous, exit, openNote } = usePresentation()
 const title = computed(() => note.value?.title.trim() || t('notes.list.untitled'))
 const total = computed(() => slides.value.length)
 const position = computed(() => ({ current: index.value + 1, total: total.value }))
@@ -37,7 +37,7 @@ const position = computed(() => ({ current: index.value + 1, total: total.value 
         :aria-label="t('presentation.slide', position)"
         aria-live="polite"
       >
-        <PresentationSlide :key="index" :source="slide" class="my-auto w-full" />
+        <PresentationSlide :key="index" :source="slide" class="my-auto w-full" @open-note="openNote" />
       </main>
       <footer class="flex items-center justify-between gap-3 px-4 py-2 text-sm text-cocoa-soft">
         <span class="truncate">{{ title }}</span>

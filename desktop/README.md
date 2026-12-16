@@ -148,8 +148,10 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   open note (issue #110): the SPA saves the draft and shows `/present/<id>`
   over the main window, the note cut into slides at its top-level `#` and
   `##` headings (`web/src/markdown/slides.ts`). Arrows, Space, Page Up/Down,
-  Home and End move, Escape goes back to the note; the slide shown is kept
-  in `?slide=`. The window goes full screen while presenting
+  Home and End move, Escape goes back to the note (Enter and Space on a
+  focused button stay that button's); the slide shown is kept in
+  `?slide=`. A note link on a slide opens that note; the layout's header and
+  banners leave the page meanwhile. The window goes full screen while presenting
   (`core:window:allow-set-fullscreen`, main window only) and leaves it after,
   unless it already was. The route also works in a browser tab (Fullscreen
   API), but the command is only offered in the desktop app.

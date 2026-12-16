@@ -34,7 +34,9 @@ export function usePresentation(screen: FullScreen = fullScreen()) {
   const index = computed(() => clampSlide(slideQuery(route.query.slide), slides.value.length))
   const slide = computed(() => slides.value[index.value] ?? '')
   let stopObserving: (() => void) | null = null
+  /** Whether this presentation turned full screen on (and must turn it off). */
   let leaveFullScreen = false
+  let unmounted = false
 
   watch(
     [noteId, () => library.ready],
@@ -55,9 +57,15 @@ export function usePresentation(screen: FullScreen = fullScreen()) {
     void router.replace({ query: { ...route.query, slide: String(target + 1) } })
   }
 
-  /** Back to the note, open in the main view. */
+  /** Leaves the presentation for a note, opened in the main view. */
+  async function openNote(id: string): Promise<void> {
+    navigation.open(id)
+    await router.push({ name: 'home' })
+  }
+
+  /** Back to the presented note; to the notes alone when it is gone. */
   async function exit(): Promise<void> {
-    if (noteId.value) navigation.open(noteId.value)
+    if (noteId.value && note.value) return openNote(noteId.value)
     await router.push({ name: 'home' })
   }
 
@@ -69,10 +77,16 @@ export function usePresentation(screen: FullScreen = fullScreen()) {
     show(slideAfter(action, index.value, slides.value.length))
   }
 
+  /**
+   * Turns full screen on, unless it already is. A presentation closed before
+   * that settled (Escape at once) turns it off again.
+   */
   async function enterFullScreen(): Promise<void> {
     if (await screen.isOn()) return
+    if (unmounted) return
     await screen.set(true)
     leaveFullScreen = true
+    if (unmounted) await screen.set(false)
   }
 
   onMounted(() => {
@@ -81,6 +95,7 @@ export function usePresentation(screen: FullScreen = fullScreen()) {
   })
   onBeforeUnmount(() => {
     window.removeEventListener('keydown', onKeydown)
+    unmounted = true
     stopObserving?.()
     if (leaveFullScreen) screen.set(false).catch(() => undefined)
   })
@@ -93,5 +108,6 @@ export function usePresentation(screen: FullScreen = fullScreen()) {
     next: () => show(slideAfter('next', index.value, slides.value.length)),
     previous: () => show(slideAfter('previous', index.value, slides.value.length)),
     exit,
+    openNote,
   }
 }

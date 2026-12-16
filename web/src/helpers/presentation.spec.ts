@@ -1,15 +1,20 @@
 import { expect, test } from 'vitest'
 import { clampSlide, presentationAction, slideAfter } from './presentation'
 
-const key = (
-  value: string,
-  modifiers: Partial<{ ctrlKey: boolean; metaKey: boolean; altKey: boolean }> = {}
-) => ({
+interface KeyOptions {
+  ctrlKey: boolean
+  metaKey: boolean
+  altKey: boolean
+  target: EventTarget | null
+}
+
+const key = (value: string, options: Partial<KeyOptions> = {}) => ({
   key: value,
   ctrlKey: false,
   metaKey: false,
   altKey: false,
-  ...modifiers,
+  target: document.body as EventTarget | null,
+  ...options,
 })
 
 test('moves forward with the right arrow, the down arrow, Page Down, Space and Enter', () => {
@@ -61,4 +66,28 @@ test('keeps an index within the slides', () => {
   expect(clampSlide(7, 3)).toBe(2)
   expect(clampSlide(-1, 3)).toBe(0)
   expect(clampSlide(1, 3)).toBe(1)
+})
+
+test('leaves Enter and Space to a focused button or link', () => {
+  const button = document.createElement('button')
+  const icon = document.createElement('span')
+  button.append(icon)
+  const link = document.createElement('a')
+  link.href = 'https://example.test'
+
+  expect(presentationAction(key('Enter', { target: button }))).toBeNull()
+  expect(presentationAction(key(' ', { target: icon }))).toBeNull()
+  expect(presentationAction(key('Enter', { target: link }))).toBeNull()
+})
+
+test('still moves with the arrows and leaves with Escape from a focused button', () => {
+  const button = document.createElement('button')
+
+  expect(presentationAction(key('ArrowRight', { target: button }))).toBe('next')
+  expect(presentationAction(key('Escape', { target: button }))).toBe('exit')
+})
+
+test('moves with Enter and Space when no control has the focus', () => {
+  expect(presentationAction(key('Enter', { target: null }))).toBe('next')
+  expect(presentationAction(key(' ', { target: document.createElement('p') }))).toBe('next')
 })

@@ -17,6 +17,22 @@ interface PresentationKey {
   ctrlKey: boolean
   metaKey: boolean
   altKey: boolean
+  target: EventTarget | null
+}
+
+/** Keys that also press the focused button or follow the focused link. */
+const activationKeys = new Set(['Enter', ' '])
+
+const controlSelector =
+  'button, a[href], input, select, textarea, summary, [role="button"], [contenteditable]'
+
+/** Whether a key goes to the focused control rather than to the slides. */
+function isControlKey(event: PresentationKey): boolean {
+  return (
+    activationKeys.has(event.key) &&
+    event.target instanceof Element &&
+    event.target.closest(controlSelector) !== null
+  )
 }
 
 const keyActions: Record<string, PresentationAction> = {
@@ -36,10 +52,11 @@ const keyActions: Record<string, PresentationAction> = {
 
 /**
  * The action of a key press, `null` for any other key. Keys held with
- * Ctrl, Cmd or Alt are left to the app (shortcuts, system).
+ * Ctrl, Cmd or Alt are left to the app (shortcuts, system), and Enter or
+ * Space on a focused control (Leave, Previous…) to that control.
  */
 export function presentationAction(event: PresentationKey): PresentationAction | null {
-  if (event.ctrlKey || event.metaKey || event.altKey) return null
+  if (event.ctrlKey || event.metaKey || event.altKey || isControlKey(event)) return null
   return keyActions[event.key] ?? null
 }
 

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { mount, type VueWrapper } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { testI18n } from '@/test/i18n'
 import { eventually } from '@/test/library'
@@ -8,14 +8,26 @@ import { startLibraryWithInbox } from '@/test/components'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
+import { brand } from '@calepin/shared'
 import type { FullScreen } from '@/helpers/full_screen'
 import PresentationPage from './PresentationPage.vue'
 
-const screen = vi.hoisted(() => ({ on: false, set: vi.fn() }))
+const screen = vi.hoisted(() => ({
+  on: false,
+  set: vi.fn(),
+  /** While set, asking whether the window is full screen waits for it. */
+  answer: null as Promise<void> | null,
+  /** While set, entering full screen waits for it. */
+  entering: null as Promise<void> | null,
+}))
 vi.mock('@/helpers/full_screen', () => ({
   fullScreen: (): FullScreen => ({
-    isOn: async () => screen.on,
+    isOn: async () => {
+      await screen.answer
+      return screen.on
+    },
     set: async (on: boolean) => {
+      if (on) await screen.entering
       screen.set(on)
       screen.on = on
     },
@@ -30,6 +42,8 @@ beforeEach(async () => {
   setActivePinia(createPinia())
   inbox = await startLibraryWithInbox()
   screen.on = false
+  screen.answer = null
+  screen.entering = null
   screen.set.mockClear()
 })
 afterEach(async () => {
@@ -63,8 +77,8 @@ async function mountAt(path: string): Promise<VueWrapper> {
 const slideText = (page: VueWrapper) => page.find('[data-testid="presentation-slide"]').text()
 const counter = (page: VueWrapper) => page.find('[data-testid="presentation-counter"]').text()
 
-function press(key: string, modifiers: KeyboardEventInit = {}): void {
-  window.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true, ...modifiers }))
+function press(key: string, modifiers: KeyboardEventInit = {}, target: EventTarget = window): void {
+  target.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true, bubbles: true, ...modifiers }))
 }
 
 test('shows the first slide of the note with its position', async () => {
@@ -187,4 +201,72 @@ test('says so when the note does not exist, with a way back', async () => {
   await page.get('button').trigger('click')
 
   await eventually(() => expect(router.currentRoute.value.name).toBe('home'))
+  expect(useNavigationStore().openNoteId).toBeNull()
+})
+
+test('leaves Enter on a focused button to that button', async () => {
+  const id = await noteWith('# One\n# Two')
+  const page = await mountAt(`/present/${id}`)
+  await eventually(() => expect(counter(page)).toBe('1 / 2'))
+  const leave = page.get('button[aria-label="Leave the presentation (Esc)"]').element
+
+  press('Enter', {}, leave)
+  await Promise.resolve()
+
+  expect(router.currentRoute.value.query.slide).toBeUndefined()
+})
+
+test('opens the note of a note link in the main view', async () => {
+  const otherId = await noteWith('Other body', 'Other')
+  const id = await noteWith(`# One\n\nSee [Other](${brand.urlScheme}://note/${otherId})`)
+  const page = await mountAt(`/present/${id}`)
+  await eventually(() => expect(page.find('[data-testid="presentation-slide"] a').exists()).toBe(true))
+
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+  page.get('[data-testid="presentation-slide"] a').element.dispatchEvent(click)
+
+  expect(click.defaultPrevented).toBe(true)
+  await eventually(() => expect(router.currentRoute.value.name).toBe('home'))
+  expect(useNavigationStore().openNoteId).toBe(otherId)
+})
+
+test('does not follow an in-page link of a slide', async () => {
+  const id = await noteWith('# One\n\n[Down](#two)')
+  const page = await mountAt(`/present/${id}`)
+  await eventually(() => expect(page.find('[data-testid="presentation-slide"] a').exists()).toBe(true))
+
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+  page.get('[data-testid="presentation-slide"] a').element.dispatchEvent(click)
+
+  expect(click.defaultPrevented).toBe(true)
+  expect(router.currentRoute.value.name).toBe('present')
+})
+
+test('leaves full screen when the presentation closes before it was on', async () => {
+  let answer: () => void = () => undefined
+  screen.answer = new Promise<void>((resolve) => (answer = resolve))
+  const id = await noteWith('# One')
+  const page = await mountAt(`/present/${id}`)
+
+  page.unmount()
+  wrapper = null
+  answer()
+
+  await eventually(() => expect(screen.on).toBe(false))
+  expect(screen.set).not.toHaveBeenCalledWith(true)
+})
+
+test('leaves full screen when the presentation closes while entering it', async () => {
+  let entered: () => void = () => undefined
+  screen.entering = new Promise<void>((resolve) => (entered = resolve))
+  const id = await noteWith('# One')
+  const page = await mountAt(`/present/${id}`)
+  await flushPromises()
+
+  page.unmount()
+  wrapper = null
+  entered()
+
+  await eventually(() => expect(screen.set).toHaveBeenLastCalledWith(false))
+  expect(screen.on).toBe(false)
 })

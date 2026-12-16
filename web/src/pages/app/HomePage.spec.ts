@@ -76,6 +76,7 @@ function mountPage() {
       { path: '/settings', name: 'settings', component: { render: () => h('p', 'Settings stub') } },
       { path: '/stats', name: 'stats', component: { render: () => null } },
       { path: '/help', name: 'help', component: { render: () => null } },
+      { path: '/present/:id', name: 'present', component: { render: () => h('p', 'Presentation stub') } },
       { path: '/login', name: 'login', component: { render: () => null } },
     ],
   })
@@ -424,4 +425,17 @@ test('a phone keeps the sync status in the header on the sidebar step', async ()
 
   expect(page.find('header [data-testid="sync-indicator"]').exists()).toBe(true)
   expect(page.findAll('[data-testid="sync-indicator"]')).toHaveLength(1)
+})
+
+test('takes the header, skip link and banners out of the page during a presentation', async () => {
+  useAuthStore().user = { ...user, emailVerified: false }
+  const page = await mountReady()
+
+  await router.push({ name: 'present', params: { id: 'n1' } })
+
+  await eventually(() => expect(page.text()).toContain('Presentation stub'))
+  expect(page.find('header').exists()).toBe(false)
+  expect(page.text()).not.toContain('Sign out')
+  expect(page.find('a[href="#main-content"]').exists()).toBe(false)
+  expect(page.text()).not.toContain('alice@example.test')
 })
