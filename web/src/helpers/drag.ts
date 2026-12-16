@@ -1,4 +1,5 @@
 import { brand } from '@calepin/shared/brand'
+import { noteLinkMarkdown } from './note_links'
 
 /** dataTransfer types of in-app drags (custom so other apps ignore them). */
 export const dragTypes = {
@@ -7,6 +8,28 @@ export const dragTypes = {
 } as const
 
 export type DragKind = keyof typeof dragTypes
+
+/**
+ * Type of what a drag drops in other apps (a terminal, an editor): plain
+ * text. `text/uri-list` is left out on purpose: a terminal given a URL
+ * would paste the bare URL instead of the Markdown link.
+ */
+export const externalDragType = 'text/plain'
+
+/** A note being dragged: its id and the title shown for it. */
+export interface DraggedNote {
+  id: string
+  title: string
+}
+
+/**
+ * What dragged notes drop in another app: a Markdown link to each,
+ * `[Title](calepin://note/<id>)`, one per line (SPEC §8.10). The desktop
+ * app opens such links; elsewhere they are just text.
+ */
+export function noteLinksText(notes: readonly DraggedNote[]): string {
+  return notes.map(({ id, title }) => noteLinkMarkdown(title, { noteId: id, target: { kind: 'note' } })).join('\n')
+}
 
 export function encodeDraggedIds(ids: readonly string[]): string {
   return JSON.stringify(ids)

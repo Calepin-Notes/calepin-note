@@ -1,3 +1,5 @@
+#[cfg(desktop)]
+mod deep_link;
 mod labels;
 mod note_window;
 mod server_api;
@@ -21,22 +23,29 @@ static HAS_TRAY: AtomicBool = AtomicBool::new(false);
 /// Everything the webview may ask of the native side is listed in the
 /// capability of the generated configuration (see `scripts/tauri_config.mjs`):
 /// requests to the server (`server_api`), opening links in the system browser and
-/// the language of the tray menu and opening a note window.
+/// the language of the tray menu, opening a note window and taking the note
+/// a `calepin://note/<id>` link opened (`deep_link`).
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
     // First plugin, as its docs require: a second launch (the window may be
     // hidden behind the tray icon, or there may be no tray icon to click)
     // brings this instance's window back and exits.
+    // With its `deep-link` feature, a second launch's `calepin://` link
+    // reaches the deep-link plugin (Windows, Linux) before this runs.
     #[cfg(desktop)]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-        tray::show_window(app);
-    }));
+    let builder = builder
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            tray::show_window(app);
+        }))
+        .plugin(tauri_plugin_deep_link::init());
     let app = builder
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             tray::set_tray_locale,
             note_window::open_note_window,
+            #[cfg(desktop)]
+            deep_link::take_deep_link_note,
             server_api::api_fetch,
             server_api::api_fetch_cancel
         ])
@@ -62,6 +71,8 @@ pub fn run() {
             // After the tray: its menu shows the shortcuts that work.
             #[cfg(desktop)]
             shortcuts::register(app.handle());
+            #[cfg(desktop)]
+            listen_to_note_links(app)?;
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -132,4 +143,32 @@ fn server_api(app: &tauri::AppHandle) -> Result<server_api::ServerApi, String> {
         &user_agent,
         session_jar::system_store(&config.identifier),
     )
+}
+
+/// `calepin://note/<id>` links (src/deep_link.rs): the one that started the
+/// app (Windows, Linux) and every later one (all systems; macOS delivers
+/// even the first one this way, once the app runs).
+#[cfg(desktop)]
+fn listen_to_note_links(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    use tauri_plugin_deep_link::DeepLinkExt;
+
+    let scheme = deep_link::configured_scheme(app.config().plugins.0.get(deep_link::CONFIG))
+        .ok_or("no URL scheme in the configuration")?
+        .to_owned();
+    app.manage(deep_link::PendingNote::default());
+    // macOS registers the scheme from the bundle's Info.plist alone; a Linux
+    // install (and a Windows development run) registers it at run time.
+    #[cfg(any(target_os = "linux", all(debug_assertions, windows)))]
+    if let Err(error) = app.deep_link().register_all() {
+        eprintln!("URL scheme not registered: {error}");
+    }
+    let handle = app.handle().clone();
+    let listened = scheme.clone();
+    app.deep_link().on_open_url(move |event| {
+        deep_link::open(&handle, &event.urls(), &listened);
+    });
+    if let Some(urls) = app.deep_link().get_current()? {
+        deep_link::open(app.handle(), &urls, &scheme);
+    }
+    Ok(())
 }

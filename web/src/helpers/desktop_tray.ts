@@ -49,13 +49,13 @@ export function runTrayNewNote(
 export type NativeListen = (event: string, handler: () => void) => Promise<() => void>
 
 /**
- * Listens to the tray's "New note" item. The subscription is asynchronous:
+ * Listens to an event of the native side. The subscription is asynchronous:
  * stopping before it is in place still unsubscribes once it is.
  */
-export function onTrayNewNote(listen: NativeListen, handler: () => void): () => void {
+export function onNativeEvent(listen: NativeListen, event: string, handler: () => void): () => void {
   let stopped = false
   let unlisten: (() => void) | null = null
-  listen(TRAY_NEW_NOTE_EVENT, handler)
+  listen(event, handler)
     .then((stop) => {
       if (stopped) stop()
       else unlisten = stop
@@ -66,4 +66,9 @@ export function onTrayNewNote(listen: NativeListen, handler: () => void): () => 
     unlisten?.()
     unlisten = null
   }
+}
+
+/** Listens to the tray's "New note" item. */
+export function onTrayNewNote(listen: NativeListen, handler: () => void): () => void {
+  return onNativeEvent(listen, TRAY_NEW_NOTE_EVENT, handler)
 }
