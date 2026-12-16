@@ -268,3 +268,24 @@ test('agrees with the Rust side and the web app on the note windows', () => {
   assert.equal(/export const OPEN_NOTE_WINDOW_COMMAND = '(.+)'/.exec(helper)?.[1], 'open_note_window')
   assert.match(read('desktop', 'src-tauri', 'build.rs'), /"open_note_window"/)
 })
+
+test('declares in build.rs and registers every app command a window is granted', () => {
+  const declared = [...read('desktop', 'src-tauri', 'build.rs').matchAll(/^\s*"([a-z_]+)",?$/gm)].map((m) => m[1])
+  const handler = /generate_handler!\[([^\]]*)\]/.exec(read('desktop', 'src-tauri', 'src', 'lib.rs'))?.[1] ?? ''
+  const registered = handler
+    .split(',')
+    .map((path) => path.trim().split('::').pop())
+    .filter(Boolean)
+  const granted = new Set(
+    [...mainCapability().permissions, ...noteCapability().permissions]
+      .filter((permission) => typeof permission === 'string' && !permission.includes(':'))
+      .map((permission) => permission.replace(/^allow-/, '').replaceAll('-', '_'))
+  )
+
+  assert.ok(granted.has('api_fetch_cancel'))
+  for (const command of granted) {
+    assert.ok(declared.includes(command), `${command} is granted but not declared in build.rs`)
+    assert.ok(registered.includes(command), `${command} is granted but not registered in lib.rs`)
+  }
+  assert.deepEqual([...declared].sort(), [...registered].sort())
+})
