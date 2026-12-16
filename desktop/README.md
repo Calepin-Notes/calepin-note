@@ -105,9 +105,19 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   AltGr+Shift+N types a character, the quick-note shortcut takes it. On
   Linux the plugin goes through X11: under Wayland the shortcuts only fire
   while an X11 (XWayland) window has the focus, if at all.
-- No service worker and no real-time stream in this build: updating means
-  installing a new `.dmg` (#116), and changes from another device arrive with
-  the periodic sync (#112).
+- Real-time signals (issue #112): a browser `EventSource` cannot leave
+  through the native transport, so `web/src/api/realtime.ts` hands
+  `@adonisjs/transmit-client` an `eventSourceFactory` and an
+  `httpClientFactory` that go through the transport. The SSE stream is a GET
+  read chunk by chunk from the response body `api_fetch` streams
+  (`web/src/api/transport_event_source.ts`, an `EventSource` look-alike that
+  parses `text/event-stream` and reconnects after 3 s); the subscribe and
+  unsubscribe POSTs carry the CSRF header like any other. A change made on
+  another device triggers a sync within a second, the periodic pull stays as
+  a safety net. Closing the stream aborts the GET, which stops it on the
+  native side (`api_fetch_cancel`).
+- No service worker in this build: updating means installing a new `.dmg`
+  (#116).
 
 ## Prerequisites (macOS)
 
@@ -170,8 +180,9 @@ not a macOS "template" image (the brand forbids recolouring the logo).
 
 The Rust project (and its `cargo test`), the window, the tray icon, the
 global shortcuts, the keychain and the `.dmg` are not built by the pull
-request CI. What is tested: the transport, its CSRF handling and the message
-format of `api_fetch` (Vitest), the session
+request CI. What is tested: the transport, its CSRF handling, the message
+format and streaming of `api_fetch` and the real-time stream read through it
+(Vitest), the session
 and CSRF contract of the server for this client (Japa,
 `server/tests/functional/desktop/`), and the generated configuration
 (`node --test`).
