@@ -1,5 +1,12 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { connectRealtime } from './realtime'
+import { connectRealtime, transportEventSource, transportHttpClient } from './realtime'
+import { TransportEventSource } from './transport_event_source'
+
+const httpFetch = vi.hoisted(() => vi.fn())
+vi.mock('./transport', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./transport')>()),
+  httpFetch,
+}))
 
 const subscription = {
   onMessage: vi.fn(),
@@ -7,7 +14,11 @@ const subscription = {
   delete: vi.fn(() => Promise.resolve()),
 }
 const transmit = { subscription: vi.fn(() => subscription), close: vi.fn() }
-let options: { beforeSubscribe: (request: Request) => void } | null = null
+let options: {
+  beforeSubscribe: (request: Request) => void
+  eventSourceFactory?: unknown
+  httpClientFactory?: unknown
+} | null = null
 
 vi.mock('@adonisjs/transmit-client', () => ({
   Transmit: vi.fn(function (this: unknown, given: typeof options) {
@@ -63,12 +74,52 @@ test('does nothing without EventSource', () => {
   expect(transmit.subscription).not.toHaveBeenCalled()
 })
 
-test('opens no stream in the desktop app', () => {
+test('web: keeps the browser EventSource and HTTP client', () => {
   vi.stubGlobal('EventSource', vi.fn())
+
+  connectRealtime('u1', vi.fn())
+
+  expect(options?.eventSourceFactory).toBeUndefined()
+  expect(options?.httpClientFactory).toBeUndefined()
+})
+
+test('desktop: reads the stream and sends the subscriptions through the transport', () => {
+  vi.stubGlobal('EventSource', undefined)
   vi.stubEnv('MODE', 'desktop')
 
-  const connection = connectRealtime('u1', vi.fn())
-  connection.close()
+  connectRealtime('u1', vi.fn())
 
-  expect(transmit.subscription).not.toHaveBeenCalled()
+  expect(transmit.subscription).toHaveBeenCalledWith('users/u1')
+  expect(options?.eventSourceFactory).toBe(transportEventSource)
+  expect(options?.httpClientFactory).toBe(transportHttpClient)
+})
+
+test('transportEventSource opens the stream path through the transport', async () => {
+  httpFetch.mockReturnValue(new Promise(() => undefined))
+
+  const source = transportEventSource(new URL('https://notes.example.test/__transmit/events?uid=abc'))
+  await Promise.resolve()
+
+  expect(source).toBeInstanceOf(TransportEventSource)
+  expect(httpFetch).toHaveBeenCalledWith(
+    '/__transmit/events?uid=abc',
+    expect.objectContaining({ headers: { Accept: 'text/event-stream' }, signal: expect.any(AbortSignal) })
+  )
+  source.close()
+})
+
+test('transportHttpClient sends the subscription POST through the transport', async () => {
+  const response = new Response(null, { status: 204 })
+  httpFetch.mockResolvedValue(response)
+  const client = transportHttpClient('https://notes.example.test', 'uid-1')
+
+  const request = client.createRequest('/__transmit/subscribe', { channel: 'users/u1' })
+  const received = await client.send(request)
+
+  expect(received).toBe(response)
+  const [path, init] = httpFetch.mock.calls[0] as [string, RequestInit]
+  expect(path).toBe('/__transmit/subscribe')
+  expect(init.method).toBe('POST')
+  expect(new Headers(init.headers).get('Content-Type')).toBe('application/json')
+  expect(JSON.parse(init.body as string)).toEqual({ uid: 'uid-1', channel: 'users/u1' })
 })
