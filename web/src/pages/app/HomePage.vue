@@ -10,6 +10,7 @@ import { useStorageStore } from '@/stores/storage'
 import { useAssistantStore } from '@/stores/assistant'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useLocalSession } from '@/composables/useLocalSession'
+import { useDeepLinkNote } from '@/composables/useDeepLinkNote'
 import { useEditorStore } from '@/stores/editor'
 import { useScreen } from '@/composables/useScreen'
 import { useSyncPlacement } from '@/composables/useSyncPlacement'
@@ -52,6 +53,8 @@ const compactHeader = computed(
 const { loadFailed, retrying, open: openLibrary, retry, close: closeLocalSession } = useLocalSession()
 
 onMounted(openLibrary)
+// Desktop app: `calepin://note/<id>` links open their note here (SPEC §8.10).
+useDeepLinkNote()
 // First launch: ask the browser to keep the local notes for good (SPEC §7).
 // Shared state: the settings page shows the answer once it settles.
 onMounted(() => void storage.requestOnFirstLaunch())

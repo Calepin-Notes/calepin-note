@@ -23,6 +23,8 @@ export function useNotebookDrop(notebookId: () => string) {
     const kind = dragKindOf([...(event.dataTransfer?.types ?? [])])
     if (!kind) return
     event.preventDefault()
+    // A note drag also allows copying (as a link, into another app): here it moves.
+    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move'
     const row = (event.currentTarget as HTMLElement).getBoundingClientRect()
     zone.value = kind === 'notes' ? 'inside' : dropZone(event.clientY - row.top, row.height)
   }

@@ -3,7 +3,7 @@ import { enableAutoUnmount, mount } from '@vue/test-utils'
 import type { Tag } from '@calepin/shared'
 import type { NoteSummary } from '@/helpers/note_summary'
 import type { HighlightTerms } from '@/helpers/note_search'
-import { dragTypes } from '@/helpers/drag'
+import { dragTypes, type DraggedNote } from '@/helpers/drag'
 import { summaryFixture, tagFixture } from '@/test/components'
 import { testI18n } from '@/test/i18n'
 import NoteListItem from './NoteListItem.vue'
@@ -14,7 +14,7 @@ interface ItemProps {
   path?: string | null
   active?: boolean
   checked?: boolean
-  dragIds?: readonly string[]
+  dragNotes?: readonly DraggedNote[]
   highlight?: HighlightTerms | null
   snippet?: string | null
   blinking?: boolean
@@ -32,7 +32,7 @@ function mountItem(props: ItemProps = {}) {
       path: null,
       active: false,
       checked: false,
-      dragIds: ['note-1'],
+      dragNotes: [{ id: 'note-1', title: 'Groceries' }],
       ...props,
     },
     global: { plugins: [testI18n()] },
@@ -169,14 +169,59 @@ test('emits openPath when the path is clicked', async () => {
   expect(wrapper.emitted('openPath')).toHaveLength(1)
 })
 
+function fakeTransfer() {
+  const data = new Map<string, string>()
+  return {
+    data,
+    effectAllowed: 'none',
+    setData: vi.fn((type: string, value: string) => void data.set(type, value)),
+  }
+}
+
 test('puts the dragged ids in the drag data', async () => {
-  const wrapper = mountItem({ dragIds: ['a', 'b'] })
-  const dataTransfer = { setData: vi.fn(), effectAllowed: 'none' }
+  const wrapper = mountItem({
+    dragNotes: [
+      { id: 'a', title: 'A' },
+      { id: 'b', title: 'B' },
+    ],
+  })
+  const dataTransfer = fakeTransfer()
 
   await wrapper.get('li').trigger('dragstart', { dataTransfer })
 
-  expect(dataTransfer.setData).toHaveBeenCalledExactlyOnceWith(dragTypes.notes, JSON.stringify(['a', 'b']))
-  expect(dataTransfer.effectAllowed).toBe('move')
+  expect(dataTransfer.data.get(dragTypes.notes)).toBe(JSON.stringify(['a', 'b']))
+})
+
+test('drops a Markdown link to the note in other apps', async () => {
+  const wrapper = mountItem({ dragNotes: [{ id: 'note-1', title: 'Groceries' }] })
+  const dataTransfer = fakeTransfer()
+
+  await wrapper.get('li').trigger('dragstart', { dataTransfer })
+
+  expect(dataTransfer.data.get('text/plain')).toBe('[Groceries](calepin://note/note-1)')
+})
+
+test('drops one link per dragged note', async () => {
+  const wrapper = mountItem({
+    dragNotes: [
+      { id: 'a', title: 'A' },
+      { id: 'b', title: 'B' },
+    ],
+  })
+  const dataTransfer = fakeTransfer()
+
+  await wrapper.get('li').trigger('dragstart', { dataTransfer })
+
+  expect(dataTransfer.data.get('text/plain')).toBe('[A](calepin://note/a)\n[B](calepin://note/b)')
+})
+
+test('allows moving in the app and copying into other apps', async () => {
+  const wrapper = mountItem()
+  const dataTransfer = fakeTransfer()
+
+  await wrapper.get('li').trigger('dragstart', { dataTransfer })
+
+  expect(dataTransfer.effectAllowed).toBe('copyMove')
 })
 
 test('shows no shared badge by default', () => {
@@ -199,7 +244,7 @@ test('shows the conflict badge on a conflict copy', () => {
       path: null,
       active: false,
       checked: false,
-      dragIds: [],
+      dragNotes: [],
       conflict: true,
     },
     global: { plugins: [testI18n()] },

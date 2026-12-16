@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { decodeDraggedIds, dragKindOf, dragTypes, encodeDraggedIds } from './drag'
+import { decodeDraggedIds, dragKindOf, dragTypes, encodeDraggedIds, noteLinksText } from './drag'
 
 test('round-trips dragged ids', () => {
   expect(decodeDraggedIds(encodeDraggedIds(['a', 'b']))).toEqual(['a', 'b'])
@@ -15,4 +15,25 @@ test('detects the drag kind', () => {
   expect(dragKindOf(['text/plain', dragTypes.notebook])).toBe('notebook')
   expect(dragKindOf([dragTypes.notes])).toBe('notes')
   expect(dragKindOf(['Files'])).toBeNull()
+})
+
+test('turns a dragged note into a Markdown link with the app scheme', () => {
+  expect(noteLinksText([{ id: 'n1', title: 'Groceries' }])).toBe('[Groceries](calepin://note/n1)')
+})
+
+test('puts one link per line for several notes', () => {
+  expect(
+    noteLinksText([
+      { id: 'n1', title: 'One' },
+      { id: 'n2', title: 'Two' },
+    ])
+  ).toBe('[One](calepin://note/n1)\n[Two](calepin://note/n2)')
+})
+
+test('escapes the brackets of a title', () => {
+  expect(noteLinksText([{ id: 'n1', title: 'A [draft]' }])).toBe('[A \\[draft\\]](calepin://note/n1)')
+})
+
+test('drops nothing for no notes', () => {
+  expect(noteLinksText([])).toBe('')
 })

@@ -48,5 +48,9 @@ apple-native-keyring-store = { version = "1", features = ["keychain"] }
 # System-wide shortcuts: show/hide the window, quick note.
 tauri-plugin-global-shortcut = "2"
 # A second launch brings the running app's window back instead of starting
-# another one (the window may be hidden behind the tray icon).
-tauri-plugin-single-instance = "2"
+# another one (the window may be hidden behind the tray icon); on Windows and
+# Linux it also hands its `calepin://` link to the running app (`deep-link`).
+tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
+# The app's URL scheme (brand.urlScheme): `calepin://note/<id>` opens a note
+# (src/deep_link.rs).
+tauri-plugin-deep-link = "2"

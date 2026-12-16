@@ -37,6 +37,7 @@ function dragEvent({ data = {}, offsetY = 20 }: FakeDrag = {}) {
     dataTransfer: {
       types: Object.keys(store),
       effectAllowed: 'none',
+      dropEffect: 'none',
       getData: (type: string) => store[type] ?? '',
       setData: vi.fn((type: string, value: string) => {
         store[type] = value
@@ -77,6 +78,15 @@ test('dragover ignores drags from outside the app', () => {
 
   expect(drop.zone.value).toBeNull()
   expect(event.preventDefault).not.toHaveBeenCalled()
+})
+
+test('dragover with notes moves them, though their drag also allows a copy', () => {
+  const drop = dropOn(workId)
+  const event = dragEvent({ data: { [dragTypes.notes]: '[]' } })
+
+  drop.onDragOver(asDrag(event))
+
+  expect(event.dataTransfer.dropEffect).toBe('move')
 })
 
 test('dragover with notes always targets inside', () => {

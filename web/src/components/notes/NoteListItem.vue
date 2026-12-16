@@ -5,7 +5,7 @@ import { Bot, Pin } from 'lucide-vue-next'
 import type { Tag } from '@calepin/shared'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useMinuteClock } from '@/composables/useMinuteClock'
-import { dragTypes, encodeDraggedIds } from '@/helpers/drag'
+import { dragTypes, encodeDraggedIds, externalDragType, noteLinksText, type DraggedNote } from '@/helpers/drag'
 import type { NoteSummary } from '@/helpers/note_summary'
 import type { HighlightTerms } from '@/helpers/note_search'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
@@ -22,8 +22,11 @@ interface Props {
   path: string | null
   active: boolean
   checked: boolean
-  /** Ids dragged along with this note (the checked ones). */
-  dragIds: readonly string[]
+  /**
+   * Notes dragged along with this one (the checked ones): moved onto a
+   * notebook in the app, dropped as Markdown links in another app.
+   */
+  dragNotes: readonly DraggedNote[]
   /** The note is an unresolved conflict copy. */
   conflict?: boolean
   /** The note has an active public link. */
@@ -52,8 +55,12 @@ const title = computed(() => props.note.title.trim() || t('notes.list.untitled')
 const excerpt = computed(() => props.snippet ?? props.note.excerpt)
 
 function onDragStart(event: DragEvent) {
-  event.dataTransfer?.setData(dragTypes.notes, encodeDraggedIds(props.dragIds))
-  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+  const transfer = event.dataTransfer
+  if (!transfer) return
+  transfer.setData(dragTypes.notes, encodeDraggedIds(props.dragNotes.map((note) => note.id)))
+  transfer.setData(externalDragType, noteLinksText(props.dragNotes))
+  // Moved onto a notebook in the app, copied as text into another app.
+  transfer.effectAllowed = 'copyMove'
 }
 </script>
 

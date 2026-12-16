@@ -116,6 +116,34 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   another device triggers a sync within a second, the periodic pull stays as
   a safety net. Closing the stream aborts the GET, which stops it on the
   native side (`api_fetch_cancel`).
+- URL scheme (`src-tauri/src/deep_link.rs`, issue #108): `brand.urlScheme`
+  is registered with the system (`tauri-plugin-deep-link`; key
+  `plugins.deep-link.desktop.schemes` of the generated configuration, which
+  the bundler writes to the `.dmg`'s Info.plist), so `calepin://note/<id>`
+  opens that note in the main window, whether the link starts the app or
+  reaches it while it runs. On macOS the system hands the link over through
+  an "open URLs" event (only for an app installed in `/Applications`, not a
+  `desktop:dev` run); on Windows and Linux it is the argument of a second
+  launch, which the single-instance plugin (feature `deep-link`) forwards to
+  the running app; Linux (and a Windows development run) registers the scheme
+  at run time. Each link is checked natively: the app's scheme, host `note`,
+  one segment that is a note id (letters, digits, dashes, at most 64), no
+  user, port or query; a fragment (`#L12`) is ignored. Anything else is
+  logged on stderr and dropped. The webview is never navigated to the link:
+  the id waits in the native state, the main window is shown and gets the
+  `deep-link:open-note` event, then takes the id with the
+  `take_deep_link_note` command (main window only) and opens the note
+  (`web/src/composables/useDeepLinkNote.ts`, mounted in the signed-in
+  layout; the id is checked again there). A link that arrives before the
+  SPA listens (cold start, sign-in page) is taken once the local library is
+  open. A note this account does not have leaves the editor on its empty
+  state. The webview gets no `deep-link:*` permission.
+- Dragging a note (or the checked notes) out of the list drops a Markdown
+  link to each, `[Title](calepin://note/<id>)`, one per line, as
+  `text/plain` (issue #108); it works in the web build too, where the link
+  is just text. No `text/uri-list`: a terminal given a URL pastes the bare
+  URL instead of the Markdown link. Inside the app the same drag still moves
+  the notes onto a notebook.
 - No service worker in this build: updating means installing a new `.dmg`
   (#116).
 
@@ -179,7 +207,8 @@ not a macOS "template" image (the brand forbids recolouring the logo).
 ## Not checked in CI
 
 The Rust project (and its `cargo test`), the window, the tray icon, the
-global shortcuts, the keychain and the `.dmg` are not built by the pull
+global shortcuts, the keychain, the URL scheme registration and the `.dmg`
+are not built by the pull
 request CI. What is tested: the transport, its CSRF handling, the message
 format and streaming of `api_fetch` and the real-time stream read through it
 (Vitest), the session

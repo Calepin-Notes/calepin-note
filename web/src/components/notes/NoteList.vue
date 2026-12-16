@@ -2,12 +2,14 @@
 import { computed, ref, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { NoteView } from '@/helpers/note_filters'
+import type { DraggedNote } from '@/helpers/drag'
 import { notebookPathLabels } from '@/helpers/notebook_tree'
 import { useNoteActions } from '@/composables/useNoteActions'
 import { useVirtualNoteList } from '@/composables/useVirtualNoteList'
 import { useNavigationStore } from '@/stores/navigation'
 import { useSearchStore } from '@/stores/search'
 import { useNotebooksStore } from '@/stores/notebooks'
+import { useNotesStore } from '@/stores/notes'
 import { useSyncStore } from '@/stores/sync'
 import { useSharesStore } from '@/stores/shares'
 import { useAgentsStore } from '@/stores/agents'
@@ -21,6 +23,7 @@ import NoteListToolbar from './NoteListToolbar.vue'
 const { t } = useI18n()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
+const notes = useNotesStore()
 const tags = useTagsStore()
 const sync = useSyncStore()
 const shares = useSharesStore()
@@ -64,8 +67,13 @@ const checkedCount = computed(() => navigation.checkedIds.size)
 const allChecked = computed(() => list.value.length > 0 && checkedCount.value === list.value.length)
 const paths = computed(() => (navigation.showsPaths ? notebookPathLabels(notebooks.all) : null))
 
-function dragIdsFor(id: string): string[] {
-  return navigation.checkedIds.has(id) ? [...navigation.checkedIds] : [id]
+/** The notes a drag from this row carries: the checked ones when it is one of them. */
+function dragNotesFor(id: string): DraggedNote[] {
+  const ids = navigation.checkedIds.has(id) ? [...navigation.checkedIds] : [id]
+  return ids.map((noteId) => ({
+    id: noteId,
+    title: notes.byId.get(noteId)?.title.trim() || t('notes.list.untitled'),
+  }))
 }
 </script>
 
@@ -106,7 +114,7 @@ function dragIdsFor(id: string): string[] {
           :path="paths?.get(note.notebook_id) ?? null"
           :active="navigation.openNoteId === note.id"
           :checked="navigation.checkedIds.has(note.id)"
-          :drag-ids="dragIdsFor(note.id)"
+          :drag-notes="dragNotesFor(note.id)"
           :conflict="sync.conflictByCopyId.has(note.id)"
           :shared="note.trashed_at === null && shares.isShared(note.id)"
           :highlight="highlight"
