@@ -1,14 +1,15 @@
 mod labels;
 mod note_window;
+mod server_api;
+mod session_jar;
 #[cfg(desktop)]
 mod shortcuts;
 mod tray;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-#[cfg(target_os = "macos")]
-use tauri::RunEvent;
-use tauri::{Manager, WindowEvent};
+use tauri::webview::PageLoadEvent;
+use tauri::{Manager, RunEvent, WindowEvent};
 
 /// Whether the tray icon exists: without it, closing the window must quit,
 /// or the app would run with no way back to it.
@@ -19,7 +20,7 @@ static HAS_TRAY: AtomicBool = AtomicBool::new(false);
 /// a note may open in a window of its own (`note_window`).
 /// Everything the webview may ask of the native side is listed in the
 /// capability of the generated configuration (see `scripts/tauri_config.mjs`):
-/// HTTP requests to the server, opening links in the system browser and
+/// requests to the server (`server_api`), opening links in the system browser and
 /// the language of the tray menu and opening a note window.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -32,13 +33,28 @@ pub fn run() {
         tray::show_window(app);
     }));
     let app = builder
-        .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![
             tray::set_tray_locale,
-            note_window::open_note_window
+            note_window::open_note_window,
+            server_api::api_fetch,
+            server_api::api_fetch_cancel
         ])
+        // A page that reloads (or leaves) gives up its requests, the
+        // real-time stream included: nothing would read their bodies.
+        .on_page_load(|webview, payload| {
+            if payload.event() == PageLoadEvent::Started {
+                if let Some(api) = webview.try_state::<server_api::ServerApi>() {
+                    api.cancel_webview(webview.label());
+                }
+            }
+        })
         .setup(|app| {
+            // Earlier versions kept the session cookie in a plain file.
+            if let Ok(cache_dir) = app.path().app_cache_dir() {
+                server_api::remove_legacy_cookie_file(&cache_dir);
+            }
+            app.manage(server_api(app.handle())?);
             match tray::create(app.handle()) {
                 Ok(_) => HAS_TRAY.store(true, Ordering::Relaxed),
                 Err(error) => eprintln!("no tray icon, closing the window quits: {error}"),
@@ -49,6 +65,12 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
+            // A closed window gives up its requests (note windows included).
+            if let WindowEvent::Destroyed = event {
+                if let Some(api) = window.try_state::<server_api::ServerApi>() {
+                    api.cancel_webview(window.label());
+                }
+            }
             // A note window closes for good, like any window: the app and
             // the main window stay as they are.
             if window.label() != tray::MAIN_WINDOW {
@@ -71,17 +93,39 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building the application");
 
-    app.run(|app, event| {
+    app.run(|app, event| match event {
+        // The session cookie's expiry moved with each answer: saved once more.
+        RunEvent::Exit => app.state::<server_api::ServerApi>().flush(),
         // macOS: a click on the Dock icon brings the hidden window back.
         #[cfg(target_os = "macos")]
-        if let RunEvent::Reopen {
+        RunEvent::Reopen {
             has_visible_windows: false,
             ..
-        } = event
-        {
-            tray::show_window(app);
-        }
-        #[cfg(not(target_os = "macos"))]
-        let _ = (app, event);
+        } => tray::show_window(app),
+        _ => {}
     });
+}
+
+/// Key of the generated configuration (`plugins.server.origin`, written by
+/// scripts/tauri_config.mjs) naming the server the app is built for.
+const SERVER_CONFIG: &str = "server";
+
+/// The client of the server named in the configuration, its cookies in the
+/// system's secret store under the app's identifier.
+fn server_api(app: &tauri::AppHandle) -> Result<server_api::ServerApi, String> {
+    let config = app.config();
+    let origin = config
+        .plugins
+        .0
+        .get(SERVER_CONFIG)
+        .and_then(|server| server.get("origin"))
+        .and_then(|origin| origin.as_str())
+        .ok_or("no server origin in the configuration")?;
+    let info = app.package_info();
+    let user_agent = format!("{}/{}", info.name, info.version);
+    server_api::ServerApi::new(
+        origin,
+        &user_agent,
+        session_jar::system_store(&config.identifier),
+    )
 }

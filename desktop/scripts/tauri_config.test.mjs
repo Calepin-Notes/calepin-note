@@ -62,12 +62,13 @@ test('names the app, its window and its bundle from the brand file', () => {
 })
 
 test('lets the main window reach its server only, open web links, translate the tray menu and open note windows', () => {
-  const capability = mainCapability(SERVER)
+  const capability = mainCapability()
 
   assert.deepEqual(capability.windows, ['main'])
   assert.deepEqual(capability.permissions, [
     'core:default',
-    { identifier: 'http:default', allow: [{ url: `${SERVER}/*` }] },
+    'allow-api-fetch',
+    'allow-api-fetch-cancel',
     { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }] },
     'allow-set-tray-locale',
     'allow-open-note-window',
@@ -75,12 +76,13 @@ test('lets the main window reach its server only, open web links, translate the 
 })
 
 test('lets a note window reach the same server, open note windows, set its title and close itself', () => {
-  const capability = noteCapability(SERVER)
+  const capability = noteCapability()
 
   assert.deepEqual(capability.windows, ['note-*'])
   assert.deepEqual(capability.permissions, [
     'core:default',
-    { identifier: 'http:default', allow: [{ url: `${SERVER}/*` }] },
+    'allow-api-fetch',
+    'allow-api-fetch-cancel',
     { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }] },
     'allow-open-note-window',
     'core:window:allow-set-title',
@@ -89,12 +91,12 @@ test('lets a note window reach the same server, open note windows, set its title
 })
 
 test('never gives a note window the tray menu', () => {
-  assert.ok(!noteCapability(SERVER).permissions.includes('allow-set-tray-locale'))
-  assert.ok(!noteCapability(SERVER).windows.includes('main'))
+  assert.ok(!noteCapability().permissions.includes('allow-set-tray-locale'))
+  assert.ok(!noteCapability().windows.includes('main'))
 })
 
 test('declares the capability of the main window and of the note windows', () => {
-  assert.deepEqual(config().app.security.capabilities, [mainCapability(SERVER), noteCapability(SERVER)])
+  assert.deepEqual(config().app.security.capabilities, [mainCapability(), noteCapability()])
 })
 
 test('declares only the main window: note windows are created at run time', () => {
@@ -104,8 +106,23 @@ test('declares only the main window: note windows are created at run time', () =
   )
 })
 
+test('names the only server the native requests may reach', () => {
+  assert.deepEqual(config().plugins, { server: { origin: SERVER } })
+})
+
+test('grants the webview no HTTP plugin: the session cookie stays on the native side', () => {
+  const identifiers = [...mainCapability().permissions, ...noteCapability().permissions].map((permission) =>
+    typeof permission === 'string' ? permission : permission.identifier
+  )
+
+  assert.equal(
+    identifiers.some((identifier) => identifier.startsWith('http:')),
+    false
+  )
+})
+
 test('grants the webview no global shortcut: they are registered natively only', () => {
-  const identifiers = mainCapability(SERVER).permissions.map((permission) =>
+  const identifiers = mainCapability().permissions.map((permission) =>
     typeof permission === 'string' ? permission : permission.identifier
   )
 

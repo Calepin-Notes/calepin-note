@@ -9,11 +9,36 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
 - The SPA is built in `desktop` mode (`web/vite.config.ts`) into
   `desktop/dist` and shipped inside the app: it opens without a network, and
   the notes live in the app's own WebKit storage (IndexedDB).
-- API calls do not leave from the webview. `web/src/api/transport.ts` sends
-  them through `tauri-plugin-http` (Rust side), which keeps the session
-  cookie in its own jar. The CSRF token is read from the `Set-Cookie` of the
-  server's answers (also on WebKit before Safari 17, which has no
-  `getSetCookie()`). A token the server no longer accepts gets a
+- API calls do not leave from the webview. `web/src/api/transport.ts` hands
+  them to the app's `api_fetch` command (`web/src/api/native_fetch.ts`, Rust
+  side in `src-tauri/src/server_api.rs`, issue #113). The request is one
+  binary message (4-byte length, JSON head, raw body), so files travel as
+  they are. The command answers the response's head as soon as the server
+  sent it; the body follows on a Tauri channel, chunk by chunk as raw bytes,
+  so a long-lived stream (the real-time `text/event-stream`) works. An
+  aborted request or a cancelled body stops it on the native side
+  (`api_fetch_cancel`); a page that reloads or a window that closes stops
+  all of its own. The SPA gives a path, never a URL: the native side adds
+  the server's origin (`plugins.server.origin` of the generated
+  configuration), refuses any path that would leave it and follows no
+  redirect.
+- The server's cookies stay on the native side (`src-tauri/src/session_jar.rs`):
+  the webview never sees the session cookie. The answers it gets keep only
+  the `XSRF-TOKEN` cookie, from which the CSRF token is read (also on WebKit
+  before Safari 17, which has no `getSetCookie()`).
+- On macOS the session cookie is kept between launches in the **keychain**
+  (generic password, service = the app's identifier, account
+  `session-cookies`; crates `keyring-core` and `apple-native-keyring-store`),
+  never in a file. The item is rewritten when the cookies change (sign-in,
+  sign-out, new session) and on exit; it is deleted when no persistent
+  cookie is left (sign-out, session expired by the server). The plain
+  `.cookies` file of the earlier versions (`tauri-plugin-http`'s jar, in the
+  app's cache directory) is deleted at startup. Until the app is signed
+  (#115), each new build has another ad hoc signature: macOS may ask once
+  for the keychain password after an update ("Always Allow" stops it).
+- On Windows and Linux the session cookie lives in memory only for now: the
+  app asks to sign in again at each launch (persistence there is out of
+  scope of #113). A token the server no longer accepts gets a
   `403 E_BAD_CSRF_TOKEN` carrying a fresh one, and the request is sent once
   more. No CORS opening, same cookies.
 - The app is built **for one server**: `VITE_SERVER_URL` at build time, else
@@ -39,7 +64,7 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   notebook: the entry point for the tray and global shortcuts,
   `note_window::request`). Its label is `note-<id>`, matched by the
   `note-*` capability. Same origin, so same IndexedDB, `localStorage` and
-  session (the HTTP plugin's cookie jar is the app's); each window syncs
+  session (the native cookie jar is the app's); each window syncs
   like a browser tab, the Web Lock of the sync letting one cycle run at a
   time. Closing a note window closes it for good, the app and the main
   window stay as they are.
@@ -100,7 +125,7 @@ pnpm desktop:build       # .dmg for https://<brand.domain>
 VITE_SERVER_URL=http://localhost:3333 pnpm desktop:build   # .dmg for another server
 
 pnpm --filter desktop test    # configuration tests (node --test)
-(cd desktop/src-tauri && cargo test)   # Rust unit tests (tray, global shortcuts)
+(cd desktop/src-tauri && cargo test)   # Rust unit tests (tray, global shortcuts, server requests, cookie jar)
 pnpm --filter desktop icons   # regenerate src-tauri/icons from the logo kit tile
 ```
 
@@ -144,7 +169,9 @@ not a macOS "template" image (the brand forbids recolouring the logo).
 ## Not checked in CI
 
 The Rust project (and its `cargo test`), the window, the tray icon, the
-global shortcuts and the `.dmg` are not built by the pull request CI. What is tested: the transport and its CSRF handling (Vitest), the session
+global shortcuts, the keychain and the `.dmg` are not built by the pull
+request CI. What is tested: the transport, its CSRF handling and the message
+format of `api_fetch` (Vitest), the session
 and CSRF contract of the server for this client (Japa,
 `server/tests/functional/desktop/`), and the generated configuration
 (`node --test`).

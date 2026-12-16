@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { csrfHeaders, httpFetch, resetDesktopCsrf } from './transport'
 
 const nativeFetch = vi.hoisted(() => vi.fn())
-vi.mock('@tauri-apps/plugin-http', () => ({ fetch: nativeFetch }))
+vi.mock('@/api/native_fetch', () => ({ nativeFetch }))
 
 const SERVER = 'https://notes.example.test'
 
@@ -62,7 +62,7 @@ test('desktop: sends requests to the server through the native client', async ()
 
   await httpFetch('/api/auth/me', { headers: { Accept: 'application/json' } })
 
-  expect(nativeFetch).toHaveBeenCalledWith(`${SERVER}/api/auth/me`, {
+  expect(nativeFetch).toHaveBeenCalledWith(`/api/auth/me`, {
     headers: { Accept: 'application/json' },
   })
   expect(fetchMock).not.toHaveBeenCalled()
@@ -103,7 +103,7 @@ test('desktop: adds the CSRF header to a state-changing request', async () => {
 
   const [url, init] = nativeFetch.mock.calls[1] as [string, RequestInit]
   const headers = new Headers(init.headers)
-  expect(url).toBe(`${SERVER}/api/sync/push`)
+  expect(url).toBe(`/api/sync/push`)
   expect(init.method).toBe('POST')
   expect(init.body).toBe('{}')
   expect(headers.get('X-XSRF-TOKEN')).toBe('token')
@@ -130,9 +130,9 @@ test('desktop: fetches a token first when a state-changing request has none', as
   await httpFetch('/api/auth/logout', { method: 'POST' })
 
   expect(nativeFetch).toHaveBeenCalledTimes(2)
-  expect(nativeFetch.mock.calls[0]?.[0]).toBe(`${SERVER}/api/auth/me`)
+  expect(nativeFetch.mock.calls[0]?.[0]).toBe(`/api/auth/me`)
   const [url, init] = nativeFetch.mock.calls[1] as [string, RequestInit]
-  expect(url).toBe(`${SERVER}/api/auth/logout`)
+  expect(url).toBe(`/api/auth/logout`)
   expect(new Headers(init.headers).get('X-XSRF-TOKEN')).toBe('fresh')
 })
 
@@ -238,7 +238,7 @@ test('desktop: fetches a new token when the CSRF refusal carries none', async ()
 
   await httpFetch('/api/sync/push', { method: 'POST' })
 
-  expect(nativeFetch.mock.calls[2]?.[0]).toBe(`${SERVER}/api/auth/me`)
+  expect(nativeFetch.mock.calls[2]?.[0]).toBe(`/api/auth/me`)
   expect(sentTokens()[3]).toBe('fresh')
 })
 

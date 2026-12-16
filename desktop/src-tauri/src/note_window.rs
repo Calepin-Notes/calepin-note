@@ -3,8 +3,8 @@
 //! global shortcut) through [`request`].
 //!
 //! The window loads the same SPA, on its `note-window` route, from the same
-//! origin: it shares the local database (IndexedDB), the session (the HTTP
-//! plugin's cookie jar is the app's) and the sync, which the SPA coordinates
+//! origin: it shares the local database (IndexedDB), the session (the
+//! cookie jar of `server_api` is the app's) and the sync, which the SPA coordinates
 //! between its windows as between browser tabs (Web Locks, Dexie's live
 //! queries across contexts). Closing it only closes it: the app and the main
 //! window stay as they are.
