@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { defineStore } from 'pinia'
 import { v7 as uuidv7 } from 'uuid'
+import { useKeychainRef } from '@/composables/useKeychainRef'
 import { useStoredRef } from '@/composables/useStoredRef'
 import { parseCustomPrompts, promptLimits, type CustomPrompt } from '@/helpers/assistant_prompts'
 import {
@@ -11,22 +12,31 @@ import {
   type AssistantProvider,
   type AssistantSettings,
 } from '@/helpers/assistant_settings'
+import { desktopKeychain } from '@/helpers/desktop_keychain'
 import { preferenceKey } from '@/helpers/preferences'
 import { useLibraryStore } from './library'
 
 /**
  * Settings of the inline AI assistant (SPEC §8.7, §9): the master switch,
- * the provider, the user's key and their own prompts. All of it stays in
- * this browser's storage, per account: the key never reaches our server.
+ * the provider, the user's key and their own prompts. All of it stays on
+ * this device, per account: the key never reaches our server. The web app
+ * keeps the keys in its storage; the desktop app in the system keychain
+ * (issue #111), or in its storage when the system has none it can use.
  */
 export const useAssistantStore = defineStore('assistant', () => {
   const library = useLibraryStore()
   const key = (name: string) => () => preferenceKey(library.userId, name)
 
   const settings = useStoredRef(key('assistant.settings'), parseAssistantSettings)
-  const keys = useStoredRef(key('assistant.keys'), parseAssistantKeys)
+  const keychain = desktopKeychain()
+  const keychainKeys = keychain
+    ? useKeychainRef(() => library.userId, key('assistant.keys'), parseAssistantKeys, keychain)
+    : null
+  const keys = keychainKeys?.state ?? useStoredRef(key('assistant.keys'), parseAssistantKeys)
   const prompts = useStoredRef(key('assistant.prompts'), parseCustomPrompts)
 
+  /** Whether the keys are in the system keychain (desktop app) rather than in this browser's storage. */
+  const keysInKeychain = computed(() => keychainKeys?.inKeychain.value ?? false)
   /** Switched on and configured: the editor offers the assistant. */
   const available = computed(() => assistantReady(settings.value, keys.value))
   const canAddPrompt = computed(() => prompts.value.length < promptLimits.count)
@@ -48,6 +58,7 @@ export const useAssistantStore = defineStore('assistant', () => {
    * stored entry goes at once: the account's storage key is about to change.
    */
   function forgetKeys(): void {
+    if (keychainKeys) return keychainKeys.forget()
     localStorage.removeItem(key('assistant.keys')())
     keys.value = { ...emptyAssistantKeys }
   }
@@ -74,6 +85,7 @@ export const useAssistantStore = defineStore('assistant', () => {
   return {
     settings,
     keys,
+    keysInKeychain,
     prompts,
     available,
     canAddPrompt,

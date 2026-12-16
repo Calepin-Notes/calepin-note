@@ -1,3 +1,4 @@
+mod assistant_keys;
 #[cfg(desktop)]
 mod deep_link;
 mod labels;
@@ -26,7 +27,8 @@ static HAS_TRAY: AtomicBool = AtomicBool::new(false);
 /// requests to the server (`server_api`), the local HTTP server for scripts
 /// (`local_api`, main window only), opening links in the system browser and
 /// the language of the tray menu, opening a note window and taking the note
-/// a `calepin://note/<id>` link opened (`deep_link`).
+/// a `calepin://note/<id>` link opened (`deep_link`), and the AI
+/// assistant's provider keys in the keychain (`assistant_keys`).
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -54,7 +56,10 @@ pub fn run() {
             local_api::local_api_stop,
             local_api::local_api_respond,
             local_api::local_api_token,
-            local_api::local_api_new_token
+            local_api::local_api_new_token,
+            assistant_keys::assistant_keys_load,
+            assistant_keys::assistant_keys_save,
+            assistant_keys::assistant_keys_clear
         ])
         // A page that reloads (or leaves) gives up its requests, the
         // real-time stream included: nothing would read their bodies.
@@ -82,6 +87,7 @@ pub fn run() {
                 &app.config().identifier,
                 local_api::TOKEN_ACCOUNT,
             )));
+            assistant_keys::manage(app.handle());
             match tray::create(app.handle()) {
                 Ok(_) => HAS_TRAY.store(true, Ordering::Relaxed),
                 Err(error) => eprintln!("no tray icon, closing the window quits: {error}"),

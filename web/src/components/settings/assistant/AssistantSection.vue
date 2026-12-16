@@ -20,11 +20,16 @@ import AssistantPrompts from './AssistantPrompts.vue'
 
 /**
  * « Assistant IA » (SPEC §8.7, §9): the master switch, the provider, its
- * model and the user's key, kept in this browser only (hence the warning),
+ * model and the user's key, kept on this device only (hence the warning:
+ * in this browser's storage, or in the system keychain of the desktop app),
  * and the user's own prompts.
  */
 const { t } = useI18n()
 const assistant = useAssistantStore()
+
+const keyWarning = computed(() =>
+  assistant.keysInKeychain ? 'assistant.settings.warningKeychain' : 'assistant.settings.warning'
+)
 
 const providerOptions = computed(() =>
   assistantProviders.map((value) => ({ value, label: t(`assistant.settings.providers.${value}`) }))
@@ -55,7 +60,7 @@ const status = computed(() => {
       />
       <template v-if="assistant.settings.enabled">
         <BaseAlert>
-          <p>{{ t('assistant.settings.warning', { name: brand.name }) }}</p>
+          <p>{{ t(keyWarning, { name: brand.name }) }}</p>
           <p class="mt-1">{{ t('assistant.settings.privacy') }}</p>
         </BaseAlert>
         <BaseSelect
