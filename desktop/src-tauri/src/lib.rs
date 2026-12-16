@@ -95,7 +95,11 @@ pub fn run() {
 
     app.run(|app, event| match event {
         // The session cookie's expiry moved with each answer: saved once more.
-        RunEvent::Exit => app.state::<server_api::ServerApi>().flush(),
+        RunEvent::Exit => {
+            if let Some(api) = app.try_state::<server_api::ServerApi>() {
+                api.flush();
+            }
+        }
         // macOS: a click on the Dock icon brings the hidden window back.
         #[cfg(target_os = "macos")]
         RunEvent::Reopen {
