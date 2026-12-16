@@ -83,10 +83,10 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
 - Global shortcuts (`src-tauri/src/shortcuts.rs`, issue #105), active even
   when the app is in the background or its window hidden:
 
-  | Shortcut (macOS / Windows, Linux) | Action |
-  | --- | --- |
-  | Cmd+Shift+Space / Ctrl+Shift+Space | Show or hide the window |
-  | Cmd+Option+Shift+N / Ctrl+Alt+Shift+N | Quick note |
+  | Shortcut (macOS / Windows, Linux)     | Action                  |
+  | ------------------------------------- | ----------------------- |
+  | Cmd+Shift+Space / Ctrl+Shift+Space    | Show or hide the window |
+  | Cmd+Option+Shift+N / Ctrl+Alt+Shift+N | Quick note              |
 
   Show/hide hides the window only when it is in front with the focus; a
   window behind another app's, minimized or hidden is brought to the front.
@@ -97,6 +97,7 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   They are fixed (SPEC §8.10 asks for no setting) and stay clear of the
   SPA's own shortcuts (`mod+alt+n` is its "New note"). While the app runs,
   other apps no longer receive these keys.
+
 - The shortcuts are registered by the native side alone: the webview gets
   no `global-shortcut:*` permission. One another app already holds is
   skipped (logged on stderr) and the app runs without it; the tray menu shows
@@ -162,28 +163,28 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   a guard and a relay: it refuses a `Host` other than `127.0.0.1:<port>` or
   `localhost:<port>` (DNS rebinding), any request with an `Origin` (a web
   page), a missing or wrong `Authorization: Bearer <token>` (compared in
-  constant time) and a body over 16 MiB, then hands the request to the main
+  constant time) and a body over 32 MiB, then hands the request to the main
   window (`local-api:request` event). The SPA answers from the local data
   (`web/src/composables/useLocalApi.ts`): reads from Dexie, writes with
   their outbox entries like edits on screen, so a script works offline and
   its changes sync later. No answer within 15 s gives a 503. The token (32
   random bytes, hex) is kept in the macOS keychain (item `local-api-token`),
-  in memory elsewhere for now; a new token restarts the server with it. The
+  in memory elsewhere for now; a new token counts from the next request on, without a restart. The
   `local_api_*` commands are granted to the main window only. Routes, the
   actions of the MCP tools (JSON, `{"error":{"code":…}}` on failure):
 
-  | Route | MCP tool |
-  | --- | --- |
-  | `GET /v1/notes?query=&tag=&notebook=&status=&limit=` | `search_notes` (no query: latest notes) |
-  | `GET /v1/notes/:id` | `read_note` |
-  | `POST /v1/notes` | `create_note` |
-  | `PATCH /v1/notes/:id` (`base_revision` required) | `update_note` |
-  | `POST /v1/notes/:id/append` | `append_to_note` |
-  | `PUT /v1/notes/:id/status` | `set_status` |
-  | `DELETE /v1/notes/:id` (to the trash) | `trash_note` |
+  | Route                                                                | MCP tool                                               |
+  | -------------------------------------------------------------------- | ------------------------------------------------------ |
+  | `GET /v1/notes?query=&tag=&notebook=&status=&limit=`                 | `search_notes` (no query: latest notes)                |
+  | `GET /v1/notes/:id`                                                  | `read_note`                                            |
+  | `POST /v1/notes`                                                     | `create_note`                                          |
+  | `PATCH /v1/notes/:id` (`base_revision` required)                     | `update_note`                                          |
+  | `POST /v1/notes/:id/append`                                          | `append_to_note`                                       |
+  | `PUT /v1/notes/:id/status`                                           | `set_status`                                           |
+  | `DELETE /v1/notes/:id` (to the trash)                                | `trash_note`                                           |
   | `GET /v1/notebooks`, `POST /v1/notebooks`, `PATCH /v1/notebooks/:id` | `list_notebooks`, `create_notebook`, `rename_notebook` |
-  | `GET /v1/tags`, `POST /v1/tags` | `list_tags`, `create_tag` |
-  | `GET /v1/templates` | `list_templates` |
+  | `GET /v1/tags`, `POST /v1/tags`                                      | `list_tags`, `create_tag`                              |
+  | `GET /v1/templates`                                                  | `list_templates`                                       |
 
   ```bash
   curl -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:46110/v1/notes?query=idea"

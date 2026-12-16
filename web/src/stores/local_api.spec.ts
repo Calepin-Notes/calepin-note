@@ -109,3 +109,17 @@ test('reads and renews the token', async () => {
   await localApi.regenerateToken()
   expect(localApi.token).toBe('token-2')
 })
+
+test('a refused new token brings the server back to the settings', async () => {
+  const native = fakeNative()
+  const localApi = useLocalApiStore()
+  await localApi.attach(native)
+  await localApi.setEnabled(true)
+  vi.mocked(native.newToken).mockRejectedValue('keychain')
+  vi.mocked(native.start).mockRejectedValue('bind_failed')
+
+  await expect(localApi.regenerateToken()).rejects.toBe('keychain')
+
+  expect(localApi.state).toBe('failed')
+  expect(localApi.failure).toBe('bind_failed')
+})

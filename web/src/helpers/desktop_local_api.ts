@@ -29,7 +29,7 @@ export function localApiFailure(error: unknown): LocalApiFailure {
 
 /** What the SPA asks of the native side. */
 export interface LocalApiNative {
-  /** Starts listening on `port` (a running server restarts); rejects with a failure code. */
+  /** Starts listening on `port` (already there: nothing changes; another port: the server moves); rejects with a failure code. */
   start(port: number): Promise<void>
   stop(): Promise<void>
   /** The token, made on first use. */

@@ -1,3 +1,4 @@
+import { markRaw } from 'vue'
 import { defineStore } from 'pinia'
 import {
   appendToBody,
@@ -16,10 +17,11 @@ import { buildNoteTag, buildTag, touch } from '@/helpers/entities'
 import type { CreateNoteInput, SearchInput, UpdateNoteInput } from '@/helpers/local_api_input'
 import { newNoteFields, resolveNotebook } from '@/helpers/local_api_library'
 import { LocalApiError } from '@/helpers/local_api_routes'
-import { searchLocalNotes } from '@/helpers/local_api_search'
+import { refreshLocalIndex, searchLocalNotes, searchableNotes } from '@/helpers/local_api_search'
 import { noteHitView, noteView, noteWriteView } from '@/helpers/local_api_views'
 import { trashNotes } from '@/helpers/library_changes'
 import { pastelForId } from '@/helpers/pastel'
+import { NoteSearchIndex } from '@/helpers/search_index'
 import { resolveTagNames } from '@/helpers/tags'
 import { useLibraryStore } from './library'
 import { acceptedStatusNames } from './search'
@@ -52,15 +54,29 @@ export const useLocalApiNotesStore = defineStore('localApiNotes', () => {
 
   const tagNamesOf = (noteId: string) => tags.tagsOf(noteId).map((tag) => tag.name)
 
+  /** Kept between searches, per account: only changed notes are read again. */
+  let index = markRaw(new NoteSearchIndex())
+  let indexedUser: string | null = null
+
   async function searchNotes(input: SearchInput) {
-    const notes = await library.readNotes(library.notes.map((note) => note.id))
-    const found = searchLocalNotes(notes, input, {
+    if (indexedUser !== library.userId) {
+      index = markRaw(new NoteSearchIndex())
+      indexedUser = library.userId
+    }
+    const notes = searchableNotes(library.notes)
+    await refreshLocalIndex(index, notes, library.readNotes)
+    const found = searchLocalNotes(notes, index, input, {
       notebooks: library.notebookRows,
       tags: library.tags,
       tagIdsByNote: tags.tagIdsByNote,
       statusNames: acceptedStatusNames,
     })
-    return { notes: found.map((note) => noteHitView(note, tagNamesOf(note.id))) }
+    // The excerpts come from the bodies the index has just read.
+    return {
+      notes: found.map((note) =>
+        noteHitView({ ...note, body: index.body(note.id) ?? '' }, tagNamesOf(note.id))
+      ),
+    }
   }
 
   async function readNote(id: string) {

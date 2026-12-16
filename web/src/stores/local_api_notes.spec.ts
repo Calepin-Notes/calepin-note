@@ -116,6 +116,20 @@ test('searches the local notes', async () => {
   expect(found.notes.map((note) => note.title)).toEqual(['Café'])
 })
 
+test('finds a note changed after an earlier search', async () => {
+  const note = await noteWith({ title: 'Draft' })
+  const notes = useLocalApiNotesStore()
+  await notes.searchNotes({ query: 'draft', limit: 20 })
+
+  await notes.updateNote(note.id, { baseRevision: 0, body: 'zucchini soup' })
+
+  await eventually(async () =>
+    expect(
+      (await notes.searchNotes({ query: 'zucchini', limit: 20 })).notes.map((hit) => hit.excerpt)
+    ).toEqual(['zucchini soup'])
+  )
+})
+
 test('updates a note read at its revision and replaces its tags', async () => {
   const note = await noteWith({ title: 'Old' })
   await useTagsStore().addToNotes([note.id], 'gone')

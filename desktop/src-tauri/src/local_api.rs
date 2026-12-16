@@ -15,7 +15,9 @@
 //! on. A page that reloads stops it too (src/lib.rs); the SPA starts it
 //! again once mounted. The token is made here, kept in the macOS keychain
 //! (in memory on the other systems for now) and only given to the main
-//! window, which shows it in the settings.
+//! window, which shows it in the settings. A new token is checked from the
+//! next request on: the server keeps running (restarting it would race
+//! the old listener for the port).
 
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr};
@@ -44,8 +46,11 @@ pub const TOKEN_ACCOUNT: &str = "local-api-token";
 /// Longest wait for the SPA's answer.
 pub const ANSWER_TIMEOUT: Duration = Duration::from_secs(15);
 
-/// Largest request body: a note body (5 000 000 characters) escaped in JSON.
-pub const MAX_BODY: usize = 16 * 1024 * 1024;
+/// Largest request body: a note body of 5 000 000 UTF-16 units takes at
+/// most 15 MB in UTF-8 (3 bytes a unit), more once escaped in JSON (a
+/// control character escaped as `\u001f` takes 6 bytes): 32 MiB leaves room
+/// for any body the app accepts but a pathological one.
+pub const MAX_BODY: usize = 32 * 1024 * 1024;
 
 /// Lowest port the settings accept: the ones below need privileges.
 pub const MIN_PORT: u16 = 1024;
@@ -113,7 +118,8 @@ fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
 /// What the request handler shares.
 struct Shared {
     port: u16,
-    token: String,
+    /// The current token, shared with [`LocalApi`]: a new one counts at once.
+    token: Arc<Mutex<Option<String>>>,
     emit: Emit,
     pending: Arc<Pending>,
 }
@@ -126,7 +132,7 @@ struct Running {
 /// The server and its token.
 pub struct LocalApi {
     store: Box<dyn SecretStore>,
-    token: Mutex<Option<String>>,
+    token: Arc<Mutex<Option<String>>>,
     running: Mutex<Option<Running>>,
     pending: Arc<Pending>,
 }
@@ -140,7 +146,7 @@ impl LocalApi {
     pub fn new(store: Box<dyn SecretStore>) -> Self {
         Self {
             store,
-            token: Mutex::new(None),
+            token: Arc::default(),
             running: Mutex::new(None),
             pending: Arc::default(),
         }
@@ -161,8 +167,8 @@ impl LocalApi {
         Ok(value)
     }
 
-    /// A new token replaces the old one. A running server keeps checking
-    /// the old one until it restarts (`local_api_new_token` does so).
+    /// A new token replaces the old one; a running server checks it from
+    /// the next request on.
     pub fn regenerate_token(&self) -> Result<String, String> {
         let value = self.save(new_token()?)?;
         *lock(&self.token) = Some(value.clone());
@@ -183,10 +189,14 @@ impl LocalApi {
     }
 
     /// Starts listening on 127.0.0.1:`port` (port 0 picks a free one, for
-    /// tests); a running server stops first. Returns the port.
+    /// tests) and returns the port. Already listening there: nothing
+    /// changes. On another port: the running server stops first.
     pub async fn start(&self, port: u16, emit: Emit) -> Result<u16, String> {
+        if port != 0 && self.port() == Some(port) {
+            return Ok(port);
+        }
         self.stop();
-        let token = self.token()?;
+        self.token()?;
         let listener = tokio::net::TcpListener::bind(SocketAddr::from((Ipv4Addr::LOCALHOST, port)))
             .await
             .map_err(|error| match error.kind() {
@@ -196,7 +206,7 @@ impl LocalApi {
         let port = listener.local_addr().map_err(|e| e.to_string())?.port();
         let shared = Arc::new(Shared {
             port,
-            token,
+            token: self.token.clone(),
             emit,
             pending: self.pending.clone(),
         });
@@ -272,12 +282,16 @@ pub fn is_local_host(host: Option<&str>, port: u16) -> bool {
     [format!("127.0.0.1:{port}"), format!("localhost:{port}")].contains(&host)
 }
 
-/// Whether the `Authorization` header carries the token.
+/// Whether the `Authorization` header carries the token, as
+/// `Bearer <token>` (the scheme in any case, RFC 9110). An empty token
+/// never matches.
 pub fn has_token(authorization: Option<&str>, token: &str) -> bool {
-    let Some(given) = authorization.and_then(|value| value.strip_prefix("Bearer ")) else {
+    let Some((scheme, given)) = authorization.and_then(|value| value.trim().split_once(' ')) else {
         return false;
     };
-    same_secret(given.trim().as_bytes(), token.as_bytes())
+    scheme.eq_ignore_ascii_case("bearer")
+        && !token.is_empty()
+        && same_secret(given.trim().as_bytes(), token.as_bytes())
 }
 
 /// Why a request is refused before it reaches the SPA, if it is: a host
@@ -331,7 +345,8 @@ async fn handle(
     headers: HeaderMap,
     body: Bytes,
 ) -> Response {
-    if let Some((status, code)) = refusal(&headers, shared.port, &shared.token) {
+    let token = lock(&shared.token).clone().unwrap_or_default();
+    if let Some((status, code)) = refusal(&headers, shared.port, &token) {
         return json(status, error_body(code));
     }
     let Ok(body) = String::from_utf8(body.to_vec()) else {
@@ -411,17 +426,10 @@ pub fn local_api_token(api: tauri::State<'_, LocalApi>) -> Result<String, String
     api.token()
 }
 
-/// A new token; a running server restarts with it on the same port.
+/// A new token; a running server checks it from the next request on.
 #[tauri::command]
-pub async fn local_api_new_token<R: Runtime>(
-    app: AppHandle<R>,
-    api: tauri::State<'_, LocalApi>,
-) -> Result<String, String> {
-    let token = api.regenerate_token()?;
-    if let Some(port) = api.port() {
-        local_api_start(app, api, port).await?;
-    }
-    Ok(token)
+pub fn local_api_new_token(api: tauri::State<'_, LocalApi>) -> Result<String, String> {
+    api.regenerate_token()
 }
 
 #[cfg(test)]
@@ -502,7 +510,20 @@ mod tests {
         assert!(has_token(Some(&format!("Bearer {TOKEN}")), TOKEN));
         assert!(!has_token(Some(TOKEN), TOKEN));
         assert!(!has_token(Some("Bearer wrong"), TOKEN));
+        assert!(!has_token(Some(&format!("Basic {TOKEN}")), TOKEN));
         assert!(!has_token(None, TOKEN));
+    }
+
+    #[test]
+    fn reads_the_bearer_scheme_in_any_case() {
+        assert!(has_token(Some(&format!("bearer {TOKEN}")), TOKEN));
+        assert!(has_token(Some(&format!("BEARER {TOKEN}")), TOKEN));
+    }
+
+    #[test]
+    fn an_empty_token_never_matches() {
+        assert!(!has_token(Some("Bearer "), ""));
+        assert!(!has_token(Some("Bearer  "), ""));
     }
 
     #[test]
@@ -703,5 +724,40 @@ mod tests {
         assert!(tokio::net::TcpListener::bind(("127.0.0.1", port))
             .await
             .is_ok());
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn starting_again_on_the_same_port_keeps_the_server() {
+        let (api, port, token) = echo_server().await;
+
+        let again = api.start(port, Arc::new(|_| false)).await;
+
+        assert_eq!(again, Ok(port));
+        let response = reqwest::Client::new()
+            .get(format!("http://127.0.0.1:{port}/v1/notes"))
+            .bearer_auth(token)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(response.status(), 201);
+        api.stop();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_new_token_counts_at_once_without_a_restart() {
+        let (api, port, old) = echo_server().await;
+
+        let new = api.regenerate_token().unwrap();
+
+        let get = |token: String| {
+            reqwest::Client::new()
+                .get(format!("http://127.0.0.1:{port}/v1/notes"))
+                .bearer_auth(token)
+                .send()
+        };
+        assert_eq!(api.port(), Some(port));
+        assert_eq!(get(new).await.unwrap().status(), 201);
+        assert_eq!(get(old).await.unwrap().status(), 401);
+        api.stop();
     }
 }

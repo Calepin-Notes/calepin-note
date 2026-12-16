@@ -87,8 +87,19 @@ export const useLocalApiStore = defineStore('localApi', () => {
     if (native.value) token.value = await native.value.token()
   }
 
+  /**
+   * A new token, checked from the next request on. Refused: the server is
+   * brought back to the settings, so the state shown is never stale, and
+   * the error goes to the caller.
+   */
   async function regenerateToken(): Promise<void> {
-    if (native.value) token.value = await native.value.newToken()
+    if (!native.value) return
+    try {
+      token.value = await native.value.newToken()
+    } catch (error) {
+      await sync()
+      throw error
+    }
   }
 
   return {
