@@ -261,6 +261,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 - Le serveur envoie `changed` après une poussée dont au moins une mutation est acceptée, et après chaque outil MCP qui a réellement écrit (un appel qui ne change rien est enregistré comme une lecture, sans `changed`).
 - Chaque poussée porte l'en-tête `X-Sync-Client` (`syncClientHeader`, UUID propre à l'onglet) ; le `changed` qu'elle provoque le renvoie en `origin`, et l'onglet émetteur l'ignore : son cycle tire juste après la poussée.
 - Les données passent toujours par le tirage : un signal manqué ne perd rien, le tirage périodique de 30 s reste en place.
+- App de bureau (issue #112) : le flux SSE et les POST d'abonnement passent par le transport (plugin HTTP de Tauri) ; `TransportEventSource` (`web/src/api/transport_event_source.ts`) lit le corps de la réponse par morceaux, découpe les événements `text/event-stream` et se reconnecte après 3 s, comme un `EventSource`.
 - Une seule instance de serveur pour l'instant (transport en mémoire) ; plusieurs instances demanderont le transport Redis de Transmit (phase 16).
 
 ## Pièces jointes (phase 9, serveur)
