@@ -2,18 +2,20 @@ import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 import { v7 as uuidv7 } from 'uuid'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { pastelForId, type PastelToken, type RevisionAuthor } from '@calepin/shared'
-import Notebook from '#models/notebook'
-import Tag from '#models/tag'
-import Template from '#models/template'
-import OwnedRepository from '#services/owned_repository'
-import EntityWriteService from '#services/entity_write_service'
 import {
   defaultNotebook,
   matchNotebook,
   uniqueTagNames,
   walkNotebookPath,
-} from '#helpers/agent_notes'
+  pastelForId,
+  type PastelToken,
+  type RevisionAuthor,
+} from '@calepin/shared'
+import Notebook from '#models/notebook'
+import Tag from '#models/tag'
+import Template from '#models/template'
+import OwnedRepository from '#services/owned_repository'
+import EntityWriteService from '#services/entity_write_service'
 import {
   AmbiguousNotebookError,
   NoNotebookError,

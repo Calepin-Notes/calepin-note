@@ -138,6 +138,38 @@
         "submit": "Change my password",
         "done": "Your password was changed. Your other sessions were signed out."
       }
+    },
+    "localApi": {
+      "title": "Local server",
+      "description": "Lets your scripts and automations read and write your notes through a small HTTP API on this computer. It works offline: changes sync like edits made here.",
+      "enable": "Turn on the local server",
+      "enableHint": "Listens on 127.0.0.1 only, never on the network. Every request needs the token.",
+      "port": "Port",
+      "portHint": "Between {min} and {max}.",
+      "portInvalid": "Enter a port between {min} and {max}.",
+      "applyPort": "Use this port",
+      "status": {
+        "running": "Running at {address}",
+        "stopped": "Off",
+        "failed": "Not started"
+      },
+      "failure": {
+        "port_in_use": "Another program already uses port {port}. Choose another port.",
+        "bind_failed": "The server could not listen on port {port}.",
+        "invalid_port": "Port {port} cannot be used.",
+        "unknown": "The server could not start."
+      },
+      "token": {
+        "label": "Token",
+        "show": "Show the token",
+        "renew": "New token",
+        "renewTitle": "Make a new token?",
+        "renewBody": "Scripts using the current token will stop working until you give them the new one.",
+        "renewConfirm": "Make a new token",
+        "loadFailed": "The token could not be read."
+      },
+      "example": "First request",
+      "docs": "Routes: GET and POST /v1/notes, GET, PATCH and DELETE /v1/notes/:id, POST /v1/notes/:id/append, PUT /v1/notes/:id/status, /v1/notebooks, /v1/tags, /v1/templates."
     }
   }
 }

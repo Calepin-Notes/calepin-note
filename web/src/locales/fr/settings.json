@@ -138,6 +138,38 @@
         "submit": "Changer mon mot de passe",
         "done": "Votre mot de passe a été changé. Vos autres sessions ont été déconnectées."
       }
+    },
+    "localApi": {
+      "title": "Serveur local",
+      "description": "Permet à vos scripts et automatisations de lire et d'écrire vos notes par une petite API HTTP sur cet ordinateur. Il fonctionne hors ligne : les modifications se synchronisent comme celles faites ici.",
+      "enable": "Activer le serveur local",
+      "enableHint": "Écoute sur 127.0.0.1 uniquement, jamais sur le réseau. Chaque requête doit porter le jeton.",
+      "port": "Port",
+      "portHint": "Entre {min} et {max}.",
+      "portInvalid": "Saisissez un port entre {min} et {max}.",
+      "applyPort": "Utiliser ce port",
+      "status": {
+        "running": "Actif sur {address}",
+        "stopped": "Désactivé",
+        "failed": "Non démarré"
+      },
+      "failure": {
+        "port_in_use": "Un autre programme utilise déjà le port {port}. Choisissez un autre port.",
+        "bind_failed": "Le serveur n'a pas pu écouter sur le port {port}.",
+        "invalid_port": "Le port {port} ne peut pas être utilisé.",
+        "unknown": "Le serveur n'a pas pu démarrer."
+      },
+      "token": {
+        "label": "Jeton",
+        "show": "Afficher le jeton",
+        "renew": "Nouveau jeton",
+        "renewTitle": "Créer un nouveau jeton ?",
+        "renewBody": "Les scripts qui utilisent le jeton actuel cesseront de fonctionner tant que vous ne leur aurez pas donné le nouveau.",
+        "renewConfirm": "Créer un nouveau jeton",
+        "loadFailed": "Le jeton n'a pas pu être lu."
+      },
+      "example": "Première requête",
+      "docs": "Routes : GET et POST /v1/notes, GET, PATCH et DELETE /v1/notes/:id, POST /v1/notes/:id/append, PUT /v1/notes/:id/status, /v1/notebooks, /v1/tags, /v1/templates."
     }
   }
 }

@@ -20,7 +20,7 @@ interface HeldMatches {
 const noMatches: ReadonlySet<string> = new Set()
 
 /** `status:` accepts the keys and the labels of every language. */
-const acceptedStatusNames = statusNames(Object.values(messages).map((locale) => locale.notes.status))
+export const acceptedStatusNames = statusNames(Object.values(messages).map((locale) => locale.notes.status))
 
 /**
  * Full-text search of the note list (SPEC §8.5). The query lives for the
