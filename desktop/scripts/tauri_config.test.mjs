@@ -12,6 +12,7 @@ import {
   buildTauriConfig,
   GITHUB_RAW_ORIGIN,
   contentSecurityPolicy,
+  deepLinkConfig,
   mainCapability,
   noteCapability,
   resolveServerUrl,
@@ -61,7 +62,7 @@ test('names the app, its window and its bundle from the brand file', () => {
   assert.equal(built.app.windows[0].title, brand.name)
 })
 
-test('lets the main window reach its server only, open web links, translate the tray menu and open note windows', () => {
+test('lets the main window reach its server only, open web links, translate the tray menu, open note windows and take note links', () => {
   const capability = mainCapability()
 
   assert.deepEqual(capability.windows, ['main'])
@@ -72,6 +73,7 @@ test('lets the main window reach its server only, open web links, translate the 
     { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }] },
     'allow-set-tray-locale',
     'allow-open-note-window',
+    'allow-take-deep-link-note',
   ])
 })
 
@@ -92,6 +94,7 @@ test('lets a note window reach the same server, open note windows, set its title
 
 test('never gives a note window the tray menu', () => {
   assert.ok(!noteCapability().permissions.includes('allow-set-tray-locale'))
+  assert.ok(!noteCapability().permissions.includes('allow-take-deep-link-note'))
   assert.ok(!noteCapability().windows.includes('main'))
 })
 
@@ -107,7 +110,23 @@ test('declares only the main window: note windows are created at run time', () =
 })
 
 test('names the only server the native requests may reach', () => {
-  assert.deepEqual(config().plugins, { server: { origin: SERVER } })
+  assert.deepEqual(config().plugins.server, { origin: SERVER })
+})
+
+test('registers the URL scheme of the brand with the system', () => {
+  assert.deepEqual(deepLinkConfig(brand), { desktop: { schemes: [brand.urlScheme] } })
+  assert.deepEqual(config().plugins['deep-link'], deepLinkConfig(brand))
+})
+
+test('grants the webview no deep-link plugin: links are checked natively only', () => {
+  const identifiers = [...mainCapability().permissions, ...noteCapability().permissions].map((permission) =>
+    typeof permission === 'string' ? permission : permission.identifier
+  )
+
+  assert.equal(
+    identifiers.some((identifier) => identifier.startsWith('deep-link:')),
+    false
+  )
 })
 
 test('grants the webview no HTTP plugin: the session cookie stays on the native side', () => {
@@ -269,10 +288,23 @@ test('agrees with the Rust side and the web app on the note windows', () => {
   assert.match(read('desktop', 'src-tauri', 'build.rs'), /"open_note_window"/)
 })
 
+test('agrees with the Rust side and the web app on note links', () => {
+  const rust = read('desktop', 'src-tauri', 'src', 'deep_link.rs')
+  const helper = read('web', 'src', 'helpers', 'desktop_deep_link.ts')
+  const event = /pub const OPEN_NOTE_EVENT: &str = "(.+)";/.exec(rust)?.[1]
+
+  assert.equal(/export const DEEP_LINK_NOTE_EVENT = '(.+)'/.exec(helper)?.[1], event)
+  assert.equal(/export const TAKE_DEEP_LINK_NOTE_COMMAND = '(.+)'/.exec(helper)?.[1], 'take_deep_link_note')
+  assert.match(rust, /pub const NOTE_HOST: &str = "note";/)
+  assert.match(read('web', 'src', 'helpers', 'note_links.ts'), /\$\{brand\.urlScheme\}:\/\/note\//)
+  assert.match(read('desktop', 'src-tauri', 'build.rs'), /"take_deep_link_note"/)
+})
+
 test('declares in build.rs and registers every app command a window is granted', () => {
   const declared = [...read('desktop', 'src-tauri', 'build.rs').matchAll(/^\s*"([a-z_]+)",?$/gm)].map((m) => m[1])
-  const handler = /generate_handler!\[([^\]]*)\]/.exec(read('desktop', 'src-tauri', 'src', 'lib.rs'))?.[1] ?? ''
+  const handler = /generate_handler!\[([\s\S]*?)\]\)/.exec(read('desktop', 'src-tauri', 'src', 'lib.rs'))?.[1] ?? ''
   const registered = handler
+    .replaceAll(/#\[[^\]]*\]/g, '')
     .split(',')
     .map((path) => path.trim().split('::').pop())
     .filter(Boolean)

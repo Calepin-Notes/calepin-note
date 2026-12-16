@@ -172,6 +172,39 @@ test('checks a single note from its checkbox', async () => {
   expect([...useNavigationStore().checkedIds]).toEqual([id])
 })
 
+function dragTextOf(wrapper: ReturnType<typeof mountWithStores>, title: string) {
+  const data = new Map<string, string>()
+  const dataTransfer = { effectAllowed: 'none', setData: (type: string, value: string) => data.set(type, value) }
+  const row = wrapper.findAll('[data-testid="note-item"]').find((item) => item.text().includes(title))
+  return row?.trigger('dragstart', { dataTransfer }).then(() => data.get('text/plain'))
+}
+
+test('drags a note out as a Markdown link to it', async () => {
+  const [id] = await createNotes(['First'])
+  const wrapper = mountWithStores(NoteList)
+
+  expect(await dragTextOf(wrapper, 'First')).toBe(`[First](calepin://note/${id})`)
+})
+
+test('drags the checked notes out as one link each', async () => {
+  const [first, second] = await createNotes(['First', 'Second'])
+  const wrapper = mountWithStores(NoteList)
+  await wrapper.get('input[aria-label="Select all notes"]').setValue(true)
+
+  const text = await dragTextOf(wrapper, 'First')
+
+  expect(text?.split('\n').sort()).toEqual([`[First](calepin://note/${first})`, `[Second](calepin://note/${second})`])
+})
+
+test('drags an untitled note out with the untitled label', async () => {
+  const notes = useNotesStore()
+  const note = await notes.create(inboxId)
+  await eventually(() => expect(notes.all).toHaveLength(1))
+  const wrapper = mountWithStores(NoteList)
+
+  expect(await dragTextOf(wrapper, 'Untitled')).toBe(`[Untitled](calepin://note/${note.id})`)
+})
+
 test('New note creates and opens a note', async () => {
   const wrapper = mountWithStores(NoteList)
 

@@ -89,17 +89,18 @@ const OPEN_LINKS = {
 /**
  * What the main window may ask the native side: HTTP requests to the server
  * and nothing else, handing web and mail links to the system, telling the
- * tray menu its language and opening a note in its own window (the app's
- * own commands, declared in build.rs). `core:default` lets it hear the
- * "new note" event (tray item, quick-note shortcut). The global shortcuts
- * are registered by the native side alone: the webview gets no
- * `global-shortcut:*` permission.
+ * tray menu its language, opening a note in its own window and taking the
+ * note a `calepin://note/<id>` link opened (the app's own commands, declared
+ * in build.rs). `core:default` lets it hear the "new note" event (tray item,
+ * quick-note shortcut) and the "note link" one. The global shortcuts and the
+ * URL scheme are handled by the native side alone: the webview gets no
+ * `global-shortcut:*` nor `deep-link:*` permission.
  */
 export function mainCapability() {
   return {
     identifier: MAIN_WINDOW,
     description:
-      'The main window talks to its server, opens web links in the browser, translates the tray menu and opens note windows.',
+      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links.',
     windows: [MAIN_WINDOW],
     permissions: [
       'core:default',
@@ -107,6 +108,7 @@ export function mainCapability() {
       OPEN_LINKS,
       'allow-set-tray-locale',
       'allow-open-note-window',
+      'allow-take-deep-link-note',
     ],
   }
 }
@@ -131,6 +133,15 @@ export function noteCapability() {
       'core:window:allow-close',
     ],
   }
+}
+
+/**
+ * The URL scheme the system hands to the app (`brand.urlScheme`, issue #108):
+ * written to the bundle's Info.plist on macOS, registered at run time on
+ * Linux; src-tauri/src/deep_link.rs reads it back to check each link.
+ */
+export function deepLinkConfig(brand) {
+  return { desktop: { schemes: [brand.urlScheme] } }
 }
 
 /** The whole tauri.conf.json. */
@@ -165,6 +176,7 @@ export function buildTauriConfig(brand, { serverUrl, version, dev = false }) {
     plugins: {
       // Read by src-tauri/src/lib.rs: the only server `api_fetch` reaches.
       server: { origin: serverUrl },
+      'deep-link': deepLinkConfig(brand),
     },
     bundle: {
       active: true,
