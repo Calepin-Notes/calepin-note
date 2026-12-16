@@ -237,3 +237,21 @@ test('rejects when the native side fails, as a network error', async () => {
 
   await expect(nativeFetch('/api/auth/me')).rejects.toBe('error sending request')
 })
+
+test('carries the real-time stream of a TransportEventSource and stops it natively on close', async () => {
+  const { TransportEventSource } = await import('./transport_event_source')
+  answer({ status: 200, headers: [['content-type', 'text/event-stream']] }, [bytes('data: {"n":1}\n\n')])
+  const received: string[] = []
+  const source = new TransportEventSource((signal) =>
+    nativeFetch('/__transmit/events?uid=u', { headers: { Accept: 'text/event-stream' }, signal })
+  )
+  source.addEventListener('message', (event) => received.push((event as MessageEvent<string>).data))
+  await vi.waitFor(() => expect(received).toEqual(['{"n":1}']))
+  channel().onmessage(bytes('data: {"n":2}\n\n'))
+  await vi.waitFor(() => expect(received).toEqual(['{"n":1}', '{"n":2}']))
+
+  source.close()
+
+  expect(sent().head.path).toBe('/__transmit/events?uid=u')
+  await vi.waitFor(() => expect(cancelCalls()).toEqual([['api_fetch_cancel', { channel: channel().id }]]))
+})
