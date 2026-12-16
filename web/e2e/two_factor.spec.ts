@@ -15,22 +15,11 @@ const section = (page: Page) => page.getByTestId('security-section')
 const status = (page: Page) => page.getByTestId('two-factor-status')
 
 /**
- * The server takes ten two-factor requests a minute from one address. The
- * journey goes faster than a person: it pauses before a request rather than
- * hit the limit (at most eight in any minute).
+ * Sends a two-factor form by its button. The journey sends more two-factor
+ * requests in a minute than the server takes from one address by default
+ * (ten): the end-to-end server raises that limit (`TWO_FACTOR_LIMIT_PER_MINUTE`).
  */
-const sentAt: number[] = []
-async function paced(): Promise<void> {
-  const [oldest] = sentAt.slice(-8)
-  if (sentAt.length >= 8 && oldest !== undefined) {
-    await new Promise((resolve) => setTimeout(resolve, Math.max(0, oldest + 61_000 - Date.now())))
-  }
-  sentAt.push(Date.now())
-}
-
-/** Sends a two-factor form by its button, within the pace the server accepts. */
 async function send(scope: Page | Locator, name: string): Promise<void> {
-  await paced()
   await scope.getByRole('button', { name }).click()
 }
 
@@ -81,8 +70,8 @@ function deviceStorageDump(page: Page): Promise<string> {
 test('turn on two-factor authentication, sign in with a code then recovery codes, and turn it off', async ({
   page,
 }) => {
-  // Each 30 s code works once: the journey waits for the next one when it needs a second.
-  test.setTimeout(240_000)
+  // Each 30 s code works once: the journey may wait for the next time step (freshTotpCode).
+  test.setTimeout(120_000)
   const email = await signUp(page, 'two-factor')
   await openSettings(page)
   await expect(status(page)).toHaveText('Two-factor authentication is off.')
@@ -124,8 +113,6 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   await codeField.fill(await wrongTotpCode(secret))
   await send(setup, 'Turn on')
   await expect(setup.getByRole('alert')).toContainText('This code is not valid')
-  // Paced first: a code must not wait once computed.
-  await paced()
   await codeField.fill(await freshTotpCode(secret))
   await setup.getByRole('button', { name: 'Turn on' }).click()
   const codes = await recoveryCodesOf(setup)
@@ -167,7 +154,6 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   await send(page, 'Verify')
   await expect(page.getByRole('alert')).toContainText('This code is not valid')
   await expect(page).toHaveURL(/\/login/)
-  await paced()
   const current = await freshTotpCode(secret)
   // Typed as authenticator apps show it, in two groups.
   await signInCode.fill(`${current.slice(0, 3)} ${current.slice(3)}`)
@@ -181,7 +167,6 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   const forgotten = page.waitForResponse(
     (response) => response.url().endsWith('/api/auth/two-factor') && response.request().method() === 'DELETE'
   )
-  await paced()
   await page.getByRole('button', { name: 'Back' }).click()
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
   expect((await forgotten).status()).toBe(204)
@@ -190,9 +175,8 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   // The server forgot the accepted password: even a right code no longer signs in.
   const cookies = await page.context().cookies()
   const xsrf = decodeURIComponent(cookies.find((cookie) => cookie.name === 'XSRF-TOKEN')?.value ?? '')
-  await paced()
   const refused = await page.request.post('/api/auth/two-factor', {
-    data: { code: await freshTotpCode(secret) },
+    data: { code: await freshTotpCode(secret, { spent: false }) },
     headers: { 'X-XSRF-TOKEN': xsrf },
   })
   expect(refused.status()).toBe(401)
@@ -239,7 +223,6 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   await expect(turnOff).toContainText('Signing in will only ask for your password')
   expect(await violations(page)).toEqual([])
   await turnOff.getByLabel('Password').fill(E2E_PASSWORD)
-  await paced()
   await turnOff.getByLabel('Authentication code').fill(await freshTotpCode(secret))
   await turnOff.getByRole('button', { name: 'Turn off' }).click()
   await expect(turnOff).toBeHidden()

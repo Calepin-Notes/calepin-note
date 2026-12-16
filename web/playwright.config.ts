@@ -57,6 +57,7 @@ export default defineConfig({
         REGISTRATION_LIMIT_PER_HOUR: '1000',
         AUTH_LIMIT_PER_MINUTE: '1000',
         EMAILS_LIMIT_PER_15_MINUTES: '1000',
+        TWO_FACTOR_LIMIT_PER_MINUTE: '1000',
       },
       // Any answer means the API is up (401 without a session).
       url: 'http://localhost:3333/api/auth/me',

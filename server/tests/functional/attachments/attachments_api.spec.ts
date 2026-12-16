@@ -163,6 +163,12 @@ test.group('Attachments: upload', (group) => {
     assert.equal(await rowCount(), 0)
   })
 
+  /**
+   * The server refuses from the `Content-Length` header and closes the
+   * connection: the client, still writing the megabyte, sometimes gets
+   * `write EPIPE` instead of the answer. `postDeclaringLength` avoids that
+   * race for JSON, but cannot carry this session: the test is tried again.
+   */
   test('refuses a file over 1 MB (413)', async ({ client, assert }) => {
     const user = await UserFactory.create()
     const note = await NoteFactory.merge({ userId: user.id }).create()
@@ -175,7 +181,7 @@ test.group('Attachments: upload', (group) => {
     response.assertStatus(413)
     assert.equal((response.body() as { code?: string }).code, attachmentErrorCodes.tooLarge)
     assert.equal(await rowCount(), 0)
-  })
+  }).retry(2)
 
   test('re-sending an id with another note is a conflict', async ({ client, assert }) => {
     const user = await UserFactory.create()

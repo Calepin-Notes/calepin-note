@@ -90,9 +90,10 @@ export const apiRateLimits = {
   /**
    * Two-factor codes (sign-in and account routes) sent by an address, all
    * accounts together. Wrong ones are also counted per account
-   * (`twoFactorAttempts`, TwoFactorService).
+   * (`twoFactorAttempts`, TwoFactorService). Raised only by the end-to-end
+   * run, whose two-factor journey sends more than a person would.
    */
-  twoFactorPerIp: 10,
+  twoFactorPerIp: env.get('TWO_FACTOR_LIMIT_PER_MINUTE') ?? 10,
   /** MCP requests of an address, all accounts together. */
   mcpPerIp: 600,
   /**
