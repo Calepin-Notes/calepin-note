@@ -1,4 +1,13 @@
-import { entityFieldLimits, noteStatuses, pastelTokens, type NoteStatus } from '@calepin/shared'
+import {
+  base64Length,
+  entityFieldLimits,
+  isBase64,
+  maxAttachmentBytes,
+  maxAttachmentFilenameLength,
+  noteStatuses,
+  pastelTokens,
+  type NoteStatus,
+} from '@calepin/shared'
 import type { PastelToken } from '@calepin/shared/brand'
 import { LocalApiError } from './local_api_routes'
 
@@ -185,5 +194,29 @@ export function createTagInput(fields: Fields): { name: string; color?: PastelTo
   return {
     name: required(name(fields, 'name', entityFieldLimits.tagName), 'name'),
     color: oneOf(fields, 'color', pastelTokens),
+  }
+}
+
+export interface AddAttachmentInput {
+  filename: string
+  /** The file, standard base64 (as `add_attachment` of the MCP server). */
+  data: string
+}
+
+/** Base64 text of a file over `maxAttachmentBytes` answers 413 before it is decoded. */
+function fileData(fields: Fields): string {
+  const value = required(fields.data ?? undefined, 'data')
+  if (typeof value !== 'string') throw invalid('data', 'not_a_string')
+  if (value.length > base64Length(maxAttachmentBytes)) {
+    throw new LocalApiError(413, 'attachment_too_large', { max_bytes: maxAttachmentBytes })
+  }
+  if (value === '' || !isBase64(value)) throw invalid('data', 'not_base64')
+  return value
+}
+
+export function addAttachmentInput(fields: Fields): AddAttachmentInput {
+  return {
+    filename: required(name(fields, 'filename', maxAttachmentFilenameLength), 'filename'),
+    data: fileData(fields),
   }
 }

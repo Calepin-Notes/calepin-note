@@ -1,8 +1,12 @@
 import * as z from 'zod/v4'
 import type { McpServer } from '@modelcontextprotocol/server'
-import { maxAttachmentFilenameLength, maxAttachmentBytes } from '@calepin/shared'
+import {
+  base64Length,
+  isBase64,
+  maxAttachmentBytes,
+  maxAttachmentFilenameLength,
+} from '@calepin/shared'
 import { attachmentView } from '#helpers/agent_views'
-import { base64Length, isBase64 } from '#helpers/base64'
 import { entityId, name } from '#mcp/schemas'
 import type { ToolContext } from '#mcp/read_tools'
 

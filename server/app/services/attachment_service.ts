@@ -6,6 +6,7 @@ import { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import {
   appRevisionAuthor,
+  detectImageMimeType,
   isAttachmentMimeType,
   maxAttachmentBytes,
   type AttachmentMimeType,
@@ -18,7 +19,6 @@ import EntityWriteService from '#services/entity_write_service'
 import RealtimeService from '#services/realtime_service'
 import PlanService from '#services/plan_service'
 import AttachmentStorage from '#services/attachment_storage'
-import { detectImageMimeType } from '#helpers/image_signature'
 import { readLimited } from '#helpers/request_body'
 import { isUniqueViolation } from '#helpers/pg_errors'
 import {

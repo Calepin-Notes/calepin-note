@@ -25,6 +25,8 @@ export interface AddedAttachment {
   id: string
   /** Alt text proposed for the Markdown reference. */
   alt: string
+  /** False when `reuseSame` found the same file on the note: nothing was stored. */
+  created: boolean
 }
 
 export interface AddAttachmentOptions {
@@ -34,6 +36,12 @@ export interface AddAttachmentOptions {
    * queue files the server will refuse one by one.
    */
   withinQuota?: boolean
+  /**
+   * Gives back the note's live attachment holding the same (processed)
+   * bytes instead of storing them twice: for scripts, whose retried calls
+   * must not pile up copies (as `add_attachment` of the MCP server).
+   */
+  reuseSame?: boolean
 }
 
 /** The account's attachments would outgrow `maxAttachmentsBytesPerUser`. */
@@ -58,6 +66,9 @@ export class AttachmentLibrary {
   async add(noteId: string, file: File, options: AddAttachmentOptions = {}): Promise<AddedAttachment> {
     const { db, userId } = this.options
     const processed = await processImage(file, this.options.codec)
+    const sha256 = await sha256Hex(processed.blob)
+    const same = options.reuseSame ? await this.sameFile(noteId, sha256) : undefined
+    if (same) return { id: same.id, alt: altFromFilename(file.name), created: false }
     if (options.withinQuota) await this.assertWithinQuota(processed.blob.size)
     const now = (this.options.now ?? nowIso)()
     const id = (this.options.newId ?? newId)()
@@ -74,7 +85,7 @@ export class AttachmentLibrary {
       filename: attachmentFilename(file.name, mime),
       mime_type: mime,
       size_bytes: processed.blob.size,
-      sha256: await sha256Hex(processed.blob),
+      sha256,
       upload_state: 'pending',
     }
     await db.transaction('rw', db.attachments, db.attachment_blobs, async () => {
@@ -82,7 +93,15 @@ export class AttachmentLibrary {
       await db.attachments.put(row)
     })
     this.options.onChange?.()
-    return { id, alt: altFromFilename(file.name) }
+    return { id, alt: altFromFilename(file.name), created: true }
+  }
+
+  /** A live attachment of the note holding these bytes (not one the server refused). */
+  private async sameFile(noteId: string, sha256: string): Promise<LocalAttachment | undefined> {
+    const rows = await this.options.db.attachments.where('note_id').equals(noteId).toArray()
+    return rows.find(
+      (row) => row.sha256 === sha256 && row.deleted_at === null && row.upload_state !== 'failed'
+    )
   }
 
   /**

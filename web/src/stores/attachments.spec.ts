@@ -183,6 +183,25 @@ test('gives the file as a data URI for exports', async () => {
   expect(await store.dataUri('nothing')).toBeNull()
 })
 
+test('gives the stored file, or null for an attachment it cannot reach', async () => {
+  const store = await started()
+  const [reference] = await store.addImages('n1', [imageFile('a.png')])
+  const id = /attachment:(.*)\)/.exec(reference ?? '')?.[1] ?? ''
+
+  expect(await store.file(id)).not.toBeNull()
+  expect(await store.file('nothing')).toBeNull()
+})
+
+test('says whether an attached image was stored or the same one reused', async () => {
+  const store = await started()
+
+  const first = await store.attachImage('n1', imageFile('a.png'), { reuseSame: true })
+  const again = await store.attachImage('n1', imageFile('a.png'), { reuseSame: true })
+
+  expect(first).toMatchObject({ created: true })
+  expect(again).toMatchObject({ created: false, id: 'id' in first ? first.id : '' })
+})
+
 test('stop frees the object URLs and the counters', async () => {
   const store = await started()
   const [reference] = await store.addImages('n1', [imageFile()])
