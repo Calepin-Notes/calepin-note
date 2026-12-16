@@ -62,7 +62,7 @@ test('names the app, its window and its bundle from the brand file', () => {
   assert.equal(built.app.windows[0].title, brand.name)
 })
 
-test('lets the main window reach its server only, open web links, translate the tray menu, open note windows and take note links', () => {
+test('lets the main window reach its server only, open web links, translate the tray menu, open note windows, take note links and go full screen', () => {
   const capability = mainCapability()
 
   assert.deepEqual(capability.windows, ['main'])
@@ -74,6 +74,7 @@ test('lets the main window reach its server only, open web links, translate the 
     'allow-set-tray-locale',
     'allow-open-note-window',
     'allow-take-deep-link-note',
+    'core:window:allow-set-fullscreen',
   ])
 })
 
@@ -93,6 +94,7 @@ test('lets a note window reach the same server, open note windows, set its title
 })
 
 test('never gives a note window the tray menu', () => {
+  assert.ok(!noteCapability().permissions.includes('core:window:allow-set-fullscreen'))
   assert.ok(!noteCapability().permissions.includes('allow-set-tray-locale'))
   assert.ok(!noteCapability().permissions.includes('allow-take-deep-link-note'))
   assert.ok(!noteCapability().windows.includes('main'))

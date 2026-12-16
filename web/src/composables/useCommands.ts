@@ -14,6 +14,8 @@ import { useShortcutsStore } from '@/stores/shortcuts'
 import { useSyncStore } from '@/stores/sync'
 import { useTemplatesStore } from '@/stores/templates'
 import { desktopWindows } from '@/helpers/desktop_window'
+import { PRESENTATION_ROUTE } from '@/helpers/presentation'
+import { useLibraryStore } from '@/stores/library'
 import { useNoteActions } from './useNoteActions'
 import { useTheme } from './useTheme'
 
@@ -26,6 +28,7 @@ export function useCommands() {
   const shortcuts = useShortcutsStore()
   const { createNote, createNoteInWindow, duplicateNote } = useNoteActions()
   const windows = desktopWindows()
+  const library = useLibraryStore()
   const app: AppCommand[] = appCommands({
     editor: useEditorStore(),
     navigation: useNavigationStore(),
@@ -41,8 +44,15 @@ export function useCommands() {
     theme: useTheme(),
     createNote,
     createNoteInWindow: windows ? () => createNoteInWindow((id) => windows.openNote(id)) : undefined,
+    presentNote: windows ? presentNote : undefined,
     duplicateNote,
   })
+  /** Saves the open draft, then shows the note as slides. */
+  async function presentNote(id: string): Promise<void> {
+    await library.flushPending()
+    await router.push({ name: PRESENTATION_ROUTE, params: { id } })
+  }
+
   const all: CommandInfo[] = [...app, ...editorCommands]
 
   /** Every command with the bindings in effect (reactive to the user's changes). */

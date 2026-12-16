@@ -15,6 +15,7 @@ import { useEditorStore } from '@/stores/editor'
 import { useScreen } from '@/composables/useScreen'
 import { useSyncPlacement } from '@/composables/useSyncPlacement'
 import { paneFromQuery } from '@/helpers/phone_stack'
+import { PRESENTATION_ROUTE } from '@/helpers/presentation'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
 import AttachmentNotice from '@/components/app/AttachmentNotice.vue'
@@ -37,8 +38,13 @@ const storage = useStorageStore()
 const { pending, errorKey, submit } = useFormSubmit()
 const logoutOpen = ref(false)
 const editor = useEditorStore()
+/**
+ * A presentation (SPEC §8.10) covers the whole window: what it covers leaves
+ * the page, so that Tab never reaches a hidden control (sign out…).
+ */
+const presenting = computed(() => route.name === PRESENTATION_ROUTE)
 /** Focus mode only hides the header on the notes screen, never on settings. */
-const hidesHeader = computed(() => editor.focusMode && route.name === 'home')
+const hidesHeader = computed(() => presenting.value || (editor.focusMode && route.name === 'home'))
 const { isPhone } = useScreen()
 const syncPlacement = useSyncPlacement()
 /**
@@ -111,7 +117,7 @@ watch(
 
 <template>
   <div v-if="auth.user" class="flex h-dvh flex-col p-safe-edge">
-    <SkipLink />
+    <SkipLink v-if="!presenting" />
     <header
       v-if="!hidesHeader"
       class="flex flex-wrap items-center justify-between gap-3 border-b border-outline bg-cream px-3 py-1"
@@ -131,9 +137,9 @@ watch(
         </template>
       </div>
     </header>
-    <SyncProblemAlert class="mx-3 mt-2" @reconnect="reconnect" />
+    <SyncProblemAlert v-if="!presenting" class="mx-3 mt-2" @reconnect="reconnect" />
     <EmailVerificationBanner
-      v-if="!auth.user.emailVerified && !compactHeader"
+      v-if="!auth.user.emailVerified && !compactHeader && !presenting"
       :email="auth.user.email"
       class="mx-3 mt-2"
     />

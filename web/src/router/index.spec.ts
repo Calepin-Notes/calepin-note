@@ -81,3 +81,12 @@ test('sends a signed-out note window to the login page, back to its note after',
   expect(router.currentRoute.value.name).toBe('login')
   expect(router.currentRoute.value.query.redirect).toBe('/note-window/n1')
 })
+
+test('presents a note inside the signed-in layout', () => {
+  const resolved = router.resolve('/present/0190aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee?slide=2')
+
+  expect(resolved.name).toBe('present')
+  expect(resolved.params.id).toBe('0190aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee')
+  expect(resolved.query.slide).toBe('2')
+  expect(resolved.meta.requiresAuth).toBe(true)
+})

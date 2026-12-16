@@ -91,8 +91,9 @@ const OPEN_LINKS = {
  * and nothing else, handing web and mail links to the system, telling the
  * tray menu its language, opening a note in its own window and taking the
  * note a `calepin://note/<id>` link opened (the app's own commands, declared
- * in build.rs). `core:default` lets it hear the "new note" event (tray item,
- * quick-note shortcut) and the "note link" one. The global shortcuts and the
+ * in build.rs), and going full screen for the presentation mode.
+ * `core:default` lets it hear the "new note" event (tray item, quick-note
+ * shortcut) and the "note link" one, and ask whether it is full screen. The global shortcuts and the
  * URL scheme are handled by the native side alone: the webview gets no
  * `global-shortcut:*` nor `deep-link:*` permission.
  */
@@ -100,7 +101,7 @@ export function mainCapability() {
   return {
     identifier: MAIN_WINDOW,
     description:
-      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links.',
+      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, and goes full screen to present a note.',
     windows: [MAIN_WINDOW],
     permissions: [
       'core:default',
@@ -109,6 +110,7 @@ export function mainCapability() {
       'allow-set-tray-locale',
       'allow-open-note-window',
       'allow-take-deep-link-note',
+      'core:window:allow-set-fullscreen',
     ],
   }
 }

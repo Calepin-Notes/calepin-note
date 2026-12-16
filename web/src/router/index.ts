@@ -3,6 +3,7 @@ import { sharedNotePathPrefix } from '@calepin/shared'
 import { useAuthStore } from '@/stores/auth'
 import { themeStepQuery, themeStepRedirect } from '@/helpers/account_update'
 import { NOTE_WINDOW_PATH, NOTE_WINDOW_ROUTE } from '@/helpers/note_window'
+import { PRESENTATION_PATH, PRESENTATION_ROUTE } from '@/helpers/presentation'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -29,6 +30,13 @@ const routes: RouteRecordRaw[] = [
       { path: 'settings', name: 'settings', component: () => import('@/pages/app/SettingsPage.vue') },
       { path: 'stats', name: 'stats', component: () => import('@/pages/app/StatsPage.vue') },
       { path: 'help', name: 'help', component: () => import('@/pages/app/HelpPage.vue') },
+      {
+        // Presentation mode of a note (desktop app, SPEC §8.10), over the
+        // whole window; `?slide=` keeps the slide shown across a reload.
+        path: `${PRESENTATION_PATH.slice(1)}/:id`,
+        name: PRESENTATION_ROUTE,
+        component: () => import('@/pages/app/PresentationPage.vue'),
+      },
     ],
   },
   {

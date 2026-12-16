@@ -144,6 +144,17 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   is just text. No `text/uri-list`: a terminal given a URL pastes the bare
   URL instead of the Markdown link. Inside the app the same drag still moves
   the notes onto a notebook.
+- Cmd+Shift+P (Ctrl+Shift+P elsewhere, also in the palette) presents the
+  open note (issue #110): the SPA saves the draft and shows `/present/<id>`
+  over the main window, the note cut into slides at its top-level `#` and
+  `##` headings (`web/src/markdown/slides.ts`). Arrows, Space, Page Up/Down,
+  Home and End move, Escape goes back to the note (Enter and Space on a
+  focused button stay that button's); the slide shown is kept in
+  `?slide=`. A note link on a slide opens that note; the layout's header and
+  banners leave the page meanwhile. The window goes full screen while presenting
+  (`core:window:allow-set-fullscreen`, main window only) and leaves it after,
+  unless it already was. The route also works in a browser tab (Fullscreen
+  API), but the command is only offered in the desktop app.
 - No service worker in this build: updating means installing a new `.dmg`
   (#116).
 
@@ -206,7 +217,7 @@ not a macOS "template" image (the brand forbids recolouring the logo).
 
 ## Not checked in CI
 
-The Rust project (and its `cargo test`), the window, the tray icon, the
+The Rust project (and its `cargo test`), the window (and its full screen), the tray icon, the
 global shortcuts, the keychain, the URL scheme registration and the `.dmg`
 are not built by the pull
 request CI. What is tested: the transport, its CSRF handling, the message

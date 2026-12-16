@@ -37,6 +37,8 @@ export interface AppCommandDeps {
    * it (web), the command is not offered at all.
    */
   createNoteInWindow?: () => Promise<void>
+  /** Desktop app only: presents a note as slides (SPEC §8.10). */
+  presentNote?: (id: string) => Promise<void>
   duplicateNote: (id: string) => Promise<void>
 }
 
@@ -67,9 +69,28 @@ export function appCommands(deps: AppCommandDeps): AppCommand[] {
 /**
  * Commands of the desktop app only. Cmd/Ctrl+Shift+N opens a new note in a
  * window of its own (issue #107), in the notebook a new note of the current
- * view would go to.
+ * view would go to; Cmd/Ctrl+Shift+P presents the open note (issue #110).
  */
 function desktopCommands(deps: AppCommandDeps): AppCommand[] {
+  return [...noteWindowCommands(deps), ...presentationCommands(deps)]
+}
+
+function presentationCommands(deps: AppCommandDeps): AppCommand[] {
+  const { presentNote, navigation } = deps
+  if (!presentNote) return []
+  return [
+    {
+      id: 'note.present',
+      label: 'commands.note.present',
+      context: 'app',
+      bindings: ['mod+shift+p'],
+      enabled: () => navigation.currentNote !== null,
+      run: () => (navigation.openNoteId ? presentNote(navigation.openNoteId) : undefined),
+    },
+  ]
+}
+
+function noteWindowCommands(deps: AppCommandDeps): AppCommand[] {
   const { createNoteInWindow } = deps
   if (!createNoteInWindow) return []
   return [
