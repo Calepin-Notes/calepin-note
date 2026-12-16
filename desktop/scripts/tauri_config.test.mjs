@@ -299,3 +299,25 @@ test('agrees with the Rust side and the web app on note links', () => {
   assert.match(read('web', 'src', 'helpers', 'note_links.ts'), /\$\{brand\.urlScheme\}:\/\/note\//)
   assert.match(read('desktop', 'src-tauri', 'build.rs'), /"take_deep_link_note"/)
 })
+
+test('declares in build.rs and registers every app command a window is granted', () => {
+  const declared = [...read('desktop', 'src-tauri', 'build.rs').matchAll(/^\s*"([a-z_]+)",?$/gm)].map((m) => m[1])
+  const handler = /generate_handler!\[([\s\S]*?)\]\)/.exec(read('desktop', 'src-tauri', 'src', 'lib.rs'))?.[1] ?? ''
+  const registered = handler
+    .replaceAll(/#\[[^\]]*\]/g, '')
+    .split(',')
+    .map((path) => path.trim().split('::').pop())
+    .filter(Boolean)
+  const granted = new Set(
+    [...mainCapability().permissions, ...noteCapability().permissions]
+      .filter((permission) => typeof permission === 'string' && !permission.includes(':'))
+      .map((permission) => permission.replace(/^allow-/, '').replaceAll('-', '_'))
+  )
+
+  assert.ok(granted.has('api_fetch_cancel'))
+  for (const command of granted) {
+    assert.ok(declared.includes(command), `${command} is granted but not declared in build.rs`)
+    assert.ok(registered.includes(command), `${command} is granted but not registered in lib.rs`)
+  }
+  assert.deepEqual([...declared].sort(), [...registered].sort())
+})
