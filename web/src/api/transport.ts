@@ -1,6 +1,6 @@
 import { readCookie, readSetCookie, setCookiesOf } from '@/helpers/cookies'
 import { toApiError } from '@/api/errors'
-import { isDesktop, serverOrigin } from '@/api/server_url'
+import { isDesktop } from '@/api/server_url'
 
 const XSRF_COOKIE = 'XSRF-TOKEN'
 const XSRF_HEADER = 'X-XSRF-TOKEN'
@@ -12,9 +12,10 @@ const BAD_CSRF_TOKEN = 'E_BAD_CSRF_TOKEN'
 const CSRF_BOOTSTRAP_PATH = '/api/auth/me'
 
 /**
- * Desktop only. The webview cannot read the server's cookies (another
- * origin, and the requests leave from the Rust side), so the CSRF token is
- * taken from the `Set-Cookie` of each answer and kept in memory.
+ * Desktop only. The webview cannot read the server's cookies (they stay on
+ * the Rust side, the session cookie in the keychain), so the CSRF token is
+ * taken from the `Set-Cookie` of each answer, the one cookie the native
+ * side forwards, and kept in memory.
  */
 let desktopXsrf: string | null = null
 
@@ -39,8 +40,8 @@ export function csrfHeaders(): Record<string, string> {
 
 async function desktopFetch(path: string, init: RequestInit): Promise<Response> {
   // Loaded on demand: the web bundle never runs Tauri code.
-  const { fetch: nativeFetch } = await import('@tauri-apps/plugin-http')
-  const response = await nativeFetch(serverOrigin() + path, init)
+  const { nativeFetch } = await import('@/api/native_fetch')
+  const response = await nativeFetch(path, init)
   const xsrf = readSetCookie(setCookiesOf(response.headers), XSRF_COOKIE)
   if (xsrf !== undefined) desktopXsrf = xsrf
   return response
@@ -77,9 +78,9 @@ async function isCsrfRefusal(response: Response): Promise<boolean> {
 
 /**
  * The single door to the server. On the web: a same-origin `fetch` with the
- * session cookie. In the desktop app: the request goes through the Tauri
- * HTTP plugin, which keeps the session cookie on the Rust side and is bound
- * to the server's URL; the CSRF header is added here for state-changing
+ * session cookie. In the desktop app: the request goes through the app's
+ * `api_fetch` command (`native_fetch.ts`), which keeps the session cookie on
+ * the Rust side and only reaches the server the app is built for; the CSRF header is added here for state-changing
  * methods, after one GET when no token is known yet (fresh launch). A token
  * the server no longer accepts (session expired while the app was open) is
  * replaced by the one its refusal carries, and the request sent once more.

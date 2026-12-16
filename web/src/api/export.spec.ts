@@ -5,7 +5,7 @@ import { exportApi } from './export'
 import { resetDesktopCsrf } from './transport'
 
 const nativeFetch = vi.hoisted(() => vi.fn())
-vi.mock('@tauri-apps/plugin-http', () => ({ fetch: nativeFetch }))
+vi.mock('@/api/native_fetch', () => ({ nativeFetch }))
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -87,7 +87,7 @@ test('desktop: downloads the binary archive through the native client', async ()
   const archive = await exportApi.account()
 
   expect(nativeFetch).toHaveBeenCalledWith(
-    'https://notes.example.test/api/export',
+    '/api/export',
     expect.objectContaining({ method: 'GET' })
   )
   expect(webFetch).not.toHaveBeenCalled()

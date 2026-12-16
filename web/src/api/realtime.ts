@@ -52,8 +52,8 @@ export function transportEventSource(url: string | URL): EventSource {
  * The session cookie authenticates the stream; the subscribe and
  * unsubscribe POSTs carry the CSRF header. Best effort: a failure only
  * means the app keeps its periodic pulls. In the desktop app the stream and
- * the POSTs go through the HTTP transport (Tauri plugin): an `EventSource`
- * cannot leave through it.
+ * the POSTs go through the native transport (`api_fetch` command): an
+ * `EventSource` cannot leave through it.
  */
 export function connectRealtime(
   userId: string,

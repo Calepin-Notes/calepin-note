@@ -50,8 +50,8 @@ export function resolveServerUrl(brand, { configured, dev }) {
 
 /**
  * Content Security Policy of the bundled SPA. The server is absent from
- * `connect-src` on purpose: API calls leave through the HTTP plugin (IPC),
- * never from the webview. The one host the webview calls itself is the public
+ * `connect-src` on purpose: API calls leave through the app's `api_fetch`
+ * command (IPC, src-tauri/src/server_api.rs), never from the webview. The one host the webview calls itself is the public
  * one GitHub snippets are read from. Images of a note may come from anywhere,
  * as on the web; Shiki needs WebAssembly.
  */
@@ -73,10 +73,12 @@ export function contentSecurityPolicy({ dev }) {
   }
 }
 
-/** The webview's requests to its server, through the HTTP plugin. */
-function serverPermission(serverUrl) {
-  return { identifier: 'http:default', allow: [{ url: `${serverUrl}/*` }] }
-}
+/**
+ * The webview's requests to its server, through the app's `api_fetch`
+ * command (and `api_fetch_cancel` to give one up): it takes a path, the native side adds the server's origin
+ * (`plugins.server.origin` below) and refuses any other.
+ */
+const SERVER_REQUESTS = ['allow-api-fetch', 'allow-api-fetch-cancel']
 
 /** Web and mail links open in the system's apps. */
 const OPEN_LINKS = {
@@ -93,7 +95,7 @@ const OPEN_LINKS = {
  * are registered by the native side alone: the webview gets no
  * `global-shortcut:*` permission.
  */
-export function mainCapability(serverUrl) {
+export function mainCapability() {
   return {
     identifier: MAIN_WINDOW,
     description:
@@ -101,7 +103,7 @@ export function mainCapability(serverUrl) {
     windows: [MAIN_WINDOW],
     permissions: [
       'core:default',
-      serverPermission(serverUrl),
+      ...SERVER_REQUESTS,
       OPEN_LINKS,
       'allow-set-tray-locale',
       'allow-open-note-window',
@@ -114,7 +116,7 @@ export function mainCapability(serverUrl) {
  * note window, and its own title (the note's) and closing (its session
  * ended). No tray menu.
  */
-export function noteCapability(serverUrl) {
+export function noteCapability() {
   return {
     identifier: 'note-window',
     description:
@@ -122,7 +124,7 @@ export function noteCapability(serverUrl) {
     windows: [NOTE_WINDOWS],
     permissions: [
       'core:default',
-      serverPermission(serverUrl),
+      ...SERVER_REQUESTS,
       OPEN_LINKS,
       'allow-open-note-window',
       'core:window:allow-set-title',
@@ -157,8 +159,12 @@ export function buildTauriConfig(brand, { serverUrl, version, dev = false }) {
       ],
       security: {
         csp: contentSecurityPolicy({ dev }),
-        capabilities: [mainCapability(serverUrl), noteCapability(serverUrl)],
+        capabilities: [mainCapability(), noteCapability()],
       },
+    },
+    plugins: {
+      // Read by src-tauri/src/lib.rs: the only server `api_fetch` reaches.
+      server: { origin: serverUrl },
     },
     bundle: {
       active: true,

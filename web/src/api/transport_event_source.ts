@@ -65,7 +65,7 @@ export const DEFAULT_RETRY_MS = 3000
 /**
  * An `EventSource` look-alike whose stream is read through any `fetch`
  * (the desktop transport): the browser's `EventSource` cannot leave through
- * the Tauri HTTP plugin. It keeps the behaviour `@adonisjs/transmit-client`
+ * the app's native `api_fetch` command. It keeps the behaviour `@adonisjs/transmit-client`
  * relies on: `open` once the stream answers, `message` per event, `error`
  * then a new attempt after `retryMs` when the stream drops or cannot be
  * reached, and `error` without retry when the server refuses it (not a 200
