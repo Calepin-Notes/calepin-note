@@ -117,6 +117,11 @@
   .reading-full {
     --reading-width: none;
   }
+  /* A slide of the presentation mode: the preview's rendering, in large type. */
+  .presentation-slide {
+    --reading-width: 64rem;
+    font-size: clamp(1.25rem, 1rem + 1vw, 2rem);
+  }
 
   .markdown-preview {
     max-width: var(--reading-width, none);

@@ -18,6 +18,7 @@
     "note": {
       "new": "New note",
       "newWindow": "New note in a window",
+      "present": "Present the note",
       "duplicate": "Duplicate the note",
       "share": "Share the note"
     },

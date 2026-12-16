@@ -248,3 +248,30 @@ test('opens a note window from a view that allows new notes', () => {
 
   expect(command('note.newWindow').enabled?.()).toBe(true)
 })
+
+test('offers no presentation outside the desktop app', () => {
+  expect(appCommands(deps).some((item) => item.id === 'note.present')).toBe(false)
+})
+
+test('presents the open note with Cmd/Ctrl+Shift+P in the desktop app', async () => {
+  deps.presentNote = vi.fn(async () => undefined)
+  const navigation = useNavigationStore()
+  const note = await useNotesStore().create(useLibraryStore().notebooks[0]?.id ?? '')
+  navigation.open(note.id)
+  await eventually(() => expect(navigation.currentNote?.id).toBe(note.id))
+  const present = command('note.present')
+
+  const enabled = present.enabled?.()
+  await present.run()
+
+  expect(enabled).toBe(true)
+  expect(present.bindings).toEqual(['mod+shift+p'])
+  expect(labelExists(present.label)).toBe(true)
+  expect(deps.presentNote).toHaveBeenCalledWith(note.id)
+})
+
+test('presents nothing without an open note', () => {
+  deps.presentNote = vi.fn(async () => undefined)
+
+  expect(command('note.present').enabled?.()).toBe(false)
+})

@@ -1,0 +1,13 @@
+{
+  "presentation": {
+    "label": "Presentation of {title}",
+    "slide": "Slide {current} of {total}",
+    "counter": "{current} / {total}",
+    "previous": "Previous slide",
+    "next": "Next slide",
+    "exit": "Leave the presentation (Esc)",
+    "empty": "This note is empty: there is nothing to present.",
+    "missing": "This note no longer exists.",
+    "back": "Back to the notes"
+  }
+}

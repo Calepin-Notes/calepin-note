@@ -1,0 +1,13 @@
+{
+  "presentation": {
+    "label": "Présentation de {title}",
+    "slide": "Diapositive {current} sur {total}",
+    "counter": "{current} / {total}",
+    "previous": "Diapositive précédente",
+    "next": "Diapositive suivante",
+    "exit": "Quitter la présentation (Échap)",
+    "empty": "Cette note est vide : il n'y a rien à présenter.",
+    "missing": "Cette note n'existe plus.",
+    "back": "Retour aux notes"
+  }
+}
