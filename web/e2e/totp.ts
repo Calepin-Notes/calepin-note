@@ -20,18 +20,27 @@ function codeAtStep(secret: string, step: number): Promise<string> {
 }
 
 /**
- * The current code of `secret`. The server takes each 30 s code once: when
- * this secret's current code was already given here, waits for the next
- * one, as a person would.
+ * Time steps the server accepts on each side of the current one (clock
+ * drift, `totpDriftSteps` on the server).
  */
-export async function freshTotpCode(secret: string): Promise<string> {
-  const used = lastUsedStep.get(secret)
-  if (used !== undefined && stepAt(Date.now()) <= used) {
-    const nextStepAt = (used + 1) * totpPeriodSeconds * 1000
-    await new Promise((resolve) => setTimeout(resolve, nextStepAt - Date.now() + 250))
+const acceptedDriftSteps = 1
+
+/**
+ * A code of `secret` the server accepts now. It takes each time step once:
+ * when this secret's current step was already given here, the next one is
+ * used, as an authenticator a little ahead of the server's clock would
+ * show it. Beyond the accepted drift, waits for time to catch up. A code
+ * the server will refuse for another reason (`spent: false`) leaves its
+ * step to the next call.
+ */
+export async function freshTotpCode(secret: string, { spent = true } = {}): Promise<string> {
+  const used = lastUsedStep.get(secret) ?? -1
+  const step = Math.max(stepAt(Date.now()), used + 1)
+  const acceptedFrom = (step - acceptedDriftSteps) * totpPeriodSeconds * 1000
+  if (acceptedFrom > Date.now()) {
+    await new Promise((resolve) => setTimeout(resolve, acceptedFrom - Date.now() + 250))
   }
-  const step = stepAt(Date.now())
-  lastUsedStep.set(secret, step)
+  if (spent) lastUsedStep.set(secret, step)
   return codeAtStep(secret, step)
 }
 
