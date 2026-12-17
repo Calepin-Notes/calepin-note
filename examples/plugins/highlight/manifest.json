@@ -1,0 +1,9 @@
+{
+  "id": "highlight",
+  "name": "Surligneur",
+  "version": "1.0.0",
+  "description": "==texte== surligné dans l'aperçu et l'éditeur, Cmd/Ctrl+Maj+H pour surligner la sélection.",
+  "main": "main.js",
+  "styles": "styles.css",
+  "minAppVersion": "0.1.0"
+}

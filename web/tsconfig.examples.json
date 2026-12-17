@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "types": ["vite/client"],
+    "paths": {
+      "@/*": ["./src/*"],
+      "@codemirror/*": ["./node_modules/@codemirror/*"],
+      "markdown-it": ["./node_modules/markdown-it"]
+    }
+  },
+  "include": [
+    "../examples/plugins/**/*.js",
+    "../examples/plugins/**/*.d.ts",
+    "src/plugins/examples/**/*.ts",
+    "env.d.ts"
+  ],
+  "exclude": []
+}

@@ -5,7 +5,16 @@ import * as commands from '@codemirror/commands'
 import * as language from '@codemirror/language'
 import * as state from '@codemirror/state'
 import * as view from '@codemirror/view'
-import type { PluginApiSource, PluginCodeMirror, PluginHost } from '@/plugins/api'
+import {
+  createPluginApi,
+  type PluginApi,
+  type PluginApiSource,
+  type PluginCodeMirror,
+  type PluginHost,
+} from '@/plugins/api'
+import type { Locale } from '@calepin/shared'
+import { i18n } from '@/i18n'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
 
 /** A plugin manifest for tests (`word-count` unless changed). */
 export function testManifest(overrides: Partial<PluginManifest> = {}): PluginManifest {
@@ -71,4 +80,19 @@ export const testCodeMirror: PluginCodeMirror = Object.freeze({
 /** What the plugins' API is built from in tests. */
 export function testApiSource(host: PluginHost = fakePluginHost()): PluginApiSource {
   return { host, codemirror: async () => testCodeMirror }
+}
+
+/**
+ * Runs an example plugin's `activate` against the plugin registry store (an
+ * active Pinia is needed), the app in `locale`.
+ */
+export async function activateExample(
+  activate: (api: PluginApi) => unknown,
+  owner: { id: string; name: string },
+  locale: Locale
+): Promise<void> {
+  i18n.global.locale.value = locale
+  await activate(
+    createPluginApi({ ...owner, version: '1.0.0' }, usePluginRegistryStore().host, testCodeMirror)
+  )
 }

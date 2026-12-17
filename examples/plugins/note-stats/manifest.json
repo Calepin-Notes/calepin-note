@@ -1,0 +1,8 @@
+{
+  "id": "note-stats",
+  "name": "Statistiques",
+  "version": "1.0.0",
+  "description": "Mots et temps de lecture d'une note, extraits à insérer au curseur.",
+  "main": "main.js",
+  "minAppVersion": "0.1.0"
+}

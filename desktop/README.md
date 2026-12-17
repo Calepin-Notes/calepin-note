@@ -308,7 +308,9 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   says.
 
 - Plugin API (issue #211, `web/src/plugins/api.ts`, the store
-  `web/src/stores/plugin_registry.ts`): what `activate(api)` may add, also
+  `web/src/stores/plugin_registry.ts`; the authors' guide is
+  `docs/plugins.en.md`, their types and two examples in `examples/plugins/`,
+  issue #212): what `activate(api)` may add, also
   given to `init.js` when it has a default export (as plugin `init.js`):
   - `api.commands.register({ id, label, bindings?, run, enabled? })`: a
     command of the palette and the shortcuts (the note window's too), id
