@@ -142,6 +142,31 @@ export function endpointUrl(baseUrl: string, path: string): string {
   return `${baseUrl.trim().replace(/\/+$/, '')}/${path}`
 }
 
+/** Anthropic's API (its own format, through its SDK): its calls go nowhere else. */
+export const anthropicBaseUrl = 'https://api.anthropic.com'
+
+/** Base address every call of the chosen provider goes under. */
+export function providerBaseUrl(settings: AssistantSettings): string {
+  return settings.provider === 'anthropic' ? anthropicBaseUrl : assistantBaseUrl(settings)
+}
+
+/**
+ * `send`, restricted to the addresses under `baseUrl` (same origin, path
+ * below it): any other fails as a network error would, before anything is
+ * sent. The desktop app's native calls ignore CORS, so they are held to the
+ * configured provider here.
+ */
+export function withinBase(baseUrl: string, send: typeof globalThis.fetch): typeof globalThis.fetch {
+  const root = parseUrl(endpointUrl(baseUrl, ''))
+  return (input, init) => {
+    const url = parseUrl(input instanceof Request ? input.url : String(input))
+    const inside =
+      root !== null && url !== null && url.origin === root.origin && url.pathname.startsWith(root.pathname)
+    if (!inside) return Promise.reject(new TypeError('Address outside the configured AI provider'))
+    return send(input, init)
+  }
+}
+
 /** The model of the chosen provider. */
 export function assistantModel(settings: AssistantSettings): string {
   return settings.models[settings.provider].trim()

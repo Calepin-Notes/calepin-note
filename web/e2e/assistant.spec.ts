@@ -248,6 +248,9 @@ test('a prompt of the user, with any other OpenAI-compatible service, is offered
   await openSettings(page)
   await section(page).getByRole('checkbox', { name: 'Turn on the AI assistant' }).check()
   await section(page).getByLabel('Provider').selectOption({ label: 'Other (OpenAI-compatible)' })
+  await expect(page.getByTestId('assistant-cors-hint')).toHaveText(
+    'The service must accept calls made from a browser (CORS). The desktop app reaches it either way.'
+  )
   await section(page).getByLabel('API address').fill('https://llm.example.test/v1')
   await section(page).getByLabel('Model').fill('local-model')
   await section(page).getByRole('button', { name: 'New prompt' }).click()
@@ -321,7 +324,7 @@ test('a provider that cannot be reached from the browser says so and leaves the 
   await prompt(page).getByRole('button', { name: 'Propose' }).click()
 
   await expect(page.getByTestId('assistant-error')).toContainText(
-    'Some providers refuse calls made from a browser'
+    'Some services refuse calls made from a browser: the desktop app can reach them.'
   )
   await expect(content(page)).toHaveText('some text')
 })

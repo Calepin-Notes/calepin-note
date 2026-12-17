@@ -3,6 +3,8 @@ import { computed, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Command } from '@codemirror/view'
 import { fetchUrlTitle } from '@/api/url_title'
+import { isDesktop } from '@/api/server_url'
+import { assistantErrorKey } from '@/helpers/assistant_errors'
 import { promptPlacement } from '@/helpers/assistant_placement'
 import type { EditorPreferences } from '@/helpers/editor_preferences'
 import { useAssistant } from '@/composables/useAssistant'
@@ -130,7 +132,7 @@ const proposalPhase = computed(() => {
 const failureText = computed(() => {
   const failure = assistant.failure.value
   if (!failure) return ''
-  const message = t(`assistant.errors.${failure.code}`)
+  const message = t(`assistant.errors.${assistantErrorKey(failure.code, isDesktop())}`)
   return failure.detail ? t('assistant.errors.detail', { message, detail: failure.detail }) : message
 })
 

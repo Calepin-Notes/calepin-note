@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
   AssistantError,
+  assistantErrorKey,
   openaiErrorMessage,
   openaiFailure,
   openaiStreamEvent,
@@ -107,5 +108,17 @@ describe('openaiStreamEvent', () => {
 
     expect(failure?.code).toBe('provider')
     expect(failure?.detail).toBe('overloaded')
+  })
+})
+
+describe('assistantErrorKey', () => {
+  test('names the message of each failure by its code', () => {
+    expect(assistantErrorKey('unauthorized', false)).toBe('unauthorized')
+    expect(assistantErrorKey('unauthorized', true)).toBe('unauthorized')
+    expect(assistantErrorKey('network', false)).toBe('network')
+  })
+
+  test('gives the desktop app its own network message', () => {
+    expect(assistantErrorKey('network', true)).toBe('networkDesktop')
   })
 })

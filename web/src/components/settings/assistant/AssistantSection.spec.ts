@@ -120,6 +120,7 @@ test('a local model needs no key and says what its server must allow', async () 
   expect(wrapper.find('input[type="password"]').exists()).toBe(false)
   expect(wrapper.text()).toContain('API address: http://localhost:11434/v1')
   expect(wrapper.text()).toContain('The local server must allow calls from this page')
+  expect(wrapper.text()).toContain('or use the desktop app, which does not need it.')
   expect(status(wrapper).attributes('data-status')).toBe('ready')
 })
 
@@ -132,6 +133,9 @@ test('any other OpenAI-compatible service takes a typed address and an optional 
   await field(wrapper, 'Model').setValue('local-model')
 
   expect(wrapper.text()).toContain('Leave empty if the service does not ask for one.')
+  expect(wrapper.get('[data-testid="assistant-cors-hint"]').text()).toContain(
+    'The service must accept calls made from a browser (CORS). The desktop app reaches it either way.'
+  )
   expect(status(wrapper).attributes('data-status')).toBe('incomplete')
   await field(wrapper, 'API address').setValue('https://llm.example.test/v1')
 

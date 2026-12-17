@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import {
+  anthropicBaseUrl,
   assistantBaseUrl,
   assistantKey,
   assistantModel,
@@ -11,7 +12,9 @@ import {
   endpointUrl,
   parseAssistantKeys,
   parseAssistantSettings,
+  providerBaseUrl,
   providerProfiles,
+  withinBase,
 } from './assistant_settings'
 
 describe('parseAssistantSettings', () => {
@@ -169,5 +172,73 @@ describe('assistantModel, assistantBaseUrl and assistantKey', () => {
 
     expect(assistantKey(settings, keys)).toBe('a')
     expect(assistantKey({ ...settings, provider: 'groq' }, keys)).toBe('g')
+  })
+})
+
+describe('providerBaseUrl', () => {
+  test("is Anthropic's API for Anthropic", () => {
+    expect(providerBaseUrl(defaultAssistantSettings)).toBe(anthropicBaseUrl)
+  })
+
+  test('is the address of a named provider, or the typed one of a custom API', () => {
+    expect(providerBaseUrl({ ...defaultAssistantSettings, provider: 'groq' })).toBe(
+      'https://api.groq.com/openai/v1'
+    )
+    expect(
+      providerBaseUrl({
+        ...defaultAssistantSettings,
+        provider: 'custom',
+        customBaseUrl: ' https://llm.example.test/v1 ',
+      })
+    ).toBe('https://llm.example.test/v1')
+  })
+})
+
+describe('withinBase', () => {
+  const ok = () => Promise.resolve(new Response('ok'))
+
+  test('sends a call under the base address, with its init', async () => {
+    const send = vi.fn(ok)
+    const init = { method: 'POST', body: '{}' }
+
+    await withinBase('https://llm.example.test/v1/', send)(
+      'https://llm.example.test/v1/chat/completions',
+      init
+    )
+
+    expect(send).toHaveBeenCalledWith('https://llm.example.test/v1/chat/completions', init)
+  })
+
+  test('accepts a URL object or a Request', async () => {
+    const send = vi.fn(ok)
+    const restricted = withinBase(anthropicBaseUrl, send)
+
+    await restricted(new URL('https://api.anthropic.com/v1/messages'))
+    await restricted(new Request('https://api.anthropic.com/v1/models'))
+
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  test.each([
+    'https://elsewhere.example.test/v1/chat/completions',
+    'http://llm.example.test/v1/chat/completions',
+    'https://llm.example.test:8443/v1/chat/completions',
+    'https://llm.example.test/v2/chat/completions',
+    'https://llm.example.test/v1x/chat/completions',
+    'not a url',
+  ])('refuses %s as a network error, sending nothing', async (url) => {
+    const send = vi.fn(ok)
+
+    await expect(withinBase('https://llm.example.test/v1', send)(url)).rejects.toBeInstanceOf(TypeError)
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  test('refuses everything when the base address is not one', async () => {
+    const send = vi.fn(ok)
+
+    await expect(withinBase('', send)('https://api.openai.com/v1/chat/completions')).rejects.toBeInstanceOf(
+      TypeError
+    )
+    expect(send).not.toHaveBeenCalled()
   })
 })

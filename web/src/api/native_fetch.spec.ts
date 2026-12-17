@@ -1,5 +1,5 @@
-import { afterEach, expect, test, vi } from 'vitest'
-import { encodeMessage, nativeFetch, type BodyMessage } from './native_fetch'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { encodeMessage, nativeFetch, nativeProviderFetch, type BodyMessage } from './native_fetch'
 
 /** The Tauri IPC: `invoke` and channels, faked. */
 const tauri = vi.hoisted(() => {
@@ -21,7 +21,8 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: tauri.invoke, Channel: tauri.Fa
 
 interface SentHead {
   method: string
-  path: string
+  path?: string
+  url?: string
   headers: [string, string][]
   channel: string
 }
@@ -33,9 +34,9 @@ interface Head {
 }
 
 /** The native side answers `head`, then sends `messages` on the body channel. */
-function answer(head: Head, messages: BodyMessage[] = [{ end: true }]) {
+function answer(head: Head, messages: BodyMessage[] = [{ end: true }], fetchCommand = 'api_fetch') {
   tauri.invoke.mockImplementation((command: string) => {
-    if (command !== 'api_fetch') return Promise.resolve()
+    if (command !== fetchCommand) return Promise.resolve()
     queueMicrotask(() => messages.forEach((message) => channel().onmessage(message)))
     return Promise.resolve({ statusText: '', headers: [], ...head })
   })
@@ -61,9 +62,9 @@ function decode(message: Uint8Array): { head: SentHead; body: string } {
   return { head: { ...head, headers }, body: new TextDecoder().decode(message.subarray(4 + length)) }
 }
 
-/** The request the `api_fetch` command received. */
-function sent() {
-  const call = tauri.invoke.mock.calls.find(([command]) => command === 'api_fetch')
+/** The request the `api_fetch` command (or `fetchCommand`) received. */
+function sent(fetchCommand = 'api_fetch') {
+  const call = tauri.invoke.mock.calls.find(([command]) => command === fetchCommand)
   return decode(call?.[1] as Uint8Array)
 }
 
@@ -82,9 +83,15 @@ afterEach(() => {
 })
 
 test('frames a head and a body', () => {
-  const message = encodeMessage({ method: 'GET', path: '/', headers: [], channel: 'c' }, new Uint8Array([65, 66]))
+  const message = encodeMessage(
+    { method: 'GET', path: '/', headers: [], channel: 'c' },
+    new Uint8Array([65, 66])
+  )
 
-  expect(decode(message)).toEqual({ head: { method: 'GET', path: '/', headers: [], channel: 'c' }, body: 'AB' })
+  expect(decode(message)).toEqual({
+    head: { method: 'GET', path: '/', headers: [], channel: 'c' },
+    body: 'AB',
+  })
 })
 
 test('sends the method, the path, the headers and the body channel through the app command', async () => {
@@ -119,7 +126,10 @@ test('sends a JSON body with the content type given', async () => {
 test('sends a file as is, with its type', async () => {
   answer({ status: 200 })
 
-  await nativeFetch('/api/attachments/a', { method: 'PUT', body: new Blob(['png bytes'], { type: 'image/png' }) })
+  await nativeFetch('/api/attachments/a', {
+    method: 'PUT',
+    body: new Blob(['png bytes'], { type: 'image/png' }),
+  })
 
   expect(sent().head.headers).toContainEqual(['content-type', 'image/png'])
   expect(sent().body).toBe('png bytes')
@@ -254,4 +264,74 @@ test('carries the real-time stream of a TransportEventSource and stops it native
 
   expect(sent().head.path).toBe('/__transmit/events?uid=u')
   await vi.waitFor(() => expect(cancelCalls()).toEqual([['api_fetch_cancel', { channel: channel().id }]]))
+})
+
+describe('nativeProviderFetch', () => {
+  test('sends the full URL of the AI provider through the assistant command, with the key header and the body', async () => {
+    answer({ status: 200 }, [bytes('data: hi\n\n'), { end: true }], 'assistant_fetch')
+
+    const response = await nativeProviderFetch('https://api.openai.com/v1/chat/completions', {
+      method: 'post',
+      headers: { authorization: 'Bearer sk-test', 'content-type': 'application/json' },
+      body: '{"stream":true}',
+    })
+
+    expect(tauri.invoke).not.toHaveBeenCalledWith('api_fetch', expect.anything())
+    expect(sent('assistant_fetch')).toEqual({
+      head: {
+        method: 'POST',
+        url: 'https://api.openai.com/v1/chat/completions',
+        headers: [
+          ['authorization', 'Bearer sk-test'],
+          ['content-type', 'application/json'],
+        ],
+        channel: channel().toJSON(),
+      },
+      body: '{"stream":true}',
+    })
+    expect(await response.text()).toBe('data: hi\n\n')
+  })
+
+  test('accepts a URL object', async () => {
+    answer({ status: 200 }, [{ end: true }], 'assistant_fetch')
+
+    await nativeProviderFetch(new URL('http://localhost:11434/v1/models'))
+
+    expect(sent('assistant_fetch').head).toMatchObject({
+      method: 'GET',
+      url: 'http://localhost:11434/v1/models',
+    })
+  })
+
+  test('reads a Request for its URL, method, headers and body', async () => {
+    answer({ status: 200 }, [{ end: true }], 'assistant_fetch')
+
+    await nativeProviderFetch(
+      new Request('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': 'k' },
+        body: 'hello',
+      })
+    )
+
+    const { head, body } = sent('assistant_fetch')
+    expect(head.url).toBe('https://api.anthropic.com/v1/messages')
+    expect(head.method).toBe('POST')
+    expect(head.headers).toContainEqual(['x-api-key', 'k'])
+    expect(body).toBe('hello')
+  })
+
+  test('stops the native call when the signal aborts while the reply streams in', async () => {
+    answer({ status: 200 }, [bytes('data: 1\n\n')], 'assistant_fetch')
+    const controller = new AbortController()
+
+    const response = await nativeProviderFetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      signal: controller.signal,
+    })
+    controller.abort()
+
+    await expect(response.text()).rejects.toThrow()
+    expect(cancelCalls()).toEqual([['api_fetch_cancel', { channel: channel().id }]])
+  })
 })

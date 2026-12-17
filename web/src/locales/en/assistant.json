@@ -31,7 +31,8 @@
     "errors": {
       "unauthorized": "The AI provider refused the key. Check it in the settings.",
       "rate_limited": "The AI provider is receiving too many requests, or your quota is used up. Try again later.",
-      "network": "The AI provider cannot be reached. Check your connection and the address in the settings. Some providers refuse calls made from a browser: in that case, choose another one.",
+      "network": "The AI provider cannot be reached. Check your connection and the address in the settings. Some services refuse calls made from a browser: the desktop app can reach them.",
+      "networkDesktop": "The AI provider cannot be reached. Check your connection and the address in the settings.",
       "refused": "The AI provider declined this request.",
       "truncated": "The reply was cut short: select a shorter passage.",
       "empty": "The AI provider sent an empty reply.",
@@ -62,8 +63,10 @@
       "modelHint": "Identifier of the model, as your provider names it.",
       "baseUrl": "API address",
       "baseUrlHint": "Any service in the OpenAI format. Address up to /v1, for example https://api.example.com/v1.",
+      "corsHint": "The service must accept calls made from a browser (CORS). The desktop app reaches it either way.",
       "endpoint": "API address: {url}",
-      "localHint": "The model runs on this device: nothing goes out to the Internet. The local server must allow calls from this page (allowed origins, CORS).",
+      "localHint": "The model runs on this device: nothing goes out to the Internet. The local server must allow calls from this page (allowed origins, CORS), or use the desktop app, which does not need it.",
+      "localHintDesktop": "The model runs on this device: nothing goes out to the Internet.",
       "baseUrlErrors": {
         "invalid": "Enter a full address starting with https://.",
         "insecure": "Without HTTPS, only an address on this device (localhost) is accepted."

@@ -47,6 +47,17 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   window only read them. Without a keychain (Windows and Linux for now,
   #197) the commands answer `no_keychain` and the keys stay in the
   webview's storage, as in the web app.
+- The AI assistant's calls to its provider (issue #136,
+  `src-tauri/src/provider_api.rs`) leave from the native side too, through
+  the `assistant_fetch` command (`nativeProviderFetch` in
+  `web/src/api/native_fetch.ts`): same framed message and streamed body as
+  `api_fetch`, a full URL instead of a path, given up with
+  `api_fetch_cancel`. The webview's CSP lets no provider in, and a provider
+  without CORS headers (Ollama, LM Studio, an address of the user's own)
+  answers there too. Only HTTPS, or plain HTTP on this device, GET and POST,
+  no credentials in the URL; no cookie goes out or comes back, redirects
+  are not followed. The SPA also holds each call to the configured
+  provider's address (`withinBase` in `web/src/helpers/assistant_settings.ts`).
 - On Windows and Linux the session cookie lives in memory only for now: the
   app asks to sign in again at each launch (persistence there is out of
   scope of #113). A token the server no longer accepts gets a

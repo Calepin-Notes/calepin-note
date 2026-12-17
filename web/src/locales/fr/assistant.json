@@ -31,7 +31,8 @@
     "errors": {
       "unauthorized": "Le fournisseur d'IA a refusé la clé. Vérifiez-la dans les réglages.",
       "rate_limited": "Le fournisseur d'IA reçoit trop de demandes, ou votre quota est épuisé. Réessayez plus tard.",
-      "network": "Le fournisseur d'IA est injoignable. Vérifiez votre connexion et l'adresse dans les réglages. Certains fournisseurs refusent les appels faits depuis un navigateur : dans ce cas, choisissez-en un autre.",
+      "network": "Le fournisseur d'IA est injoignable. Vérifiez votre connexion et l'adresse dans les réglages. Certains services refusent les appels faits depuis un navigateur : l'application de bureau peut les joindre.",
+      "networkDesktop": "Le fournisseur d'IA est injoignable. Vérifiez votre connexion et l'adresse dans les réglages.",
       "refused": "Le fournisseur d'IA a décliné cette demande.",
       "truncated": "La réponse a été coupée : sélectionnez un passage plus court.",
       "empty": "Le fournisseur d'IA a renvoyé une réponse vide.",
@@ -62,8 +63,10 @@
       "modelHint": "Identifiant du modèle, tel que votre fournisseur le nomme.",
       "baseUrl": "Adresse de l'API",
       "baseUrlHint": "Tout service au format OpenAI. Adresse jusqu'à /v1, par exemple https://api.exemple.com/v1.",
+      "corsHint": "Le service doit accepter les appels faits depuis un navigateur (CORS). L'application de bureau le joint dans tous les cas.",
       "endpoint": "Adresse de l'API : {url}",
-      "localHint": "Le modèle tourne sur cet appareil : rien ne sort sur Internet. Le serveur local doit autoriser les appels venant de cette page (origines autorisées, CORS).",
+      "localHint": "Le modèle tourne sur cet appareil : rien ne sort sur Internet. Le serveur local doit autoriser les appels venant de cette page (origines autorisées, CORS), ou utilisez l'application de bureau, qui n'en a pas besoin.",
+      "localHintDesktop": "Le modèle tourne sur cet appareil : rien ne sort sur Internet.",
       "baseUrlErrors": {
         "invalid": "Saisissez une adresse complète commençant par https://.",
         "insecure": "Sans HTTPS, seule une adresse sur cet appareil (localhost) est acceptée."

@@ -13,6 +13,15 @@ export const assistantErrorCodes = [
 ] as const
 export type AssistantErrorCode = (typeof assistantErrorCodes)[number]
 
+/**
+ * Key of the message of a failure under `assistant.errors`. The web
+ * message of a network failure points to the desktop app, which reaches
+ * the services a browser cannot: the desktop app has its own.
+ */
+export function assistantErrorKey(code: AssistantErrorCode, desktop: boolean): string {
+  return code === 'network' && desktop ? 'networkDesktop' : code
+}
+
 export class AssistantError extends Error {
   constructor(
     readonly code: AssistantErrorCode,
