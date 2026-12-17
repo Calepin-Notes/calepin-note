@@ -71,6 +71,7 @@
       "key": "Clé d'API",
       "keyHintOptional": "Laissez vide si le service n'en demande pas.",
       "warning": "Votre clé est conservée dans le stockage de ce navigateur, sur cet appareil uniquement : {name} ne la reçoit jamais. Toute personne utilisant ce profil de navigateur, ou une extension, pourrait la lire. Utilisez une clé avec un plafond de dépenses, et ne la saisissez pas sur un ordinateur partagé.",
+      "warningKeychain": "Votre clé est conservée dans le trousseau de votre système, sur cet appareil uniquement : {name} ne la reçoit jamais. Utilisez une clé avec un plafond de dépenses, et ne la saisissez pas sur un ordinateur partagé.",
       "privacy": "Chaque demande envoie le passage sélectionné, le titre et le texte voisin de la note directement de cet appareil à votre fournisseur.",
       "status": {
         "ready": "L'assistant est prêt.",

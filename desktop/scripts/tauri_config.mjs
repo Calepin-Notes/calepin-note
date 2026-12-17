@@ -93,6 +93,15 @@ const LOCAL_SERVER = [
   'allow-local-api-new-token',
 ]
 
+/**
+ * The AI assistant's provider keys in the system keychain (issue #111,
+ * src-tauri/src/assistant_keys.rs): the main window reads, saves and
+ * forgets them (settings, sign-out); a note window only reads them, for
+ * its own editor's assistant.
+ */
+const ASSISTANT_KEYS_READ = 'allow-assistant-keys-load'
+const ASSISTANT_KEYS = [ASSISTANT_KEYS_READ, 'allow-assistant-keys-save', 'allow-assistant-keys-clear']
+
 /** Web and mail links open in the system's apps. */
 const OPEN_LINKS = {
   identifier: 'opener:allow-open-url',
@@ -104,7 +113,8 @@ const OPEN_LINKS = {
  * and nothing else, handing web and mail links to the system, telling the
  * tray menu its language, opening a note in its own window and taking the
  * note a `calepin://note/<id>` link opened, running the local HTTP server
- * (the app's own commands, declared in build.rs), and going full screen for
+ * (the app's own commands, declared in build.rs), keeping the AI assistant
+ * keys in the keychain, and going full screen for
  * the presentation mode.
  * `core:default` lets it hear the "new note" event (tray item, quick-note
  * shortcut) and the "note link" one, and ask whether it is full screen. The global shortcuts and the
@@ -115,7 +125,7 @@ export function mainCapability() {
   return {
     identifier: MAIN_WINDOW,
     description:
-      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, runs the local HTTP server for scripts, and goes full screen to present a note.',
+      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, runs the local HTTP server for scripts, keeps the AI assistant keys in the keychain, and goes full screen to present a note.',
     windows: [MAIN_WINDOW],
     permissions: [
       'core:default',
@@ -125,6 +135,7 @@ export function mainCapability() {
       'allow-open-note-window',
       'allow-take-deep-link-note',
       ...LOCAL_SERVER,
+      ...ASSISTANT_KEYS,
       'core:window:allow-set-fullscreen',
     ],
   }
@@ -139,13 +150,14 @@ export function noteCapability() {
   return {
     identifier: 'note-window',
     description:
-      'A note window talks to its server, opens web links in the browser, opens note windows, names and closes itself.',
+      'A note window talks to its server, opens web links in the browser, opens note windows, reads the AI assistant keys, names and closes itself.',
     windows: [NOTE_WINDOWS],
     permissions: [
       'core:default',
       ...SERVER_REQUESTS,
       OPEN_LINKS,
       'allow-open-note-window',
+      ASSISTANT_KEYS_READ,
       'core:window:allow-set-title',
       'core:window:allow-close',
     ],

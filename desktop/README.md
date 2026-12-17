@@ -36,6 +36,17 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   app's cache directory) is deleted at startup. Until the app is signed
   (#115), each new build has another ad hoc signature: macOS may ask once
   for the keychain password after an update ("Always Allow" stops it).
+- The AI assistant's provider keys (issue #111, `src-tauri/src/assistant_keys.rs`)
+  are kept in the macOS keychain too, one item per account (account
+  `assistant-keys:<user id>`, the keys as a JSON object), never in the
+  webview's storage. The SPA reads them when an account opens, writes them
+  when one changes and deletes the item on sign-out with local data erased
+  (`web/src/composables/useKeychainRef.ts`); keys an earlier version left in
+  `localStorage` move to the keychain at the first launch. The main window
+  may read, save and forget them (`assistant_keys_*` commands), a note
+  window only read them. Without a keychain (Windows and Linux for now,
+  #197) the commands answer `no_keychain` and the keys stay in the
+  webview's storage, as in the web app.
 - On Windows and Linux the session cookie lives in memory only for now: the
   app asks to sign in again at each launch (persistence there is out of
   scope of #113). A token the server no longer accepts gets a

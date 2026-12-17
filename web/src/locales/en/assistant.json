@@ -71,6 +71,7 @@
       "key": "API key",
       "keyHintOptional": "Leave empty if the service does not ask for one.",
       "warning": "Your key is kept in this browser's storage, on this device only: {name} never receives it. Anyone using this browser profile, or an extension, could read it. Use a key with a spending limit, and do not enter it on a shared computer.",
+      "warningKeychain": "Your key is kept in your system's keychain, on this device only: {name} never receives it. Use a key with a spending limit, and do not enter it on a shared computer.",
       "privacy": "Each request sends the selected passage, the title and the surrounding text of the note straight from this device to your provider.",
       "status": {
         "ready": "The assistant is ready.",
