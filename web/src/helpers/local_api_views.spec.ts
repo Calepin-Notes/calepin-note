@@ -1,7 +1,17 @@
 import { expect, test } from 'vitest'
 import { buildNotebook, buildTemplate } from './entities'
 import { noteFixture, tagFixture } from '@/test/components'
-import { noteHitView, noteView, noteWriteView, notebookView, tagView, templateView } from './local_api_views'
+import type { LocalAttachment } from '@/db/database'
+import {
+  attachmentFileView,
+  attachmentView,
+  noteHitView,
+  noteView,
+  noteWriteView,
+  notebookView,
+  tagView,
+  templateView,
+} from './local_api_views'
 
 const context = { userId: 'user-1', id: 'nb-1', now: '2026-01-15T10:00:00.000Z' }
 
@@ -61,4 +71,35 @@ test('a write answer says whether the note is in the trash', () => {
     revision: 0,
     trashed: true,
   })
+})
+
+const attachment: LocalAttachment = {
+  id: 'att-1',
+  user_id: 'user-1',
+  revision: 1,
+  sync_seq: 4,
+  created_at: context.now,
+  updated_at: context.now,
+  deleted_at: null,
+  note_id: 'note-1',
+  filename: 'chart.webp',
+  mime_type: 'image/webp',
+  size_bytes: 10,
+  sha256: 'ab'.repeat(32),
+  upload_state: 'pending',
+}
+
+test('an attachment shows its metadata, never its owner, sync fields nor upload state', () => {
+  expect(attachmentView(attachment)).toEqual({
+    id: 'att-1',
+    note_id: 'note-1',
+    filename: 'chart.webp',
+    mime_type: 'image/webp',
+    size_bytes: 10,
+    sha256: 'ab'.repeat(32),
+  })
+})
+
+test('a read attachment carries its file as base64 next to its metadata', () => {
+  expect(attachmentFileView(attachment, 'QUJD')).toEqual({ ...attachmentView(attachment), data: 'QUJD' })
 })

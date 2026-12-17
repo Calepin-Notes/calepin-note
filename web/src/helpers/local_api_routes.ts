@@ -17,6 +17,9 @@ export const localApiOperations = [
   'listTags',
   'createTag',
   'listTemplates',
+  'listAttachments',
+  'readAttachment',
+  'addAttachment',
 ] as const
 export type LocalApiOperation = (typeof localApiOperations)[number]
 
@@ -62,6 +65,11 @@ const routes: Route[] = [
   },
   { path: new RegExp(`^/v1/notes/${segment}/append$`), methods: { POST: 'appendToNote' } },
   { path: new RegExp(`^/v1/notes/${segment}/status$`), methods: { PUT: 'setStatus' } },
+  {
+    path: new RegExp(`^/v1/notes/${segment}/attachments$`),
+    methods: { GET: 'listAttachments', POST: 'addAttachment' },
+  },
+  { path: new RegExp(`^/v1/attachments/${segment}$`), methods: { GET: 'readAttachment' } },
   { path: /^\/v1\/notebooks$/, methods: { GET: 'listNotebooks', POST: 'createNotebook' } },
   { path: new RegExp(`^/v1/notebooks/${segment}$`), methods: { PATCH: 'renameNotebook' } },
   { path: /^\/v1\/tags$/, methods: { GET: 'listTags', POST: 'createTag' } },

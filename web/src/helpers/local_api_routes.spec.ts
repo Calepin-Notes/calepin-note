@@ -26,6 +26,9 @@ test.each([
   ['GET', '/v1/tags', 'listTags', null],
   ['POST', '/v1/tags', 'createTag', null],
   ['GET', '/v1/templates', 'listTemplates', null],
+  ['GET', `/v1/notes/${id}/attachments`, 'listAttachments', id],
+  ['POST', `/v1/notes/${id}/attachments`, 'addAttachment', id],
+  ['GET', `/v1/attachments/${id}`, 'readAttachment', id],
 ])('routes %s %s to %s', (method, path, operation, routeId) => {
   expect(matchLocalApiRoute(method, path)).toEqual({ operation, id: routeId })
 })
@@ -50,4 +53,11 @@ test('answers 405 with the allowed methods for a method the path does not take',
 
 test('answers 404 for an id that is not percent-encoded properly', () => {
   expect(refusal('GET', '/v1/notes/%E0%A4%A').status).toBe(404)
+})
+
+test('answers 405 for an attachment method the API does not offer', () => {
+  expect(refusal('DELETE', `/v1/attachments/${id}`)).toMatchObject({
+    status: 405,
+    details: { allowed: ['GET'] },
+  })
 })

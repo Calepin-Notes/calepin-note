@@ -20,8 +20,7 @@ export interface AttachmentNotice {
 
 /** An image stored for a note, or why it was refused. */
 export type AttachedImage =
-  | { id: string; reference: string }
-  | { reason: AttachmentNotice['reason'] | 'quota' }
+  { id: string; reference: string; created: boolean } | { reason: AttachmentNotice['reason'] | 'quota' }
 
 /** Reason of a refusal, from what `AttachmentLibrary.add` threw. */
 function refusalReason(error: unknown): AttachmentNotice['reason'] | 'quota' {
@@ -108,8 +107,8 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     // The queue is not running (signed out, database closed): nothing can be stored.
     if (!library) return { reason: 'storage' }
     try {
-      const { id, alt } = await library.add(noteId, file, options)
-      return { id, reference: imageMarkdown(id, alt) }
+      const { id, alt, created } = await library.add(noteId, file, options)
+      return { id, reference: imageMarkdown(id, alt), created }
     } catch (error) {
       return { reason: refusalReason(error) }
     }
@@ -187,6 +186,11 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     return resolvedUrls.get(id) ?? null
   }
 
+  /** The file of an attachment (cached here, or downloaded), or null when unreachable. */
+  async function file(id: string): Promise<Blob | null> {
+    return (await library?.blob(id)) ?? null
+  }
+
   /** The file as a `data:` URI, for exports. */
   async function dataUri(id: string): Promise<string | null> {
     const blob = await library?.blob(id)
@@ -212,6 +216,7 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     release,
     objectUrl,
     cachedObjectUrl,
+    file,
     dataUri,
     dismissNotice,
   }

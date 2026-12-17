@@ -6,6 +6,7 @@ import { answerLocalApiRequest, errorAnswer, type LocalApiOperations } from '@/h
 import { LocalApiError, type LocalApiRequest } from '@/helpers/local_api_routes'
 import { useLibraryStore } from '@/stores/library'
 import { useLocalApiStore } from '@/stores/local_api'
+import { useLocalApiAttachmentsStore } from '@/stores/local_api_attachments'
 import { useLocalApiLibraryStore } from '@/stores/local_api_library'
 import { useLocalApiNotesStore } from '@/stores/local_api_notes'
 
@@ -25,6 +26,7 @@ export function useLocalApi(native: LocalApiNative | null = desktopLocalApi()): 
   const localApi = useLocalApiStore()
   const notes = useLocalApiNotesStore()
   const libraryRoutes = useLocalApiLibraryStore()
+  const attachmentRoutes = useLocalApiAttachmentsStore()
 
   const operations: LocalApiOperations = {
     searchNotes: notes.searchNotes,
@@ -40,6 +42,9 @@ export function useLocalApi(native: LocalApiNative | null = desktopLocalApi()): 
     listTags: libraryRoutes.listTags,
     createTag: libraryRoutes.createTag,
     listTemplates: libraryRoutes.listTemplates,
+    listAttachments: attachmentRoutes.listAttachments,
+    readAttachment: attachmentRoutes.readAttachment,
+    addAttachment: attachmentRoutes.addAttachment,
   }
 
   async function answer(request: LocalApiRequest): Promise<void> {

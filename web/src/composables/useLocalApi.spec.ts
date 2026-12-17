@@ -6,6 +6,7 @@ import type { LocalApiRequest } from '@/helpers/local_api_routes'
 import { useLibraryStore } from '@/stores/library'
 import { useLocalApiStore } from '@/stores/local_api'
 import { useNotebooksStore } from '@/stores/notebooks'
+import { useNotesStore } from '@/stores/notes'
 import { useLocalApi } from './useLocalApi'
 
 beforeEach(async () => {
@@ -62,6 +63,20 @@ test('creates a note a script sends', async () => {
 
   await eventually(() => expect(useLibraryStore().notes.map((note) => note.title)).toEqual(['From curl']))
   expect(vi.mocked(native.respond).mock.calls[0]?.[1].status).toBe(201)
+})
+
+test('lists the attachments of a note a script asks for', async () => {
+  const { native, send } = fakeNative()
+  const note = await useNotesStore().create(useNotebooksStore().defaultNotebook?.id ?? '', {
+    title: 'Charts',
+  })
+  withSetup(() => useLocalApi(native))
+  await eventually(() => expect(native.listen).toHaveBeenCalled())
+
+  send({ path: `/v1/notes/${note.id}/attachments` })
+
+  await eventually(() => expect(native.respond).toHaveBeenCalled())
+  expect(vi.mocked(native.respond).mock.calls[0]?.[1]).toEqual({ status: 200, body: '{"attachments":[]}' })
 })
 
 test('answers 503 while the library is closed', async () => {

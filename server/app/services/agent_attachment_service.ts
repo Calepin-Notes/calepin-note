@@ -2,12 +2,12 @@ import { createHash } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { inject } from '@adonisjs/core'
 import { v7 as uuidv7 } from 'uuid'
+import { detectImageMimeType } from '@calepin/shared'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Attachment from '#models/attachment'
 import OwnedRepository from '#services/owned_repository'
 import AgentNoteService from '#services/agent_note_service'
 import AttachmentService from '#services/attachment_service'
-import { detectImageMimeType } from '#helpers/image_signature'
 import type { AgentCaller } from '#types/agents'
 
 /** What `add_attachment` stores. */

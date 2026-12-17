@@ -19,6 +19,9 @@ function fakeOperations(): LocalApiOperations {
     listTags: vi.fn(() => ({ tags: [] })),
     createTag: vi.fn(async () => ({ id })),
     listTemplates: vi.fn(() => ({ templates: [] })),
+    listAttachments: vi.fn(async () => ({ attachments: [] })),
+    readAttachment: vi.fn(async () => ({ id, data: 'QUJD' })),
+    addAttachment: vi.fn(async () => ({ created: true, attachment: { id, created: true } })),
   }
 }
 
@@ -112,4 +115,51 @@ test('an unexpected failure answers 500 without its message', () => {
     status: 500,
     body: '{"error":{"code":"internal_error"}}',
   })
+})
+
+test('passes the note id and the checked file of a new attachment', async () => {
+  const operations = fakeOperations()
+
+  const answer = await answerLocalApiRequest(
+    request('POST', `/v1/notes/${id}/attachments`, { body: '{"filename":"a.png","data":"QUJD"}' }),
+    operations
+  )
+
+  expect(answer).toEqual({ status: 201, body: JSON.stringify({ id, created: true }) })
+  expect(operations.addAttachment).toHaveBeenCalledWith(id, { filename: 'a.png', data: 'QUJD' })
+})
+
+test('answers 200 when the note already held the sent file', async () => {
+  const operations = fakeOperations()
+  vi.mocked(operations.addAttachment).mockResolvedValue({
+    created: false,
+    attachment: { id, created: false },
+  })
+
+  const answer = await answerLocalApiRequest(
+    request('POST', `/v1/notes/${id}/attachments`, { body: '{"filename":"a.png","data":"QUJD"}' }),
+    operations
+  )
+
+  expect(answer).toEqual({ status: 200, body: JSON.stringify({ id, created: false }) })
+})
+
+test('lists the attachments of a note and reads one by its id', async () => {
+  const operations = fakeOperations()
+
+  const listed = await answerLocalApiRequest(request('GET', `/v1/notes/${id}/attachments`), operations)
+  const read = await answerLocalApiRequest(request('GET', `/v1/attachments/${id}`), operations)
+
+  expect([listed.status, read.status]).toEqual([200, 200])
+  expect(operations.listAttachments).toHaveBeenCalledWith(id)
+  expect(operations.readAttachment).toHaveBeenCalledWith(id)
+})
+
+test('answers 404 for an attachment id that is not a UUID, without reading anything', async () => {
+  const operations = fakeOperations()
+
+  const answer = await answerLocalApiRequest(request('GET', '/v1/attachments/nope'), operations)
+
+  expect(answer.status).toBe(404)
+  expect(operations.readAttachment).not.toHaveBeenCalled()
 })

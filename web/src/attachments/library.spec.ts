@@ -37,7 +37,7 @@ test('stores the file and its metadata locally, pending upload', async () => {
 
   const added = await library.add(noteId, file)
 
-  expect(added).toEqual({ id: '0190c0de-0000-7000-8000-0000000000aa', alt: 'Holiday' })
+  expect(added).toEqual({ id: '0190c0de-0000-7000-8000-0000000000aa', alt: 'Holiday', created: true })
   expect(await db.attachments.get(added.id)).toEqual({
     id: added.id,
     user_id: TEST_USER_ID,
@@ -55,6 +55,51 @@ test('stores the file and its metadata locally, pending upload', async () => {
   })
   expect((await db.attachment_blobs.get(added.id))?.blob.size).toBe(10)
   expect(onChange).toHaveBeenCalledTimes(1)
+})
+
+function libraryWithFreshIds(): AttachmentLibrary {
+  let counter = 0
+  return new AttachmentLibrary({
+    db,
+    userId: TEST_USER_ID,
+    transport: server,
+    codec: fakeCodec,
+    newId: () => `0190c0de-0000-7000-8000-00000000000${(counter += 1)}`,
+  })
+}
+
+test('gives back the note attachment holding the same file when asked to reuse it', async () => {
+  const fresh = libraryWithFreshIds()
+  const first = await fresh.add(noteId, imageFile('cat.png'))
+
+  const again = await fresh.add(noteId, imageFile('kitten.png'), { reuseSame: true })
+
+  expect(again).toEqual({ id: first.id, alt: 'kitten', created: false })
+  expect(await db.attachments.count()).toBe(1)
+})
+
+test('stores the same file again on another note, or without the reuse option', async () => {
+  const fresh = libraryWithFreshIds()
+  await fresh.add(noteId, imageFile('cat.png'))
+
+  const elsewhere = await fresh.add('0190c0de-0000-7000-8000-0000000000cc', imageFile('cat.png'), {
+    reuseSame: true,
+  })
+  const twice = await fresh.add(noteId, imageFile('cat.png'))
+
+  expect([elsewhere.created, twice.created]).toEqual([true, true])
+  expect(await db.attachments.count()).toBe(3)
+})
+
+test('does not reuse an attachment the server refused for good', async () => {
+  const fresh = libraryWithFreshIds()
+  const first = await fresh.add(noteId, imageFile('cat.png'))
+  await db.attachments.update(first.id, { upload_state: 'failed' })
+
+  const again = await fresh.add(noteId, imageFile('cat.png'), { reuseSame: true })
+
+  expect(again.created).toBe(true)
+  expect(again.id).not.toBe(first.id)
 })
 
 test('stores nothing for a file that is not an image', async () => {

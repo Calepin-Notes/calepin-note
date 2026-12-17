@@ -1,6 +1,7 @@
 import type { NoteStatus } from '@calepin/shared'
 import type { PastelToken } from '@calepin/shared/brand'
 import {
+  addAttachmentInput,
   appendInput,
   createNoteInput,
   createNotebookInput,
@@ -12,6 +13,7 @@ import {
   searchInput,
   statusInput,
   updateNoteInput,
+  type AddAttachmentInput,
   type CreateNoteInput,
   type SearchInput,
   type UpdateNoteInput,
@@ -39,6 +41,18 @@ export interface LocalApiOperations {
   listTags(): unknown
   createTag(input: { name: string; color?: PastelToken }): Promise<unknown>
   listTemplates(): unknown
+  listAttachments(noteId: string): Promise<unknown>
+  readAttachment(id: string): Promise<unknown>
+  /** Answers `{ created, attachment }`: false when the note already held this file. */
+  addAttachment(noteId: string, input: AddAttachmentInput): Promise<{ created: boolean; attachment: unknown }>
+}
+
+/** A result whose status depends on what the operation did (not only on the operation). */
+class Answered {
+  constructor(
+    readonly status: number,
+    readonly value: unknown
+  ) {}
 }
 
 interface Call {
@@ -64,6 +78,16 @@ const runners: Record<LocalApiOperation, (call: Call) => unknown> = {
   listTags: (call) => call.operations.listTags(),
   createTag: (call) => call.operations.createTag(createTagInput(body(call))),
   listTemplates: (call) => call.operations.listTemplates(),
+  listAttachments: (call) => call.operations.listAttachments(call.id),
+  readAttachment: (call) => call.operations.readAttachment(call.id),
+  addAttachment: async (call) => {
+    const { created, attachment } = await call.operations.addAttachment(
+      call.id,
+      addAttachmentInput(body(call))
+    )
+    // Sending the same file again stores nothing: 200, not 201.
+    return new Answered(created ? 201 : 200, attachment)
+  },
 }
 
 /** Operations answering 201 Created. */
@@ -90,6 +114,7 @@ export async function answerLocalApiRequest(
     const route = matchLocalApiRoute(request.method, request.path)
     if (route.id !== null && !isEntityId(route.id)) throw new LocalApiError(404, 'not_found')
     const result = await runners[route.operation]({ operations, id: route.id ?? '', request })
+    if (result instanceof Answered) return { status: result.status, body: JSON.stringify(result.value) }
     return { status: creating.has(route.operation) ? 201 : 200, body: JSON.stringify(result) }
   } catch (error) {
     return errorAnswer(error)

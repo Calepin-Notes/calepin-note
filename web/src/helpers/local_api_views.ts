@@ -1,5 +1,5 @@
 import { noteExcerpt, templateAgentInstructions } from '@calepin/shared'
-import type { Note, Notebook, Tag, Template } from '@calepin/shared'
+import type { Attachment, Note, Notebook, Tag, Template } from '@calepin/shared'
 
 /**
  * What the local HTTP server answers (SPEC §8.10): the shapes of the MCP
@@ -72,4 +72,21 @@ export function noteWriteView(note: Note) {
     revision: note.revision,
     trashed: note.trashed_at !== null,
   }
+}
+
+/** An attachment's metadata (as `list_attachments`), never its upload state nor owner. */
+export function attachmentView(attachment: Attachment) {
+  return {
+    id: attachment.id,
+    note_id: attachment.note_id,
+    filename: attachment.filename,
+    mime_type: attachment.mime_type,
+    size_bytes: attachment.size_bytes,
+    sha256: attachment.sha256,
+  }
+}
+
+/** An attachment with its file, base64-encoded (as `read_attachment`). */
+export function attachmentFileView(attachment: Attachment, data: string) {
+  return { ...attachmentView(attachment), data }
 }

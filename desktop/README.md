@@ -196,12 +196,28 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   | `GET /v1/notebooks`, `POST /v1/notebooks`, `PATCH /v1/notebooks/:id` | `list_notebooks`, `create_notebook`, `rename_notebook` |
   | `GET /v1/tags`, `POST /v1/tags`                                      | `list_tags`, `create_tag`                              |
   | `GET /v1/templates`                                                  | `list_templates`                                       |
+  | `GET /v1/notes/:id/attachments`                                      | `list_attachments`                                     |
+  | `GET /v1/attachments/:id` (file as base64 in `data`)                 | `read_attachment`                                      |
+  | `POST /v1/notes/:id/attachments` (`filename`, base64 `data`)         | `add_attachment`                                       |
 
   ```bash
   curl -H "Authorization: Bearer $TOKEN" "http://127.0.0.1:46110/v1/notes?query=idea"
   curl -H "Authorization: Bearer $TOKEN" -X POST http://127.0.0.1:46110/v1/notes \
     -d '{"title":"From a script","tags":["inbox"]}'
+  curl -H "Authorization: Bearer $TOKEN" -X POST "http://127.0.0.1:46110/v1/notes/$NOTE/attachments" \
+    -d "{\"filename\":\"chart.png\",\"data\":\"$(base64 -i chart.png)\"}"
   ```
+
+  Attachments (issue #198) travel as base64 inside the JSON body, both ways,
+  like the MCP tools: files are small (1 MB, phase 9) and the native relay
+  stays a UTF-8 pipe. The type is read from the bytes (PNG, JPEG, WebP,
+  GIF; else 415); the image is stored like a pasted one (resized, metadata
+  stripped, queued for upload), so the answer gives the stored name and
+  type. Sending a file the note already holds gives that attachment back
+  (200, `created: false`) instead of a copy (201). Errors: 413
+  `attachment_too_large` / `attachment_quota_exceeded`, 415
+  `unsupported_attachment_type`, 503 `attachment_unavailable` for a file
+  this device never downloaded while the server is out of reach.
 
 - No service worker in this build: updating means installing a new `.dmg`
   (#116).
