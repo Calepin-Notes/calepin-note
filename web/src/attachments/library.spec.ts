@@ -78,6 +78,20 @@ test('gives back the note attachment holding the same file when asked to reuse i
   expect(await db.attachments.count()).toBe(1)
 })
 
+test('stores the file once when two identical additions asking to reuse it run together', async () => {
+  const fresh = libraryWithFreshIds()
+
+  const [first, second] = await Promise.all([
+    fresh.add(noteId, imageFile('cat.png'), { reuseSame: true }),
+    fresh.add(noteId, imageFile('cat.png'), { reuseSame: true }),
+  ])
+
+  expect(await db.attachments.count()).toBe(1)
+  expect(await db.attachment_blobs.count()).toBe(1)
+  expect(second.id).toBe(first.id)
+  expect([first.created, second.created].sort()).toEqual([false, true])
+})
+
 test('stores the same file again on another note, or without the reuse option', async () => {
   const fresh = libraryWithFreshIds()
   await fresh.add(noteId, imageFile('cat.png'))

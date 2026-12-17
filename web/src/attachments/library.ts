@@ -88,10 +88,16 @@ export class AttachmentLibrary {
       sha256,
       upload_state: 'pending',
     }
-    await db.transaction('rw', db.attachments, db.attachment_blobs, async () => {
+    // Looked up again inside the write: read-write transactions on these tables run one
+    // after the other (across tabs too), so two identical calls at once store one copy.
+    const stored = await db.transaction('rw', db.attachments, db.attachment_blobs, async () => {
+      const meanwhile = options.reuseSame ? await this.sameFile(noteId, sha256) : undefined
+      if (meanwhile) return meanwhile
       await db.attachment_blobs.put({ id, blob: processed.blob })
       await db.attachments.put(row)
+      return undefined
     })
+    if (stored) return { id: stored.id, alt: altFromFilename(file.name), created: false }
     this.options.onChange?.()
     return { id, alt: altFromFilename(file.name), created: true }
   }

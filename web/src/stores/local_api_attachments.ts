@@ -57,7 +57,8 @@ export const useLocalApiAttachmentsStore = defineStore('localApiAttachments', ()
     })
     if (!('id' in attached)) throw attachmentRefusal(attached.reason)
     const row = await useLocalDatabase().attachments.get(attached.id)
-    if (!row) throw notFound()
+    // Just stored, yet gone (the account signed out meanwhile): the app, not the note, is missing.
+    if (!row) throw new LocalApiError(503, 'app_unavailable')
     return { created: attached.created, attachment: { ...attachmentView(row), created: attached.created } }
   }
 

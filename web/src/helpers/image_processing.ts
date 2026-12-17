@@ -1,4 +1,9 @@
-import { isAttachmentMimeType, maxAttachmentBytes, maxAttachmentDimension } from '@calepin/shared'
+import {
+  isAttachmentMimeType,
+  maxAttachmentBytes,
+  maxAttachmentDimension,
+  maxAttachmentFilenameLength,
+} from '@calepin/shared'
 
 /**
  * Client-side preparation of an image before it becomes an attachment
@@ -148,10 +153,21 @@ const extensions: Record<string, string> = {
   'image/gif': 'gif',
 }
 
-/** File name matching the stored bytes: the extension follows the (re-encoded) type. */
+/**
+ * File name matching the stored bytes: the extension follows the (re-encoded) type.
+ * The base name is cut so a longer extension (`.png` → `.webp`) never pushes the
+ * name past the server's limit, which would refuse the upload.
+ */
 export function attachmentFilename(original: string, mime: string): string {
-  const base = original.replace(/\.[^./\\]*$/, '').trim() || 'image'
-  return `${base}.${extensions[mime] ?? 'webp'}`
+  const extension = extensions[mime] ?? 'webp'
+  const room = maxAttachmentFilenameLength - extension.length - 1
+  const base =
+    original
+      .replace(/\.[^./\\]*$/, '')
+      .trim()
+      .slice(0, room)
+      .trim() || 'image'
+  return `${base}.${extension}`
 }
 
 /** Alt text proposed for a new image: its file name without the extension. */
