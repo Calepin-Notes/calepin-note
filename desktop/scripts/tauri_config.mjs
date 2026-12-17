@@ -107,9 +107,10 @@ const ASSISTANT_KEYS = [ASSISTANT_KEYS_READ, 'allow-assistant-keys-save', 'allow
  * src-tauri/src/provider_api.rs), from any window with an editor: HTTPS,
  * or plain HTTP on this device, without cookies. Given up with
  * `api_fetch_cancel`. The providers stay out of `connect-src`: the webview
- * never calls them itself.
+ * never calls them itself. Each call is held to the base address the window
+ * declared (`set_assistant_provider`, issue #205).
  */
-const ASSISTANT_CALLS = 'allow-assistant-fetch'
+const ASSISTANT_CALLS = ['allow-assistant-fetch', 'allow-set-assistant-provider']
 
 /** Web and mail links open in the system's apps. */
 const OPEN_LINKS = {
@@ -145,7 +146,7 @@ export function mainCapability() {
       'allow-take-deep-link-note',
       ...LOCAL_SERVER,
       ...ASSISTANT_KEYS,
-      ASSISTANT_CALLS,
+      ...ASSISTANT_CALLS,
       'core:window:allow-set-fullscreen',
     ],
   }
@@ -168,7 +169,7 @@ export function noteCapability() {
       OPEN_LINKS,
       'allow-open-note-window',
       ASSISTANT_KEYS_READ,
-      ASSISTANT_CALLS,
+      ...ASSISTANT_CALLS,
       'core:window:allow-set-title',
       'core:window:allow-close',
     ],

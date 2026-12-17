@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { TEST_USER_ID } from '@/db/test_database'
 import { promptLimits } from '@/helpers/assistant_prompts'
@@ -7,11 +7,19 @@ import { startTestLibrary } from '@/test/library'
 import { useAssistantStore } from './assistant'
 import { useLibraryStore } from './library'
 
+/** The desktop app's declaration of the provider's base address (issue #205), replaced. */
+const provider = vi.hoisted(() => ({ declareAssistantProvider: vi.fn() }))
+vi.mock('@/helpers/desktop_provider', () => provider)
+
 beforeEach(async () => {
   localStorage.clear()
   await startTestLibrary()
 })
-afterEach(() => useLibraryStore().stop())
+afterEach(() => {
+  useLibraryStore().stop()
+  vi.unstubAllEnvs()
+  provider.declareAssistantProvider.mockReset()
+})
 
 const stored = (name: string) => localStorage.getItem(`${name}.${TEST_USER_ID}`)
 
@@ -124,4 +132,38 @@ test('stops adding prompts at the limit', () => {
 
   expect(assistant.prompts).toHaveLength(promptLimits.count)
   expect(assistant.canAddPrompt).toBe(false)
+})
+
+test('declares no provider to the native side while switched off, in the desktop app', () => {
+  vi.stubEnv('MODE', 'desktop')
+
+  useAssistantStore()
+
+  expect(provider.declareAssistantProvider).toHaveBeenCalledExactlyOnceWith('')
+})
+
+test('declares the provider base to the native side when the settings change, in the desktop app', async () => {
+  vi.stubEnv('MODE', 'desktop')
+  const assistant = useAssistantStore()
+
+  assistant.update('enabled', true)
+  await nextTick()
+  assistant.update('provider', 'custom')
+  assistant.update('customBaseUrl', 'http://localhost:11434/v1')
+  await nextTick()
+
+  expect(provider.declareAssistantProvider.mock.calls).toEqual([
+    [''],
+    ['https://api.anthropic.com'],
+    ['http://localhost:11434/v1'],
+  ])
+})
+
+test('declares nothing on the web', async () => {
+  const assistant = useAssistantStore()
+
+  assistant.update('enabled', true)
+  await nextTick()
+
+  expect(provider.declareAssistantProvider).not.toHaveBeenCalled()
 })

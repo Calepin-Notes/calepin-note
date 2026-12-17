@@ -13,6 +13,7 @@ import type { EditRequest } from '@/helpers/assistant_prompts'
 import { openaiFailure, openaiStreamEvent, statusFailure } from '@/helpers/assistant_errors'
 import { AssistantError } from '@/helpers/assistant_errors'
 import { sseData } from '@/helpers/sse'
+import { declareAssistantProvider } from '@/helpers/desktop_provider'
 
 /**
  * Calls to the user's AI provider (SPEC §8.7, §9). They leave straight from
@@ -36,14 +37,18 @@ export interface EditCall {
 /**
  * The `fetch` a call goes through: the browser's on the web; in the desktop
  * app, the native side's (`assistant_fetch`), only to the configured
- * provider.
+ * provider, whose base the native side holds it to as well (issue #205).
  */
 async function providerFetch(call: EditCall): Promise<typeof globalThis.fetch> {
   if (call.fetch) return call.fetch
   // Compared in place with a literal, so the web build drops the Tauri code.
   if (import.meta.env.MODE !== 'desktop') return globalThis.fetch
-  const { nativeProviderFetch } = await import('@/api/native_fetch')
-  return withinBase(providerBaseUrl(call.settings), nativeProviderFetch)
+  const base = providerBaseUrl(call.settings)
+  const [{ nativeProviderFetch }] = await Promise.all([
+    import('@/api/native_fetch'),
+    declareAssistantProvider(base),
+  ])
+  return withinBase(base, nativeProviderFetch)
 }
 
 /** Room for a rewritten passage plus the model's own reasoning. */
