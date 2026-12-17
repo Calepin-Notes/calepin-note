@@ -1,0 +1,118 @@
+// Smoke test of the production stack (SPEC §11.16): builds docker/Dockerfile,
+// starts docker/docker-compose.prod.yml with throwaway settings, checks that
+// the app answers through Caddy over HTTPS, then removes everything.
+//   pnpm test:docker
+// Extra `docker build` flags (a TLS-intercepting proxy, for instance):
+//   DOCKER_BUILD_FLAGS="--network host --secret id=build_ca,src=/path/ca.crt" pnpm test:docker
+import { spawnSync } from 'node:child_process'
+import { randomBytes } from 'node:crypto'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { request } from 'node:https'
+import { request as httpRequest } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { withValues } from './deploy_env.mjs'
+
+const root = fileURLToPath(new URL('..', import.meta.url))
+const project = 'calepin-smoke'
+const imageTag = 'smoke'
+const httpPort = process.env.SMOKE_HTTP_PORT ?? '8080'
+const httpsPort = process.env.SMOKE_HTTPS_PORT ?? '8443'
+
+class SmokeError extends Error {}
+
+function run(command, args, env = process.env) {
+  console.log(`$ ${command} ${args.join(' ')}`)
+  const result = spawnSync(command, args, { cwd: root, stdio: 'inherit', env })
+  if (result.error || result.status !== 0) {
+    throw new SmokeError(`\`${command} ${args[0]}\` failed`)
+  }
+}
+
+/** Status, headers and body of a GET, trusting Caddy's local certificate. */
+function get(url) {
+  const send = url.startsWith('https:') ? request : httpRequest
+  return new Promise((resolve, reject) => {
+    const req = send(url, { rejectUnauthorized: false }, (response) => {
+      const chunks = []
+      response.on('data', (chunk) => chunks.push(chunk))
+      response.on('end', () =>
+        resolve({
+          status: response.statusCode,
+          headers: response.headers,
+          body: Buffer.concat(chunks).toString('utf8'),
+        })
+      )
+    })
+    req.on('error', reject)
+    req.end()
+  })
+}
+
+function expect(condition, message) {
+  if (!condition) throw new SmokeError(message)
+  console.log(`ok - ${message}`)
+}
+
+async function checkStack() {
+  const health = await get(`https://localhost:${httpsPort}/health`)
+  expect(health.status === 200 && JSON.parse(health.body).status === 'ok', 'GET /health answers ok over HTTPS')
+
+  const home = await get(`https://localhost:${httpsPort}/`)
+  expect(home.status === 200 && home.body.includes('id="app"'), 'GET / serves the web app')
+
+  const api = await get(`https://localhost:${httpsPort}/api/auth/me`)
+  expect(api.status === 401, 'the API answers and asks for a session')
+
+  const plain = await get(`http://localhost:${httpPort}/`)
+  expect(plain.status === 308 && plain.headers.location?.startsWith('https://'), 'HTTP redirects to HTTPS')
+}
+
+function smokeSettings(directory) {
+  const example = readFileSync(join(root, 'docker/.env.prod.example'), 'utf8')
+  const path = join(directory, 'env.smoke')
+  writeFileSync(
+    path,
+    withValues(example, {
+      APP_DOMAIN: 'localhost',
+      APP_KEY: randomBytes(24).toString('base64url'),
+      DB_PASSWORD: randomBytes(16).toString('hex'),
+      SMTP_HOST: '127.0.0.1',
+      SMTP_PORT: '1025',
+    })
+  )
+  return path
+}
+
+async function main() {
+  const directory = mkdtempSync(join(tmpdir(), 'calepin-smoke-'))
+  const envFile = smokeSettings(directory)
+  const env = {
+    ...process.env,
+    CALEPIN_ENV_FILE: envFile,
+    CALEPIN_IMAGE_TAG: imageTag,
+    HTTP_PORT: httpPort,
+    HTTPS_PORT: httpsPort,
+  }
+  const compose = ['compose', '-p', project, '-f', 'docker/docker-compose.prod.yml', '--env-file', envFile]
+  const buildFlags = (process.env.DOCKER_BUILD_FLAGS ?? '').split(/\s+/).filter(Boolean)
+  try {
+    run('docker', ['build', ...buildFlags, '-f', 'docker/Dockerfile', '-t', `calepin-notes:${imageTag}`, '.'])
+    run('docker', [...compose, 'up', '-d', '--no-build', '--wait', '--wait-timeout', '180'], env)
+    await checkStack()
+  } finally {
+    spawnSync('docker', [...compose, 'down', '-v', '--remove-orphans'], { cwd: root, stdio: 'inherit', env })
+    rmSync(directory, { recursive: true, force: true })
+  }
+}
+
+try {
+  await main()
+  console.log('\nSmoke test passed')
+} catch (error) {
+  if (!(error instanceof SmokeError)) throw error
+  console.error(`\nSmoke test failed: ${error.message}`)
+  process.exitCode = 1
+}

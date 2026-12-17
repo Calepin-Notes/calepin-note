@@ -1,0 +1,81 @@
+# Production on one Linux host (SPEC §11.16). From the repository root:
+#   cp docker/.env.prod.example docker/.env.prod   # then fill it in
+#   docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod up -d --build
+# Installation guide: docs/deploy.md.
+name: calepin-notes
+
+x-app: &app
+  image: calepin-notes:${CALEPIN_IMAGE_TAG:-local}
+  env_file: ${CALEPIN_ENV_FILE:-.env.prod}
+  environment: &app-environment
+    NODE_ENV: production
+    HOST: 0.0.0.0
+    PORT: '3333'
+    APP_URL: https://${APP_DOMAIN:?set APP_DOMAIN in the env file}
+    DB_HOST: postgres
+    DB_PORT: '5432'
+    ATTACHMENTS_DIR: /data/attachments
+  # Node.js is not meant to run as PID 1: Docker's init forwards signals.
+  init: true
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:?set DB_USER in the env file}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in the env file}
+      POSTGRES_DB: ${DB_DATABASE:?set DB_DATABASE in the env file}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Applies the pending migrations, then exits; the app starts only once it
+  # has succeeded. Back up before an update (docs/deploy.md).
+  migrate:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: ['node', 'ace', 'migration:run', '--force']
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    pull_policy: never
+    volumes:
+      - attachments:/data/attachments
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+      - '${HTTPS_PORT:-443}:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  attachments:
+  caddy-data:
+  caddy-config:
