@@ -58,6 +58,10 @@ export default defineConfig({
         AUTH_LIMIT_PER_MINUTE: '1000',
         EMAILS_LIMIT_PER_15_MINUTES: '1000',
         TWO_FACTOR_LIMIT_PER_MINUTE: '1000',
+        // Counters in memory, gone with the server: the database store keeps them across
+        // runs, and an earlier run (or a `pnpm dev` with the default limits) would make
+        // sign-ups of the next one fail with 429.
+        LIMITER_STORE: 'memory',
       },
       // Any answer means the API is up (401 without a session).
       url: 'http://localhost:3333/api/auth/me',

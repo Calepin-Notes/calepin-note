@@ -20,6 +20,9 @@ const emails = new Map<ThemeFamily, string>()
 let email: string
 
 test.beforeAll(async ({ browser }) => {
+  // One sign-up (and a theme pick) per family, one after the other: the default 30 s of a
+  // hook are too few for all of them while the other workers load the machine.
+  test.setTimeout(families.length * 20_000)
   for (const family of families) {
     const page = await browser.newPage()
     emails.set(family, await signUp(page, `a11y-${family}`))
