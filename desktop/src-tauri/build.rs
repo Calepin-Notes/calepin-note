@@ -9,7 +9,8 @@ fn main() {
     // main window, `allow-assistant-keys-load` to the note windows too;
     // `allow-assistant-fetch` (the assistant's calls to its provider) and
     // `allow-set-assistant-provider` (the provider they are held to) to
-    // every window.
+    // every window; `user_files_info` (the user's `init.js` and `styles.css`)
+    // to every window, `user_files_open_dir` to the main window.
     let attributes =
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
             "set_tray_locale",
@@ -27,6 +28,8 @@ fn main() {
             "assistant_keys_load",
             "assistant_keys_save",
             "assistant_keys_clear",
+            "user_files_info",
+            "user_files_open_dir",
         ]));
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }

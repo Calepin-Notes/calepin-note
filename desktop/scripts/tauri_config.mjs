@@ -57,13 +57,21 @@ export function resolveServerUrl(brand, { configured, dev }) {
  */
 export const GITHUB_RAW_ORIGIN = 'https://raw.githubusercontent.com'
 
+/**
+ * Scheme the user's own `init.js` and `styles.css` are served from (issue
+ * #209, src-tauri/src/user_files.rs): `userfiles://localhost/…` on macOS and
+ * Linux, `http://userfiles.localhost/…` on Windows. Only scripts and styles
+ * may come from it; the SPA loads them only when the user turned them on.
+ */
+export const USER_FILES_SOURCES = ['userfiles:', 'http://userfiles.localhost']
+
 export function contentSecurityPolicy({ dev }) {
   const connect = ["'self'", 'ipc:', 'http://ipc.localhost', GITHUB_RAW_ORIGIN]
   if (dev) connect.push(`ws://localhost:${DEV_PORT}`, `http://localhost:${DEV_PORT}`)
   return {
     'default-src': ["'self'"],
-    'script-src': ["'self'", "'wasm-unsafe-eval'"],
-    'style-src': ["'self'", "'unsafe-inline'"],
+    'script-src': ["'self'", "'wasm-unsafe-eval'", ...USER_FILES_SOURCES],
+    'style-src': ["'self'", "'unsafe-inline'", ...USER_FILES_SOURCES],
     'img-src': ["'self'", 'blob:', 'data:', 'https:', 'http:'],
     'media-src': ["'self'", 'blob:', 'data:'],
     'font-src': ["'self'", 'data:'],
@@ -112,6 +120,14 @@ const ASSISTANT_KEYS = [ASSISTANT_KEYS_READ, 'allow-assistant-keys-save', 'allow
  */
 const ASSISTANT_CALLS = ['allow-assistant-fetch', 'allow-set-assistant-provider']
 
+/**
+ * The user's own `init.js` and `styles.css` (issue #209): every window
+ * asks which ones are there before loading them; only the main window opens
+ * their folder (from the settings).
+ */
+const USER_FILES_READ = 'allow-user-files-info'
+const USER_FILES = [USER_FILES_READ, 'allow-user-files-open-dir']
+
 /** Web and mail links open in the system's apps. */
 const OPEN_LINKS = {
   identifier: 'opener:allow-open-url',
@@ -124,8 +140,8 @@ const OPEN_LINKS = {
  * tray menu its language, opening a note in its own window and taking the
  * note a `calepin://note/<id>` link opened, running the local HTTP server
  * (the app's own commands, declared in build.rs), keeping the AI assistant
- * keys in the keychain and calling the AI provider, and going full screen for
- * the presentation mode.
+ * keys in the keychain and calling the AI provider, going full screen for
+ * the presentation mode, and the user's own `init.js` and `styles.css`.
  * `core:default` lets it hear the "new note" event (tray item, quick-note
  * shortcut) and the "note link" one, and ask whether it is full screen. The global shortcuts and the
  * URL scheme are handled by the native side alone: the webview gets no
@@ -135,7 +151,7 @@ export function mainCapability() {
   return {
     identifier: MAIN_WINDOW,
     description:
-      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, runs the local HTTP server for scripts, keeps the AI assistant keys in the keychain, calls the AI provider, and goes full screen to present a note.',
+      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, runs the local HTTP server for scripts, keeps the AI assistant keys in the keychain, calls the AI provider, goes full screen to present a note, and loads the user\'s init.js and styles.css.',
     windows: [MAIN_WINDOW],
     permissions: [
       'core:default',
@@ -148,6 +164,7 @@ export function mainCapability() {
       ...ASSISTANT_KEYS,
       ...ASSISTANT_CALLS,
       'core:window:allow-set-fullscreen',
+      ...USER_FILES,
     ],
   }
 }
@@ -155,13 +172,13 @@ export function mainCapability() {
 /**
  * A note window: the same requests and links as the main window, another
  * note window, and its own title (the note's) and closing (its session
- * ended). No tray menu.
+ * ended), and the user's `init.js` and `styles.css`. No tray menu.
  */
 export function noteCapability() {
   return {
     identifier: 'note-window',
     description:
-      'A note window talks to its server, opens web links in the browser, opens note windows, reads the AI assistant keys, calls the AI provider, names and closes itself.',
+      'A note window talks to its server, opens web links in the browser, opens note windows, reads the AI assistant keys, calls the AI provider, names and closes itself, and loads the user\'s init.js and styles.css.',
     windows: [NOTE_WINDOWS],
     permissions: [
       'core:default',
@@ -172,6 +189,7 @@ export function noteCapability() {
       ...ASSISTANT_CALLS,
       'core:window:allow-set-title',
       'core:window:allow-close',
+      USER_FILES_READ,
     ],
   }
 }

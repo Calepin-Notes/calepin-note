@@ -12,6 +12,7 @@ import {
   buildTauriConfig,
   GITHUB_RAW_ORIGIN,
   contentSecurityPolicy,
+  USER_FILES_SOURCES,
   deepLinkConfig,
   mainCapability,
   noteCapability,
@@ -62,7 +63,7 @@ test('names the app, its window and its bundle from the brand file', () => {
   assert.equal(built.app.windows[0].title, brand.name)
 })
 
-test('lets the main window reach its server only, open web links, translate the tray menu, open note windows, take note links, run the local server, keep the assistant keys, call the AI provider and go full screen', () => {
+test('lets the main window reach its server only, open web links, translate the tray menu, open note windows, take note links, run the local server, keep the assistant keys, call the AI provider, go full screen and load the user files', () => {
   const capability = mainCapability()
 
   assert.deepEqual(capability.windows, ['main'])
@@ -85,10 +86,12 @@ test('lets the main window reach its server only, open web links, translate the 
     'allow-assistant-fetch',
     'allow-set-assistant-provider',
     'core:window:allow-set-fullscreen',
+    'allow-user-files-info',
+    'allow-user-files-open-dir',
   ])
 })
 
-test('lets a note window reach the same server, open note windows, read the assistant keys, call the AI provider, set its title and close itself', () => {
+test('lets a note window reach the same server, open note windows, read the assistant keys, call the AI provider, set its title, close itself and load the user files', () => {
   const capability = noteCapability()
 
   assert.deepEqual(capability.windows, ['note-*'])
@@ -103,6 +106,7 @@ test('lets a note window reach the same server, open note windows, read the assi
     'allow-set-assistant-provider',
     'core:window:allow-set-title',
     'core:window:allow-close',
+    'allow-user-files-info',
   ])
 })
 
@@ -124,6 +128,10 @@ test('never lets a note window run the local server or read its token', () => {
 test('never lets a note window change or forget the assistant keys', () => {
   assert.ok(!noteCapability().permissions.includes('allow-assistant-keys-save'))
   assert.ok(!noteCapability().permissions.includes('allow-assistant-keys-clear'))
+})
+
+test('never lets a note window open the folder of the user files', () => {
+  assert.ok(!noteCapability().permissions.includes('allow-user-files-open-dir'))
 })
 
 test('declares the capability of the main window and of the note windows', () => {
@@ -192,6 +200,28 @@ test('keeps the server out of the webview: requests leave through the IPC only',
   assert.equal(csp['script-src'].includes("'unsafe-inline'"), false)
   assert.equal(csp['script-src'].includes("'unsafe-eval'"), false)
   assert.deepEqual(config().app.security.csp, csp)
+})
+
+test('lets scripts and styles come from the user files scheme, and nothing else', () => {
+  const csp = contentSecurityPolicy({ dev: false })
+
+  for (const directive of ['script-src', 'style-src']) {
+    for (const source of USER_FILES_SOURCES) assert.ok(csp[directive].includes(source), `${directive} ${source}`)
+  }
+  for (const [directive, sources] of Object.entries(csp)) {
+    if (directive === 'script-src' || directive === 'style-src') continue
+    assert.equal(
+      sources.some((source) => source.includes('userfiles')),
+      false,
+      directive
+    )
+  }
+})
+
+test('lists in the policy the scheme the native side serves the user files from', () => {
+  const scheme = /pub const SCHEME: &str = "([a-z-]+)";/.exec(read('desktop', 'src-tauri', 'src', 'user_files.rs'))?.[1]
+
+  assert.deepEqual(USER_FILES_SOURCES, [`${scheme}:`, `http://${scheme}.localhost`])
 })
 
 test('opens the policy to the web dev server in development only', () => {

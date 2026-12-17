@@ -170,6 +170,28 @@
       },
       "example": "Première requête",
       "docs": "Routes : GET et POST /v1/notes, GET, PATCH et DELETE /v1/notes/:id, POST /v1/notes/:id/append, PUT /v1/notes/:id/status, /v1/notebooks, /v1/tags, /v1/templates."
+    },
+    "userFiles": {
+      "title": "Fichiers personnalisés",
+      "description": "Vos propres styles.css et init.js, lus dans le dossier de l'application à chaque démarrage.",
+      "enable": "Charger init.js et styles.css",
+      "enableHint": "Désactivé par défaut.",
+      "warning": "init.js peut faire tout ce que fait l'application : lire et modifier vos notes, agir sur votre compte, lire les clés de votre assistant IA. N'activez cette option que pour du code que vous avez écrit ou en qui vous avez confiance.",
+      "folder": "Dossier",
+      "openFolder": "Ouvrir le dossier",
+      "openFailed": "Le dossier n'a pas pu être ouvert.",
+      "reload": "Recharger l'application",
+      "reloadNeeded": "Les fichiers sont lus au démarrage : rechargez l'application pour appliquer ce changement.",
+      "wayOut": "Si init.js empêche l'application de fonctionner, renommez ou supprimez le fichier, puis redémarrez l'application.",
+      "files": "Fichiers au démarrage",
+      "state": {
+        "off": "Non chargé",
+        "pending": "Chargement…",
+        "missing": "Introuvable",
+        "loaded": "Chargé",
+        "failed": "Échec",
+        "failedWith": "Échec : {message}"
+      }
     }
   }
 }
