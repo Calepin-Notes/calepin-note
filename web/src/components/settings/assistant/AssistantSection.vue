@@ -10,6 +10,7 @@ import {
   providerProfiles,
   type AssistantProvider,
 } from '@/helpers/assistant_settings'
+import { isDesktop } from '@/api/server_url'
 import { useAssistantStore } from '@/stores/assistant'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
@@ -37,6 +38,8 @@ const providerOptions = computed(() =>
 const provider = computed(() => assistant.settings.provider)
 const profile = computed(() => providerProfiles[provider.value])
 const isLocal = computed(() => provider.value === 'ollama' || provider.value === 'lmstudio')
+/** The desktop app calls the provider natively: no CORS to ask of it. */
+const desktop = isDesktop()
 
 const baseUrlError = computed(() => {
   const error = endpointError(assistant.settings.customBaseUrl)
@@ -81,7 +84,16 @@ const status = computed(() => {
         <p v-else-if="profile.baseUrl" class="text-sm text-cocoa-soft" data-testid="assistant-endpoint">
           {{ t('assistant.settings.endpoint', { url: assistantBaseUrl(assistant.settings) }) }}
         </p>
-        <p v-if="isLocal" class="text-sm text-cocoa-soft">{{ t('assistant.settings.localHint') }}</p>
+        <p
+          v-if="provider === 'custom' && !desktop"
+          class="text-sm text-cocoa-soft"
+          data-testid="assistant-cors-hint"
+        >
+          {{ t('assistant.settings.corsHint') }}
+        </p>
+        <p v-if="isLocal" class="text-sm text-cocoa-soft" data-testid="assistant-local-hint">
+          {{ t(desktop ? 'assistant.settings.localHintDesktop' : 'assistant.settings.localHint') }}
+        </p>
         <BaseTextField
           :key="`model-${provider}`"
           :model-value="assistant.settings.models[provider]"

@@ -6,13 +6,16 @@ fn main() {
     // to every window, in scripts/tauri_config.mjs; the `local_api_*`
     // commands (local HTTP server) to the main window only; the
     // `assistant_keys_*` commands (AI provider keys in the keychain) to the
-    // main window, `allow-assistant-keys-load` to the note windows too.
+    // main window, `allow-assistant-keys-load` to the note windows too;
+    // `allow-assistant-fetch` (the assistant's calls to its provider) to
+    // every window.
     let attributes =
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
             "set_tray_locale",
             "open_note_window",
             "api_fetch",
             "api_fetch_cancel",
+            "assistant_fetch",
             "take_deep_link_note",
             "local_api_start",
             "local_api_stop",

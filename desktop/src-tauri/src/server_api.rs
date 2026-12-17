@@ -14,14 +14,18 @@
 //! Only the server the app is built for can be reached: the SPA gives a
 //! path, never a URL, and redirects are not followed. The answers keep no
 //! `Set-Cookie` header except the CSRF token's, which the SPA must read.
+//! The AI assistant's calls to its provider (`provider_api`) share the
+//! client and the running requests, not the cookies.
 
 use std::collections::HashMap;
 use std::path::Path;
 use std::str::FromStr;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, COOKIE, SET_COOKIE};
 use reqwest::{redirect, Client, Method, RequestBuilder, Url};
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use tauri::ipc::{Channel, InvokeBody, InvokeResponseBody, JavaScriptChannelId};
 use tauri::{Runtime, Webview};
@@ -38,11 +42,16 @@ const XSRF_COOKIE: &str = "XSRF-TOKEN";
 pub const LEGACY_COOKIE_FILE: &str = ".cookies";
 
 /// Request headers the SPA may not set: the jar and the client own them.
-const OWNED_REQUEST_HEADERS: [&str; 5] =
+pub const OWNED_REQUEST_HEADERS: [&str; 5] =
     ["cookie", "host", "content-length", "connection", "origin"];
 
+/// How long a connection may take to open: a server or a local model that
+/// never answers fails as unreachable instead of hanging. A streamed answer
+/// itself has no time limit.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
+
 /// Error of a request the SPA gave up before the server answered.
-const ABORTED: &str = "aborted";
+pub const ABORTED: &str = "aborted";
 
 /// A running request: the label of the webview that sent it and the id of
 /// the channel its body goes to.
@@ -70,8 +79,8 @@ pub struct ResponseHead {
     pub headers: Vec<(String, String)>,
 }
 
-/// Splits a framed message into its JSON head and its body.
-pub fn decode_request(message: &[u8]) -> Result<(RequestHead, &[u8]), String> {
+/// Splits a framed message into its JSON head, of any shape, and its body.
+pub fn decode_frame<T: DeserializeOwned>(message: &[u8]) -> Result<(T, &[u8]), String> {
     let (length, rest) = message
         .split_first_chunk::<4>()
         .ok_or("message too short")?;
@@ -83,6 +92,11 @@ pub fn decode_request(message: &[u8]) -> Result<(RequestHead, &[u8]), String> {
     let head =
         serde_json::from_slice(head).map_err(|error| format!("bad request head: {error}"))?;
     Ok((head, body))
+}
+
+/// Splits a framed message into its JSON head and its body.
+pub fn decode_request(message: &[u8]) -> Result<(RequestHead, &[u8]), String> {
+    decode_frame(message)
 }
 
 /// URL of `path` on the server, refused when it would leave it.
@@ -152,6 +166,7 @@ impl ServerApi {
             Url::parse(origin).map_err(|error| format!("bad server URL {origin}: {error}"))?;
         let client = Client::builder()
             .redirect(redirect::Policy::none())
+            .connect_timeout(CONNECT_TIMEOUT)
             .user_agent(user_agent)
             .build()
             .map_err(|error| error.to_string())?;
@@ -192,6 +207,36 @@ impl ServerApi {
         sink: impl Fn(BodyEvent) + Send + 'static,
     ) -> Result<ResponseHead, String> {
         let (_, url, request) = self.request(message)?;
+        self.send(request, key, sink, |response| {
+            self.jar.store_response(
+                &url,
+                response
+                    .headers()
+                    .get_all(SET_COOKIE)
+                    .iter()
+                    .filter_map(|value| value.to_str().ok()),
+            );
+            response_headers(response.headers())
+        })
+        .await
+    }
+
+    /// The client requests leave with: no redirect followed, a connection
+    /// timeout, the app's user agent.
+    pub fn client(&self) -> &Client {
+        &self.client
+    }
+
+    /// Sends `request` under `key` (so [`ServerApi::cancel`] stops it) and
+    /// returns the head of its answer, the headers chosen by `headers_of`;
+    /// the body goes to `sink` as it arrives.
+    pub async fn send(
+        &self,
+        request: RequestBuilder,
+        key: StreamKey,
+        sink: impl Fn(BodyEvent) + Send + 'static,
+        headers_of: impl FnOnce(&reqwest::Response) -> Vec<(String, String)>,
+    ) -> Result<ResponseHead, String> {
         let (cancel, mut cancelled) = oneshot::channel();
         if let Some(previous) = self.lock_streams().insert(key.clone(), cancel) {
             let _ = previous.send(());
@@ -207,19 +252,11 @@ impl ServerApi {
                 return Err(error.to_string());
             }
         };
-        self.jar.store_response(
-            &url,
-            response
-                .headers()
-                .get_all(SET_COOKIE)
-                .iter()
-                .filter_map(|value| value.to_str().ok()),
-        );
         let status = response.status();
         let head = ResponseHead {
             status: status.as_u16(),
             status_text: status.canonical_reason().unwrap_or("").to_owned(),
-            headers: response_headers(response.headers()),
+            headers: headers_of(&response),
         };
         let streams = self.streams.clone();
         tauri::async_runtime::spawn(async move {
@@ -253,7 +290,7 @@ impl ServerApi {
 
     /// Number of requests or bodies still running (tests).
     #[cfg(test)]
-    fn running(&self) -> usize {
+    pub fn running(&self) -> usize {
         self.lock_streams().len()
     }
 
@@ -312,7 +349,7 @@ impl BodyEvent {
 }
 
 /// The message of a request, raw bytes or (`postMessage` fallback) a JSON array.
-fn message_of(request: &tauri::ipc::Request<'_>) -> Result<Vec<u8>, String> {
+pub fn message_of(request: &tauri::ipc::Request<'_>) -> Result<Vec<u8>, String> {
     match request.body() {
         InvokeBody::Raw(bytes) => Ok(bytes.clone()),
         InvokeBody::Json(value) => {

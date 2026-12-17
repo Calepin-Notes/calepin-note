@@ -4,6 +4,7 @@ mod deep_link;
 mod labels;
 mod local_api;
 mod note_window;
+mod provider_api;
 mod server_api;
 mod session_jar;
 #[cfg(desktop)]
@@ -28,7 +29,8 @@ static HAS_TRAY: AtomicBool = AtomicBool::new(false);
 /// (`local_api`, main window only), opening links in the system browser and
 /// the language of the tray menu, opening a note window and taking the note
 /// a `calepin://note/<id>` link opened (`deep_link`), and the AI
-/// assistant's provider keys in the keychain (`assistant_keys`).
+/// assistant's provider keys in the keychain (`assistant_keys`) and its
+/// calls to the provider (`provider_api`).
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -52,6 +54,7 @@ pub fn run() {
             deep_link::take_deep_link_note,
             server_api::api_fetch,
             server_api::api_fetch_cancel,
+            provider_api::assistant_fetch,
             local_api::local_api_start,
             local_api::local_api_stop,
             local_api::local_api_respond,

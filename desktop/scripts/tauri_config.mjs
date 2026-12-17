@@ -102,6 +102,15 @@ const LOCAL_SERVER = [
 const ASSISTANT_KEYS_READ = 'allow-assistant-keys-load'
 const ASSISTANT_KEYS = [ASSISTANT_KEYS_READ, 'allow-assistant-keys-save', 'allow-assistant-keys-clear']
 
+/**
+ * The AI assistant's calls to the user's provider (issue #136,
+ * src-tauri/src/provider_api.rs), from any window with an editor: HTTPS,
+ * or plain HTTP on this device, without cookies. Given up with
+ * `api_fetch_cancel`. The providers stay out of `connect-src`: the webview
+ * never calls them itself.
+ */
+const ASSISTANT_CALLS = 'allow-assistant-fetch'
+
 /** Web and mail links open in the system's apps. */
 const OPEN_LINKS = {
   identifier: 'opener:allow-open-url',
@@ -114,7 +123,7 @@ const OPEN_LINKS = {
  * tray menu its language, opening a note in its own window and taking the
  * note a `calepin://note/<id>` link opened, running the local HTTP server
  * (the app's own commands, declared in build.rs), keeping the AI assistant
- * keys in the keychain, and going full screen for
+ * keys in the keychain and calling the AI provider, and going full screen for
  * the presentation mode.
  * `core:default` lets it hear the "new note" event (tray item, quick-note
  * shortcut) and the "note link" one, and ask whether it is full screen. The global shortcuts and the
@@ -125,7 +134,7 @@ export function mainCapability() {
   return {
     identifier: MAIN_WINDOW,
     description:
-      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, runs the local HTTP server for scripts, keeps the AI assistant keys in the keychain, and goes full screen to present a note.',
+      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, runs the local HTTP server for scripts, keeps the AI assistant keys in the keychain, calls the AI provider, and goes full screen to present a note.',
     windows: [MAIN_WINDOW],
     permissions: [
       'core:default',
@@ -136,6 +145,7 @@ export function mainCapability() {
       'allow-take-deep-link-note',
       ...LOCAL_SERVER,
       ...ASSISTANT_KEYS,
+      ASSISTANT_CALLS,
       'core:window:allow-set-fullscreen',
     ],
   }
@@ -150,7 +160,7 @@ export function noteCapability() {
   return {
     identifier: 'note-window',
     description:
-      'A note window talks to its server, opens web links in the browser, opens note windows, reads the AI assistant keys, names and closes itself.',
+      'A note window talks to its server, opens web links in the browser, opens note windows, reads the AI assistant keys, calls the AI provider, names and closes itself.',
     windows: [NOTE_WINDOWS],
     permissions: [
       'core:default',
@@ -158,6 +168,7 @@ export function noteCapability() {
       OPEN_LINKS,
       'allow-open-note-window',
       ASSISTANT_KEYS_READ,
+      ASSISTANT_CALLS,
       'core:window:allow-set-title',
       'core:window:allow-close',
     ],

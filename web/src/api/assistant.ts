@@ -1,8 +1,11 @@
 import {
+  anthropicBaseUrl,
   assistantBaseUrl,
   assistantKey,
   assistantModel,
   endpointUrl,
+  providerBaseUrl,
+  withinBase,
   type AssistantKeys,
   type AssistantSettings,
 } from '@/helpers/assistant_settings'
@@ -15,6 +18,9 @@ import { sseData } from '@/helpers/sse'
  * Calls to the user's AI provider (SPEC §8.7, §9). They leave straight from
  * the device with the user's own key: nothing here goes through our server,
  * hence no session cookie and no CSRF header. The reply is streamed.
+ * In the desktop app they leave from the native side (issue #136): the
+ * webview's Content Security Policy lets no provider in, and a provider
+ * without CORS headers (a local model) answers there too.
  */
 export interface EditCall {
   settings: AssistantSettings
@@ -23,8 +29,21 @@ export interface EditCall {
   signal: AbortSignal
   /** Called with each piece of the reply as it arrives. */
   onText: (text: string) => void
-  /** Replaced in tests; the browser's `fetch` otherwise. */
+  /** Replaced in tests; otherwise `providerFetch` picks it. */
   fetch?: typeof globalThis.fetch
+}
+
+/**
+ * The `fetch` a call goes through: the browser's on the web; in the desktop
+ * app, the native side's (`assistant_fetch`), only to the configured
+ * provider.
+ */
+async function providerFetch(call: EditCall): Promise<typeof globalThis.fetch> {
+  if (call.fetch) return call.fetch
+  // Compared in place with a literal, so the web build drops the Tauri code.
+  if (import.meta.env.MODE !== 'desktop') return globalThis.fetch
+  const { nativeProviderFetch } = await import('@/api/native_fetch')
+  return withinBase(providerBaseUrl(call.settings), nativeProviderFetch)
 }
 
 /** Room for a rewritten passage plus the model's own reasoning. */
@@ -44,7 +63,8 @@ async function streamAnthropic(call: EditCall): Promise<void> {
     apiKey: assistantKey(call.settings, call.keys),
     // The key is the user's own, kept on their device (SPEC §9).
     dangerouslyAllowBrowser: true,
-    fetch: call.fetch,
+    baseURL: anthropicBaseUrl,
+    fetch: await providerFetch(call),
   })
   try {
     const stream = client.beta.messages.stream(
@@ -75,7 +95,7 @@ async function streamAnthropic(call: EditCall): Promise<void> {
 
 async function streamOpenai(call: EditCall): Promise<void> {
   const key = assistantKey(call.settings, call.keys)
-  const send = call.fetch ?? globalThis.fetch
+  const send = await providerFetch(call)
   const response = await send(endpointUrl(assistantBaseUrl(call.settings), 'chat/completions'), {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) },
