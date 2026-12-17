@@ -18,7 +18,7 @@
 //! declares its base address with `set_assistant_provider` when its
 //! settings load or change, and only URLs under it (same origin, path below
 //! it) go out; nothing goes out before a base is declared. Each window has
-//! its own base, forgotten when its page reloads. The SPA checks
+//! its own base, forgotten when its page reloads or it closes. The SPA checks
 //! the same rule first (`withinBase`). This raises the bar without being a
 //! security boundary: a script injected into the webview could declare
 //! another base too.
@@ -125,8 +125,8 @@ impl ProviderBase {
         self.bases().get(label).cloned()
     }
 
-    /// Forgets the base of a window whose page (re)loads: its SPA declares
-    /// it again.
+    /// Forgets the base of a window whose page (re)loads, its SPA declaring
+    /// it again, or that closed.
     pub fn forget(&self, label: &str) {
         self.set(label, None);
     }

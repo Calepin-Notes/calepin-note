@@ -109,10 +109,14 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // A closed window gives up its requests (note windows included).
+            // A closed window gives up its requests (note windows included)
+            // and its AI provider base (issue #205).
             if let WindowEvent::Destroyed = event {
                 if let Some(api) = window.try_state::<server_api::ServerApi>() {
                     api.cancel_webview(window.label());
+                }
+                if let Some(provider) = window.try_state::<provider_api::ProviderBase>() {
+                    provider.forget(window.label());
                 }
             }
             // A note window closes for good, like any window: the app and

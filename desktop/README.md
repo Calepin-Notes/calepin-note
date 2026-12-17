@@ -65,7 +65,7 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   settings load or change); `assistant_fetch` then refuses any URL outside
   it (another origin, so another port of this device, or a path outside
   the base), and every call before a base is declared. One base per
-  window, forgotten when its page reloads. This raises the bar, it is not a
+  window, forgotten when its page reloads or it closes. This raises the bar, it is not a
   security boundary: a script injected into the webview could declare
   another base too.
 - On Windows and Linux the session cookie lives in memory only for now: the
