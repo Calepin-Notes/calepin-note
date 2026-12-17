@@ -8,6 +8,7 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import { usePaletteStore } from '@/stores/palette'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { testCodeMirror } from '@/test/plugins'
 import { createPluginApi } from '@/plugins/api'
 import CommandPalette from './CommandPalette.vue'
 
@@ -119,14 +120,16 @@ test('keeps the highlighted item when the open note changes behind it', async ()
 })
 
 test("shows a plugin's item with the name of its source", async () => {
-  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).palette.registerSource(
-    {
-      id: 'src',
-      name: 'Snippets',
-      items: () => [{ id: 'a', label: 'Greeting' }],
-      choose: () => undefined,
-    }
-  )
+  createPluginApi(
+    { id: 'p', name: 'P', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  ).palette.registerSource({
+    id: 'src',
+    name: 'Snippets',
+    items: () => [{ id: 'a', label: 'Greeting' }],
+    choose: () => undefined,
+  })
 
   const wrapper = await openPalette('Greeting')
 

@@ -10,6 +10,7 @@ import { useNotesStore } from '@/stores/notes'
 import { usePaletteStore } from '@/stores/palette'
 import { useTagsStore } from '@/stores/tags'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { testCodeMirror } from '@/test/plugins'
 import { createPluginApi } from '@/plugins/api'
 import { useCommandPalette } from './useCommandPalette'
 
@@ -141,7 +142,7 @@ test('reveals a chosen heading in the note it was listed from', async () => {
 })
 
 function pluginApi() {
-  return createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host)
+  return createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host, testCodeMirror)
 }
 
 test("lists a plugin source's items when the palette opens, with the source's name", () => {

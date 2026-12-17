@@ -1,4 +1,4 @@
-import { createPluginApi, isPluginModule, type PluginHost } from '@/plugins/api'
+import { isPluginModule, pluginApiFor, type PluginApiSource } from '@/plugins/api'
 import type { PluginEntry, PluginManifest, PluginsNative } from './desktop_plugins'
 import { userFileErrorMessage } from './user_files'
 import { linkStyleSheet, type ModuleImporter, type StyleTarget } from './user_files_loader'
@@ -32,8 +32,8 @@ export interface PluginRunContext {
   native: PluginsNative
   importer: ModuleImporter
   doc: StyleTarget
-  /** Where the API puts what plugins add (the plugin registry). */
-  host: PluginHost
+  /** What the plugins' API is built from (the plugin registry, CodeMirror). */
+  api: PluginApiSource
   /** Called when a plugin's style sheet does not load, maybe after its start. */
   onStylesFailed?: (id: string) => void
 }
@@ -52,7 +52,7 @@ export async function runPlugin(
   manifest: PluginManifest,
   context: PluginRunContext
 ): Promise<PluginRunState> {
-  const { native, importer, doc, host, onStylesFailed } = context
+  const { native, importer, doc, api, onStylesFailed } = context
   try {
     if (manifest.styles) {
       // Not awaited: a sheet loads on its own, the start goes on.
@@ -67,7 +67,7 @@ export async function runPlugin(
     }
     const module = await importer(await native.url(manifest.id, manifest.main))
     const activate = isPluginModule(module) ? module.default : undefined
-    if (typeof activate === 'function') await activate(createPluginApi(manifest, host))
+    if (typeof activate === 'function') await activate(await pluginApiFor(manifest, api))
     return { kind: 'running' }
   } catch (error) {
     // eslint-disable-next-line no-console -- a plugin's own code: its error, with its stack, belongs in the console

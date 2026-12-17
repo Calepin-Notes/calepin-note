@@ -11,7 +11,9 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import { useSharesStore } from '@/stores/shares'
 import { useTemplatesStore } from '@/stores/templates'
+import { useLibraryStore } from '@/stores/library'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { testCodeMirror } from '@/test/plugins'
 import { createPluginApi } from '@/plugins/api'
 import NoteActions from './NoteActions.vue'
 
@@ -223,7 +225,11 @@ test('copies the note id from its menu', async () => {
 
 test("runs a plugin's note action with a copy of the note", async () => {
   const run = vi.fn()
-  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).ui.addNoteAction({
+  createPluginApi(
+    { id: 'p', name: 'P', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  ).ui.addNoteAction({
     id: 'count',
     label: 'Count words',
     run,
@@ -233,12 +239,18 @@ test("runs a plugin's note action with a copy of the note", async () => {
 
   await choose(wrapper, 'Count words')
 
-  expect(run).toHaveBeenCalledWith(expect.objectContaining({ id: noteId, body: note.body }))
+  await eventually(() =>
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ id: noteId, body: note.body }))
+  )
   expect(Object.isFrozen(run.mock.calls[0]?.[0])).toBe(true)
 })
 
 test('offers no plugin action for a note in the trash', async () => {
-  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).ui.addNoteAction({
+  createPluginApi(
+    { id: 'p', name: 'P', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  ).ui.addNoteAction({
     id: 'count',
     label: 'Count words',
     run: () => undefined,
@@ -249,4 +261,28 @@ test('offers no plugin action for a note in the trash', async () => {
   await wrapper.get('button[aria-haspopup]').trigger('click')
 
   expect(itemLabels(wrapper)).not.toContain('Count words')
+})
+
+test("saves the draft before a plugin's note action reads the note", async () => {
+  const run = vi.fn()
+  createPluginApi(
+    { id: 'p', name: 'P', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  ).ui.addNoteAction({
+    id: 'count',
+    label: 'Count words',
+    run,
+  })
+  const stop = useLibraryStore().onBeforeStop(() =>
+    useNotesStore().update(noteId, { body: 'typed, not saved yet' })
+  )
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
+
+  await choose(wrapper, 'Count words')
+
+  await eventually(() =>
+    expect(run).toHaveBeenCalledWith(expect.objectContaining({ body: 'typed, not saved yet' }))
+  )
+  stop()
 })

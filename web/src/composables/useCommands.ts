@@ -16,6 +16,7 @@ import { useSyncStore } from '@/stores/sync'
 import { useTemplatesStore } from '@/stores/templates'
 import { desktopWindows } from '@/helpers/desktop_window'
 import { PRESENTATION_ROUTE } from '@/helpers/presentation'
+import { withoutTakenBindings } from '@/helpers/shortcuts'
 import { useLibraryStore } from '@/stores/library'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import { useNoteActions } from './useNoteActions'
@@ -58,7 +59,11 @@ export function useCommands() {
     await router.push({ name: PRESENTATION_ROUTE, params: { id } })
   }
 
-  const app = computed<AppCommand[]>(() => [...builtIn, ...plugins.commands])
+  /** Plugin commands lose a default key the app already uses: the app's shortcuts win. */
+  const app = computed<AppCommand[]>(() => [
+    ...builtIn,
+    ...withoutTakenBindings(plugins.commands, bound([...builtIn, ...editorCommands])),
+  ])
   const all = computed<CommandInfo[]>(() => [...app.value, ...editorCommands])
 
   /** Every command with the bindings in effect (reactive to the user's changes). */

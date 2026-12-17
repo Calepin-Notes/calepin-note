@@ -1,13 +1,16 @@
-import * as autocomplete from '@codemirror/autocomplete'
-import * as commands from '@codemirror/commands'
-import * as language from '@codemirror/language'
-import * as state from '@codemirror/state'
-import * as view from '@codemirror/view'
+// Types only: the modules themselves load with the first plugin that runs
+// (`plugins/codemirror.ts`), never in the app's first bundle.
+import type * as autocomplete from '@codemirror/autocomplete'
+import type * as commands from '@codemirror/commands'
+import type * as language from '@codemirror/language'
+import type * as state from '@codemirror/state'
+import type * as view from '@codemirror/view'
 import type { Extension } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import type { MarkdownIt } from 'markdown-it'
 import {
   checkLabel,
+  pluginNoticeMaxLength,
   contribution,
   pluginCommand,
   pluginHeaderButton,
@@ -77,14 +80,19 @@ export interface PluginApi {
     view(): EditorView | null
   }
   readonly markdown: {
-    /** Runs on the parser of the previews; what it outputs is sanitized like a note's HTML. */
+    /**
+     * Runs on the parser of the preview, the presentation and the HTML
+     * export; what it outputs is sanitized like a note's HTML. The outline,
+     * the palette's headings and the cut into slides read the app's own
+     * syntax: a heading only a plugin's rule makes is not listed there.
+     */
     registerRule(rule: PluginMarkdownRule): void
   }
   readonly ui: {
     addHeaderButton(button: unknown): void
     addNoteAction(action: unknown): void
     addSidebarSection(section: unknown): void
-    /** A short message, shown a few seconds (plain text). */
+    /** A short message (plain text, 200 characters at most), shown a few seconds. */
     notify(text: string): void
   }
   readonly codemirror: PluginCodeMirror
@@ -110,26 +118,29 @@ export interface PluginHost {
   editorView(): EditorView | null
 }
 
+/** What building a plugin's API needs: the host, and the CodeMirror modules loaded on demand. */
+export interface PluginApiSource {
+  host: PluginHost
+  codemirror: () => Promise<PluginCodeMirror>
+}
+
+/** The API of one plugin, once the CodeMirror modules it hands over are loaded. */
+export async function pluginApiFor(info: PluginInfo, source: PluginApiSource): Promise<PluginApi> {
+  return createPluginApi(info, source.host, await source.codemirror())
+}
+
 /** What a plugin's entry module exports. */
 export interface PluginModule {
   default?: unknown
 }
 
-export const pluginCodeMirror: PluginCodeMirror = Object.freeze({
-  autocomplete,
-  commands,
-  language,
-  state,
-  view,
-})
-
 /**
  * Refuses an extension the editor could not take (built with another copy
  * of CodeMirror, not an extension at all): the plugin learns it at once.
  */
-export function checkExtension(extension: unknown): Extension {
+export function checkExtension(extension: unknown, codemirror: PluginCodeMirror): Extension {
   try {
-    state.EditorState.create({ extensions: [extension as Extension] })
+    codemirror.state.EditorState.create({ extensions: [extension as Extension] })
     return extension as Extension
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error)
@@ -142,8 +153,8 @@ export function checkMarkdownRule(rule: unknown): PluginMarkdownRule {
   return rule as PluginMarkdownRule
 }
 
-/** The API handed to one plugin. */
-export function createPluginApi(info: PluginInfo, host: PluginHost): PluginApi {
+/** The API handed to one plugin; `codemirror` is the app's own modules. */
+export function createPluginApi(info: PluginInfo, host: PluginHost, codemirror: PluginCodeMirror): PluginApi {
   const plugin = Object.freeze({ id: info.id, name: info.name, version: info.version })
   const owner: PluginOwner = Object.freeze({ id: plugin.id, name: plugin.name })
   return Object.freeze({
@@ -157,7 +168,8 @@ export function createPluginApi(info: PluginInfo, host: PluginHost): PluginApi {
         host.add('paletteSources', contribution(owner, pluginPaletteSource(source))),
     }),
     editor: Object.freeze({
-      registerExtension: (extension: Extension) => host.addEditorExtension(owner, checkExtension(extension)),
+      registerExtension: (extension: Extension) =>
+        host.addEditorExtension(owner, checkExtension(extension, codemirror)),
       view: () => host.editorView(),
     }),
     markdown: Object.freeze({
@@ -170,9 +182,9 @@ export function createPluginApi(info: PluginInfo, host: PluginHost): PluginApi {
         host.add('noteActions', contribution(owner, pluginNoteAction(action))),
       addSidebarSection: (section: unknown) =>
         host.add('sidebarSections', contribution(owner, pluginSidebarSection(section))),
-      notify: (text: string) => host.notify(owner, checkLabel(text, 'notice')),
+      notify: (text: string) => host.notify(owner, checkLabel(text, 'notice', pluginNoticeMaxLength)),
     }),
-    codemirror: pluginCodeMirror,
+    codemirror,
   })
 }
 

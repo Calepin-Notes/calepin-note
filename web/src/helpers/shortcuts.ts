@@ -151,3 +151,25 @@ export function dispatchEntries<T extends BoundCommand>(
         .map((binding) => ({ chords: binding.split(' '), value: command }))
     )
 }
+
+/**
+ * Plugin commands (desktop app, #211) without the default bindings already
+ * taken: by the app's commands (with the user's bindings) or by a plugin
+ * command listed before. The app's shortcuts always win; the command stays
+ * in the palette, and the user may give it another key.
+ */
+export function withoutTakenBindings<T extends BoundCommand>(
+  commands: readonly T[],
+  taken: readonly BoundCommand[]
+): T[] {
+  return commands.reduce<{ kept: T[]; taken: BoundCommand[] }>(
+    (state, command) => {
+      const bindings = command.bindings.filter(
+        (binding) => findConflict(binding, command, state.taken) === null
+      )
+      const kept = { ...command, bindings }
+      return { kept: [...state.kept, kept], taken: [...state.taken, kept] }
+    },
+    { kept: [], taken: [...taken] }
+  ).kept
+}

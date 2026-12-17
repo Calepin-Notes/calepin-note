@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
+import { flushPromises } from '@vue/test-utils'
 import { mountWithStores } from '@/test/components'
+import { testCodeMirror } from '@/test/plugins'
 import { createPluginApi } from '@/plugins/api'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import PluginNotice from './PluginNotice.vue'
@@ -15,7 +16,11 @@ afterEach(() => {
 })
 
 function api() {
-  return createPluginApi({ id: 'p', name: 'Stamps', version: '1' }, usePluginRegistryStore().host)
+  return createPluginApi(
+    { id: 'p', name: 'Stamps', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  )
 }
 
 test('stays an empty live region until a plugin speaks', () => {
@@ -28,7 +33,7 @@ test("shows a plugin's message as plain text, with its name", async () => {
   const wrapper = mountWithStores(PluginNotice)
 
   api().ui.notify('<b>Saved</b>')
-  await nextTick()
+  await flushPromises()
 
   expect(wrapper.get('[role="status"]').text()).toBe('Stamps: <b>Saved</b>')
   expect(wrapper.find('b').exists()).toBe(false)
@@ -41,7 +46,7 @@ test('tells which plugin failed', async () => {
   usePluginRegistryStore().call({ id: 'p', name: 'Stamps' }, () => {
     throw new Error('broken')
   })
-  await nextTick()
+  await flushPromises()
 
   expect(wrapper.get('[role="status"]').text()).toBe('Stamps could not finish that action.')
 })

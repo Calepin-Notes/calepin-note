@@ -5,6 +5,7 @@ import { isApplePlatform } from '@/helpers/key_display'
 import { createSequenceMatcher, resolveSequence } from '@/helpers/key_sequences'
 import { isComposingKey, isTextEntryTarget } from '@/helpers/keyboard'
 import { dispatchEntries } from '@/helpers/shortcuts'
+import { isPluginCommandId } from '@/helpers/plugin_contributions'
 import { useCommands } from './useCommands'
 
 /**
@@ -22,11 +23,16 @@ import { useCommands } from './useCommands'
  *   browser (Ctrl/Cmd+P prints without a note).
  *
  * `only` restricts the keys to some commands (the note window of the
- * desktop app has no list, sidebar or palette).
+ * desktop app has no list, sidebar or palette); the plugins' commands stay
+ * (their buttons show there too).
  */
 export function useKeyboardShortcuts(only: readonly string[] | null = null) {
   const { app: all, bound, isEnabled } = useCommands()
-  const app = computed(() => (only ? all.value.filter((command) => only.includes(command.id)) : all.value))
+  const app = computed(() =>
+    only
+      ? all.value.filter((command) => only.includes(command.id) || isPluginCommandId(command.id))
+      : all.value
+  )
   const matcher = createSequenceMatcher()
   const apple = isApplePlatform(navigator)
 

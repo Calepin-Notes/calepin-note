@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import {
   usableOverride,
+  withoutTakenBindings,
   bindingProblem,
   bindingsClash,
   contextsOverlap,
@@ -107,4 +108,29 @@ test('uses a stored override only when every binding is allowed in its context',
   expect(usableOverride(overrides, { id: 'd', context: 'app' })).toEqual([])
   expect(usableOverride(overrides, { id: 'e', context: 'app' })).toBeNull()
   expect(usableOverride({}, { id: 'toString', context: 'app' })).toBeNull()
+})
+
+const pluginCommand = (id: string, bindings: string[]) => ({ id, context: 'app' as const, bindings })
+
+test("drops the plugin bindings the app's commands already use, prefixes included", () => {
+  const taken = [
+    { id: 'palette.open', context: 'app' as const, bindings: ['mod+k'] },
+    { id: 'nav.all', context: 'list' as const, bindings: ['g a'] },
+  ]
+
+  const kept = withoutTakenBindings(
+    [pluginCommand('plugin.p.a', ['mod+k', 'mod+alt+k']), pluginCommand('plugin.p.b', ['g'])],
+    taken
+  )
+
+  expect(kept.map((command) => command.bindings)).toEqual([['mod+alt+k'], []])
+})
+
+test('gives a binding two plugins want to the first one listed', () => {
+  const kept = withoutTakenBindings(
+    [pluginCommand('plugin.a.x', ['mod+alt+x']), pluginCommand('plugin.b.x', ['mod+alt+x'])],
+    []
+  )
+
+  expect(kept.map((command) => command.bindings)).toEqual([['mod+alt+x'], []])
 })

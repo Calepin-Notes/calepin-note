@@ -1,4 +1,4 @@
-import { createPluginApi, initPluginInfo, isPluginModule, type PluginHost } from '@/plugins/api'
+import { initPluginInfo, isPluginModule, pluginApiFor, type PluginApiSource } from '@/plugins/api'
 import type { UserFilesNative } from './desktop_user_files'
 import { stylesFileState, userFileErrorMessage, type UserFileState } from './user_files'
 
@@ -48,8 +48,8 @@ export async function addUserStyles(native: UserFilesNative, doc: StyleTarget): 
 /** How init.js runs: imported, then its default export called with the plugin API (#211). */
 export interface UserInitRunner {
   importer: ModuleImporter
-  /** Where the API puts what init.js adds; without it, init.js is only imported. */
-  host?: PluginHost
+  /** What the API is built from; without it, init.js is only imported. */
+  api?: PluginApiSource
 }
 
 /**
@@ -61,8 +61,8 @@ export async function runUserInit(native: UserFilesNative, runner: UserInitRunne
   try {
     const module = await runner.importer(await native.url('init.js'))
     const activate = isPluginModule(module) ? module.default : undefined
-    if (typeof activate === 'function' && runner.host)
-      await activate(createPluginApi(initPluginInfo, runner.host))
+    if (typeof activate === 'function' && runner.api)
+      await activate(await pluginApiFor(initPluginInfo, runner.api))
     return { kind: 'loaded' }
   } catch (error) {
     // eslint-disable-next-line no-console -- the user's own script: its error, with its stack, belongs in the console

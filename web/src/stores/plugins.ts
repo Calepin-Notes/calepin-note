@@ -4,6 +4,7 @@ import { pluginApproveFailure, type PluginEntry, type PluginsNative } from '@/he
 import { loadPlugins, type PluginRunState } from '@/helpers/plugin_loader'
 import { approvedIds, pluginKey } from '@/helpers/plugin_settings'
 import type { ModuleImporter, StyleTarget } from '@/helpers/user_files_loader'
+import { loadPluginCodeMirror } from '@/plugins/codemirror'
 import { usePluginRegistryStore } from './plugin_registry'
 
 /**
@@ -57,7 +58,7 @@ export const usePluginsStore = defineStore('plugins', () => {
       native: side,
       importer,
       doc,
-      host: registry.host,
+      api: { host: registry.host, codemirror: loadPluginCodeMirror },
       onStylesFailed: (id: string) => {
         stylesFailed.value = [...stylesFailed.value, id]
       },

@@ -9,6 +9,7 @@ import { useNavigationStore } from '@/stores/navigation'
 import { usePaletteStore } from '@/stores/palette'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { testCodeMirror } from '@/test/plugins'
 import { createPluginApi } from '@/plugins/api'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts'
 
@@ -233,7 +234,11 @@ test('restricted to some commands, leaves the keys of the others alone', () => {
 
 test('runs a plugin command registered after the mount from its binding', () => {
   const run = vi.fn()
-  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).commands.register({
+  createPluginApi(
+    { id: 'p', name: 'P', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  ).commands.register({
     id: 'go',
     label: 'Go',
     bindings: ['mod+alt+g'],
@@ -248,7 +253,11 @@ test('runs a plugin command registered after the mount from its binding', () => 
 
 test("follows the user's own binding of a plugin command", () => {
   const run = vi.fn()
-  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).commands.register({
+  createPluginApi(
+    { id: 'p', name: 'P', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  ).commands.register({
     id: 'go',
     label: 'Go',
     bindings: ['mod+alt+g'],
@@ -258,6 +267,45 @@ test("follows the user's own binding of a plugin command", () => {
 
   press('g', { altKey: true })
   press('j', { altKey: true })
+
+  expect(run).toHaveBeenCalledTimes(1)
+})
+
+test("keeps the app's shortcut when a plugin command asks for the same key", () => {
+  const run = vi.fn()
+  createPluginApi(
+    { id: 'p', name: 'P', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  ).commands.register({
+    id: 'go',
+    label: 'Go',
+    bindings: ['mod+k'],
+    run,
+  })
+
+  press('k')
+
+  expect(run).not.toHaveBeenCalled()
+  expect(usePaletteStore().open).toBe(true)
+})
+
+test('keeps the plugin commands in a window restricted to some commands', () => {
+  wrapper.unmount()
+  wrapper = mountShortcuts(['note.newWindow'])
+  const run = vi.fn()
+  createPluginApi(
+    { id: 'p', name: 'P', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  ).commands.register({
+    id: 'go',
+    label: 'Go',
+    bindings: ['mod+alt+g'],
+    run,
+  })
+
+  press('g', { altKey: true })
 
   expect(run).toHaveBeenCalledTimes(1)
 })

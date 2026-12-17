@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { fakePluginHost, fakePluginsNative, testEntry, testManifest } from '@/test/plugins'
+import { fakePluginHost, fakePluginsNative, testApiSource, testEntry, testManifest } from '@/test/plugins'
 import {
   loadPlugins,
   pluginStylesAttribute,
@@ -23,7 +23,7 @@ function context(overrides: Partial<PluginRunContext> = {}): PluginRunContext {
     native: fakePluginsNative(),
     importer: async () => ({}),
     doc: fakeDocument(),
-    host: fakePluginHost(),
+    api: testApiSource(),
     ...overrides,
   }
 }
@@ -163,7 +163,7 @@ test('lets a plugin add to the app through its API', async () => {
       api.commands.register({ id: 'count', label: 'Count words', run: () => undefined }),
   })
 
-  await runPlugin(testManifest(), context({ importer, host }))
+  await runPlugin(testManifest(), context({ importer, api: testApiSource(host) }))
 
   expect(host.added).toEqual([{ kind: 'commands', key: 'word-count.count' }])
 })

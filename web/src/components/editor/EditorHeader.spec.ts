@@ -7,6 +7,7 @@ import { useEditorStore } from '@/stores/editor'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { testCodeMirror } from '@/test/plugins'
 import { createPluginApi } from '@/plugins/api'
 import EditorHeader from './EditorHeader.vue'
 
@@ -78,7 +79,11 @@ test('changes the display options', async () => {
 
 test("shows a plugin's button and runs it with the text being edited", async () => {
   const run = vi.fn()
-  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).ui.addHeaderButton({
+  createPluginApi(
+    { id: 'p', name: 'P', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  ).ui.addHeaderButton({
     id: 'stamp',
     label: 'Stamp',
     icon: 'clock',
@@ -93,7 +98,11 @@ test("shows a plugin's button and runs it with the text being edited", async () 
 
 test("keeps the header working when a plugin's button throws", async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
-  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).ui.addHeaderButton({
+  createPluginApi(
+    { id: 'p', name: 'P', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  ).ui.addHeaderButton({
     id: 'stamp',
     label: 'Stamp',
     run: () => {
@@ -103,6 +112,7 @@ test("keeps the header working when a plugin's button throws", async () => {
   const wrapper = mountHeader()
 
   await wrapper.get('button[aria-label="Stamp"]').trigger('click')
+  await nextTick()
 
   expect(usePluginRegistryStore().notice).toEqual({ kind: 'failed', plugin: 'P' })
   vi.restoreAllMocks()

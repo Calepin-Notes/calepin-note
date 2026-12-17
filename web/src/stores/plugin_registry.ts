@@ -49,10 +49,16 @@ export const usePluginRegistryStore = defineStore('pluginRegistry', () => {
   const notice = ref<PluginNotice | null>(null)
   let timer: ReturnType<typeof setTimeout> | null = null
 
+  /**
+   * Shows a notice after the current task's code: a plugin may be called
+   * while the palette or a list computes, which must not change state.
+   */
   function show(next: PluginNotice): void {
-    notice.value = next
-    if (timer !== null) clearTimeout(timer)
-    timer = setTimeout(() => (notice.value = null), pluginNoticeMs)
+    queueMicrotask(() => {
+      notice.value = next
+      if (timer !== null) clearTimeout(timer)
+      timer = setTimeout(() => (notice.value = null), pluginNoticeMs)
+    })
   }
 
   function report(owner: PluginOwner, error: unknown): void {

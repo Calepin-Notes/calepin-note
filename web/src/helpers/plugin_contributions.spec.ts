@@ -5,11 +5,13 @@ import {
   checkId,
   checkLabel,
   contribution,
+  isPluginCommandId,
   pluginAppCommand,
   pluginCommand,
   pluginHeaderButton,
   pluginListItems,
   pluginListMaxItems,
+  pluginNoticeMaxLength,
   pluginNote,
   pluginPaletteSource,
   pluginSidebarSection,
@@ -148,4 +150,32 @@ test('hands a plugin a frozen copy of the note, with the text being edited', () 
     pinned: note.pinned,
   })
   expect(Object.isFrozen(copy)).toBe(true)
+})
+
+test('keeps only the first entry of an id listed twice', () => {
+  const items = pluginListItems([
+    { id: 'a', label: 'First' },
+    { id: 'a', label: 'Again' },
+    { id: 'b', label: 'B' },
+  ])
+
+  expect(items).toEqual([
+    { id: 'a', label: 'First' },
+    { id: 'b', label: 'B' },
+  ])
+})
+
+test('refuses a binding the user could not choose for an app-wide command', () => {
+  expect(() => checkBindings(['enter'], 'command')).toThrow(/needs Ctrl\/Cmd/)
+  expect(() => checkBindings(['tab'], 'command')).toThrow(TypeError)
+  expect(checkBindings(['g x'], 'command')).toEqual(['g x'])
+})
+
+test("tells a plugin command's id from the app's", () => {
+  expect(isPluginCommandId('plugin.p.go')).toBe(true)
+  expect(isPluginCommandId('palette.open')).toBe(false)
+})
+
+test('lets a notice be longer than a label', () => {
+  expect(checkLabel('a'.repeat(300), 'notice', pluginNoticeMaxLength)).toHaveLength(pluginNoticeMaxLength)
 })

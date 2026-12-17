@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { createPinia, setActivePinia } from 'pinia'
 import { mountWithStores } from '@/test/components'
+import { testCodeMirror } from '@/test/plugins'
 import { createPluginApi } from '@/plugins/api'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import SidebarPluginSection from './SidebarPluginSection.vue'
@@ -17,7 +18,7 @@ afterEach(() => {
 
 function addSection(items: () => unknown, choose: (id: string) => unknown = () => undefined) {
   const registry = usePluginRegistryStore()
-  createPluginApi({ id: 'p', name: 'P', version: '1' }, registry.host).ui.addSidebarSection({
+  createPluginApi({ id: 'p', name: 'P', version: '1' }, registry.host, testCodeMirror).ui.addSidebarSection({
     id: 'recent',
     title: 'Recent',
     items,

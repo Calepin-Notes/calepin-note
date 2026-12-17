@@ -16,6 +16,7 @@ import { useCopy } from '@/composables/useCopy'
 import { canShareNote } from '@/helpers/shared_notes'
 import { pluginNote } from '@/helpers/plugin_contributions'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { useLibraryStore } from '@/stores/library'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import RevisionHistory from '@/components/history/RevisionHistory.vue'
 import NoteShareDialog from '@/components/share/NoteShareDialog.vue'
@@ -36,6 +37,7 @@ const editor = useEditorStore()
 const exports = useExportsStore()
 const shares = useSharesStore()
 const plugins = usePluginRegistryStore()
+const library = useLibraryStore()
 const { duplicateNote, restoreNotes } = useNoteActions()
 const { exportNote } = useExport()
 const { saveNoteAsTemplate } = useNoteTemplates()
@@ -89,14 +91,20 @@ const actions: Record<string, () => unknown> = {
   copyId: () => copyId(props.note.id),
 }
 
-/** A plugin's action gets a copy of the note (its saved text). */
-function runPluginAction(key: string): void {
+/**
+ * A plugin's action gets a copy of the note with the text being edited:
+ * the draft is saved first, then the note read again.
+ */
+async function runPluginAction(key: string): Promise<void> {
   const action = plugins.noteActions.find((candidate) => `plugin:${candidate.key}` === key)
-  if (action) void plugins.call(action.owner, () => action.value.run(pluginNote(props.note)))
+  if (!action) return
+  await library.flushPending()
+  const [saved] = await library.readNotes([props.note.id])
+  void plugins.call(action.owner, () => action.value.run(pluginNote(saved ?? props.note)))
 }
 
 function select(key: string): void {
-  if (key.startsWith('plugin:')) return runPluginAction(key)
+  if (key.startsWith('plugin:')) return void runPluginAction(key)
   void actions[key]?.()
 }
 

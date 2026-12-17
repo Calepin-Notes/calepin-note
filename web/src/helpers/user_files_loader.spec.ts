@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { fakePluginHost } from '@/test/plugins'
+import { fakePluginHost, testApiSource } from '@/test/plugins'
 import type { UserFilesInfo, UserFilesNative } from './desktop_user_files'
 import {
   addUserStyles,
@@ -82,7 +82,10 @@ test("calls init.js's default export with the plugin API, as init.js", async () 
     api.ui.notify('hello')
   )
 
-  const state = await runUserInit(fakeNative(), { importer: async () => ({ default: activate }), host })
+  const state = await runUserInit(fakeNative(), {
+    importer: async () => ({ default: activate }),
+    api: testApiSource(host),
+  })
 
   expect(state).toEqual({ kind: 'loaded' })
   expect(activate.mock.calls[0]?.[0].plugin).toEqual({ id: 'init.js', name: 'init.js', version: '' })
@@ -97,7 +100,7 @@ test('reports a failing default export of init.js', async () => {
     },
   })
 
-  const state = await runUserInit(fakeNative(), { importer, host: fakePluginHost() })
+  const state = await runUserInit(fakeNative(), { importer, api: testApiSource() })
 
   expect(state).toEqual({ kind: 'failed', message: 'nope' })
 })

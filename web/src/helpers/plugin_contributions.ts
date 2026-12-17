@@ -1,6 +1,7 @@
 import type { Note } from '@calepin/shared'
 import type { AppCommand } from '@/commands/types'
 import { normalizeBinding } from './key_bindings'
+import { bindingProblem } from './shortcuts'
 
 /**
  * What a local plugin (or the user's init.js) adds to the app through its
@@ -97,6 +98,8 @@ export interface Contribution<T> {
 }
 
 export const pluginLabelMaxLength = 80
+/** A notice says a little more than a label. */
+export const pluginNoticeMaxLength = 200
 export const pluginListMaxItems = 200
 
 const idPattern = /^[a-z0-9][a-z0-9-]{0,63}$/
@@ -113,11 +116,11 @@ export function checkId(value: unknown, what: string): string {
   throw new TypeError(`${what}.id must be lowercase letters, digits and dashes (64 at most)`)
 }
 
-/** A label trimmed and cut to `pluginLabelMaxLength`; refused when empty. */
-export function checkLabel(value: unknown, what: string): string {
+/** A text trimmed and cut to `max` characters (a label by default); refused when empty. */
+export function checkLabel(value: unknown, what: string, max = pluginLabelMaxLength): string {
   const text = typeof value === 'string' ? value.trim() : ''
   if (text === '') throw new TypeError(`${what} must be a non-empty string`)
-  return text.slice(0, pluginLabelMaxLength)
+  return text.slice(0, max)
 }
 
 function checkFunction<T extends (...args: never[]) => unknown>(value: unknown, what: string): T {
@@ -125,13 +128,18 @@ function checkFunction<T extends (...args: never[]) => unknown>(value: unknown, 
   return value as T
 }
 
-/** Bindings in canonical form; one the app cannot read is refused. */
+/**
+ * Bindings in canonical form; one the app cannot read, or would not let the
+ * user choose for an app-wide command (a bare Enter, Tab…), is refused.
+ */
 export function checkBindings(value: unknown, what: string): string[] {
   if (value === undefined) return []
   if (!Array.isArray(value)) throw new TypeError(`${what}.bindings must be an array of strings`)
   return value.map((binding) => {
     const normalized = typeof binding === 'string' ? normalizeBinding(binding) : null
     if (normalized === null) throw new TypeError(`${what}.bindings: "${String(binding)}" is not a shortcut`)
+    if (bindingProblem(normalized, 'app') !== null)
+      throw new TypeError(`${what}.bindings: "${normalized}" needs Ctrl/Cmd or another key`)
     return normalized
   })
 }
@@ -208,7 +216,10 @@ function listItem(value: unknown): PluginListItem[] {
  */
 export function pluginListItems(value: unknown): PluginListItem[] {
   if (!Array.isArray(value)) return []
-  return value.flatMap(listItem).slice(0, pluginListMaxItems)
+  const items = value.flatMap(listItem)
+  // The id keys the entry on screen: only its first entry is kept.
+  const unique = items.filter((item, index) => items.findIndex((other) => other.id === item.id) === index)
+  return unique.slice(0, pluginListMaxItems)
 }
 
 /** The contribution `value` of `owner`, keyed by both ids. */
@@ -244,6 +255,10 @@ export type PluginCall = <T>(owner: PluginOwner, run: () => T) => T | undefined
 /** Prefix of the app command ids of plugin commands. */
 export const pluginCommandPrefix = 'plugin.'
 
+export function isPluginCommandId(id: string): boolean {
+  return id.startsWith(pluginCommandPrefix)
+}
+
 /** A plugin command as an app command: its own label, guarded callbacks. */
 export function pluginAppCommand(item: Contribution<PluginCommand>, call: PluginCall): AppCommand {
   const { owner, value } = item
@@ -255,6 +270,27 @@ export function pluginAppCommand(item: Contribution<PluginCommand>, call: Plugin
     context: 'app',
     bindings: value.bindings,
     run: () => call(owner, () => value.run()),
-    ...(enabled ? { enabled: () => call(owner, () => enabled()) === true } : {}),
+    ...(enabled ? { enabled: guardedEnabled(owner, enabled, call) } : {}),
+  }
+}
+
+/**
+ * A plugin's `enabled`, asked at each key press and each opening of the
+ * palette: one that throws is reported once, then the command stays off
+ * (never a notice at every key).
+ */
+export function guardedEnabled(owner: PluginOwner, enabled: () => boolean, call: PluginCall): () => boolean {
+  let failed = false
+  return () => {
+    if (failed) return false
+    const answer = call(owner, () => {
+      try {
+        return enabled()
+      } catch (error) {
+        failed = true
+        throw error
+      }
+    })
+    return answer === true
   }
 }

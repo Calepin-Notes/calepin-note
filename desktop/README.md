@@ -311,27 +311,36 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   `web/src/stores/plugin_registry.ts`): what `activate(api)` may add, also
   given to `init.js` when it has a default export (as plugin `init.js`):
   - `api.commands.register({ id, label, bindings?, run, enabled? })`: a
-    command of the palette and the shortcuts, id `plugin.<plugin>.<id>`, its
-    bindings customisable like the app's;
+    command of the palette and the shortcuts (the note window's too), id
+    `plugin.<plugin>.<id>`, its bindings customisable like the app's; a
+    default key the app (or a plugin listed before) already uses is dropped,
+    a bare Enter or Tab refused; an `enabled` that throws is reported once,
+    then the command stays off;
   - `api.palette.registerSource({ id, name, items(), choose(itemId) })`:
     items read each time the palette opens, shown with the source's name;
   - `api.editor.registerExtension(extension)` and `api.editor.view()`: a
-    CodeMirror extension built with `api.codemirror` (the app's own modules;
-    one built with another copy is refused at once), applied to the editor
-    already open too;
+    CodeMirror extension built with `api.codemirror` (the app's own modules,
+    loaded with the first plugin that runs so they stay out of the first
+    bundle; one built with another copy is refused at once), applied to the
+    editor already open too;
   - `api.markdown.registerRule((md) => …)`: runs on markdown-it after the
     app's rules, for the preview, the presentation and the HTML export (never
     the public page of a shared note); its output is sanitized like a note's
     raw HTML, and a render where a rule throws is done again without them;
+    the outline, the palette's headings and the cut into slides keep the
+    app's own syntax;
   - `api.ui.addHeaderButton({ id, label, icon?, run(note) })`,
     `addNoteAction({ id, label, run(note) })`, `addSidebarSection({ id,
     title, items(), choose(itemId) })`, `notify(text)`: drawn by the app
-    (icon from a fixed list, plain text), `note` a frozen copy;
+    (icon from a fixed list, plain text, a notice 200 characters at most),
+    `note` a frozen copy with the text being edited (saved first for a note
+    action); entries listed twice under one id are shown once;
   - `api.locale()` for the plugin's own texts.
   Ids are lower-case letters, digits and dashes; an invalid registration
   throws in `activate` (the plugin shows as failed). What a callback throws
-  or rejects with is logged with the plugin's id and announced in a notice;
-  the app goes on.
+  or rejects with is logged with the plugin's id and announced in a notice
+  (shown once the current code is done, never while a list computes); the
+  app goes on.
 
 - No service worker in this build: updating means installing a new `.dmg`
   (#116).

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { EditorView } from '@codemirror/view'
+import { testCodeMirror } from '@/test/plugins'
 import { createPluginApi } from '@/plugins/api'
 import { pluginNoticeMs, usePluginRegistryStore } from './plugin_registry'
 
@@ -17,7 +18,7 @@ afterEach(() => {
 })
 
 function api() {
-  return createPluginApi(info, usePluginRegistryStore().host)
+  return createPluginApi(info, usePluginRegistryStore().host, testCodeMirror)
 }
 
 test('lists a registered command as an app command, at once', () => {
@@ -61,18 +62,19 @@ test("tells the app's language", () => {
   expect(['fr', 'en']).toContain(api().locale())
 })
 
-test('shows a plugin notice, then hides it', () => {
+test('shows a plugin notice, then hides it', async () => {
   vi.useFakeTimers()
   const registry = usePluginRegistryStore()
 
   api().ui.notify('Done')
+  await Promise.resolve()
 
   expect(registry.notice).toEqual({ kind: 'message', plugin: 'Plugin P', text: 'Done' })
   vi.advanceTimersByTime(pluginNoticeMs)
   expect(registry.notice).toBeNull()
 })
 
-test('reports what a callback throws instead of throwing it', () => {
+test('reports what a callback throws instead of throwing it', async () => {
   const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
   const registry = usePluginRegistryStore()
 
@@ -82,6 +84,7 @@ test('reports what a callback throws instead of throwing it', () => {
 
   expect(result).toBeUndefined()
   expect(error).toHaveBeenCalledWith('plugin p failed', expect.any(Error))
+  await Promise.resolve()
   expect(registry.notice).toEqual({ kind: 'failed', plugin: 'Plugin P' })
 })
 
@@ -90,6 +93,7 @@ test('reports a rejected promise and resolves to undefined', async () => {
   const registry = usePluginRegistryStore()
 
   const result = await registry.call(owner, () => Promise.reject(new Error('later')))
+  await Promise.resolve()
 
   expect(result).toBeUndefined()
   expect(registry.notice).toEqual({ kind: 'failed', plugin: 'Plugin P' })
@@ -99,7 +103,7 @@ test('hands back what a callback returns', () => {
   expect(usePluginRegistryStore().call(owner, () => 42)).toBe(42)
 })
 
-test('runs a plugin command through the guard', () => {
+test('runs a plugin command through the guard', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined)
   const registry = usePluginRegistryStore()
   api().commands.register({
@@ -111,5 +115,35 @@ test('runs a plugin command through the guard', () => {
   })
 
   expect(() => registry.commands[0]?.run()).not.toThrow()
+  await Promise.resolve()
   expect(registry.notice).toEqual({ kind: 'failed', plugin: 'Plugin P' })
+})
+
+test('changes no state while the caller computes: the notice comes after', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  const registry = usePluginRegistryStore()
+
+  registry.call(owner, () => {
+    throw new Error('broken')
+  })
+
+  expect(registry.notice).toBeNull()
+  await Promise.resolve()
+  expect(registry.notice).not.toBeNull()
+})
+
+test('asks a failing enabled() once, then keeps its command off', async () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  const registry = usePluginRegistryStore()
+  const enabled = vi.fn(() => {
+    throw new Error('broken')
+  })
+  api().commands.register({ id: 'go', label: 'Go', run: () => undefined, enabled })
+  const command = registry.commands[0]
+
+  const answers = [command?.enabled?.(), command?.enabled?.(), command?.enabled?.()]
+
+  expect(answers).toEqual([false, false, false])
+  expect(enabled).toHaveBeenCalledTimes(1)
+  expect(error).toHaveBeenCalledTimes(1)
 })

@@ -4,6 +4,7 @@ import type { UserFilesNative } from '@/helpers/desktop_user_files'
 import { parseUserFilesEnabled, userFilesSettingName, type UserFileState } from '@/helpers/user_files'
 import { loadUserFiles, type ModuleImporter } from '@/helpers/user_files_loader'
 import { useStoredRef } from '@/composables/useStoredRef'
+import { loadPluginCodeMirror } from '@/plugins/codemirror'
 import { usePluginRegistryStore } from './plugin_registry'
 
 const off: UserFileState = { kind: 'off' }
@@ -45,7 +46,10 @@ export const useUserFilesStore = defineStore('userFiles', () => {
     styles.value = pending
     init.value = pending
     try {
-      const result = await loadUserFiles(side, stylesLoaded, { importer, host: registry.host })
+      const result = await loadUserFiles(side, stylesLoaded, {
+        importer,
+        api: { host: registry.host, codemirror: loadPluginCodeMirror },
+      })
       dir.value = result.dir
       styles.value = result.styles
       init.value = result.init

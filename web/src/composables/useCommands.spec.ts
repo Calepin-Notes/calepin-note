@@ -3,6 +3,7 @@ import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/com
 import { useNavigationStore } from '@/stores/navigation'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { testCodeMirror } from '@/test/plugins'
 import { createPluginApi } from '@/plugins/api'
 import { useCommands } from './useCommands'
 
@@ -39,7 +40,11 @@ test('tells whether an app command can run now', () => {
 test('lists a plugin command registered after the setup, with its own label', () => {
   const { result } = withSetup(useCommands)
 
-  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).commands.register({
+  createPluginApi(
+    { id: 'p', name: 'P', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  ).commands.register({
     id: 'go',
     label: 'Go',
     run: () => undefined,
