@@ -4,6 +4,7 @@ mod deep_link;
 mod labels;
 mod local_api;
 mod note_window;
+mod plugins;
 mod provider_api;
 mod server_api;
 mod session_jar;
@@ -32,7 +33,8 @@ static HAS_TRAY: AtomicBool = AtomicBool::new(false);
 /// a `calepin://note/<id>` link opened (`deep_link`), and the AI
 /// assistant's provider keys in the keychain (`assistant_keys`) and its
 /// calls to the provider (`provider_api`), and the user's own `init.js` and
-/// `styles.css` (`user_files`, served through a scheme of the app's own).
+/// `styles.css` (`user_files`, served through a scheme of the app's own) and
+/// its local plugins (`plugins`, approved one by one).
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -52,10 +54,11 @@ pub fn run() {
         // The user's `init.js` and `styles.css` (issue #209), read off the
         // webview's thread.
         .register_asynchronous_uri_scheme_protocol(user_files::SCHEME, |ctx, request, responder| {
-            let dir = user_files::dir(ctx.app_handle());
+            let app = ctx.app_handle().clone();
             std::thread::spawn(move || {
-                let response = match dir {
-                    Ok(dir) => user_files::respond(&dir, &request),
+                let gate = app.state::<plugins::Gate>();
+                let response = match user_files::dir(&app) {
+                    Ok(dir) => user_files::respond(&dir, &gate, &request),
                     Err(error) => {
                         eprintln!("no folder for the user's files: {error}");
                         user_files::not_found()
@@ -82,7 +85,11 @@ pub fn run() {
             assistant_keys::assistant_keys_save,
             assistant_keys::assistant_keys_clear,
             user_files::user_files_info,
-            user_files::user_files_open_dir
+            user_files::user_files_open_dir,
+            plugins::plugins_list,
+            plugins::plugins_approve,
+            plugins::plugins_revoke,
+            plugins::plugins_open_dir
         ])
         // A page that reloads (or leaves) gives up its requests, the
         // real-time stream included: nothing would read their bodies.
@@ -116,6 +123,7 @@ pub fn run() {
             )));
             assistant_keys::manage(app.handle());
             app.manage(provider_api::ProviderBase::default());
+            app.manage(plugins::Gate::default());
             match tray::create(app.handle()) {
                 Ok(_) => HAS_TRAY.store(true, Ordering::Relaxed),
                 Err(error) => eprintln!("no tray icon, closing the window quits: {error}"),

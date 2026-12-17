@@ -1,6 +1,12 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import type { UserFilesInfo, UserFilesNative } from './desktop_user_files'
-import { addUserStyles, loadUserFiles, runUserInit, userStylesAttribute } from './user_files_loader'
+import {
+  addUserStyles,
+  linkStyleSheet,
+  loadUserFiles,
+  runUserInit,
+  userStylesAttribute,
+} from './user_files_loader'
 
 function fakeNative(info: Partial<UserFilesInfo> = {}): UserFilesNative {
   return {
@@ -87,4 +93,13 @@ test('never imports an init.js that is not there', async () => {
   expect(importer).not.toHaveBeenCalled()
   expect(result.init).toEqual({ kind: 'missing' })
   expect(result.styles).toEqual({ kind: 'missing' })
+})
+
+test('marks a linked style sheet with the attribute and value given', () => {
+  const doc = fakeDocument()
+
+  void linkStyleSheet(doc, 'userfiles://localhost/plugins/p/look.css', 'data-plugin-styles', 'p')
+
+  const link = doc.head.querySelector('link[data-plugin-styles="p"]')
+  expect(link?.getAttribute('href')).toBe('userfiles://localhost/plugins/p/look.css')
 })

@@ -19,19 +19,26 @@ import { tauriUserFiles } from './helpers/desktop_user_files'
 import { readUserFilesEnabled } from './helpers/user_files'
 import { addUserStyles } from './helpers/user_files_loader'
 import { useUserFilesStore } from './stores/user_files'
+import { tauriPlugins } from './helpers/desktop_plugins'
+import { usePluginsStore } from './stores/plugins'
 
 // Before the mount: the first paint already has the chosen theme.
 useTheme()
 const pinia = createPinia()
 // Desktop app (the literal drops it from the web build): the user's
 // styles.css, asked for before the mount so it lands with the first paint,
-// then init.js once the app runs; what it throws never stops the app (#209).
+// then the approved plugins and init.js once the app runs; what they throw
+// never stops the app (#209, #210).
 if (import.meta.env.MODE === 'desktop') {
   const userFiles = tauriUserFiles
   const userStyles = readUserFilesEnabled(localStorage) ? addUserStyles(userFiles, document) : null
   createApp(App).use(pinia).use(i18n).use(router).mount('#app')
-  void useUserFilesStore(pinia)
-    .start(userFiles, userStyles, (url) => import(/* @vite-ignore */ url))
+  // Approved plugins first (#210), so that init.js may count on them.
+  const importer = (url: string) => import(/* @vite-ignore */ url)
+  void usePluginsStore(pinia)
+    .start(tauriPlugins, importer, document)
+    .catch(() => undefined)
+    .then(() => useUserFilesStore(pinia).start(userFiles, userStyles, importer))
     .catch(() => undefined)
 } else {
   createApp(App).use(pinia).use(i18n).use(router).mount('#app')
