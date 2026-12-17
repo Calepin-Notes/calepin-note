@@ -1,3 +1,4 @@
+import { createPluginApi, initPluginInfo, isPluginModule, type PluginHost } from '@/plugins/api'
 import type { UserFilesNative } from './desktop_user_files'
 import { stylesFileState, userFileErrorMessage, type UserFileState } from './user_files'
 
@@ -44,10 +45,24 @@ export async function addUserStyles(native: UserFilesNative, doc: StyleTarget): 
   return linkStyleSheet(doc, await native.url('styles.css'), userStylesAttribute)
 }
 
-/** Runs `init.js` once; whatever it throws stays here, the app goes on. */
-export async function runUserInit(native: UserFilesNative, importer: ModuleImporter): Promise<UserFileState> {
+/** How init.js runs: imported, then its default export called with the plugin API (#211). */
+export interface UserInitRunner {
+  importer: ModuleImporter
+  /** Where the API puts what init.js adds; without it, init.js is only imported. */
+  host?: PluginHost
+}
+
+/**
+ * Runs `init.js` once: imports it and, like a plugin, calls a default
+ * export that is a function with the plugin API (awaited when async).
+ * Whatever it throws stays here, the app goes on.
+ */
+export async function runUserInit(native: UserFilesNative, runner: UserInitRunner): Promise<UserFileState> {
   try {
-    await importer(await native.url('init.js'))
+    const module = await runner.importer(await native.url('init.js'))
+    const activate = isPluginModule(module) ? module.default : undefined
+    if (typeof activate === 'function' && runner.host)
+      await activate(createPluginApi(initPluginInfo, runner.host))
     return { kind: 'loaded' }
   } catch (error) {
     // eslint-disable-next-line no-console -- the user's own script: its error, with its stack, belongs in the console
@@ -70,9 +85,9 @@ export interface UserFilesResult {
 export async function loadUserFiles(
   native: UserFilesNative,
   styles: Promise<boolean>,
-  importer: ModuleImporter
+  runner: UserInitRunner
 ): Promise<UserFilesResult> {
   const info = await native.info()
-  const init = info.init ? await runUserInit(native, importer) : ({ kind: 'missing' } as const)
+  const init = info.init ? await runUserInit(native, runner) : ({ kind: 'missing' } as const)
   return { dir: info.dir, styles: stylesFileState(info.styles, await styles), init }
 }

@@ -17,7 +17,7 @@ export function useEditorKeymap() {
     editorKeyBindings({
       bindingsOf: shortcuts.bindingsOf,
       locale: () => locale.value,
-      appCommands: bound(app.filter((command) => command.context === 'app')).map((command) => ({
+      appCommands: bound(app.value.filter((command) => command.context === 'app')).map((command) => ({
         bindings: command.bindings,
         enabled: () => isEnabled(command),
       })),

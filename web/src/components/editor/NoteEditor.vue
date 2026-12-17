@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRef, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Command } from '@codemirror/view'
 import { fetchUrlTitle } from '@/api/url_title'
@@ -15,6 +15,7 @@ import { useEditorLabels } from '@/composables/useEditorLabels'
 import { useNoteLinkProvider } from '@/composables/useNoteLinkProvider'
 import { useAssistantStore } from '@/stores/assistant'
 import { useAttachmentsStore } from '@/stores/attachments'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import AssistantPrompt from './AssistantPrompt.vue'
@@ -45,6 +46,7 @@ const { t } = useI18n()
 const { editorLabels } = useEditorLabels()
 const attachments = useAttachmentsStore()
 const assistantStore = useAssistantStore()
+const plugins = usePluginRegistryStore()
 const wrapper = ref<HTMLElement | null>(null)
 const host = ref<HTMLElement | null>(null)
 
@@ -66,7 +68,14 @@ const editor = useCodeMirror(host, {
   links: useNoteLinkProvider(),
   insertImages: (files) => attachments.addImages(props.noteId, files),
   fetchUrlTitle,
+  pluginExtensions: computed(() => plugins.extensions),
   onChange: (body) => emit('change', body),
+})
+
+// The plugins' `api.editor.view()` (desktop app, #211): this editor while it is on screen.
+watch(editor.view, (view) => plugins.setEditorView(view), { immediate: true })
+onBeforeUnmount(() => {
+  if (plugins.editorView === editor.view.value) plugins.setEditorView(null)
 })
 
 watch(editor.cursorLine, (line) => emit('cursor', line))

@@ -1,4 +1,4 @@
-import { createPluginApi, isPluginModule } from '@/plugins/api'
+import { createPluginApi, isPluginModule, type PluginHost } from '@/plugins/api'
 import type { PluginEntry, PluginManifest, PluginsNative } from './desktop_plugins'
 import { userFileErrorMessage } from './user_files'
 import { linkStyleSheet, type ModuleImporter, type StyleTarget } from './user_files_loader'
@@ -27,10 +27,15 @@ export type PluginRunState =
 /** How long the next plugins and init.js wait for a plugin to start. */
 export const pluginStartTimeoutMs = 10_000
 
-export interface PluginRunOptions {
+/** What running plugins needs: effects injected so that tests run them without Tauri. */
+export interface PluginRunContext {
+  native: PluginsNative
+  importer: ModuleImporter
+  doc: StyleTarget
+  /** Where the API puts what plugins add (the plugin registry). */
+  host: PluginHost
   /** Called when a plugin's style sheet does not load, maybe after its start. */
   onStylesFailed?: (id: string) => void
-  timeoutMs?: number
 }
 
 /** The manifests of the plugins that run: approved, with their files unchanged. */
@@ -44,12 +49,10 @@ export function runnablePlugins(entries: readonly PluginEntry[]): PluginManifest
  * here: the other plugins and the app go on.
  */
 export async function runPlugin(
-  native: PluginsNative,
   manifest: PluginManifest,
-  importer: ModuleImporter,
-  doc: StyleTarget,
-  onStylesFailed?: (id: string) => void
+  context: PluginRunContext
 ): Promise<PluginRunState> {
+  const { native, importer, doc, host, onStylesFailed } = context
   try {
     if (manifest.styles) {
       // Not awaited: a sheet loads on its own, the start goes on.
@@ -64,7 +67,7 @@ export async function runPlugin(
     }
     const module = await importer(await native.url(manifest.id, manifest.main))
     const activate = isPluginModule(module) ? module.default : undefined
-    if (typeof activate === 'function') await activate(createPluginApi(manifest))
+    if (typeof activate === 'function') await activate(createPluginApi(manifest, host))
     return { kind: 'running' }
   } catch (error) {
     // eslint-disable-next-line no-console -- a plugin's own code: its error, with its stack, belongs in the console
@@ -73,14 +76,14 @@ export async function runPlugin(
   }
 }
 
-/** `run`, or `timeout` once `ms` passed without it settling. */
-async function withinTime(run: Promise<PluginRunState>, ms: number): Promise<PluginRunState> {
+/** `run`, or `late` once `ms` passed without it settling. */
+export async function withinTime<T>(run: Promise<T>, ms: number, late: T): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined
-  const late = new Promise<PluginRunState>((resolve) => {
-    timer = setTimeout(() => resolve({ kind: 'timeout' }), ms)
+  const tooLate = new Promise<T>((resolve) => {
+    timer = setTimeout(() => resolve(late), ms)
   })
   try {
-    return await Promise.race([run, late])
+    return await Promise.race([run, tooLate])
   } finally {
     clearTimeout(timer)
   }
@@ -92,19 +95,16 @@ async function withinTime(run: Promise<PluginRunState>, ms: number): Promise<Plu
  * the next ones (and init.js) do not wait for it.
  */
 export async function loadPlugins(
-  native: PluginsNative,
   entries: readonly PluginEntry[],
-  importer: ModuleImporter,
-  doc: StyleTarget,
-  { onStylesFailed, timeoutMs = pluginStartTimeoutMs }: PluginRunOptions = {}
+  context: PluginRunContext,
+  timeoutMs = pluginStartTimeoutMs
 ): Promise<Record<string, PluginRunState>> {
   const states: Record<string, PluginRunState> = {}
   // One after the other: a plugin may count on those before it.
   for (const manifest of runnablePlugins(entries)) {
-    states[manifest.id] = await withinTime(
-      runPlugin(native, manifest, importer, doc, onStylesFailed),
-      timeoutMs
-    )
+    states[manifest.id] = await withinTime(runPlugin(manifest, context), timeoutMs, {
+      kind: 'timeout',
+    } as const)
   }
   return states
 }

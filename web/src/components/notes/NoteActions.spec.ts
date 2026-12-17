@@ -11,6 +11,8 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import { useSharesStore } from '@/stores/shares'
 import { useTemplatesStore } from '@/stores/templates'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { createPluginApi } from '@/plugins/api'
 import NoteActions from './NoteActions.vue'
 
 const downloads = vi.hoisted(() => [] as string[])
@@ -217,4 +219,34 @@ test('copies the note id from its menu', async () => {
 
   expect(writeText).toHaveBeenCalledWith(noteId)
   vi.unstubAllGlobals()
+})
+
+test("runs a plugin's note action with a copy of the note", async () => {
+  const run = vi.fn()
+  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).ui.addNoteAction({
+    id: 'count',
+    label: 'Count words',
+    run,
+  })
+  const note = await full()
+  const wrapper = mountWithStores(NoteActions, { note })
+
+  await choose(wrapper, 'Count words')
+
+  expect(run).toHaveBeenCalledWith(expect.objectContaining({ id: noteId, body: note.body }))
+  expect(Object.isFrozen(run.mock.calls[0]?.[0])).toBe(true)
+})
+
+test('offers no plugin action for a note in the trash', async () => {
+  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).ui.addNoteAction({
+    id: 'count',
+    label: 'Count words',
+    run: () => undefined,
+  })
+  await useNotesStore().trash([noteId])
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
+
+  await wrapper.get('button[aria-haspopup]').trigger('click')
+
+  expect(itemLabels(wrapper)).not.toContain('Count words')
 })

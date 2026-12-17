@@ -8,6 +8,7 @@ import { usePreviewDiagrams } from '@/composables/usePreviewDiagrams'
 import { usePreviewHtml } from '@/composables/usePreviewHtml'
 import { usePreviewImages } from '@/composables/usePreviewImages'
 import { useEditorStore } from '@/stores/editor'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
 
 /**
  * One slide of the presentation mode (SPEC §8.10): its Markdown rendered as
@@ -25,12 +26,14 @@ const emit = defineEmits<{ openNote: [id: string] }>()
 const { t } = useI18n()
 const { previewLabels } = useEditorLabels()
 const editor = useEditorStore()
+const plugins = usePluginRegistryStore()
 const root = ref<HTMLElement | null>(null)
 const diagramFullscreen = ref(false)
 const { html } = usePreviewHtml(toRef(props, 'source'), previewLabels, {
   delay: 0,
   paused: diagramFullscreen,
   githubSnippets: computed(() => editor.preferences.githubSnippets),
+  plugins: computed(() => plugins.markdown),
 })
 const diagrams = usePreviewDiagrams(root, html, diagramFullscreen)
 usePreviewImages(

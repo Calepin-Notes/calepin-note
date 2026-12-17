@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { shortcutContexts, type CommandInfo, type ShortcutContext } from '@/commands/types'
+import { commandLabel } from '@/helpers/command_label'
 import { fuzzyFilter } from '@/helpers/fuzzy'
 import { bindingProblem, findConflict } from '@/helpers/shortcuts'
 import { useShortcutsStore } from '@/stores/shortcuts'
@@ -21,10 +22,10 @@ export function useShortcutSettings() {
   const { all, bound } = useCommands()
   const filter = ref('')
 
-  const commands = computed(() => bound(all))
+  const commands = computed(() => bound(all.value))
 
   const groups = computed<ShortcutGroup[]>(() => {
-    const matching = fuzzyFilter(commands.value, filter.value, (command) => t(command.label))
+    const matching = fuzzyFilter(commands.value, filter.value, (command) => commandLabel(command, t))
     return shortcutContexts
       .map((context) => ({
         context,
@@ -47,10 +48,10 @@ export function useShortcutSettings() {
   /** Message naming the command that already uses `binding`, or `null`. */
   function conflictMessage(command: CommandInfo, binding: string): string | null {
     const conflict = findConflict(binding, command, commands.value)
-    const other = conflict ? all.find((candidate) => candidate.id === conflict.commandId) : undefined
+    const other = conflict ? all.value.find((candidate) => candidate.id === conflict.commandId) : undefined
     if (!other) return null
     return t('shortcuts.conflict', {
-      command: t(other.label),
+      command: commandLabel(other, t),
       context: t(`shortcuts.contexts.${other.context}`),
     })
   }

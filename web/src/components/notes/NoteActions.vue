@@ -14,6 +14,8 @@ import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseMenu, { type MenuItem } from '@/components/base/BaseMenu.vue'
 import { useCopy } from '@/composables/useCopy'
 import { canShareNote } from '@/helpers/shared_notes'
+import { pluginNote } from '@/helpers/plugin_contributions'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import RevisionHistory from '@/components/history/RevisionHistory.vue'
 import NoteShareDialog from '@/components/share/NoteShareDialog.vue'
@@ -33,6 +35,7 @@ const notes = useNotesStore()
 const editor = useEditorStore()
 const exports = useExportsStore()
 const shares = useSharesStore()
+const plugins = usePluginRegistryStore()
 const { duplicateNote, restoreNotes } = useNoteActions()
 const { exportNote } = useExport()
 const { saveNoteAsTemplate } = useNoteTemplates()
@@ -45,6 +48,11 @@ const shareOpen = computed({
   get: () => shares.dialogNoteId === props.note.id && canShareNote(props.note),
   set: (isOpen) => (isOpen ? shares.openDialog(props.note.id) : shares.closeDialog()),
 })
+
+/** Actions the desktop app's plugins add (#211), keyed `plugin:<plugin>.<id>`. */
+const pluginItems = computed<MenuItem[]>(() =>
+  plugins.noteActions.map((action) => ({ key: `plugin:${action.key}`, label: action.value.label }))
+)
 
 const items = computed<MenuItem[]>(() =>
   props.note.trashed_at
@@ -62,6 +70,7 @@ const items = computed<MenuItem[]>(() =>
         { key: 'exportMarkdown', label: t('export.note.markdown'), disabled: exports.busy },
         { key: 'exportHtml', label: t('export.note.html'), disabled: exports.busy },
         { key: 'copyId', label: t('common.copyId') },
+        ...pluginItems.value,
         { key: 'trash', label: t('notes.editor.trash'), danger: true },
       ]
 )
@@ -80,6 +89,17 @@ const actions: Record<string, () => unknown> = {
   copyId: () => copyId(props.note.id),
 }
 
+/** A plugin's action gets a copy of the note (its saved text). */
+function runPluginAction(key: string): void {
+  const action = plugins.noteActions.find((candidate) => `plugin:${candidate.key}` === key)
+  if (action) void plugins.call(action.owner, () => action.value.run(pluginNote(props.note)))
+}
+
+function select(key: string): void {
+  if (key.startsWith('plugin:')) return runPluginAction(key)
+  void actions[key]?.()
+}
+
 watch(
   () => editor.actionsRequest,
   () => void menu.value?.show()
@@ -87,7 +107,7 @@ watch(
 </script>
 
 <template>
-  <BaseMenu ref="menu" :label="t('editor.header.actions')" :items="items" @select="actions[$event]?.()" />
+  <BaseMenu ref="menu" :label="t('editor.header.actions')" :items="items" @select="select" />
   <ConfirmDialog
     v-model:open="confirmDelete"
     :title="t('notes.confirm.deleteForeverTitle')"

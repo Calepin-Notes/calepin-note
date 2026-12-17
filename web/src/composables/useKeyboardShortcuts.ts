@@ -1,4 +1,4 @@
-import { onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import type { AppCommand } from '@/commands/types'
 import { chordFromEvent } from '@/helpers/key_bindings'
 import { isApplePlatform } from '@/helpers/key_display'
@@ -26,12 +26,12 @@ import { useCommands } from './useCommands'
  */
 export function useKeyboardShortcuts(only: readonly string[] | null = null) {
   const { app: all, bound, isEnabled } = useCommands()
-  const app = only ? all.filter((command) => only.includes(command.id)) : all
+  const app = computed(() => (only ? all.value.filter((command) => only.includes(command.id)) : all.value))
   const matcher = createSequenceMatcher()
   const apple = isApplePlatform(navigator)
 
   function entriesFor(target: EventTarget | null) {
-    const available = bound(app.filter((command) => isEnabled(command)))
+    const available = bound(app.value.filter((command) => isEnabled(command)))
     return dispatchEntries(available, isTextEntryTarget(target) || isPopoverOpen(target))
   }
 

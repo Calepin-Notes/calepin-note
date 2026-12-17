@@ -21,6 +21,7 @@ import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vu
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
 import AttachmentNotice from '@/components/app/AttachmentNotice.vue'
 import CopyNotice from '@/components/app/CopyNotice.vue'
+import PluginNotice from '@/components/plugins/PluginNotice.vue'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
 import SyncIndicator from '@/components/app/SyncIndicator.vue'
 import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
@@ -150,6 +151,7 @@ watch(
     <p v-else-if="!library.ready" class="m-3 text-cocoa-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />
     <CopyNotice />
+    <PluginNotice />
     <AttachmentNotice />
     <LogoutDialog v-model:open="logoutOpen" :pending="pending" :error-key="errorKey" @logout="logout" />
   </div>

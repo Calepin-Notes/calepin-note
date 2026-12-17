@@ -1,9 +1,10 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { pluginApproveFailure, type PluginEntry, type PluginsNative } from '@/helpers/desktop_plugins'
-import { loadPlugins, type PluginRunOptions, type PluginRunState } from '@/helpers/plugin_loader'
+import { loadPlugins, type PluginRunState } from '@/helpers/plugin_loader'
 import { approvedIds, pluginKey } from '@/helpers/plugin_settings'
 import type { ModuleImporter, StyleTarget } from '@/helpers/user_files_loader'
+import { usePluginRegistryStore } from './plugin_registry'
 
 /**
  * Local plugins of the desktop app (SPEC §8.10, issue #210): those found,
@@ -12,6 +13,7 @@ import type { ModuleImporter, StyleTarget } from '@/helpers/user_files_loader'
  * startup. Unavailable on the web (nothing started).
  */
 export const usePluginsStore = defineStore('plugins', () => {
+  const registry = usePluginRegistryStore()
   const native = shallowRef<PluginsNative | null>(null)
   const entries = ref<PluginEntry[]>([])
   const started = ref<Record<string, PluginRunState>>({})
@@ -46,17 +48,21 @@ export const usePluginsStore = defineStore('plugins', () => {
     side: PluginsNative,
     importer: ModuleImporter,
     doc: StyleTarget,
-    options: Pick<PluginRunOptions, 'timeoutMs'> = {}
+    options: { timeoutMs?: number } = {}
   ): Promise<void> {
     native.value = side
     await list(side)
     approvedAtStart.value = approvedIds(entries.value)
-    started.value = await loadPlugins(side, entries.value, importer, doc, {
-      ...options,
-      onStylesFailed: (id) => {
+    const context = {
+      native: side,
+      importer,
+      doc,
+      host: registry.host,
+      onStylesFailed: (id: string) => {
         stylesFailed.value = [...stylesFailed.value, id]
       },
-    })
+    }
+    started.value = await loadPlugins(entries.value, context, options.timeoutMs)
   }
 
   /** Lists the plugins again (the user changed the folder). */

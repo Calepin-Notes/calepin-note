@@ -292,8 +292,8 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   folders is invalid. At startup every window lists
   the plugins (`plugins_list`) and runs those approved and unchanged, one
   after the other by id: their `styles` linked, their `main` imported, its
-  default export called with the plugin API (`activate(api)`, may be async;
-  `api.plugin` for now, issue #211 adds the extension points). What one
+  default export called with the plugin API (`activate(api)`, may be async).
+  What one
   throws is shown in the settings and the console; the others, then the
   user's `init.js`, and the app go on; one whose start takes over 10 s is
   left to finish on its own, the next ones do not wait. The `userfiles` scheme serves
@@ -306,6 +306,32 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   opening the folder are granted to the main window only. Not a security
   boundary: a plugin runs with all the app can do, which the confirmation
   says.
+
+- Plugin API (issue #211, `web/src/plugins/api.ts`, the store
+  `web/src/stores/plugin_registry.ts`): what `activate(api)` may add, also
+  given to `init.js` when it has a default export (as plugin `init.js`):
+  - `api.commands.register({ id, label, bindings?, run, enabled? })`: a
+    command of the palette and the shortcuts, id `plugin.<plugin>.<id>`, its
+    bindings customisable like the app's;
+  - `api.palette.registerSource({ id, name, items(), choose(itemId) })`:
+    items read each time the palette opens, shown with the source's name;
+  - `api.editor.registerExtension(extension)` and `api.editor.view()`: a
+    CodeMirror extension built with `api.codemirror` (the app's own modules;
+    one built with another copy is refused at once), applied to the editor
+    already open too;
+  - `api.markdown.registerRule((md) => …)`: runs on markdown-it after the
+    app's rules, for the preview, the presentation and the HTML export (never
+    the public page of a shared note); its output is sanitized like a note's
+    raw HTML, and a render where a rule throws is done again without them;
+  - `api.ui.addHeaderButton({ id, label, icon?, run(note) })`,
+    `addNoteAction({ id, label, run(note) })`, `addSidebarSection({ id,
+    title, items(), choose(itemId) })`, `notify(text)`: drawn by the app
+    (icon from a fixed list, plain text), `note` a frozen copy;
+  - `api.locale()` for the plugin's own texts.
+  Ids are lower-case letters, digits and dashes; an invalid registration
+  throws in `activate` (the plugin shows as failed). What a callback throws
+  or rejects with is logged with the plugin's id and announced in a notice;
+  the app goes on.
 
 - No service worker in this build: updating means installing a new `.dmg`
   (#116).

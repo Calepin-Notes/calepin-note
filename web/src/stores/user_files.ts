@@ -4,6 +4,7 @@ import type { UserFilesNative } from '@/helpers/desktop_user_files'
 import { parseUserFilesEnabled, userFilesSettingName, type UserFileState } from '@/helpers/user_files'
 import { loadUserFiles, type ModuleImporter } from '@/helpers/user_files_loader'
 import { useStoredRef } from '@/composables/useStoredRef'
+import { usePluginRegistryStore } from './plugin_registry'
 
 const off: UserFileState = { kind: 'off' }
 const pending: UserFileState = { kind: 'pending' }
@@ -15,6 +16,7 @@ const pending: UserFileState = { kind: 'pending' }
  * switch applies after a reload. Unavailable on the web (nothing started).
  */
 export const useUserFilesStore = defineStore('userFiles', () => {
+  const registry = usePluginRegistryStore()
   const enabled = useStoredRef(userFilesSettingName, parseUserFilesEnabled)
   /** The switch as it was when the app started: what the files' states tell. */
   const enabledAtStart = ref(enabled.value)
@@ -43,7 +45,7 @@ export const useUserFilesStore = defineStore('userFiles', () => {
     styles.value = pending
     init.value = pending
     try {
-      const result = await loadUserFiles(side, stylesLoaded, importer)
+      const result = await loadUserFiles(side, stylesLoaded, { importer, host: registry.host })
       dir.value = result.dir
       styles.value = result.styles
       init.value = result.init

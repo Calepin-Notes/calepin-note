@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import type { Note } from '@calepin/shared'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
@@ -6,6 +6,8 @@ import { eventually } from '@/test/library'
 import { useEditorStore } from '@/stores/editor'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { createPluginApi } from '@/plugins/api'
 import EditorHeader from './EditorHeader.vue'
 
 let notes: Note[]
@@ -72,4 +74,36 @@ test('changes the display options', async () => {
     readingWidth: 'narrow',
     wrap: 'prose',
   })
+})
+
+test("shows a plugin's button and runs it with the text being edited", async () => {
+  const run = vi.fn()
+  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).ui.addHeaderButton({
+    id: 'stamp',
+    label: 'Stamp',
+    icon: 'clock',
+    run,
+  })
+  const wrapper = mountWithStores(EditorHeader, { note: notes[1], body: 'draft text' })
+
+  await wrapper.get('button[aria-label="Stamp"]').trigger('click')
+
+  expect(run).toHaveBeenCalledWith(expect.objectContaining({ id: notes[1]?.id, body: 'draft text' }))
+})
+
+test("keeps the header working when a plugin's button throws", async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).ui.addHeaderButton({
+    id: 'stamp',
+    label: 'Stamp',
+    run: () => {
+      throw new Error('broken')
+    },
+  })
+  const wrapper = mountHeader()
+
+  await wrapper.get('button[aria-label="Stamp"]').trigger('click')
+
+  expect(usePluginRegistryStore().notice).toEqual({ kind: 'failed', plugin: 'P' })
+  vi.restoreAllMocks()
 })

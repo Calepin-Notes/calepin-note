@@ -8,6 +8,8 @@ import { useLayoutStore } from '@/stores/layout'
 import { useNavigationStore } from '@/stores/navigation'
 import { usePaletteStore } from '@/stores/palette'
 import { useShortcutsStore } from '@/stores/shortcuts'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { createPluginApi } from '@/plugins/api'
 import { useKeyboardShortcuts } from './useKeyboardShortcuts'
 
 let wrapper: VueWrapper
@@ -227,4 +229,35 @@ test('restricted to some commands, leaves the keys of the others alone', () => {
   expect(useEditorStore().mode).toBe('editor')
   expect(palette.defaultPrevented).toBe(true)
   expect(usePaletteStore().open).toBe(true)
+})
+
+test('runs a plugin command registered after the mount from its binding', () => {
+  const run = vi.fn()
+  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).commands.register({
+    id: 'go',
+    label: 'Go',
+    bindings: ['mod+alt+g'],
+    run,
+  })
+
+  const event = press('g', { altKey: true })
+
+  expect(event.defaultPrevented).toBe(true)
+  expect(run).toHaveBeenCalledTimes(1)
+})
+
+test("follows the user's own binding of a plugin command", () => {
+  const run = vi.fn()
+  createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host).commands.register({
+    id: 'go',
+    label: 'Go',
+    bindings: ['mod+alt+g'],
+    run,
+  })
+  useShortcutsStore().setBindings('plugin.p.go', ['mod+alt+j'])
+
+  press('g', { altKey: true })
+  press('j', { altKey: true })
+
+  expect(run).toHaveBeenCalledTimes(1)
 })
