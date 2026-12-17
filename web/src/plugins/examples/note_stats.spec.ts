@@ -4,6 +4,8 @@ import { createPinia, setActivePinia } from 'pinia'
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import type { PluginNote } from '@/plugins/api'
+import { renderMarkdown } from '@/markdown/renderer'
+import { previewTestLabels } from '@/markdown/test_labels'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import { activateExample } from '@/test/plugins'
 import activate from '../../../../examples/plugins/note-stats/main.js'
@@ -21,6 +23,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const view of views) view.destroy()
   views = []
+  Reflect.deleteProperty(navigator, 'clipboard')
   vi.restoreAllMocks()
 })
 
@@ -66,10 +69,19 @@ test('lists date, time, separator and task box snippets', () => {
   expect(list.map(({ id, text }) => [id, text])).toEqual([
     ['date', 'December 18, 2026'],
     ['time', expect.stringMatching(/^9:05\sAM$/)],
-    ['separator', '\n---\n'],
+    ['separator', '\n\n---\n\n'],
     ['task', '- [ ] '],
   ])
   expect(list[0]?.label).toBe("Today's date · December 18, 2026")
+})
+
+test('inserts a separator that leaves the line above it a paragraph', () => {
+  const separator = snippets(texts('en'), 'en', new Date()).find(({ id }) => id === 'separator')
+
+  const html = renderMarkdown(`Some text${separator?.text}More`, { labels: previewTestLabels }).html
+
+  expect(html).toContain('<hr')
+  expect(html).not.toContain('<h2')
 })
 
 test('speaks English to a language it does not know', () => {
@@ -111,14 +123,13 @@ test("tells the note's statistics from the header button", async () => {
 
 test('copies the statistics from the note action', async () => {
   const writeText = vi.fn(async () => undefined)
-  vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } })
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
   await activateExample(activate, owner, 'en')
 
   await usePluginRegistryStore().noteActions[0]?.value.run(note('one'))
 
   expect(writeText).toHaveBeenCalledWith('1 word · 3 characters · 1 min read')
   expect(await noticeText()).toBe('Statistics copied.')
-  vi.unstubAllGlobals()
 })
 
 test('tells the statistics of the text being edited, only while a note is open', async () => {

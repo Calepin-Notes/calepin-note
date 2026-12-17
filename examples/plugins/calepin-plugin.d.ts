@@ -2,13 +2,9 @@
  * The plugin API of the desktop app, as a plugin author sees it.
  *
  * Copy this file next to your plugin folders (in `plugins/`) and type your
- * entry module with JSDoc:
- *
- *   // @ts-check
- *   /** @param {import('../calepin-plugin').PluginApi} api *\/
- *   export default function activate(api) { … }
- *
- * or import the types from TypeScript and build the plugin yourself. The
+ * entry module with JSDoc and `// @ts-check`, as `highlight/main.js` does
+ * (`@type {import('../calepin-plugin').ActivatePlugin}` on its default
+ * export), or import the types from TypeScript and build the plugin yourself. The
  * CodeMirror and markdown-it types come from your own dev dependencies
  * (`@codemirror/state` and `@codemirror/view` 6, `markdown-it` 15); an
  * editor extension must still be built with `api.codemirror`.

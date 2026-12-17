@@ -2,18 +2,40 @@
 import { highlightPattern } from './markdown.js'
 
 const marks = '=='
+const codeNodes = new Set(['InlineCode', 'FencedCode', 'CodeBlock'])
 
 /**
- * Colours every `==text==` of the editor (class `cm-plugin-highlight`,
- * styled by the plugin's styles.css). Built with the app's own CodeMirror.
+ * Whether `pos` sits in code (inline code, fenced or indented block), where
+ * the preview leaves `==` alone: read from the editor's Markdown syntax tree.
+ *
+ * @param {import('../calepin-plugin').PluginCodeMirror} cm
+ * @param {import('@codemirror/state').EditorState} state
+ * @param {number} pos
+ */
+export function inCode(cm, state, pos) {
+  let node = cm.language.syntaxTree(state).resolveInner(pos, 1)
+  while (!codeNodes.has(node.name)) {
+    if (!node.parent) return false
+    node = node.parent
+  }
+  return true
+}
+
+/**
+ * Colours every `==text==` of the editor outside code (class
+ * `cm-plugin-highlight`, styled by the plugin's styles.css). Built with the
+ * app's own CodeMirror.
  *
  * @param {import('../calepin-plugin').PluginCodeMirror} cm
  */
 export function highlightDecorations(cm) {
   const { Decoration, MatchDecorator, ViewPlugin } = cm.view
+  const mark = Decoration.mark({ class: 'cm-plugin-highlight' })
   const decorator = new MatchDecorator({
     regexp: new RegExp(highlightPattern.source, 'g'),
-    decoration: Decoration.mark({ class: 'cm-plugin-highlight' }),
+    decorate: (add, from, to, _match, view) => {
+      if (!inCode(cm, view.state, from)) add(from, to, mark)
+    },
   })
   return ViewPlugin.fromClass(
     class {

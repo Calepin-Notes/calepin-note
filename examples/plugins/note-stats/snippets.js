@@ -21,7 +21,8 @@ export function snippets(t, locale, now) {
   return [
     { id: 'date', label: `${t.today} · ${date}`, text: date },
     { id: 'time', label: `${t.time} · ${time}`, text: time },
-    { id: 'separator', label: t.separator, text: '\n---\n' },
+    // Blank lines around it: right under a line of text, `---` makes that line a heading.
+    { id: 'separator', label: t.separator, text: '\n\n---\n\n' },
     { id: 'task', label: t.task, text: '- [ ] ' },
   ]
 }

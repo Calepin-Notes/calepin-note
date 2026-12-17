@@ -33,3 +33,9 @@ Vérifications :
 Autres fichiers : `examples/plugins/README.md`. `previewTestLabels` dans `web/src/markdown/test_labels.ts` et `activateExample` dans `web/src/test/plugins.ts` sont des aides de test.
 
 Pas de test Playwright : fonctionnalité réservée à l'application de bureau.
+
+Après relecture :
+- **Vérification des types** : `tsconfig.examples.json` héritait de l'exclusion de `tsconfig.app.json`, si bien que les specs des exemples n'étaient vérifiées par aucune config. Le test de concordance (`web/src/plugins/examples/author_types.spec.ts`, déplacé) voyait en plus les types CodeMirror et markdown-it des auteurs comme `any`. Désormais, une divergence sur les modules CodeMirror, l'extension, la règle Markdown ou la note fait échouer `pnpm typecheck`.
+- **Séparateur** : l'extrait insère des lignes vides autour de `---`. Collé sous une ligne de texte, il transformait cette ligne en titre.
+- **Surligneur** : l'éditeur ne colore plus `==…==` dans le code (code en ligne, blocs), comme l'aperçu. Il lit l'arbre syntaxique avec `api.codemirror.language`.
+- **Guide** : les limites sont présentées comme des limites de l'API, pas des protections. Un plugin peut charger des images de n'importe où, appeler les commandes natives de l'application et lire sa base locale. La présentation s'exécute dans la fenêtre principale.

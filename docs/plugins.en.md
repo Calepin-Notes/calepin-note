@@ -74,7 +74,7 @@ export default function activate(api) {
 }
 ```
 
-- `activate` is called **once** when each window starts (main window, note window, presentation). It may be `async`.
+- `activate` is called **once** when each window starts (the main window, presentation included, and each note window). It may be `async`.
 - Plugins run one after the other in `id` order, then the user's `init.js` runs. The next one waits for `activate` to finish, or 10 s at most.
 - An error thrown in `activate` marks the plugin as failed. What it registered before that stays, and the app goes on.
 - A module may import others from its folder (`import { x } from './x.js'`). Nothing else can be loaded: no module from a CDN, no file outside the folder.
@@ -172,9 +172,11 @@ What a plugin's callback throws or rejects with (`run`, `items`, `choose`, `enab
 
 ## Limits
 
+These are the API's limits, not protections: a plugin's code runs in the app's page.
+
 - No unregistering: what is added stays until the reload.
-- No access to other notes: a plugin sees only the note the app hands it, and the open editor.
-- No network request on the app's behalf: the page's security policy blocks unknown origins.
+- The API gives no access to other notes: only the note the app hands the plugin, and the open editor. It does not keep a plugin from reading the app's local database.
+- A `fetch` to an origin other than the app's fails: the page's security policy blocks it. This is no protection: a plugin can still load an image from anywhere, or call the app's native commands, including those that talk to the server with your session (see the warning at the top).
 - To keep data, use `localStorage`. It is shared with the app: prefix your keys with the plugin's id (`highlight:…`).
 - The interface texts are yours to provide: pick them with `api.locale()`.
 
@@ -198,7 +200,7 @@ Copy a folder of [`examples/plugins/`](../examples/plugins/) into `plugins/`, th
 
 **Surligneur** (`highlight`):
 - `==text==` becomes `<mark>text</mark>` in the preview, the presentation and the export, with Markdown allowed inside (Markdown rule);
-- the same syntax is coloured in the editor (CodeMirror extension, `styles.css`);
+- the same syntax is coloured in the editor, except in code, as in the preview (CodeMirror extension, syntax tree read with `api.codemirror.language`, `styles.css`);
 - **Cmd/Ctrl+Shift+H** highlights the selection, or takes the highlight off (command with a shortcut, `api.editor.view()`).
 - The text inside cannot hold a `=`, nor start or end with a space.
 

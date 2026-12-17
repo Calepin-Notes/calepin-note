@@ -15,5 +15,6 @@
     "../examples/plugins/**/*.d.ts",
     "src/plugins/examples/**/*.ts",
     "env.d.ts"
-  ]
+  ],
+  "exclude": []
 }

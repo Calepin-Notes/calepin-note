@@ -74,7 +74,7 @@ export default function activate(api) {
 }
 ```
 
-- `activate` est appelée **une fois**, au démarrage de chaque fenêtre (fenêtre principale, fenêtre de note, présentation). Elle peut être `async`.
+- `activate` est appelée **une fois**, au démarrage de chaque fenêtre (la fenêtre principale, présentation comprise, et chaque fenêtre de note). Elle peut être `async`.
 - Les plugins s'exécutent l'un après l'autre par ordre d'`id`, puis vient le `init.js` de l'utilisateur. Le suivant attend la fin d'`activate`, ou 10 s au plus.
 - Une erreur levée dans `activate` marque le plugin en échec. Ce qu'il a déjà enregistré reste en place, et l'application continue.
 - Un module peut en importer d'autres de son dossier (`import { x } from './x.js'`). Rien d'autre ne peut être chargé : pas de module d'un CDN, pas de fichier hors du dossier.
@@ -172,9 +172,11 @@ Ce qu'un rappel du plugin lève ou rejette (`run`, `items`, `choose`, `enabled`)
 
 ## Limites
 
+Ce sont les limites de l'API, pas des protections : le code d'un plugin s'exécute dans la page de l'application.
+
 - Pas de désenregistrement : ce qui est ajouté reste jusqu'au rechargement.
-- Pas d'accès aux autres notes : un plugin ne voit que la note que l'application lui passe, et l'éditeur ouvert.
-- Pas de requête réseau au nom de l'application : la politique de sécurité de la page bloque les origines inconnues.
+- L'API ne donne pas accès aux autres notes : seulement la note que l'application passe au plugin, et l'éditeur ouvert. Elle ne garantit pas qu'un plugin ne lit pas la base locale de l'application.
+- Un `fetch` vers une autre origine que celles de l'application échoue : la politique de sécurité de la page le bloque. Ce n'est pas une protection : un plugin peut toujours charger une image de n'importe où, ou appeler les commandes natives de l'application, y compris celles qui parlent au serveur avec votre session (voir l'avertissement du début).
 - Pour garder des données, utilisez `localStorage`. Il est partagé avec l'application : préfixez vos clés de l'id du plugin (`highlight:…`).
 - Les textes de l'interface passent par vous : choisissez-les avec `api.locale()`.
 
@@ -198,7 +200,7 @@ Copiez un dossier de [`examples/plugins/`](../examples/plugins/) dans `plugins/`
 
 **Surligneur** (`highlight`) :
 - `==texte==` devient `<mark>texte</mark>` dans l'aperçu, la présentation et l'export, avec du Markdown permis à l'intérieur (règle Markdown) ;
-- la même syntaxe est colorée dans l'éditeur (extension CodeMirror, feuille `styles.css`) ;
+- la même syntaxe est colorée dans l'éditeur, sauf dans le code, comme à l'aperçu (extension CodeMirror, arbre syntaxique lu avec `api.codemirror.language`, feuille `styles.css`) ;
 - **Cmd/Ctrl+Maj+H** surligne la sélection, ou retire le surlignage (commande avec raccourci, `api.editor.view()`).
 - Le contenu ne peut pas contenir de `=`, ni commencer ou finir par une espace.
 

@@ -2,8 +2,14 @@ import { expect, expectTypeOf, test } from 'vitest'
 import { EditorView } from '@codemirror/view'
 import { fakePluginHost, testCodeMirror } from '@/test/plugins'
 import { pluginIcons } from '@/helpers/plugin_contributions'
-import type * as Author from '../../../examples/plugins/calepin-plugin'
-import { createPluginApi, type PluginApi, type PluginIcon, type PluginListItem, type PluginNote } from './api'
+import type * as Author from '../../../../examples/plugins/calepin-plugin'
+import {
+  createPluginApi,
+  type PluginApi,
+  type PluginIcon,
+  type PluginListItem,
+  type PluginNote,
+} from '@/plugins/api'
 
 /**
  * The types plugin authors get (`examples/plugins/calepin-plugin.d.ts`) are

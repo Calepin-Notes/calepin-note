@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { markdown } from '@codemirror/lang-markdown'
 import { renderMarkdown } from '@/markdown/renderer'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import { activateExample, testCodeMirror } from '@/test/plugins'
@@ -29,8 +30,9 @@ function render(source: string): string {
 }
 
 function editor(doc: string, selection = EditorSelection.single(0)): EditorView {
+  const extensions = [markdown(), highlightDecorations(testCodeMirror)]
   const view = new EditorView({
-    state: EditorState.create({ doc, selection, extensions: [highlightDecorations(testCodeMirror)] }),
+    state: EditorState.create({ doc, selection, extensions }),
     parent: document.body,
   })
   views.push(view)
@@ -51,6 +53,14 @@ test('colours each ==text== of the editor', () => {
   expect(
     [...view.contentDOM.querySelectorAll('.cm-plugin-highlight')].map((node) => node.textContent)
   ).toEqual(['==one==', '==two=='])
+})
+
+test('leaves ==text== in code uncoloured, like the preview', () => {
+  const view = editor('`==a==` ==b==\n\n```\n==c==\n```\n\n    ==d==')
+
+  expect(
+    [...view.contentDOM.querySelectorAll('.cm-plugin-highlight')].map((node) => node.textContent)
+  ).toEqual(['==b=='])
 })
 
 test('wraps the selection in marks, keeping it selected', () => {
