@@ -4,7 +4,9 @@ fn main() {
     // `allow-take-deep-link-note` are granted to the main window,
     // `allow-open-note-window`, `allow-api-fetch` and `allow-api-fetch-cancel`
     // to every window, in scripts/tauri_config.mjs; the `local_api_*`
-    // commands (local HTTP server) to the main window only.
+    // commands (local HTTP server) to the main window only; the
+    // `assistant_keys_*` commands (AI provider keys in the keychain) to the
+    // main window, `allow-assistant-keys-load` to the note windows too.
     let attributes =
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
             "set_tray_locale",
@@ -17,6 +19,9 @@ fn main() {
             "local_api_respond",
             "local_api_token",
             "local_api_new_token",
+            "assistant_keys_load",
+            "assistant_keys_save",
+            "assistant_keys_clear",
         ]));
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }

@@ -62,7 +62,7 @@ test('names the app, its window and its bundle from the brand file', () => {
   assert.equal(built.app.windows[0].title, brand.name)
 })
 
-test('lets the main window reach its server only, open web links, translate the tray menu, open note windows, take note links, run the local server and go full screen', () => {
+test('lets the main window reach its server only, open web links, translate the tray menu, open note windows, take note links, run the local server, keep the assistant keys and go full screen', () => {
   const capability = mainCapability()
 
   assert.deepEqual(capability.windows, ['main'])
@@ -79,11 +79,14 @@ test('lets the main window reach its server only, open web links, translate the 
     'allow-local-api-respond',
     'allow-local-api-token',
     'allow-local-api-new-token',
+    'allow-assistant-keys-load',
+    'allow-assistant-keys-save',
+    'allow-assistant-keys-clear',
     'core:window:allow-set-fullscreen',
   ])
 })
 
-test('lets a note window reach the same server, open note windows, set its title and close itself', () => {
+test('lets a note window reach the same server, open note windows, read the assistant keys, set its title and close itself', () => {
   const capability = noteCapability()
 
   assert.deepEqual(capability.windows, ['note-*'])
@@ -93,6 +96,7 @@ test('lets a note window reach the same server, open note windows, set its title
     'allow-api-fetch-cancel',
     { identifier: 'opener:allow-open-url', allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }] },
     'allow-open-note-window',
+    'allow-assistant-keys-load',
     'core:window:allow-set-title',
     'core:window:allow-close',
   ])
@@ -111,6 +115,11 @@ test('never lets a note window run the local server or read its token', () => {
   )
 
   assert.deepEqual(localServer, [])
+})
+
+test('never lets a note window change or forget the assistant keys', () => {
+  assert.ok(!noteCapability().permissions.includes('allow-assistant-keys-save'))
+  assert.ok(!noteCapability().permissions.includes('allow-assistant-keys-clear'))
 })
 
 test('declares the capability of the main window and of the note windows', () => {

@@ -184,17 +184,26 @@ impl SecretStore for NoStore {
 /// Account of the keychain item holding the server's cookies.
 pub const SESSION_ACCOUNT: &str = "session-cookies";
 
-/// The store of this system for the secret `account` of the app
-/// `identifier` (the keychain item's service): `SESSION_ACCOUNT`, or the
-/// local HTTP server's token (`local_api::TOKEN_ACCOUNT`).
-pub fn system_store(identifier: &str, account: &str) -> Box<dyn SecretStore> {
+/// The system's secret store for the secret `account` of the app
+/// `identifier` (the keychain item's service), `None` when this system has
+/// none the app can use (systems other than macOS for now, or a keychain
+/// that cannot be opened).
+pub fn secure_store(identifier: &str, account: &str) -> Option<Box<dyn SecretStore>> {
     #[cfg(target_os = "macos")]
     match KeychainStore::new(identifier, account) {
-        Ok(store) => return Box::new(store),
-        Err(error) => eprintln!("no keychain, {account} lasts as long as the app: {error}"),
+        Ok(store) => return Some(Box::new(store)),
+        Err(error) => eprintln!("no keychain for {account}: {error}"),
     }
     let _ = (identifier, account);
-    Box::new(NoStore)
+    None
+}
+
+/// The store of this system for the secret `account` of the app
+/// `identifier`: `SESSION_ACCOUNT`, or the local HTTP server's token
+/// (`local_api::TOKEN_ACCOUNT`); without a secure store the secret lasts as
+/// long as the app.
+pub fn system_store(identifier: &str, account: &str) -> Box<dyn SecretStore> {
+    secure_store(identifier, account).unwrap_or_else(|| Box::new(NoStore))
 }
 
 #[cfg(test)]
