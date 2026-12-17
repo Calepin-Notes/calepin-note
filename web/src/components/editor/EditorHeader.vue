@@ -6,12 +6,14 @@ import { editorModes, type EditorMode } from '@/helpers/editor_preferences'
 import { useEditorStore } from '@/stores/editor'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import NoteActions from '@/components/notes/NoteActions.vue'
+import PluginHeaderButtons from '@/components/plugins/PluginHeaderButtons.vue'
 import EditorOptions from './EditorOptions.vue'
 import NoteOutline from './NoteOutline.vue'
 
 /**
  * Header of the editor (SPEC §8.1): back and forward, display modes,
- * outline, display options, distraction-free mode and the actions menu.
+ * outline, display options, distraction-free mode, the buttons of the
+ * desktop app's plugins (#211) and the actions menu.
  * Slot `start`: a button placed first (the phone's back button).
  */
 interface Props {
@@ -60,6 +62,7 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
     >
       <component :is="editor.focusMode ? Minimize : Maximize" class="size-4" aria-hidden="true" />
     </BaseIconButton>
+    <PluginHeaderButtons :note="props.note" :body="props.body" />
     <NoteActions :note="props.note" />
   </div>
 </template>

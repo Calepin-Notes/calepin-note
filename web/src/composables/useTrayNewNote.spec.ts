@@ -15,7 +15,7 @@ const newNote: AppCommand = {
 let enabled = true
 
 vi.mock('./useCommands', () => ({
-  useCommands: () => ({ app: [newNote], isEnabled: () => enabled }),
+  useCommands: () => ({ app: { value: [newNote] }, isEnabled: () => enabled }),
 }))
 
 beforeEach(() => {

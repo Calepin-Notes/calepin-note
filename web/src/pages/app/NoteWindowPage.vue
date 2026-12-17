@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import AttachmentNotice from '@/components/app/AttachmentNotice.vue'
 import CopyNotice from '@/components/app/CopyNotice.vue'
+import PluginNotice from '@/components/plugins/PluginNotice.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
 import SyncIndicator from '@/components/app/SyncIndicator.vue'
 import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
@@ -41,6 +42,7 @@ useKeyboardShortcuts(['note.newWindow'])
     </main>
     <TemplatePicker />
     <CopyNotice />
+    <PluginNotice />
     <AttachmentNotice />
   </div>
 </template>

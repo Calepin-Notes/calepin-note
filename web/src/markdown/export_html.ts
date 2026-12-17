@@ -6,7 +6,7 @@ import { renderDiagram } from './diagrams'
 import { cachedGithubSnippet, loadGithubSnippets } from './github_snippets'
 import { cachedHighlight, highlightBlocks } from './highlighter'
 import { loadMath } from './math'
-import { renderMarkdown } from './renderer'
+import { renderMarkdown, type PluginMarkdown } from './renderer'
 
 /**
  * Note body as HTML for an exported file (SPEC §8.8), from the preview's
@@ -22,6 +22,8 @@ export interface ExportHtmlOptions {
   resolveImage?: (id: string) => Promise<string | null>
   /** `false` (the device setting is off): GitHub links stay links, the cache is not read. */
   githubSnippets?: boolean
+  /** Rules of the desktop app's plugins (#211): the export looks like the preview. */
+  plugins?: PluginMarkdown | null
 }
 
 /** Elements only useful inside the app: buttons, and KaTeX's styled copy of each formula. */
@@ -103,6 +105,7 @@ export async function renderExportHtml(body: string, options: ExportHtmlOptions)
       highlight: cachedHighlight,
       githubSnippet: exportSnippet,
       githubSnippets: options.githubSnippets,
+      plugins: options.plugins,
     })
   let rendered = render()
   if (rendered.githubLinks.length > 0) {

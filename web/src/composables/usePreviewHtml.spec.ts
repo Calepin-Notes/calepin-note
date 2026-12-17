@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, test, vi } from 'vitest'
-import { effectScope, nextTick, ref } from 'vue'
+import { effectScope, nextTick, ref, shallowRef } from 'vue'
 import { githubSnippetTestLabels } from '@/markdown/test_labels'
 import type { PreviewLabels } from '@/markdown/env'
 import { flushPromises } from '@vue/test-utils'
 import { loadGithubSnippets, retryGithubSnippets } from '@/markdown/github_snippets'
 import { highlightBlocks } from '@/markdown/highlighter'
+import type { PluginMarkdown } from '@/markdown/renderer'
 import { usePreviewHtml } from './usePreviewHtml'
 
 vi.mock('@/markdown/highlighter', () => ({
@@ -230,5 +231,28 @@ test('turning the setting on or off renders the open note again', async () => {
 
   expect(preview?.html.value).not.toContain('github-snippet')
   expect(loadGithubSnippets).toHaveBeenCalledTimes(1)
+  scope.stop()
+})
+
+test("renders again when a plugin's Markdown rule comes after the first render", async () => {
+  const plugins = shallowRef<PluginMarkdown | null>(null)
+  const scope = effectScope()
+  const preview = scope.run(() => usePreviewHtml(ref('hello'), labels, { plugins }))
+  expect(preview?.html.value).not.toContain('<mark>')
+
+  plugins.value = {
+    rules: [
+      {
+        owner: { id: 'p', name: 'P' },
+        rule: (md) => {
+          md.renderer.rules.text = (tokens, index) => `<mark>${tokens[index]?.content ?? ''}</mark>`
+        },
+      },
+    ],
+    report: () => undefined,
+  }
+  await nextTick()
+
+  expect(preview?.html.value).toContain('<mark>hello</mark>')
   scope.stop()
 })

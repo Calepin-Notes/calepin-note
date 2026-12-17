@@ -1,21 +1,25 @@
 import { computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { AppCommand } from '@/commands/types'
+import { commandLabel } from '@/helpers/command_label'
 import { notebookPathLabels } from '@/helpers/notebook_tree'
-import type { PaletteItem } from '@/helpers/palette'
+import { pluginPaletteItems, type PaletteItem } from '@/helpers/palette'
+import { pluginListItems } from '@/helpers/plugin_contributions'
 import { noteTasks } from '@/helpers/task_toggle'
 import { noteHeadings } from '@/markdown/headings'
 import { useEditorStore } from '@/stores/editor'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { usePaletteStore } from '@/stores/palette'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import { useTagsStore } from '@/stores/tags'
 import { useCommands } from './useCommands'
 
 /**
  * Items of the command palette and what choosing one does (SPEC §8.5):
  * run a command, show a notebook or a tag, reveal a heading or a task of
- * the open note in the editor and the preview.
+ * the open note in the editor and the preview, or hand a plugin's item
+ * back to its source.
  */
 export function useCommandPalette() {
   const { t } = useI18n()
@@ -24,17 +28,20 @@ export function useCommandPalette() {
   const editor = useEditorStore()
   const notebooks = useNotebooksStore()
   const tags = useTagsStore()
+  const plugins = usePluginRegistryStore()
   const { app, bound, isEnabled } = useCommands()
-  const commandsById = new Map(app.map((command) => [command.id, command]))
+  const commandsById = computed(() => new Map(app.value.map((command) => [command.id, command])))
 
   const commandItems = computed<PaletteItem[]>(() =>
-    bound(app.filter((command) => command.inPalette !== false && isEnabled(command))).map((command) => ({
-      key: `command:${command.id}`,
-      kind: 'command',
-      target: command.id,
-      label: t(command.label),
-      bindings: command.bindings,
-    }))
+    bound(app.value.filter((command) => command.inPalette !== false && isEnabled(command))).map(
+      (command) => ({
+        key: `command:${command.id}`,
+        kind: 'command',
+        target: command.id,
+        label: commandLabel(command, t),
+        bindings: command.bindings,
+      })
+    )
   )
 
   const libraryItems = computed<PaletteItem[]>(() => {
@@ -76,7 +83,29 @@ export function useCommandPalette() {
     ]
   })
 
-  const items = computed(() => [...commandItems.value, ...libraryItems.value, ...noteItems.value])
+  /**
+   * Items of the plugins' sources (desktop app, #211), read again each time
+   * the palette opens: a plugin's data is not reactive. A source that throws
+   * lists nothing.
+   */
+  const pluginItems = computed<PaletteItem[]>(() => {
+    if (!palette.open) return []
+    return plugins.paletteSources.flatMap((source) =>
+      pluginPaletteItems(source, pluginListItems(plugins.call(source.owner, () => source.value.items())))
+    )
+  })
+
+  const items = computed(() => [
+    ...commandItems.value,
+    ...libraryItems.value,
+    ...noteItems.value,
+    ...pluginItems.value,
+  ])
+
+  function choosePluginItem({ source, target }: PaletteItem): unknown {
+    const found = plugins.paletteSources.find((candidate) => candidate.key === source?.key)
+    return found ? plugins.call(found.owner, () => found.value.choose(target)) : undefined
+  }
 
   function showNotebook(id: string): void {
     const outsideWorkspace = navigation.workspaceScope !== null && !navigation.workspaceScope.has(id)
@@ -90,11 +119,12 @@ export function useCommandPalette() {
   }
 
   const actions: Record<PaletteItem['kind'], (item: PaletteItem) => unknown> = {
-    command: ({ target }) => (commandsById.get(target) as AppCommand | undefined)?.run(),
+    command: ({ target }) => (commandsById.value.get(target) as AppCommand | undefined)?.run(),
     notebook: ({ target }) => showNotebook(target),
     tag: ({ target }) => navigation.show({ kind: 'tag', id: target }),
     heading: revealItem,
     task: revealItem,
+    plugin: choosePluginItem,
   }
 
   /**

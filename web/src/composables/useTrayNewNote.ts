@@ -22,7 +22,7 @@ export function useTrayNewNote(listen: NativeListen | null = null): void {
   const { app, isEnabled } = useCommands()
   let stop: (() => void) | null = null
   onMounted(() => {
-    stop = onTrayNewNote(subscribe, () => runTrayNewNote(app, isEnabled))
+    stop = onTrayNewNote(subscribe, () => runTrayNewNote(app.value, isEnabled))
   })
   onBeforeUnmount(() => stop?.())
 }

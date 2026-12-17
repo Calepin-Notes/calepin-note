@@ -12,7 +12,8 @@
         "notebook": "Notebook",
         "tag": "Tag",
         "heading": "Heading",
-        "task": "Task"
+        "task": "Task",
+        "plugin": "Plugin"
       }
     },
     "note": {

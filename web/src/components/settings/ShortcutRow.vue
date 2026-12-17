@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CommandInfo } from '@/commands/types'
+import { commandLabel } from '@/helpers/command_label'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseKbd from '@/components/base/BaseKbd.vue'
 import ShortcutRecorder from './ShortcutRecorder.vue'
@@ -20,6 +21,7 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ save: [binding: string]; disable: []; reset: [] }>()
 const { t } = useI18n()
 const recording = ref(false)
+const label = computed(() => commandLabel(props.command, t))
 
 function save(binding: string): void {
   recording.value = false
@@ -33,7 +35,7 @@ function save(binding: string): void {
     :data-command="props.command.id"
   >
     <div class="flex flex-wrap items-center gap-2">
-      <span class="min-w-0 flex-1 text-sm text-cocoa">{{ t(props.command.label) }}</span>
+      <span class="min-w-0 flex-1 text-sm text-cocoa">{{ label }}</span>
       <span v-if="props.command.customized" class="font-mono text-xs text-cocoa-soft">{{
         t('shortcuts.customized')
       }}</span>
@@ -53,21 +55,21 @@ function save(binding: string): void {
     <div v-else class="flex flex-wrap gap-2">
       <BaseButton
         variant="secondary"
-        :aria-label="t('shortcuts.changeFor', { command: t(props.command.label) })"
+        :aria-label="t('shortcuts.changeFor', { command: label })"
         @click="recording = true"
         >{{ t('shortcuts.change') }}</BaseButton
       >
       <BaseButton
         v-if="props.command.bindings.length > 0"
         variant="secondary"
-        :aria-label="t('shortcuts.disableFor', { command: t(props.command.label) })"
+        :aria-label="t('shortcuts.disableFor', { command: label })"
         @click="emit('disable')"
         >{{ t('shortcuts.disable') }}</BaseButton
       >
       <BaseButton
         v-if="props.command.customized"
         variant="secondary"
-        :aria-label="t('shortcuts.resetFor', { command: t(props.command.label) })"
+        :aria-label="t('shortcuts.resetFor', { command: label })"
         @click="emit('reset')"
         >{{ t('shortcuts.reset') }}</BaseButton
       >

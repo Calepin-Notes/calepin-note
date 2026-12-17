@@ -13,6 +13,7 @@ import { usePreviewHtml } from '@/composables/usePreviewHtml'
 import { usePreviewImages } from '@/composables/usePreviewImages'
 import { usePreviewSearch } from '@/composables/usePreviewSearch'
 import { useEditorStore } from '@/stores/editor'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import ImageViewer from './ImageViewer.vue'
 import PreviewSearch from './PreviewSearch.vue'
@@ -41,9 +42,11 @@ const root = ref<HTMLElement | null>(null)
 const scroller = ref<HTMLElement | null>(null)
 const fullscreen = ref(false)
 const editor = useEditorStore()
+const plugins = usePluginRegistryStore()
 const { html } = usePreviewHtml(toRef(props, 'source'), previewLabels, {
   paused: fullscreen,
   githubSnippets: computed(() => editor.preferences.githubSnippets),
+  plugins: computed(() => plugins.markdown),
 })
 const diagrams = usePreviewDiagrams(root, html, fullscreen)
 const search = usePreviewSearch(root, html, toRef(props, 'highlightTerms'))

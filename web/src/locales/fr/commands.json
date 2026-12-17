@@ -12,7 +12,8 @@
         "notebook": "Carnet",
         "tag": "Tag",
         "heading": "Titre",
-        "task": "Tâche"
+        "task": "Tâche",
+        "plugin": "Plugin"
       }
     },
     "note": {

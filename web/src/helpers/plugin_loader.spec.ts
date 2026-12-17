@@ -1,6 +1,13 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { fakePluginsNative, testEntry, testManifest } from '@/test/plugins'
-import { loadPlugins, pluginStylesAttribute, runnablePlugins, runPlugin } from './plugin_loader'
+import { fakePluginHost, fakePluginsNative, testApiSource, testEntry, testManifest } from '@/test/plugins'
+import {
+  loadPlugins,
+  pluginStylesAttribute,
+  runnablePlugins,
+  runPlugin,
+  withinTime,
+  type PluginRunContext,
+} from './plugin_loader'
 
 afterEach(() => {
   vi.restoreAllMocks()
@@ -9,6 +16,16 @@ afterEach(() => {
 /** A head outside the page: jsdom loads nothing there. */
 function fakeDocument() {
   return { createElement: document.createElement.bind(document), head: document.createElement('head') }
+}
+
+function context(overrides: Partial<PluginRunContext> = {}): PluginRunContext {
+  return {
+    native: fakePluginsNative(),
+    importer: async () => ({}),
+    doc: fakeDocument(),
+    api: testApiSource(),
+    ...overrides,
+  }
 }
 
 test('runs only the approved plugins with unchanged files', () => {
@@ -26,18 +43,13 @@ test('imports the entry module and calls its default export with the plugin API'
   const activate = vi.fn()
   const importer = vi.fn(async () => ({ default: activate }))
 
-  const state = await runPlugin(
-    fakePluginsNative(),
-    testManifest({ main: 'src/index.js' }),
-    importer,
-    fakeDocument()
-  )
+  const state = await runPlugin(testManifest({ main: 'src/index.js' }), context({ importer }))
 
   expect(state).toEqual({ kind: 'running' })
   expect(importer).toHaveBeenCalledWith('userfiles://localhost/plugins/word-count/src/index.js')
-  expect(activate).toHaveBeenCalledWith({
-    plugin: { id: 'word-count', name: 'Word count', version: '1.0.0' },
-  })
+  expect(activate).toHaveBeenCalledWith(
+    expect.objectContaining({ plugin: { id: 'word-count', name: 'Word count', version: '1.0.0' } })
+  )
 })
 
 test('waits for an async activate', async () => {
@@ -49,13 +61,13 @@ test('waits for an async activate', async () => {
     },
   })
 
-  await runPlugin(fakePluginsNative(), testManifest(), importer, fakeDocument())
+  await runPlugin(testManifest(), context({ importer }))
 
   expect(done).toBe(true)
 })
 
 test('runs a module without a default export for its side effects', async () => {
-  const state = await runPlugin(fakePluginsNative(), testManifest(), async () => ({}), fakeDocument())
+  const state = await runPlugin(testManifest(), context())
 
   expect(state).toEqual({ kind: 'running' })
 })
@@ -63,7 +75,7 @@ test('runs a module without a default export for its side effects', async () => 
 test('links the styles a plugin declares, marked with its id', async () => {
   const doc = fakeDocument()
 
-  await runPlugin(fakePluginsNative(), testManifest({ styles: 'look.css' }), async () => ({}), doc)
+  await runPlugin(testManifest({ styles: 'look.css' }), context({ doc }))
 
   const link = doc.head.querySelector(`link[${pluginStylesAttribute}="word-count"]`)
   expect(link?.getAttribute('href')).toBe('userfiles://localhost/plugins/word-count/look.css')
@@ -84,10 +96,8 @@ test('keeps what a plugin throws and goes on with the next one', async () => {
   )
 
   const states = await loadPlugins(
-    native,
     [testEntry('on', { id: 'a' }), testEntry('on', { id: 'b' })],
-    importer,
-    fakeDocument()
+    context({ native, importer })
   )
 
   expect(states).toEqual({ a: { kind: 'failed', message: 'broken' }, b: { kind: 'running' } })
@@ -103,12 +113,7 @@ test('runs the plugins one after the other, in the listed order', async () => {
     },
   })
 
-  await loadPlugins(
-    fakePluginsNative(),
-    [testEntry('on', { id: 'a' }), testEntry('on', { id: 'b' })],
-    importer,
-    fakeDocument()
-  )
+  await loadPlugins([testEntry('on', { id: 'a' }), testEntry('on', { id: 'b' })], context({ importer }))
 
   expect(order).toEqual(['a', 'b'])
 })
@@ -120,11 +125,9 @@ test('goes on with the next plugin when one takes too long to start', async () =
   })
 
   const states = await loadPlugins(
-    fakePluginsNative(),
     [testEntry('on', { id: 'a' }), testEntry('on', { id: 'b' })],
-    importer,
-    fakeDocument(),
-    { timeoutMs: 5 }
+    context({ importer }),
+    5
   )
 
   expect(states).toEqual({ a: { kind: 'timeout' }, b: { kind: 'running' } })
@@ -135,13 +138,7 @@ test("tells when a plugin's style sheet does not load", async () => {
   const doc = fakeDocument()
   const onStylesFailed = vi.fn()
 
-  await runPlugin(
-    fakePluginsNative(),
-    testManifest({ styles: 'look.css' }),
-    async () => ({}),
-    doc,
-    onStylesFailed
-  )
+  await runPlugin(testManifest({ styles: 'look.css' }), context({ doc, onStylesFailed }))
   doc.head.querySelector(`link[${pluginStylesAttribute}]`)?.dispatchEvent(new Event('error'))
   await Promise.resolve()
 
@@ -152,15 +149,38 @@ test("says nothing when a plugin's style sheet loads", async () => {
   const doc = fakeDocument()
   const onStylesFailed = vi.fn()
 
-  await runPlugin(
-    fakePluginsNative(),
-    testManifest({ styles: 'look.css' }),
-    async () => ({}),
-    doc,
-    onStylesFailed
-  )
+  await runPlugin(testManifest({ styles: 'look.css' }), context({ doc, onStylesFailed }))
   doc.head.querySelector(`link[${pluginStylesAttribute}]`)?.dispatchEvent(new Event('load'))
   await Promise.resolve()
 
   expect(onStylesFailed).not.toHaveBeenCalled()
+})
+
+test('lets a plugin add to the app through its API', async () => {
+  const host = fakePluginHost()
+  const importer = async () => ({
+    default: (api: { commands: { register(command: unknown): void } }) =>
+      api.commands.register({ id: 'count', label: 'Count words', run: () => undefined }),
+  })
+
+  await runPlugin(testManifest(), context({ importer, api: testApiSource(host) }))
+
+  expect(host.added).toEqual([{ kind: 'commands', key: 'word-count.count' }])
+})
+
+test('marks a plugin failed when it registers something invalid', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  const importer = async () => ({
+    default: (api: { commands: { register(command: unknown): void } }) =>
+      api.commands.register({ id: 'Bad id' }),
+  })
+
+  const state = await runPlugin(testManifest(), context({ importer }))
+
+  expect(state.kind).toBe('failed')
+})
+
+test('settles with the late value when a run takes too long', async () => {
+  expect(await withinTime(new Promise(() => undefined), 1, 'late')).toBe('late')
+  expect(await withinTime(Promise.resolve('done'), 50, 'late')).toBe('done')
 })

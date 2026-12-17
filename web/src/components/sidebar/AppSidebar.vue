@@ -19,6 +19,8 @@ import { useNotebooksStore } from '@/stores/notebooks'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import SyncIndicator from '@/components/app/SyncIndicator.vue'
 import SidebarAgents from './SidebarAgents.vue'
+import SidebarPluginSection from '@/components/plugins/SidebarPluginSection.vue'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import SidebarItem from './SidebarItem.vue'
 import SidebarNotebooks from './SidebarNotebooks.vue'
 import SidebarStatuses from './SidebarStatuses.vue'
@@ -27,6 +29,7 @@ import SidebarTags from './SidebarTags.vue'
 const { t } = useI18n()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
+const plugins = usePluginRegistryStore()
 const { inSidebar: syncInSidebar } = useSyncPlacement()
 const linkClass =
   'flex min-h-7 pointer-coarse:min-h-11 items-center gap-1.5 rounded-control pl-1.5 text-ui text-cocoa transition-colors hover:bg-selected/50'
@@ -93,6 +96,7 @@ const workspace = computed(() =>
     <SidebarStatuses />
     <SidebarTags />
     <SidebarAgents />
+    <SidebarPluginSection v-for="section in plugins.sidebarSections" :key="section.key" :section="section" />
     <ul class="mt-auto">
       <li>
         <SidebarItem

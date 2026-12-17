@@ -8,7 +8,7 @@ import {
   retryGithubSnippets,
 } from '@/markdown/github_snippets'
 import { cachedHighlight, highlightBlocks } from '@/markdown/highlighter'
-import { renderMarkdown } from '@/markdown/renderer'
+import { renderMarkdown, type PluginMarkdown } from '@/markdown/renderer'
 import type { PreviewLabels } from '@/markdown/env'
 
 /**
@@ -33,6 +33,8 @@ export interface PreviewHtmlOptions {
   paused?: Ref<boolean>
   /** The device setting; snippets are shown when it is left out. */
   githubSnippets?: Ref<boolean>
+  /** Rules of the desktop app's plugins (#211); a rule added later renders again. */
+  plugins?: Ref<PluginMarkdown | null>
 }
 
 export function usePreviewHtml(
@@ -40,7 +42,7 @@ export function usePreviewHtml(
   labels: Ref<PreviewLabels>,
   options: PreviewHtmlOptions = {}
 ) {
-  const { delay = 120, paused = ref(false), githubSnippets = ref(true) } = options
+  const { delay = 120, paused = ref(false), githubSnippets = ref(true), plugins = ref(null) } = options
   const html = ref('')
   let timer: ReturnType<typeof setTimeout> | undefined
   let generation = 0
@@ -58,6 +60,7 @@ export function usePreviewHtml(
       highlight: cachedHighlight,
       githubSnippet: previewSnippet,
       githubSnippets: githubSnippets.value,
+      plugins: plugins.value,
     })
     html.value = result.html
     if (afterHighlight) return
@@ -102,7 +105,7 @@ export function usePreviewHtml(
     held = false
     render()
   })
-  watch([labels, githubSnippets], () => render())
+  watch([labels, githubSnippets, plugins], () => render())
   render()
   onScopeDispose(() => {
     clearTimeout(timer)

@@ -7,6 +7,9 @@ import { useLayoutStore } from '@/stores/layout'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import { usePaletteStore } from '@/stores/palette'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { testCodeMirror } from '@/test/plugins'
+import { createPluginApi } from '@/plugins/api'
 import CommandPalette from './CommandPalette.vue'
 
 let inboxId: string
@@ -114,4 +117,21 @@ test('keeps the highlighted item when the open note changes behind it', async ()
   await eventually(() => expect(options(wrapper)).toHaveLength(3))
 
   expect(wrapper.findAll('[role="option"]')[1]?.attributes('aria-selected')).toBe('true')
+})
+
+test("shows a plugin's item with the name of its source", async () => {
+  createPluginApi(
+    { id: 'p', name: 'P', version: '1' },
+    usePluginRegistryStore().host,
+    testCodeMirror
+  ).palette.registerSource({
+    id: 'src',
+    name: 'Snippets',
+    items: () => [{ id: 'a', label: 'Greeting' }],
+    choose: () => undefined,
+  })
+
+  const wrapper = await openPalette('Greeting')
+
+  expect(options(wrapper)).toEqual(['GreetingSnippets'])
 })

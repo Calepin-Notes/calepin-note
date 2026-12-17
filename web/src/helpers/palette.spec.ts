@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
-import { paletteKinds, parsePaletteQuery, searchPalette, type PaletteItem } from './palette'
+import {
+  paletteKinds,
+  palettePrefixes,
+  parsePaletteQuery,
+  pluginPaletteItems,
+  searchPalette,
+  type PaletteItem,
+} from './palette'
+import { contribution, pluginPaletteSource } from './plugin_contributions'
 
 const item = (kind: PaletteItem['kind'], label: string): PaletteItem => ({
   key: `${kind}:${label}`,
@@ -36,4 +44,25 @@ test('narrows the search to the prefix kinds', () => {
 test('returns everything for an empty query, within the limit', () => {
   expect(searchPalette(items, '')).toHaveLength(items.length)
   expect(searchPalette(items, '', 2)).toHaveLength(2)
+})
+
+test("turns a plugin source's items into palette items keyed by the source", () => {
+  const source = contribution(
+    { id: 'p', name: 'P' },
+    pluginPaletteSource({ id: 'src', name: 'Snippets', items: () => [], choose: () => undefined })
+  )
+
+  expect(pluginPaletteItems(source, [{ id: 'a', label: 'Alpha' }])).toEqual([
+    {
+      key: 'plugin:p.src:a',
+      kind: 'plugin',
+      target: 'a',
+      label: 'Alpha',
+      source: { key: 'p.src', name: 'Snippets' },
+    },
+  ])
+})
+
+test('never narrows to plugin items with a prefix', () => {
+  expect(Object.values(palettePrefixes).flat()).not.toContain('plugin')
 })

@@ -48,6 +48,8 @@ export interface EditorSetup {
   insertImages?: ImageInserter
   /** Reads the title of the page behind a pasted address (never throws). */
   fetchUrlTitle?: UrlTitleFetcher
+  /** Extensions of the desktop app's plugins (#211), after the app's own. */
+  pluginExtensions?: readonly Extension[]
 }
 
 export interface EditorOptions {
@@ -68,6 +70,7 @@ export const compartments = {
   shortcuts: new Compartment(),
   urlTitles: new Compartment(),
   assistant: new Compartment(),
+  plugins: new Compartment(),
 }
 
 export function readOnlyExtension(readOnly: boolean): Extension {
@@ -158,5 +161,6 @@ export function editorExtensions(setup: EditorSetup, options: EditorOptions): Ex
     compartments.readOnly.of(readOnlyExtension(options.readOnly)),
     compartments.lineNumbers.of(lineNumbersExtension(options.lineNumbers)),
     compartments.wrap.of(wrapModeFacet.of(options.wrap)),
+    compartments.plugins.of(setup.pluginExtensions ?? []),
   ]
 }

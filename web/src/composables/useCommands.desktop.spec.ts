@@ -18,7 +18,7 @@ test('saves the open draft, then shows the note as slides', async () => {
   vi.spyOn(useLibraryStore(), 'flushPending').mockImplementation(async () => void order.push('flush'))
   desktop.push.mockImplementation(async () => void order.push('push'))
   const { result } = withSetup(useCommands)
-  const present = result.app.find((command) => command.id === 'note.present')
+  const present = result.app.value.find((command) => command.id === 'note.present')
   useNavigationStore().openNoteId = 'note-1'
 
   await present?.run()

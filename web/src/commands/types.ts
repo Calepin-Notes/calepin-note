@@ -17,6 +17,8 @@ export interface CommandInfo {
   id: string
   /** i18n key of the label. */
   label: string
+  /** Plain label, shown as it is instead of `label` (a plugin's command). */
+  text?: string
   context: ShortcutContext
   /** Default bindings (`mod+shift+d`, `g a`); may be empty. */
   bindings: readonly string[]

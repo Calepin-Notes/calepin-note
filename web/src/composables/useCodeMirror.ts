@@ -1,5 +1,5 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
-import { Annotation, EditorSelection, EditorState, Transaction } from '@codemirror/state'
+import { Annotation, EditorSelection, EditorState, Transaction, type Extension } from '@codemirror/state'
 import { EditorView, type Command, type KeyBinding, type ViewUpdate } from '@codemirror/view'
 import { assistantEnabledExtension, assistantSession, type AssistantSession } from '@/editor/assistant'
 import type { ImageInserter } from '@/editor/attachments'
@@ -38,6 +38,8 @@ export interface CodeMirrorBinding {
   insertImages?: ImageInserter
   /** Reads the title of the page behind a pasted address. */
   fetchUrlTitle?: UrlTitleFetcher
+  /** Extensions of the desktop app's plugins (#211); they may come after the mount. */
+  pluginExtensions?: Ref<readonly Extension[]>
   onChange: (doc: string) => void
 }
 
@@ -87,6 +89,7 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
       links: binding.links,
       insertImages: binding.insertImages,
       fetchUrlTitle: binding.fetchUrlTitle,
+      pluginExtensions: binding.pluginExtensions?.value,
       onUpdate,
     }
     return EditorState.create({ doc, extensions: editorExtensions(setup, binding.options.value) })
@@ -136,6 +139,12 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
   watch(binding.keyBindings, (bindings) =>
     view.value?.dispatch({ effects: compartments.shortcuts.reconfigure(shortcutsExtension(bindings)) })
   )
+
+  if (binding.pluginExtensions) {
+    watch(binding.pluginExtensions, (extensions) =>
+      view.value?.dispatch({ effects: compartments.plugins.reconfigure(extensions) })
+    )
+  }
 
   watch([binding.labels, binding.ariaLabel], ([labels, ariaLabel]) =>
     view.value?.dispatch({ effects: compartments.labels.reconfigure(labelsExtension(labels, ariaLabel)) })

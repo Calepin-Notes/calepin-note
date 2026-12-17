@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Folder, Hash, Heading, ListChecks, Search, Terminal } from 'lucide-vue-next'
+import { Folder, Hash, Heading, ListChecks, Puzzle, Search, Terminal } from 'lucide-vue-next'
 import { isComposingKey } from '@/helpers/keyboard'
-import { parsePaletteQuery, searchPalette, type PaletteKind } from '@/helpers/palette'
+import { parsePaletteQuery, searchPalette, type PaletteItem, type PaletteKind } from '@/helpers/palette'
 import { useActiveOption } from '@/composables/useActiveOption'
 import { useCommandPalette } from '@/composables/useCommandPalette'
 import { useModalDialog } from '@/composables/useModalDialog'
@@ -34,6 +34,12 @@ const icons: Record<PaletteKind, Component> = {
   tag: Hash,
   heading: Heading,
   task: ListChecks,
+  plugin: Puzzle,
+}
+
+/** What an item is: its kind, or for a plugin's item the name of its source. */
+function kindOf(item: PaletteItem): string {
+  return item.source?.name ?? t(`commands.palette.kinds.${item.kind}`)
 }
 
 /**
@@ -118,9 +124,7 @@ watch(active, async (index) => {
             class="min-w-0 flex-1 truncate"
             :class="{ 'line-through': item.done }"
           />
-          <span class="font-mono text-xs text-cocoa-soft">{{
-            t(`commands.palette.kinds.${item.kind}`)
-          }}</span>
+          <span class="font-mono text-xs text-cocoa-soft">{{ kindOf(item) }}</span>
           <BaseKbd v-if="item.bindings?.[0]" :binding="item.bindings[0]" />
         </li>
       </ul>

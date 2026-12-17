@@ -1,3 +1,4 @@
+import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { appCommands } from '@/commands/app_commands'
 import type { AppCommand, CommandInfo } from '@/commands/types'
@@ -15,13 +16,17 @@ import { useSyncStore } from '@/stores/sync'
 import { useTemplatesStore } from '@/stores/templates'
 import { desktopWindows } from '@/helpers/desktop_window'
 import { PRESENTATION_ROUTE } from '@/helpers/presentation'
+import { withoutTakenBindings } from '@/helpers/shortcuts'
 import { useLibraryStore } from '@/stores/library'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import { useNoteActions } from './useNoteActions'
 import { useTheme } from './useTheme'
 
 /**
  * The command registry (SPEC §8.5, §8.9): app and list commands bound to
- * the stores, the editor's commands, and the bindings in effect for each.
+ * the stores, those of the plugins (desktop app, #211: they may come after
+ * the mount, hence computed lists), the editor's commands, and the
+ * bindings in effect for each.
  */
 export function useCommands() {
   const router = useRouter()
@@ -29,7 +34,8 @@ export function useCommands() {
   const { createNote, createNoteInWindow, duplicateNote } = useNoteActions()
   const windows = desktopWindows()
   const library = useLibraryStore()
-  const app: AppCommand[] = appCommands({
+  const plugins = usePluginRegistryStore()
+  const builtIn: AppCommand[] = appCommands({
     editor: useEditorStore(),
     navigation: useNavigationStore(),
     layout: useLayoutStore(),
@@ -53,7 +59,12 @@ export function useCommands() {
     await router.push({ name: PRESENTATION_ROUTE, params: { id } })
   }
 
-  const all: CommandInfo[] = [...app, ...editorCommands]
+  /** Plugin commands lose a default key the app already uses: the app's shortcuts win. */
+  const app = computed<AppCommand[]>(() => [
+    ...builtIn,
+    ...withoutTakenBindings(plugins.commands, bound([...builtIn, ...editorCommands])),
+  ])
+  const all = computed<CommandInfo[]>(() => [...app.value, ...editorCommands])
 
   /** Every command with the bindings in effect (reactive to the user's changes). */
   function bound<T extends CommandInfo>(commands: readonly T[]): (T & { bindings: readonly string[] })[] {

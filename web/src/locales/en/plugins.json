@@ -1,0 +1,11 @@
+{
+  "plugins": {
+    "sidebar": {
+      "empty": "Nothing to show."
+    },
+    "notice": {
+      "message": "{name}: {text}",
+      "failed": "{name} could not finish that action."
+    }
+  }
+}

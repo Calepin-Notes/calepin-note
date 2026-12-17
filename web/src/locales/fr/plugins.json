@@ -1,0 +1,11 @@
+{
+  "plugins": {
+    "sidebar": {
+      "empty": "Rien à afficher."
+    },
+    "notice": {
+      "message": "{name} : {text}",
+      "failed": "{name} n'a pas pu terminer cette action."
+    }
+  }
+}

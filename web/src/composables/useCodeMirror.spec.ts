@@ -1,8 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, h, nextTick, ref, shallowRef } from 'vue'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { undo } from '@codemirror/commands'
-import { EditorSelection } from '@codemirror/state'
+import { EditorSelection, EditorState, type Extension } from '@codemirror/state'
 import { runScopeHandlers, type KeyBinding } from '@codemirror/view'
 import type { EditorLabels } from '@/editor/facets'
 import { useCodeMirror } from './useCodeMirror'
@@ -28,6 +28,7 @@ function mountEditor(doc: string) {
     doc: ref(doc),
     ariaLabel: ref('Note content'),
     keyBindings: ref<KeyBinding[]>([]),
+    pluginExtensions: shallowRef<readonly Extension[]>([]),
     onChange: vi.fn(),
     editor: null as ReturnType<typeof useCodeMirror> | null,
   }
@@ -42,6 +43,7 @@ function mountEditor(doc: string) {
           labels: ref(labels),
           ariaLabel: state.ariaLabel,
           keyBindings: state.keyBindings,
+          pluginExtensions: state.pluginExtensions,
           links: { notes: () => [], body: async () => '', create: () => null, untitled: () => '' },
           onChange: state.onChange,
         })
@@ -133,4 +135,16 @@ test('runs the key bindings it is given, and the new ones once they change', asy
 
   expect(first).toHaveBeenCalledTimes(1)
   expect(second).toHaveBeenCalledTimes(1)
+})
+
+test("applies a plugin's extension registered after the mount", async () => {
+  const { editor, pluginExtensions, wrapper } = mountEditor('text')
+  mounted = wrapper
+  const view = editor?.view.value
+  if (!view) throw new Error('no view')
+
+  pluginExtensions.value = [EditorState.tabSize.of(7)]
+  await nextTick()
+
+  expect(view.state.tabSize).toBe(7)
 })

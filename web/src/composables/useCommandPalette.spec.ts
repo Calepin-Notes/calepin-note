@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
 import { eventually } from '@/test/library'
 import type { PaletteItem } from '@/helpers/palette'
@@ -9,6 +9,9 @@ import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
 import { usePaletteStore } from '@/stores/palette'
 import { useTagsStore } from '@/stores/tags'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { testCodeMirror } from '@/test/plugins'
+import { createPluginApi } from '@/plugins/api'
 import { useCommandPalette } from './useCommandPalette'
 
 let inboxId: string
@@ -136,4 +139,63 @@ test('reveals a chosen heading in the note it was listed from', async () => {
 
   expect(useEditorStore().reveal).toEqual({ noteId: first.id, target: { kind: 'lines', from: 3, to: 3 } })
   expect(navigation.openNoteId).toBe(first.id)
+})
+
+function pluginApi() {
+  return createPluginApi({ id: 'p', name: 'P', version: '1' }, usePluginRegistryStore().host, testCodeMirror)
+}
+
+test("lists a plugin source's items when the palette opens, with the source's name", () => {
+  const items = vi.fn(() => [{ id: 'a', label: 'Alpha' }])
+  pluginApi().palette.registerSource({ id: 'src', name: 'Snippets', items, choose: () => undefined })
+  const { result } = withSetup(useCommandPalette)
+
+  expect(keysOf(result.items.value, 'plugin')).toEqual([])
+  usePaletteStore().show()
+
+  const item = result.items.value.find((candidate) => candidate.kind === 'plugin')
+  expect(item).toMatchObject({
+    key: 'plugin:p.src:a',
+    label: 'Alpha',
+    source: { key: 'p.src', name: 'Snippets' },
+  })
+  expect(items).toHaveBeenCalledTimes(1)
+})
+
+test('hands a chosen plugin item back to its source', async () => {
+  const choose = vi.fn()
+  pluginApi().palette.registerSource({ id: 'src', name: 'S', items: () => [{ id: 'a', label: 'A' }], choose })
+  const { result } = withSetup(useCommandPalette)
+  usePaletteStore().show()
+  const item = result.items.value.find((candidate) => candidate.kind === 'plugin')
+  if (!item) throw new Error('missing item')
+
+  await result.choose(item)
+
+  expect(choose).toHaveBeenCalledWith('a')
+})
+
+test('lists nothing from a plugin source that throws, and goes on', () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  pluginApi().palette.registerSource({
+    id: 'src',
+    name: 'S',
+    items: () => {
+      throw new Error('broken')
+    },
+    choose: () => undefined,
+  })
+  const { result } = withSetup(useCommandPalette)
+  usePaletteStore().show()
+
+  expect(keysOf(result.items.value, 'plugin')).toEqual([])
+  expect(keysOf(result.items.value, 'command').length).toBeGreaterThan(0)
+  vi.restoreAllMocks()
+})
+
+test('offers a plugin command with its own label', () => {
+  pluginApi().commands.register({ id: 'go', label: 'Insert date', run: () => undefined })
+  const { result } = withSetup(useCommandPalette)
+
+  expect(result.items.value.find((item) => item.key === 'command:plugin.p.go')?.label).toBe('Insert date')
 })

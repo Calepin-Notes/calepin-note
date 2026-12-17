@@ -1,10 +1,11 @@
-import { onBeforeUnmount, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted } from 'vue'
 import type { AppCommand } from '@/commands/types'
 import { chordFromEvent } from '@/helpers/key_bindings'
 import { isApplePlatform } from '@/helpers/key_display'
 import { createSequenceMatcher, resolveSequence } from '@/helpers/key_sequences'
 import { isComposingKey, isTextEntryTarget } from '@/helpers/keyboard'
 import { dispatchEntries } from '@/helpers/shortcuts'
+import { isPluginCommandId } from '@/helpers/plugin_contributions'
 import { useCommands } from './useCommands'
 
 /**
@@ -22,16 +23,21 @@ import { useCommands } from './useCommands'
  *   browser (Ctrl/Cmd+P prints without a note).
  *
  * `only` restricts the keys to some commands (the note window of the
- * desktop app has no list, sidebar or palette).
+ * desktop app has no list, sidebar or palette); the plugins' commands stay
+ * (their buttons show there too).
  */
 export function useKeyboardShortcuts(only: readonly string[] | null = null) {
   const { app: all, bound, isEnabled } = useCommands()
-  const app = only ? all.filter((command) => only.includes(command.id)) : all
+  const app = computed(() =>
+    only
+      ? all.value.filter((command) => only.includes(command.id) || isPluginCommandId(command.id))
+      : all.value
+  )
   const matcher = createSequenceMatcher()
   const apple = isApplePlatform(navigator)
 
   function entriesFor(target: EventTarget | null) {
-    const available = bound(app.filter((command) => isEnabled(command)))
+    const available = bound(app.value.filter((command) => isEnabled(command)))
     return dispatchEntries(available, isTextEntryTarget(target) || isPopoverOpen(target))
   }
 
