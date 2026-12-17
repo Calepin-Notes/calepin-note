@@ -161,11 +161,13 @@ const extensions: Record<string, string> = {
 export function attachmentFilename(original: string, mime: string): string {
   const extension = extensions[mime] ?? 'webp'
   const room = maxAttachmentFilenameLength - extension.length - 1
+  // The server counts UTF-16 units: cut there, then drop the half of an emoji left at the end.
   const base =
     original
       .replace(/\.[^./\\]*$/, '')
       .trim()
       .slice(0, room)
+      .replace(/[\uD800-\uDBFF]$/, '')
       .trim() || 'image'
   return `${base}.${extension}`
 }

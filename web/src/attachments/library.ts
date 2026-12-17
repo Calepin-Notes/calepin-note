@@ -69,7 +69,6 @@ export class AttachmentLibrary {
     const sha256 = await sha256Hex(processed.blob)
     const same = options.reuseSame ? await this.sameFile(noteId, sha256) : undefined
     if (same) return { id: same.id, alt: altFromFilename(file.name), created: false }
-    if (options.withinQuota) await this.assertWithinQuota(processed.blob.size)
     const now = (this.options.now ?? nowIso)()
     const id = (this.options.newId ?? newId)()
     const mime = processed.blob.type as AttachmentMimeType
@@ -88,11 +87,12 @@ export class AttachmentLibrary {
       sha256,
       upload_state: 'pending',
     }
-    // Looked up again inside the write: read-write transactions on these tables run one
-    // after the other (across tabs too), so two identical calls at once store one copy.
+    // Duplicate and quota looked up inside the write: read-write transactions on these tables
+    // run one after the other (across tabs too), so two calls at once see each other's file.
     const stored = await db.transaction('rw', db.attachments, db.attachment_blobs, async () => {
       const meanwhile = options.reuseSame ? await this.sameFile(noteId, sha256) : undefined
       if (meanwhile) return meanwhile
+      if (options.withinQuota) await this.assertWithinQuota(processed.blob.size)
       await db.attachment_blobs.put({ id, blob: processed.blob })
       await db.attachments.put(row)
       return undefined

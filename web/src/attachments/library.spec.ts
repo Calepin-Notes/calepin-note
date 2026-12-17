@@ -142,6 +142,21 @@ test('refuses a file past the quota of the account when asked to check it', asyn
   expect(onChange).not.toHaveBeenCalled()
 })
 
+test('lets only one of two additions sent together fill the last room of the quota', async () => {
+  await fillAccount(maxAttachmentsBytesPerUser - 15)
+  const fresh = libraryWithFreshIds()
+
+  const results = await Promise.allSettled([
+    fresh.add(noteId, imageFile('one.png'), { withinQuota: true }),
+    fresh.add(noteId, imageFile('two.png'), { withinQuota: true }),
+  ])
+
+  expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected'])
+  expect(results.find((result) => result.status === 'rejected')?.reason).toBeInstanceOf(AttachmentQuotaError)
+  expect(await db.attachments.count()).toBe(2)
+  expect(await db.attachment_blobs.count()).toBe(2)
+})
+
 test('does not check the quota unless asked, and does not count refused or deleted files', async () => {
   library = new AttachmentLibrary({ db, userId: TEST_USER_ID, transport: server, codec: fakeCodec, onChange })
   await fillAccount(maxAttachmentsBytesPerUser - 5)

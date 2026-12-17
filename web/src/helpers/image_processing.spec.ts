@@ -254,6 +254,16 @@ describe('names', () => {
     expect(result.endsWith('.webp')).toBe(true)
   })
 
+  test('drops a whole emoji rather than half of it when shortening a long name', () => {
+    const kept = 'a'.repeat(maxAttachmentFilenameLength - 6)
+    const name = `${kept}😀😀.png`
+
+    const result = attachmentFilename(name, 'image/webp')
+
+    expect(result).toBe(`${kept}.webp`)
+    expect(result.length).toBeLessThanOrEqual(maxAttachmentFilenameLength)
+  })
+
   test('proposes the file name as alt text, without brackets', () => {
     expect(altFromFilename('my [photo] (1).png')).toBe('my photo 1')
     expect(altFromFilename('')).toBe('')
