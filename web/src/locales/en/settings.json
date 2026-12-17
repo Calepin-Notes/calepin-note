@@ -192,6 +192,57 @@
         "failed": "Failed",
         "failedWith": "Failed: {message}"
       }
+    },
+    "plugins": {
+      "title": "Plugins",
+      "description": "Local plugins, each in its own folder with a manifest.json, run when the app starts. None runs until you turn it on.",
+      "openFolder": "Open the plugins folder",
+      "openFailed": "The folder could not be opened.",
+      "refresh": "Look again",
+      "listFailed": "The plugins could not be read.",
+      "empty": "No plugin yet. Put a plugin's folder in the plugins folder, then look again.",
+      "byAuthor": "by {author}",
+      "version": "Version {version}",
+      "toggle": "Turn on {name}",
+      "reload": "Reload the app",
+      "reloadNeeded": "Plugins run when the app starts: reload it to apply your changes.",
+      "state": {
+        "off": "Off",
+        "on": "On after a reload",
+        "running": "Running",
+        "failed": "Failed",
+        "failedWith": "Failed: {message}",
+        "changed": "Its files changed since you turned it on: it stays off until you turn it on again.",
+        "incompatible": "Needs version {min} of the app or later (this one is {app}).",
+        "invalid": "Not a plugin: {reason}"
+      },
+      "reason": {
+        "manifest_missing": "no manifest.json.",
+        "manifest_unreadable": "manifest.json cannot be read (JSON with id, name and version).",
+        "invalid_id": "the id may only hold lower-case letters, digits and dashes.",
+        "id_mismatch": "the id of manifest.json differs from the folder's name.",
+        "missing_field": "name or version is empty.",
+        "invalid_path": "main or styles points outside the plugin's folder.",
+        "main_missing": "its main file is missing.",
+        "styles_missing": "its styles file is missing.",
+        "invalid_version": "minAppVersion is not a version number.",
+        "symlink": "it contains a symbolic link.",
+        "too_large": "it holds too many files or too much data.",
+        "unreadable": "its files cannot be read."
+      },
+      "confirm": {
+        "title": "Turn on {name}?",
+        "body": "{name} will run with all the app can do: read and change your notes, act on your account, read your AI assistant keys. Only turn on plugins you trust. If its files change, it will be turned off until you approve it again.",
+        "confirm": "Turn on"
+      },
+      "approveFailed": {
+        "changed": "Its files changed meanwhile: check them, then try again.",
+        "invalid": "This folder is no longer a valid plugin.",
+        "incompatible": "This plugin needs a newer version of the app.",
+        "invalid_id": "This plugin's id is not valid.",
+        "unknown": "The plugin could not be turned on."
+      },
+      "revokeFailed": "The plugin could not be turned off."
     }
   }
 }

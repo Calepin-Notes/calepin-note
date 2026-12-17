@@ -63,7 +63,7 @@ test('names the app, its window and its bundle from the brand file', () => {
   assert.equal(built.app.windows[0].title, brand.name)
 })
 
-test('lets the main window reach its server only, open web links, translate the tray menu, open note windows, take note links, run the local server, keep the assistant keys, call the AI provider, go full screen and load the user files', () => {
+test('lets the main window reach its server only, open web links, translate the tray menu, open note windows, take note links, run the local server, keep the assistant keys, call the AI provider, go full screen and load the user files and plugins', () => {
   const capability = mainCapability()
 
   assert.deepEqual(capability.windows, ['main'])
@@ -88,10 +88,14 @@ test('lets the main window reach its server only, open web links, translate the 
     'core:window:allow-set-fullscreen',
     'allow-user-files-info',
     'allow-user-files-open-dir',
+    'allow-plugins-list',
+    'allow-plugins-approve',
+    'allow-plugins-revoke',
+    'allow-plugins-open-dir',
   ])
 })
 
-test('lets a note window reach the same server, open note windows, read the assistant keys, call the AI provider, set its title, close itself and load the user files', () => {
+test('lets a note window reach the same server, open note windows, read the assistant keys, call the AI provider, set its title, close itself and load the user files and plugins', () => {
   const capability = noteCapability()
 
   assert.deepEqual(capability.windows, ['note-*'])
@@ -107,6 +111,7 @@ test('lets a note window reach the same server, open note windows, read the assi
     'core:window:allow-set-title',
     'core:window:allow-close',
     'allow-user-files-info',
+    'allow-plugins-list',
   ])
 })
 
@@ -132,6 +137,12 @@ test('never lets a note window change or forget the assistant keys', () => {
 
 test('never lets a note window open the folder of the user files', () => {
   assert.ok(!noteCapability().permissions.includes('allow-user-files-open-dir'))
+})
+
+test('never lets a note window approve, turn off or open the plugins', () => {
+  for (const permission of ['allow-plugins-approve', 'allow-plugins-revoke', 'allow-plugins-open-dir']) {
+    assert.ok(!noteCapability().permissions.includes(permission), permission)
+  }
 })
 
 test('declares the capability of the main window and of the note windows', () => {

@@ -12,6 +12,7 @@ import ImportSection from '@/components/settings/ImportSection.vue'
 import LegalSection from '@/components/settings/LegalSection.vue'
 import LocalApiSection from '@/components/settings/local_api/LocalApiSection.vue'
 import UserFilesSection from '@/components/settings/user_files/UserFilesSection.vue'
+import PluginsSection from '@/components/settings/plugins/PluginsSection.vue'
 import SecuritySection from '@/components/settings/security/SecuritySection.vue'
 import ShortcutsSection from '@/components/settings/ShortcutsSection.vue'
 import StorageSection from '@/components/settings/StorageSection.vue'
@@ -49,6 +50,7 @@ const { t } = useI18n()
       <AssistantSection />
       <LocalApiSection />
       <UserFilesSection />
+      <PluginsSection />
       <ShortcutsSection />
       <LegalSection />
       <DeleteAccountSection />

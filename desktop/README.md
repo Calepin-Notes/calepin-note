@@ -258,8 +258,46 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   `script-src` and `style-src`; `userfiles://localhost/init.js` on macOS and
   Linux, `http://userfiles.localhost/init.js` on Windows), exactly these two
   names, never cached. If `init.js` keeps the app from working, rename or
-  delete the file and restart. Plugins come with #210 and #211 (umbrella
-  #114).
+  delete the file and restart.
+
+- Local plugins (issue #210, `src-tauri/src/plugins.rs`): each one a folder
+  `plugins/<id>/` of the same config directory, with a `manifest.json`:
+
+  ```json
+  {
+    "id": "word-count",
+    "name": "Word count",
+    "version": "1.0.0",
+    "description": "Optional",
+    "author": "Optional",
+    "main": "main.js",
+    "styles": "styles.css",
+    "minAppVersion": "0.1.0"
+  }
+  ```
+
+  `id` (lower-case letters, digits, dashes) is the folder's name; `main`
+  defaults to `main.js`; `main` and `styles` stay inside the folder. Settings
+  › Plugins lists every folder with its state (off, on, running, failed,
+  changed, incompatible, invalid with the reason). None runs before the user
+  turns it on, after a confirmation: that approves the **fingerprint** of
+  its files (SHA-256 over every path and its bytes, dot files aside), kept
+  natively in `plugins.json` next to the folder. A plugin whose files
+  changed since stays off until approved again; an approval of files that
+  changed after the list was read is refused. At startup every window lists
+  the plugins (`plugins_list`) and runs those approved and unchanged, one
+  after the other by id: their `styles` linked, their `main` imported, its
+  default export called with the plugin API (`activate(api)`, may be async;
+  `api.plugin` for now, issue #211 adds the extension points). What one
+  throws is shown in the settings and the console; the others, then the
+  user's `init.js`, and the app go on. The `userfiles` scheme serves
+  `plugins/<id>/<path>` only for the plugins the last list found approved
+  and unchanged (no dot file, no path out of the folder, no symbolic link):
+  a file changed between the list and its load is served as it is. Turning
+  a plugin on or off applies after a reload. Approving, turning off and
+  opening the folder are granted to the main window only. Not a security
+  boundary: a plugin runs with all the app can do, which the confirmation
+  says.
 
 - No service worker in this build: updating means installing a new `.dmg`
   (#116).

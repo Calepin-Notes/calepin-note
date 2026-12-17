@@ -10,7 +10,9 @@ fn main() {
     // `allow-assistant-fetch` (the assistant's calls to its provider) and
     // `allow-set-assistant-provider` (the provider they are held to) to
     // every window; `user_files_info` (the user's `init.js` and `styles.css`)
-    // to every window, `user_files_open_dir` to the main window.
+    // to every window, `user_files_open_dir` to the main window;
+    // `plugins_list` to every window, `plugins_approve`, `plugins_revoke`
+    // and `plugins_open_dir` (local plugins) to the main window.
     let attributes =
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
             "set_tray_locale",
@@ -30,6 +32,10 @@ fn main() {
             "assistant_keys_clear",
             "user_files_info",
             "user_files_open_dir",
+            "plugins_list",
+            "plugins_approve",
+            "plugins_revoke",
+            "plugins_open_dir",
         ]));
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }

@@ -192,6 +192,57 @@
         "failed": "Échec",
         "failedWith": "Échec : {message}"
       }
+    },
+    "plugins": {
+      "title": "Plugins",
+      "description": "Plugins locaux, chacun dans son dossier avec un manifest.json, exécutés au démarrage de l'application. Aucun ne s'exécute tant que vous ne l'avez pas activé.",
+      "openFolder": "Ouvrir le dossier des plugins",
+      "openFailed": "Le dossier n'a pas pu être ouvert.",
+      "refresh": "Actualiser",
+      "listFailed": "Les plugins n'ont pas pu être lus.",
+      "empty": "Aucun plugin pour l'instant. Placez le dossier d'un plugin dans le dossier des plugins, puis actualisez.",
+      "byAuthor": "par {author}",
+      "version": "Version {version}",
+      "toggle": "Activer {name}",
+      "reload": "Recharger l'application",
+      "reloadNeeded": "Les plugins s'exécutent au démarrage : rechargez l'application pour appliquer vos changements.",
+      "state": {
+        "off": "Désactivé",
+        "on": "Actif après rechargement",
+        "running": "Actif",
+        "failed": "Échec",
+        "failedWith": "Échec : {message}",
+        "changed": "Ses fichiers ont changé depuis son activation : il reste désactivé jusqu'à ce que vous l'activiez de nouveau.",
+        "incompatible": "Demande la version {min} de l'application ou plus récente (celle-ci est en {app}).",
+        "invalid": "Pas un plugin : {reason}"
+      },
+      "reason": {
+        "manifest_missing": "pas de manifest.json.",
+        "manifest_unreadable": "manifest.json est illisible (JSON avec id, name et version).",
+        "invalid_id": "l'id ne peut contenir que des minuscules, des chiffres et des tirets.",
+        "id_mismatch": "l'id de manifest.json diffère du nom du dossier.",
+        "missing_field": "name ou version est vide.",
+        "invalid_path": "main ou styles pointe hors du dossier du plugin.",
+        "main_missing": "son fichier principal est introuvable.",
+        "styles_missing": "son fichier de styles est introuvable.",
+        "invalid_version": "minAppVersion n'est pas un numéro de version.",
+        "symlink": "il contient un lien symbolique.",
+        "too_large": "il contient trop de fichiers ou trop de données.",
+        "unreadable": "ses fichiers sont illisibles."
+      },
+      "confirm": {
+        "title": "Activer {name} ?",
+        "body": "{name} pourra faire tout ce que fait l'application : lire et modifier vos notes, agir sur votre compte, lire les clés de votre assistant IA. N'activez que des plugins de confiance. Si ses fichiers changent, il sera désactivé jusqu'à un nouvel accord.",
+        "confirm": "Activer"
+      },
+      "approveFailed": {
+        "changed": "Ses fichiers ont changé entre-temps : vérifiez-les, puis réessayez.",
+        "invalid": "Ce dossier n'est plus un plugin valide.",
+        "incompatible": "Ce plugin demande une version plus récente de l'application.",
+        "invalid_id": "L'id de ce plugin n'est pas valide.",
+        "unknown": "Le plugin n'a pas pu être activé."
+      },
+      "revokeFailed": "Le plugin n'a pas pu être désactivé."
     }
   }
 }

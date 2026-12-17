@@ -13,24 +13,35 @@ export type ModuleImporter = (url: string) => Promise<unknown>
 /** Marks the `<link>` of the user's style sheet. */
 export const userStylesAttribute = 'data-user-styles'
 
+/** A document the style sheets are added to (the page's, or a test's). */
+export type StyleTarget = Pick<Document, 'createElement' | 'head'>
+
 /**
- * Adds the user's style sheet after the app's own (so it overrides them);
- * resolves to whether it loaded (a missing file does not).
+ * Adds a style sheet after those already there (so it overrides them),
+ * marked with `attribute`; resolves to whether it loaded (a missing file
+ * does not).
  */
-export async function addUserStyles(
-  native: UserFilesNative,
-  doc: Pick<Document, 'createElement' | 'head'>
+export function linkStyleSheet(
+  doc: StyleTarget,
+  href: string,
+  attribute: string,
+  value = ''
 ): Promise<boolean> {
   const link = doc.createElement('link')
   link.rel = 'stylesheet'
-  link.setAttribute(userStylesAttribute, '')
+  link.setAttribute(attribute, value)
   const loaded = new Promise<boolean>((resolve) => {
     link.addEventListener('load', () => resolve(true), { once: true })
     link.addEventListener('error', () => resolve(false), { once: true })
   })
-  link.href = await native.url('styles.css')
+  link.href = href
   doc.head.append(link)
   return loaded
+}
+
+/** Adds the user's style sheet after the app's own. */
+export async function addUserStyles(native: UserFilesNative, doc: StyleTarget): Promise<boolean> {
+  return linkStyleSheet(doc, await native.url('styles.css'), userStylesAttribute)
 }
 
 /** Runs `init.js` once; whatever it throws stays here, the app goes on. */

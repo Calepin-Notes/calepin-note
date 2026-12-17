@@ -128,6 +128,14 @@ const ASSISTANT_CALLS = ['allow-assistant-fetch', 'allow-set-assistant-provider'
 const USER_FILES_READ = 'allow-user-files-info'
 const USER_FILES = [USER_FILES_READ, 'allow-user-files-open-dir']
 
+/**
+ * Local plugins (issue #210, src-tauri/src/plugins.rs): every window lists
+ * them (and loads those approved); only the main window approves, turns off
+ * and opens their folder, from the settings.
+ */
+const PLUGINS_READ = 'allow-plugins-list'
+const PLUGINS = [PLUGINS_READ, 'allow-plugins-approve', 'allow-plugins-revoke', 'allow-plugins-open-dir']
+
 /** Web and mail links open in the system's apps. */
 const OPEN_LINKS = {
   identifier: 'opener:allow-open-url',
@@ -141,7 +149,8 @@ const OPEN_LINKS = {
  * note a `calepin://note/<id>` link opened, running the local HTTP server
  * (the app's own commands, declared in build.rs), keeping the AI assistant
  * keys in the keychain and calling the AI provider, going full screen for
- * the presentation mode, and the user's own `init.js` and `styles.css`.
+ * the presentation mode, and the user's own `init.js`, `styles.css` and
+ * local plugins.
  * `core:default` lets it hear the "new note" event (tray item, quick-note
  * shortcut) and the "note link" one, and ask whether it is full screen. The global shortcuts and the
  * URL scheme are handled by the native side alone: the webview gets no
@@ -151,7 +160,7 @@ export function mainCapability() {
   return {
     identifier: MAIN_WINDOW,
     description:
-      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, runs the local HTTP server for scripts, keeps the AI assistant keys in the keychain, calls the AI provider, goes full screen to present a note, and loads the user\'s init.js and styles.css.',
+      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, runs the local HTTP server for scripts, keeps the AI assistant keys in the keychain, calls the AI provider, goes full screen to present a note, and loads the user\'s init.js, styles.css and approved plugins.',
     windows: [MAIN_WINDOW],
     permissions: [
       'core:default',
@@ -165,6 +174,7 @@ export function mainCapability() {
       ...ASSISTANT_CALLS,
       'core:window:allow-set-fullscreen',
       ...USER_FILES,
+      ...PLUGINS,
     ],
   }
 }
@@ -172,13 +182,14 @@ export function mainCapability() {
 /**
  * A note window: the same requests and links as the main window, another
  * note window, and its own title (the note's) and closing (its session
- * ended), and the user's `init.js` and `styles.css`. No tray menu.
+ * ended), and the user's `init.js`, `styles.css` and approved plugins. No
+ * tray menu.
  */
 export function noteCapability() {
   return {
     identifier: 'note-window',
     description:
-      'A note window talks to its server, opens web links in the browser, opens note windows, reads the AI assistant keys, calls the AI provider, names and closes itself, and loads the user\'s init.js and styles.css.',
+      'A note window talks to its server, opens web links in the browser, opens note windows, reads the AI assistant keys, calls the AI provider, names and closes itself, and loads the user\'s init.js, styles.css and approved plugins.',
     windows: [NOTE_WINDOWS],
     permissions: [
       'core:default',
@@ -190,6 +201,7 @@ export function noteCapability() {
       'core:window:allow-set-title',
       'core:window:allow-close',
       USER_FILES_READ,
+      PLUGINS_READ,
     ],
   }
 }
