@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { decodeDraggedIds, dragKindOf, dragTypes, encodeDraggedIds, noteLinksText } from './drag'
+import { decodeDraggedIds, dragKindOf, dragTypes, encodeDraggedIds, noteLinksText, notebookDragText } from './drag'
 
 test('round-trips dragged ids', () => {
   expect(decodeDraggedIds(encodeDraggedIds(['a', 'b']))).toEqual(['a', 'b'])
@@ -36,4 +36,12 @@ test('escapes the brackets of a title', () => {
 
 test('drops nothing for no notes', () => {
   expect(noteLinksText([])).toBe('')
+})
+
+test('gives a dragged notebook its name and id as plain text', () => {
+  expect(notebookDragText('Work', 'nb1', 'notebook')).toBe('Work (notebook nb1)')
+})
+
+test('trims the name of a dragged notebook', () => {
+  expect(notebookDragText('  Work  ', 'nb1', 'carnet')).toBe('Work (carnet nb1)')
 })
