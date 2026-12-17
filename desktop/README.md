@@ -56,8 +56,12 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   without CORS headers (Ollama, LM Studio, an address of the user's own)
   answers there too. Only HTTPS, or plain HTTP on this device, GET and POST,
   no credentials in the URL; no cookie goes out or comes back, redirects
-  are not followed. The SPA also holds each call to the configured
-  provider's address (`withinBase` in `web/src/helpers/assistant_settings.ts`).
+  are not followed, a connection that does not open within 10 s fails.
+  The SPA holds each call to the configured provider's address (`withinBase`
+  in `web/src/helpers/assistant_settings.ts`), but the native side does not
+  know that address: the command itself reaches any HTTPS host or any port
+  of this device. It is a convenience, not a security boundary: a script
+  injected into the webview could call the command directly.
 - On Windows and Linux the session cookie lives in memory only for now: the
   app asks to sign in again at each launch (persistence there is out of
   scope of #113). A token the server no longer accepts gets a

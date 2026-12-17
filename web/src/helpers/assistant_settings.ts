@@ -112,6 +112,7 @@ export function parseAssistantKeys(raw: string | null): AssistantKeys {
   return parsePerProvider(parseObject(raw), emptyAssistantKeys, assistantFieldLimits.key)
 }
 
+/** Hosts plain HTTP may reach; mirrored by `LOCAL_HOSTS` in desktop/src-tauri/src/provider_api.rs. */
 const localHosts = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 /** `URL.parse` is too recent for the browsers we still serve. */

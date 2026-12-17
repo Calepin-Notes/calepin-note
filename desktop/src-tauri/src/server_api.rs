@@ -21,6 +21,7 @@ use std::collections::HashMap;
 use std::path::Path;
 use std::str::FromStr;
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, COOKIE, SET_COOKIE};
 use reqwest::{redirect, Client, Method, RequestBuilder, Url};
@@ -43,6 +44,11 @@ pub const LEGACY_COOKIE_FILE: &str = ".cookies";
 /// Request headers the SPA may not set: the jar and the client own them.
 pub const OWNED_REQUEST_HEADERS: [&str; 5] =
     ["cookie", "host", "content-length", "connection", "origin"];
+
+/// How long a connection may take to open: a server or a local model that
+/// never answers fails as unreachable instead of hanging. A streamed answer
+/// itself has no time limit.
+const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Error of a request the SPA gave up before the server answered.
 pub const ABORTED: &str = "aborted";
@@ -160,6 +166,7 @@ impl ServerApi {
             Url::parse(origin).map_err(|error| format!("bad server URL {origin}: {error}"))?;
         let client = Client::builder()
             .redirect(redirect::Policy::none())
+            .connect_timeout(CONNECT_TIMEOUT)
             .user_agent(user_agent)
             .build()
             .map_err(|error| error.to_string())?;
@@ -214,7 +221,8 @@ impl ServerApi {
         .await
     }
 
-    /// The client requests leave with: no redirect followed, the app's user agent.
+    /// The client requests leave with: no redirect followed, a connection
+    /// timeout, the app's user agent.
     pub fn client(&self) -> &Client {
         &self.client
     }

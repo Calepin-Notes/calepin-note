@@ -13,8 +13,12 @@
 //! URL; GET and POST only. No cookie goes out or comes back: the user's key
 //! travels in the headers the SPA sets, and the server's session cookie
 //! never leaves for a provider. Redirects are not followed.
+//!
+//! This side does not know which provider is configured: the SPA holds each
+//! call to it (`withinBase`), as a convenience. It is no security boundary:
+//! a script injected into the webview could reach any HTTPS host or any
+//! port of this device through this command.
 
-use std::net::IpAddr;
 use std::str::FromStr;
 
 use reqwest::header::{HeaderMap, SET_COOKIE};
@@ -42,13 +46,14 @@ pub struct ProviderHead {
 /// The methods the assistant needs: a model list, a completion.
 const METHODS: [&str; 2] = ["GET", "POST"];
 
-/// Whether `url` names this very device.
+/// The hosts of this device plain HTTP may reach: the ones the settings
+/// accept (`localHosts` in `web/src/helpers/assistant_settings.ts`).
+const LOCAL_HOSTS: [&str; 3] = ["localhost", "127.0.0.1", "[::1]"];
+
+/// Whether `url` names this very device, as the settings write it.
 fn is_loopback(url: &Url) -> bool {
-    let Some(host) = url.host_str() else {
-        return false;
-    };
-    let ip = host.trim_start_matches('[').trim_end_matches(']');
-    host.eq_ignore_ascii_case("localhost") || IpAddr::from_str(ip).is_ok_and(|ip| ip.is_loopback())
+    url.host_str()
+        .is_some_and(|host| LOCAL_HOSTS.contains(&host))
 }
 
 /// The provider's URL, refused unless the settings would accept it: the
@@ -170,6 +175,8 @@ mod tests {
             "http://192.168.1.10:11434/v1/chat/completions",
             "http://llm.example.test/v1/chat/completions",
             "http://localhost.example.test/v1",
+            "http://127.0.0.2:11434/v1",
+            "http://[::ffff:127.0.0.1]:11434/v1",
             "file:///etc/passwd",
             "ftp://llm.example.test/",
             "https://user:secret@llm.example.test/v1",
