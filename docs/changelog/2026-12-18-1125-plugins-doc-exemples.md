@@ -12,7 +12,7 @@ Dernière tranche de la phase 15 (SPEC §8.10, §11.15) : l'API des plugins est 
   - les erreurs et les limites ;
   - les types et la mise au point ;
   - les deux exemples.
-- **Types pour les auteurs** : `examples/plugins/calepin-plugin.d.ts` décrit ce que chaque fonction de l'API accepte (`CommandInput`, `HeaderButtonInput`…), alors que l'application prend `unknown` et vérifie à l'exécution. Il s'utilise en JavaScript avec JSDoc et `// @ts-check`, ou en TypeScript. Le test `web/src/plugins/author_types.spec.ts` échoue dès que ces types et l'API de l'application divergent.
+- **Types pour les auteurs** : `examples/plugins/calepin-plugin.d.ts` décrit ce que chaque fonction de l'API accepte (`CommandInput`, `HeaderButtonInput`…), alors que l'application prend `unknown` et vérifie à l'exécution. Il s'utilise en JavaScript avec JSDoc et `// @ts-check`, ou en TypeScript. Le test `web/src/plugins/examples/author_types.spec.ts` échoue dès que ces types et l'API de l'application divergent.
 - **Surligneur** (`examples/plugins/highlight/`) :
   - `==texte==` devient `<mark>` dans l'aperçu, la présentation et l'export (règle Markdown, contenu analysé comme du Markdown) ;
   - la même syntaxe est colorée dans l'éditeur (extension CodeMirror, `styles.css`) ;
