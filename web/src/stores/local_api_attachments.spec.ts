@@ -67,6 +67,19 @@ test('gives back the attachment already holding the same file', async () => {
   expect(await useLocalDatabase().attachments.count()).toBe(1)
 })
 
+test('answers 503 when the stored attachment is gone before it can be described', async () => {
+  const api = useLocalApiAttachmentsStore()
+  vi.spyOn(useAttachmentsStore(), 'attachImage').mockResolvedValue({
+    id: unknownId,
+    reference: '',
+    created: true,
+  })
+
+  const error = await refusal(() => api.addAttachment(noteId, { filename: 'a.png', data: png }))
+
+  expect(error).toMatchObject({ status: 503, code: 'app_unavailable' })
+})
+
 test('refuses a file that is not an accepted image, storing nothing', async () => {
   const api = useLocalApiAttachmentsStore()
 

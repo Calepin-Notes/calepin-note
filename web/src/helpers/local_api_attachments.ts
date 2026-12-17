@@ -1,4 +1,9 @@
-import { attachmentMimeTypes, detectImageMimeType } from '@calepin/shared'
+import {
+  attachmentMimeTypes,
+  detectImageMimeType,
+  maxAttachmentBytes,
+  maxAttachmentsBytesPerUser,
+} from '@calepin/shared'
 import type { LocalAttachment } from '@/db/database'
 import type { AttachedImage } from '@/stores/attachments'
 import type { AddAttachmentInput } from './local_api_input'
@@ -45,9 +50,11 @@ const refusals: Record<Refusal, () => LocalApiError> = {
   not_image: unsupportedType,
   unsupported: unsupportedType,
   unreadable: () => new LocalApiError(422, 'invalid_input', { field: 'data', reason: 'unreadable_image' }),
-  too_large: () => new LocalApiError(413, 'attachment_too_large'),
-  animated_too_large: () => new LocalApiError(413, 'attachment_too_large', { reason: 'animated_gif' }),
-  quota: () => new LocalApiError(413, 'attachment_quota_exceeded'),
+  // Every 413 names the limit, as the one `addAttachmentInput` answers before decoding.
+  too_large: () => new LocalApiError(413, 'attachment_too_large', { max_bytes: maxAttachmentBytes }),
+  animated_too_large: () =>
+    new LocalApiError(413, 'attachment_too_large', { max_bytes: maxAttachmentBytes, reason: 'animated_gif' }),
+  quota: () => new LocalApiError(413, 'attachment_quota_exceeded', { max_bytes: maxAttachmentsBytesPerUser }),
   storage: () => new LocalApiError(503, 'app_unavailable'),
 }
 

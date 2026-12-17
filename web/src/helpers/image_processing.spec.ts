@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { maxAttachmentBytes } from '@calepin/shared'
+import { maxAttachmentBytes, maxAttachmentFilenameLength } from '@calepin/shared'
 import {
   altFromFilename,
   attachmentFilename,
@@ -151,9 +151,7 @@ describe('processImage', () => {
     await expect(processImage(gif(200_000), tools)).rejects.toMatchObject({
       reason: 'animated_too_large',
     })
-    await expect(
-      processImage(gif(maxAttachmentBytes + 1), codec(100, 100))
-    ).rejects.toMatchObject({
+    await expect(processImage(gif(maxAttachmentBytes + 1), codec(100, 100))).rejects.toMatchObject({
       reason: 'animated_too_large',
     })
     expect(tools.encode).not.toHaveBeenCalled()
@@ -245,6 +243,25 @@ describe('names', () => {
     expect(attachmentFilename('Holiday photo.HEIC', 'image/webp')).toBe('Holiday photo.webp')
     expect(attachmentFilename('a.b.png', 'image/png')).toBe('a.b.png')
     expect(attachmentFilename('', 'image/webp')).toBe('image.webp')
+  })
+
+  test('keeps a long name within the server limit when the extension grows', () => {
+    const name = `${'a'.repeat(maxAttachmentFilenameLength - 4)}.png`
+
+    const result = attachmentFilename(name, 'image/webp')
+
+    expect(result).toHaveLength(maxAttachmentFilenameLength)
+    expect(result.endsWith('.webp')).toBe(true)
+  })
+
+  test('drops a whole emoji rather than half of it when shortening a long name', () => {
+    const kept = 'a'.repeat(maxAttachmentFilenameLength - 6)
+    const name = `${kept}😀😀.png`
+
+    const result = attachmentFilename(name, 'image/webp')
+
+    expect(result).toBe(`${kept}.webp`)
+    expect(result.length).toBeLessThanOrEqual(maxAttachmentFilenameLength)
   })
 
   test('proposes the file name as alt text, without brackets', () => {

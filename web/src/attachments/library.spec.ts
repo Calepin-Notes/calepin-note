@@ -78,6 +78,20 @@ test('gives back the note attachment holding the same file when asked to reuse i
   expect(await db.attachments.count()).toBe(1)
 })
 
+test('stores the file once when two identical additions asking to reuse it run together', async () => {
+  const fresh = libraryWithFreshIds()
+
+  const [first, second] = await Promise.all([
+    fresh.add(noteId, imageFile('cat.png'), { reuseSame: true }),
+    fresh.add(noteId, imageFile('cat.png'), { reuseSame: true }),
+  ])
+
+  expect(await db.attachments.count()).toBe(1)
+  expect(await db.attachment_blobs.count()).toBe(1)
+  expect(second.id).toBe(first.id)
+  expect([first.created, second.created].sort()).toEqual([false, true])
+})
+
 test('stores the same file again on another note, or without the reuse option', async () => {
   const fresh = libraryWithFreshIds()
   await fresh.add(noteId, imageFile('cat.png'))
@@ -126,6 +140,21 @@ test('refuses a file past the quota of the account when asked to check it', asyn
   expect(error).toBeInstanceOf(AttachmentQuotaError)
   expect(await db.attachments.count()).toBe(1)
   expect(onChange).not.toHaveBeenCalled()
+})
+
+test('lets only one of two additions sent together fill the last room of the quota', async () => {
+  await fillAccount(maxAttachmentsBytesPerUser - 15)
+  const fresh = libraryWithFreshIds()
+
+  const results = await Promise.allSettled([
+    fresh.add(noteId, imageFile('one.png'), { withinQuota: true }),
+    fresh.add(noteId, imageFile('two.png'), { withinQuota: true }),
+  ])
+
+  expect(results.map((result) => result.status).sort()).toEqual(['fulfilled', 'rejected'])
+  expect(results.find((result) => result.status === 'rejected')?.reason).toBeInstanceOf(AttachmentQuotaError)
+  expect(await db.attachments.count()).toBe(2)
+  expect(await db.attachment_blobs.count()).toBe(2)
 })
 
 test('does not check the quota unless asked, and does not count refused or deleted files', async () => {

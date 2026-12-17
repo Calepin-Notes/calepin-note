@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { attachmentMimeTypes } from '@calepin/shared'
+import { attachmentMimeTypes, maxAttachmentBytes, maxAttachmentsBytesPerUser } from '@calepin/shared'
 import type { LocalAttachment } from '@/db/database'
 import {
   attachmentFile,
@@ -68,6 +68,18 @@ test('turns each reason the attachments store gives into a status and a code', (
     [413, 'attachment_too_large'],
     [413, 'attachment_quota_exceeded'],
     [503, 'app_unavailable'],
+  ])
+})
+
+test('tells a script the limit it went past in every 413', () => {
+  const details = (['too_large', 'animated_too_large', 'quota'] as const).map(
+    (reason) => attachmentRefusal(reason).details
+  )
+
+  expect(details).toEqual([
+    { max_bytes: maxAttachmentBytes },
+    { max_bytes: maxAttachmentBytes, reason: 'animated_gif' },
+    { max_bytes: maxAttachmentsBytesPerUser },
   ])
 })
 

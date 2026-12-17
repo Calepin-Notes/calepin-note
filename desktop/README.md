@@ -215,9 +215,11 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   stripped, queued for upload), so the answer gives the stored name and
   type. Sending a file the note already holds gives that attachment back
   (200, `created: false`) instead of a copy (201). Errors: 413
-  `attachment_too_large` / `attachment_quota_exceeded`, 415
+  `attachment_too_large` / `attachment_quota_exceeded`, with the limit
+  passed in `details.max_bytes` (per file, or for the whole account), 415
   `unsupported_attachment_type`, 503 `attachment_unavailable` for a file
-  this device never downloaded while the server is out of reach.
+  this device never downloaded while the server is out of reach, 503
+  `app_unavailable` when the app cannot answer (signed out, storage error).
 
 - No service worker in this build: updating means installing a new `.dmg`
   (#116).
