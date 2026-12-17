@@ -57,3 +57,26 @@ test('tells which app version an incompatible plugin needs', () => {
   expect(wrapper.find('input').exists()).toBe(false)
   expect(wrapper.text()).toContain('Needs version 2.0 of the app or later (this one is 0.1.0).')
 })
+
+test('offers to forget the approval of a changed plugin', async () => {
+  const wrapper = mountWithStores(PluginRow, { entry: testEntry('changed') })
+
+  await wrapper.get('button').trigger('click')
+
+  expect(wrapper.text()).toContain('Forget the approval of Word count')
+  expect(wrapper.emitted('forget')).toHaveLength(1)
+})
+
+test('offers nothing to forget for a plugin that is not changed', () => {
+  const wrapper = mountWithStores(PluginRow, { entry: testEntry('on') })
+
+  expect(wrapper.find('button').exists()).toBe(false)
+})
+
+test('tells a plugin that took too long to start', () => {
+  const wrapper = mountWithStores(PluginRow, { entry: testEntry('on'), run: { kind: 'timeout' } })
+
+  expect(wrapper.get('[data-testid="plugin-state"]').text()).toBe(
+    'Took too long to start: the next plugins did not wait for it.'
+  )
+})

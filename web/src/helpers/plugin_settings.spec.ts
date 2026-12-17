@@ -3,6 +3,7 @@ import { testEntry, testManifest } from '@/test/plugins'
 import type { PluginEntry } from './desktop_plugins'
 import {
   approvedIds,
+  canForgetPlugin,
   canTogglePlugin,
   isPluginApproved,
   pluginDisplayState,
@@ -63,4 +64,19 @@ test('labels each state with its parameters', () => {
     params: {},
   })
   expect(pluginStateLabel(testEntry('off'), undefined)).toEqual({ key: 'off', params: {} })
+})
+
+test('tells a plugin that took too long or whose styles did not load', () => {
+  expect(pluginDisplayState(testEntry('on'), { kind: 'timeout' })).toBe('timeout')
+  expect(pluginStateLabel(testEntry('on'), { kind: 'stylesFailed' })).toEqual({
+    key: 'stylesFailed',
+    params: {},
+  })
+})
+
+test('offers to forget only the approval of a changed plugin', () => {
+  expect(canForgetPlugin(testEntry('changed'))).toBe(true)
+  expect(canForgetPlugin(testEntry('on'))).toBe(false)
+  expect(canForgetPlugin(testEntry('off'))).toBe(false)
+  expect(canForgetPlugin(invalid)).toBe(false)
 })

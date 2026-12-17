@@ -11,12 +11,14 @@
 //!
 //! The same scheme serves the files of local plugins (issue #210),
 //! `plugins/<id>/<path>`, for the plugins the [`Gate`] lets through only
-//! (approved, unchanged at the last scan); dot files never.
+//! (approved, unchanged at the last scan), each file only while its bytes
+//! hash to what that scan found; dot files never.
 
 use std::path::{Path, PathBuf};
 
 use percent_encoding::percent_decode_str;
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use tauri::http::{header, Method, Request, Response, StatusCode};
 use tauri::{AppHandle, Manager, Runtime};
 
@@ -58,30 +60,39 @@ pub fn respond(dir: &Path, gate: &Gate, request: &Request<Vec<u8>>) -> Response<
     }
 }
 
-/// A file of a plugin the gate lets through: `<id>/<path>`.
+/// A file of a plugin the gate lets through, `<id>/<path>`, whose bytes
+/// still hash to what was approved: a file changed since (or added) is not
+/// served, even to a module imported late.
 fn plugin_file(gate: &Gate, path: &str) -> Response<Vec<u8>> {
-    let found = path
-        .split_once('/')
-        .and_then(|(id, rest)| plugin_path(&gate.dir(id)?, rest));
-    match found.map(|file_path| (std::fs::read(&file_path), content_type(&file_path))) {
-        Some((Ok(body), content_type)) => file(body, content_type),
-        _ => status(StatusCode::NOT_FOUND),
+    let found = path.split_once('/').and_then(|(id, rest)| {
+        let relative = plugin_relative(rest)?;
+        let (root, expected) = gate.expected(id, &relative)?;
+        let file_path = plugin_path(&root, &relative)?;
+        let body = std::fs::read(&file_path).ok()?;
+        let unchanged: [u8; 32] = Sha256::digest(&body).into();
+        (unchanged == expected).then(|| (body, content_type(&file_path)))
+    });
+    match found {
+        Some((body, content_type)) => file(body, content_type),
+        None => status(StatusCode::NOT_FOUND),
     }
 }
 
-/// The file `rest` (as the URL has it, percent-encoded) names inside a
-/// plugin's folder `root`, if it is one: no empty, dot or `..` segment, no
-/// backslash, and still inside the folder once links are resolved.
-pub fn plugin_path(root: &Path, rest: &str) -> Option<PathBuf> {
+/// The path `rest` (as the URL has it, percent-encoded) names relative to a
+/// plugin's folder, `/` separated, if it is a plain one: no empty, dot or
+/// `..` segment, no backslash.
+pub fn plugin_relative(rest: &str) -> Option<String> {
     let decoded = percent_decode_str(rest).decode_utf8().ok()?;
-    let mut path = root.to_path_buf();
-    for segment in decoded.split('/') {
-        if segment.is_empty() || segment.starts_with('.') || segment.contains('\\') {
-            return None;
-        }
-        path.push(segment);
-    }
-    let canonical = path.canonicalize().ok()?;
+    let plain = decoded
+        .split('/')
+        .all(|segment| !segment.is_empty() && !segment.starts_with('.') && !segment.contains('\\'));
+    plain.then(|| decoded.into_owned())
+}
+
+/// The file a plain relative path names inside a plugin's folder `root`,
+/// if it is one still inside the folder once links are resolved.
+pub fn plugin_path(root: &Path, relative: &str) -> Option<PathBuf> {
+    let canonical = root.join(relative).canonicalize().ok()?;
     let inside = canonical.starts_with(root.canonicalize().ok()?);
     (inside && canonical.is_file()).then_some(canonical)
 }
@@ -111,6 +122,8 @@ fn file(body: Vec<u8>, content_type: &str) -> Response<Vec<u8>> {
         .status(StatusCode::OK)
         .header(header::CONTENT_TYPE, content_type)
         .header(header::CACHE_CONTROL, "no-store")
+        // The type comes from the extension: the webview must not guess another.
+        .header(header::X_CONTENT_TYPE_OPTIONS, "nosniff")
         .body(body)
         .unwrap_or_else(|_| status(StatusCode::INTERNAL_SERVER_ERROR))
 }
@@ -327,7 +340,8 @@ mod tests {
         std::fs::write(root.join(".env"), "SECRET").unwrap();
         std::fs::write(dir.join("plugins.json"), "{}").unwrap();
         let gate = Gate::default();
-        gate.open("p", root);
+        let files = crate::plugins::contents(&root).unwrap().files;
+        gate.open("p", root, files);
         (dir, gate)
     }
 
@@ -353,6 +367,7 @@ mod tests {
             "text/javascript; charset=utf-8"
         );
         assert_eq!(main.headers()[header::CACHE_CONTROL], "no-store");
+        assert_eq!(main.headers()[header::X_CONTENT_TYPE_OPTIONS], "nosniff");
         assert_eq!(nested.status(), StatusCode::OK);
         assert_eq!(
             styles.headers()[header::CONTENT_TYPE],
@@ -395,6 +410,39 @@ mod tests {
                 "{uri}"
             );
         }
+    }
+
+    #[test]
+    fn a_file_changed_since_the_approval_is_not_served() {
+        let (dir, gate) = plugin("plugin-changed");
+        let main = dir.join("plugins").join("p").join("main.js");
+        std::fs::write(&main, "alert('changed')").unwrap();
+
+        let response = respond(&dir, &gate, &get("userfiles://localhost/plugins/p/main.js"));
+
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[test]
+    fn a_file_added_since_the_approval_is_not_served() {
+        let (dir, gate) = plugin("plugin-added");
+        std::fs::write(dir.join("plugins").join("p").join("late.js"), "").unwrap();
+
+        let response = respond(&dir, &gate, &get("userfiles://localhost/plugins/p/late.js"));
+
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[test]
+    fn a_file_changed_back_to_what_was_approved_is_served_again() {
+        let (dir, gate) = plugin("plugin-restored");
+        let main = dir.join("plugins").join("p").join("main.js");
+        std::fs::write(&main, "alert('changed')").unwrap();
+        std::fs::write(&main, "import './lib/a b.js'").unwrap();
+
+        let response = respond(&dir, &gate, &get("userfiles://localhost/plugins/p/main.js"));
+
+        assert_eq!(response.status(), StatusCode::OK);
     }
 
     #[cfg(unix)]

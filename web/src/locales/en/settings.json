@@ -210,6 +210,8 @@
         "off": "Off",
         "on": "On after a reload",
         "running": "Running",
+        "stylesFailed": "Running, but its style sheet could not be loaded.",
+        "timeout": "Took too long to start: the next plugins did not wait for it.",
         "failed": "Failed",
         "failedWith": "Failed: {message}",
         "changed": "Its files changed since you turned it on: it stays off until you turn it on again.",
@@ -242,7 +244,8 @@
         "invalid_id": "This plugin's id is not valid.",
         "unknown": "The plugin could not be turned on."
       },
-      "revokeFailed": "The plugin could not be turned off."
+      "revokeFailed": "The plugin could not be turned off.",
+      "forget": "Forget the approval of {name}"
     }
   }
 }

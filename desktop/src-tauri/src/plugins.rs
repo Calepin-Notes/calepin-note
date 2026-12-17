@@ -6,7 +6,8 @@
 //! (kept here, in `plugins.json`); a plugin whose files changed since stays
 //! off until approved again. The `userfiles` scheme (`user_files.rs`) only
 //! serves the files of plugins the last scan found approved and unchanged
-//! (the [`Gate`]). Not a security boundary against code already running in
+//! (the [`Gate`]), and each file only while its bytes still hash to what
+//! that scan found. Not a security boundary against code already running in
 //! the webview (it may call the commands it is granted): it keeps anything
 //! from loading by accident.
 
@@ -16,7 +17,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use tauri::{AppHandle, Runtime, State};
+use tauri::{AppHandle, Manager, Runtime, State};
 
 use crate::user_files;
 
@@ -25,6 +26,8 @@ pub const DIR: &str = "plugins";
 const MANIFEST: &str = "manifest.json";
 /// The approvals, next to the plugins' folder.
 const APPROVALS: &str = "plugins.json";
+/// Where an approvals file that cannot be read is set aside.
+const APPROVALS_BACKUP: &str = "plugins.json.bak";
 const DEFAULT_MAIN: &str = "main.js";
 /// Bounds of a plugin's folder, beyond which it is not read at all.
 const MAX_FILES: usize = 1_000;
@@ -88,16 +91,22 @@ pub enum PluginEntry {
     Off {
         manifest: Manifest,
         fingerprint: String,
+        #[serde(skip)]
+        files: FileHashes,
     },
     /// Approved with its current files: it runs.
     On {
         manifest: Manifest,
         fingerprint: String,
+        #[serde(skip)]
+        files: FileHashes,
     },
     /// Approved, but its files changed since: it stays off.
     Changed {
         manifest: Manifest,
         fingerprint: String,
+        #[serde(skip)]
+        files: FileHashes,
     },
     /// Asks for a newer app.
     Incompatible {
@@ -111,9 +120,12 @@ pub enum PluginEntry {
 }
 
 impl PluginEntry {
-    fn runs(&self) -> Option<&Manifest> {
+    /// The manifest and the files of a plugin that runs.
+    fn runs(&self) -> Option<(&Manifest, &FileHashes)> {
         match self {
-            PluginEntry::On { manifest, .. } => Some(manifest),
+            PluginEntry::On {
+                manifest, files, ..
+            } => Some((manifest, files)),
             _ => None,
         }
     }
@@ -230,8 +242,11 @@ pub fn compatible(min: Option<&str>, app: [u64; 3]) -> bool {
 }
 
 /// The files of a plugin (dot files aside), by path relative to its folder.
+/// Their sizes are added up before any is read: a folder over the bound is
+/// refused without loading it.
 fn files(dir: &Path) -> Result<Vec<(String, PathBuf)>, Reason> {
     let mut found = Vec::new();
+    let mut total = 0u64;
     let mut folders = vec![(String::new(), dir.to_path_buf())];
     while let Some((prefix, folder)) = folders.pop() {
         for entry in std::fs::read_dir(&folder).map_err(|_| Reason::Unreadable)? {
@@ -247,10 +262,15 @@ fn files(dir: &Path) -> Result<Vec<(String, PathBuf)>, Reason> {
             }
             if kind.is_dir() {
                 folders.push((format!("{relative}/"), entry.path()));
-            } else {
-                found.push((relative, entry.path()));
+                continue;
             }
-            if found.len() > MAX_FILES {
+            // A pipe, a socket or a device would block or never end.
+            if !kind.is_file() {
+                return Err(Reason::Unreadable);
+            }
+            total += entry.metadata().map_err(|_| Reason::Unreadable)?.len();
+            found.push((relative, entry.path()));
+            if found.len() > MAX_FILES || total > MAX_BYTES {
                 return Err(Reason::TooLarge);
             }
         }
@@ -259,14 +279,28 @@ fn files(dir: &Path) -> Result<Vec<(String, PathBuf)>, Reason> {
     Ok(found)
 }
 
-/// SHA-256 of every file of the plugin (path, then length and bytes, in
-/// path order): adding, removing, renaming or changing a file changes it,
-/// a mere change of date does not.
-pub fn fingerprint(dir: &Path) -> Result<String, Reason> {
+/// SHA-256 of each file of a plugin, by path relative to its folder (`/`
+/// separated): what the scheme checks a file against before serving it.
+pub type FileHashes = BTreeMap<String, [u8; 32]>;
+
+/// What a plugin's files hash to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Contents {
+    /// What the user approves.
+    pub fingerprint: String,
+    pub files: FileHashes,
+}
+
+/// Hashes every file of the plugin. The fingerprint covers each path, then
+/// length and bytes, in path order: adding, removing, renaming or changing
+/// a file changes it, a mere change of date does not.
+pub fn contents(dir: &Path) -> Result<Contents, Reason> {
     let mut hash = Sha256::new();
+    let mut hashes = FileHashes::new();
     let mut total = 0u64;
     for (relative, path) in files(dir)? {
         let bytes = std::fs::read(&path).map_err(|_| Reason::Unreadable)?;
+        // A file may have grown since its size was read.
         total += bytes.len() as u64;
         if total > MAX_BYTES {
             return Err(Reason::TooLarge);
@@ -275,12 +309,16 @@ pub fn fingerprint(dir: &Path) -> Result<String, Reason> {
         hash.update([0]);
         hash.update((bytes.len() as u64).to_le_bytes());
         hash.update(&bytes);
+        hashes.insert(relative, Sha256::digest(&bytes).into());
     }
-    Ok(hash
-        .finalize()
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect())
+    Ok(Contents {
+        fingerprint: hash
+            .finalize()
+            .iter()
+            .map(|byte| format!("{byte:02x}"))
+            .collect(),
+        files: hashes,
+    })
 }
 
 /// The fingerprints the user approved, by plugin id.
@@ -291,12 +329,21 @@ pub struct Approvals {
 }
 
 impl Approvals {
-    /// What is stored; a missing or broken file approves nothing.
+    /// What is stored; a missing or broken file approves nothing. A broken
+    /// one is set aside (`plugins.json.bak`) rather than overwritten by the
+    /// next approval, so that it may still be repaired by hand.
     pub fn read(config_dir: &Path) -> Approvals {
-        std::fs::read_to_string(config_dir.join(APPROVALS))
-            .ok()
-            .and_then(|text| serde_json::from_str(&text).ok())
-            .unwrap_or_default()
+        let path = config_dir.join(APPROVALS);
+        let Ok(bytes) = std::fs::read(&path) else {
+            return Approvals::default();
+        };
+        serde_json::from_slice(&bytes).unwrap_or_else(|error| {
+            eprintln!("{APPROVALS} cannot be read, set aside as {APPROVALS_BACKUP}: {error}");
+            if let Err(error) = std::fs::rename(&path, config_dir.join(APPROVALS_BACKUP)) {
+                eprintln!("{APPROVALS} could not be set aside: {error}");
+            }
+            Approvals::default()
+        })
     }
 
     /// Writes the file whole, through a temporary file renamed over it.
@@ -331,22 +378,25 @@ pub fn entry(
             app_version: format!("{major}.{minor}.{patch}"),
         };
     }
-    let fingerprint = match fingerprint(dir) {
-        Ok(fingerprint) => fingerprint,
+    let Contents { fingerprint, files } = match contents(dir) {
+        Ok(contents) => contents,
         Err(reason) => return invalid(reason),
     };
     match approvals.approved.get(&manifest.id) {
         Some(approved) if *approved == fingerprint => PluginEntry::On {
             manifest,
             fingerprint,
+            files,
         },
         Some(_) => PluginEntry::Changed {
             manifest,
             fingerprint,
+            files,
         },
         None => PluginEntry::Off {
             manifest,
             fingerprint,
+            files,
         },
     }
 }
@@ -374,9 +424,16 @@ pub fn scan(config_dir: &Path, app_version: [u64; 3], approvals: &Approvals) -> 
         .collect()
 }
 
-/// The plugins the scheme serves: approved and unchanged at the last scan.
+/// A plugin the scheme serves: its folder and its files as approved.
+struct Opened {
+    dir: PathBuf,
+    files: FileHashes,
+}
+
+/// The plugins the scheme serves: approved and unchanged at the last scan,
+/// each file only while it still hashes to what that scan found.
 #[derive(Default)]
-pub struct Gate(Mutex<HashMap<String, PathBuf>>);
+pub struct Gate(Mutex<HashMap<String, Opened>>);
 
 impl Gate {
     /// Follows a scan: exactly the plugins that run.
@@ -384,16 +441,22 @@ impl Gate {
         let open = entries
             .iter()
             .filter_map(PluginEntry::runs)
-            .map(|manifest| (manifest.id.clone(), plugins_dir.join(&manifest.id)))
+            .map(|(manifest, files)| {
+                let opened = Opened {
+                    dir: plugins_dir.join(&manifest.id),
+                    files: files.clone(),
+                };
+                (manifest.id.clone(), opened)
+            })
             .collect();
         if let Ok(mut gate) = self.0.lock() {
             *gate = open;
         }
     }
 
-    pub fn open(&self, id: &str, dir: PathBuf) {
+    pub fn open(&self, id: &str, dir: PathBuf, files: FileHashes) {
         if let Ok(mut gate) = self.0.lock() {
-            gate.insert(id.to_owned(), dir);
+            gate.insert(id.to_owned(), Opened { dir, files });
         }
     }
 
@@ -403,9 +466,12 @@ impl Gate {
         }
     }
 
-    /// The folder of a plugin the scheme may serve.
-    pub fn dir(&self, id: &str) -> Option<PathBuf> {
-        self.0.lock().ok()?.get(id).cloned()
+    /// The folder of an open plugin and the hash its file `relative` had
+    /// when approved: none for a closed plugin or a file it did not have.
+    pub fn expected(&self, id: &str, relative: &str) -> Option<(PathBuf, [u8; 32])> {
+        let gate = self.0.lock().ok()?;
+        let opened = gate.get(id)?;
+        Some((opened.dir.clone(), *opened.files.get(relative)?))
     }
 }
 
@@ -424,26 +490,33 @@ pub fn approve(
     let dir = config_dir.join(DIR).join(id);
     match entry(&dir, id, app_version, &approvals) {
         PluginEntry::Off {
+            manifest,
             fingerprint: current,
-            ..
+            files,
         }
         | PluginEntry::Changed {
+            manifest,
             fingerprint: current,
-            ..
+            files,
         }
         | PluginEntry::On {
+            manifest,
             fingerprint: current,
-            ..
-        } if current != fingerprint => Err("changed".to_owned()),
+            files,
+        } => {
+            if current != fingerprint {
+                return Err("changed".to_owned());
+            }
+            approvals.approved.insert(id.to_owned(), current.clone());
+            approvals.write(config_dir)?;
+            Ok(PluginEntry::On {
+                manifest,
+                fingerprint: current,
+                files,
+            })
+        }
         PluginEntry::Invalid { .. } => Err("invalid".to_owned()),
         PluginEntry::Incompatible { .. } => Err("incompatible".to_owned()),
-        _ => {
-            approvals
-                .approved
-                .insert(id.to_owned(), fingerprint.to_owned());
-            approvals.write(config_dir)?;
-            Ok(entry(&dir, id, app_version, &approvals))
-        }
     }
 }
 
@@ -461,35 +534,49 @@ fn app_version<R: Runtime>(app: &AppHandle<R>) -> [u64; 3] {
     [version.major, version.minor, version.patch]
 }
 
+/// Runs `work` on a thread for blocking work: hashing a plugin's files
+/// (up to 50 MB each) must not hold the main thread, which a command without
+/// `async` runs on.
+async fn off_main_thread<T: Send + 'static>(
+    work: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(work)
+        .await
+        .map_err(|error| error.to_string())?
+}
+
 /// Every plugin found, with its state; the scheme then serves those that run.
 #[tauri::command]
-pub fn plugins_list<R: Runtime>(
-    app: AppHandle<R>,
-    gate: State<'_, Gate>,
-) -> Result<Vec<PluginEntry>, String> {
-    let config_dir = user_files::dir(&app)?;
-    let entries = scan(
-        &config_dir,
-        app_version(&app),
-        &Approvals::read(&config_dir),
-    );
-    gate.refresh(&config_dir.join(DIR), &entries);
-    Ok(entries)
+pub async fn plugins_list<R: Runtime>(app: AppHandle<R>) -> Result<Vec<PluginEntry>, String> {
+    off_main_thread(move || {
+        let config_dir = user_files::dir(&app)?;
+        let entries = scan(
+            &config_dir,
+            app_version(&app),
+            &Approvals::read(&config_dir),
+        );
+        app.state::<Gate>().refresh(&config_dir.join(DIR), &entries);
+        Ok(entries)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn plugins_approve<R: Runtime>(
+pub async fn plugins_approve<R: Runtime>(
     app: AppHandle<R>,
-    gate: State<'_, Gate>,
     id: String,
     fingerprint: String,
 ) -> Result<PluginEntry, String> {
-    let config_dir = user_files::dir(&app)?;
-    let entry = approve(&config_dir, &id, &fingerprint, app_version(&app))?;
-    if entry.runs().is_some() {
-        gate.open(&id, config_dir.join(DIR).join(&id));
-    }
-    Ok(entry)
+    off_main_thread(move || {
+        let config_dir = user_files::dir(&app)?;
+        let entry = approve(&config_dir, &id, &fingerprint, app_version(&app))?;
+        if let Some((_, files)) = entry.runs() {
+            app.state::<Gate>()
+                .open(&id, config_dir.join(DIR).join(&id), files.clone());
+        }
+        Ok(entry)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -514,6 +601,16 @@ mod tests {
     use super::*;
 
     const APP: [u64; 3] = [0, 1, 0];
+
+    fn fingerprint(dir: &Path) -> Result<String, Reason> {
+        contents(dir).map(|contents| contents.fingerprint)
+    }
+
+    impl Gate {
+        fn dir(&self, id: &str) -> Option<PathBuf> {
+            Some(self.0.lock().ok()?.get(id)?.dir.clone())
+        }
+    }
 
     fn folder(name: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("plugins-{name}-{}", std::process::id()));
@@ -900,7 +997,7 @@ mod tests {
     fn the_gate_opens_exactly_the_plugins_that_run() {
         let config = basic("gate");
         let gate = Gate::default();
-        gate.open("stale", PathBuf::from("/old"));
+        gate.open("stale", PathBuf::from("/old"), FileHashes::new());
 
         gate.refresh(
             &config.join(DIR),
@@ -917,6 +1014,81 @@ mod tests {
         );
 
         assert_eq!(gate.dir("word-count"), Some(plugin_dir(&config)));
+        let main: [u8; 32] = Sha256::digest(b"export default () => {}").into();
+        assert_eq!(
+            gate.expected("word-count", "main.js"),
+            Some((plugin_dir(&config), main))
+        );
+        assert_eq!(gate.expected("word-count", "other.js"), None);
+    }
+
+    #[test]
+    fn the_contents_hold_each_file_s_hash_by_relative_path() {
+        let config = basic("contents");
+        let dir = plugin_dir(&config);
+        std::fs::create_dir_all(dir.join("lib")).unwrap();
+        std::fs::write(dir.join("lib").join("a.js"), "a").unwrap();
+
+        let found = contents(&dir).unwrap();
+
+        assert_eq!(
+            found.files.keys().collect::<Vec<_>>(),
+            ["lib/a.js", "main.js", "manifest.json"]
+        );
+        let a: [u8; 32] = Sha256::digest(b"a").into();
+        assert_eq!(found.files["lib/a.js"], a);
+        assert_eq!(found.fingerprint, fingerprint(&dir).unwrap());
+    }
+
+    #[test]
+    fn a_folder_too_heavy_is_refused_before_it_is_read() {
+        let config = basic("heavy");
+        // Sparse: no disk space taken, and never read.
+        std::fs::File::create(plugin_dir(&config).join("big.bin"))
+            .unwrap()
+            .set_len(MAX_BYTES + 1)
+            .unwrap();
+
+        assert_eq!(fingerprint(&plugin_dir(&config)), Err(Reason::TooLarge));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_file_that_is_not_a_regular_one_is_refused() {
+        let config = basic("fifo");
+        let pipe = plugin_dir(&config).join("pipe");
+        let made = std::process::Command::new("mkfifo")
+            .arg(&pipe)
+            .status()
+            .unwrap();
+        assert!(made.success());
+
+        assert_eq!(fingerprint(&plugin_dir(&config)), Err(Reason::Unreadable));
+    }
+
+    #[test]
+    fn a_broken_approvals_file_is_set_aside_not_overwritten() {
+        let config = folder("approvals-broken");
+        std::fs::write(config.join(APPROVALS), "{oops").unwrap();
+
+        let read = Approvals::read(&config);
+
+        assert_eq!(read, Approvals::default());
+        assert!(!config.join(APPROVALS).exists());
+        assert_eq!(
+            std::fs::read_to_string(config.join(APPROVALS_BACKUP)).unwrap(),
+            "{oops"
+        );
+    }
+
+    #[test]
+    fn an_approval_answers_with_the_files_it_approved() {
+        let config = basic("approve-files");
+        let seen = contents(&plugin_dir(&config)).unwrap();
+
+        let approved = approve(&config, "word-count", &seen.fingerprint, APP).unwrap();
+
+        assert_eq!(approved.runs().map(|(_, files)| files), Some(&seen.files));
     }
 
     #[test]

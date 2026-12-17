@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { pluginApproveFailure, type PluginEntry, type PluginsNative } from '@/helpers/desktop_plugins'
-import { loadPlugins, type PluginRunState } from '@/helpers/plugin_loader'
+import { loadPlugins, type PluginRunOptions, type PluginRunState } from '@/helpers/plugin_loader'
 import { approvedIds, pluginKey } from '@/helpers/plugin_settings'
 import type { ModuleImporter, StyleTarget } from '@/helpers/user_files_loader'
 
@@ -14,12 +14,22 @@ import type { ModuleImporter, StyleTarget } from '@/helpers/user_files_loader'
 export const usePluginsStore = defineStore('plugins', () => {
   const native = shallowRef<PluginsNative | null>(null)
   const entries = ref<PluginEntry[]>([])
-  const runs = ref<Record<string, PluginRunState>>({})
+  const started = ref<Record<string, PluginRunState>>({})
+  /** Plugins whose style sheet did not load (known maybe after their start). */
+  const stylesFailed = ref<string[]>([])
   const listFailed = ref(false)
   /** The plugins approved when the app started: what ran. */
   const approvedAtStart = ref('')
 
   const available = computed(() => native.value !== null)
+  const runs = computed<Record<string, PluginRunState>>(() =>
+    Object.fromEntries(
+      Object.entries(started.value).map(([id, run]) => [
+        id,
+        run.kind === 'running' && stylesFailed.value.includes(id) ? { kind: 'stylesFailed' } : run,
+      ])
+    )
+  )
   const reloadNeeded = computed(() => approvedIds(entries.value) !== approvedAtStart.value)
 
   async function list(side: PluginsNative): Promise<void> {
@@ -32,11 +42,21 @@ export const usePluginsStore = defineStore('plugins', () => {
   }
 
   /** Called once by main.ts after the mount: lists the plugins and runs those approved. */
-  async function start(side: PluginsNative, importer: ModuleImporter, doc: StyleTarget): Promise<void> {
+  async function start(
+    side: PluginsNative,
+    importer: ModuleImporter,
+    doc: StyleTarget,
+    options: Pick<PluginRunOptions, 'timeoutMs'> = {}
+  ): Promise<void> {
     native.value = side
     await list(side)
     approvedAtStart.value = approvedIds(entries.value)
-    runs.value = await loadPlugins(side, entries.value, importer, doc)
+    started.value = await loadPlugins(side, entries.value, importer, doc, {
+      ...options,
+      onStylesFailed: (id) => {
+        stylesFailed.value = [...stylesFailed.value, id]
+      },
+    })
   }
 
   /** Lists the plugins again (the user changed the folder). */

@@ -210,6 +210,8 @@
         "off": "Désactivé",
         "on": "Actif après rechargement",
         "running": "Actif",
+        "stylesFailed": "Actif, mais sa feuille de style n'a pas pu être chargée.",
+        "timeout": "Démarrage trop long : les plugins suivants ne l'ont pas attendu.",
         "failed": "Échec",
         "failedWith": "Échec : {message}",
         "changed": "Ses fichiers ont changé depuis son activation : il reste désactivé jusqu'à ce que vous l'activiez de nouveau.",
@@ -242,7 +244,8 @@
         "invalid_id": "L'id de ce plugin n'est pas valide.",
         "unknown": "Le plugin n'a pas pu être activé."
       },
-      "revokeFailed": "Le plugin n'a pas pu être désactivé."
+      "revokeFailed": "Le plugin n'a pas pu être désactivé.",
+      "forget": "Oublier l'accord donné à {name}"
     }
   }
 }

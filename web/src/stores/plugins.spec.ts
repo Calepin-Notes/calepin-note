@@ -84,3 +84,26 @@ test('opens the folder through the native side', async () => {
 
   expect(native.openDir).toHaveBeenCalled()
 })
+
+test('shows a running plugin whose style sheet did not load', async () => {
+  const native = fakePluginsNative([testEntry('on', { styles: 'look.css' })])
+  const doc = fakeDocument()
+  const store = usePluginsStore()
+  await store.start(native, async () => ({}), doc)
+
+  doc.head.querySelector('link')?.dispatchEvent(new Event('error'))
+  await Promise.resolve()
+
+  expect(store.runs).toEqual({ 'word-count': { kind: 'stylesFailed' } })
+})
+
+test('does not wait for a plugin that takes too long to start', async () => {
+  const native = fakePluginsNative([testEntry('on')])
+  const store = usePluginsStore()
+
+  await store.start(native, async () => ({ default: () => new Promise(() => undefined) }), fakeDocument(), {
+    timeoutMs: 5,
+  })
+
+  expect(store.runs).toEqual({ 'word-count': { kind: 'timeout' } })
+})

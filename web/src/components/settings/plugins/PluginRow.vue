@@ -4,12 +4,14 @@ import { useI18n } from 'vue-i18n'
 import type { PluginEntry } from '@/helpers/desktop_plugins'
 import type { PluginRunState } from '@/helpers/plugin_loader'
 import {
+  canForgetPlugin,
   canTogglePlugin,
   isPluginApproved,
   pluginKey,
   pluginManifest,
   pluginStateLabel,
 } from '@/helpers/plugin_settings'
+import BaseButton from '@/components/base/BaseButton.vue'
 import BaseToggle from '@/components/base/BaseToggle.vue'
 
 /** One folder of `plugins/` in Settings › Plugins (issue #210). */
@@ -19,7 +21,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), { run: undefined })
-const emit = defineEmits<{ toggle: [on: boolean] }>()
+const emit = defineEmits<{ toggle: [on: boolean]; forget: [] }>()
 const { t } = useI18n()
 
 const manifest = computed(() => pluginManifest(props.entry))
@@ -56,5 +58,10 @@ const stateText = computed(() => {
       :label="t('settings.plugins.toggle', { name })"
     />
     <p class="text-sm text-cocoa" data-testid="plugin-state">{{ stateText }}</p>
+    <div v-if="canForgetPlugin(props.entry)">
+      <BaseButton variant="secondary" @click="emit('forget')">{{
+        t('settings.plugins.forget', { name })
+      }}</BaseButton>
+    </div>
   </li>
 </template>

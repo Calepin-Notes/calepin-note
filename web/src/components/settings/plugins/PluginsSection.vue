@@ -38,6 +38,16 @@ function toggle(entry: PluginEntry, on: boolean) {
     )
 }
 
+// A changed plugin's old approval: its switch is off, it can only be forgotten here.
+function forget(entry: PluginEntry) {
+  error.value = null
+  if (!canTogglePlugin(entry)) return
+  void run(
+    () => plugins.revoke(entry.manifest.id),
+    () => t('settings.plugins.revokeFailed')
+  )
+}
+
 function approve() {
   const entry = pending.value
   if (!entry) return
@@ -80,6 +90,7 @@ function reload() {
           :entry="entry"
           :run="plugins.runs[pluginKey(entry)]"
           @toggle="toggle(entry, $event)"
+          @forget="forget(entry)"
         />
       </ul>
       <BaseAlert v-if="error" tone="error">{{ error }}</BaseAlert>

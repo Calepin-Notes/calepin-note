@@ -112,3 +112,55 @@ test('runs the plugins one after the other, in the listed order', async () => {
 
   expect(order).toEqual(['a', 'b'])
 })
+
+test('goes on with the next plugin when one takes too long to start', async () => {
+  const second = vi.fn()
+  const importer = async (url: string) => ({
+    default: url.includes('/a/') ? () => new Promise(() => undefined) : second,
+  })
+
+  const states = await loadPlugins(
+    fakePluginsNative(),
+    [testEntry('on', { id: 'a' }), testEntry('on', { id: 'b' })],
+    importer,
+    fakeDocument(),
+    { timeoutMs: 5 }
+  )
+
+  expect(states).toEqual({ a: { kind: 'timeout' }, b: { kind: 'running' } })
+  expect(second).toHaveBeenCalled()
+})
+
+test("tells when a plugin's style sheet does not load", async () => {
+  const doc = fakeDocument()
+  const onStylesFailed = vi.fn()
+
+  await runPlugin(
+    fakePluginsNative(),
+    testManifest({ styles: 'look.css' }),
+    async () => ({}),
+    doc,
+    onStylesFailed
+  )
+  doc.head.querySelector(`link[${pluginStylesAttribute}]`)?.dispatchEvent(new Event('error'))
+  await Promise.resolve()
+
+  expect(onStylesFailed).toHaveBeenCalledWith('word-count')
+})
+
+test("says nothing when a plugin's style sheet loads", async () => {
+  const doc = fakeDocument()
+  const onStylesFailed = vi.fn()
+
+  await runPlugin(
+    fakePluginsNative(),
+    testManifest({ styles: 'look.css' }),
+    async () => ({}),
+    doc,
+    onStylesFailed
+  )
+  doc.head.querySelector(`link[${pluginStylesAttribute}]`)?.dispatchEvent(new Event('load'))
+  await Promise.resolve()
+
+  expect(onStylesFailed).not.toHaveBeenCalled()
+})

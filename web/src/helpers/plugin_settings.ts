@@ -8,10 +8,13 @@ import type { PluginRunState } from './plugin_loader'
  * - `off`: not approved, or turned off;
  * - `on`: approved since startup (runs after a reload);
  * - `running` / `failed`: approved and run at startup;
+ * - `timeout`: its start took too long (the next plugins went on);
+ * - `stylesFailed`: runs, but its style sheet did not load;
  * - `changed`: approved, but its files changed since (stays off);
  * - `incompatible`: asks for a newer app; `invalid`: not a plugin.
  */
-export type PluginDisplayState = 'off' | 'on' | 'running' | 'failed' | 'changed' | 'incompatible' | 'invalid'
+export type PluginDisplayState =
+  'off' | 'on' | 'running' | 'stylesFailed' | 'timeout' | 'failed' | 'changed' | 'incompatible' | 'invalid'
 
 export function pluginDisplayState(entry: PluginEntry, run: PluginRunState | undefined): PluginDisplayState {
   if (entry.state !== 'on' || !run) return entry.state
@@ -31,6 +34,11 @@ export function pluginManifest(entry: PluginEntry): PluginManifest | null {
 /** Whether the switch of a row shows the plugin as on. */
 export function isPluginApproved(entry: PluginEntry): boolean {
   return entry.state === 'on'
+}
+
+/** Whether a row offers to forget an approval: a changed plugin's, which its switch (off) cannot. */
+export function canForgetPlugin(entry: PluginEntry): entry is Extract<PluginEntry, { state: 'changed' }> {
+  return entry.state === 'changed'
 }
 
 /** Whether a row has a switch: only a plugin the app can run. */

@@ -104,3 +104,14 @@ test('says so when the plugins cannot be read', async () => {
 
   expect(wrapper.text()).toContain('The plugins could not be read.')
 })
+
+test('forgets the approval of a changed plugin without a confirmation', async () => {
+  const { wrapper, native } = await mountStarted([testEntry('changed')])
+  vi.mocked(native.list).mockResolvedValue([testEntry('off')])
+
+  await buttonByText(wrapper, 'Forget the approval of Word count').trigger('click')
+  await flushPromises()
+
+  expect(native.revoke).toHaveBeenCalledWith('word-count')
+  expect(wrapper.get('[data-testid="plugin-state"]').text()).toBe('Off')
+})
