@@ -83,6 +83,7 @@ test('lets the main window reach its server only, open web links, translate the 
     'allow-assistant-keys-save',
     'allow-assistant-keys-clear',
     'allow-assistant-fetch',
+    'allow-set-assistant-provider',
     'core:window:allow-set-fullscreen',
   ])
 })
@@ -99,6 +100,7 @@ test('lets a note window reach the same server, open note windows, read the assi
     'allow-open-note-window',
     'allow-assistant-keys-load',
     'allow-assistant-fetch',
+    'allow-set-assistant-provider',
     'core:window:allow-set-title',
     'core:window:allow-close',
   ])

@@ -14,18 +14,24 @@
 //! travels in the headers the SPA sets, and the server's session cookie
 //! never leaves for a provider. Redirects are not followed.
 //!
-//! This side does not know which provider is configured: the SPA holds each
-//! call to it (`withinBase`), as a convenience. It is no security boundary:
-//! a script injected into the webview could reach any HTTPS host or any
-//! port of this device through this command.
+//! Each call is also held to the configured provider (issue #205): the SPA
+//! declares its base address with `set_assistant_provider` when its
+//! settings load or change, and only URLs under it (same origin, path below
+//! it) go out; nothing goes out before a base is declared. Each window has
+//! its own base, forgotten when its page reloads. The SPA checks
+//! the same rule first (`withinBase`). This raises the bar without being a
+//! security boundary: a script injected into the webview could declare
+//! another base too.
 
+use std::collections::HashMap;
 use std::str::FromStr;
+use std::sync::{Mutex, MutexGuard};
 
 use reqwest::header::{HeaderMap, SET_COOKIE};
 use reqwest::{Client, Method, RequestBuilder, Url};
 use serde::Deserialize;
 use tauri::ipc::{Channel, InvokeResponseBody, JavaScriptChannelId};
-use tauri::{Runtime, Webview};
+use tauri::{Runtime, State, Webview};
 
 use crate::server_api::{
     decode_frame, message_of, request_headers, ResponseHead, ServerApi, StreamKey,
@@ -73,6 +79,72 @@ pub fn provider_url(raw: &str) -> Result<Url, String> {
     }
 }
 
+/// The base address of the configured provider, as the settings give it:
+/// `None` for none (the assistant is off). Checked like each call's URL,
+/// without query or fragment; its path ends with `/`, so a base
+/// `…/v1` admits `…/v1/models` but not `…/v10`.
+pub fn provider_base(raw: &str) -> Result<Option<Url>, String> {
+    let raw = raw.trim();
+    if raw.is_empty() {
+        return Ok(None);
+    }
+    let mut base = provider_url(raw)?;
+    if base.query().is_some() || base.fragment().is_some() {
+        return Err("provider base with a query or a fragment".into());
+    }
+    let path = format!("{}/", base.path().trim_end_matches('/'));
+    base.set_path(&path);
+    Ok(Some(base))
+}
+
+/// Whether `url` lies under `base`: same origin (scheme, host, port), path
+/// below the base's, as `withinBase` checks it on the SPA side.
+pub fn within_base(url: &Url, base: &Url) -> bool {
+    url.origin() == base.origin() && url.path().starts_with(base.path())
+}
+
+/// The base address each window declared last, by webview label: every
+/// window reads its own settings, which may lag behind another window's.
+#[derive(Default)]
+pub struct ProviderBase(Mutex<HashMap<String, Url>>);
+
+impl ProviderBase {
+    fn bases(&self) -> MutexGuard<'_, HashMap<String, Url>> {
+        self.0.lock().unwrap_or_else(|poison| poison.into_inner())
+    }
+
+    /// Keeps `base` for the window `label`; `None` forgets its base.
+    pub fn set(&self, label: &str, base: Option<Url>) {
+        match base {
+            Some(base) => self.bases().insert(label.to_owned(), base),
+            None => self.bases().remove(label),
+        };
+    }
+
+    pub fn get(&self, label: &str) -> Option<Url> {
+        self.bases().get(label).cloned()
+    }
+
+    /// Forgets the base of a window whose page (re)loads: its SPA declares
+    /// it again.
+    pub fn forget(&self, label: &str) {
+        self.set(label, None);
+    }
+}
+
+/// Declares the calling window's provider base address (an empty one:
+/// none). A base the settings would refuse clears it and fails.
+#[tauri::command]
+pub fn set_assistant_provider<R: Runtime>(
+    webview: Webview<R>,
+    base: String,
+    state: State<'_, ProviderBase>,
+) -> Result<(), String> {
+    let parsed = provider_base(&base);
+    state.set(webview.label(), parsed.clone().ok().flatten());
+    parsed.map(|_| ())
+}
+
 /// The answer's headers for the SPA, without any cookie.
 pub fn provider_response_headers(headers: &HeaderMap) -> Vec<(String, String)> {
     headers
@@ -87,10 +159,18 @@ pub fn provider_response_headers(headers: &HeaderMap) -> Vec<(String, String)> {
 /// The request of a framed message, checked, without any cookie.
 pub fn provider_request(
     client: &Client,
+    base: Option<&Url>,
     message: &[u8],
 ) -> Result<(ProviderHead, RequestBuilder), String> {
     let (head, body): (ProviderHead, &[u8]) = decode_frame(message)?;
     let url = provider_url(&head.url)?;
+    let base = base.ok_or("no AI provider declared")?;
+    if !within_base(&url, base) {
+        return Err(format!(
+            "outside the configured AI provider: {}",
+            url.origin().ascii_serialization()
+        ));
+    }
     let method = head.method.to_ascii_uppercase();
     if !METHODS.contains(&method.as_str()) {
         return Err(format!("method refused: {method}"));
@@ -110,10 +190,12 @@ pub fn provider_request(
 pub async fn assistant_fetch<R: Runtime>(
     webview: Webview<R>,
     request: tauri::ipc::Request<'_>,
-    api: tauri::State<'_, ServerApi>,
+    api: State<'_, ServerApi>,
+    provider: State<'_, ProviderBase>,
 ) -> Result<ResponseHead, String> {
     let message = message_of(&request)?;
-    let (head, request) = provider_request(api.client(), &message)?;
+    let base = provider.get(webview.label());
+    let (head, request) = provider_request(api.client(), base.as_ref(), &message)?;
     let channel_id =
         JavaScriptChannelId::from_str(&head.channel).map_err(|error| error.to_owned())?;
     let channel: Channel<InvokeResponseBody> = channel_id.channel_on(webview.clone());
@@ -194,7 +276,129 @@ mod tests {
             &[],
         );
 
-        assert!(provider_request(&client(), &message).is_err());
+        let base = provider_base("https://api.openai.com/v1").unwrap();
+
+        assert!(provider_request(&client(), base.as_ref(), &message).is_err());
+    }
+
+    fn post(url: &str) -> Vec<u8> {
+        frame(
+            &format!(r#"{{"method":"POST","url":"{url}","channel":"__CHANNEL__:1"}}"#),
+            b"{}",
+        )
+    }
+
+    #[test]
+    fn normalizes_the_declared_base() {
+        let base = provider_base("  http://localhost:11434/v1//  ")
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(base.as_str(), "http://localhost:11434/v1/");
+    }
+
+    #[test]
+    fn an_empty_base_declares_no_provider() {
+        assert_eq!(provider_base("  ").unwrap(), None);
+    }
+
+    #[test]
+    fn refuses_a_base_the_settings_would_refuse() {
+        for base in [
+            "http://192.168.1.10:11434/v1",
+            "https://user:secret@llm.example.test/v1",
+            "https://llm.example.test/v1?key=1",
+            "https://llm.example.test/v1#models",
+            "not a url",
+        ] {
+            assert!(provider_base(base).is_err(), "{base}");
+        }
+    }
+
+    #[test]
+    fn sends_calls_under_the_declared_base() {
+        let base = provider_base("http://localhost:11434/v1").unwrap();
+
+        for url in [
+            "http://localhost:11434/v1/chat/completions",
+            "http://localhost:11434/v1/models",
+        ] {
+            assert!(
+                provider_request(&client(), base.as_ref(), &post(url)).is_ok(),
+                "{url}"
+            );
+        }
+    }
+
+    #[test]
+    fn refuses_calls_outside_the_declared_base() {
+        let base = provider_base("http://localhost:11434/v1").unwrap();
+
+        for url in [
+            "http://localhost:6379/v1/chat/completions",
+            "http://127.0.0.1:11434/v1/chat/completions",
+            "http://localhost/v1/chat/completions",
+            "http://localhost:11434/admin",
+            "http://localhost:11434/v10/models",
+            "http://localhost:11434/v1/../admin",
+            "http://localhost:11434/v1/%2e%2e/admin",
+            "https://localhost:11434/v1/models",
+            "https://api.openai.com/v1/chat/completions",
+        ] {
+            assert!(
+                provider_request(&client(), base.as_ref(), &post(url)).is_err(),
+                "{url}"
+            );
+        }
+    }
+
+    #[test]
+    fn refuses_every_call_before_a_provider_is_declared() {
+        let message = post("https://api.openai.com/v1/chat/completions");
+
+        assert!(provider_request(&client(), None, &message).is_err());
+    }
+
+    #[test]
+    fn a_refused_base_clears_the_declared_one() {
+        let state = ProviderBase::default();
+        state.set("main", provider_base("https://api.openai.com/v1").unwrap());
+
+        state.set(
+            "main",
+            provider_base("http://192.168.1.10/v1").ok().flatten(),
+        );
+
+        assert_eq!(state.get("main"), None);
+    }
+
+    #[test]
+    fn keeps_one_base_per_window() {
+        let state = ProviderBase::default();
+        let openai = provider_base("https://api.openai.com/v1").unwrap();
+        let local = provider_base("http://localhost:11434/v1").unwrap();
+
+        state.set("main", openai.clone());
+        state.set("note-1", local.clone());
+
+        assert_eq!(state.get("main"), openai);
+        assert_eq!(state.get("note-1"), local);
+        assert_eq!(state.get("note-2"), None);
+    }
+
+    #[test]
+    fn forgets_the_base_of_a_reloading_window_only() {
+        let state = ProviderBase::default();
+        state.set("main", provider_base("https://api.openai.com/v1").unwrap());
+        state.set(
+            "note-1",
+            provider_base("http://localhost:11434/v1").unwrap(),
+        );
+
+        state.forget("note-1");
+
+        assert_eq!(state.get("note-1"), None);
+        assert!(state.get("main").is_some());
     }
 
     #[test]
@@ -254,7 +458,8 @@ mod tests {
             ),
             b"{\"stream\":true}",
         );
-        let (head, request) = provider_request(api.client(), &message).unwrap();
+        let base = provider_base(&format!("{origin}/v1")).unwrap();
+        let (head, request) = provider_request(api.client(), base.as_ref(), &message).unwrap();
         let (sent, events) = mpsc::channel();
 
         let answer = block_on(api.send(

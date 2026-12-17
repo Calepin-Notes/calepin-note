@@ -10,11 +10,15 @@ import { streamEdit, type EditCall } from './assistant'
 /** The desktop app's native `fetch` (Tauri), replaced. */
 const native = vi.hoisted(() => ({ nativeProviderFetch: vi.fn() }))
 vi.mock('@/api/native_fetch', () => native)
+/** Its declaration of the provider's base address (issue #205), replaced. */
+const provider = vi.hoisted(() => ({ declareAssistantProvider: vi.fn() }))
+vi.mock('@/helpers/desktop_provider', () => provider)
 
 afterEach(() => {
   vi.unstubAllEnvs()
   vi.unstubAllGlobals()
   native.nativeProviderFetch.mockReset()
+  provider.declareAssistantProvider.mockReset()
 })
 
 const request = { system: 'SYSTEM', user: 'USER' }
@@ -342,5 +346,33 @@ describe('the fetch a call goes through', () => {
 
     expect(texts.join('')).toBe('Claude')
     expect(sent[0]?.url).toBe('https://api.anthropic.com/v1/messages')
+  })
+
+  test('declares the provider base to the native side before the first call', async () => {
+    vi.stubEnv('MODE', 'desktop')
+    const order: string[] = []
+    provider.declareAssistantProvider.mockImplementation(async (base: string) => {
+      order.push(`declare ${base}`)
+    })
+    const { fetch } = fakeFetch(() => openaiReply(['ok']))
+    native.nativeProviderFetch.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
+      order.push('call')
+      return fetch(input, init)
+    })
+    const { call } = defaultCall(custom)
+
+    await streamEdit(call)
+
+    expect(order).toEqual(['declare http://localhost:8080/v1', 'call'])
+  })
+
+  test('declares nothing on the web', async () => {
+    const { fetch } = fakeFetch(() => openaiReply(['web']))
+    vi.stubGlobal('fetch', fetch)
+    const { call } = defaultCall(custom)
+
+    await streamEdit(call)
+
+    expect(provider.declareAssistantProvider).not.toHaveBeenCalled()
   })
 })

@@ -57,11 +57,17 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   answers there too. Only HTTPS, or plain HTTP on this device, GET and POST,
   no credentials in the URL; no cookie goes out or comes back, redirects
   are not followed, a connection that does not open within 10 s fails.
-  The SPA holds each call to the configured provider's address (`withinBase`
-  in `web/src/helpers/assistant_settings.ts`), but the native side does not
-  know that address: the command itself reaches any HTTPS host or any port
-  of this device. It is a convenience, not a security boundary: a script
-  injected into the webview could call the command directly.
+  Each call is held to the configured provider's base address on both
+  sides (issue #205): the SPA checks it (`withinBase` in
+  `web/src/helpers/assistant_settings.ts`), and each window declares it to
+  the native side with `set_assistant_provider`
+  (`web/src/helpers/desktop_provider.ts`, from the assistant store when the
+  settings load or change); `assistant_fetch` then refuses any URL outside
+  it (another origin, so another port of this device, or a path outside
+  the base), and every call before a base is declared. One base per
+  window, forgotten when its page reloads. This raises the bar, it is not a
+  security boundary: a script injected into the webview could declare
+  another base too.
 - On Windows and Linux the session cookie lives in memory only for now: the
   app asks to sign in again at each launch (persistence there is out of
   scope of #113). A token the server no longer accepts gets a

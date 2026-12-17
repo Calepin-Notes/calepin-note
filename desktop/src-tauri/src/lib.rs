@@ -55,6 +55,7 @@ pub fn run() {
             server_api::api_fetch,
             server_api::api_fetch_cancel,
             provider_api::assistant_fetch,
+            provider_api::set_assistant_provider,
             local_api::local_api_start,
             local_api::local_api_stop,
             local_api::local_api_respond,
@@ -70,6 +71,10 @@ pub fn run() {
             if payload.event() == PageLoadEvent::Started {
                 if let Some(api) = webview.try_state::<server_api::ServerApi>() {
                     api.cancel_webview(webview.label());
+                }
+                // Its SPA declares the AI provider again (issue #205).
+                if let Some(provider) = webview.try_state::<provider_api::ProviderBase>() {
+                    provider.forget(webview.label());
                 }
                 // The main window answers the local server's requests: it
                 // starts the server again once its SPA is mounted.
@@ -91,6 +96,7 @@ pub fn run() {
                 local_api::TOKEN_ACCOUNT,
             )));
             assistant_keys::manage(app.handle());
+            app.manage(provider_api::ProviderBase::default());
             match tray::create(app.handle()) {
                 Ok(_) => HAS_TRAY.store(true, Ordering::Relaxed),
                 Err(error) => eprintln!("no tray icon, closing the window quits: {error}"),

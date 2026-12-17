@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { v7 as uuidv7 } from 'uuid'
 import { useKeychainRef } from '@/composables/useKeychainRef'
@@ -7,12 +7,14 @@ import { parseCustomPrompts, promptLimits, type CustomPrompt } from '@/helpers/a
 import {
   assistantReady,
   emptyAssistantKeys,
+  providerBaseUrl,
   parseAssistantKeys,
   parseAssistantSettings,
   type AssistantProvider,
   type AssistantSettings,
 } from '@/helpers/assistant_settings'
 import { desktopKeychain } from '@/helpers/desktop_keychain'
+import { declareAssistantProvider } from '@/helpers/desktop_provider'
 import { preferenceKey } from '@/helpers/preferences'
 import { useLibraryStore } from './library'
 
@@ -40,6 +42,14 @@ export const useAssistantStore = defineStore('assistant', () => {
   /** Switched on and configured: the editor offers the assistant. */
   const available = computed(() => assistantReady(settings.value, keys.value))
   const canAddPrompt = computed(() => prompts.value.length < promptLimits.count)
+  /** The base address the assistant's calls go under; none while it is off. */
+  const providerBase = computed(() => (settings.value.enabled ? providerBaseUrl(settings.value) : ''))
+
+  // Desktop app: the native side only sends calls under the declared base
+  // (issue #205). Compared in place with a literal, as in desktopKeychain().
+  if (import.meta.env.MODE === 'desktop') {
+    watch(providerBase, (base) => void declareAssistantProvider(base), { immediate: true })
+  }
 
   function update<K extends keyof AssistantSettings>(name: K, value: AssistantSettings[K]): void {
     settings.value = { ...settings.value, [name]: value }

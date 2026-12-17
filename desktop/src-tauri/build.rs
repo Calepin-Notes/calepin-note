@@ -7,7 +7,8 @@ fn main() {
     // commands (local HTTP server) to the main window only; the
     // `assistant_keys_*` commands (AI provider keys in the keychain) to the
     // main window, `allow-assistant-keys-load` to the note windows too;
-    // `allow-assistant-fetch` (the assistant's calls to its provider) to
+    // `allow-assistant-fetch` (the assistant's calls to its provider) and
+    // `allow-set-assistant-provider` (the provider they are held to) to
     // every window.
     let attributes =
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
@@ -16,6 +17,7 @@ fn main() {
             "api_fetch",
             "api_fetch_cancel",
             "assistant_fetch",
+            "set_assistant_provider",
             "take_deep_link_note",
             "local_api_start",
             "local_api_stop",
