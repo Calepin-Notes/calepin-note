@@ -9,7 +9,7 @@
     "dev:desktop": "vite --mode desktop",
     "build:desktop": "pnpm typecheck && vite build --mode desktop",
     "preview": "vite preview",
-    "typecheck": "vue-tsc -p tsconfig.app.json --noEmit && vue-tsc -p tsconfig.node.json --noEmit",
+    "typecheck": "vue-tsc -p tsconfig.app.json --noEmit && vue-tsc -p tsconfig.node.json --noEmit && vue-tsc -p tsconfig.examples.json --noEmit",
     "lint": "eslint .",
     "format": "prettier --write src e2e",
     "test": "vitest run",

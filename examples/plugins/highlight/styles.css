@@ -1,0 +1,5 @@
+/* The editor's ==highlighted== text, in the colour the preview gives <mark>. */
+.cm-plugin-highlight {
+  background: color-mix(in srgb, var(--color-sun) 55%, transparent);
+  border-radius: 3px;
+}

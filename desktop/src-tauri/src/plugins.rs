@@ -1114,4 +1114,20 @@ mod tests {
         .unwrap();
         assert_eq!(invalid["reason"], "id_mismatch");
     }
+
+    #[test]
+    fn the_example_plugins_are_valid() {
+        let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/plugins");
+        let app = parse_version(env!("CARGO_PKG_VERSION")).unwrap();
+
+        for id in ["highlight", "note-stats"] {
+            let dir = examples.join(id);
+            let found = manifest(&dir, id).unwrap_or_else(|reason| panic!("{id}: {reason:?}"));
+            assert!(
+                compatible(found.min_app_version.as_deref(), app),
+                "{id}: incompatible"
+            );
+            assert!(contents(&dir).is_ok(), "{id}: unreadable");
+        }
+    }
 }
