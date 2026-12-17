@@ -242,6 +242,25 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   this device never downloaded while the server is out of reach, 503
   `app_unavailable` when the app cannot answer (signed out, storage error).
 
+- The user's own `styles.css` and `init.js` (issue #209), read from the
+  app's **config directory** (`~/Library/Application Support/<identifier>/`
+  on macOS, `%APPDATA%\<identifier>\` on Windows, `~/.config/<identifier>/`
+  on Linux), when Settings › Custom files turns them on (off by default, on
+  this device: `init.js` runs with all the app can do, the settings say so).
+  The section shows the folder, opens it (`user_files_open_dir`, main window
+  only, created if missing) and tells what became of each file at startup.
+  `styles.css` is a `<link>` added after the app's styles, asked for before
+  the mount; `init.js` is imported as an ES module once the app runs, in
+  every window; what it throws is shown in the settings and the console,
+  the app goes on. They are read at startup only: a change applies after a
+  reload. The webview's CSP lets no file in, so `src-tauri/src/user_files.rs`
+  serves them through a scheme of the app's own, `userfiles` (listed in
+  `script-src` and `style-src`; `userfiles://localhost/init.js` on macOS and
+  Linux, `http://userfiles.localhost/init.js` on Windows), exactly these two
+  names, never cached. If `init.js` keeps the app from working, rename or
+  delete the file and restart. Plugins come with #210 and #211 (umbrella
+  #114).
+
 - No service worker in this build: updating means installing a new `.dmg`
   (#116).
 
@@ -305,7 +324,7 @@ not a macOS "template" image (the brand forbids recolouring the logo).
 ## Not checked in CI
 
 The Rust project (and its `cargo test`), the window (and its full screen), the tray icon, the
-global shortcuts, the keychain, the URL scheme registration, the local HTTP server and the `.dmg`
+global shortcuts, the keychain, the URL scheme registration, the local HTTP server, the user files' scheme and the `.dmg`
 are not built by the pull
 request CI. What is tested: the transport, its CSRF handling, the message
 format and streaming of `api_fetch` and the real-time stream read through it

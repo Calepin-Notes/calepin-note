@@ -15,10 +15,27 @@ import { useTheme } from './composables/useTheme'
 import { openExternalLinksWith } from './helpers/external_links'
 import { followLocaleInTray } from './helpers/desktop_tray'
 import { desktopWindows } from './helpers/desktop_window'
+import { tauriUserFiles } from './helpers/desktop_user_files'
+import { readUserFilesEnabled } from './helpers/user_files'
+import { addUserStyles } from './helpers/user_files_loader'
+import { useUserFilesStore } from './stores/user_files'
 
 // Before the mount: the first paint already has the chosen theme.
 useTheme()
-createApp(App).use(createPinia()).use(i18n).use(router).mount('#app')
+const pinia = createPinia()
+// Desktop app (the literal drops it from the web build): the user's
+// styles.css, asked for before the mount so it lands with the first paint,
+// then init.js once the app runs; what it throws never stops the app (#209).
+if (import.meta.env.MODE === 'desktop') {
+  const userFiles = tauriUserFiles
+  const userStyles = readUserFilesEnabled(localStorage) ? addUserStyles(userFiles, document) : null
+  createApp(App).use(pinia).use(i18n).use(router).mount('#app')
+  void useUserFilesStore(pinia)
+    .start(userFiles, userStyles, (url) => import(/* @vite-ignore */ url))
+    .catch(() => undefined)
+} else {
+  createApp(App).use(pinia).use(i18n).use(router).mount('#app')
+}
 
 // The mode is compared in place, with a literal (DESKTOP_MODE): only then
 // does the web build drop the branch and the Tauri code behind it.

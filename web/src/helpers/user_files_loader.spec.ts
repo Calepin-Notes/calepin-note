@@ -1,0 +1,90 @@
+import { afterEach, expect, test, vi } from 'vitest'
+import type { UserFilesInfo, UserFilesNative } from './desktop_user_files'
+import { addUserStyles, loadUserFiles, runUserInit, userStylesAttribute } from './user_files_loader'
+
+function fakeNative(info: Partial<UserFilesInfo> = {}): UserFilesNative {
+  return {
+    info: vi.fn(async () => ({ dir: '/data', init: true, styles: true, ...info })),
+    openDir: vi.fn(async () => undefined),
+    url: vi.fn(async (name: string) => `userfiles://localhost/${name}`),
+  }
+}
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+/** A head outside the page: the test, not jsdom, says whether the sheet loads. */
+function fakeDocument() {
+  const head = document.createElement('head')
+  head.append(document.createElement('style'))
+  return { createElement: document.createElement.bind(document), head }
+}
+
+function userLink(doc: ReturnType<typeof fakeDocument>): HTMLLinkElement | null {
+  return doc.head.querySelector(`link[${userStylesAttribute}]`)
+}
+
+test('adds the style sheet last in the head, from the scheme', async () => {
+  const doc = fakeDocument()
+  const loading = addUserStyles(fakeNative(), doc)
+  await vi.waitFor(() => expect(userLink(doc)).not.toBeNull())
+
+  const link = userLink(doc)
+  link?.dispatchEvent(new Event('load'))
+
+  expect(await loading).toBe(true)
+  expect(link?.rel).toBe('stylesheet')
+  expect(link?.getAttribute('href')).toBe('userfiles://localhost/styles.css')
+  expect(doc.head.lastElementChild).toBe(link)
+})
+
+test('resolves to false when the sheet does not load', async () => {
+  const doc = fakeDocument()
+  const loading = addUserStyles(fakeNative(), doc)
+  await vi.waitFor(() => expect(userLink(doc)).not.toBeNull())
+
+  userLink(doc)?.dispatchEvent(new Event('error'))
+
+  expect(await loading).toBe(false)
+})
+
+test('runs init.js from the scheme', async () => {
+  const importer = vi.fn(async () => ({}))
+
+  const state = await runUserInit(fakeNative(), importer)
+
+  expect(state).toEqual({ kind: 'loaded' })
+  expect(importer).toHaveBeenCalledWith('userfiles://localhost/init.js')
+})
+
+test('keeps what init.js throws and goes on', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  const importer = vi.fn(async () => {
+    throw new ReferenceError('notes is not defined')
+  })
+
+  const state = await runUserInit(fakeNative(), importer)
+
+  expect(state).toEqual({ kind: 'failed', message: 'notes is not defined' })
+})
+
+test('reports both files and their folder', async () => {
+  const result = await loadUserFiles(fakeNative(), Promise.resolve(true), async () => ({}))
+
+  expect(result).toEqual({ dir: '/data', styles: { kind: 'loaded' }, init: { kind: 'loaded' } })
+})
+
+test('never imports an init.js that is not there', async () => {
+  const importer = vi.fn(async () => ({}))
+
+  const result = await loadUserFiles(
+    fakeNative({ init: false, styles: false }),
+    Promise.resolve(false),
+    importer
+  )
+
+  expect(importer).not.toHaveBeenCalled()
+  expect(result.init).toEqual({ kind: 'missing' })
+  expect(result.styles).toEqual({ kind: 'missing' })
+})

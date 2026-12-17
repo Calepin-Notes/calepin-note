@@ -10,6 +10,7 @@ mod session_jar;
 #[cfg(desktop)]
 mod shortcuts;
 mod tray;
+mod user_files;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -30,7 +31,8 @@ static HAS_TRAY: AtomicBool = AtomicBool::new(false);
 /// the language of the tray menu, opening a note window and taking the note
 /// a `calepin://note/<id>` link opened (`deep_link`), and the AI
 /// assistant's provider keys in the keychain (`assistant_keys`) and its
-/// calls to the provider (`provider_api`).
+/// calls to the provider (`provider_api`), and the user's own `init.js` and
+/// `styles.css` (`user_files`, served through a scheme of the app's own).
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -47,6 +49,21 @@ pub fn run() {
         .plugin(tauri_plugin_deep_link::init());
     let app = builder
         .plugin(tauri_plugin_opener::init())
+        // The user's `init.js` and `styles.css` (issue #209), read off the
+        // webview's thread.
+        .register_asynchronous_uri_scheme_protocol(user_files::SCHEME, |ctx, request, responder| {
+            let dir = user_files::dir(ctx.app_handle());
+            std::thread::spawn(move || {
+                let response = match dir {
+                    Ok(dir) => user_files::respond(&dir, &request),
+                    Err(error) => {
+                        eprintln!("no folder for the user's files: {error}");
+                        user_files::not_found()
+                    }
+                };
+                responder.respond(response);
+            });
+        })
         .invoke_handler(tauri::generate_handler![
             tray::set_tray_locale,
             note_window::open_note_window,
@@ -63,7 +80,9 @@ pub fn run() {
             local_api::local_api_new_token,
             assistant_keys::assistant_keys_load,
             assistant_keys::assistant_keys_save,
-            assistant_keys::assistant_keys_clear
+            assistant_keys::assistant_keys_clear,
+            user_files::user_files_info,
+            user_files::user_files_open_dir
         ])
         // A page that reloads (or leaves) gives up its requests, the
         // real-time stream included: nothing would read their bodies.

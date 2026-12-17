@@ -170,6 +170,28 @@
       },
       "example": "First request",
       "docs": "Routes: GET and POST /v1/notes, GET, PATCH and DELETE /v1/notes/:id, POST /v1/notes/:id/append, PUT /v1/notes/:id/status, /v1/notebooks, /v1/tags, /v1/templates."
+    },
+    "userFiles": {
+      "title": "Custom files",
+      "description": "Your own styles.css and init.js, read from the app's folder each time it starts.",
+      "enable": "Load init.js and styles.css",
+      "enableHint": "Off by default.",
+      "warning": "init.js runs with all the app can do: read and change your notes, act on your account, read your AI assistant keys. Only turn this on for code you wrote or trust.",
+      "folder": "Folder",
+      "openFolder": "Open the folder",
+      "openFailed": "The folder could not be opened.",
+      "reload": "Reload the app",
+      "reloadNeeded": "The files are read when the app starts: reload it to apply this change.",
+      "wayOut": "If init.js keeps the app from working, rename or delete the file, then restart the app.",
+      "files": "Files at startup",
+      "state": {
+        "off": "Not loaded",
+        "pending": "Loading…",
+        "missing": "Not found",
+        "loaded": "Loaded",
+        "failed": "Failed",
+        "failedWith": "Failed: {message}"
+      }
     }
   }
 }
