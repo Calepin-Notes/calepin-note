@@ -55,6 +55,7 @@
       "deleteTitle": "Supprimer ce carnet ?",
       "deleteBody": "« {name} » et ses sous-carnets seront supprimés. Leurs notes iront à la corbeille.",
       "dropHint": "Glisser pour réordonner ou déplacer dans un autre carnet",
+      "dragLabel": "carnet",
       "icons": {
         "book": "Livre",
         "book-open": "Livre ouvert",

@@ -31,6 +31,16 @@ export function noteLinksText(notes: readonly DraggedNote[]): string {
   return notes.map(({ id, title }) => noteLinkMarkdown(title, { noteId: id, target: { kind: 'note' } })).join('\n')
 }
 
+/**
+ * What a dragged notebook drops in another app (SPEC §8.10): its name and
+ * id as plain text, `Name (notebook <id>)`, `label` being the word for a
+ * notebook in the UI language. No `calepin://` link: the app opens notes
+ * only.
+ */
+export function notebookDragText(name: string, id: string, label: string): string {
+  return `${name.trim()} (${label} ${id})`
+}
+
 export function encodeDraggedIds(ids: readonly string[]): string {
   return JSON.stringify(ids)
 }

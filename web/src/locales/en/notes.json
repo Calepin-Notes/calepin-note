@@ -55,6 +55,7 @@
       "deleteTitle": "Delete this notebook?",
       "deleteBody": "“{name}” and its subnotebooks will be deleted. Their notes go to the trash.",
       "dropHint": "Drag to reorder or move into another notebook",
+      "dragLabel": "notebook",
       "icons": {
         "book": "Book",
         "book-open": "Open book",

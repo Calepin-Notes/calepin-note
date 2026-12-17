@@ -62,12 +62,27 @@ test('dragstart carries the notebook id', () => {
 
   drop.onDragStart(asDrag(event))
 
-  expect(event.dataTransfer.setData).toHaveBeenCalledExactlyOnceWith(
-    dragTypes.notebook,
-    JSON.stringify([workId])
-  )
-  expect(event.dataTransfer.effectAllowed).toBe('move')
+  expect(event.dataTransfer.setData).toHaveBeenCalledWith(dragTypes.notebook, JSON.stringify([workId]))
+  expect(event.dataTransfer.effectAllowed).toBe('copyMove')
   expect(event.stopPropagation).toHaveBeenCalled()
+})
+
+test('dragstart drops the notebook name and id as plain text for other apps', () => {
+  const drop = dropOn(workId)
+  const event = dragEvent()
+
+  drop.onDragStart(asDrag(event))
+
+  expect(event.dataTransfer.setData).toHaveBeenCalledWith('text/plain', `Work (notebook ${workId})`)
+})
+
+test('dragstart of an unknown notebook carries its id but no plain text', () => {
+  const drop = dropOn('missing')
+  const event = dragEvent()
+
+  drop.onDragStart(asDrag(event))
+
+  expect(event.dataTransfer.setData).toHaveBeenCalledExactlyOnceWith(dragTypes.notebook, JSON.stringify(['missing']))
 })
 
 test('dragover ignores drags from outside the app', () => {
