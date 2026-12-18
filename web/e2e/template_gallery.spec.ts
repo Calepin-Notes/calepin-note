@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signIn, signUp } from './session'
+import { openSettingsTab } from './settings'
 
 let email: string
 
@@ -22,7 +23,7 @@ const entry = (page: Page, title: string) =>
     .filter({ has: page.getByText(title, { exact: true }) })
 
 async function openSettings(page: Page): Promise<void> {
-  await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'Notes')
   await expect(gallery(page).getByRole('heading', { name: 'Template gallery' })).toBeVisible()
 }
 
