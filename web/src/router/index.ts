@@ -30,13 +30,15 @@ const routes: RouteRecordRaw[] = [
     children: [
       { path: '', name: 'home', component: () => import('@/components/app/AppShell.vue') },
       {
-        // One tab per topic (issue #235); a bare, old (`#templates`) or
-        // unknown address lands on the tab its anchor names, else the first.
+        // One tab per topic (issue #235). A tab shown only in the desktop
+        // app is refused on the web by the guard below.
         path: `settings/:tab(${SETTINGS_TABS.join('|')})`,
         name: 'settings',
         component: () => import('@/pages/app/SettingsPage.vue'),
       },
       {
+        // A bare, old (`/settings#templates`) or unknown settings address:
+        // to the tab its anchor names, anchor kept, else the first tab.
         path: 'settings/:rest(.*)*',
         redirect: (to) => ({
           name: 'settings',
