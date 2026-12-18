@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useAnchorScroll } from '@/composables/useAnchorScroll'
 import { useShortcutSettings } from '@/composables/useShortcutSettings'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
@@ -13,14 +13,11 @@ import ShortcutRow from './ShortcutRow.vue'
  * each one changeable, disabled or reset. Kept on this device.
  */
 const { t } = useI18n()
-const route = useRoute()
 const { filter, groups, problemMessage, save, disable, reset, resetAll } = useShortcutSettings()
 const root = ref<HTMLElement | null>(null)
 
-/** Opened from the palette or the `?` key: brought into view. */
-onMounted(() => {
-  if (route?.hash === '#shortcuts') root.value?.scrollIntoView?.({ block: 'start' })
-})
+/** Opened from a link naming the section: brought into view. */
+useAnchorScroll('shortcuts', root)
 </script>
 
 <template>

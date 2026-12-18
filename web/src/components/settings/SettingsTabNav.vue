@@ -12,7 +12,8 @@ interface Props {
 /**
  * Links between the settings tabs (issue #235): a row that scrolls
  * sideways on a phone, a column beside the content on wider screens.
- * Links rather than an ARIA tab list: each tab is its own address.
+ * Links rather than an ARIA tab list: each tab is its own address, and
+ * `RouterLink` marks the open one with `aria-current="page"`.
  */
 const props = defineProps<Props>()
 const { t } = useI18n()
@@ -34,7 +35,6 @@ const icons: Record<SettingsTab, Component> = {
       <li v-for="tab in props.tabs" :key="tab" class="shrink-0">
         <RouterLink
           :to="settingsRoute(tab)"
-          :aria-current="tab === props.current ? 'page' : undefined"
           class="flex min-h-7 items-center gap-1.5 rounded-control px-2 text-ui whitespace-nowrap text-cocoa transition-colors pointer-coarse:min-h-11"
           :class="tab === props.current ? 'bg-selected font-semibold' : 'hover:bg-selected/50'"
           :data-testid="`settings-tab-${tab}`"
