@@ -1,7 +1,8 @@
 // Smoke test of the production stack (SPEC §11.16): builds docker/Dockerfile,
 // starts docker/docker-compose.prod.yml with throwaway settings, checks that
 // the app answers through Caddy over HTTPS (headers, cache, compression,
-// sign-up with its e-mail, real-time stream), then removes everything.
+// sign-up with its e-mail, real-time stream, a scheduled purge run by the
+// worker), then removes everything.
 //   pnpm test:docker
 // Extra `docker build` flags (a TLS-intercepting proxy, for instance):
 //   DOCKER_BUILD_FLAGS="--network host --secret id=build_ca,src=/path/ca.crt" pnpm test:docker
@@ -123,6 +124,44 @@ async function checkForwardedClientAddress(compose, env) {
     answer.includes(' 404') && !answer.includes(' 429'),
     'the app counts each forwarded client address apart from the proxy'
   )
+}
+
+/** Output of a command run once; the test reads it. */
+function capture(command, args, env) {
+  const result = spawnSync(command, args, { cwd: root, env, encoding: 'utf8' })
+  return `${result.stdout}${result.stderr}`
+}
+
+/** The worker polls its tables every 30 s (server/config/queue.ts). */
+const workerRunTimeoutMs = 90_000
+
+/**
+ * Daily purges (issue #219): the app defines their schedules at boot and the
+ * worker runs them. One schedule is made due now, then the worker must run
+ * its job for real against the stack's database.
+ */
+async function checkScheduledJobs(compose, env) {
+  const list = capture('docker', [...compose, 'exec', '-T', 'app', 'node', 'ace', 'queue:scheduler:list'], env)
+  expect(
+    ['purge-sync-mutations', 'purge-agent-activity', 'purge-deleted-accounts'].every((id) => list.includes(id)),
+    'the app schedules the three daily purges'
+  )
+
+  const sql = 'UPDATE queue_schedules SET next_run_at = (extract(epoch from now()) * 1000)::bigint ' +
+    "WHERE id = 'purge-sync-mutations'"
+  run(
+    'docker',
+    [...compose, 'exec', '-T', 'postgres', 'sh', '-c', `psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "${sql}"`],
+    env
+  )
+  const deadline = Date.now() + workerRunTimeoutMs
+  let logs = ''
+  while (Date.now() < deadline) {
+    logs = capture('docker', [...compose, 'logs', 'worker'], env)
+    if (logs.includes('purged stored sync results')) break
+    await new Promise((resolve) => setTimeout(resolve, 2_000))
+  }
+  expect(logs.includes('purged stored sync results'), 'the worker runs a due purge')
 }
 
 /**
@@ -295,6 +334,7 @@ async function main() {
     await checkSignUpAndStream()
     await checkIpv6(env)
     await checkForwardedClientAddress(compose, env)
+    await checkScheduledJobs(compose, env)
   } finally {
     spawnSync('docker', [...compose, 'down', '-v', '--remove-orphans'], { cwd: root, stdio: 'inherit', env })
     rmSync(directory, { recursive: true, force: true })

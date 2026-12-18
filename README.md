@@ -108,7 +108,7 @@ En local, l'adresse est `http://localhost:3333/mcp`. Un jeton se révoque depuis
 - **Outils** : `search_notes`, `read_note`, `list_notebooks`, `list_tags`, `list_templates`, `list_attachments`, `read_attachment` (tous les jetons) ; `create_note` (avec `template` facultatif), `update_note` (refusé si `base_revision` est périmée, la version actuelle est renvoyée), `append_to_note`, `set_status`, `trash_note`, `create_notebook`, `rename_notebook`, `create_tag`, `add_attachment` (jetons « Lecture et écriture » seulement). Les pièces jointes sont des images (png, jpeg, webp, gif, 1 Mo au plus, quota de 50 Mo par compte) : `read_attachment` renvoie l'image en bloc image base64, `add_attachment(note_id, filename, data)` reçoit les octets en base64 (jusqu'à la taille base64 d'un fichier de 1 Mo) et ne modifie pas la note (ni révision ni `sync_seq`) ; ajouter deux fois la même image à une note renvoie la pièce existante (`created: false`). Aucun outil ne supprime définitivement : `trash_note` met à la corbeille.
 - **Dates des modèles** : écrites dans le fuseau horaire du compte, relevé automatiquement depuis le navigateur.
 - **Limites** : 120 requêtes par minute et par compte, 600 par adresse IP ; 30 créations de jeton par heure.
-- **Activité** : chaque appel est journalisé 30 jours (`agent_activity`), visible dans la barre latérale ; une note lue ou écrite clignote, une note écrite porte la marque « Écrite par un agent » jusqu'à son ouverture. Purge : `node ace agents:purge-activity` (à planifier chaque jour en production).
+- **Activité** : chaque appel est journalisé 30 jours (`agent_activity`), visible dans la barre latérale ; une note lue ou écrite clignote, une note écrite porte la marque « Écrite par un agent » jusqu'à son ouverture. Purge chaque nuit par le worker (`server/start/scheduler.ts`), ou à la main avec `node ace agents:purge-activity`.
 - **Temps réel** : les applications ouvertes reçoivent un signal SSE (`/__transmit`, AdonisJS Transmit) et tirent la synchronisation aussitôt ; sans ce signal, le tirage périodique de 30 s prend le relais. Une seule instance de serveur pour l'instant (le transport Redis viendra au déploiement).
 
 ### Planifier avec un agent
@@ -129,7 +129,7 @@ Un compte peut ajouter un code TOTP (application d'authentification) à son mot 
 Depuis **Réglages › Supprimer le compte**, avec le mot de passe (et un code si la double authentification est activée). Le compte est marqué supprimé (`users.deleted_at`) : toutes ses sessions et tous ses jetons MCP cessent de fonctionner, un e-mail de confirmation donne la date d'effacement, et l'adresse reste réservée.
 
 - **Délai de grâce** : 30 jours. Une connexion avec le bon mot de passe (et le bon code) n'ouvre pas de session mais propose « Annuler la suppression ».
-- **Purge** : `node ace accounts:purge-deleted` efface les comptes supprimés depuis plus de 30 jours, avec toutes leurs lignes (cascade) et leurs pièces jointes sur le disque. À planifier chaque jour en production (par exemple `30 3 * * *`, Europe/Paris) ; la commande peut être relancée sans risque.
+- **Purge** : `node ace accounts:purge-deleted` efface les comptes supprimés depuis plus de 30 jours, avec toutes leurs lignes (cascade) et leurs pièces jointes sur le disque. En production, le worker la lance chaque nuit (job `PurgeDeletedAccounts`, 3 h 45, heure de Paris) ; la commande reste disponible et peut être relancée sans risque.
 
 ## Variables d'environnement
 
