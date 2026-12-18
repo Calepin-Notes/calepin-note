@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { defineComponent, h, KeepAlive, ref, shallowRef, type Component } from 'vue'
+import { defineComponent, h, KeepAlive, ref, shallowRef, type Component, type Ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { useAnchorScroll } from './useAnchorScroll'
@@ -10,13 +10,17 @@ afterEach(() => {
   scrollIntoView.mockClear()
 })
 
-const Section = defineComponent({
-  setup() {
-    const root = ref<HTMLElement | null>(null)
-    useAnchorScroll('templates', root)
-    return () => h('div', { ref: (el) => (root.value = el as HTMLElement | null) })
-  },
-})
+/** Section with the `templates` anchor; `again` is its repeated scroll request. */
+function sectionWithRequest(again?: Ref<number>) {
+  return defineComponent({
+    setup() {
+      const root = ref<HTMLElement | null>(null)
+      useAnchorScroll('templates', root, { again })
+      return () => h('div', { ref: (el) => (root.value = el as HTMLElement | null) })
+    },
+  })
+}
+const Section = sectionWithRequest()
 Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { value: scrollIntoView, configurable: true })
 
 async function routerAt(path: string) {
@@ -60,4 +64,40 @@ test('scrolls again when its kept-alive tab comes back', async () => {
   await flushPromises()
 
   expect(scrollIntoView).toHaveBeenCalledTimes(1)
+})
+
+test('scrolls when the address comes to name its anchor while the section is shown', async () => {
+  const router = await routerAt('/settings/notes')
+  mount(Section, { global: { plugins: [router] } })
+  await flushPromises()
+
+  await router.push('/settings/notes#templates')
+  await flushPromises()
+
+  expect(scrollIntoView).toHaveBeenCalledTimes(1)
+})
+
+test('scrolls again on a new request while the address already names the anchor', async () => {
+  const router = await routerAt('/settings/notes#templates')
+  const request = ref(0)
+  mount(sectionWithRequest(request), { global: { plugins: [router] } })
+  await flushPromises()
+  scrollIntoView.mockClear()
+
+  request.value += 1
+  await flushPromises()
+
+  expect(scrollIntoView).toHaveBeenCalledTimes(1)
+})
+
+test('a request without the anchor in the address leaves the page where it is', async () => {
+  const router = await routerAt('/settings/notes')
+  const request = ref(0)
+  mount(sectionWithRequest(request), { global: { plugins: [router] } })
+  await flushPromises()
+
+  request.value += 1
+  await flushPromises()
+
+  expect(scrollIntoView).not.toHaveBeenCalled()
 })

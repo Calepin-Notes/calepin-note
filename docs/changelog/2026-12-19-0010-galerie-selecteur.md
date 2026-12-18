@@ -28,6 +28,11 @@ Deuxième tranche de la galerie de modèles (SPEC §8.6, parapluie #236).
   - relancer la commande de palette alors que la galerie est déjà affichée la ramène à l'écran.
 - SPEC §8.6 complétée.
 
+- Suites de la relecture :
+  - la recherche du sélecteur trouve aussi les entrées de la galerie par les mots de leur description ou du nom de leur thème, comme la galerie des réglages (`galleryEntryMatches` dans `helpers/template_gallery.ts`) ; les correspondances sur le titre restent en tête ;
+  - « Ajouter à mes modèles » dans le sélecteur ne fait qu'une copie sur un double clic, et l'annonce est relue quand on ajoute de nouveau la même entrée ;
+  - la galerie vient à l'écran par `useAnchorScroll`, qui suit désormais aussi le changement d'ancre de l'adresse et accepte une demande de défilement répétée (`again`), au lieu d'un mécanisme à elle.
+
 Vérifications :
 - Vitest :
   - choix du sélecteur (groupes, ordre, recherche) ;

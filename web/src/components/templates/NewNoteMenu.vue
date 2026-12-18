@@ -48,11 +48,11 @@ async function onSelect(key: string): Promise<void> {
     await router.push(settingsRoute('notes', 'templates'))
     return
   }
-  await useTemplate(key.slice(templatePrefix.length))
+  await createFromTemplate(key.slice(templatePrefix.length))
 }
 
 /** Creates the note from a template; when it cannot, the picker opens and says why. */
-async function useTemplate(templateId: string): Promise<void> {
+async function createFromTemplate(templateId: string): Promise<void> {
   let errorKey: string | null
   try {
     const result = await applyTemplate(templateId)

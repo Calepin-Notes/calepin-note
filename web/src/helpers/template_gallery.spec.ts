@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { CatalogTemplate } from '@/templates_catalog/catalog'
-import { filterGallery, galleryThemes } from './template_gallery'
+import { filterGallery, galleryEntryMatches, galleryThemes } from './template_gallery'
 
 const entry = (
   key: string,
@@ -73,4 +73,20 @@ test('an empty gallery gives no group and no theme', () => {
 
 test('lists only the themes that have entries', () => {
   expect(galleryThemes(entries)).toEqual(['work', 'dev', 'learning'])
+})
+
+test('an entry matches when its title, description or theme name holds every word', () => {
+  const entry = {
+    key: 'recipe',
+    theme: 'life' as const,
+    title: 'Recipe',
+    description: 'Ingrédients and steps.',
+    body: '',
+  }
+  const themeLabel = () => 'Everyday life'
+
+  expect(galleryEntryMatches(entry, 'INGREDIENTS steps', themeLabel)).toBe(true)
+  expect(galleryEntryMatches(entry, 'everyday recipe', themeLabel)).toBe(true)
+  expect(galleryEntryMatches(entry, '', themeLabel)).toBe(true)
+  expect(galleryEntryMatches(entry, 'ingredients budget', themeLabel)).toBe(false)
 })

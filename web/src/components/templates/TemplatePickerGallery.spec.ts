@@ -80,7 +80,15 @@ test('the search covers the user templates and the gallery, under their headings
 
   await search(picker, 'meeting')
 
-  expect(optionTitles(picker)).toEqual(['Meeting prep', 'Meeting notes'])
+  // The title match first, then the entries of the theme named "Work and meetings".
+  expect(optionTitles(picker)).toEqual([
+    'Meeting prep',
+    'Meeting notes',
+    'One-on-one',
+    'Retrospective',
+    'Decision record (ADR)',
+    'Quarterly goals (OKR)',
+  ])
   expect(headings(picker)).toEqual(['My templates', 'Gallery · Work and meetings'])
 })
 
@@ -197,4 +205,29 @@ test('group headings are hidden from screen readers, which read the group names'
   const heading = picker.get('[role="listbox"] [role="presentation"]')
   expect(heading.attributes('aria-hidden')).toBe('true')
   expect(picker.get('[role="group"]').attributes('aria-labelledby')).toBe(heading.attributes('id'))
+})
+
+test('adding again clears the announcement first, so it is read again', async () => {
+  const picker = await mountPicker()
+  await search(picker, 'recipe')
+  await button(picker, 'Add to my templates').trigger('click')
+  await eventually(() => expect(picker.get('[data-testid="template-picker-notice"]').text()).not.toBe(''))
+  const pending = Promise.withResolvers<never>()
+  vi.spyOn(useTemplatesStore(), 'addFromCatalog').mockReturnValueOnce(pending.promise)
+
+  await button(picker, 'Add to my templates').trigger('click')
+
+  expect(picker.get('[data-testid="template-picker-notice"]').text()).toBe('')
+})
+
+test('a double click on "Add to my templates" makes one copy', async () => {
+  const picker = await mountPicker()
+  await search(picker, 'recipe')
+  const pending = Promise.withResolvers<never>()
+  const add = vi.spyOn(useTemplatesStore(), 'addFromCatalog').mockReturnValue(pending.promise)
+
+  await button(picker, 'Add to my templates').trigger('click')
+  await button(picker, 'Add to my templates').trigger('click')
+
+  expect(add).toHaveBeenCalledTimes(1)
 })

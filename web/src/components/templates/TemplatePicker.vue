@@ -40,6 +40,8 @@ const { createNote } = useNoteActions()
 
 const query = ref('')
 const applying = ref(false)
+/** A gallery entry is being copied: a second click makes no second copy. */
+const adding = ref(false)
 /** Why the chosen template could not be used; the picker stays open. */
 const errorKey = ref<string | null>(null)
 /** Announced to screen readers once a gallery entry was copied. */
@@ -62,6 +64,7 @@ const choices = computed(() =>
     templates: templates.all,
     gallery: gallery.value,
     query: query.value,
+    themeLabel: (theme) => t(`templates.gallery.themes.${theme}`),
   })
 )
 const matches = computed(() => choices.value.flat)
@@ -132,13 +135,18 @@ async function createBlank(): Promise<string | null> {
 
 async function addSelected(): Promise<void> {
   const choice = selected.value
-  if (choice?.kind !== 'catalog') return
+  if (choice?.kind !== 'catalog' || adding.value) return
+  adding.value = true
   errorKey.value = null
+  // Cleared first: a status region whose text does not change is not read again.
+  notice.value = ''
   try {
     await templates.addFromCatalog(choice.entry)
     notice.value = t('templates.gallery.addedNotice', { title: choice.entry.title })
   } catch {
     errorKey.value = 'templates.gallery.addFailed'
+  } finally {
+    adding.value = false
   }
 }
 </script>
@@ -206,7 +214,12 @@ async function addSelected(): Promise<void> {
       <BaseButton variant="secondary" @click="templates.closePicker()">{{
         t('templates.picker.cancel')
       }}</BaseButton>
-      <BaseButton v-if="selected?.kind === 'catalog'" variant="secondary" @click="addSelected">
+      <BaseButton
+        v-if="selected?.kind === 'catalog'"
+        variant="secondary"
+        :loading="adding"
+        @click="addSelected"
+      >
         {{ t('templates.gallery.add') }}
       </BaseButton>
       <BaseButton v-if="hasChoices" :disabled="!selected" :loading="applying" @click="use">

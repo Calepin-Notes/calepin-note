@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { computed, ref, toRef, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Eye, Plus } from 'lucide-vue-next'
 import { defaultLocale, isLocale } from '@calepin/shared'
 import { templateCatalog, type CatalogTemplate, type CatalogTheme } from '@/templates_catalog/catalog'
 import { filterGallery, galleryThemes } from '@/helpers/template_gallery'
 import { useTemplatesStore } from '@/stores/templates'
+import { useAnchorScroll } from '@/composables/useAnchorScroll'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
@@ -29,19 +29,10 @@ const notice = ref('')
 /** Why the last copy failed (a local database error); `null` once it worked. */
 const errorKey = ref<string | null>(null)
 const uid = useId()
-const route = useRoute()
 const root = ref<HTMLElement | null>(null)
 
-/** Opened by the palette command (`#template-gallery`): brought into view. */
-watch(
-  [() => route?.hash, () => templates.galleryRequest],
-  async ([hash]) => {
-    if (hash !== '#template-gallery') return
-    await nextTick()
-    root.value?.scrollIntoView?.({ block: 'start' })
-  },
-  { immediate: true }
-)
+/** Opened by the palette command (`#template-gallery`): brought into view, again on each request. */
+useAnchorScroll('template-gallery', root, { again: toRef(templates, 'galleryRequest') })
 
 const entries = computed(() => templateCatalog[isLocale(locale.value) ? locale.value : defaultLocale])
 const themes = computed(() => galleryThemes(entries.value))
