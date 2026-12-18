@@ -3,13 +3,14 @@
 | Scheduler
 |--------------------------------------------------------------------------
 |
-| Daily maintenance jobs (SPEC §11.16, issue #219), run by the worker
+| Daily maintenance jobs (SPEC §11.16, issues #219 and #220), run by the worker
 | (`node ace queue:work`). Loaded by the HTTP server only (adonisrc.ts):
 | each boot defines the schedules again without resetting them, and a run
 | missed while the stack was down happens once when the worker starts.
 |
 */
 import { agentActivityRetentionDays } from '@calepin/shared'
+import BackupDatabase from '#jobs/backup_database'
 import PurgeAgentActivity from '#jobs/purge_agent_activity'
 import PurgeDeletedAccounts from '#jobs/purge_deleted_accounts'
 import PurgeSyncMutations from '#jobs/purge_sync_mutations'
@@ -17,6 +18,9 @@ import { syncMutationRetentionDays } from '#constants/sync'
 
 /** Night hours of the operator's users, staggered so the purges never overlap. */
 export const scheduleTimezone = 'Europe/Paris'
+
+// Backup first, before the purges erase anything.
+await BackupDatabase.schedule({}).id('backup').cron('30 2 * * *').timezone(scheduleTimezone)
 
 await PurgeSyncMutations.schedule({ days: syncMutationRetentionDays })
   .id('purge-sync-mutations')

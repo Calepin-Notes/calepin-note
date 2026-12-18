@@ -6,7 +6,9 @@ import PurgeDeletedAccounts from '#jobs/purge_deleted_accounts'
 import SyncMutationService from '#services/sync_mutation_service'
 import AgentActivityService from '#services/agent_activity_service'
 import AccountDeletionService from '#services/account_deletion_service'
-import { purgeJobOptions } from '#helpers/purge_jobs'
+import BackupService from '#services/backup_service'
+import BackupDatabase from '#jobs/backup_database'
+import { nightlyJobOptions } from '#helpers/nightly_jobs'
 import { runJob } from '#tests/utils/jobs'
 
 /** A stand-in of a purge service that records the windows it was given. */
@@ -111,11 +113,65 @@ test.group('PurgeDeletedAccounts job', (group) => {
   })
 })
 
-test.group('purge job options', () => {
+test.group('nightly job options', () => {
   test('never retry and keep failed runs 30 days', ({ assert }) => {
-    assert.deepEqual(purgeJobOptions, { maxRetries: 0, removeOnFail: { age: '30d' } })
-    assert.strictEqual(PurgeSyncMutations.options, purgeJobOptions)
-    assert.strictEqual(PurgeAgentActivity.options, purgeJobOptions)
-    assert.strictEqual(PurgeDeletedAccounts.options, purgeJobOptions)
+    assert.deepEqual(nightlyJobOptions, { maxRetries: 0, removeOnFail: { age: '30d' } })
+    assert.strictEqual(PurgeSyncMutations.options, nightlyJobOptions)
+    assert.strictEqual(PurgeAgentActivity.options, nightlyJobOptions)
+    assert.strictEqual(PurgeDeletedAccounts.options, nightlyJobOptions)
+  })
+})
+
+test.group('BackupDatabase job', (group) => {
+  group.each.teardown(() => app.container.restore(BackupService))
+
+  test('backs up, rotates, then copies off-site', async ({ assert }) => {
+    const steps: string[] = []
+    app.container.swap(
+      BackupService,
+      () =>
+        ({
+          create: async () => {
+            steps.push('create')
+            return '2026-12-18T013000Z'
+          },
+          rotate: async () => {
+            steps.push('rotate')
+            return { kept: ['2026-12-18T013000Z'], removed: ['2026-12-01T013000Z'] }
+          },
+          offsite: async () => {
+            steps.push('offsite')
+            return { copied: ['2026-12-18T013000Z'], removed: [], failed: [] }
+          },
+        }) as unknown as BackupService
+    )
+
+    await runJob(BackupDatabase, {})
+
+    assert.deepEqual(steps, ['create', 'rotate', 'offsite'])
+  })
+
+  test('fails without rotating when the backup cannot be written', async ({ assert }) => {
+    let rotated = false
+    app.container.swap(
+      BackupService,
+      () =>
+        ({
+          create: async () => {
+            throw new Error('disk full')
+          },
+          rotate: async () => {
+            rotated = true
+            return { kept: [], removed: [] }
+          },
+        }) as unknown as BackupService
+    )
+
+    await assert.rejects(() => runJob(BackupDatabase, {}), /disk full/)
+    assert.isFalse(rotated)
+  })
+
+  test('may run an hour, and is never retried', ({ assert }) => {
+    assert.deepEqual(BackupDatabase.options, { ...nightlyJobOptions, timeout: '1h' })
   })
 })

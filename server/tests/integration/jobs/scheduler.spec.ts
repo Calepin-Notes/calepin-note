@@ -37,18 +37,23 @@ test.group('Scheduler (start/scheduler.ts)', (group) => {
     return () => QueueManager.restore()
   })
 
-  test('schedules the three purges every night, Paris time, staggered', ({ assert }) => {
-    const timing = schedules
-      .map(({ id, name, cronExpression, timezone, status }) => ({
-        id,
-        name,
-        cronExpression,
-        timezone,
-        status,
-      }))
-      .sort((a, b) => a.cronExpression!.localeCompare(b.cronExpression!))
+  test('schedules the backup then the three purges every night, Paris time', ({ assert }) => {
+    const timing = schedules.map(({ id, name, cronExpression, timezone, status }) => ({
+      id,
+      name,
+      cronExpression,
+      timezone,
+      status,
+    }))
 
-    assert.deepEqual(timing, [
+    assert.sameDeepMembers(timing, [
+      {
+        id: 'backup',
+        name: 'BackupDatabase',
+        cronExpression: '30 2 * * *',
+        timezone: 'Europe/Paris',
+        status: 'active',
+      },
       {
         id: 'purge-sync-mutations',
         name: 'PurgeSyncMutations',
@@ -79,13 +84,14 @@ test.group('Scheduler (start/scheduler.ts)', (group) => {
     assert.deepEqual(payloadOf('purge-sync-mutations'), { days: syncMutationRetentionDays })
     assert.deepEqual(payloadOf('purge-agent-activity'), { days: agentActivityRetentionDays })
     assert.deepEqual(payloadOf('purge-deleted-accounts'), {})
+    assert.deepEqual(payloadOf('backup'), {})
   })
 
   test('runs every purge command of the app as a scheduled job', async ({ assert }) => {
     const commands = await purgeCommandNames()
 
     assert.sameMembers(commands, Object.keys(jobOfPurgeCommand))
-    assert.sameMembers(
+    assert.includeMembers(
       schedules.map((schedule) => schedule.name),
       Object.values(jobOfPurgeCommand)
     )

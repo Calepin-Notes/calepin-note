@@ -1,8 +1,9 @@
 # Production image of the server and the web app (SPEC §11.16).
 # Build from the repository root:
 #   docker build -f docker/Dockerfile -t calepin-notes .
-# Behind a proxy that re-signs TLS, pass its CA as an optional build secret:
-#   docker build --secret id=build_ca,src=/path/ca.crt ...
+# Behind a proxy that re-signs TLS, pass its CA bundle as an optional build
+# secret (used by pnpm and apk), and the proxy as a build argument:
+#   docker build --secret id=build_ca,src=/path/ca.crt --build-arg https_proxy=http://proxy:port ...
 
 FROM node:24.24-alpine AS base
 RUN corepack enable
@@ -27,17 +28,25 @@ RUN --mount=type=secret,id=build_ca,required=false \
 
 FROM node:24.24-alpine AS runtime
 WORKDIR /app
+# Backups (node ace backup:*): the PostgreSQL client of the server's major
+# version (docker-compose.prod.yml runs postgres:18) and rclone for the
+# off-site copy.
+# with-build-ca is mounted from the build stage, never copied into the image.
+RUN --mount=type=secret,id=build_ca,required=false \
+  --mount=type=bind,from=build,source=/usr/local/bin/with-build-ca,target=/usr/local/bin/with-build-ca \
+  with-build-ca apk add --no-cache postgresql18-client rclone
 ENV NODE_ENV=production \
   HOST=0.0.0.0 \
   PORT=3333 \
   TZ=UTC \
   LOG_LEVEL=info \
-  ATTACHMENTS_DIR=/data/attachments
+  ATTACHMENTS_DIR=/data/attachments \
+  BACKUP_DIR=/backups
 COPY --from=build --chown=node:node /app/server/build ./
 COPY --from=build --chown=node:node /deploy/node_modules ./node_modules
 # Attachment files: mount a volume here (docker-compose.prod.yml does), and
 # back it up with the database.
-RUN mkdir -p /data/attachments && chown node:node /data/attachments
+RUN mkdir -p /data/attachments /backups && chown node:node /data/attachments /backups
 USER node
 EXPOSE 3333
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

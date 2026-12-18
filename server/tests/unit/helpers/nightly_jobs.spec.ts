@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { retentionDays } from '#helpers/purge_jobs'
+import { retentionDays } from '#helpers/nightly_jobs'
 
 test.group('retentionDays', () => {
   test('keeps a whole number of days, 1 or more', ({ assert }) => {

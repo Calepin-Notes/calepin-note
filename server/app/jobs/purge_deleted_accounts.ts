@@ -3,7 +3,7 @@ import logger from '@adonisjs/core/services/logger'
 import { Job } from '@adonisjs/queue'
 import type { JobOptions } from '@adonisjs/queue/types'
 import AccountDeletionService from '#services/account_deletion_service'
-import { purgeJobOptions } from '#helpers/purge_jobs'
+import { nightlyJobOptions } from '#helpers/nightly_jobs'
 
 /**
  * Daily erasure of the accounts deleted more than the grace period ago,
@@ -14,7 +14,7 @@ import { purgeJobOptions } from '#helpers/purge_jobs'
  */
 @inject()
 export default class PurgeDeletedAccounts extends Job<Record<string, never>> {
-  static options: JobOptions = purgeJobOptions
+  static options: JobOptions = nightlyJobOptions
 
   constructor(private readonly deletion: AccountDeletionService) {
     super()

@@ -131,6 +131,21 @@ Depuis **Réglages › Supprimer le compte**, avec le mot de passe (et un code s
 - **Délai de grâce** : 30 jours. Une connexion avec le bon mot de passe (et le bon code) n'ouvre pas de session mais propose « Annuler la suppression ».
 - **Purge** : `node ace accounts:purge-deleted` efface les comptes supprimés depuis plus de 30 jours, avec toutes leurs lignes (cascade) et leurs pièces jointes sur le disque. En production, le worker la lance chaque nuit (job `PurgeDeletedAccounts`, 3 h 45, heure de Paris) ; la commande reste disponible et peut être relancée sans risque.
 
+## Sauvegardes
+
+En production, le worker sauvegarde chaque nuit, à 2 h 30 (heure de Paris) et avant les purges, la base (`pg_dump`) et les pièces jointes dans le volume `backups`, un dossier par sauvegarde. Il garde la dernière sauvegarde de chacun des 7 derniers jours et la dernière de chacun des 4 derniers dimanches. Les files de jobs (`queue_jobs`, `queue_schedules`) sont sauvegardées vides : après une restauration, les purges ne rattrapent pas les nuits écoulées depuis la sauvegarde.
+
+- **Hors du serveur** : avec `BACKUP_RCLONE_REMOTE` et un remote rclone défini par des variables `RCLONE_CONFIG_<NOM>_*`, chaque sauvegarde est aussi copiée hors du serveur, par exemple dans un bucket S3 chiffré par un remote `crypt` (exemple dans `docker/.env.prod.example`). Les sauvegardes retirées par la rotation y sont supprimées par leur nom ; la copie distante n'est jamais un miroir.
+- **À la main** : dans le worker, seul service qui monte le volume `backups` (lancée dans `app`, la sauvegarde serait perdue au prochain redémarrage) : `docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod exec worker node ace backup:run` (avant une mise à jour), et de même `backup:list`.
+- **Restauration** : elle remplace toute la base et toutes les pièces jointes. Rien n'est effacé tant que les deux archives n'ont pas été lues en entier ; la base est ensuite remplacée en une seule transaction, schéma compris : après le retour à une sauvegarde antérieure à une mise à jour, les migrations de la version installée s'appliquent de nouveau au redémarrage. Ajouter `--from-remote` pour une sauvegarde qui n'existe plus que hors du serveur.
+- **Données personnelles** : un compte purgé reste dans les sauvegardes jusqu'à leur rotation, soit au plus environ 5 semaines, y compris hors du serveur. À mentionner dans la politique de confidentialité de l'instance.
+
+```bash
+docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod stop app worker
+docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod run --rm worker node ace backup:restore <nom> --force
+docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod up -d
+```
+
 ## Variables d'environnement
 
 Voir `server/.env.example`. Notables : `APP_URL` (liens des e-mails), `REGISTRATION_OPEN` (fermer l'inscription publique), `MAIL_MAILER` (`smtp` en local, `resend` en production avec `RESEND_API_KEY`).
