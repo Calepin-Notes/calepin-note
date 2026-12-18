@@ -19,6 +19,10 @@ Première tranche de la galerie de modèles (SPEC §8.6, parapluie #236).
   - aperçu de la note que le modèle créerait (`TemplateGalleryPreview.vue`) ;
   - « Ajouter à mes modèles » (`templates.addFromCatalog`) crée une copie qui garde la clé, et une annonce pour les lecteurs d'écran confirme l'ajout ;
   - repère « Ajouté » quand une copie non supprimée existe (`templates.catalogKeys`). Ajouter de nouveau reste possible.
+- Suites de la relecture :
+  - un `catalog_key` nul n'est pas envoyé dans les mutations (`omittedWhenNull` dans `helpers/outbox.ts`) : un serveur plus ancien que le client refuse les clés qu'il ne connaît pas, et un champ absent garde sa valeur ;
+  - le serveur vérifie le format de la clé (`catalogKeyPattern`, mots en minuscules séparés par des tirets) ;
+  - la galerie tire ses identifiants de `useId` et dit quand une copie a échoué.
 - SPEC §5 (champ `catalog_key`) et §8.6 (galerie) complétés.
 
 Vérifications :

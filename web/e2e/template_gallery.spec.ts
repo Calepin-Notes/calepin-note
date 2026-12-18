@@ -41,7 +41,9 @@ test('filters, searches, previews and adds a gallery template, kept after a relo
   // Preview: the note it would create, without front matter nor agent block.
   await entry(page, 'Bug report').getByRole('button', { name: 'Preview' }).click()
   const preview = page.getByRole('dialog', { name: 'Preview of Bug report' })
-  await expect(preview.getByTestId('gallery-preview').getByRole('heading', { name: 'Bug:' })).toBeVisible()
+  await expect(
+    preview.getByTestId('gallery-preview').getByRole('heading', { name: 'Bug:', level: 3 })
+  ).toBeVisible()
   await expect(preview.getByTestId('gallery-preview')).toContainText('Steps to reproduce')
   await expect(preview.getByTestId('gallery-preview')).not.toContainText('agent:')
   await preview.getByRole('button', { name: 'Add to my templates' }).click()
