@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { mkdir, mkdtemp, readdir, rm, truncate, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, symlink, truncate, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import app from '@adonisjs/core/services/app'
@@ -147,6 +147,35 @@ test.group('BackupService', (group) => {
 
     assert.instanceOf(error, BackupUnsafeRootError)
     assert.deepEqual(await backups.list(), [name])
+  })
+
+  test('refuses an attachments root that links to the backups', async ({ assert }) => {
+    const backups = await app.container.make(BackupService)
+    const name = await backups.create()
+    const link = join(attachmentsDir, 'link')
+    await symlink(backupDir, link)
+    env.set('ATTACHMENTS_DIR', link)
+
+    const error = await backups.restore(name).catch((failure: unknown) => failure)
+
+    assert.instanceOf(error, BackupUnsafeRootError)
+    assert.deepEqual(await backups.list(), [name])
+  })
+
+  test('refuses an unsafe root before fetching anything from off-site', async ({ assert }) => {
+    env.set('BACKUP_RCLONE_REMOTE', `${remoteName}:${remoteDir}`)
+    const backups = await app.container.make(BackupService)
+    const name = await backups.create()
+    await backups.offsite()
+    await rm(join(backupDir, name), { recursive: true })
+    env.set('ATTACHMENTS_DIR', app.makePath())
+
+    const error = await backups
+      .restore(name, { fromRemote: true })
+      .catch((failure: unknown) => failure)
+
+    assert.instanceOf(error, BackupUnsafeRootError)
+    assert.deepEqual(await readdir(backupDir), [])
   })
 
   test('an unknown name is not a backup', async ({ assert }) => {
@@ -330,17 +359,20 @@ test.group('BackupService', (group) => {
 test.group('backup commands', (group) => {
   let backupDir = ''
   let suiteBackupDir: string | undefined
+  let suiteAttachmentsDir: string | undefined
 
   group.tap((t) => t.skip(missing !== null, missing ?? undefined))
   group.each.setup(async () => {
     await truncateDb()
     backupDir = await mkdtemp(join(tmpdir(), 'calepin-backups-'))
     suiteBackupDir = env.get('BACKUP_DIR')
+    suiteAttachmentsDir = env.get('ATTACHMENTS_DIR')
     env.set('BACKUP_DIR', backupDir)
     ace.ui.switchMode('raw')
     return async () => {
       ace.ui.switchMode('normal')
       env.set('BACKUP_DIR', suiteBackupDir ?? '')
+      env.set('ATTACHMENTS_DIR', suiteAttachmentsDir!)
       await rm(backupDir, { recursive: true, force: true })
     }
   })
@@ -382,5 +414,19 @@ test.group('backup commands', (group) => {
 
     command.assertSucceeded()
     assert.isNull(await User.find(later.id))
+  })
+
+  test('backup:restore reports an unsafe attachments root and fails', async ({ assert }) => {
+    const backups = await app.container.make(BackupService)
+    const name = await backups.create()
+    const user = await UserFactory.create()
+    env.set('ATTACHMENTS_DIR', app.makePath())
+    const command = await ace.create(BackupRestore, [name, '--force'])
+
+    await command.exec()
+
+    command.assertFailed()
+    command.assertLogMatches(/Refusing to restore attachments/)
+    assert.isNotNull(await User.find(user.id))
   })
 })

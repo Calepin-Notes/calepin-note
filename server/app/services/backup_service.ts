@@ -20,7 +20,7 @@ import {
   BackupRemoteMissingError,
   BackupUnsafeRootError,
 } from '#exceptions/backup_errors'
-import { isUnsafeRestoreRoot } from '#helpers/restore_root'
+import { isUnsafeRestoreRoot, resolveRealPath } from '#helpers/restore_root'
 
 const run = promisify(execFile)
 
@@ -229,8 +229,12 @@ export default class BackupService {
    */
   async restore(name: string, options: { fromRemote?: boolean } = {}): Promise<void> {
     const root = this.attachments.root
-    // Emptying the root must never take the app or the local backups with it.
-    if (isUnsafeRestoreRoot(root, [app.makePath(), this.directory])) {
+    // Emptying the root must never take the app or the local backups with it,
+    // even through a symbolic link: real paths are compared.
+    const [target, ...protectedPaths] = await Promise.all(
+      [root, app.makePath(), this.directory].map((path) => resolveRealPath(path))
+    )
+    if (isUnsafeRestoreRoot(target, protectedPaths)) {
       throw new BackupUnsafeRootError(root)
     }
     if (options.fromRemote) {

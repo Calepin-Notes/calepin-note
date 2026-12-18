@@ -1,5 +1,8 @@
 import { test } from '@japa/runner'
-import { isUnsafeRestoreRoot } from '#helpers/restore_root'
+import { mkdir, mkdtemp, realpath, rm, symlink } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { isUnsafeRestoreRoot, resolveRealPath } from '#helpers/restore_root'
 
 const appRoot = '/app/server'
 const backupDir = '/backups'
@@ -21,6 +24,7 @@ test.group('isUnsafeRestoreRoot', () => {
 
   test('refuses the filesystem root', ({ assert }) => {
     assert.isTrue(isUnsafeRestoreRoot('/', []))
+    assert.isTrue(isUnsafeRestoreRoot('/', protectedPaths))
   })
 
   test('refuses the backup directory itself', ({ assert }) => {
@@ -53,5 +57,37 @@ test.group('isUnsafeRestoreRoot', () => {
   test('accepts a sibling whose name starts like a protected path', ({ assert }) => {
     assert.isFalse(isUnsafeRestoreRoot('/app/server-data', protectedPaths))
     assert.isFalse(isUnsafeRestoreRoot('/backups-old', protectedPaths))
+  })
+
+  test('refuses a root holding a protected path whose name starts with two dots', ({ assert }) => {
+    assert.isTrue(isUnsafeRestoreRoot('/srv/app', ['/srv/app/..foo']))
+  })
+})
+
+test.group('resolveRealPath', (group) => {
+  let directory = ''
+
+  group.each.setup(async () => {
+    directory = await realpath(await mkdtemp(join(tmpdir(), 'calepin-realpath-')))
+    return () => rm(directory, { recursive: true, force: true })
+  })
+
+  test('follows a symbolic link to its target', async ({ assert }) => {
+    const target = join(directory, 'target')
+    await mkdir(target)
+    await symlink(target, join(directory, 'link'))
+
+    assert.equal(await resolveRealPath(join(directory, 'link')), target)
+  })
+
+  test('resolves a missing path under the real path of its parent', async ({ assert }) => {
+    const target = join(directory, 'target')
+    await mkdir(target)
+    await symlink(target, join(directory, 'link'))
+
+    assert.equal(
+      await resolveRealPath(join(directory, 'link', 'missing', 'child')),
+      join(target, 'missing', 'child')
+    )
   })
 })
