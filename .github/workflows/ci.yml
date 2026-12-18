@@ -4,6 +4,7 @@ name: CI
 # - runs only for pull requests that are ready for review, never on push or after a merge;
 # - `checks` (lint, typecheck, unit tests) and `e2e` (Playwright, 3 shards) run in parallel:
 #   ~8 min instead of ~21 min, for a few more billed minutes (install paid once per job);
+# - `docker` builds the production image and smoke-tests the compose stack, in parallel too;
 # - converting back to draft or pushing again cancels the run in progress;
 # - documentation-only changes cost nothing.
 # See .claude/rules/ci-minutes.md.
@@ -113,3 +114,19 @@ jobs:
           AUTH_LIMIT_PER_MINUTE: '1000'
           EMAILS_LIMIT_PER_15_MINUTES: '1000'
           TWO_FACTOR_LIMIT_PER_MINUTE: '1000'
+
+  # Production image and compose stack (SPEC §11.16): builds docker/Dockerfile,
+  # starts docker/docker-compose.prod.yml and checks /health through Caddy.
+  docker:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    # Usually ~4 min (image build); the margin absorbs a slow runner.
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          # The smoke script needs Node.js only: no pnpm install, no pnpm cache.
+          package-manager-cache: false
+      - run: node scripts/docker-smoke.mjs

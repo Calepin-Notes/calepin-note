@@ -1,6 +1,6 @@
 import env from '#start/env'
-import { brand } from '@calepin/shared/brand'
 import { defineConfig, transports } from '@adonisjs/mail'
+import { mailSender } from '#helpers/mail_sender'
 
 const smtpUser = env.get('SMTP_USERNAME')
 const smtpPassword = env.get('SMTP_PASSWORD')
@@ -10,12 +10,10 @@ const mailConfig = defineConfig({
 
   /**
    * Sender identity comes from the brand file, so renaming the product
-   * renames the e-mails too.
+   * renames the e-mails too, unless the operator sets their own
+   * (`MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`).
    */
-  from: {
-    address: brand.mailFrom.address,
-    name: brand.mailFrom.name,
-  },
+  from: mailSender(env.get('MAIL_FROM_ADDRESS'), env.get('MAIL_FROM_NAME')),
 
   mailers: {
     /**

@@ -42,6 +42,12 @@ export default await Env.create(new URL('../', import.meta.url), {
   SMTP_USERNAME: Env.schema.string.optional(),
   SMTP_PASSWORD: Env.schema.string.optional(),
   RESEND_API_KEY: Env.schema.string.optional(),
+  // Sender of the e-mails (default: the brand's), on a domain the provider has verified
+  MAIL_FROM_ADDRESS: Env.schema.string.optional({ format: 'email' }),
+  MAIL_FROM_NAME: Env.schema.string.optional(),
+
+  // Reverse proxy: comma-separated addresses, ranges or proxy-addr names trusted for X-Forwarded-For
+  TRUSTED_PROXIES: Env.schema.string.optional(),
 
   // Rate limiting
   LIMITER_STORE: Env.schema.enum(['database', 'memory'] as const),

@@ -1,0 +1,92 @@
+# Production on one Linux host (SPEC §11.16). From the repository root:
+#   cp docker/.env.prod.example docker/.env.prod   # then fill it in
+#   docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod up -d --build
+# Installation guide: to come with issue #221.
+name: calepin-notes
+
+x-app: &app
+  image: calepin-notes:${CALEPIN_IMAGE_TAG:-local}
+  env_file: ${CALEPIN_ENV_FILE:-.env.prod}
+  # NODE_ENV, HOST, PORT and ATTACHMENTS_DIR come from the image.
+  environment: &app-environment
+    APP_URL: https://${APP_DOMAIN:?set APP_DOMAIN in the env file}
+    DB_HOST: postgres
+    DB_PORT: '5432'
+    # Only the containers of this stack (Caddy) may report the client address.
+    TRUSTED_PROXIES: ${DOCKER_SUBNET:-172.30.0.0/24},${DOCKER_SUBNET_V6:-fd5c:a1e9:0:1::/64}
+  # Node.js is not meant to run as PID 1: Docker's init forwards signals.
+  init: true
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:18.7-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:?set DB_USER in the env file}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in the env file}
+      POSTGRES_DB: ${DB_DATABASE:?set DB_DATABASE in the env file}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Applies the pending migrations, then exits; the app starts only once it
+  # has succeeded. Back up before an update.
+  migrate:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    command: ['node', 'ace', 'migration:run', '--force']
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    <<: *app
+    pull_policy: never
+    volumes:
+      - attachments:/data/attachments
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN}
+    ports:
+      - '${HTTP_PORT:-80}:80'
+      - '${HTTPS_PORT:-443}:443'
+      - '${HTTPS_PORT:-443}:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+networks:
+  # Fixed ranges, trusted by the app for X-Forwarded-For (TRUSTED_PROXIES above).
+  # IPv6 on: without it Docker relays the host's IPv6 connections to Caddy
+  # from the network gateway, and every IPv6 client would share one address
+  # (and one rate-limit counter).
+  default:
+    enable_ipv6: ${DOCKER_IPV6:-true}
+    ipam:
+      config:
+        - subnet: ${DOCKER_SUBNET:-172.30.0.0/24}
+        - subnet: ${DOCKER_SUBNET_V6:-fd5c:a1e9:0:1::/64}
+
+volumes:
+  postgres-data:
+  attachments:
+  caddy-data:
+  caddy-config:

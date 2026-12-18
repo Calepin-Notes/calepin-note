@@ -1,0 +1,22 @@
+# Build context of docker/Dockerfile: sources only, never local installs,
+# builds, secrets or the desktop app.
+**/node_modules
+**/.pnpm-store
+**/dist
+server/build
+**/coverage
+**/test-results
+**/playwright-report
+**/.vite
+**/.env
+**/.env.*
+!**/.env.example
+**/*.log
+.git
+.github
+.claude
+desktop
+server/public
+server/storage
+server/tmp
+web/src/styles/brand.generated.css

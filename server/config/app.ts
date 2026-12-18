@@ -1,6 +1,7 @@
 import env from '#start/env'
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/core/http'
+import { parseTrustedProxies } from '#helpers/trusted_proxies'
 
 /**
  * The app URL can be used in various places where you want to create absolute
@@ -18,6 +19,19 @@ export const http = defineConfig({
    * Useful to correlate logs and debug a request flow.
    */
   generateRequestId: true,
+
+  /**
+   * Behind the reverse proxy, the client address comes from
+   * `X-Forwarded-For`, read only when the proxy is trusted: the per-IP rate
+   * limits depend on it (issue #9).
+   */
+  trustProxy: parseTrustedProxies(env.get('TRUSTED_PROXIES')),
+
+  /**
+   * Above the idle time of the reverse proxy's upstream connections, so it
+   * never reuses one Node.js has already closed (502).
+   */
+  keepAliveTimeout: 65_000,
 
   /**
    * Allow HTTP method spoofing via the "_method" form/query parameter.
