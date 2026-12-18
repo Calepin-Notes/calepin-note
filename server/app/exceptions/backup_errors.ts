@@ -30,3 +30,15 @@ export class BackupRemoteMissingError extends Error {
     super('Set BACKUP_RCLONE_REMOTE to use the off-site copy')
   }
 }
+
+/**
+ * The attachments root of a restore is the filesystem root, or the app's own
+ * directory, the backup directory or one of their ancestors (an empty or
+ * wrong `ATTACHMENTS_DIR`): emptying it would erase the app or the backups,
+ * so the restore stops before anything.
+ */
+export class BackupUnsafeRootError extends Error {
+  constructor(readonly root: string) {
+    super(`Refusing to restore attachments into ${root}: check ATTACHMENTS_DIR and BACKUP_DIR`)
+  }
+}
