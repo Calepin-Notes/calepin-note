@@ -2,6 +2,7 @@
 import { fileURLToPath, URL } from 'node:url'
 import { afterEach, expect, test, vi } from 'vitest'
 import type { ConfigEnv, UserConfig } from 'vite'
+import { contentSecurityPolicy, serializeContentSecurityPolicy } from '@calepin/shared'
 import viteConfig, { DESKTOP_DEV_PORT, DESKTOP_MODE } from '../vite.config'
 
 function configFor(mode: string): UserConfig {
@@ -14,6 +15,7 @@ vi.mock('vite-plugin-pwa', () => ({ VitePWA }))
 
 afterEach(() => {
   vi.clearAllMocks()
+  vi.unstubAllEnvs()
 })
 
 /** Options the service worker plugin was created with. */
@@ -42,4 +44,20 @@ test('builds the desktop app into desktop/dist, without a service worker', () =>
 test('gives the desktop shell its own development port', () => {
   expect(configFor(DESKTOP_MODE).server?.port).toBe(DESKTOP_DEV_PORT)
   expect(DESKTOP_DEV_PORT).not.toBe(5173)
+})
+
+test('serves the preview build under the production Content-Security-Policy', () => {
+  const headers = configFor('production').preview?.headers as Record<string, string>
+
+  expect(headers['Content-Security-Policy']).toBe(serializeContentSecurityPolicy(contentSecurityPolicy()))
+})
+
+test('adds the origins of CSP_CONNECT_EXTRA to the preview policy', () => {
+  vi.stubEnv('CSP_CONNECT_EXTRA', 'https://llm.example.test')
+
+  const headers = configFor('production').preview?.headers as Record<string, string>
+
+  expect(headers['Content-Security-Policy']).toBe(
+    serializeContentSecurityPolicy(contentSecurityPolicy({ connectExtra: ['https://llm.example.test'] }))
+  )
 })

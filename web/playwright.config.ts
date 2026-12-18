@@ -12,6 +12,12 @@ const desktopChrome = Object.fromEntries(
 )
 
 /**
+ * The address of the `custom` AI provider of assistant.spec.ts, allowed the
+ * way an operator allows theirs (issue #133).
+ */
+const cspConnectExtra = 'https://llm.example.test'
+
+/**
  * End-to-end tests against the real stack: Postgres + Mailpit from
  * docker/docker-compose.yml, and AdonisJS. Both projects
  * load the production build served by `vite preview` (port 4173, /api
@@ -62,6 +68,7 @@ export default defineConfig({
         // runs, and an earlier run (or a `pnpm dev` with the default limits) would make
         // sign-ups of the next one fail with 429.
         LIMITER_STORE: 'memory',
+        CSP_CONNECT_EXTRA: cspConnectExtra,
       },
       // Any answer means the API is up (401 without a session).
       url: 'http://localhost:3333/api/auth/me',
@@ -71,6 +78,8 @@ export default defineConfig({
     {
       // Always a fresh build: a stale one would test old code.
       command: 'pnpm exec vite build && pnpm exec vite preview',
+      // The preview document gets the production Content-Security-Policy.
+      env: { CSP_CONNECT_EXTRA: cspConnectExtra },
       url: 'http://localhost:4173',
       reuseExistingServer: false,
       timeout: 300_000,

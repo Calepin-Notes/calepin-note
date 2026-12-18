@@ -46,6 +46,10 @@ export default await Env.create(new URL('../', import.meta.url), {
   MAIL_FROM_ADDRESS: Env.schema.string.optional({ format: 'email' }),
   MAIL_FROM_NAME: Env.schema.string.optional(),
 
+  // Further origins the web app may call (Content-Security-Policy connect-src), comma-separated:
+  // an AI provider at an address of one's own (issue #133)
+  CSP_CONNECT_EXTRA: Env.schema.string.optional(),
+
   // Reverse proxy: comma-separated addresses, ranges or proxy-addr names trusted for X-Forwarded-For
   TRUSTED_PROXIES: Env.schema.string.optional(),
 

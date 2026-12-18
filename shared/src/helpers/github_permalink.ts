@@ -65,10 +65,13 @@ export function parseGithubPermalink(url: string): GithubPermalink | null {
   return { owner, repo, ref, path: pathSegments.join('/'), startLine, endLine }
 }
 
+/** Origin the raw files of public repositories are read from (CORS enabled). */
+export const githubRawOrigin = 'https://raw.githubusercontent.com'
+
 /** URL of the raw file on raw.githubusercontent.com (CORS enabled, public repositories). */
 export function githubRawUrl(link: GithubPermalink): string {
   const path = link.path.split('/').map(encodeURIComponent).join('/')
-  return `https://raw.githubusercontent.com/${link.owner}/${link.repo}/${encodeURIComponent(link.ref)}/${path}`
+  return `${githubRawOrigin}/${link.owner}/${link.repo}/${encodeURIComponent(link.ref)}/${path}`
 }
 
 /** Stable identity of a snippet, used as the key of the local cache. */

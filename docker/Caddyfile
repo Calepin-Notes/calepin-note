@@ -1,5 +1,21 @@
-# Production reverse proxy with automatic HTTPS (completed in phase 16).
-{$APP_DOMAIN:calepin-notes.app} {
+# Reverse proxy of docker/docker-compose.prod.yml (SPEC §11.16, issue #218).
+# HTTPS is automatic for APP_DOMAIN: Caddy gets and renews its certificate
+# (Let's Encrypt) as soon as the DNS records point to this server.
+{$APP_DOMAIN} {
+	# Security headers of every response. The app sets the Content-Security-
+	# Policy (it knows CSP_CONNECT_EXTRA); `?` only fills in what it left out.
+	header {
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		?Strict-Transport-Security "max-age=15552000"
+		?X-Content-Type-Options nosniff
+		-Server
+	}
+
+	# Real-time signals (Transmit, server-sent events on /__transmit/events):
+	# Caddy streams them unbuffered (`text/event-stream`) and never compresses
+	# them (Transmit sends `Cache-Control: no-transform`). It has no read
+	# timeout by default, so the app's 30 s ping keeps an idle stream open.
 	encode zstd gzip
 	reverse_proxy app:3333
 }

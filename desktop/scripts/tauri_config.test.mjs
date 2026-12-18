@@ -298,7 +298,7 @@ test('builds the installer on demand only, never on a push or a pull request', (
 test('lets the webview reach the host GitHub snippets are read from', () => {
   const helper = read('shared', 'src', 'helpers', 'github_permalink.ts')
 
-  assert.ok(helper.includes(`\`${GITHUB_RAW_ORIGIN}/`))
+  assert.ok(helper.includes(`export const githubRawOrigin = '${GITHUB_RAW_ORIGIN}'`))
   assert.ok(contentSecurityPolicy({ dev: false })['connect-src'].includes(GITHUB_RAW_ORIGIN))
 })
 

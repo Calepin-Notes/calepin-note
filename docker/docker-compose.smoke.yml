@@ -1,0 +1,8 @@
+# Added to docker-compose.prod.yml by scripts/docker-smoke.mjs only: catches
+# the e-mails of the throwaway stack (SMTP_HOST=mailpit) and lets the test
+# read them on SMOKE_MAILPIT_PORT. Never used in production.
+services:
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - '127.0.0.1:${SMOKE_MAILPIT_PORT:-18025}:8025'
