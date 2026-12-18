@@ -109,7 +109,7 @@ En local, l'adresse est `http://localhost:3333/mcp`. Un jeton se révoque depuis
 - **Dates des modèles** : écrites dans le fuseau horaire du compte, relevé automatiquement depuis le navigateur.
 - **Limites** : 120 requêtes par minute et par compte, 600 par adresse IP ; 30 créations de jeton par heure.
 - **Activité** : chaque appel est journalisé 30 jours (`agent_activity`), visible dans la barre latérale ; une note lue ou écrite clignote, une note écrite porte la marque « Écrite par un agent » jusqu'à son ouverture. Purge chaque nuit par le worker (`server/start/scheduler.ts`), ou à la main avec `node ace agents:purge-activity`.
-- **Temps réel** : les applications ouvertes reçoivent un signal SSE (`/__transmit`, AdonisJS Transmit) et tirent la synchronisation aussitôt ; sans ce signal, le tirage périodique de 30 s prend le relais. Une seule instance de serveur pour l'instant (le transport Redis viendra au déploiement).
+- **Temps réel** : les applications ouvertes reçoivent un signal SSE (`/__transmit`, AdonisJS Transmit) et tirent la synchronisation aussitôt ; sans ce signal, le tirage périodique de 30 s prend le relais. Avec plusieurs instances du serveur, `TRANSMIT_TRANSPORT=postgres` relaie ces signaux entre elles par PostgreSQL (`LISTEN`/`NOTIFY`), sans autre service.
 
 ### Planifier avec un agent
 

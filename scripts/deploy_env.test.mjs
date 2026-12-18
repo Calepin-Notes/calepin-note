@@ -73,8 +73,8 @@ test('every required server variable is set by the example, the compose file or 
 
 test('the production example declares only variables the server knows', () => {
   const { required, optional } = envSchemaKeys(read('server/start/env.ts'))
-  // APP_DOMAIN and the DOCKER_* settings feed the compose file; Node.js itself reads TZ.
-  const known = new Set([...required, ...optional, 'APP_DOMAIN', 'DOCKER_SUBNET', 'DOCKER_SUBNET_V6', 'DOCKER_IPV6', 'TZ'])
+  // APP_DOMAIN, APP_REPLICAS and the DOCKER_* settings feed the compose file; Node.js itself reads TZ.
+  const known = new Set([...required, ...optional, 'APP_DOMAIN', 'APP_REPLICAS', 'DOCKER_SUBNET', 'DOCKER_SUBNET_V6', 'DOCKER_IPV6', 'TZ'])
   const declared = [...parseEnvFile(read('docker/.env.prod.example')).keys()]
 
   assert.deepEqual(declared.filter((key) => !known.has(key)), [])

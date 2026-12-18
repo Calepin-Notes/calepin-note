@@ -67,4 +67,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   // and an optional off-site rclone destination such as `offsite:calepin`
   BACKUP_DIR: Env.schema.string.optional(),
   BACKUP_RCLONE_REMOTE: Env.schema.string.optional(),
+
+  // Real-time signals between several server instances (issue #225): `postgres`
+  // relays them through LISTEN/NOTIFY; `memory` (default) keeps them in one process
+  TRANSMIT_TRANSPORT: Env.schema.enum.optional(['memory', 'postgres'] as const),
 })

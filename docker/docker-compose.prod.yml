@@ -47,9 +47,13 @@ services:
       postgres:
         condition: service_healthy
 
+  # Several instances (APP_REPLICAS) share the sessions, rate limits and
+  # real-time signals through PostgreSQL (TRANSMIT_TRANSPORT=postgres).
   app:
     <<: *app
     pull_policy: never
+    deploy:
+      replicas: ${APP_REPLICAS:-1}
     volumes:
       - attachments:/data/attachments
     depends_on:

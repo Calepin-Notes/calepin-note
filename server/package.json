@@ -41,7 +41,8 @@
     "#helpers/*": "./app/helpers/*.js",
     "#types/*": "./app/types/*.js",
     "#mcp/*": "./app/mcp/*.js",
-    "#jobs/*": "./app/jobs/*.js"
+    "#jobs/*": "./app/jobs/*.js",
+    "#transports/*": "./app/transports/*.js"
   },
   "devDependencies": {
     "@adonisjs/assembler": "^8.6.0",
@@ -81,6 +82,7 @@
     "@adonisjs/shield": "^9.0.1",
     "@adonisjs/static": "^2.0.2",
     "@adonisjs/transmit": "^3.0.3",
+    "@boringnode/bus": "^0.10.0",
     "@calepin/shared": "workspace:*",
     "@japa/api-client": "^3.2.1",
     "@modelcontextprotocol/server": "^2.4.0",
