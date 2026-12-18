@@ -22,7 +22,8 @@ function assertUuid(...values: string[]): void {
 export default class AttachmentStorage {
   /** Read on every call so that tests can point it to a temporary directory. */
   get root(): string {
-    const dir = env.get('ATTACHMENTS_DIR') ?? 'storage/attachments'
+    // An empty value means unset too: never the server directory itself.
+    const dir = env.get('ATTACHMENTS_DIR') || 'storage/attachments'
     return isAbsolute(dir) ? dir : app.makePath(dir)
   }
 
