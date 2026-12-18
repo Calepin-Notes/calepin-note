@@ -1,7 +1,7 @@
 # Production on one Linux host (SPEC §11.16). From the repository root:
 #   cp docker/.env.prod.example docker/.env.prod   # then fill it in
 #   docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod up -d --build
-# Installation guide: to come with issue #221.
+# Installation guide: docs/deploy.md (English: docs/deploy.en.md).
 name: calepin-notes
 
 x-app: &app
