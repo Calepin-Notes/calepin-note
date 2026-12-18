@@ -106,14 +106,17 @@
       "connectWith": "Connect with",
       "targets": {
         "claude_code": "Claude Code",
+        "codex": "Codex",
         "json": "Other agents"
       },
       "snippets": {
         "claude_code": "Claude Code command",
+        "codex": "Codex commands",
         "json": "JSON configuration"
       },
       "snippetHints": {
         "claude_code": "Run this command in a terminal.",
+        "codex": "Run these commands in a terminal. Codex reads the token from the environment variable: also add the export line to your shell profile (for example ~/.zshrc), or Codex will not find it in a new terminal.",
         "json": "Add this entry to the MCP configuration file of your agent. The file and its exact format depend on the agent: check its documentation."
       },
       "copy": "Copy: {what}",

@@ -47,6 +47,11 @@ async function createToken(page: Page, name: string): Promise<string> {
   expect(secret).toMatch(/^cpn_/)
   await expect(values.nth(1)).toContainText(`claude mcp add --transport http`)
   await expect(values.nth(1)).toContainText(`Authorization: Bearer ${secret}`)
+  // Codex reads the same token from an environment variable.
+  await dialog.getByText('Codex', { exact: true }).click()
+  await expect(dialog.getByRole('radio', { name: 'Codex' })).toBeChecked()
+  await expect(values.nth(1)).toContainText(`MCP_TOKEN="${secret}"`)
+  await expect(values.nth(1)).toContainText('codex mcp add')
   // The other agents get a JSON configuration with the same address and token.
   await dialog.getByText('Other agents', { exact: true }).click()
   await expect(dialog.getByRole('radio', { name: 'Other agents' })).toBeChecked()

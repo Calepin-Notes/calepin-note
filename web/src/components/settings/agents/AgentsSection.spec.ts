@@ -110,6 +110,25 @@ test('switches between the Claude Code command and the JSON configuration', asyn
   expect(wrapper.get('[data-testid="connect-hint"]').text()).toContain('configuration file')
 })
 
+test('shows the Codex commands with the new token', async () => {
+  vi.spyOn(tokensApi, 'list').mockResolvedValue([])
+  vi.spyOn(tokensApi, 'create').mockResolvedValue({ token: token(3, { name: 'cli' }), secret: 'cpn_secret' })
+  const wrapper = await mountSection()
+  await wrapper
+    .findAll('button')
+    .find((button) => button.text() === 'New token')
+    ?.trigger('click')
+  await wrapper.get('dialog input').setValue('cli')
+  await dialogButton(wrapper, 'Create').trigger('click')
+  await flushPromises()
+
+  await wrapper.get('[data-testid="connect-target"] input[value="codex"]').setValue()
+
+  const snippet = wrapper.findAll('[data-testid="copyable-value"]')[1]?.text() ?? ''
+  expect(snippet).toContain('export CALEPIN_NOTES_MCP_TOKEN="cpn_secret"')
+  expect(snippet).toContain('codex mcp add calepin-notes --url')
+})
+
 test('points the agent at the server, not at the app, in the desktop app', async () => {
   vi.stubEnv('MODE', 'desktop')
   vi.stubEnv('VITE_SERVER_URL', 'https://notes.example.test')

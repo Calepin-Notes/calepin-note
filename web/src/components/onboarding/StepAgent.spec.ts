@@ -60,11 +60,25 @@ test('creates the token and shows the ready-to-paste command, with a copy button
   expect(wrapper.get('[data-testid="copyable-value"]').text()).toBe(
     `claude mcp add --transport http calepin-notes ${window.location.origin}/mcp --header "Authorization: Bearer cpn_secret"`
   )
-  expect(wrapper.find('button[aria-label="Copy: Command for Claude Code"]').exists()).toBe(true)
+  expect(wrapper.find('button[aria-label="Copy: Claude Code command"]').exists()).toBe(true)
   expect(wrapper.find('[data-testid="agent-set-up"]').exists()).toBe(false)
   expect(wrapper.get('[data-testid="agent-connection"]').text()).toBe(
     'Waiting for the first call of your agent…'
   )
+})
+
+test('offers the Codex commands too, with the same token', async () => {
+  vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
+  const wrapper = await mountStep()
+  await setUp(wrapper).trigger('click')
+  await flushPromises()
+
+  await wrapper.get('[data-testid="connect-target"] input[value="codex"]').setValue()
+
+  expect(wrapper.get('[data-testid="copyable-value"]').text()).toContain(
+    'export CALEPIN_NOTES_MCP_TOKEN="cpn_secret"'
+  )
+  expect(wrapper.text()).toContain('The token is shown this one time only')
 })
 
 test('desktop: the command points at the server, not at the app window', async () => {

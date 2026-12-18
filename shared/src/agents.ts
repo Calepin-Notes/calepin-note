@@ -77,6 +77,23 @@ export function mcpConnectCommand(input: { origin: string; secret: string }): st
 }
 
 /**
+ * Environment variable holding the token for Codex: its CLI reads the bearer
+ * token from a variable (`--bearer-token-env-var`), never from the command.
+ */
+export const mcpTokenEnvVar = `${brand.slug.toUpperCase().replace(/[^A-Z0-9]+/g, '_')}_MCP_TOKEN`
+
+/**
+ * Codex commands connecting an agent to the MCP server (SPEC §8.7, §10):
+ * export the token, then register the server with `codex mcp add`.
+ */
+export function mcpConnectCodexCommand(input: { origin: string; secret: string }): string {
+  return [
+    `export ${mcpTokenEnvVar}="${input.secret}"`,
+    `codex mcp add ${mcpServerName} --url ${mcpServerUrl(input.origin)} --bearer-token-env-var ${mcpTokenEnvVar}`,
+  ].join('\n')
+}
+
+/**
  * JSON configuration for the agents without a ready command: the
  * `mcpServers` entry of an MCP client configuration file, with the token
  * as an HTTP header (SPEC §8.7).
@@ -95,7 +112,7 @@ export function mcpConnectConfig(input: { origin: string; secret: string }): str
 }
 
 /** Ways of connecting an agent offered once a token is created. */
-export const mcpConnectTargets = ['claude_code', 'json'] as const
+export const mcpConnectTargets = ['claude_code', 'codex', 'json'] as const
 export type McpConnectTarget = (typeof mcpConnectTargets)[number]
 
 /** Text to copy for each connection target. */
@@ -103,7 +120,11 @@ export function mcpConnectSnippets(input: {
   origin: string
   secret: string
 }): Record<McpConnectTarget, string> {
-  return { claude_code: mcpConnectCommand(input), json: mcpConnectConfig(input) }
+  return {
+    claude_code: mcpConnectCommand(input),
+    codex: mcpConnectCodexCommand(input),
+    json: mcpConnectConfig(input),
+  }
 }
 
 /** Kind of agent action shown in the activity panel (SPEC §5). */

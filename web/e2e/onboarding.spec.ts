@@ -109,7 +109,9 @@ test('a new account goes through the assistant: structures, agent, example, then
   await expect(command).toContainText('claude mcp add --transport http')
   const secret = /Bearer (cpn_[^"\s]+)/.exec((await command.textContent()) ?? '')?.[1] ?? ''
   expect(secret).toMatch(/^cpn_/)
-  await expect(wizard(page).getByRole('button', { name: 'Copy: Command for Claude Code' })).toBeVisible()
+  await expect(wizard(page).getByRole('button', { name: 'Copy: Claude Code command' })).toBeVisible()
+  await wizard(page).getByText('Codex', { exact: true }).click()
+  await expect(command).toContainText(`MCP_TOKEN="${secret}"`)
   await expect(wizard(page).getByTestId('agent-connection')).toHaveText(
     'Waiting for the first call of your agent…'
   )
