@@ -18,7 +18,9 @@ import {
   BackupCommandError,
   BackupNotFoundError,
   BackupRemoteMissingError,
+  BackupUnsafeRootError,
 } from '#exceptions/backup_errors'
+import { isUnsafeRestoreRoot } from '#helpers/restore_root'
 
 const run = promisify(execFile)
 
@@ -226,11 +228,14 @@ export default class BackupService {
    * extracted files take the place of the current ones.
    */
   async restore(name: string, options: { fromRemote?: boolean } = {}): Promise<void> {
+    const root = this.attachments.root
+    if (isUnsafeRestoreRoot(root, app.makePath())) {
+      throw new BackupUnsafeRootError(root)
+    }
     if (options.fromRemote) {
       await this.fetchRemote(name)
     }
     const backup = await this.existing(name)
-    const root = this.attachments.root
     await mkdir(root, { recursive: true })
     await this.removeLeftovers(root)
     const work = join(this.directory, `.restore-${name}.tmp`)
