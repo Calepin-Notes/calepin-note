@@ -127,4 +127,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+          # The smoke script needs Node.js only: no pnpm install, no pnpm cache.
+          package-manager-cache: false
       - run: node scripts/docker-smoke.mjs
