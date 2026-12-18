@@ -50,6 +50,8 @@ export type NoteStatus = (typeof noteStatuses)[number]
 export const entityFieldLimits = {
   notebookName: 200,
   notebookIcon: 64,
+  /** Key of a gallery entry a template was copied from. */
+  catalogKey: 100,
   tagName: 100,
   tagColor: 32,
   title: 1000,
@@ -84,9 +86,17 @@ export interface NoteTag extends SyncedEntityBase {
   tag_id: Uuid
 }
 
+/** Shape of a gallery key: lowercase words joined by hyphens (`bug-report`). */
+export const catalogKeyPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
 export interface Template extends SyncedEntityBase {
   title: string
   body: string
+  /**
+   * Key of the built-in gallery entry this template was copied from
+   * (SPEC §8.6), kept when the copy is edited; `null` for the user's own.
+   */
+  catalog_key: string | null
 }
 
 /** Public user profile returned by `GET /api/auth/me`. */

@@ -12,6 +12,7 @@ export default class TemplateTransformer extends BaseTransformer<Template> {
       ...syncedBaseFields(this.resource),
       title: this.resource.title,
       body: this.resource.body,
+      catalog_key: this.resource.catalogKey,
     }
   }
 }

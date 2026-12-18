@@ -65,6 +65,30 @@
       }
     },
     "emptyNote": "Use a template",
-    "saveAsTemplate": "Save as template"
+    "saveAsTemplate": "Save as template",
+    "gallery": {
+      "title": "Template gallery",
+      "description": "Ready-made templates, sorted by theme. Once added, a template is yours: edit it like the others.",
+      "search": "Search the gallery",
+      "themeFilter": "Theme",
+      "allThemes": "All",
+      "themes": {
+        "work": "Work and meetings",
+        "dev": "Software development",
+        "personal": "Personal and journal",
+        "learning": "Study and learning",
+        "writing": "Writing and content",
+        "life": "Everyday life",
+        "business": "Freelance and business"
+      },
+      "noMatch": "No gallery template matches this search.",
+      "preview": "Preview",
+      "previewOf": "Preview of {title}",
+      "add": "Add to my templates",
+      "added": "Added",
+      "addedNotice": "“{title}” was added to your templates.",
+      "close": "Close",
+      "addFailed": "The template could not be added. Try again."
+    }
   }
 }

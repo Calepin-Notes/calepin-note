@@ -11,6 +11,7 @@ export const TemplateFactory = factory
     id: uuidv7(),
     title: faker.lorem.words(3),
     body: `## ${faker.lorem.words(2)}\n\n${faker.lorem.paragraph()}`,
+    catalogKey: null,
     revision: 1,
   }))
   .before('create', (_, template, ctx) => fillSyncedDefaults(template, ctx))

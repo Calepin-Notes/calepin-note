@@ -219,3 +219,48 @@ test('opens the picker with or without the blank note, and forgets it on close',
 
   expect([templates.pickerOpen, templates.pickerOffersBlank]).toEqual([false, false])
 })
+
+test('a template created by hand has no gallery key', async () => {
+  const templates = useTemplatesStore()
+
+  const template = await templates.create('Daily')
+
+  expect(template.catalog_key).toBeNull()
+  expect(templates.catalogKeys.size).toBe(0)
+})
+
+test('copies a gallery entry with its key, and marks the key as added', async () => {
+  const templates = useTemplatesStore()
+
+  const template = await templates.addFromCatalog({ key: 'bug-report', title: ' Bug report ', body: '# Bug' })
+
+  await eventually(() =>
+    expect(templates.byId.get(template.id)).toMatchObject({
+      title: 'Bug report',
+      body: '# Bug',
+      catalog_key: 'bug-report',
+    })
+  )
+  expect([...templates.catalogKeys]).toEqual(['bug-report'])
+  expect((await outboxEntities()).filter((entity) => entity === 'templates')).toHaveLength(1)
+})
+
+test('editing a copy keeps its gallery key', async () => {
+  const templates = useTemplatesStore()
+  const template = await templates.addFromCatalog({ key: 'bug-report', title: 'Bug', body: '' })
+
+  await templates.update(template.id, { title: 'My bug', body: '# Mine' })
+
+  await eventually(() => expect(templates.byId.get(template.id)?.title).toBe('My bug'))
+  expect(templates.byId.get(template.id)?.catalog_key).toBe('bug-report')
+})
+
+test('a deleted copy no longer marks its key as added', async () => {
+  const templates = useTemplatesStore()
+  const template = await templates.addFromCatalog({ key: 'bug-report', title: 'Bug', body: '' })
+  await eventually(() => expect(templates.catalogKeys.has('bug-report')).toBe(true))
+
+  await templates.remove(template.id)
+
+  await eventually(() => expect(templates.catalogKeys.has('bug-report')).toBe(false))
+})

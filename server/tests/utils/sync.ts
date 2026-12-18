@@ -81,6 +81,7 @@ export function templatePayload(id: string, overrides: Payload = {}): Payload {
     ...clientFields(id),
     title: faker.lorem.words(3),
     body: faker.lorem.paragraph(),
+    catalog_key: null,
     ...overrides,
   }
 }

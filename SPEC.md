@@ -94,7 +94,7 @@ Tous les identifiants sont des UUID v7 générés côté client.
 - `tags` : `name` (unique par utilisateur), `color`
 - `note_tags` : `note_id`, `tag_id`
 - `note_revisions` (serveur seulement) : `note_id`, `title`, `body`, `author` (`user` ou nom du jeton MCP), `created_at`. Une ligne à chaque modification acceptée, 50 dernières conservées par note.
-- `templates` : `title`, `body`
+- `templates` : `title`, `body`, `catalog_key` (clé de l'entrée de la galerie dont le modèle est une copie, sinon nul)
 - `attachments` : `note_id`, `filename`, `mime_type` (images uniquement), `size_bytes`, `sha256`. Le fichier est stocké sur disque côté serveur et dans IndexedDB côté client, envoyé hors de la file de mutations, avec reprise en cas de coupure.
 - `shared_notes` : `note_id`, `public_slug`, `created_at`, `revoked_at` (partage par lien public, page en lecture seule sans aucune donnée du compte).
 - `agent_activity` (serveur, tirée par les clients) : `token_name`, `action` (`read`, `write`, `trash`), `note_id`, `created_at`. Conserver 30 jours.
@@ -227,6 +227,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 - Modèles personnalisés avec une syntaxe de gabarit sans exécution de code, pouvant préremplir titre (avec dates), tags, carnet et statut.
 - Un bloc d'instructions destiné aux agents IA est retiré des notes créées à partir du modèle.
 - Modèles et carnets de départ fournis, au contenu rédigé par nous.
+- Galerie de modèles livrée avec l'application, en lecture seule, classée par thème (travail et réunions, développement logiciel, personnel et journal, études et apprentissage, écriture et contenu, vie pratique, freelance et business), en français et en anglais, avec recherche et aperçu. « Ajouter à mes modèles » copie une entrée dans les modèles de l'utilisateur, synchronisés et modifiables, sans carnet imposé ; les entrées déjà copiées sont marquées « Ajouté ». Les agents ne voient que les modèles de l'utilisateur.
 
 ### 8.7 Agents IA
 

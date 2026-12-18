@@ -10,11 +10,13 @@ import BaseMenu, { type MenuItem } from '@/components/base/BaseMenu.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import TemplateEditorDialog from './TemplateEditorDialog.vue'
+import TemplateGallery from './TemplateGallery.vue'
 import TemplateSyntaxHelp from './TemplateSyntaxHelp.vue'
 
 /**
  * « Modèles » settings (SPEC §8.6): the user's templates, created, edited,
- * renamed and deleted here, with a reference of the template syntax.
+ * renamed and deleted here, the template gallery to copy from, and a
+ * reference of the template syntax.
  */
 const { t } = useI18n()
 const templates = useTemplatesStore()
@@ -93,6 +95,7 @@ async function confirmDelete(): Promise<void> {
             {{ t('templates.settings.add') }}
           </BaseButton>
         </div>
+        <TemplateGallery />
         <TemplateSyntaxHelp />
       </div>
       <TemplateEditorDialog v-model:open="editorOpen" :template="editing" @save="save" />

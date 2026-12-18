@@ -1,5 +1,5 @@
 import vine from '@vinejs/vine'
-import { entityFieldLimits, noteStatuses, pastelTokens } from '@calepin/shared'
+import { catalogKeyPattern, entityFieldLimits, noteStatuses, pastelTokens } from '@calepin/shared'
 import { isoDateTime } from '#validators/rules/iso_date_time'
 import { nulFreeString } from '#validators/rules/nul_free'
 
@@ -56,5 +56,10 @@ export const noteTagDataValidator = vine.create({
 export const templateDataValidator = vine.create({
   title: nulFreeString().maxLength(entityFieldLimits.title).optional(),
   body: nulFreeString().maxLength(entityFieldLimits.body).optional(),
+  catalog_key: nulFreeString()
+    .maxLength(entityFieldLimits.catalogKey)
+    .regex(catalogKeyPattern)
+    .nullable()
+    .optional(),
   ...clientTimestamps,
 })

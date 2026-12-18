@@ -65,6 +65,30 @@
       }
     },
     "emptyNote": "Utiliser un modèle",
-    "saveAsTemplate": "Enregistrer comme modèle"
+    "saveAsTemplate": "Enregistrer comme modèle",
+    "gallery": {
+      "title": "Galerie de modèles",
+      "description": "Des modèles prêts à l'emploi, classés par thème. Une fois ajouté, le modèle vous appartient : modifiez-le comme les autres.",
+      "search": "Rechercher dans la galerie",
+      "themeFilter": "Thème",
+      "allThemes": "Tous",
+      "themes": {
+        "work": "Travail et réunions",
+        "dev": "Développement logiciel",
+        "personal": "Personnel et journal",
+        "learning": "Études et apprentissage",
+        "writing": "Écriture et contenu",
+        "life": "Vie pratique",
+        "business": "Freelance et business"
+      },
+      "noMatch": "Aucun modèle de la galerie ne correspond à cette recherche.",
+      "preview": "Aperçu",
+      "previewOf": "Aperçu de {title}",
+      "add": "Ajouter à mes modèles",
+      "added": "Ajouté",
+      "addedNotice": "« {title} » a été ajouté à vos modèles.",
+      "close": "Fermer",
+      "addFailed": "Le modèle n'a pas pu être ajouté. Réessayez."
+    }
   }
 }

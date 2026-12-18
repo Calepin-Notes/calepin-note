@@ -265,7 +265,7 @@ test('upgrades a v7 database: the task check cache is added, nothing else change
   const db = new LocalDatabase(name)
   await db.open()
 
-  expect(db.verno).toBe(9)
+  expect(db.verno).toBe(10)
   expect((await db.sync_state.get('last_seq'))?.value).toBe(9)
   expect(await db.github_snippets.count()).toBe(1)
   expect(await db.task_checks.count()).toBe(0)
@@ -311,7 +311,7 @@ test('upgrades a v8 database: the public links table is added empty, the cursor 
   const db = new LocalDatabase(name)
   await db.open()
 
-  expect(db.verno).toBe(9)
+  expect(db.verno).toBe(10)
   expect((await db.sync_state.get('last_seq'))?.value).toBe(9)
   expect(await db.notes.count()).toBe(1)
   expect(await db.shared_notes.count()).toBe(0)
@@ -328,5 +328,27 @@ test('finds the public links of a note', async () => {
   ])
 
   expect(await db.shared_notes.where('note_id').equals('n1').primaryKeys()).toEqual(['s1', 's2'])
+  db.close()
+})
+
+test('upgrades a v9 database: stored templates get a null gallery key, other fields kept', async () => {
+  const v9 = new Dexie(name)
+  v9.version(9).stores({ templates: 'id', shared_notes: 'id, note_id' })
+  const base = { user_id: 'u', revision: 1, sync_seq: 3, created_at: now, updated_at: now, deleted_at: null }
+  await v9.table('templates').put({ ...base, id: 't1', title: 'Daily', body: '# Day' })
+  v9.close()
+
+  const db = new LocalDatabase(name)
+  await db.open()
+
+  expect(db.verno).toBe(10)
+  expect(await db.templates.get('t1')).toEqual({
+    ...base,
+    id: 't1',
+    title: 'Daily',
+    body: '# Day',
+    catalog_key: null,
+  })
+  expect(await db.outbox.count()).toBe(0)
   db.close()
 })
