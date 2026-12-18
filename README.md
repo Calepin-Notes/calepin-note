@@ -131,6 +131,10 @@ Depuis **Réglages › Supprimer le compte**, avec le mot de passe (et un code s
 - **Délai de grâce** : 30 jours. Une connexion avec le bon mot de passe (et le bon code) n'ouvre pas de session mais propose « Annuler la suppression ».
 - **Purge** : `node ace accounts:purge-deleted` efface les comptes supprimés depuis plus de 30 jours, avec toutes leurs lignes (cascade) et leurs pièces jointes sur le disque. En production, le worker la lance chaque nuit (job `PurgeDeletedAccounts`, 3 h 45, heure de Paris) ; la commande reste disponible et peut être relancée sans risque.
 
+## Installer sur un serveur
+
+Guide complet pour un VPS avec Docker, HTTPS, e-mails et sauvegardes : [`docs/deploy.md`](docs/deploy.md) (English: [`docs/deploy.en.md`](docs/deploy.en.md)).
+
 ## Sauvegardes
 
 En production, le worker sauvegarde chaque nuit, à 2 h 30 (heure de Paris) et avant les purges, la base (`pg_dump`) et les pièces jointes dans le volume `backups`, un dossier par sauvegarde. Il garde la dernière sauvegarde de chacun des 7 derniers jours et la dernière de chacun des 4 derniers dimanches. Les files de jobs (`queue_jobs`, `queue_schedules`) sont sauvegardées vides : après une restauration, les purges ne rattrapent pas les nuits écoulées depuis la sauvegarde.
@@ -148,7 +152,7 @@ docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod up 
 
 ## Variables d'environnement
 
-Voir `server/.env.example`. Notables : `APP_URL` (liens des e-mails), `REGISTRATION_OPEN` (fermer l'inscription publique), `MAIL_MAILER` (`smtp` en local, `resend` en production avec `RESEND_API_KEY`).
+Voir `server/.env.example`. Notables : `APP_URL` (liens des e-mails), `REGISTRATION_OPEN` (fermer l'inscription publique), `MAIL_MAILER` (`smtp` : Mailpit en local, relais SMTP de Resend en production ; `resend` pour passer par l'API de Resend avec `RESEND_API_KEY`). Production : `docker/.env.prod.example`.
 
 ## Limites connues
 
