@@ -89,6 +89,13 @@ Le serveur MCP (SPEC §10) répond sur `POST /mcp` (Streamable HTTP, sans état)
 claude mcp add --transport http calepin-notes https://notes.example.com/mcp --header "Authorization: Bearer cpn_…"
 ```
 
+   Pour Codex, choisir « Codex » : son CLI lit le jeton dans une variable d'environnement (`--bearer-token-env-var`), jamais dans la commande. Ajouter la ligne `export` au profil du shell (par exemple `~/.zshrc`) pour que Codex retrouve le jeton dans un nouveau terminal :
+
+```bash
+export CALEPIN_NOTES_MCP_TOKEN="cpn_…"
+codex mcp add calepin-notes --url https://notes.example.com/mcp --bearer-token-env-var CALEPIN_NOTES_MCP_TOKEN
+```
+
    Pour un autre agent, choisir « Autres agents » : le dialogue donne une configuration JSON à ajouter au fichier de configuration MCP de l'agent (le fichier et son format exact dépendent de l'agent) :
 
 ```json

@@ -2,19 +2,17 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CircleCheck, LoaderCircle } from 'lucide-vue-next'
-import { mcpConnectCommand } from '@calepin/shared'
-import { serverOrigin } from '@/api/server_url'
 import { brand } from '@calepin/shared/brand'
 import { useOnline } from '@/composables/useOnline'
 import { useOnboardingStore } from '@/stores/onboarding'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import CopyableValue from '@/components/settings/agents/CopyableValue.vue'
+import McpConnectSnippets from '@/components/settings/agents/McpConnectSnippets.vue'
 import GuideLink from './GuideLink.vue'
 
 /**
  * "Connect your AI agent" (SPEC §8.7, §8.9): creates one MCP token and
- * shows the command that connects Claude Code, token included, then tells
+ * shows what connects Claude Code, Codex or another agent, token included, then tells
  * when the agent has made its first call. The token lives in the store:
  * coming back to this step shows the same one. Offline, the step says it
  * needs a connection and lets the user go on.
@@ -23,11 +21,6 @@ const { t } = useI18n()
 const onboarding = useOnboardingStore()
 const online = useOnline()
 
-const command = computed(() =>
-  onboarding.agentToken
-    ? mcpConnectCommand({ origin: serverOrigin(), secret: onboarding.agentToken.secret })
-    : ''
-)
 const canSetUp = computed(() => onboarding.agentStatus === 'idle' || onboarding.agentStatus === 'creating')
 const tokenName = computed(() => t('onboarding.agent.tokenName'))
 </script>
@@ -38,9 +31,13 @@ const tokenName = computed(() => t('onboarding.agent.tokenName'))
       {{ t('onboarding.agent.intro', { name: brand.name }) }}
       <GuideLink>{{ t('onboarding.agent.learnMore') }}</GuideLink>
     </p>
-    <div v-if="onboarding.agentStatus === 'ready'" class="flex flex-col gap-2" data-testid="agent-ready">
-      <CopyableValue :label="t('onboarding.agent.command')" :value="command" kind="command" />
-      <p class="text-sm text-cocoa-soft">{{ t('onboarding.agent.commandHint') }}</p>
+    <div
+      v-if="onboarding.agentStatus === 'ready' && onboarding.agentToken"
+      class="flex flex-col gap-2"
+      data-testid="agent-ready"
+    >
+      <p class="text-sm text-cocoa-soft">{{ t('onboarding.agent.shownOnce') }}</p>
+      <McpConnectSnippets :secret="onboarding.agentToken.secret" />
       <p role="status" class="flex items-center gap-2 text-ui font-semibold" data-testid="agent-connection">
         <template v-if="onboarding.agentConnected">
           <CircleCheck class="size-4 shrink-0 text-cocoa" aria-hidden="true" />
