@@ -11,12 +11,15 @@ export interface NewOutboxEntry {
 const serverOwnedFields = ['id', 'user_id', 'revision', 'sync_seq'] as const
 
 /**
- * Fields added after the first release, left out of a mutation while they
- * are null: a server older than the client (a rolling deploy, a desktop app
- * ahead of its server) refuses unknown keys, and leaving out a field keeps
- * its stored value. They are never cleared once set.
+ * Fields added after the first release that are set once, when the entity
+ * is created, and never change: sent only in the creation mutation, and
+ * only when not null. A server older than the client (a desktop app ahead
+ * of its server) refuses unknown keys; leaving them out of every update
+ * keeps an edit of such an entity from being refused (and the server's
+ * version written back over it), and a field left out keeps its stored
+ * value on the server.
  */
-const omittedWhenNull: ReadonlySet<string> = new Set(['catalog_key'])
+const setOnCreation: ReadonlySet<string> = new Set(['catalog_key'])
 
 export function outboxEntry(entity: SyncEntity, id: string, mutationId: string): NewOutboxEntry {
   return { entity, id, mutation_id: mutationId }
@@ -29,15 +32,15 @@ export function entityKey(entity: SyncEntity, id: string): string {
 
 /**
  * Data of a mutation: the business fields plus `created_at`, `updated_at`
- * and `deleted_at`; identity and sync fields are the server's.
+ * and `deleted_at`; identity and sync fields are the server's. A record
+ * without a server revision yet is a creation.
  */
 export function mutationData(record: SyncedEntityBase): Record<string, unknown> {
   const owned = new Set<string>(serverOwnedFields)
-  return Object.fromEntries(
-    Object.entries(record).filter(
-      ([key, value]) => !owned.has(key) && !(value === null && omittedWhenNull.has(key))
-    )
-  )
+  const creating = !record.revision
+  const sent = ([key, value]: [string, unknown]) =>
+    !owned.has(key) && !(setOnCreation.has(key) && (value === null || !creating))
+  return Object.fromEntries(Object.entries(record).filter(sent))
 }
 
 /**

@@ -101,6 +101,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
   5. Doublons : un nom de tag déjà pris donne `rejected` / `duplicate` avec le tag existant dans `server` ; un lien note-tag identique à un lien vivant donne `rejected` / `duplicate` avec ce lien dans `server`.
   6. Version serveur sur un rejet : un `rejected` / `invalid` porte la version serveur actuelle de l'entité dans `server` **quand l'utilisateur possède déjà cette entité** (mise à jour refusée, cycle de carnets…), pour que le client la réécrive localement et cesse de diverger. Une création refusée n'a pas de `server`. Un `not_found` n'en a jamais.
 - Champs acceptés depuis le client : les champs métier de l'entité, ainsi que `created_at` et `updated_at` (heure de la modification locale, utilisée pour trier). `user_id`, `revision` et `sync_seq` sont toujours fixés par le serveur.
+- Champs fixés à la création (`templates.catalog_key`) : le client ne les envoie que dans la mutation de création, et seulement s'ils ne sont pas nuls ; un champ absent garde sa valeur côté serveur. Un serveur plus ancien que le client refuse les clés qu'il ne connaît pas : sans cette règle, chaque modification d'un tel modèle serait refusée et la version du serveur réécrite par-dessus.
 - Le serveur ne fusionne jamais : il accepte, signale un conflit ou rejette. La fusion se fait sur le client, qui connaît la version de base.
 
 ### Tirage `GET /api/sync/pull?since=<seq>&limit=<n>`

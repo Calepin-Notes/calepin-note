@@ -56,8 +56,7 @@ export const noteTagDataValidator = vine.create({
 export const templateDataValidator = vine.create({
   title: nulFreeString().maxLength(entityFieldLimits.title).optional(),
   body: nulFreeString().maxLength(entityFieldLimits.body).optional(),
-  catalog_key: vine
-    .string()
+  catalog_key: nulFreeString()
     .maxLength(entityFieldLimits.catalogKey)
     .regex(catalogKeyPattern)
     .nullable()
