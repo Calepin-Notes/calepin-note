@@ -76,7 +76,10 @@ test('fills an empty note from a template and keeps it after a reload', async ({
   await expect(picker).toBeHidden()
   await panel(page).getByRole('button', { name: 'Use a template' }).click()
   await picker.getByLabel('Search templates').fill('meet')
-  await expect(picker.getByRole('option', { name: 'Meeting notes' })).toHaveAttribute('aria-selected', 'true')
+  // The gallery has a "Meeting notes" too: the user's template comes first, under its own heading.
+  await expect(
+    picker.getByRole('group', { name: 'My templates' }).getByRole('option', { name: 'Meeting notes' })
+  ).toHaveAttribute('aria-selected', 'true')
   await expect(picker.getByTestId('template-preview').getByRole('heading', { name: title })).toHaveCount(2)
   await picker.getByRole('button', { name: 'Use this template' }).click()
 

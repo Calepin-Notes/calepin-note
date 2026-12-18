@@ -1,10 +1,13 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import {
   buttonByText,
   cleanUpLibraryTest,
   dialogButton,
   mountWithStores,
   startLibraryWithInbox,
+  testPlugins,
 } from '@/test/components'
 import { eventually } from '@/test/library'
 import { useTemplatesStore } from '@/stores/templates'
@@ -66,7 +69,7 @@ test('a theme filter keeps only its entries', async () => {
 
 test('the search covers titles, descriptions and theme names', async () => {
   const wrapper = mountWithStores(TemplateGallery)
-  const search = wrapper.get('input')
+  const search = wrapper.get('input[type="text"]')
 
   await search.setValue('KEY IDEAS')
   expect(entryTitles(wrapper)).toEqual(['Reading note'])
@@ -82,7 +85,7 @@ test('the search covers titles, descriptions and theme names', async () => {
 test('says when nothing matches', async () => {
   const wrapper = mountWithStores(TemplateGallery)
 
-  await wrapper.get('input').setValue('zzz nothing')
+  await wrapper.get('input[type="text"]').setValue('zzz nothing')
 
   expect(entryTitles(wrapper)).toEqual([])
   expect(wrapper.get('[data-testid="gallery-no-match"]').text()).toBe(
@@ -146,6 +149,40 @@ test('says when an entry could not be added', async () => {
     )
   )
   expect(wrapper.get('[data-testid="gallery-notice"]').text()).toBe('')
+})
+
+test('the toggle hides the gallery from the picker', async () => {
+  const wrapper = mountWithStores(TemplateGallery)
+  const toggle = wrapper.get('[data-testid="gallery-show-in-picker"] input')
+  expect((toggle.element as HTMLInputElement).checked).toBe(true)
+
+  await toggle.setValue(false)
+
+  expect(useTemplatesStore().showGallery).toBe(false)
+  expect(entryTitles(wrapper)).toHaveLength(templateCatalog.en.length)
+})
+
+test('a new gallery request scrolls to it again', async () => {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/settings/:tab', name: 'settings', component: { render: () => null } }],
+  })
+  await router.push('/settings/notes#template-gallery')
+  const scroll = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => undefined)
+  const wrapper = mount(TemplateGallery, {
+    global: { plugins: [...testPlugins(), router] },
+    attachTo: document.body,
+  })
+  await flushPromises()
+  expect(scroll).toHaveBeenCalledTimes(1)
+
+  useTemplatesStore().requestGallery()
+  await flushPromises()
+
+  expect(scroll).toHaveBeenCalledTimes(2)
+  expect(scroll.mock.contexts[1]).toBe(wrapper.get('[data-testid="template-gallery"]').element)
+  wrapper.unmount()
+  scroll.mockRestore()
 })
 
 test('an entry whose key is a theme name gets an id of its own', () => {

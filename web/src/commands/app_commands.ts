@@ -46,6 +46,9 @@ export interface AppCommandDeps {
 /** Route of the shortcut list in the settings. */
 export const shortcutsRoute = settingsRoute('shortcuts')
 
+/** Route of the template gallery, in the Notes tab of the settings. */
+export const templateGalleryRoute = settingsRoute('notes', 'template-gallery')
+
 /**
  * Focuses the note list's search field, showing the list first when it is
  * collapsed or hidden by distraction-free mode (the field then takes the
@@ -133,6 +136,17 @@ function commonCommands(deps: AppCommandDeps): AppCommand[] {
       context: 'app',
       bindings: ['mod+t', 'mod+alt+t'],
       run: () => deps.templates.openPicker(),
+    },
+    {
+      id: 'template.gallery',
+      label: 'commands.template.gallery',
+      context: 'app',
+      bindings: [],
+      run: () => {
+        // Already on the gallery, the address does not change: the request scrolls to it again.
+        deps.templates.requestGallery()
+        return deps.router.push(templateGalleryRoute)
+      },
     },
     {
       id: 'search.focus',

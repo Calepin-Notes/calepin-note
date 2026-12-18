@@ -62,7 +62,8 @@
       "cycleCase": "Changer la casse"
     },
     "template": {
-      "new": "Nouvelle note depuis un modèle"
+      "new": "Nouvelle note depuis un modèle",
+      "gallery": "Parcourir la galerie de modèles"
     },
     "search": {
       "focus": "Chercher dans les notes"

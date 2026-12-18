@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { parseIdList, parseOptionalId, parseSortMode, preferenceKey } from './preferences'
+import { parseFlag, parseIdList, parseOptionalId, parseSortMode, preferenceKey } from './preferences'
 
 test('parses the sort mode', () => {
   expect(parseSortMode('"title"')).toBe('title')
@@ -21,4 +21,12 @@ test('parses an optional id', () => {
 test('scopes preference keys to the user', () => {
   expect(preferenceKey('u1', 'notes.sort')).toBe('notes.sort.u1')
   expect(preferenceKey(null, 'notes.sort')).toBe('notes.sort')
+})
+
+test('parses an on/off preference, falling back on anything else', () => {
+  expect(parseFlag('false', true)).toBe(false)
+  expect(parseFlag('true', false)).toBe(true)
+  expect(parseFlag(null, true)).toBe(true)
+  expect(parseFlag('"yes"', false)).toBe(false)
+  expect(parseFlag('{bad', true)).toBe(true)
 })

@@ -9,6 +9,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import NoteSearchField from './NoteSearchField.vue'
 import NoteSortMenu from './NoteSortMenu.vue'
+import NewNoteMenu from '@/components/templates/NewNoteMenu.vue'
 
 const emit = defineEmits<{ create: []; emptyTrash: [] }>()
 const { t } = useI18n()
@@ -29,15 +30,12 @@ const count = computed(() => navigation.visibleNotes.length)
           {{ t('notes.list.count', count) }}
         </p>
       </div>
-      <BaseIconButton
-        v-if="canCreate"
-        :label="t('notes.list.newNote')"
-        data-testid="new-note"
-        data-tour="new-note"
-        @click="emit('create')"
-      >
-        <SquarePen class="size-4" aria-hidden="true" />
-      </BaseIconButton>
+      <div v-if="canCreate" class="flex items-center" data-tour="new-note">
+        <BaseIconButton :label="t('notes.list.newNote')" data-testid="new-note" @click="emit('create')">
+          <SquarePen class="size-4" aria-hidden="true" />
+        </BaseIconButton>
+        <NewNoteMenu />
+      </div>
       <BaseButton
         v-else-if="inTrash && count > 0"
         variant="secondary"

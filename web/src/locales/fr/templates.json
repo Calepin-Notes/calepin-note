@@ -62,7 +62,9 @@
       "errors": {
         "noNotebook": "Aucun carnet où créer la note : ouvrez un carnet, puis réessayez.",
         "failed": "Le modèle n'a pas pu être appliqué. Réessayez."
-      }
+      },
+      "mine": "Mes modèles",
+      "galleryGroup": "Galerie · {theme}"
     },
     "emptyNote": "Utiliser un modèle",
     "saveAsTemplate": "Enregistrer comme modèle",
@@ -88,7 +90,14 @@
       "added": "Ajouté",
       "addedNotice": "« {title} » a été ajouté à vos modèles.",
       "close": "Fermer",
+      "showInPicker": "Proposer la galerie en créant une note",
+      "showInPickerHint": "Dans le sélecteur de modèles (Ctrl/Cmd+T) et le menu de « Nouvelle note ». La galerie reste toujours ici.",
       "addFailed": "Le modèle n'a pas pu être ajouté. Réessayez."
+    },
+    "newNoteMenu": {
+      "label": "Créer à partir d'un modèle",
+      "gallery": "Depuis la galerie…",
+      "more": "Plus de modèles…"
     }
   }
 }

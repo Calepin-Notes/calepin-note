@@ -29,6 +29,8 @@ beforeEach(async () => {
     ],
   })
   await router.push({ name: 'home' })
+  // The gallery has its own spec (TemplatePickerGallery.spec.ts).
+  useTemplatesStore().showGallery = false
 })
 afterEach(async () => {
   vi.restoreAllMocks()

@@ -1,46 +1,51 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { FilePlus, FileText } from 'lucide-vue-next'
-import type { Template } from '@calepin/shared'
-import { fuzzyFilter } from '@/helpers/fuzzy'
+import { defaultLocale, isLocale } from '@calepin/shared'
 import { isComposingKey } from '@/helpers/keyboard'
 import { settingsRoute } from '@/helpers/settings_tabs'
+import { templateChoices, type TemplateChoice } from '@/helpers/template_choices'
 import { useActiveOption } from '@/composables/useActiveOption'
 import { useNoteActions } from '@/composables/useNoteActions'
-import { applyTemplateErrorKeys, useNoteTemplates } from '@/composables/useNoteTemplates'
+import {
+  applyTemplateErrorKeys,
+  useNoteTemplates,
+  type ApplyTemplateResult,
+} from '@/composables/useNoteTemplates'
 import { useNavigationStore } from '@/stores/navigation'
 import { useTemplatesStore } from '@/stores/templates'
+import { templateCatalog } from '@/templates_catalog/catalog'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import { LazyNotePreview } from '@/components/lazy'
+import TemplateChoiceList from './TemplateChoiceList.vue'
 
 /**
  * Template picker (SPEC §8.6): search, list and preview of the rendered
  * note. Opened by Ctrl/Cmd+T (a new note) or by an empty note's button
  * (that note is filled), through `templates.openPicker`. Opened by the
- * "New note" button, it offers a blank note first. The search field
- * is a combobox: the focus stays in it, arrows move the highlighted option.
- * Mounted with the notes screen (like the shortcuts that open it), and
- * closed when it goes away.
+ * "New note" button, it offers a blank note first. After the user's
+ * templates come the gallery's, by theme, unless the user hid them: using
+ * one creates the note without copying it, "Add to my templates" copies it.
+ * The search field is a combobox: the focus stays in it, arrows move the
+ * highlighted option. Mounted with the notes screen (like the shortcuts
+ * that open it), and closed when it goes away.
  */
-const { t } = useI18n()
+const { t, locale } = useI18n()
 const templates = useTemplatesStore()
 const navigation = useNavigationStore()
-const { render, applyTemplate } = useNoteTemplates()
+const { render, applyTemplate, applyCatalogEntry } = useNoteTemplates()
 const { createNote } = useNoteActions()
 
-/** A choice of the list: a template, or the blank note (`template: null`). */
-interface Choice {
-  id: string
-  title: string
-  template: Template | null
-}
 const query = ref('')
 const applying = ref(false)
+/** A gallery entry is being copied: a second click makes no second copy. */
+const adding = ref(false)
 /** Why the chosen template could not be used; the picker stays open. */
 const errorKey = ref<string | null>(null)
+/** Announced to screen readers once a gallery entry was copied. */
+const notice = ref('')
 const id = useId()
 const templatesRoute = settingsRoute('notes', 'templates')
 
@@ -49,25 +54,45 @@ const open = computed({
   set: (isOpen: boolean) => (isOpen ? templates.openPicker(templates.pickerNoteId) : templates.closePicker()),
 })
 
-const choices = computed<Choice[]>(() => [
-  ...(templates.pickerOffersBlank
-    ? [{ id: 'blank', title: t('templates.picker.blank'), template: null }]
-    : []),
-  ...templates.all.map((template) => ({ id: template.id, title: template.title, template })),
-])
-const matches = computed(() => fuzzyFilter(choices.value, query.value, (choice) => choice.title))
+const gallery = computed(() =>
+  templates.showGallery ? templateCatalog[isLocale(locale.value) ? locale.value : defaultLocale] : []
+)
+const hasChoices = computed(() => templates.all.length > 0 || gallery.value.length > 0)
+const choices = computed(() =>
+  templateChoices({
+    blankTitle: templates.pickerOffersBlank ? t('templates.picker.blank') : null,
+    templates: templates.all,
+    gallery: gallery.value,
+    query: query.value,
+    themeLabel: (theme) => t(`templates.gallery.themes.${theme}`),
+  })
+)
+const matches = computed(() => choices.value.flat)
 const { active, onArrow } = useActiveOption(matches, { keyOf: (choice) => choice.id, resetOn: query })
-const selected = computed(() => matches.value[active.value] ?? null)
-const preview = computed(() => (selected.value?.template ? render(selected.value.template) : null))
+const selected = computed<TemplateChoice | null>(() => matches.value[active.value] ?? null)
+const preview = computed(() => {
+  const choice = selected.value
+  if (choice?.kind === 'template') return render(choice.template)
+  return choice?.kind === 'catalog' ? render(choice.entry) : null
+})
 
-watch(open, (isOpen) => {
-  errorKey.value = null
+watch(open, async (isOpen) => {
+  errorKey.value = isOpen ? templates.pickerErrorKey : null
   if (!isOpen) return
   query.value = ''
-  active.value = 0
+  // After the highlight went back to the first option for the cleared query.
+  await nextTick()
+  const firstGallery = matches.value.findIndex((choice) => choice.kind === 'catalog')
+  active.value = templates.pickerStartsOnGallery && firstGallery >= 0 ? firstGallery : 0
 })
 
 onBeforeUnmount(() => templates.closePicker())
+
+// The list scrolls: the highlighted option stays visible while the arrows move it.
+watch([active, open], async () => {
+  await nextTick()
+  document.getElementById(`${id}-option-${active.value}`)?.scrollIntoView?.({ block: 'nearest' })
+})
 
 /** Up and down arrows move the selection while typing; Enter uses it (not while composing text). */
 function onKeydown(event: KeyboardEvent): void {
@@ -77,13 +102,12 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 async function use(): Promise<void> {
-  if (!selected.value || applying.value) return
+  const choice = selected.value
+  if (!choice || applying.value) return
   applying.value = true
   errorKey.value = null
   try {
-    errorKey.value = selected.value.template
-      ? await useTemplate(selected.value.template)
-      : await createBlank()
+    errorKey.value = choice.kind === 'blank' ? await createBlank() : errorOf(await applyChoice(choice))
   } catch {
     // A local database error: nothing was written, the user may try again.
     errorKey.value = 'templates.picker.errors.failed'
@@ -92,9 +116,12 @@ async function use(): Promise<void> {
   }
 }
 
+function applyChoice(choice: Exclude<TemplateChoice, { kind: 'blank' }>): Promise<ApplyTemplateResult> {
+  return choice.kind === 'template' ? applyTemplate(choice.template.id) : applyCatalogEntry(choice.entry)
+}
+
 /** Message to show when the template could not be used. */
-async function useTemplate(template: Template): Promise<string | null> {
-  const result = await applyTemplate(template.id)
+function errorOf(result: ApplyTemplateResult): string | null {
   return result.status === 'applied' ? null : applyTemplateErrorKeys[result.status]
 }
 
@@ -105,15 +132,28 @@ async function createBlank(): Promise<string | null> {
   templates.closePicker()
   return null
 }
+
+async function addSelected(): Promise<void> {
+  const choice = selected.value
+  if (choice?.kind !== 'catalog' || adding.value) return
+  adding.value = true
+  errorKey.value = null
+  // Cleared first: a status region whose text does not change is not read again.
+  notice.value = ''
+  try {
+    await templates.addFromCatalog(choice.entry)
+    notice.value = t('templates.gallery.addedNotice', { title: choice.entry.title })
+  } catch {
+    errorKey.value = 'templates.gallery.addFailed'
+  } finally {
+    adding.value = false
+  }
+}
 </script>
 
 <template>
   <BaseDialog v-model:open="open" :title="t('templates.picker.title')" size="wide">
-    <div
-      v-if="templates.all.length === 0"
-      class="flex flex-col items-start gap-3"
-      data-testid="template-picker-empty"
-    >
+    <div v-if="!hasChoices" class="flex flex-col items-start gap-3" data-testid="template-picker-empty">
       <p class="text-sm text-cocoa-soft">{{ t('templates.picker.empty') }}</p>
       <BaseButton variant="secondary" :to="templatesRoute" @click="templates.closePicker()">
         {{ t('templates.picker.openSettings') }}
@@ -122,11 +162,7 @@ async function createBlank(): Promise<string | null> {
     <BaseAlert v-if="errorKey" tone="error" class="mb-4" data-testid="template-picker-error">{{
       t(errorKey)
     }}</BaseAlert>
-    <div
-      v-if="templates.all.length > 0"
-      class="flex flex-col gap-3 md:flex-row"
-      data-testid="template-picker"
-    >
+    <div v-if="hasChoices" class="flex flex-col gap-3 md:flex-row" data-testid="template-picker">
       <div class="flex flex-col gap-3 md:w-72 md:shrink-0">
         <div class="flex min-w-0 flex-col gap-1.5">
           <label :for="`${id}-search`" class="text-sm font-semibold">{{
@@ -146,31 +182,15 @@ async function createBlank(): Promise<string | null> {
           />
         </div>
         <p v-if="matches.length === 0" class="text-sm text-cocoa-soft">{{ t('templates.picker.noMatch') }}</p>
-        <ul
+        <TemplateChoiceList
           v-else
-          :id="`${id}-list`"
-          role="listbox"
-          :aria-label="t('templates.picker.list')"
-          class="flex flex-col gap-1"
-        >
-          <li
-            v-for="(choice, index) in matches"
-            :id="`${id}-option-${index}`"
-            :key="choice.id"
-            role="option"
-            :aria-selected="index === active"
-            class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 font-semibold text-cocoa -outline-offset-2 hover:bg-butter aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral"
-            @click="active = index"
-            @dblclick="use"
-          >
-            <component
-              :is="choice.template ? FileText : FilePlus"
-              class="size-4 shrink-0 text-cocoa-soft"
-              aria-hidden="true"
-            />
-            <span class="truncate">{{ choice.title }}</span>
-          </li>
-        </ul>
+          :base-id="id"
+          :groups="choices.groups"
+          :flat="matches"
+          :active="active"
+          @highlight="active = $event"
+          @use="use"
+        />
       </div>
       <section
         v-if="preview"
@@ -189,12 +209,21 @@ async function createBlank(): Promise<string | null> {
         {{ t('templates.picker.blankHint') }}
       </p>
     </div>
+    <p class="sr-only" role="status" data-testid="template-picker-notice">{{ notice }}</p>
     <template #actions>
       <BaseButton variant="secondary" @click="templates.closePicker()">{{
         t('templates.picker.cancel')
       }}</BaseButton>
-      <BaseButton v-if="templates.all.length > 0" :disabled="!selected" :loading="applying" @click="use">
-        {{ selected && !selected.template ? t('templates.picker.createBlank') : t('templates.picker.use') }}
+      <BaseButton
+        v-if="selected?.kind === 'catalog'"
+        variant="secondary"
+        :loading="adding"
+        @click="addSelected"
+      >
+        {{ t('templates.gallery.add') }}
+      </BaseButton>
+      <BaseButton v-if="hasChoices" :disabled="!selected" :loading="applying" @click="use">
+        {{ selected?.kind === 'blank' ? t('templates.picker.createBlank') : t('templates.picker.use') }}
       </BaseButton>
     </template>
   </BaseDialog>

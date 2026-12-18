@@ -21,8 +21,18 @@ export function galleryThemes(entries: readonly CatalogTemplate[]): CatalogTheme
   return catalogThemes.filter((theme) => entries.some((entry) => entry.theme === theme))
 }
 
-function matches(entry: CatalogTemplate, words: readonly string[], filter: GalleryFilter): boolean {
-  const text = foldText(`${entry.title} ${entry.description} ${filter.themeLabel(entry.theme)}`)
+/**
+ * Whether every word of `query` (accents and case ignored) is in the
+ * entry's title, description or translated theme name; an empty query
+ * matches every entry.
+ */
+export function galleryEntryMatches(
+  entry: CatalogTemplate,
+  query: string,
+  themeLabel: (theme: CatalogTheme) => string
+): boolean {
+  const words = foldText(query).split(/\s+/).filter(Boolean)
+  const text = foldText(`${entry.title} ${entry.description} ${themeLabel(entry.theme)}`)
   return words.every((word) => text.includes(word))
 }
 
@@ -31,9 +41,10 @@ function matches(entry: CatalogTemplate, words: readonly string[], filter: Galle
  * the gallery order; themes left without entries are dropped.
  */
 export function filterGallery(entries: readonly CatalogTemplate[], filter: GalleryFilter): GalleryGroup[] {
-  const words = foldText(filter.query).split(/\s+/).filter(Boolean)
   const kept = entries.filter(
-    (entry) => (filter.theme === null || entry.theme === filter.theme) && matches(entry, words, filter)
+    (entry) =>
+      (filter.theme === null || entry.theme === filter.theme) &&
+      galleryEntryMatches(entry, filter.query, filter.themeLabel)
   )
   return catalogThemes
     .map((theme) => ({ theme, entries: kept.filter((entry) => entry.theme === theme) }))
