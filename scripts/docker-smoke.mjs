@@ -2,7 +2,7 @@
 // starts docker/docker-compose.prod.yml with throwaway settings, checks that
 // the app answers through Caddy over HTTPS (headers, cache, compression,
 // sign-up with its e-mail, real-time stream, a scheduled purge run by the
-// worker), then removes everything.
+// worker, a backup restored), then removes everything.
 //   pnpm test:docker
 // Extra `docker build` flags (a TLS-intercepting proxy, for instance):
 //   DOCKER_BUILD_FLAGS="--network host --secret id=build_ca,src=/path/ca.crt" pnpm test:docker
@@ -143,8 +143,10 @@ const workerRunTimeoutMs = 90_000
 async function checkScheduledJobs(compose, env) {
   const list = capture('docker', [...compose, 'exec', '-T', 'app', 'node', 'ace', 'queue:scheduler:list'], env)
   expect(
-    ['purge-sync-mutations', 'purge-agent-activity', 'purge-deleted-accounts'].every((id) => list.includes(id)),
-    'the app schedules the three daily purges'
+    ['backup', 'purge-sync-mutations', 'purge-agent-activity', 'purge-deleted-accounts'].every((id) =>
+      list.includes(id)
+    ),
+    'the app schedules the nightly backup and the three purges'
   )
 
   const sql = 'UPDATE queue_schedules SET next_run_at = (extract(epoch from now()) * 1000)::bigint ' +
@@ -162,6 +164,45 @@ async function checkScheduledJobs(compose, env) {
     await new Promise((resolve) => setTimeout(resolve, 2_000))
   }
   expect(logs.includes('purged stored sync results'), 'the worker runs a due purge')
+}
+
+/** Rows of the stack's database for an SQL count. */
+function sqlCount(compose, env, query) {
+  const output = capture(
+    'docker',
+    [...compose, 'exec', '-T', 'postgres', 'sh', '-c', `psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "${query}"`],
+    env
+  )
+  return Number(output.trim())
+}
+
+/**
+ * Backups (issue #220): the worker backs up the database and the attachment
+ * files and copies them off-site; after the account and a file are lost,
+ * the documented restore (app and worker stopped) brings both back.
+ */
+async function checkBackupAndRestore(compose, env, email) {
+  const userQuery = `SELECT count(*) FROM users WHERE email = '${email}'`
+  const file = '/data/attachments/smoke/file'
+  run('docker', [...compose, 'exec', '-T', 'worker', 'sh', '-c', `mkdir -p /data/attachments/smoke && echo kept > ${file}`], env)
+
+  const backup = capture('docker', [...compose, 'exec', '-T', 'worker', 'node', 'ace', 'backup:run'], env)
+  const name = backup.match(/Backup (\S+) created and copied off-site/)?.[1]
+  expect(name !== undefined, 'the worker takes a backup and copies it off-site')
+  const offsite = capture('docker', [...compose, 'exec', '-T', 'worker', 'ls', `/tmp/offsite/${name}`], env)
+  expect(offsite.includes('database.dump') && offsite.includes('attachments.tar.gz'), 'the off-site copy holds both archives')
+
+  run('docker', [...compose, 'exec', '-T', 'postgres', 'sh', '-c', `psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM users WHERE email = '${email}'"`], env)
+  run('docker', [...compose, 'exec', '-T', 'worker', 'rm', file], env)
+  expect(sqlCount(compose, env, userQuery) === 0, 'the account is lost')
+
+  run('docker', [...compose, 'stop', 'app', 'worker'], env)
+  run('docker', [...compose, 'run', '--rm', '-T', 'worker', 'node', 'ace', 'backup:restore', name, '--force'], env)
+  run('docker', [...compose, 'start', 'app', 'worker'], env)
+
+  expect(sqlCount(compose, env, userQuery) === 1, 'the restore brings the account back')
+  const restored = capture('docker', [...compose, 'exec', '-T', 'worker', 'cat', file], env)
+  expect(restored.trim() === 'kept', 'the restore brings the attachment file back')
 }
 
 /**
@@ -284,6 +325,7 @@ async function checkSignUpAndStream() {
   )
   expect(stream.headers['content-encoding'] === undefined, 'the real-time stream is not compressed')
   expect(stream.body.startsWith(':ok'), 'its first event comes through at once, unbuffered')
+  return email
 }
 
 function smokeSettings(directory) {
@@ -297,7 +339,9 @@ function smokeSettings(directory) {
       DB_PASSWORD: randomBytes(16).toString('hex'),
       SMTP_HOST: 'mailpit',
       SMTP_PORT: '1025',
-    })
+    }) +
+      // Off-site copies to a directory of the worker container (rclone `local` remote).
+      '\nBACKUP_RCLONE_REMOTE=smoke:/tmp/offsite\nRCLONE_CONFIG_SMOKE_TYPE=local\n'
   )
   return path
 }
@@ -331,10 +375,11 @@ async function main() {
     run('docker', [...compose, 'up', '-d', '--no-build', '--wait', '--wait-timeout', '180'], env)
     await checkStack()
     await checkHeadersAndCache()
-    await checkSignUpAndStream()
+    const email = await checkSignUpAndStream()
     await checkIpv6(env)
     await checkForwardedClientAddress(compose, env)
     await checkScheduledJobs(compose, env)
+    await checkBackupAndRestore(compose, env, email)
   } finally {
     spawnSync('docker', [...compose, 'down', '-v', '--remove-orphans'], { cwd: root, stdio: 'inherit', env })
     rmSync(directory, { recursive: true, force: true })

@@ -3,7 +3,7 @@ import logger from '@adonisjs/core/services/logger'
 import { Job } from '@adonisjs/queue'
 import type { JobOptions } from '@adonisjs/queue/types'
 import SyncMutationService from '#services/sync_mutation_service'
-import { purgeJobOptions, retentionDays } from '#helpers/purge_jobs'
+import { nightlyJobOptions, retentionDays } from '#helpers/nightly_jobs'
 
 export interface PurgeSyncMutationsPayload {
   /** Age in days beyond which stored push results are deleted. */
@@ -17,7 +17,7 @@ export interface PurgeSyncMutationsPayload {
  */
 @inject()
 export default class PurgeSyncMutations extends Job<PurgeSyncMutationsPayload> {
-  static options: JobOptions = purgeJobOptions
+  static options: JobOptions = nightlyJobOptions
 
   constructor(private readonly mutations: SyncMutationService) {
     super()

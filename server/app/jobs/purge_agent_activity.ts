@@ -3,7 +3,7 @@ import logger from '@adonisjs/core/services/logger'
 import { Job } from '@adonisjs/queue'
 import type { JobOptions } from '@adonisjs/queue/types'
 import AgentActivityService from '#services/agent_activity_service'
-import { purgeJobOptions, retentionDays } from '#helpers/purge_jobs'
+import { nightlyJobOptions, retentionDays } from '#helpers/nightly_jobs'
 
 export interface PurgeAgentActivityPayload {
   /** Age in days beyond which agent activity is deleted. */
@@ -16,7 +16,7 @@ export interface PurgeAgentActivityPayload {
  */
 @inject()
 export default class PurgeAgentActivity extends Job<PurgeAgentActivityPayload> {
-  static options: JobOptions = purgeJobOptions
+  static options: JobOptions = nightlyJobOptions
 
   constructor(private readonly activity: AgentActivityService) {
     super()

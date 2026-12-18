@@ -1,0 +1,32 @@
+/**
+ * Errors of the backups (`BackupService`), raised to the operator through
+ * the `backup:*` commands and the nightly job, never to an HTTP client.
+ */
+
+/** No backup of that name, locally (or on the off-site remote). */
+export class BackupNotFoundError extends Error {
+  constructor(readonly backup: string) {
+    super(`No backup named ${backup}`)
+  }
+}
+
+/**
+ * A tool the backups run (`pg_dump`, `pg_restore`, `tar`, `rclone`) failed.
+ * The message carries its error output, never the database password (it
+ * goes to the tool through its environment only).
+ */
+export class BackupCommandError extends Error {
+  constructor(
+    readonly tool: string,
+    readonly output: string
+  ) {
+    super(`${tool} failed: ${output.trim().slice(-2000)}`)
+  }
+}
+
+/** The off-site copy was asked for while `BACKUP_RCLONE_REMOTE` is not set. */
+export class BackupRemoteMissingError extends Error {
+  constructor() {
+    super('Set BACKUP_RCLONE_REMOTE to use the off-site copy')
+  }
+}

@@ -56,16 +56,18 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  # Runs the background jobs and the daily schedules of server/start/scheduler.ts
-  # (purges of sync results, agent activity and deleted accounts, whose
-  # attachment files it erases). A run missed while it was down happens once
-  # when it starts again.
+  # Runs the background jobs and the daily schedules of server/start/scheduler.ts:
+  # the backup into the `backups` volume (and off-site with BACKUP_RCLONE_REMOTE),
+  # then the purges of sync results, agent activity and deleted accounts, whose
+  # attachment files it erases. A run missed while it was down happens once
+  # when it starts again. Restore: node ace backup:restore (see its help).
   worker:
     <<: *app
     pull_policy: never
     command: ['node', 'ace', 'queue:work']
     volumes:
       - attachments:/data/attachments
+      - backups:/backups
     # The image's check asks the HTTP server, which a worker does not run.
     healthcheck:
       disable: true
@@ -105,5 +107,7 @@ networks:
 volumes:
   postgres-data:
   attachments:
+  # One directory per backup; copy them off this server (BACKUP_RCLONE_REMOTE).
+  backups:
   caddy-data:
   caddy-config:

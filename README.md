@@ -131,6 +131,20 @@ Depuis **Réglages › Supprimer le compte**, avec le mot de passe (et un code s
 - **Délai de grâce** : 30 jours. Une connexion avec le bon mot de passe (et le bon code) n'ouvre pas de session mais propose « Annuler la suppression ».
 - **Purge** : `node ace accounts:purge-deleted` efface les comptes supprimés depuis plus de 30 jours, avec toutes leurs lignes (cascade) et leurs pièces jointes sur le disque. En production, le worker la lance chaque nuit (job `PurgeDeletedAccounts`, 3 h 45, heure de Paris) ; la commande reste disponible et peut être relancée sans risque.
 
+## Sauvegardes
+
+En production, le worker sauvegarde chaque nuit, à 2 h 30 (heure de Paris) et avant les purges, la base (`pg_dump`) et les pièces jointes dans le volume `backups`, un dossier par sauvegarde. Il garde les 7 dernières et la dernière de chacun des 4 derniers dimanches.
+
+- **Hors du serveur** : avec `BACKUP_RCLONE_REMOTE` et un remote rclone défini par des variables `RCLONE_CONFIG_<NOM>_*`, chaque sauvegarde est aussi copiée hors du serveur, par exemple dans un bucket S3 chiffré par un remote `crypt` (exemple dans `docker/.env.prod.example`). Les sauvegardes retirées par la rotation y sont supprimées par leur nom ; la copie distante n'est jamais un miroir.
+- **À la main** : `node ace backup:run` (avant une mise à jour), `node ace backup:list`.
+- **Restauration** : elle remplace toute la base et toutes les pièces jointes. Les deux archives sont vérifiées avant d'effacer quoi que ce soit. Ajouter `--from-remote` pour une sauvegarde qui n'existe plus que hors du serveur.
+
+```bash
+docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod stop app worker
+docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod run --rm worker node ace backup:restore <nom> --force
+docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod up -d
+```
+
 ## Variables d'environnement
 
 Voir `server/.env.example`. Notables : `APP_URL` (liens des e-mails), `REGISTRATION_OPEN` (fermer l'inscription publique), `MAIL_MAILER` (`smtp` en local, `resend` en production avec `RESEND_API_KEY`).

@@ -62,4 +62,9 @@ export default await Env.create(new URL('../', import.meta.url), {
 
   // Attachments: directory of the stored files (relative to the server root)
   ATTACHMENTS_DIR: Env.schema.string.optional(),
+
+  // Backups (issue #220): local directory (default storage/backups, /backups in the image)
+  // and an optional off-site rclone destination such as `offsite:calepin`
+  BACKUP_DIR: Env.schema.string.optional(),
+  BACKUP_RCLONE_REMOTE: Env.schema.string.optional(),
 })

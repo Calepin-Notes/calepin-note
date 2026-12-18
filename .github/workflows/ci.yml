@@ -43,6 +43,13 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The backup tests run pg_dump against the PostgreSQL 18 service (a client
+      # older than the server refuses) and copy off-site with rclone.
+      - name: PostgreSQL 18 client and rclone
+        run: |
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18 rclone
       - name: Prepare server env
         working-directory: server
         run: cp .env.example .env && node ace generate:key
