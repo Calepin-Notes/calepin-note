@@ -24,4 +24,7 @@ Vérifications (Vitest) :
 
 - chaque thème a de 3 à 5 modèles ;
 - dans chaque langue, un modèle par thème est rendu à une date fixe, avec le titre, les tags et le statut attendus et sans carnet ;
+- un même nom de tag désigne les mêmes modèles dans les deux langues (le cours anglais est tagué `class`, `lecture` reste la note de lecture française) ;
+- un modèle date le titre de sa note de la même façon dans les deux langues (le bilan de la semaine : « Bilan de la semaine {{date:YYYY-MM-DD}} » / « Weekly review … ») ;
+- la tâche pour un agent n'a que le tag `agent` (le tag `brief` reste aux briefs d'écriture) ;
 - les tests de la galerie suivent le nouveau contenu, comme le parcours Playwright.

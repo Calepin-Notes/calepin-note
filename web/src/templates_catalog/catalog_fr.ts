@@ -268,7 +268,7 @@ bloque la fusion de ce qui relève d'une préférence. -->
     description: "Le brief d'une tâche confiée à un agent, avec son compte rendu.",
     body: `---
 title: "Tâche : "
-tags: [agent, brief]
+tags: [agent]
 status: active
 ---
 
@@ -373,7 +373,7 @@ dans « Ensuite » du rapport précédent. -->
     title: 'Bilan de la semaine',
     description: "Ce qui s'est passé, ce que vous en retenez et la semaine qui vient.",
     body: `---
-title: "Semaine du {{date:DD/MM/YYYY}}"
+title: "Bilan de la semaine {{date:YYYY-MM-DD}}"
 tags: [bilan]
 ---
 
