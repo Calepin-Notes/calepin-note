@@ -4,10 +4,12 @@
  * routes through Shield, its static `index.html`, `vite preview` in the
  * end-to-end tests), so they cannot drift apart.
  *
- * `connect-src` is a closed list rather than any `https:` host: an injected
- * script could not send the notes anywhere else. The price: an AI provider
- * at an address of the user's own (the `custom` provider) must be added by
- * the operator in `CSP_CONNECT_EXTRA`.
+ * The barrier against an injected script is `script-src 'self'`: no inline
+ * or third-party script runs. `connect-src` is a closed list rather than any
+ * `https:` host, which narrows where a script could send data with `fetch`
+ * (images may still load from anywhere, so it is no full guard against
+ * leaks). The price: an AI provider at an address of the user's own (the
+ * `custom` provider) must be added by the operator in `CSP_CONNECT_EXTRA`.
  */
 import { anthropicBaseUrl, openAiCompatibleBaseUrls } from './assistant_providers.js'
 import { githubRawOrigin } from './helpers/github_permalink.js'

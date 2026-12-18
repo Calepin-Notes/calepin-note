@@ -46,11 +46,11 @@ const requestTimeoutMs = 10_000
  * `options` adds request options (method, headers, a host name to present)
  * and `body` is sent as is.
  */
-function get(url, options = {}, body = undefined) {
-  const send = url.startsWith('https:') ? request : httpRequest
+function send(url, options = {}, body = undefined) {
+  const open = url.startsWith('https:') ? request : httpRequest
   return new Promise((resolve, reject) => {
     const settings = { rejectUnauthorized: false, timeout: requestTimeoutMs, ...options }
-    const req = send(url, settings, (response) => {
+    const req = open(url, settings, (response) => {
       const chunks = []
       response.on('data', (chunk) => chunks.push(chunk))
       response.on('end', () =>
@@ -74,14 +74,20 @@ function get(url, options = {}, body = undefined) {
 function firstChunk(url, options = {}) {
   return new Promise((resolve, reject) => {
     const settings = { rejectUnauthorized: false, timeout: requestTimeoutMs, ...options }
+    let received = false
     const req = request(url, settings, (response) => {
       response.once('data', (chunk) => {
+        received = true
         resolve({ status: response.statusCode, headers: response.headers, body: chunk.toString('utf8') })
         req.destroy()
       })
+      response.once('end', () => {
+        if (!received) reject(new SmokeError(`${url} ended without a first chunk`))
+      })
     })
     req.on('timeout', () => req.destroy(new SmokeError(`${url} got no answer within ${requestTimeoutMs} ms`)))
-    req.on('error', (error) => (error.code === 'ECONNRESET' ? undefined : reject(error)))
+    // Hanging up after the first chunk resets the connection: only an earlier error counts.
+    req.on('error', (error) => (received ? undefined : reject(error)))
     req.end()
   })
 }
@@ -103,7 +109,7 @@ const sharesPerMinute = 120
 async function checkForwardedClientAddress(compose, env) {
   const statuses = []
   for (let attempt = 0; attempt <= sharesPerMinute; attempt += 1) {
-    statuses.push((await get(`https://localhost:${httpsPort}${sharePath}`)).status)
+    statuses.push((await send(`https://localhost:${httpsPort}${sharePath}`)).status)
   }
   expect(statuses.at(-1) === 429, 'the per-IP limit applies to requests through Caddy')
 
@@ -138,7 +144,7 @@ async function checkIpv6(env) {
   expect(inspect.stdout.trim() === 'true', 'the stack network has IPv6 on')
 
   // Caddy serves the site `localhost` only: present that name (TLS and Host).
-  const health = await get(`https://[::1]:${httpsPort}/health`, {
+  const health = await send(`https://[::1]:${httpsPort}/health`, {
     servername: 'localhost',
     headers: { host: `localhost:${httpsPort}` },
   })
@@ -151,7 +157,7 @@ async function checkIpv6(env) {
  */
 async function waitForProxy(url, attempts = 30) {
   try {
-    return await get(url)
+    return await send(url)
   } catch (error) {
     if (attempts <= 1 || error instanceof SmokeError) throw error
     await new Promise((resolve) => setTimeout(resolve, 1000))
@@ -163,13 +169,13 @@ async function checkStack() {
   const health = await waitForProxy(`https://localhost:${httpsPort}/health`)
   expect(health.status === 200 && JSON.parse(health.body).status === 'ok', 'GET /health answers ok over HTTPS')
 
-  const home = await get(`https://localhost:${httpsPort}/`)
+  const home = await send(`https://localhost:${httpsPort}/`)
   expect(home.status === 200 && home.body.includes('id="app"'), 'GET / serves the web app')
 
-  const api = await get(`https://localhost:${httpsPort}/api/auth/me`)
+  const api = await send(`https://localhost:${httpsPort}/api/auth/me`)
   expect(api.status === 401, 'the API answers and asks for a session')
 
-  const plain = await get(`http://localhost:${httpPort}/`)
+  const plain = await send(`http://localhost:${httpPort}/`)
   expect(plain.status === 308 && plain.headers.location?.startsWith('https://'), 'HTTP redirects to HTTPS')
 }
 
@@ -178,7 +184,7 @@ async function checkStack() {
  * cache of the hashed assets and compression.
  */
 async function checkHeadersAndCache() {
-  const home = await get(`${site}/`)
+  const home = await send(`${site}/`)
   const policy = home.headers['content-security-policy'] ?? ''
   expect(
     policy.includes("default-src 'self'") && policy.includes("frame-ancestors 'none'"),
@@ -193,14 +199,14 @@ async function checkHeadersAndCache() {
 
   const asset = firstAssetPath(home.body)
   expect(asset !== null, 'the SPA document loads a hashed script')
-  const script = await get(`${site}${asset}`, { headers: { 'accept-encoding': 'gzip' } })
+  const script = await send(`${site}${asset}`, { headers: { 'accept-encoding': 'gzip' } })
   expect(script.headers['cache-control']?.includes('immutable'), 'hashed assets are cached for good')
   expect(script.headers['content-encoding'] === 'gzip', 'Caddy compresses the assets')
 }
 
 /** Messages Mailpit caught for `address`. */
 async function mailsTo(address) {
-  const answer = await get(`http://127.0.0.1:${mailpitPort}/api/v1/messages`)
+  const answer = await send(`http://127.0.0.1:${mailpitPort}/api/v1/messages`)
   const { messages } = JSON.parse(answer.body)
   return messages.filter((message) => message.To.some((to) => to.Address === address))
 }
@@ -211,9 +217,9 @@ async function mailsTo(address) {
  * as server-sent events, unbuffered and never compressed (issue #45).
  */
 async function checkSignUpAndStream() {
-  let jar = cookiesFrom((await get(`${site}/api/auth/me`)).headers['set-cookie'])
+  let jar = cookiesFrom((await send(`${site}/api/auth/me`)).headers['set-cookie'])
   const email = `smoke-${randomBytes(4).toString('hex')}@example.test`
-  const signUp = await get(
+  const signUp = await send(
     `${site}/api/auth/register`,
     {
       method: 'POST',

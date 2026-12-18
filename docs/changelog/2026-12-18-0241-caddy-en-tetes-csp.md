@@ -16,7 +16,8 @@ Deuxième tranche de la phase 16 (SPEC §11.16, parapluie #222). Elle reprend #1
     - les fournisseurs d'IA proposés par nom (#133) ;
     - `localhost` et `127.0.0.1`, pour les modèles locaux comme Ollama ou LM Studio ;
     - `CSP_CONNECT_EXTRA`, une nouvelle variable : origines séparées par des virgules, validées au démarrage, pour un service compatible OpenAI à une adresse personnelle.
-  - Le compromis : un script injecté ne peut pas envoyer les notes ailleurs, mais le fournisseur « personnalisé » doit être ajouté par l'administrateur.
+  - La vraie barrière contre un script injecté est `script-src 'self'` : aucun script en ligne ni tiers ne s'exécute. Fermer `connect-src` réduit seulement les adresses joignables par `fetch`. Les images pouvant venir de partout, ce n'est pas une protection complète contre les fuites. Le prix à payer : l'administrateur doit ajouter lui-même le fournisseur « personnalisé ».
+  - Un changement de `CSP_CONNECT_EXTRA` sans nouvelle version de l'app n'atteint pas tout de suite les PWA installées. Le service worker sert `index.html` depuis son cache, avec la politique en vigueur à l'installation. La nouvelle politique arrive avec la version suivante de l'app.
   - Les adresses des fournisseurs passent dans `shared/src/assistant_providers.ts`. Les réglages de l'assistant et la CSP lisent la même liste, donc un fournisseur ajouté est autorisé automatiquement.
 - **`GET /` reçoit enfin les en-têtes de sécurité.** Le middleware des fichiers statiques sert `index.html` avant le routeur, donc avant Shield : la page d'accueil n'avait ni X-Frame-Options, ni nosniff, ni CSP. `config/static.ts` les pose maintenant sur les fichiers `.html` (`app/helpers/static_headers.ts`), avec `Cache-Control: no-cache`.
   - Fichiers hachés de `assets/` : `public, max-age=31536000, immutable`.
