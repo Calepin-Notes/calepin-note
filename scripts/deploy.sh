@@ -27,7 +27,11 @@ env_file=docker/.env.prod
 [ -f "$env_file" ] || fail "$env_file is missing (see docs/deploy.md)"
 
 compose() {
-  docker compose -f docker/docker-compose.prod.yml --env-file "$env_file" "$@"
+  if [ -f docker/docker-compose.local.yml ]; then
+    docker compose -f docker/docker-compose.prod.yml -f docker/docker-compose.local.yml --env-file "$env_file" "$@"
+  else
+    docker compose -f docker/docker-compose.prod.yml --env-file "$env_file" "$@"
+  }
 }
 
 # Sets KEY=value in the env file. The new content goes to a copy (same owner
