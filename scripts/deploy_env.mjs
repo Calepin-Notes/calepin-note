@@ -31,9 +31,9 @@ export function composeAppEnvironment(compose) {
   )
 }
 
-/** Default address range of the compose file's network (`networks.default.ipam`). */
-export function composeSubnet(compose) {
-  return compose.match(/^ {8}- subnet: (.+)$/m)?.[1] ?? null
+/** Address ranges of the compose file's network (`networks.default.ipam`), IPv4 then IPv6. */
+export function composeSubnets(compose) {
+  return [...compose.matchAll(/^ {8}- subnet: (.+)$/gm)].map(([, subnet]) => subnet)
 }
 
 /** Keys set by the `ENV` instructions of a Dockerfile's last stage. */

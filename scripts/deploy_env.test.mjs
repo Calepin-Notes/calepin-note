@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import {
   composeAppEnvironment,
-  composeSubnet,
+  composeSubnets,
   dockerfileEnvKeys,
   envSchemaKeys,
   parseEnvFile,
@@ -40,11 +40,12 @@ test('composeAppEnvironment reads the variables set by the compose file, comment
   ])
 })
 
-test('composeSubnet reads the range of the default network', () => {
-  const compose = 'networks:\n  default:\n    ipam:\n      config:\n        - subnet: 10.1.0.0/24\n'
+test('composeSubnets reads the ranges of the default network', () => {
+  const compose =
+    'networks:\n  default:\n    ipam:\n      config:\n        - subnet: 10.1.0.0/24\n        - subnet: fd00::/64\n'
 
-  assert.equal(composeSubnet(compose), '10.1.0.0/24')
-  assert.equal(composeSubnet('services:\n'), null)
+  assert.deepEqual(composeSubnets(compose), ['10.1.0.0/24', 'fd00::/64'])
+  assert.deepEqual(composeSubnets('services:\n'), [])
 })
 
 test('dockerfileEnvKeys reads the ENV keys of the last stage only', () => {
@@ -72,8 +73,8 @@ test('every required server variable is set by the example, the compose file or 
 
 test('the production example declares only variables the server knows', () => {
   const { required, optional } = envSchemaKeys(read('server/start/env.ts'))
-  // APP_DOMAIN and DOCKER_SUBNET feed the compose file; Node.js itself reads TZ.
-  const known = new Set([...required, ...optional, 'APP_DOMAIN', 'DOCKER_SUBNET', 'TZ'])
+  // APP_DOMAIN and the DOCKER_* settings feed the compose file; Node.js itself reads TZ.
+  const known = new Set([...required, ...optional, 'APP_DOMAIN', 'DOCKER_SUBNET', 'DOCKER_SUBNET_V6', 'DOCKER_IPV6', 'TZ'])
   const declared = [...parseEnvFile(read('docker/.env.prod.example')).keys()]
 
   assert.deepEqual(declared.filter((key) => !known.has(key)), [])
@@ -97,12 +98,20 @@ test('the production example keeps the production settings', () => {
   assert.equal(values.get('MAIL_MAILER'), 'smtp')
 })
 
-test('the app trusts X-Forwarded-For from the compose network only', () => {
+test('the app trusts X-Forwarded-For from the compose network only, IPv4 and IPv6', () => {
   const compose = read('docker/docker-compose.prod.yml')
-  const subnet = composeSubnet(compose)
+  const subnets = composeSubnets(compose)
 
-  assert.equal(composeAppEnvironment(compose).get('TRUSTED_PROXIES'), subnet)
-  assert.equal(subnet, '${DOCKER_SUBNET:-172.30.0.0/24}')
+  assert.equal(composeAppEnvironment(compose).get('TRUSTED_PROXIES'), subnets.join(','))
+  assert.deepEqual(subnets, ['${DOCKER_SUBNET:-172.30.0.0/24}', '${DOCKER_SUBNET_V6:-fd5c:a1e9:0:1::/64}'])
+})
+
+test('the compose network keeps IPv6 on unless the operator turns it off', () => {
+  assert.match(read('docker/docker-compose.prod.yml'), /^ {4}enable_ipv6: \$\{DOCKER_IPV6:-true\}$/m)
+})
+
+test('the production example tells how to keep a $ in a value', () => {
+  assert.match(read('docker/.env.prod.example'), /single quotes/)
 })
 
 test('the image runs the server in production', () => {

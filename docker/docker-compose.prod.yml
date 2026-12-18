@@ -13,7 +13,7 @@ x-app: &app
     DB_HOST: postgres
     DB_PORT: '5432'
     # Only the containers of this stack (Caddy) may report the client address.
-    TRUSTED_PROXIES: ${DOCKER_SUBNET:-172.30.0.0/24}
+    TRUSTED_PROXIES: ${DOCKER_SUBNET:-172.30.0.0/24},${DOCKER_SUBNET_V6:-fd5c:a1e9:0:1::/64}
   # Node.js is not meant to run as PID 1: Docker's init forwards signals.
   init: true
   restart: unless-stopped
@@ -74,11 +74,16 @@ services:
         condition: service_healthy
 
 networks:
-  # Fixed range, trusted by the app for X-Forwarded-For (TRUSTED_PROXIES above).
+  # Fixed ranges, trusted by the app for X-Forwarded-For (TRUSTED_PROXIES above).
+  # IPv6 on: without it Docker relays the host's IPv6 connections to Caddy
+  # from the network gateway, and every IPv6 client would share one address
+  # (and one rate-limit counter).
   default:
+    enable_ipv6: ${DOCKER_IPV6:-true}
     ipam:
       config:
         - subnet: ${DOCKER_SUBNET:-172.30.0.0/24}
+        - subnet: ${DOCKER_SUBNET_V6:-fd5c:a1e9:0:1::/64}
 
 volumes:
   postgres-data:

@@ -6,7 +6,7 @@
 //   DOCKER_BUILD_FLAGS="--network host --secret id=build_ca,src=/path/ca.crt" pnpm test:docker
 import { spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { request } from 'node:https'
 import { request as httpRequest } from 'node:http'
 import { tmpdir } from 'node:os'
@@ -21,6 +21,9 @@ const imageTag = 'smoke'
 const httpPort = process.env.SMOKE_HTTP_PORT ?? '8080'
 const httpsPort = process.env.SMOKE_HTTPS_PORT ?? '8443'
 
+/** A host whose kernel has no IPv6 (some sandboxes) runs the stack without it. */
+const hostHasIpv6 = existsSync('/proc/net/if_inet6')
+
 class SmokeError extends Error {}
 
 function run(command, args, env = process.env) {
@@ -31,11 +34,14 @@ function run(command, args, env = process.env) {
   }
 }
 
+/** A stuck proxy or app fails the test quickly instead of holding the CI job. */
+const requestTimeoutMs = 10_000
+
 /** Status, headers and body of a GET, trusting Caddy's local certificate. */
 function get(url) {
   const send = url.startsWith('https:') ? request : httpRequest
   return new Promise((resolve, reject) => {
-    const req = send(url, { rejectUnauthorized: false }, (response) => {
+    const req = send(url, { rejectUnauthorized: false, timeout: requestTimeoutMs }, (response) => {
       const chunks = []
       response.on('data', (chunk) => chunks.push(chunk))
       response.on('end', () =>
@@ -46,6 +52,7 @@ function get(url) {
         })
       )
     })
+    req.on('timeout', () => req.destroy(new SmokeError(`GET ${url} got no answer within ${requestTimeoutMs} ms`)))
     req.on('error', reject)
     req.end()
   })
@@ -84,8 +91,44 @@ async function checkForwardedClientAddress(compose, env) {
   )
 }
 
+/**
+ * IPv6 is on inside the stack, so Docker hands the host's IPv6 connections to
+ * Caddy with their own source address rather than the gateway's. (A loopback
+ * connection still goes through Docker's relay: the source address itself
+ * can only be seen from another machine.)
+ */
+async function checkIpv6(env) {
+  if (!hostHasIpv6) {
+    console.log('skip - IPv6 checks: this host has no IPv6 (stack started with DOCKER_IPV6=false)')
+    return
+  }
+  const inspect = spawnSync(
+    'docker',
+    ['network', 'inspect', '--format', '{{.EnableIPv6}}', `${project}_default`],
+    { cwd: root, env, encoding: 'utf8' }
+  )
+  expect(inspect.stdout.trim() === 'true', 'the stack network has IPv6 on')
+
+  const health = await get(`https://[::1]:${httpsPort}/health`)
+  expect(health.status === 200, 'GET /health answers over IPv6')
+}
+
+/**
+ * Caddy has no healthcheck: `compose up --wait` returns once it runs, maybe
+ * before it serves its certificate. Connection errors are retried a while.
+ */
+async function waitForProxy(url, attempts = 30) {
+  try {
+    return await get(url)
+  } catch (error) {
+    if (attempts <= 1 || error instanceof SmokeError) throw error
+    await new Promise((resolve) => setTimeout(resolve, 1000))
+    return waitForProxy(url, attempts - 1)
+  }
+}
+
 async function checkStack() {
-  const health = await get(`https://localhost:${httpsPort}/health`)
+  const health = await waitForProxy(`https://localhost:${httpsPort}/health`)
   expect(health.status === 200 && JSON.parse(health.body).status === 'ok', 'GET /health answers ok over HTTPS')
 
   const home = await get(`https://localhost:${httpsPort}/`)
@@ -123,6 +166,7 @@ async function main() {
     CALEPIN_IMAGE_TAG: imageTag,
     HTTP_PORT: httpPort,
     HTTPS_PORT: httpsPort,
+    ...(hostHasIpv6 ? {} : { DOCKER_IPV6: 'false' }),
   }
   const compose = ['compose', '-p', project, '-f', 'docker/docker-compose.prod.yml', '--env-file', envFile]
   const buildFlags = (process.env.DOCKER_BUILD_FLAGS ?? '').split(/\s+/).filter(Boolean)
@@ -130,6 +174,7 @@ async function main() {
     run('docker', ['build', ...buildFlags, '-f', 'docker/Dockerfile', '-t', `calepin-notes:${imageTag}`, '.'])
     run('docker', [...compose, 'up', '-d', '--no-build', '--wait', '--wait-timeout', '180'], env)
     await checkStack()
+    await checkIpv6(env)
     await checkForwardedClientAddress(compose, env)
   } finally {
     spawnSync('docker', [...compose, 'down', '-v', '--remove-orphans'], { cwd: root, stdio: 'inherit', env })
