@@ -46,6 +46,8 @@ test('lists every entry of the interface language, grouped by theme', () => {
     'Personal and journal',
     'Study and learning',
     'Writing and content',
+    'Everyday life',
+    'Freelance and business',
   ])
   expect(entry(wrapper, 'Bug report').text()).toContain('steps to reproduce')
 })
@@ -55,7 +57,7 @@ test('a theme filter keeps only its entries', async () => {
 
   await buttonByText(wrapper, 'Study and learning').trigger('click')
 
-  expect(entryTitles(wrapper)).toEqual(['Reading note', 'Concept note'])
+  expect(entryTitles(wrapper)).toEqual(['Lecture notes', 'Reading note', 'Concept note', 'Study sheet'])
   expect(buttonByText(wrapper, 'Study and learning').attributes('aria-pressed')).toBe('true')
   expect(buttonByText(wrapper, 'All').attributes('aria-pressed')).toBe('false')
   await buttonByText(wrapper, 'All').trigger('click')
@@ -66,10 +68,15 @@ test('the search covers titles, descriptions and theme names', async () => {
   const wrapper = mountWithStores(TemplateGallery)
   const search = wrapper.get('input')
 
-  await search.setValue('QUOTES')
+  await search.setValue('KEY IDEAS')
   expect(entryTitles(wrapper)).toEqual(['Reading note'])
-  await search.setValue('writing')
-  expect(entryTitles(wrapper)).toEqual(['Page spec'])
+  await search.setValue('freelance')
+  expect(entryTitles(wrapper)).toEqual([
+    'Client sheet',
+    'Mission brief and quote',
+    'Prospect follow-up',
+    'Sales call',
+  ])
 })
 
 test('says when nothing matches', async () => {
