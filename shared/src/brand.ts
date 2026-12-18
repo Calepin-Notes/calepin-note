@@ -25,10 +25,10 @@ export const brand = {
    */
   desktopIdentifier: "app.calepin-notes.desktop",
   /** Production domain. Runtime URLs come from APP_URL; this is the default. */
-  domain: "calepin-notes.app",
+  domain: "calepinnotes.com",
   /** Default sender for transactional e-mails. */
   mailFrom: {
-    address: "no-reply@calepin-notes.app",
+    address: "no-reply@calepinnotes.com",
     name: "Calepin Notes",
   },
   /** Provisional tagline, per locale. */
