@@ -32,12 +32,13 @@ export class BackupRemoteMissingError extends Error {
 }
 
 /**
- * The attachments root of a restore is the filesystem root, the app's own
- * directory or one of its ancestors (an empty or wrong `ATTACHMENTS_DIR`):
- * emptying it would erase the app, so the restore stops before anything.
+ * The attachments root of a restore is the filesystem root, or the app's own
+ * directory, the backup directory or one of their ancestors (an empty or
+ * wrong `ATTACHMENTS_DIR`): emptying it would erase the app or the backups,
+ * so the restore stops before anything.
  */
 export class BackupUnsafeRootError extends Error {
   constructor(readonly root: string) {
-    super(`Refusing to restore attachments into ${root}: check ATTACHMENTS_DIR`)
+    super(`Refusing to restore attachments into ${root}: check ATTACHMENTS_DIR and BACKUP_DIR`)
   }
 }

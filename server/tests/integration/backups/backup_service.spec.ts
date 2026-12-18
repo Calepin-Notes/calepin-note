@@ -136,6 +136,19 @@ test.group('BackupService', (group) => {
     assert.instanceOf(error, BackupUnsafeRootError)
   })
 
+  test('refuses an attachments root that holds the backups', async ({ assert }) => {
+    // The backups under the test's own attachments directory: should the
+    // guard ever fail, only these temporary directories are emptied.
+    env.set('BACKUP_DIR', join(attachmentsDir, 'backups'))
+    const backups = await app.container.make(BackupService)
+    const name = await backups.create()
+
+    const error = await backups.restore(name).catch((failure: unknown) => failure)
+
+    assert.instanceOf(error, BackupUnsafeRootError)
+    assert.deepEqual(await backups.list(), [name])
+  })
+
   test('an unknown name is not a backup', async ({ assert }) => {
     const backups = await app.container.make(BackupService)
 

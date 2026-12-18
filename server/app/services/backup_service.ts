@@ -229,7 +229,8 @@ export default class BackupService {
    */
   async restore(name: string, options: { fromRemote?: boolean } = {}): Promise<void> {
     const root = this.attachments.root
-    if (isUnsafeRestoreRoot(root, app.makePath())) {
+    // Emptying the root must never take the app or the local backups with it.
+    if (isUnsafeRestoreRoot(root, [app.makePath(), this.directory])) {
       throw new BackupUnsafeRootError(root)
     }
     if (options.fromRemote) {
