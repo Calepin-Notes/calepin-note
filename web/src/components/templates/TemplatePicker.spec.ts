@@ -269,7 +269,10 @@ test('Enter on the blank note creates an empty note, opens it and closes the pic
 
   const navigation = useNavigationStore()
   await eventually(() => expect(navigation.openNoteId).not.toBeNull())
-  expect(useNotesStore().byId.get(navigation.openNoteId ?? '')).toMatchObject({ title: '', excerpt: '' })
+  // The note list follows the database a moment after the note is opened.
+  await eventually(() =>
+    expect(useNotesStore().byId.get(navigation.openNoteId ?? '')).toMatchObject({ title: '', excerpt: '' })
+  )
   await eventually(() => expect(useTemplatesStore().pickerOpen).toBe(false))
 })
 

@@ -115,11 +115,7 @@ async function createBlank(): Promise<string | null> {
       data-testid="template-picker-empty"
     >
       <p class="text-sm text-cocoa-soft">{{ t('templates.picker.empty') }}</p>
-      <BaseButton
-        variant="secondary"
-        :to="templatesRoute"
-        @click="templates.closePicker()"
-      >
+      <BaseButton variant="secondary" :to="templatesRoute" @click="templates.closePicker()">
         {{ t('templates.picker.openSettings') }}
       </BaseButton>
     </div>

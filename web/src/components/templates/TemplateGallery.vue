@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Check, Eye, Plus } from 'lucide-vue-next'
 import { defaultLocale, isLocale } from '@calepin/shared'
 import { templateCatalog, type CatalogTemplate, type CatalogTheme } from '@/templates_catalog/catalog'
 import { filterGallery, galleryThemes } from '@/helpers/template_gallery'
 import { useTemplatesStore } from '@/stores/templates'
+import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import TemplateGalleryPreview from './TemplateGalleryPreview.vue'
@@ -23,6 +24,9 @@ const theme = ref<CatalogTheme | null>(null)
 const previewed = ref<CatalogTemplate | null>(null)
 const previewOpen = ref(false)
 const notice = ref('')
+/** Why the last copy failed (a local database error); `null` once it worked. */
+const errorKey = ref<string | null>(null)
+const uid = useId()
 
 const entries = computed(() => templateCatalog[isLocale(locale.value) ? locale.value : defaultLocale])
 const themes = computed(() => galleryThemes(entries.value))
@@ -41,8 +45,13 @@ function preview(entry: CatalogTemplate): void {
 }
 
 async function add(entry: CatalogTemplate): Promise<void> {
-  await templates.addFromCatalog(entry)
-  notice.value = t('templates.gallery.addedNotice', { title: entry.title })
+  errorKey.value = null
+  try {
+    await templates.addFromCatalog(entry)
+    notice.value = t('templates.gallery.addedNotice', { title: entry.title })
+  } catch {
+    errorKey.value = 'templates.gallery.addFailed'
+  }
 }
 </script>
 
@@ -50,11 +59,11 @@ async function add(entry: CatalogTemplate): Promise<void> {
   <section
     id="template-gallery"
     class="flex scroll-mt-4 flex-col gap-3"
-    aria-labelledby="template-gallery-title"
+    :aria-labelledby="`${uid}-title`"
     data-testid="template-gallery"
   >
     <div class="flex flex-col gap-1">
-      <h3 id="template-gallery-title" class="font-display text-base font-semibold text-cocoa">
+      <h3 :id="`${uid}-title`" class="font-display text-base font-semibold text-cocoa">
         {{ t('templates.gallery.title') }}
       </h3>
       <p class="text-sm text-cocoa-soft">{{ t('templates.gallery.description') }}</p>
@@ -79,9 +88,9 @@ async function add(entry: CatalogTemplate): Promise<void> {
       v-for="group in groups"
       :key="group.theme"
       class="flex flex-col gap-2"
-      :aria-labelledby="`gallery-theme-${group.theme}`"
+      :aria-labelledby="`${uid}-${group.theme}`"
     >
-      <h4 :id="`gallery-theme-${group.theme}`" class="text-sm font-semibold text-cocoa-soft">
+      <h4 :id="`${uid}-${group.theme}`" class="text-sm font-semibold text-cocoa-soft">
         {{ themeLabel(group.theme) }}
       </h4>
       <ul class="grid gap-2 sm:grid-cols-2">
@@ -92,7 +101,7 @@ async function add(entry: CatalogTemplate): Promise<void> {
           data-testid="gallery-entry"
         >
           <div class="flex items-start justify-between gap-2">
-            <span :id="`gallery-entry-${entry.key}`" class="font-semibold text-cocoa">{{ entry.title }}</span>
+            <span :id="`${uid}-${entry.key}`" class="font-semibold text-cocoa">{{ entry.title }}</span>
             <span
               v-if="templates.catalogKeys.has(entry.key)"
               class="inline-flex shrink-0 items-center gap-1 rounded-pill bg-mint px-1.5 font-mono text-xs text-cocoa"
@@ -104,19 +113,11 @@ async function add(entry: CatalogTemplate): Promise<void> {
           </div>
           <p class="text-sm text-cocoa-soft">{{ entry.description }}</p>
           <div class="mt-auto flex flex-wrap gap-2">
-            <BaseButton
-              variant="secondary"
-              :aria-describedby="`gallery-entry-${entry.key}`"
-              @click="preview(entry)"
-            >
+            <BaseButton variant="secondary" :aria-describedby="`${uid}-${entry.key}`" @click="preview(entry)">
               <Eye class="size-4" aria-hidden="true" />
               {{ t('templates.gallery.preview') }}
             </BaseButton>
-            <BaseButton
-              variant="secondary"
-              :aria-describedby="`gallery-entry-${entry.key}`"
-              @click="add(entry)"
-            >
+            <BaseButton variant="secondary" :aria-describedby="`${uid}-${entry.key}`" @click="add(entry)">
               <Plus class="size-4" aria-hidden="true" />
               {{ t('templates.gallery.add') }}
             </BaseButton>
@@ -124,6 +125,7 @@ async function add(entry: CatalogTemplate): Promise<void> {
         </li>
       </ul>
     </section>
+    <BaseAlert v-if="errorKey" tone="error" data-testid="gallery-error">{{ t(errorKey) }}</BaseAlert>
     <p class="sr-only" role="status" data-testid="gallery-notice">{{ notice }}</p>
     <TemplateGalleryPreview v-model:open="previewOpen" :entry="previewed" @add="add" />
   </section>

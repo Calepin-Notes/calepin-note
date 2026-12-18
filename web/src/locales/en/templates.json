@@ -87,7 +87,8 @@
       "add": "Add to my templates",
       "added": "Added",
       "addedNotice": "“{title}” was added to your templates.",
-      "close": "Close"
+      "close": "Close",
+      "addFailed": "The template could not be added. Try again."
     }
   }
 }

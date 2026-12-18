@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import {
   buttonByText,
   cleanUpLibraryTest,
@@ -125,4 +125,18 @@ test('previews an entry as the note it creates, and adds it from the preview', a
   await eventually(() =>
     expect(useTemplatesStore().all.map((template) => template.catalog_key)).toEqual(['reading-note'])
   )
+})
+
+test('says when an entry could not be added', async () => {
+  const wrapper = mountWithStores(TemplateGallery)
+  vi.spyOn(useTemplatesStore(), 'addFromCatalog').mockRejectedValueOnce(new Error('quota'))
+
+  await entryButton(wrapper, 'Bug report', 'Add to my templates').trigger('click')
+
+  await eventually(() =>
+    expect(wrapper.get('[data-testid="gallery-error"]').text()).toBe(
+      'The template could not be added. Try again.'
+    )
+  )
+  expect(wrapper.get('[data-testid="gallery-notice"]').text()).toBe('')
 })

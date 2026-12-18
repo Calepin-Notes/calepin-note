@@ -19,20 +19,20 @@ test.group('Sync: catalog_key of templates', (group) => {
       mutation({
         entity: 'templates',
         id,
-        data: templatePayload(id, { catalog_key: 'work.meeting' }),
+        data: templatePayload(id, { catalog_key: 'work-meeting' }),
       }),
     ])
 
     assert.equal((response.body() as SyncPushResponse).results[0]?.status, 'accepted')
     const row = await db.from('templates').where('id', id).first()
-    assert.equal(row.catalog_key, 'work.meeting')
+    assert.equal(row.catalog_key, 'work-meeting')
   })
 
   test('an update without the key keeps it', async ({ client, assert }) => {
     const user = await UserFactory.create()
     const template = await TemplateFactory.merge({
       userId: user.id,
-      catalogKey: 'dev.bug',
+      catalogKey: 'dev-bug',
     }).create()
     const data = templatePayload(template.id, { title: 'Edited' })
     delete data.catalog_key
@@ -43,7 +43,7 @@ test.group('Sync: catalog_key of templates', (group) => {
 
     const row = await db.from('templates').where('id', template.id).first()
     assert.equal(row.title, 'Edited')
-    assert.equal(row.catalog_key, 'dev.bug')
+    assert.equal(row.catalog_key, 'dev-bug')
   })
 
   test('a key longer than the limit is rejected as invalid, nothing stored', async ({
@@ -65,18 +65,37 @@ test.group('Sync: catalog_key of templates', (group) => {
     assert.isNull(await db.from('templates').where('id', id).first())
   })
 
+  test('a key outside the gallery format is rejected as invalid', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    const id = uuidv7()
+
+    const response = await pushAs(client, user, [
+      mutation({
+        entity: 'templates',
+        id,
+        data: templatePayload(id, { catalog_key: 'Bug Report/../x' }),
+      }),
+    ])
+
+    assert.containsSubset((response.body() as SyncPushResponse).results[0], {
+      status: 'rejected',
+      reason: 'invalid',
+    })
+    assert.isNull(await db.from('templates').where('id', id).first())
+  })
+
   test('a pull returns the key', async ({ client, assert }) => {
     const user = await UserFactory.create()
     const template = await TemplateFactory.merge({
       userId: user.id,
-      catalogKey: 'life.trip',
+      catalogKey: 'life-trip',
     }).create()
 
     const response = await pullAs(client, user)
 
     const [change] = (response.body() as SyncPullResponse).changes
     assert.equal(change?.data.id, template.id)
-    assert.equal((change?.data as { catalog_key?: string }).catalog_key, 'life.trip')
+    assert.equal((change?.data as { catalog_key?: string }).catalog_key, 'life-trip')
   })
 
   test("another user's template is treated as nonexistent", async ({ client, assert }) => {
@@ -89,7 +108,7 @@ test.group('Sync: catalog_key of templates', (group) => {
         entity: 'templates',
         id: template.id,
         baseRevision: 1,
-        data: templatePayload(template.id, { catalog_key: 'work.meeting' }),
+        data: templatePayload(template.id, { catalog_key: 'work-meeting' }),
       }),
     ])
 

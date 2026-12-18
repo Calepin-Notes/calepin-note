@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
+  catalogKeyPattern,
   entityFieldLimits,
   locales,
   noteStatuses,
@@ -22,7 +23,7 @@ describe.each(locales)('gallery in %s', (locale) => {
     const keys = entries.map((entry) => entry.key)
     expect(new Set(keys).size).toBe(keys.length)
     for (const key of keys) {
-      expect(key).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+      expect(key).toMatch(catalogKeyPattern)
       expect(key.length).toBeLessThanOrEqual(entityFieldLimits.catalogKey)
     }
   })

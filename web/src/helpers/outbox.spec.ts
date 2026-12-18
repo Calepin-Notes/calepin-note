@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { buildMutation, entityKey, mutationData, outboxEntry, toOutboxEntryV2 } from './outbox'
-import { buildNotebook } from './entities'
+import { buildNotebook, buildTemplate } from './entities'
 
 const notebook = buildNotebook(
   { userId: 'u', id: 'b', now: '2026-12-08T00:00:00.000Z' },
@@ -50,4 +50,19 @@ test('a v1 entry keeps only its reference to the entity', () => {
   const v1 = { seq: 3, ...buildMutation('notebooks', notebook, 'm1') }
 
   expect(toOutboxEntryV2(v1)).toEqual({ seq: 3, entity: 'notebooks', id: 'b', mutation_id: 'm1' })
+})
+
+test('a template sends its gallery key only once it has one (older servers refuse the field)', () => {
+  const context = { userId: 'u', id: 't1', now: '2026-12-18T10:00:00.000Z' }
+
+  const own = mutationData(buildTemplate(context, { title: 'Daily' }))
+  const copy = mutationData(buildTemplate(context, { title: 'Bug', catalogKey: 'bug-report' }))
+
+  expect(own).not.toHaveProperty('catalog_key')
+  expect(own).toHaveProperty('title', 'Daily')
+  expect(copy).toHaveProperty('catalog_key', 'bug-report')
+})
+
+test('other null fields are still sent', () => {
+  expect(mutationData(notebook)).toHaveProperty('parent_id', null)
 })

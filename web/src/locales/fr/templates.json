@@ -87,7 +87,8 @@
       "add": "Ajouter à mes modèles",
       "added": "Ajouté",
       "addedNotice": "« {title} » a été ajouté à vos modèles.",
-      "close": "Fermer"
+      "close": "Fermer",
+      "addFailed": "Le modèle n'a pas pu être ajouté. Réessayez."
     }
   }
 }

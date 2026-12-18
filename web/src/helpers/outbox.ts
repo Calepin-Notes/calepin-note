@@ -10,6 +10,14 @@ export interface NewOutboxEntry {
 /** Fields always set by the server, never sent in a mutation (SPEC §5). */
 const serverOwnedFields = ['id', 'user_id', 'revision', 'sync_seq'] as const
 
+/**
+ * Fields added after the first release, left out of a mutation while they
+ * are null: a server older than the client (a rolling deploy, a desktop app
+ * ahead of its server) refuses unknown keys, and leaving out a field keeps
+ * its stored value. They are never cleared once set.
+ */
+const omittedWhenNull: ReadonlySet<string> = new Set(['catalog_key'])
+
 export function outboxEntry(entity: SyncEntity, id: string, mutationId: string): NewOutboxEntry {
   return { entity, id, mutation_id: mutationId }
 }
@@ -25,7 +33,11 @@ export function entityKey(entity: SyncEntity, id: string): string {
  */
 export function mutationData(record: SyncedEntityBase): Record<string, unknown> {
   const owned = new Set<string>(serverOwnedFields)
-  return Object.fromEntries(Object.entries(record).filter(([key]) => !owned.has(key)))
+  return Object.fromEntries(
+    Object.entries(record).filter(
+      ([key, value]) => !owned.has(key) && !(value === null && omittedWhenNull.has(key))
+    )
+  )
 }
 
 /**

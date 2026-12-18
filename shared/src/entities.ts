@@ -86,6 +86,9 @@ export interface NoteTag extends SyncedEntityBase {
   tag_id: Uuid
 }
 
+/** Shape of a gallery key: lowercase words joined by hyphens (`bug-report`). */
+export const catalogKeyPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/
+
 export interface Template extends SyncedEntityBase {
   title: string
   body: string
