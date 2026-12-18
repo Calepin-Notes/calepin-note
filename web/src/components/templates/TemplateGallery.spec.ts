@@ -57,7 +57,7 @@ test('a theme filter keeps only its entries', async () => {
 
   await buttonByText(wrapper, 'Study and learning').trigger('click')
 
-  expect(entryTitles(wrapper)).toEqual(['Lecture notes', 'Reading note', 'Concept note', 'Revision sheet'])
+  expect(entryTitles(wrapper)).toEqual(['Lecture notes', 'Reading note', 'Concept note', 'Study sheet'])
   expect(buttonByText(wrapper, 'Study and learning').attributes('aria-pressed')).toBe('true')
   expect(buttonByText(wrapper, 'All').attributes('aria-pressed')).toBe('false')
   await buttonByText(wrapper, 'All').trigger('click')

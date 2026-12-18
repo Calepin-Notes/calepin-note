@@ -399,7 +399,7 @@ not copy. -->
     key: 'monthly-review',
     theme: 'personal',
     title: 'Monthly review',
-    description: 'The month in a few lines: highlights, numbers and the course for the next one.',
+    description: 'The month in a few lines: highlights, numbers and the plan for next month.',
     body: `---
 title: "Review {{date:MMMM YYYY}}"
 tags: [review]
@@ -421,7 +421,7 @@ gives, do not work out others. -->
 
 - 
 
-## Course for next month
+## Plan for next month
 
 - [ ] 
 `,
@@ -551,10 +551,10 @@ related notes with [[ ]] when they exist. -->
   {
     key: 'revision-sheet',
     theme: 'learning',
-    title: 'Revision sheet',
+    title: 'Study sheet',
     description: 'The core of a chapter on one page, with questions to test yourself.',
     body: `---
-title: "Sheet: "
+title: "Study: "
 tags: [revision]
 ---
 
@@ -785,7 +785,7 @@ number or a password. -->
     key: 'home-project',
     theme: 'life',
     title: 'Home project',
-    description: 'Works or fitting out: measurements, purchases, quotes and steps.',
+    description: 'Renovation or furnishing: measurements, purchases, quotes and steps.',
     body: `---
 title: "Project: "
 tags: [home]
@@ -851,7 +851,7 @@ advice. -->
     key: 'client-sheet',
     theme: 'business',
     title: 'Client sheet',
-    description: 'Contacts, context, engagements and the history of exchanges.',
+    description: 'Contacts, context, projects and the history of exchanges.',
     body: `---
 title: "Client: "
 tags: [client]
@@ -868,7 +868,7 @@ tags: [client]
 
 ## Context
 
-## Engagements
+## Projects
 
 - 
 

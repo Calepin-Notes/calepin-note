@@ -385,7 +385,7 @@ résume, ne recopie pas. -->
 
 - 
 
-## Ce dont je suis content
+## Ce qui m'a plu
 
 - 
 
@@ -555,7 +555,7 @@ notes voisines avec [[ ]] quand elles existent. -->
     key: 'revision-sheet',
     theme: 'learning',
     title: 'Fiche de révision',
-    description: "L'essentiel d'un chapitre sur une page, avec des questions pour s'interroger.",
+    description: "L'essentiel d'un chapitre sur une page, avec des questions d'entraînement.",
     body: `---
 title: "Fiche : "
 tags: [révision]
@@ -575,7 +575,7 @@ répondre sans relire le cours, et mets les réponses à part. -->
 
 - 
 
-## Questions pour s'interroger
+## Questions d'entraînement
 
 1. 
 
@@ -729,7 +729,7 @@ tags: [recette]
 étape. -->
 # {{title}}
 
-- Pour : personnes
+- Nombre de personnes :
 - Préparation :
 - Cuisson :
 
