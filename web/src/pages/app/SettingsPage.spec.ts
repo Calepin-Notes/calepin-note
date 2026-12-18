@@ -1,10 +1,11 @@
 import { afterEach, expect, test } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { testI18n } from '@/test/i18n'
 import { useStorageStore } from '@/stores/storage'
 import { resetTheme } from '@/composables/useTheme'
+import type { SettingsTab } from '@/helpers/settings_tabs'
 import SettingsPage from './SettingsPage.vue'
 
 afterEach(() => {
@@ -13,27 +14,63 @@ afterEach(() => {
   resetTheme()
 })
 
-async function mountPage(pinia: Pinia = createPinia()) {
+async function mountPage(pinia: Pinia = createPinia(), tab: SettingsTab = 'account') {
   const router = createRouter({
     history: createMemoryHistory(),
     routes: [
       { path: '/', name: 'home', component: { render: () => null } },
-      { path: '/settings', name: 'settings', component: SettingsPage },
+      { path: '/settings/:tab', name: 'settings', component: SettingsPage },
     ],
   })
-  await router.push({ name: 'settings' })
+  await router.push({ name: 'settings', params: { tab } })
   const wrapper = mount(SettingsPage, { global: { plugins: [testI18n(), pinia, router] } })
   await flushPromises()
   return { wrapper, router }
 }
 
-test('shows its title, the appearance, storage and templates sections', async () => {
+const headings = (wrapper: VueWrapper) => wrapper.findAll('h2').map((heading) => heading.text())
+
+test('shows its title and a link per tab, without the desktop-only one on the web', async () => {
   const { wrapper } = await mountPage()
 
   expect(wrapper.get('h1').text()).toBe('Settings')
-  expect(wrapper.findAll('h2').map((heading) => heading.text())).toEqual(
-    expect.arrayContaining(['Appearance', 'Storage and offline', 'Templates', 'Security'])
-  )
+  expect(wrapper.get('nav[aria-label="Settings sections"]').findAll('a').map((link) => link.text())).toEqual([
+    'Account',
+    'Appearance',
+    'Notes',
+    'Shortcuts',
+    'AI and agents',
+    'About',
+  ])
+})
+
+test.each<[SettingsTab, string[]]>([
+  ['account', ['Account', 'Security', 'Delete account']],
+  ['appearance', ['Appearance']],
+  ['notes', ['Storage and offline', 'Import', 'Templates']],
+  ['shortcuts', ['Keyboard shortcuts']],
+  ['ai', ['AI assistant', 'AI agents']],
+  ['about', ['Legal information']],
+])('the %s tab shows its sections only', async (tab, titles) => {
+  const { wrapper } = await mountPage(createPinia(), tab)
+
+  expect(headings(wrapper)).toEqual(titles)
+})
+
+test('marks the open tab as the current page', async () => {
+  const { wrapper } = await mountPage(createPinia(), 'notes')
+
+  expect(wrapper.get('[aria-current="page"]').text()).toBe('Notes')
+})
+
+test('opens another tab from its link', async () => {
+  const { wrapper, router } = await mountPage()
+
+  await wrapper.get('[data-testid="settings-tab-ai"]').trigger('click')
+  await flushPromises()
+
+  expect(router.currentRoute.value.fullPath).toBe('/settings/ai')
+  expect(headings(wrapper)).toContain('AI assistant')
 })
 
 test('leads back to the notes', async () => {
@@ -62,7 +99,7 @@ test('shows the answer of the first-launch request made while it was opening', a
   const pinia = createPinia()
   setActivePinia(pinia)
   void useStorageStore().requestOnFirstLaunch()
-  const { wrapper } = await mountPage(pinia)
+  const { wrapper } = await mountPage(pinia, 'notes')
   expect(wrapper.get('[data-testid="storage-persistence"]').text()).toContain('Loading…')
 
   persisted = true
@@ -70,10 +107,4 @@ test('shows the answer of the first-launch request made while it was opening', a
   await flushPromises()
 
   expect(wrapper.get('[data-testid="storage-persistence-state"]').text()).toBe('Granted')
-})
-
-test('ends with the account deletion section', async () => {
-  const { wrapper } = await mountPage()
-
-  expect(wrapper.findAll('h2').at(-1)?.text()).toBe('Delete account')
 })

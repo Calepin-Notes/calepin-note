@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signIn, signUp } from './session'
+import { openSettingsTab } from './settings'
 
 let email: string
 
@@ -19,7 +20,7 @@ const section = (page: Page) => page.getByTestId('shortcuts-section')
 const row = (page: Page, id: string) => section(page).locator(`[data-command="${id}"]`)
 
 async function openShortcutSettings(page: Page): Promise<void> {
-  await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'Shortcuts')
   await expect(section(page)).toBeVisible()
 }
 

@@ -25,7 +25,7 @@ beforeEach(async () => {
     history: createMemoryHistory(),
     routes: [
       { path: '/', name: 'home', component: { render: () => null } },
-      { path: '/settings', name: 'settings', component: { render: () => null } },
+      { path: '/settings/:tab', name: 'settings', component: { render: () => null } },
     ],
   })
   await router.push({ name: 'home' })
@@ -72,7 +72,7 @@ test('leads to the settings when there is no template', async () => {
   await picker.get('[data-testid="template-picker-empty"] a').trigger('click')
   await flushPromises()
 
-  expect(router.currentRoute.value.fullPath).toBe('/settings#templates')
+  expect(router.currentRoute.value.fullPath).toBe('/settings/notes#templates')
   expect(useTemplatesStore().pickerOpen).toBe(false)
 })
 

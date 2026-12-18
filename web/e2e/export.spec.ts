@@ -3,6 +3,7 @@ import { expect, test, type Browser, type Download, type Page } from '@playwrigh
 import { strFromU8, unzipSync } from 'fflate'
 import { brand } from '@calepin/shared'
 import { signIn, signUp } from './session'
+import { openSettingsTab } from './settings'
 
 let email: string
 
@@ -68,7 +69,7 @@ async function unzipDownload(download: Download): Promise<Record<string, string>
 }
 
 async function exportEverything(page: Page): Promise<Download> {
-  await sidebar(page).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'Notes')
   const download = await downloadOf(page, () =>
     page.getByRole('button', { name: 'Export everything' }).click()
   )
@@ -110,7 +111,7 @@ test('download the full account export built by the server', async ({ page }) =>
   await createNotebook(page, `Archive ${id}`)
   await createNote(page, `Server copy ${id}`, '# Kept\n\nby the server')
   await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
-  await sidebar(page).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'Notes')
 
   const download = await downloadOf(page, () =>
     page.getByRole('button', { name: 'Download full export (server)' }).click()

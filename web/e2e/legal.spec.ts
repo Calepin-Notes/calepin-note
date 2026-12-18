@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { violations } from './axe'
 import { signUp } from './session'
+import { openSettingsTab } from './settings'
 
 /**
  * Legal pages (SPEC §9): terms, privacy policy and legal notice, reachable
@@ -44,7 +45,7 @@ test('an unknown legal page says it does not exist', async ({ page }) => {
 
 test('a signed-in user opens the terms from the settings', async ({ page }) => {
   await signUp(page, 'legal')
-  await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'About')
 
   await page.getByTestId('settings-legal-links').getByRole('link', { name: 'Terms of use' }).click()
 

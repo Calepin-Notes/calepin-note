@@ -14,6 +14,7 @@ import {
 } from '@calepin/shared/brand'
 import { waitForMailLink } from './mailpit'
 import { signIn, signUp } from './session'
+import { openSettingsTab } from './settings'
 
 /** `#RRGGBB` as the browser reports a computed color. */
 function rgb(hex: string): string {
@@ -26,7 +27,7 @@ const pageBackground = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)
 
 async function openAppearanceSettings(page: Page): Promise<void> {
-  await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'Appearance')
   await expect(appearance(page)).toBeVisible()
 }
 

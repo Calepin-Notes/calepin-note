@@ -460,7 +460,7 @@ test('sidebar sections fold and stay folded, search buttons scope the palette, a
   await expect(sidebar(page).getByRole('button', { name: 'On hold' })).toBeVisible()
 
   await sidebar(page).getByRole('link', { name: 'Templates' }).click()
-  await expect(page).toHaveURL(/\/settings#templates$/)
+  await expect(page).toHaveURL(/\/settings\/notes#templates$/)
   await expect(page.getByTestId('templates-settings')).toBeInViewport()
   await expect(page.getByTestId('sync-indicator')).toHaveCount(1)
 })

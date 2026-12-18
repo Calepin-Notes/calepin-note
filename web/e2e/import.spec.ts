@@ -6,6 +6,7 @@ import { expect, test, type Download, type Page } from '@playwright/test'
 import { strFromU8, unzipSync } from 'fflate'
 import { attachmentStatus, expectImageShown, pngBuffer } from './image'
 import { signIn, signUp } from './session'
+import { openSettingsTab } from './settings'
 
 let email: string
 
@@ -53,7 +54,7 @@ async function createNotebook(page: Page, name: string): Promise<void> {
 
 /** Opens the settings with `target` chosen as the notebook to import into. */
 async function openImport(page: Page, target: string): Promise<void> {
-  await sidebar(page).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'Notes')
   await page.getByLabel('Import into').selectOption({ label: target })
 }
 
@@ -249,7 +250,7 @@ test('import the ZIP of an exported notebook under another notebook', async ({ p
   await page.reload()
   await expand(page, target)
   await expect(notebookRow(page, source)).toHaveCount(2)
-  await sidebar(page).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'Notes')
   const nested = `${target} / ${source} / Travail / Projets`
   await expect(page.getByLabel('Import into').locator('option', { hasText: nested })).toHaveCount(1)
 })
@@ -265,7 +266,7 @@ async function pretendPlatform(page: Page, platform: string): Promise<void> {
 
 test('the Apple Notes guide is not offered away from a Mac', async ({ page }) => {
   await pretendPlatform(page, 'Linux')
-  await sidebar(page).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'Notes')
 
   await expect(page.getByTestId('import-files')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Import from Apple Notes' })).toHaveCount(0)

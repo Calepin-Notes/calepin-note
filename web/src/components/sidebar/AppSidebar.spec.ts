@@ -109,7 +109,7 @@ test('links to the settings page', async () => {
     history: createMemoryHistory(),
     routes: [
       { path: '/', name: 'home', component: { render: () => null } },
-      { path: '/settings', name: 'settings', component: { render: () => null } },
+      { path: '/settings/:tab', name: 'settings', component: { render: () => null } },
       { path: '/stats', name: 'stats', component: { render: () => null } },
       { path: '/help', name: 'help', component: { render: () => null } },
     ],
@@ -119,7 +119,7 @@ test('links to the settings page', async () => {
   const link = wrapper.findAll('a').find((anchor) => anchor.text() === 'Settings')
   await link?.trigger('click')
 
-  expect(link?.attributes('href')).toBe('/settings')
+  expect(link?.attributes('href')).toBe('/settings/account')
   await eventually(() => expect(router.currentRoute.value.name).toBe('settings'))
   wrapper.unmount()
 })
@@ -129,7 +129,7 @@ function routerWithSettings() {
     history: createMemoryHistory(),
     routes: [
       { path: '/', name: 'home', component: { render: () => null } },
-      { path: '/settings', name: 'settings', component: { render: () => null } },
+      { path: '/settings/:tab', name: 'settings', component: { render: () => null } },
       { path: '/stats', name: 'stats', component: { render: () => null } },
       { path: '/help', name: 'help', component: { render: () => null } },
     ],
@@ -157,7 +157,7 @@ test('links to the templates of the settings page', async () => {
   await link.trigger('click')
 
   expect(link.text()).toBe('Templates')
-  expect(link.attributes('href')).toBe('/settings#templates')
+  expect(link.attributes('href')).toBe('/settings/notes#templates')
   await eventually(() => expect(router.currentRoute.value.hash).toBe('#templates'))
   wrapper.unmount()
 })
@@ -189,7 +189,7 @@ test('links to the help page from its footer', async () => {
     history: createMemoryHistory(),
     routes: [
       { path: '/', name: 'home', component: { render: () => null } },
-      { path: '/settings', name: 'settings', component: { render: () => null } },
+      { path: '/settings/:tab', name: 'settings', component: { render: () => null } },
       { path: '/stats', name: 'stats', component: { render: () => null } },
       { path: '/help', name: 'help', component: { render: () => null } },
     ],

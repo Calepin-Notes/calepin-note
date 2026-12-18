@@ -28,7 +28,7 @@ export async function onboardingRouter(start = '/'): Promise<Router> {
     history: createMemoryHistory(),
     routes: [
       { path: '/', name: 'home', component: page },
-      { path: '/settings', name: 'settings', component: page },
+      { path: '/settings/:tab', name: 'settings', component: page },
       { path: '/stats', name: 'stats', component: page },
       { path: '/help', name: 'help', component: page },
     ],

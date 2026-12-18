@@ -158,7 +158,7 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   // Typed as authenticator apps show it, in two groups.
   await signInCode.fill(`${current.slice(0, 3)} ${current.slice(3)}`)
   await page.getByRole('button', { name: 'Verify' }).click()
-  await expect(page).toHaveURL('/settings')
+  await expect(page).toHaveURL('/settings/account')
   await expect(status(page)).toHaveText('Two-factor authentication is on.')
 
   // "Back" returns to the password and gives up the pending sign-in; a recovery code signs in once.
