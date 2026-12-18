@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { signIn, signUp } from './session'
+import { openSettingsTab } from './settings'
 
 /**
  * Inline AI assistant (SPEC §8.7, §9): set up in the settings with the
@@ -107,7 +108,7 @@ const mockAnthropic = (page: Page, text: string) =>
   mockProvider(page, 'https://api.anthropic.com/v1/messages', stream(anthropicBody(text)))
 
 async function openSettings(page: Page): Promise<void> {
-  await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'AI and agents')
   await expect(section(page)).toBeVisible()
 }
 

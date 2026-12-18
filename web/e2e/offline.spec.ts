@@ -3,6 +3,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { strFromU8, unzipSync } from 'fflate'
 import { signIn, signUp } from './session'
+import { openSettingsTab } from './settings'
 
 /**
  * Offline app (SPEC §7, §12): runs against the production build served by
@@ -120,9 +121,9 @@ test('reaches the settings offline and shows the persistent storage state', asyn
   const { context, page } = await openControlledApp(browser)
   await reloadOffline(context, page)
 
-  await page.getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'Notes')
 
-  await expect(page).toHaveURL(/\/settings$/)
+  await expect(page).toHaveURL(/\/settings\/notes$/)
   await expect(page.getByRole('heading', { name: 'Storage and offline' })).toBeVisible()
   await expect(page.getByTestId('storage-persistence-state')).toHaveText(/^(Granted|Not granted)$/)
   await expect(page.getByTestId('storage-usage')).toContainText('available')
@@ -139,7 +140,7 @@ test('exports everything as a ZIP from a cold offline start', async ({ browser }
   const { context, page } = await openControlledApp(browser)
   await reloadOffline(context, page)
   await createNote(page, title, 'Kept safe offline')
-  await page.getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'Notes')
 
   const [download] = await Promise.all([
     page.waitForEvent('download'),

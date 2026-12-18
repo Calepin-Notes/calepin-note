@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signIn, signUp } from './session'
+import { openSettingsTab } from './settings'
 
 let email: string
 
@@ -41,7 +42,7 @@ function browserToday(page: Page): Promise<string> {
 }
 
 async function createTemplate(page: Page, name: string, body: string): Promise<void> {
-  await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'Notes')
   await settings(page).getByRole('button', { name: 'New template' }).click()
   const dialog = page.getByRole('dialog', { name: 'New template' })
   await dialog.getByLabel('Name').fill(name)
@@ -88,7 +89,7 @@ test('fills an empty note from a template and keeps it after a reload', async ({
   await page.reload()
   await noteList(page).getByRole('button', { name: title }).click()
   await expectNoteFromTemplate(page, title)
-  await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'Notes')
   await expect(settings(page).getByTestId('template-row')).toContainText(['Meeting notes'])
 })
 

@@ -12,6 +12,7 @@ import type { useSharesStore } from '@/stores/shares'
 import type { useSyncStore } from '@/stores/sync'
 import type { useTemplatesStore } from '@/stores/templates'
 import type { ThemeState } from '@/composables/useTheme'
+import { DEFAULT_SETTINGS_TAB, settingsRoute } from '@/helpers/settings_tabs'
 import type { AppCommand } from './types'
 
 /**
@@ -43,7 +44,7 @@ export interface AppCommandDeps {
 }
 
 /** Route of the shortcut list in the settings. */
-export const shortcutsRoute = { name: 'settings', hash: '#shortcuts' } as const
+export const shortcutsRoute = settingsRoute('shortcuts')
 
 /**
  * Focuses the note list's search field, showing the list first when it is
@@ -253,7 +254,7 @@ function commonCommands(deps: AppCommandDeps): AppCommand[] {
       label: 'commands.app.settings',
       context: 'app',
       bindings: ['mod+,'],
-      run: () => deps.router.push({ name: 'settings' }),
+      run: () => deps.router.push(settingsRoute(DEFAULT_SETTINGS_TAB)),
     },
     {
       id: 'app.stats',

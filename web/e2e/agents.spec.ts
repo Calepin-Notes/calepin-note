@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signUp } from './session'
+import { openSettingsTab } from './settings'
 
 /**
  * AI agents (SPEC §8.7, §10): a token created in the settings, used by a
@@ -34,7 +35,7 @@ async function callTool(secret: string, name: string, args: Record<string, unkno
 
 /** Creates a token in the settings and returns its secret, shown once. */
 async function createToken(page: Page, name: string): Promise<string> {
-  await sidebar(page).getByRole('link', { name: 'Settings' }).click()
+  await openSettingsTab(page, 'AI and agents')
   const section = page.getByTestId('agents-section')
   await expect(section).toContainText('No token yet')
   await section.getByRole('button', { name: 'New token' }).click()

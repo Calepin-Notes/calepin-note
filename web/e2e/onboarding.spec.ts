@@ -207,7 +207,8 @@ test('a new account goes through the assistant: structures, agent, example, then
     await expect(templates.filter({ hasText: title })).toHaveCount(1)
   }
   await expect(templates.filter({ hasText: 'Task for an agent' })).toHaveCount(1)
-  // One token only, the one of the assistant.
+  // One token only, the one of the assistant, in the AI tab of the settings.
+  await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'AI and agents' }).click()
   await expect(page.getByTestId('agents-section').getByTestId('token-row')).toHaveCount(1)
   await expect(page.getByTestId('agents-section').getByTestId('token-row')).toContainText('My first agent')
 

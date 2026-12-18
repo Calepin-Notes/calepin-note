@@ -5,6 +5,7 @@ import { FilePlus, FileText } from 'lucide-vue-next'
 import type { Template } from '@calepin/shared'
 import { fuzzyFilter } from '@/helpers/fuzzy'
 import { isComposingKey } from '@/helpers/keyboard'
+import { settingsRoute } from '@/helpers/settings_tabs'
 import { useActiveOption } from '@/composables/useActiveOption'
 import { useNoteActions } from '@/composables/useNoteActions'
 import { applyTemplateErrorKeys, useNoteTemplates } from '@/composables/useNoteTemplates'
@@ -41,6 +42,7 @@ const applying = ref(false)
 /** Why the chosen template could not be used; the picker stays open. */
 const errorKey = ref<string | null>(null)
 const id = useId()
+const templatesRoute = settingsRoute('notes', 'templates')
 
 const open = computed({
   get: () => templates.pickerOpen,
@@ -115,7 +117,7 @@ async function createBlank(): Promise<string | null> {
       <p class="text-sm text-cocoa-soft">{{ t('templates.picker.empty') }}</p>
       <BaseButton
         variant="secondary"
-        :to="{ name: 'settings', hash: '#templates' }"
+        :to="templatesRoute"
         @click="templates.closePicker()"
       >
         {{ t('templates.picker.openSettings') }}

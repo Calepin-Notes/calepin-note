@@ -129,7 +129,7 @@ test('goes to views and toggles the columns', () => {
 test('opens the settings and the shortcut list', () => {
   command('app.settings').run()
   command('app.shortcuts').run()
-  expect(deps.router.push).toHaveBeenCalledWith({ name: 'settings' })
+  expect(deps.router.push).toHaveBeenCalledWith({ name: 'settings', params: { tab: 'account' } })
   expect(deps.router.push).toHaveBeenCalledWith(shortcutsRoute)
 })
 

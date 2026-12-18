@@ -3,6 +3,7 @@ import { themeFamilies, themeOf, type ThemeFamily } from '@calepin/shared/brand'
 import { waitForMailLink } from './mailpit'
 import { violations } from './axe'
 import { signIn, signUp } from './session'
+import { openSettingsTab } from './settings'
 
 /**
  * Accessibility (SPEC §11, phase 8): automated axe checks (WCAG 2.0 A/AA
@@ -27,7 +28,7 @@ test.beforeAll(async ({ browser }) => {
     const page = await browser.newPage()
     emails.set(family, await signUp(page, `a11y-${family}`))
     if (family !== 'calepin') {
-      await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+      await openSettingsTab(page, 'Appearance')
       const recorded = page.waitForResponse(
         (response) => response.url().endsWith('/api/account') && response.ok()
       )
@@ -125,7 +126,7 @@ for (const { family, scheme } of themeCases) {
     test('settings page has no violation', async ({ page }) => {
       await signIn(page, email, { goto: true })
       await expect(page.locator('html')).toHaveAttribute('data-theme', themeOf(family, scheme))
-      await page.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Settings' }).click()
+      await openSettingsTab(page, 'Appearance')
       await expect(page.getByTestId('appearance-section')).toBeVisible()
       expect(await violations(page)).toEqual([])
     })
@@ -313,4 +314,18 @@ test('a dialog opened from the palette gives the focus back to where it was befo
 
   await expect(picker).toBeHidden()
   await expect(trigger).toBeFocused()
+})
+
+test('every settings tab has no violation and is reached from the keyboard', async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  await openSettingsTab(page, 'Account')
+  const tabs = page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link')
+
+  for (const name of await tabs.allTextContents()) {
+    const link = tabs.filter({ hasText: name.trim() })
+    await link.focus()
+    await page.keyboard.press('Enter')
+    await expect(link).toHaveAttribute('aria-current', 'page')
+    expect(await violations(page)).toEqual([])
+  }
 })

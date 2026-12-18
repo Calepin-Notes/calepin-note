@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-vue-next'
 import { sameView } from '@/helpers/note_filters'
+import { DEFAULT_SETTINGS_TAB, settingsRoute } from '@/helpers/settings_tabs'
 import { useSyncPlacement } from '@/composables/useSyncPlacement'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -31,6 +32,8 @@ const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
 const plugins = usePluginRegistryStore()
 const { inSidebar: syncInSidebar } = useSyncPlacement()
+const templatesRoute = settingsRoute('notes', 'templates')
+const settingsHomeRoute = settingsRoute(DEFAULT_SETTINGS_TAB)
 const linkClass =
   'flex min-h-7 pointer-coarse:min-h-11 items-center gap-1.5 rounded-control pl-1.5 text-ui text-cocoa transition-colors hover:bg-selected/50'
 
@@ -73,7 +76,7 @@ const workspace = computed(() =>
       </li>
       <li>
         <RouterLink
-          :to="{ name: 'settings', hash: '#templates' }"
+          :to="templatesRoute"
           :class="linkClass"
           data-testid="sidebar-templates"
         >
@@ -115,7 +118,7 @@ const workspace = computed(() =>
         </RouterLink>
       </li>
       <li>
-        <RouterLink :to="{ name: 'settings' }" :class="linkClass" data-tour="settings">
+        <RouterLink :to="settingsHomeRoute" :class="linkClass" data-tour="settings">
           <Settings class="size-4 text-cocoa-soft" aria-hidden="true" />
           {{ t('settings.open') }}
         </RouterLink>

@@ -3,6 +3,16 @@
     "title": "Réglages",
     "open": "Réglages",
     "backToNotes": "Retour aux notes",
+    "tabs": {
+      "nav": "Rubriques des réglages",
+      "account": "Compte",
+      "appearance": "Apparence",
+      "notes": "Notes",
+      "shortcuts": "Raccourcis",
+      "ai": "IA et agents",
+      "advanced": "Avancé",
+      "about": "À propos"
+    },
     "appearance": {
       "title": "Apparence",
       "description": "Le thème de couleurs suit votre compte sur tous vos appareils. Le mode clair ou sombre reste propre à cet appareil."

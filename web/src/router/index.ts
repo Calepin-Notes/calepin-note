@@ -4,6 +4,8 @@ import { useAuthStore } from '@/stores/auth'
 import { themeStepQuery, themeStepRedirect } from '@/helpers/account_update'
 import { NOTE_WINDOW_PATH, NOTE_WINDOW_ROUTE } from '@/helpers/note_window'
 import { PRESENTATION_PATH, PRESENTATION_ROUTE } from '@/helpers/presentation'
+import { availableSettingsTabs, DEFAULT_SETTINGS_TAB, settingsTabForHash, SETTINGS_TABS } from '@/helpers/settings_tabs'
+import { isDesktop } from '@/api/server_url'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -27,7 +29,21 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true },
     children: [
       { path: '', name: 'home', component: () => import('@/components/app/AppShell.vue') },
-      { path: 'settings', name: 'settings', component: () => import('@/pages/app/SettingsPage.vue') },
+      {
+        // One tab per topic (issue #235); a bare, old (`#templates`) or
+        // unknown address lands on the tab its anchor names, else the first.
+        path: `settings/:tab(${SETTINGS_TABS.join('|')})`,
+        name: 'settings',
+        component: () => import('@/pages/app/SettingsPage.vue'),
+      },
+      {
+        path: 'settings/:rest(.*)*',
+        redirect: (to) => ({
+          name: 'settings',
+          params: { tab: settingsTabForHash(to.hash) },
+          hash: to.hash,
+        }),
+      },
       { path: 'stats', name: 'stats', component: () => import('@/pages/app/StatsPage.vue') },
       { path: 'help', name: 'help', component: () => import('@/pages/app/HelpPage.vue') },
       {
@@ -133,5 +149,8 @@ router.beforeEach(async (to) => {
     if (redirect === 'welcome') return { name: 'welcome', query: themeStepQuery(to.fullPath) }
     if (redirect) return { name: redirect }
   }
+  const hiddenSettingsTab =
+    to.name === 'settings' && !availableSettingsTabs(isDesktop()).some((tab) => tab === to.params.tab)
+  if (hiddenSettingsTab) return { name: 'settings', params: { tab: DEFAULT_SETTINGS_TAB } }
   return true
 })

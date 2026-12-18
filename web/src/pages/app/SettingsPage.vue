@@ -1,28 +1,45 @@
 <script setup lang="ts">
+import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { ArrowLeft } from 'lucide-vue-next'
+import { isDesktop } from '@/api/server_url'
 import { mainContentId } from '@/helpers/skip_link'
+import { availableSettingsTabs, DEFAULT_SETTINGS_TAB, isSettingsTab, type SettingsTab } from '@/helpers/settings_tabs'
 import BaseButton from '@/components/base/BaseButton.vue'
-import AccountSection from '@/components/settings/account/AccountSection.vue'
-import AppearanceSection from '@/components/settings/AppearanceSection.vue'
-import AgentsSection from '@/components/settings/agents/AgentsSection.vue'
-import AssistantSection from '@/components/settings/assistant/AssistantSection.vue'
-import DeleteAccountSection from '@/components/settings/DeleteAccountSection.vue'
-import ImportSection from '@/components/settings/ImportSection.vue'
-import LegalSection from '@/components/settings/LegalSection.vue'
-import LocalApiSection from '@/components/settings/local_api/LocalApiSection.vue'
-import UserFilesSection from '@/components/settings/user_files/UserFilesSection.vue'
-import PluginsSection from '@/components/settings/plugins/PluginsSection.vue'
-import SecuritySection from '@/components/settings/security/SecuritySection.vue'
-import ShortcutsSection from '@/components/settings/ShortcutsSection.vue'
-import StorageSection from '@/components/settings/StorageSection.vue'
-import TemplatesSection from '@/components/templates/TemplatesSection.vue'
+import SettingsTabNav from '@/components/settings/SettingsTabNav.vue'
+import AboutTab from '@/components/settings/tabs/AboutTab.vue'
+import AccountTab from '@/components/settings/tabs/AccountTab.vue'
+import AdvancedTab from '@/components/settings/tabs/AdvancedTab.vue'
+import AiTab from '@/components/settings/tabs/AiTab.vue'
+import AppearanceTab from '@/components/settings/tabs/AppearanceTab.vue'
+import NotesTab from '@/components/settings/tabs/NotesTab.vue'
+import ShortcutsTab from '@/components/settings/tabs/ShortcutsTab.vue'
 
 /**
- * Settings, one section component per topic (later phases add theirs).
- * Rendered inside the signed-in layout: the library and sync keep running.
+ * Settings, one tab per topic (issue #235), each at its own address
+ * (`/settings/:tab`). Rendered inside the signed-in layout: the library and
+ * sync keep running.
  */
 const { t } = useI18n()
+const route = useRoute()
+
+const tabs = availableSettingsTabs(isDesktop())
+
+const panels: Record<SettingsTab, Component> = {
+  account: AccountTab,
+  appearance: AppearanceTab,
+  notes: NotesTab,
+  shortcuts: ShortcutsTab,
+  ai: AiTab,
+  advanced: AdvancedTab,
+  about: AboutTab,
+}
+
+/** The router only lets valid tabs through; the default covers a bare test route. */
+const current = computed<SettingsTab>(() =>
+  isSettingsTab(route.params.tab) ? route.params.tab : DEFAULT_SETTINGS_TAB
+)
 </script>
 
 <template>
@@ -39,21 +56,11 @@ const { t } = useI18n()
       </BaseButton>
       <h1 class="font-display text-lg font-semibold text-cocoa">{{ t('settings.title') }}</h1>
     </div>
-    <div class="flex max-w-3xl flex-col gap-3">
-      <AccountSection />
-      <AppearanceSection />
-      <StorageSection />
-      <ImportSection />
-      <TemplatesSection />
-      <SecuritySection />
-      <AgentsSection />
-      <AssistantSection />
-      <LocalApiSection />
-      <UserFilesSection />
-      <PluginsSection />
-      <ShortcutsSection />
-      <LegalSection />
-      <DeleteAccountSection />
+    <div class="flex max-w-5xl flex-col gap-3 md:flex-row md:items-start md:gap-6">
+      <SettingsTabNav :tabs="tabs" :current="current" />
+      <div class="flex min-w-0 max-w-3xl flex-1 flex-col gap-3" :data-testid="`settings-panel-${current}`">
+        <component :is="panels[current]" />
+      </div>
     </div>
   </main>
 </template>

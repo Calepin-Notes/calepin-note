@@ -3,6 +3,16 @@
     "title": "Settings",
     "open": "Settings",
     "backToNotes": "Back to notes",
+    "tabs": {
+      "nav": "Settings sections",
+      "account": "Account",
+      "appearance": "Appearance",
+      "notes": "Notes",
+      "shortcuts": "Shortcuts",
+      "ai": "AI and agents",
+      "advanced": "Advanced",
+      "about": "About"
+    },
     "appearance": {
       "title": "Appearance",
       "description": "The color theme follows your account on all your devices. Light or dark is kept on this device."

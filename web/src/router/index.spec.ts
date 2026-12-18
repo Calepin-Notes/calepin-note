@@ -1,11 +1,14 @@
 import { beforeEach, expect, test, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAuthStore } from '@/stores/auth'
+import { signInAccount } from '@/test/account'
 import { router } from './index'
 
 vi.mock('@/pages/shared/SharedNotePage.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/pages/legal/LegalPage.vue', () => ({ default: { template: '<div />' } }))
 vi.mock('@/pages/auth/LoginPage.vue', () => ({ default: { template: '<div />' } }))
+vi.mock('@/pages/app/HomePage.vue', () => ({ default: { template: '<router-view />' } }))
+vi.mock('@/pages/app/SettingsPage.vue', () => ({ default: { template: '<div />' } }))
 
 const slug = 'AAAAAAAAAAAAAAAAAAAAAA'
 
@@ -34,11 +37,11 @@ test('the public page is neither guarded nor for guests only', () => {
 test('still sends a signed-out visitor of the app to the login page', async () => {
   const load = vi.spyOn(useAuthStore(), 'load').mockResolvedValue()
 
-  await router.push('/settings')
+  await router.push('/settings/notes')
 
   expect(load).toHaveBeenCalled()
   expect(router.currentRoute.value.name).toBe('login')
-  expect(router.currentRoute.value.query.redirect).toBe('/settings')
+  expect(router.currentRoute.value.query.redirect).toBe('/settings/notes')
 })
 
 test('opens a legal page signed out, without loading the session', async () => {
@@ -89,4 +92,36 @@ test('presents a note inside the signed-in layout', () => {
   expect(resolved.params.id).toBe('0190aaaa-bbbb-7ccc-8ddd-eeeeeeeeeeee')
   expect(resolved.query.slide).toBe('2')
   expect(resolved.meta.requiresAuth).toBe(true)
+})
+
+test('the bare settings address opens the account tab', async () => {
+  await signInAccount()
+
+  await router.push('/settings')
+
+  expect(router.currentRoute.value.fullPath).toBe('/settings/account')
+})
+
+test('an old settings anchor opens the tab now holding its section', async () => {
+  await signInAccount()
+
+  await router.push('/settings#templates')
+
+  expect(router.currentRoute.value.fullPath).toBe('/settings/notes#templates')
+})
+
+test('an unknown settings tab opens the account tab', async () => {
+  await signInAccount()
+
+  await router.push('/settings/billing')
+
+  expect(router.currentRoute.value.fullPath).toBe('/settings/account')
+})
+
+test('the desktop-only advanced tab sends a web visitor to the account tab', async () => {
+  await signInAccount()
+
+  await router.push('/settings/advanced')
+
+  expect(router.currentRoute.value.fullPath).toBe('/settings/account')
 })
