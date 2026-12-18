@@ -125,9 +125,7 @@ test.group('nightly job options', () => {
 test.group('BackupDatabase job', (group) => {
   group.each.teardown(() => app.container.restore(BackupService))
 
-  test('backs up, rotates, then copies off-site with what the rotation removed', async ({
-    assert,
-  }) => {
+  test('backs up, rotates, then copies off-site', async ({ assert }) => {
     const steps: string[] = []
     app.container.swap(
       BackupService,
@@ -141,16 +139,16 @@ test.group('BackupDatabase job', (group) => {
             steps.push('rotate')
             return { kept: ['2026-12-18T013000Z'], removed: ['2026-12-01T013000Z'] }
           },
-          offsite: async (name: string, removed: string[]) => {
-            steps.push(`offsite ${name} ${removed.join(',')}`)
-            return true
+          offsite: async () => {
+            steps.push('offsite')
+            return { copied: ['2026-12-18T013000Z'], removed: [], failed: [] }
           },
         }) as unknown as BackupService
     )
 
     await runJob(BackupDatabase, {})
 
-    assert.deepEqual(steps, ['create', 'rotate', 'offsite 2026-12-18T013000Z 2026-12-01T013000Z'])
+    assert.deepEqual(steps, ['create', 'rotate', 'offsite'])
   })
 
   test('fails without rotating when the backup cannot be written', async ({ assert }) => {

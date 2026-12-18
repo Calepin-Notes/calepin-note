@@ -6,11 +6,14 @@
 /** `2026-12-18T023000Z`: a UTC timestamp that is also a safe directory name. */
 const backupNamePattern = /^(\d{4})-(\d{2})-(\d{2})T(\d{2})(\d{2})(\d{2})Z$/
 
-/** Most recent backups always kept. */
+/** Most recent days whose latest backup is always kept. */
 export const dailyBackupsKept = 7
 
 /** Sundays whose latest backup is also kept, most recent first. */
 export const weeklyBackupsKept = 4
+
+/** Hidden directory of a run that stopped half-way: `.<name>.tmp`. */
+const leftoverPattern = /^\..+\.tmp$/
 
 /** The name of a backup taken at `date`. */
 export function backupName(date: Date): string {
@@ -34,26 +37,31 @@ export function sortedBackups(names: string[]): string[] {
   return names.filter((name) => backupDate(name) !== null).sort((a, b) => b.localeCompare(a))
 }
 
+/** Whether an entry is the hidden directory of a run that stopped half-way. */
+export function isBackupLeftover(name: string): boolean {
+  return leftoverPattern.test(name)
+}
+
+/** The latest backup of each UTC day among `names`, most recent first. */
+export function latestOfEachDay(names: string[]): string[] {
+  const backups = sortedBackups(names)
+  return backups.filter(
+    (name, index) => index === 0 || backups[index - 1]!.slice(0, 10) !== name.slice(0, 10)
+  )
+}
+
 /**
- * The backups to keep: the 7 most recent, and the latest of each of the 4
- * most recent Sundays (UTC) that have one. Names that are not backups are
- * never returned, and never to be removed either: see `backupsToRemove`.
+ * The backups to keep: the latest of each of the 7 most recent days that
+ * have one, and the latest of each of the 4 most recent Sundays (UTC) that
+ * have one. Counting days, not backups, a few manual runs (`backup:run`)
+ * never push the nightly ones out. Names that are not backups are never
+ * returned, and never to be removed either: see `backupsToRemove`.
  */
 export function backupsToKeep(names: string[]): string[] {
-  const backups = sortedBackups(names)
-  const kept = new Set(backups.slice(0, dailyBackupsKept))
-  const sundays = new Set<string>()
-  for (const name of backups) {
-    if (sundays.size === weeklyBackupsKept) {
-      break
-    }
-    const day = name.slice(0, 10)
-    if (backupDate(name)!.getUTCDay() === 0 && !sundays.has(day)) {
-      sundays.add(day)
-      kept.add(name)
-    }
-  }
-  return backups.filter((name) => kept.has(name))
+  const days = latestOfEachDay(names)
+  const sundays = days.filter((name) => backupDate(name)!.getUTCDay() === 0)
+  const kept = new Set([...days.slice(0, dailyBackupsKept), ...sundays.slice(0, weeklyBackupsKept)])
+  return days.filter((name) => kept.has(name))
 }
 
 /** The backups beyond the retention, oldest last. */

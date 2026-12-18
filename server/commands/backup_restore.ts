@@ -8,6 +8,8 @@ import BackupService from '#services/backup_service'
  *   docker compose stop app worker
  *   docker compose run --rm worker node ace backup:restore <name> --force
  *   docker compose up -d
+ * The `migrate` service then applies the migrations of the running version
+ * again: the whole schema is replaced, tables of later migrations included.
  */
 export default class BackupRestore extends BaseCommand {
   static commandName = 'backup:restore'

@@ -18,9 +18,9 @@ export default class BackupRun extends BaseCommand {
     const backups = await this.app.container.make(BackupService)
     try {
       const name = await backups.create()
-      const { removed } = await backups.rotate()
-      const copied = await backups.offsite(name, removed)
-      this.logger.success(`Backup ${name} created${copied ? ' and copied off-site' : ''}`)
+      await backups.rotate()
+      const offsite = await backups.offsite()
+      this.logger.success(`Backup ${name} created${offsite ? ' and copied off-site' : ''}`)
     } catch (error) {
       this.logger.error((error as Error).message)
       this.exitCode = 1

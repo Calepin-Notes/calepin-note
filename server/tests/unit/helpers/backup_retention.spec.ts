@@ -4,6 +4,8 @@ import {
   backupName,
   backupsToKeep,
   backupsToRemove,
+  isBackupLeftover,
+  latestOfEachDay,
   sortedBackups,
 } from '#helpers/backup_retention'
 
@@ -31,6 +33,19 @@ test.group('backup names', () => {
     const sorted = sortedBackups(['2026-12-01T023000Z', 'lost+found', '2026-12-03T023000Z'])
 
     assert.deepEqual(sorted, ['2026-12-03T023000Z', '2026-12-01T023000Z'])
+  })
+
+  test('the hidden directory of an interrupted run is a leftover', ({ assert }) => {
+    assert.isTrue(isBackupLeftover('.2026-12-18T023005Z.tmp'))
+    assert.isTrue(isBackupLeftover('.restore-2026-12-18T023005Z.tmp'))
+    assert.isFalse(isBackupLeftover('2026-12-18T023005Z'))
+    assert.isFalse(isBackupLeftover('.hidden'))
+  })
+
+  test('the latest backup of each day, most recent first', ({ assert }) => {
+    const names = ['2026-12-01T023000Z', '2026-12-02T150000Z', '2026-12-02T023000Z', 'notes']
+
+    assert.deepEqual(latestOfEachDay(names), ['2026-12-02T150000Z', '2026-12-01T023000Z'])
   })
 })
 
@@ -61,6 +76,24 @@ test.group('backup retention', () => {
       '2026-12-06T023000Z',
     ])
     assert.lengthOf(backupsToRemove(names), 50)
+  })
+
+  test('manual backups never push the nightly ones of earlier days out', ({ assert }) => {
+    const manual = ['2026-12-09T100000Z', '2026-12-09T120000Z', '2026-12-09T140000Z']
+    const names = [...nightly('2026-12-01', 9), ...manual]
+
+    const kept = backupsToKeep(names)
+
+    // 7 days, 2026-12-03 to 2026-12-09 (latest of that day only), and Sunday 2026-12-06.
+    assert.deepEqual(kept, [
+      '2026-12-09T140000Z',
+      '2026-12-08T023000Z',
+      '2026-12-07T023000Z',
+      '2026-12-06T023000Z',
+      '2026-12-05T023000Z',
+      '2026-12-04T023000Z',
+      '2026-12-03T023000Z',
+    ])
   })
 
   test('keeps only the latest backup of a Sunday', ({ assert }) => {

@@ -1,19 +1,24 @@
 import { test } from '@japa/runner'
-import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, truncate, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import app from '@adonisjs/core/services/app'
 import ace from '@adonisjs/core/services/ace'
 import env from '#start/env'
 import User from '#models/user'
-import BackupService, { attachmentsFile, databaseFile } from '#services/backup_service'
+import db from '@adonisjs/lucid/services/db'
+import BackupService, {
+  attachmentsFile,
+  databaseFile,
+  lateAttachmentsFile,
+} from '#services/backup_service'
 import AttachmentStorage from '#services/attachment_storage'
 import BackupRestore from '#commands/backup_restore'
 import BackupRun from '#commands/backup_run'
 import { BackupCommandError, BackupNotFoundError } from '#exceptions/backup_errors'
 import { UserFactory } from '#database/factories/user_factory'
 import { seedAccountData } from '#tests/utils/account_deletion'
-import { backupToolsMissing } from '#tests/utils/backups'
+import { backupToolsMissing, emptyArchive } from '#tests/utils/backups'
 import { truncateDb } from '#tests/utils/db'
 
 /** The tools run for real: without them (or too old), the group is skipped. */
@@ -25,19 +30,27 @@ const remoteName = 'calepintest'
 test.group('BackupService', (group) => {
   let backupDir = ''
   let remoteDir = ''
+  let attachmentsDir = ''
+  /** The suite's own throw-away directory (tests/bootstrap.ts), put back after each test. */
+  let suiteAttachmentsDir: string | undefined
 
   group.tap((t) => t.skip(missing !== null, missing ?? undefined))
   group.each.setup(async () => {
     await truncateDb()
     backupDir = await mkdtemp(join(tmpdir(), 'calepin-backups-'))
     remoteDir = await mkdtemp(join(tmpdir(), 'calepin-offsite-'))
+    attachmentsDir = await mkdtemp(join(tmpdir(), 'calepin-attachments-'))
+    suiteAttachmentsDir = env.get('ATTACHMENTS_DIR')
     env.set('BACKUP_DIR', backupDir)
+    env.set('ATTACHMENTS_DIR', attachmentsDir)
     process.env[`RCLONE_CONFIG_${remoteName.toUpperCase()}_TYPE`] = 'local'
     return async () => {
       env.set('BACKUP_DIR', '')
       env.set('BACKUP_RCLONE_REMOTE', '')
+      env.set('ATTACHMENTS_DIR', suiteAttachmentsDir!)
       await rm(backupDir, { recursive: true, force: true })
       await rm(remoteDir, { recursive: true, force: true })
+      await rm(attachmentsDir, { recursive: true, force: true })
       await truncateDb()
     }
   })
@@ -100,6 +113,96 @@ test.group('BackupService', (group) => {
     assert.instanceOf(error, BackupNotFoundError)
   })
 
+  test('refuses a truncated dump before erasing anything', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const backups = await app.container.make(BackupService)
+    const name = await backups.create()
+    const dump = join(backupDir, name, databaseFile)
+    await truncate(dump, 2000)
+    const later = await UserFactory.create()
+
+    const error = await backups.restore(name).catch((failure: unknown) => failure)
+
+    assert.instanceOf(error, BackupCommandError)
+    assert.isNotNull(await User.find(user.id))
+    assert.isNotNull(await User.find(later.id))
+  })
+
+  test('keeps the database and the files when the file archive is damaged', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const attachmentId = await seedAccountData(user)
+    const backups = await app.container.make(BackupService)
+    const storage = await app.container.make(AttachmentStorage)
+    const name = await backups.create()
+    await writeFile(join(backupDir, name, attachmentsFile), 'not an archive')
+    const later = await UserFactory.create()
+
+    const error = await backups.restore(name).catch((failure: unknown) => failure)
+
+    assert.instanceOf(error, BackupCommandError)
+    assert.isNotNull(await User.find(later.id))
+    assert.isTrue(await storage.exists(user.id, attachmentId))
+    assert.deepEqual(await readdir(attachmentsDir), [user.id])
+  })
+
+  test('drops the tables of later migrations, so they apply again', async ({ assert }) => {
+    const backups = await app.container.make(BackupService)
+    const name = await backups.create()
+    await db.rawQuery('CREATE TABLE later_feature (id integer)')
+
+    await backups.restore(name)
+
+    const { rows } = await db.rawQuery("SELECT to_regclass('public.later_feature') AS later")
+    assert.isNull(rows[0].later)
+  })
+
+  test('leaves out the queue jobs and schedules', async ({ assert }) => {
+    const backups = await app.container.make(BackupService)
+    await db.table('queue_schedules').insert({
+      id: 'backup-test',
+      name: 'BackupDatabase',
+      payload: '{}',
+      cron_expression: '30 2 * * *',
+      timezone: 'UTC',
+      status: 'active',
+      run_count: 0,
+      created_at: Date.now(),
+    })
+    const name = await backups.create()
+
+    await backups.restore(name)
+
+    assert.lengthOf(await db.from('queue_schedules'), 0)
+  })
+
+  test('also restores the files written while the database was dumped', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const attachmentId = await seedAccountData(user)
+    const backups = await app.container.make(BackupService)
+    const storage = await app.container.make(AttachmentStorage)
+    const name = await backups.create()
+    // As if the file had come after the first archive: only the late one has it.
+    await emptyArchive(join(backupDir, name, attachmentsFile))
+    await storage.removeUser(user.id)
+
+    await backups.restore(name)
+
+    assert.include(await readdir(join(backupDir, name)), lateAttachmentsFile)
+    assert.isTrue(await storage.exists(user.id, attachmentId))
+  })
+
+  test('has no late archive when no file changed during the backup', async ({ assert }) => {
+    const old = new Date('2026-01-01T00:00:00Z')
+    await mkdir(join(attachmentsDir, 'old'))
+    await writeFile(join(attachmentsDir, 'old', 'file'), 'bytes')
+    await utimes(join(attachmentsDir, 'old', 'file'), old, old)
+    const backups = await app.container.make(BackupService)
+
+    const name = await backups.create()
+
+    assert.sameMembers(await readdir(join(backupDir, name)), [databaseFile, attachmentsFile])
+  })
+
   test('rotates the local backups beyond the retention', async ({ assert }) => {
     const backups = await app.container.make(BackupService)
     for (let day = 1; day <= 9; day++) {
@@ -113,20 +216,48 @@ test.group('BackupService', (group) => {
     assert.lengthOf(await backups.list(), 7)
   })
 
-  test('copies a backup off-site and removes there what the rotation removed', async ({
+  test('copies the local backups off-site, those an earlier run missed included', async ({
     assert,
   }) => {
+    const backups = await app.container.make(BackupService)
+    const missed = await backups.create(new Date('2026-12-01T01:30:00Z'))
+    const name = await backups.create(new Date('2026-12-02T01:30:00Z'))
+    env.set('BACKUP_RCLONE_REMOTE', `${remoteName}:${remoteDir}`)
+
+    const outcome = await backups.offsite()
+
+    assert.deepEqual(outcome, { copied: [missed, name], removed: [], failed: [] })
+    assert.deepEqual(await backups.listRemote(), [name, missed])
+    assert.sameMembers(await readdir(join(remoteDir, name)), [databaseFile, attachmentsFile])
+  })
+
+  test('applies the retention to the off-site backups themselves', async ({ assert }) => {
     env.set('BACKUP_RCLONE_REMOTE', `${remoteName}:${remoteDir}`)
     const backups = await app.container.make(BackupService)
-    const old = await backups.create(new Date('2026-12-01T01:30:00Z'))
-    await backups.offsite(old)
-    const name = await backups.create(new Date('2026-12-02T01:30:00Z'))
+    for (let day = 1; day <= 9; day++) {
+      const name = await backups.create(new Date(`2026-12-0${day}T01:30:00Z`))
+      await backups.offsite()
+      await rm(join(backupDir, name), { recursive: true })
+    }
 
-    const copied = await backups.offsite(name, [old])
+    const remote = await backups.listRemote()
 
-    assert.isTrue(copied)
+    // Removed there although the local copies went long ago: 2026-12-06 is a Sunday.
+    assert.lengthOf(remote, 7)
+    assert.notIncludeMembers(remote, ['2026-12-01T013000Z', '2026-12-02T013000Z'])
+  })
+
+  test('an empty local directory removes nothing off-site', async ({ assert }) => {
+    env.set('BACKUP_RCLONE_REMOTE', `${remoteName}:${remoteDir}`)
+    const backups = await app.container.make(BackupService)
+    const name = await backups.create()
+    await backups.offsite()
+    await rm(join(backupDir, name), { recursive: true })
+
+    const outcome = await backups.offsite()
+
+    assert.deepEqual(outcome, { copied: [], removed: [], failed: [] })
     assert.deepEqual(await backups.listRemote(), [name])
-    assert.sameMembers(await readdir(join(remoteDir, name)), [databaseFile, attachmentsFile])
   })
 
   test('restores a backup fetched from off-site', async ({ assert }) => {
@@ -134,7 +265,7 @@ test.group('BackupService', (group) => {
     const user = await UserFactory.create()
     const backups = await app.container.make(BackupService)
     const name = await backups.create()
-    await backups.offsite(name)
+    await backups.offsite()
     await rm(join(backupDir, name), { recursive: true })
     await user.delete()
 
@@ -145,9 +276,10 @@ test.group('BackupService', (group) => {
 
   test('copies nothing off-site without a remote', async ({ assert }) => {
     const backups = await app.container.make(BackupService)
-    const name = await backups.create()
 
-    assert.isFalse(await backups.offsite(name))
+    await backups.create()
+
+    assert.isNull(await backups.offsite())
   })
 })
 
