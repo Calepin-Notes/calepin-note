@@ -37,11 +37,15 @@ function run(command, args, env = process.env) {
 /** A stuck proxy or app fails the test quickly instead of holding the CI job. */
 const requestTimeoutMs = 10_000
 
-/** Status, headers and body of a GET, trusting Caddy's local certificate. */
-function get(url) {
+/**
+ * Status, headers and body of a GET, trusting Caddy's local certificate.
+ * `options` adds request options (a host name to present, for instance).
+ */
+function get(url, options = {}) {
   const send = url.startsWith('https:') ? request : httpRequest
   return new Promise((resolve, reject) => {
-    const req = send(url, { rejectUnauthorized: false, timeout: requestTimeoutMs }, (response) => {
+    const settings = { rejectUnauthorized: false, timeout: requestTimeoutMs, ...options }
+    const req = send(url, settings, (response) => {
       const chunks = []
       response.on('data', (chunk) => chunks.push(chunk))
       response.on('end', () =>
@@ -109,7 +113,11 @@ async function checkIpv6(env) {
   )
   expect(inspect.stdout.trim() === 'true', 'the stack network has IPv6 on')
 
-  const health = await get(`https://[::1]:${httpsPort}/health`)
+  // Caddy serves the site `localhost` only: present that name (TLS and Host).
+  const health = await get(`https://[::1]:${httpsPort}/health`, {
+    servername: 'localhost',
+    headers: { host: `localhost:${httpsPort}` },
+  })
   expect(health.status === 200, 'GET /health answers over IPv6')
 }
 
