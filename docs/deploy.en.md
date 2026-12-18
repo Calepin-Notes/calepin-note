@@ -181,11 +181,17 @@ Add `--from-remote` for a backup that only exists off-site (a new server, for in
 
 ## 8. Updating
 
+**With a release** (recommended): `pnpm release` pushes a version tag. GitHub builds the image, then deploys it here over SSH, with a backup first and a health check. One-time set-up and going back: [`release.en.md`](release.en.md).
+
+**By hand**, with an image built on the server (no `CALEPIN_IMAGE` in `.env.prod`):
+
 ```bash
 dc exec worker node ace backup:run
 git pull
 dc up -d --build
 ```
+
+Once on releases, the clone follows the tags (detached `git checkout`): `git pull` no longer applies, use `scripts/deploy.sh` instead (see [`release.en.md`](release.en.md) § 4).
 
 Migrations run on their own (`migrate` service) before the app restarts. If the update changes the version of `@adonisjs/queue` (see the changelog), upgrade its tables too: `dc stop worker`, then `dc run --rm worker node ace queue:migrate --force`, then `dc up -d`.
 

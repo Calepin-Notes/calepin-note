@@ -1,0 +1,105 @@
+# Publier une version
+
+Un seul tag `vX.Y.Z` publie tout. English version: [`release.en.md`](release.en.md).
+
+```bash
+pnpm release minor        # ou patch, major, ou un numéro : pnpm release 1.4.0
+```
+
+Le script pose le tag sur le dernier commit de `origin/main` et le pousse. Le workflow GitHub **Release** (`.github/workflows/release.yml`) prend alors le relais :
+
+| Étape | Ce qu'elle fait |
+| --- | --- |
+| `verify` | Refuse un tag qui n'est pas de la forme `vX.Y.Z` ou qui ne pointe pas sur un commit de `main`. |
+| `image` | Construit l'image de production et la pousse sur `ghcr.io/calepin-notes/calepin-note`, avec les tags `X.Y.Z`, `X.Y` et `latest`. |
+| `deploy` | Se connecte au serveur en SSH. Il y fait un `git checkout` du tag et lance `scripts/deploy.sh` : sauvegarde, `docker compose pull`, redémarrage, attente que les conteneurs soient sains. Il vérifie ensuite `https://<domaine>/health`. |
+| `desktop` | Construit le `.dmg` macOS avec le numéro `X.Y.Z`, pour le serveur `APP_URL`. Tourne en même temps que `image` et `deploy`. |
+| `release` | Publie la release GitHub `vX.Y.Z` avec le `.dmg` et des notes générées à partir des PR fusionnées. Elle n'arrive qu'une fois le serveur passé à la même version. |
+
+Les tests ne sont pas relancés : les PR fusionnées dans `main` les ont déjà passés. Le numéro de version n'est écrit que dans le tag. Aucun commit n'est créé, donc `main` ne change toujours que par des PR.
+
+## 1. Mise en place (une seule fois)
+
+### Sur le serveur
+
+1. Le serveur est installé selon [`deploy.md`](deploy.md), à partir d'un clone du dépôt. Chaque déploiement fait un `git checkout` du tag dans ce clone. Il ne doit donc contenir **aucune modification locale**, mentions légales comprises : elles passent par une PR, comme le reste. L'image est construite par GitHub à partir de `main`.
+2. Créez un utilisateur de déploiement, ou reprenez celui qui a installé le serveur. Il doit être propriétaire du clone et membre du groupe `docker`.
+3. Sur votre Mac, créez une clé SSH réservée au déploiement, sans phrase de passe, et autorisez-la sur le serveur :
+
+   ```bash
+   ssh-keygen -t ed25519 -f calepin-deploy -N '' -C calepin-deploy
+   ssh-copy-id -i calepin-deploy.pub <utilisateur>@<serveur>
+   ssh-keyscan -p 22 <serveur>          # empreinte du serveur, pour DEPLOY_KNOWN_HOSTS
+   ```
+
+4. Lisibilité de l'image : poussée par le workflow d'un dépôt public, elle hérite de sa visibilité (publique). Après la première release, vérifiez dans **Packages** du compte GitHub qu'elle est bien publique. Si elle est privée, connectez une fois le serveur au registre avec un jeton (classic) qui a seulement le droit `read:packages` :
+
+   ```bash
+   echo <jeton> | docker login ghcr.io -u <compte GitHub> --password-stdin
+   ```
+
+### Sur GitHub
+
+Dans **Settings › Secrets and variables › Actions** :
+
+| Nom | Type | Valeur |
+| --- | --- | --- |
+| `DEPLOY_SSH_KEY` | secret | Contenu de la clé privée `calepin-deploy`. |
+| `DEPLOY_KNOWN_HOSTS` | secret | Sortie de `ssh-keyscan` : la connexion refuse tout serveur dont l'empreinte diffère. |
+| `DEPLOY_HOST` | variable | Nom ou adresse du serveur. |
+| `DEPLOY_USER` | variable | Utilisateur de déploiement. |
+| `DEPLOY_PATH` | variable | Chemin du clone sur le serveur, par exemple `/home/calepin/calepin`. |
+| `DEPLOY_PORT` | variable | Port SSH, si ce n'est pas 22. |
+| `APP_URL` | variable | Adresse publique, par exemple `https://notes.example.com`. Elle sert au contrôle `/health` et désigne le serveur pour lequel le `.dmg` est construit (vide : le domaine du fichier de marque). |
+| `IMAGE_PLATFORMS` | variable | Seulement pour un serveur ARM : `linux/arm64`. La valeur par défaut est `linux/amd64`. |
+
+Mettez les variables au niveau du **dépôt** : le job `desktop` lit `APP_URL` sans passer par l'environnement. Mettez les deux secrets dans l'environnement `production` (**Settings › Environments**), pas au niveau du dépôt : il ne les donne qu'au job `deploy`. Configurez-le aussi ainsi, ce qui est recommandé, car toute personne qui peut pousser sur le dépôt peut sinon déployer en poussant un tag :
+
+- **Required reviewers** : chaque déploiement attend votre approbation dans l'onglet du run. L'image et le `.dmg` se construisent en attendant.
+- **Deployment branches and tags** › *Selected branches and tags*, avec la règle de tag `v*.*.*` : aucun autre workflow, ni aucune branche, ne peut lire la clé SSH.
+
+Le premier déploiement fait passer le serveur de l'image construite sur place à celle du registre. `scripts/deploy.sh` ajoute `CALEPIN_IMAGE` et `CALEPIN_IMAGE_TAG` à `docker/.env.prod`, si bien qu'un `dc up -d` lancé plus tard à la main garde la même image.
+
+## 2. Publier
+
+1. Fusionnez dans `main` tout ce qui doit partir, avec son changelog.
+2. Lancez, depuis n'importe quelle branche :
+
+   ```bash
+   pnpm release patch        # 1.2.3 → 1.2.4 : corrections
+   pnpm release minor        # 1.2.3 → 1.3.0 : nouveautés
+   pnpm release major        # 1.2.3 → 2.0.0
+   pnpm release 1.3.0        # un numéro précis
+   ```
+
+   Le script récupère `origin`, calcule le numéro et refuse :
+
+   - un numéro qui n'est pas plus grand que le dernier tag `vX.Y.Z` ;
+   - un tag qui existe déjà ;
+   - des mentions légales qui contiennent encore des `[à compléter]`. `--skip-legal-check` lève ce contrôle pour un serveur qui n'est pas encore ouvert au public.
+
+   Il affiche ensuite le commit visé et demande confirmation (`--yes` pour ne pas la demander). Les commits locaux qui ne sont pas sur `origin/main` ne partent pas, et le script le signale.
+3. Suivez le run dans **Actions › Release**. Comptez 15 à 30 minutes, surtout à cause du build macOS.
+4. Partagez le lien de la release, ou `https://github.com/calepin-notes/calepin-note/releases/latest`, avec la [procédure d'installation](desktop-release.md#2-installer-lapplication-à-envoyer-aux-testeurs) pour les testeurs.
+
+Vous pouvez tester le `.dmg` sur un Mac avant de publier : `pnpm desktop:build` (voir [`desktop-release.md`](desktop-release.md)).
+
+## 3. Quand une étape échoue
+
+- **`verify`** : le tag ne pointe pas sur `main`. Supprimez-le (`git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z`), puis recommencez.
+- **`image` ou `desktop`** (panne passagère) : **Re-run failed jobs** sur le même run. Rien n'a été déployé ni publié.
+- **`deploy`** : `scripts/deploy.sh` s'arrête si les conteneurs ne deviennent pas sains en 5 minutes et affiche la commande pour revenir à la version précédente. La release n'est pas publiée. Regardez sur le serveur `dc ps` et `dc logs app migrate`.
+- **`release`** : relancer le job remplace le `.dmg` de la release au lieu de la recréer.
+
+Pour corriger un problème, faites une PR puis une nouvelle version (`pnpm release patch`). On ne déplace pas un tag déjà poussé.
+
+## 4. Revenir à une version précédente
+
+Sur le serveur, depuis le clone :
+
+```bash
+git checkout --detach v1.2.3
+sh scripts/deploy.sh ghcr.io/calepin-notes/calepin-note 1.2.3
+```
+
+Les migrations déjà appliquées **ne sont pas annulées**. Si la version fautive a modifié la base d'une façon que l'ancienne ne comprend pas, restaurez la sauvegarde prise juste avant le déploiement ([`deploy.md` § 7](deploy.md#7-sauvegardes)).

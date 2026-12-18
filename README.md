@@ -64,7 +64,7 @@ pnpm desktop:build                                          # .dmg pour le domai
 VITE_SERVER_URL=http://localhost:3333 pnpm desktop:build    # .dmg pour un autre serveur
 ```
 
-Prérequis sur le Mac : outils en ligne de commande Xcode (`xcode-select --install`) et Rust (rustup). Le `.dmg` est écrit dans `desktop/src-tauri/target/release/bundle/dmg/`. Le workflow GitHub **Desktop release**, lancé à la main, construit le même fichier sur un runner macOS.
+Prérequis sur le Mac : outils en ligne de commande Xcode (`xcode-select --install`) et Rust (rustup). Le `.dmg` est écrit dans `desktop/src-tauri/target/release/bundle/dmg/`. Une release (`pnpm release`, voir [`docs/release.md`](docs/release.md)) construit le même fichier sur un runner macOS et le publie.
 
 **Premier lancement d'un `.dmg` téléchargé** : l'application n'est pas encore signée par un compte Apple Developer, macOS la bloque donc une fois. Ouvrir l'application, fermer l'avertissement, puis aller dans **Réglages Système › Confidentialité et sécurité** et cliquer sur **« Ouvrir quand même »**. Si macOS la déclare « endommagée » : `xattr -dr com.apple.quarantine "/Applications/Calepin Notes.app"`.
 
@@ -140,7 +140,7 @@ Depuis **Réglages › Supprimer le compte**, avec le mot de passe (et un code s
 
 ## Installer sur un serveur
 
-Guide complet pour un VPS avec Docker, HTTPS, e-mails et sauvegardes : [`docs/deploy.md`](docs/deploy.md) (English: [`docs/deploy.en.md`](docs/deploy.en.md)).
+Guide complet pour un VPS avec Docker, HTTPS, e-mails et sauvegardes : [`docs/deploy.md`](docs/deploy.md) (English: [`docs/deploy.en.md`](docs/deploy.en.md)). Publier une version (image, déploiement, `.dmg`) en un tag : [`docs/release.md`](docs/release.md).
 
 ## Sauvegardes
 

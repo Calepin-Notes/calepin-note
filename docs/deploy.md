@@ -181,11 +181,17 @@ Ajoutez `--from-remote` pour une sauvegarde qui n'existe plus que hors du serveu
 
 ## 8. Mettre à jour
 
+**Avec une release** (recommandé) : `pnpm release` pose un tag de version. GitHub construit l'image, puis la déploie ici en SSH avec sauvegarde préalable et contrôle de santé. Mise en place une seule fois et retour en arrière : [`release.md`](release.md).
+
+**À la main**, avec une image construite sur le serveur (sans `CALEPIN_IMAGE` dans `.env.prod`) :
+
 ```bash
 dc exec worker node ace backup:run
 git pull
 dc up -d --build
 ```
+
+Une fois passé aux releases, le clone suit les tags (`git checkout` détaché) : `git pull` ne s'applique plus, utilisez `scripts/deploy.sh` (voir [`release.md`](release.md) § 4).
 
 Les migrations s'appliquent toutes seules (service `migrate`) avant le redémarrage de l'application. Si la mise à jour change la version de `@adonisjs/queue` (voir le changelog), mettez aussi à jour ses tables : `dc stop worker`, puis `dc run --rm worker node ace queue:migrate --force`, puis `dc up -d`.
 

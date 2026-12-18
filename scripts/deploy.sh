@@ -1,0 +1,72 @@
+#!/bin/sh
+# Runs on the server, from the checkout of the release tag:
+#   sh scripts/deploy.sh <image> <version>
+#   sh scripts/deploy.sh ghcr.io/calepin-notes/calepin-note 1.2.0
+# Called over SSH by .github/workflows/release.yml; also the way to go back to
+# an earlier image by hand (migrations already applied are not undone).
+# Backs up, records the image in docker/.env.prod (so a later `dc up -d` keeps
+# it), pulls it and restarts the stack, waiting for the containers to be healthy.
+# Guide: docs/release.md (English: docs/release.en.md).
+set -eu
+
+fail() {
+  echo "deploy: $*" >&2
+  exit 1
+}
+
+[ "$#" -eq 2 ] || fail "usage: sh scripts/deploy.sh <image> <version>"
+image=$1
+version=$2
+case "$image" in
+  '' | *[!a-z0-9./_:-]*) fail "image must be a lowercase registry path: $image" ;;
+esac
+printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || fail "version must look like 1.2.3: $version"
+
+cd "$(dirname "$0")/.."
+env_file=docker/.env.prod
+[ -f "$env_file" ] || fail "$env_file is missing (see docs/deploy.md)"
+
+compose() {
+  docker compose -f docker/docker-compose.prod.yml --env-file "$env_file" "$@"
+}
+
+# Sets KEY=value in the env file. The new content goes to a copy (same owner
+# and mode, 600) that then replaces the file in one rename: an interrupted
+# write never leaves the secrets half written.
+set_env() {
+  tmp="$env_file.tmp.$$"
+  cp -p "$env_file" "$tmp"
+  {
+    grep -v "^$1=" "$env_file" || true
+    printf '%s=%s\n' "$1" "$2"
+  } > "$tmp"
+  mv "$tmp" "$env_file"
+}
+
+previous=$(sed -n 's/^CALEPIN_IMAGE_TAG=//p' "$env_file" | tail -n 1)
+
+# A failing `ps` must stop the update, not pass for a stopped worker.
+running=$(compose ps --status running --services) || fail "docker compose ps failed: nothing changed"
+if printf '%s\n' "$running" | grep -qx worker; then
+  echo "deploy: backing up before the update"
+  compose exec -T worker node ace backup:run
+else
+  echo "deploy: the worker is not running, no backup taken"
+fi
+
+echo "deploy: $image:$version (was: ${previous:-built on the server})"
+# Variables of the shell win over the env file: the new image is pulled before
+# the env file names it, so a failed pull leaves the server as it was.
+CALEPIN_IMAGE=$image CALEPIN_IMAGE_TAG=$version compose pull migrate app worker ||
+  fail "pulling $image:$version failed: nothing changed (a private image needs docker login ghcr.io, see docs/release.md)"
+set_env CALEPIN_IMAGE "$image"
+set_env CALEPIN_IMAGE_TAG "$version"
+
+if ! compose up -d --no-build --remove-orphans --wait --wait-timeout 300; then
+  compose ps
+  if [ -n "$previous" ] && [ "$previous" != "$version" ]; then
+    echo "deploy: to go back: git checkout --detach v$previous && sh scripts/deploy.sh $image $previous" >&2
+  fi
+  fail "the stack did not become healthy"
+fi
+echo "deploy: $version is running"
