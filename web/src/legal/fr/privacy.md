@@ -34,18 +34,19 @@ La clé de votre fournisseur d'IA reste sur votre appareil : elle n'est jamais e
 ## Destinataires
 
 - Hébergement : Hostinger International Ltd. (Chypre) ; le serveur qui stocke vos données est situé en France.
-- E-mails transactionnels (vérification d'adresse, réinitialisation du mot de passe) : Resend (Plus Five Five, Inc., San Francisco, États-Unis), qui ne reçoit que votre adresse e-mail et le contenu de ces messages, et les conserve aux États-Unis. Ce transfert hors de l'Union européenne est encadré par les clauses contractuelles types de la Commission européenne, prévues par le contrat de sous-traitance de Resend, et par sa certification au Data Privacy Framework UE–États-Unis.
+- E-mails transactionnels (vérification d'adresse, réinitialisation du mot de passe, changement d'adresse, suppression du compte) : Resend (Plus Five Five, Inc., San Francisco, États-Unis), qui ne reçoit que votre adresse e-mail et le contenu de ces messages, et les conserve aux États-Unis. Ce transfert hors de l'Union européenne est encadré par les clauses contractuelles types de la Commission européenne, prévues par le contrat de sous-traitance de Resend, et par sa certification au Data Privacy Framework UE–États-Unis.
+- Copie de sauvegarde hors site, chiffrée avant envoi (le fournisseur ne peut pas la lire) : fournisseur de stockage et pays indiqués dans les [mentions légales](/legal/notice).
 
 ## Durées de conservation
 
 - Vos données sont conservées tant que votre compte existe.
 - Les notes placées dans la corbeille y restent jusqu'à ce que vous les supprimiez définitivement.
-- Une sauvegarde de la base de données et des pièces jointes est faite chaque nuit. Nous gardons les 7 dernières sauvegardes quotidiennes et celles des 4 derniers dimanches, soit environ 5 semaines. Une copie est conservée hors du serveur, chez le fournisseur de stockage indiqué dans les [mentions légales](/legal/notice).
-- Après la suppression d'un compte, ses données peuvent rester dans ces sauvegardes jusqu'à leur rotation, soit au plus environ 5 semaines ; elles ne sont pas utilisées.
+- Une sauvegarde de la base de données et des pièces jointes est faite chaque nuit. Nous gardons les 7 dernières sauvegardes quotidiennes et celles des 4 derniers dimanches, soit environ 5 semaines. Une copie chiffrée est conservée hors du serveur (voir Destinataires).
+- Après la suppression d'un compte, ses données peuvent rester dans ces sauvegardes jusqu'à leur rotation, soit au plus environ 5 semaines ; elles ne servent qu'en cas de restauration après un incident.
 
 ## Vos droits
 
 - **Accès et portabilité** : l'export complet (archive ZIP de toutes vos données) est disponible dans les réglages.
 - **Rectification** : vous pouvez modifier votre adresse e-mail, votre mot de passe et votre langue dans les réglages.
-- **Effacement** : vous pouvez supprimer votre compte depuis les réglages, après confirmation par mot de passe. La suppression de toutes vos données est effective sous 30 jours ; pendant ce délai, vous pouvez l'annuler en vous reconnectant avec votre mot de passe.
-- Pour toute autre demande, ou pour saisir l'autorité de contrôle (en France, la CNIL) : écrivez à l'adresse de contact indiquée dans les [mentions légales](/legal/notice). Vous pouvez aussi adresser une réclamation à la CNIL (www.cnil.fr).
+- **Effacement** : vous pouvez supprimer votre compte depuis les réglages, après confirmation par mot de passe. La suppression de toutes vos données est effective sous 30 jours ; pendant ce délai, reconnectez-vous avec votre mot de passe : l'application vous propose d'annuler la suppression.
+- Pour toute autre demande, écrivez à l'adresse de contact indiquée dans les [mentions légales](/legal/notice). Vous pouvez aussi adresser une réclamation à l'autorité de contrôle, en France la CNIL (www.cnil.fr).

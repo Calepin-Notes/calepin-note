@@ -24,7 +24,7 @@ Le service est fourni « en l'état ». L'application fonctionne hors ligne et g
 
 ## 5. Offre et tarifs
 
-Le service est gratuit et aucun paiement n'est demandé. L'offre gratuite comporte des limites, notamment l'espace de stockage des pièces jointes, le nombre de jetons MCP et le débit des requêtes.
+Le service est gratuit et aucun paiement n'est demandé. L'offre gratuite comporte des limites, notamment l'espace de stockage des pièces jointes et le débit des requêtes (dont la création de jetons MCP).
 
 ## 6. Résiliation
 

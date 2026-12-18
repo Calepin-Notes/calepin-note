@@ -24,7 +24,7 @@ The service is provided "as is". The app works offline and keeps a local copy of
 
 ## 5. Plans and pricing
 
-The service is free and no payment is asked. The free plan has limits, in particular attachment storage space, the number of MCP tokens and the request rate.
+The service is free and no payment is asked. The free plan has limits, in particular attachment storage space and the request rate (including the creation of MCP tokens).
 
 ## 6. Termination
 
