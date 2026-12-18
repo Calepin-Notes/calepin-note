@@ -1,13 +1,10 @@
 # Privacy policy
 
-> [!WARNING]
-> Provisional content, to be completed before the service opens. Text in square brackets is to be replaced.
-
-Last updated: [date to be completed].
+Last updated: 18 December 2026.
 
 ## Data controller
 
-[Name, address and contact of the data controller to be completed.] See also the [legal notice](/legal/notice).
+The data controller is the publisher of {{name}}, whose identity and contact details are given in the [legal notice](/legal/notice).
 
 ## Data we keep
 
@@ -36,18 +33,20 @@ Your AI provider key stays on your device: it is never sent to nor stored on our
 
 ## Recipients
 
-- Hosting: [host and country to be completed].
-- Transactional e-mails (address verification, password reset): [provider to be completed].
+- Hosting: Hostinger International Ltd. (Cyprus); the server that stores your data is located in France.
+- Transactional e-mails (address verification, password reset, address change, account deletion): Resend (Plus Five Five, Inc., San Francisco, United States), which only receives your e-mail address and the content of these messages, and stores them in the United States. This transfer outside the European Union is covered by the European Commission's standard contractual clauses, included in Resend's data processing agreement, and by its certification under the EU–U.S. Data Privacy Framework.
+- Off-site backup copy, encrypted before it is sent (the provider cannot read it): storage provider and country given in the [legal notice](/legal/notice).
 
 ## Retention
 
 - Your data is kept as long as your account exists.
 - Notes in the trash stay there until you delete them for good.
-- [Backup retention to be completed.]
+- The database and attachments are backed up every night. We keep the 7 latest daily backups and those of the last 4 Sundays, about 5 weeks in all. An encrypted copy is kept off the server (see Recipients).
+- After an account is deleted, its data may remain in these backups until they rotate out, about 5 weeks at most; they are only used to restore the service after an incident.
 
 ## Your rights
 
 - **Access and portability**: the full export (a ZIP archive of all your data) is available in the settings.
 - **Rectification**: you can change your e-mail address, password and language in the settings.
-- **Erasure**: you can delete your account from the settings, after confirming with your password. All your data is deleted within 30 days; during that period, [cancellation terms to be completed].
-- For any other request, or to lodge a complaint with a supervisory authority (in France, the CNIL): [contact to be completed].
+- **Erasure**: you can delete your account from the settings, after confirming with your password. All your data is deleted within 30 days; during that period, sign in again with your password: the app offers to cancel the deletion.
+- For any other request, write to the contact address given in the [legal notice](/legal/notice). You can also lodge a complaint with a supervisory authority, in France the CNIL (www.cnil.fr).

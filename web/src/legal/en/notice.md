@@ -15,8 +15,10 @@
 
 ## Hosting
 
-- Host: [to be completed]
-- Address: [to be completed]
+- Host: Hostinger International Ltd.
+- Address: 61 Lordou Vironos Street, 6023 Larnaca, Cyprus
+- Server location: France
+- Off-site backup copy (encrypted): [storage provider and country to be completed]
 
 ## Intellectual property
 

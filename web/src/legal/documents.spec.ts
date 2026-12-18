@@ -92,3 +92,15 @@ test('no file writes the product name or domain itself', () => {
     false
   )
 })
+
+test('the terms and the privacy policy keep no placeholder to complete', async () => {
+  const pages = ['terms', 'privacy'] as const
+  const documents = await Promise.all(
+    pages.flatMap((page) => locales.map((locale) => loadLegalDocument(page, locale)))
+  )
+
+  const sources = documents.map((document) => document?.source ?? '')
+
+  expect(sources.filter((source) => source === '')).toEqual([])
+  expect(sources.filter((source) => /à compléter|to be completed/.test(source))).toEqual([])
+})

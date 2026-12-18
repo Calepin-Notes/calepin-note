@@ -61,12 +61,12 @@ test('renders the privacy policy with its title and the brand filled in', async 
   expect(getActivePinia()).toBeUndefined()
 })
 
-test('says that the content is provisional', async () => {
-  const mounted = await mountPage('/legal/terms')
+test('shows no provisional banner and names the host', async () => {
+  const mounted = await mountPage('/legal/privacy')
+  await vi.waitFor(() => expect(mounted.find('h1').exists()).toBe(true))
 
-  expect(mounted.get('[data-testid="legal-provisional"]').text()).toBe(
-    'Provisional content: this page will be completed before the service opens.'
-  )
+  expect(mounted.find('[data-testid="legal-provisional"]').exists()).toBe(false)
+  expect(mounted.get('article').text()).toContain('Hostinger')
 })
 
 test('fills the product name in the legal notice', async () => {
@@ -82,7 +82,6 @@ test('shows a not-found state for an unknown page', async () => {
 
   expect(page(mounted).attributes('data-state')).toBe('notFound')
   expect(mounted.get('[data-testid="legal-notFound"] h1').text()).toBe('This page does not exist')
-  expect(mounted.find('[data-testid="legal-provisional"]').exists()).toBe(false)
 })
 
 test('links to every legal page and back to the app', async () => {
