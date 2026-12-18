@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, type Component } from 'vue'
+import { computed, defineAsyncComponent, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { ArrowLeft } from 'lucide-vue-next'
@@ -8,13 +8,6 @@ import { mainContentId } from '@/helpers/skip_link'
 import { availableSettingsTabs, DEFAULT_SETTINGS_TAB, isSettingsTab, type SettingsTab } from '@/helpers/settings_tabs'
 import BaseButton from '@/components/base/BaseButton.vue'
 import SettingsTabNav from '@/components/settings/SettingsTabNav.vue'
-import AboutTab from '@/components/settings/tabs/AboutTab.vue'
-import AccountTab from '@/components/settings/tabs/AccountTab.vue'
-import AdvancedTab from '@/components/settings/tabs/AdvancedTab.vue'
-import AiTab from '@/components/settings/tabs/AiTab.vue'
-import AppearanceTab from '@/components/settings/tabs/AppearanceTab.vue'
-import NotesTab from '@/components/settings/tabs/NotesTab.vue'
-import ShortcutsTab from '@/components/settings/tabs/ShortcutsTab.vue'
 
 /**
  * Settings, one tab per topic (issue #235), each at its own address
@@ -26,14 +19,15 @@ const route = useRoute()
 
 const tabs = availableSettingsTabs(isDesktop())
 
+/** Each tab loads with its first visit; the PWA precaches them all for offline use. */
 const panels: Record<SettingsTab, Component> = {
-  account: AccountTab,
-  appearance: AppearanceTab,
-  notes: NotesTab,
-  shortcuts: ShortcutsTab,
-  ai: AiTab,
-  advanced: AdvancedTab,
-  about: AboutTab,
+  account: defineAsyncComponent(() => import('@/components/settings/tabs/AccountTab.vue')),
+  appearance: defineAsyncComponent(() => import('@/components/settings/tabs/AppearanceTab.vue')),
+  notes: defineAsyncComponent(() => import('@/components/settings/tabs/NotesTab.vue')),
+  shortcuts: defineAsyncComponent(() => import('@/components/settings/tabs/ShortcutsTab.vue')),
+  ai: defineAsyncComponent(() => import('@/components/settings/tabs/AiTab.vue')),
+  advanced: defineAsyncComponent(() => import('@/components/settings/tabs/AdvancedTab.vue')),
+  about: defineAsyncComponent(() => import('@/components/settings/tabs/AboutTab.vue')),
 }
 
 /** The router only lets valid tabs through; the default covers a bare test route. */
@@ -59,7 +53,10 @@ const current = computed<SettingsTab>(() =>
     <div class="flex max-w-5xl flex-col gap-3 md:flex-row md:items-start md:gap-6">
       <SettingsTabNav :tabs="tabs" :current="current" />
       <div class="flex min-w-0 max-w-3xl flex-1 flex-col gap-3" :data-testid="`settings-panel-${current}`">
-        <component :is="panels[current]" />
+        <!-- Kept alive: what was typed in a tab survives a visit to another one. -->
+        <KeepAlive>
+          <component :is="panels[current]" />
+        </KeepAlive>
       </div>
     </div>
   </main>
