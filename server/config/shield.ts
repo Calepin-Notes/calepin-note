@@ -1,5 +1,15 @@
 import env from '#start/env'
 import { defineConfig } from '@adonisjs/shield'
+import { contentSecurityPolicy, parseCspOrigins } from '@calepin/shared'
+
+/**
+ * Content-Security-Policy of the SPA, shared with its static `index.html`
+ * (`config/static.ts`) and the end-to-end tests' preview server. An origin
+ * of `CSP_CONNECT_EXTRA` the policy cannot hold stops the boot.
+ */
+export const appContentSecurityPolicy = contentSecurityPolicy({
+  connectExtra: parseCspOrigins(env.get('CSP_CONNECT_EXTRA')),
+})
 
 const shieldConfig = defineConfig({
   /**
@@ -10,12 +20,13 @@ const shieldConfig = defineConfig({
     /**
      * Enable the Content-Security-Policy header.
      */
-    enabled: false,
+    enabled: true,
 
     /**
-     * Per-resource CSP directives.
+     * Per-resource CSP directives (`@calepin/shared`, content_security_policy.ts).
+     * A copy: Shield resolves its keywords in place.
      */
-    directives: {},
+    directives: structuredClone(appContentSecurityPolicy),
 
     /**
      * Report violations without blocking resources.

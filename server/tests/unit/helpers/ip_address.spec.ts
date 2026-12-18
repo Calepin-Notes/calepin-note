@@ -40,6 +40,9 @@ const nonPublicAddresses = [
   '172.31.255.255',
   '192.168.0.1',
   '192.168.255.255',
+  // the production compose network (docker/docker-compose.prod.yml): the app, Caddy, PostgreSQL
+  '172.30.0.2',
+  'fd5c:a1e9:0:1::2',
   // link-local, cloud metadata
   '169.254.0.1',
   '169.254.169.254',

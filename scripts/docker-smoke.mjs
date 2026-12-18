@@ -1,6 +1,7 @@
 // Smoke test of the production stack (SPEC §11.16): builds docker/Dockerfile,
 // starts docker/docker-compose.prod.yml with throwaway settings, checks that
-// the app answers through Caddy over HTTPS, then removes everything.
+// the app answers through Caddy over HTTPS (headers, cache, compression,
+// sign-up with its e-mail, real-time stream), then removes everything.
 //   pnpm test:docker
 // Extra `docker build` flags (a TLS-intercepting proxy, for instance):
 //   DOCKER_BUILD_FLAGS="--network host --secret id=build_ca,src=/path/ca.crt" pnpm test:docker
@@ -14,12 +15,15 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { withValues } from './deploy_env.mjs'
+import { cookieHeader, cookiesFrom, firstAssetPath, xsrfHeader } from './smoke_http.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const project = 'calepin-smoke'
 const imageTag = 'smoke'
 const httpPort = process.env.SMOKE_HTTP_PORT ?? '8080'
 const httpsPort = process.env.SMOKE_HTTPS_PORT ?? '8443'
+const mailpitPort = process.env.SMOKE_MAILPIT_PORT ?? '18025'
+const site = `https://localhost:${httpsPort}`
 
 /** A host whose kernel has no IPv6 (some sandboxes) runs the stack without it. */
 const hostHasIpv6 = existsSync('/proc/net/if_inet6')
@@ -38,10 +42,11 @@ function run(command, args, env = process.env) {
 const requestTimeoutMs = 10_000
 
 /**
- * Status, headers and body of a GET, trusting Caddy's local certificate.
- * `options` adds request options (a host name to present, for instance).
+ * Status, headers and body of a request, trusting Caddy's local certificate.
+ * `options` adds request options (method, headers, a host name to present)
+ * and `body` is sent as is.
  */
-function get(url, options = {}) {
+function get(url, options = {}, body = undefined) {
   const send = url.startsWith('https:') ? request : httpRequest
   return new Promise((resolve, reject) => {
     const settings = { rejectUnauthorized: false, timeout: requestTimeoutMs, ...options }
@@ -56,8 +61,27 @@ function get(url, options = {}) {
         })
       )
     })
-    req.on('timeout', () => req.destroy(new SmokeError(`GET ${url} got no answer within ${requestTimeoutMs} ms`)))
+    req.on('timeout', () => req.destroy(new SmokeError(`${url} got no answer within ${requestTimeoutMs} ms`)))
     req.on('error', reject)
+    req.end(body)
+  })
+}
+
+/**
+ * Status, headers and first chunk of a response that may never end (a
+ * stream), then hangs up. A proxy that buffers it never gives that chunk.
+ */
+function firstChunk(url, options = {}) {
+  return new Promise((resolve, reject) => {
+    const settings = { rejectUnauthorized: false, timeout: requestTimeoutMs, ...options }
+    const req = request(url, settings, (response) => {
+      response.once('data', (chunk) => {
+        resolve({ status: response.statusCode, headers: response.headers, body: chunk.toString('utf8') })
+        req.destroy()
+      })
+    })
+    req.on('timeout', () => req.destroy(new SmokeError(`${url} got no answer within ${requestTimeoutMs} ms`)))
+    req.on('error', (error) => (error.code === 'ECONNRESET' ? undefined : reject(error)))
     req.end()
   })
 }
@@ -149,6 +173,74 @@ async function checkStack() {
   expect(plain.status === 308 && plain.headers.location?.startsWith('https://'), 'HTTP redirects to HTTPS')
 }
 
+/**
+ * Security headers (Caddy and the app's Content-Security-Policy, issue #218),
+ * cache of the hashed assets and compression.
+ */
+async function checkHeadersAndCache() {
+  const home = await get(`${site}/`)
+  const policy = home.headers['content-security-policy'] ?? ''
+  expect(
+    policy.includes("default-src 'self'") && policy.includes("frame-ancestors 'none'"),
+    'the SPA document has the Content-Security-Policy'
+  )
+  expect(home.headers['cache-control'] === 'no-cache', 'the SPA document is revalidated')
+  expect(home.headers['referrer-policy'] === 'strict-origin-when-cross-origin', 'Caddy sets Referrer-Policy')
+  expect(home.headers['permissions-policy']?.includes('camera=()'), 'Caddy sets Permissions-Policy')
+  expect(home.headers['strict-transport-security']?.startsWith('max-age='), 'HSTS is set')
+  expect(home.headers['x-content-type-options'] === 'nosniff', 'nosniff is set')
+  expect(home.headers.server === undefined, 'no Server header')
+
+  const asset = firstAssetPath(home.body)
+  expect(asset !== null, 'the SPA document loads a hashed script')
+  const script = await get(`${site}${asset}`, { headers: { 'accept-encoding': 'gzip' } })
+  expect(script.headers['cache-control']?.includes('immutable'), 'hashed assets are cached for good')
+  expect(script.headers['content-encoding'] === 'gzip', 'Caddy compresses the assets')
+}
+
+/** Messages Mailpit caught for `address`. */
+async function mailsTo(address) {
+  const answer = await get(`http://127.0.0.1:${mailpitPort}/api/v1/messages`)
+  const { messages } = JSON.parse(answer.body)
+  return messages.filter((message) => message.To.some((to) => to.Address === address))
+}
+
+/**
+ * A visitor signs up through Caddy (CSRF token, session cookie, verification
+ * e-mail over SMTP), then opens the real-time stream: it must come through
+ * as server-sent events, unbuffered and never compressed (issue #45).
+ */
+async function checkSignUpAndStream() {
+  let jar = cookiesFrom((await get(`${site}/api/auth/me`)).headers['set-cookie'])
+  const email = `smoke-${randomBytes(4).toString('hex')}@example.test`
+  const signUp = await get(
+    `${site}/api/auth/register`,
+    {
+      method: 'POST',
+      headers: {
+        'accept': 'application/json',
+        'content-type': 'application/json',
+        'cookie': cookieHeader(jar),
+        'x-xsrf-token': xsrfHeader(jar) ?? '',
+      },
+    },
+    JSON.stringify({ email, password: `Smoke-${randomBytes(8).toString('hex')}` })
+  )
+  expect(signUp.status === 201, 'a visitor signs up through Caddy')
+  jar = cookiesFrom(signUp.headers['set-cookie'], jar)
+  expect((await mailsTo(email)).length === 1, 'the verification e-mail leaves over SMTP')
+
+  const stream = await firstChunk(`${site}/__transmit/events?uid=${randomBytes(8).toString('hex')}`, {
+    headers: { 'accept': 'text/event-stream', 'accept-encoding': 'gzip, zstd', 'cookie': cookieHeader(jar) },
+  })
+  expect(
+    stream.status === 200 && stream.headers['content-type']?.startsWith('text/event-stream'),
+    'the signed-in visitor opens the real-time stream'
+  )
+  expect(stream.headers['content-encoding'] === undefined, 'the real-time stream is not compressed')
+  expect(stream.body.startsWith(':ok'), 'its first event comes through at once, unbuffered')
+}
+
 function smokeSettings(directory) {
   const example = readFileSync(join(root, 'docker/.env.prod.example'), 'utf8')
   const path = join(directory, 'env.smoke')
@@ -158,7 +250,7 @@ function smokeSettings(directory) {
       APP_DOMAIN: 'localhost',
       APP_KEY: randomBytes(24).toString('base64url'),
       DB_PASSWORD: randomBytes(16).toString('hex'),
-      SMTP_HOST: '127.0.0.1',
+      SMTP_HOST: 'mailpit',
       SMTP_PORT: '1025',
     })
   )
@@ -174,14 +266,27 @@ async function main() {
     CALEPIN_IMAGE_TAG: imageTag,
     HTTP_PORT: httpPort,
     HTTPS_PORT: httpsPort,
+    SMOKE_MAILPIT_PORT: mailpitPort,
     ...(hostHasIpv6 ? {} : { DOCKER_IPV6: 'false' }),
   }
-  const compose = ['compose', '-p', project, '-f', 'docker/docker-compose.prod.yml', '--env-file', envFile]
+  const compose = [
+    'compose',
+    '-p',
+    project,
+    '-f',
+    'docker/docker-compose.prod.yml',
+    '-f',
+    'docker/docker-compose.smoke.yml',
+    '--env-file',
+    envFile,
+  ]
   const buildFlags = (process.env.DOCKER_BUILD_FLAGS ?? '').split(/\s+/).filter(Boolean)
   try {
     run('docker', ['build', ...buildFlags, '-f', 'docker/Dockerfile', '-t', `calepin-notes:${imageTag}`, '.'])
     run('docker', [...compose, 'up', '-d', '--no-build', '--wait', '--wait-timeout', '180'], env)
     await checkStack()
+    await checkHeadersAndCache()
+    await checkSignUpAndStream()
     await checkIpv6(env)
     await checkForwardedClientAddress(compose, env)
   } finally {

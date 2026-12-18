@@ -1,3 +1,5 @@
+import { anthropicBaseUrl, openAiCompatibleBaseUrls } from '@calepin/shared'
+
 /**
  * Settings of the inline AI assistant (SPEC §8.7, §9), kept on the device:
  * the calls leave from here with the user's own key, which never reaches
@@ -35,15 +37,15 @@ export interface ProviderProfile {
  */
 export const providerProfiles: Record<AssistantProvider, ProviderProfile> = {
   anthropic: { baseUrl: null, keyRequired: true },
-  openai: { baseUrl: 'https://api.openai.com/v1', keyRequired: true },
-  mistral: { baseUrl: 'https://api.mistral.ai/v1', keyRequired: true },
-  gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', keyRequired: true },
-  openrouter: { baseUrl: 'https://openrouter.ai/api/v1', keyRequired: true },
-  groq: { baseUrl: 'https://api.groq.com/openai/v1', keyRequired: true },
-  deepseek: { baseUrl: 'https://api.deepseek.com/v1', keyRequired: true },
-  xai: { baseUrl: 'https://api.x.ai/v1', keyRequired: true },
-  ollama: { baseUrl: 'http://localhost:11434/v1', keyRequired: false },
-  lmstudio: { baseUrl: 'http://localhost:1234/v1', keyRequired: false },
+  openai: { baseUrl: openAiCompatibleBaseUrls.openai, keyRequired: true },
+  mistral: { baseUrl: openAiCompatibleBaseUrls.mistral, keyRequired: true },
+  gemini: { baseUrl: openAiCompatibleBaseUrls.gemini, keyRequired: true },
+  openrouter: { baseUrl: openAiCompatibleBaseUrls.openrouter, keyRequired: true },
+  groq: { baseUrl: openAiCompatibleBaseUrls.groq, keyRequired: true },
+  deepseek: { baseUrl: openAiCompatibleBaseUrls.deepseek, keyRequired: true },
+  xai: { baseUrl: openAiCompatibleBaseUrls.xai, keyRequired: true },
+  ollama: { baseUrl: openAiCompatibleBaseUrls.ollama, keyRequired: false },
+  lmstudio: { baseUrl: openAiCompatibleBaseUrls.lmstudio, keyRequired: false },
   custom: { baseUrl: null, keyRequired: false },
 }
 
@@ -143,8 +145,8 @@ export function endpointUrl(baseUrl: string, path: string): string {
   return `${baseUrl.trim().replace(/\/+$/, '')}/${path}`
 }
 
-/** Anthropic's API (its own format, through its SDK): its calls go nowhere else. */
-export const anthropicBaseUrl = 'https://api.anthropic.com'
+// The providers' addresses live in @calepin/shared, next to the CSP that lets them through.
+export { anthropicBaseUrl }
 
 /** Base address every call of the chosen provider goes under. */
 export function providerBaseUrl(settings: AssistantSettings): string {

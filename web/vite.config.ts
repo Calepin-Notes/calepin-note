@@ -4,6 +4,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { contentSecurityPolicy, parseCspOrigins, serializeContentSecurityPolicy } from '@calepin/shared'
 import { brandPlugin } from './build/brand_plugin.ts'
 import { pwaOptions } from './build/pwa_config.ts'
 
@@ -46,10 +47,17 @@ export default defineConfig(({ mode }) => {
     /**
      * `vite preview` serves the production build (service worker included)
      * for the offline end-to-end tests; it inherits `server.proxy` for /api.
+     * Its document gets the Content-Security-Policy AdonisJS sets in
+     * production, so every end-to-end test runs under it.
      */
     preview: {
       port: 4173,
       strictPort: true,
+      headers: {
+        'Content-Security-Policy': serializeContentSecurityPolicy(
+          contentSecurityPolicy({ connectExtra: parseCspOrigins(process.env.CSP_CONNECT_EXTRA) })
+        ),
+      },
     },
     build: {
       /**
