@@ -201,7 +201,7 @@ The desktop app is built for one server. On a Mac, from the repository root (req
 VITE_SERVER_URL=https://notes.example.com pnpm desktop:build
 ```
 
-The `.dmg` is written to `desktop/src-tauri/target/release/bundle/dmg/`. It is not signed or notarized yet: a downloaded `.dmg` is blocked by Gatekeeper on first launch (steps in `desktop/README.md`).
+The `.dmg` is written to `desktop/src-tauri/target/release/bundle/dmg/`. It is not signed or notarized yet: a downloaded `.dmg` is blocked by Gatekeeper on first launch (steps in `desktop/README.md`). Publishing a version and installation steps for testers: [`desktop-release.en.md`](desktop-release.en.md).
 
 ## 10. Advanced settings and caveats
 
