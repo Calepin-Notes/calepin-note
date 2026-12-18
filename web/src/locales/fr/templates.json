@@ -96,7 +96,8 @@
     },
     "newNoteMenu": {
       "label": "Créer à partir d'un modèle",
-      "gallery": "Depuis la galerie…"
+      "gallery": "Depuis la galerie…",
+      "more": "Plus de modèles…"
     }
   }
 }

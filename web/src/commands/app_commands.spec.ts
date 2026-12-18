@@ -277,7 +277,9 @@ test('presents nothing without an open note', () => {
 })
 
 test('opens the template gallery in the Notes tab of the settings', () => {
+  const before = deps.templates.galleryRequest
   command('template.gallery').run()
+  expect(deps.templates.galleryRequest).toBe(before + 1)
   expect(deps.router.push).toHaveBeenCalledWith({
     name: 'settings',
     params: { tab: 'notes' },

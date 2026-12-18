@@ -42,6 +42,8 @@ const query = ref('')
 const applying = ref(false)
 /** Why the chosen template could not be used; the picker stays open. */
 const errorKey = ref<string | null>(null)
+/** Announced to screen readers once a gallery entry was copied. */
+const notice = ref('')
 const id = useId()
 const templatesRoute = settingsRoute('notes', 'templates')
 
@@ -72,7 +74,7 @@ const preview = computed(() => {
 })
 
 watch(open, async (isOpen) => {
-  errorKey.value = null
+  errorKey.value = isOpen ? templates.pickerErrorKey : null
   if (!isOpen) return
   query.value = ''
   // After the highlight went back to the first option for the cleared query.
@@ -82,6 +84,12 @@ watch(open, async (isOpen) => {
 })
 
 onBeforeUnmount(() => templates.closePicker())
+
+// The list scrolls: the highlighted option stays visible while the arrows move it.
+watch([active, open], async () => {
+  await nextTick()
+  document.getElementById(`${id}-option-${active.value}`)?.scrollIntoView?.({ block: 'nearest' })
+})
 
 /** Up and down arrows move the selection while typing; Enter uses it (not while composing text). */
 function onKeydown(event: KeyboardEvent): void {
@@ -124,7 +132,14 @@ async function createBlank(): Promise<string | null> {
 
 async function addSelected(): Promise<void> {
   const choice = selected.value
-  if (choice?.kind === 'catalog') await templates.addFromCatalog(choice.entry)
+  if (choice?.kind !== 'catalog') return
+  errorKey.value = null
+  try {
+    await templates.addFromCatalog(choice.entry)
+    notice.value = t('templates.gallery.addedNotice', { title: choice.entry.title })
+  } catch {
+    errorKey.value = 'templates.gallery.addFailed'
+  }
 }
 </script>
 
@@ -186,6 +201,7 @@ async function addSelected(): Promise<void> {
         {{ t('templates.picker.blankHint') }}
       </p>
     </div>
+    <p class="sr-only" role="status" data-testid="template-picker-notice">{{ notice }}</p>
     <template #actions>
       <BaseButton variant="secondary" @click="templates.closePicker()">{{
         t('templates.picker.cancel')

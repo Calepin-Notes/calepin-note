@@ -43,6 +43,10 @@ export const useTemplatesStore = defineStore('templates', () => {
   const pickerOffersBlank = ref(false)
   /** The picker opens on the first gallery entry (the "New note" menu's gallery item). */
   const pickerStartsOnGallery = ref(false)
+  /** Message the picker opens with: why a template chosen elsewhere (the "New note" menu) was not used. */
+  const pickerErrorKey = ref<string | null>(null)
+  /** Bumped to bring the gallery into view again (the palette command, already on its page). */
+  const galleryRequest = ref(0)
   /**
    * Whether the picker and the "New note" menu show the template gallery
    * (on by default, remembered per user on this device); the Templates
@@ -56,15 +60,21 @@ export const useTemplatesStore = defineStore('templates', () => {
   /**
    * Opens the template picker, to fill the empty note `noteId` or, without
    * it, to create a new note; `offersBlank` adds the blank note to the choices,
-   * `startsOnGallery` highlights the first gallery entry.
+   * `startsOnGallery` highlights the first gallery entry, `errorKey` is the
+   * message it opens with.
    */
   function openPicker(
     noteId: string | null = null,
-    { offersBlank = false, startsOnGallery = false } = {}
+    {
+      offersBlank = false,
+      startsOnGallery = false,
+      errorKey = null,
+    }: { offersBlank?: boolean; startsOnGallery?: boolean; errorKey?: string | null } = {}
   ): void {
     pickerNoteId.value = noteId
     pickerOffersBlank.value = offersBlank
     pickerStartsOnGallery.value = startsOnGallery
+    pickerErrorKey.value = errorKey
     pickerOpen.value = true
   }
 
@@ -73,6 +83,11 @@ export const useTemplatesStore = defineStore('templates', () => {
     pickerNoteId.value = null
     pickerOffersBlank.value = false
     pickerStartsOnGallery.value = false
+    pickerErrorKey.value = null
+  }
+
+  function requestGallery(): void {
+    galleryRequest.value += 1
   }
 
   // Sign-out or another account: the picker and the note it was opened for
@@ -244,6 +259,9 @@ export const useTemplatesStore = defineStore('templates', () => {
     pickerNoteId,
     pickerOffersBlank,
     pickerStartsOnGallery,
+    pickerErrorKey,
+    galleryRequest,
+    requestGallery,
     showGallery,
     openPicker,
     closePicker,

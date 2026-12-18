@@ -31,6 +31,7 @@ beforeEach(async () => {
   await router.push({ name: 'home' })
 })
 afterEach(async () => {
+  vi.restoreAllMocks()
   wrapper?.unmount()
   wrapper = null
   await cleanUpLibraryTest()
@@ -140,4 +141,60 @@ test('the gallery is left out when the user hid it', async () => {
 
   expect(picker.find('[data-testid="template-picker-empty"]').exists()).toBe(true)
   expect(picker.findAll('[role="option"]')).toHaveLength(0)
+})
+
+test('opens with the message it was given', async () => {
+  wrapper = mount(TemplatePicker, {
+    global: { plugins: [...testPlugins(), router] },
+    attachTo: document.body,
+  })
+  useTemplatesStore().openPicker(null, { errorKey: 'templates.picker.errors.failed' })
+  await flushPromises()
+
+  expect(wrapper.get('[data-testid="template-picker-error"]').text()).toBe(
+    'The template could not be applied. Try again.'
+  )
+})
+
+test('keeps the highlighted option in view while the arrows move it', async () => {
+  // jsdom has no scrolling: the method is provided for the test.
+  const scroll = vi.fn()
+  Element.prototype.scrollIntoView = scroll
+  const picker = await mountPicker()
+  scroll.mockClear()
+
+  await picker.get('input').trigger('keydown', { key: 'ArrowDown' })
+  await flushPromises()
+
+  expect(scroll).toHaveBeenCalledWith({ block: 'nearest' })
+  expect(scroll.mock.contexts.at(-1)).toBe(picker.get('[role="option"][aria-selected="true"]').element)
+  Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
+})
+
+test('announces a copy, and says when it failed', async () => {
+  const picker = await mountPicker()
+  await search(picker, 'recipe')
+
+  await button(picker, 'Add to my templates').trigger('click')
+  await eventually(() =>
+    expect(picker.get('[data-testid="template-picker-notice"]').text()).toBe(
+      '“Recipe” was added to your templates.'
+    )
+  )
+
+  vi.spyOn(useTemplatesStore(), 'addFromCatalog').mockRejectedValueOnce(new Error('quota'))
+  await button(picker, 'Add to my templates').trigger('click')
+  await eventually(() =>
+    expect(picker.get('[data-testid="template-picker-error"]').text()).toBe(
+      'The template could not be added. Try again.'
+    )
+  )
+})
+
+test('group headings are hidden from screen readers, which read the group names', async () => {
+  const picker = await mountPicker()
+
+  const heading = picker.get('[role="listbox"] [role="presentation"]')
+  expect(heading.attributes('aria-hidden')).toBe('true')
+  expect(picker.get('[role="group"]').attributes('aria-labelledby')).toBe(heading.attributes('id'))
 })

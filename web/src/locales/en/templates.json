@@ -96,7 +96,8 @@
     },
     "newNoteMenu": {
       "label": "Create from a template",
-      "gallery": "From the gallery…"
+      "gallery": "From the gallery…",
+      "more": "More templates…"
     }
   }
 }

@@ -142,7 +142,11 @@ function commonCommands(deps: AppCommandDeps): AppCommand[] {
       label: 'commands.template.gallery',
       context: 'app',
       bindings: [],
-      run: () => deps.router.push(templateGalleryRoute),
+      run: () => {
+        // Already on the gallery, the address does not change: the request scrolls to it again.
+        deps.templates.requestGallery()
+        return deps.router.push(templateGalleryRoute)
+      },
     },
     {
       id: 'search.focus',

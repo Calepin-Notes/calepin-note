@@ -34,8 +34,8 @@ const root = ref<HTMLElement | null>(null)
 
 /** Opened by the palette command (`#template-gallery`): brought into view. */
 watch(
-  () => route?.hash,
-  async (hash) => {
+  [() => route?.hash, () => templates.galleryRequest],
+  async ([hash]) => {
     if (hash !== '#template-gallery') return
     await nextTick()
     root.value?.scrollIntoView?.({ block: 'start' })

@@ -19,6 +19,13 @@ Deuxième tranche de la galerie de modèles (SPEC §8.6, parapluie #236).
   - Il retire la galerie du sélecteur et du menu ; la galerie reste dans les réglages.
   - Il est gardé sur l'appareil, par utilisateur (`templates.showGallery.<id>` dans `localStorage`, `parseFlag` dans `helpers/preferences.ts`).
 - **Commande de palette « Parcourir la galerie de modèles »** (`template.gallery`, sans raccourci par défaut, modifiable dans la liste des raccourcis). Elle ouvre `/settings/notes#template-gallery` et la galerie défile jusqu'à être visible.
+- Suites de la relecture :
+  - quand le menu de « Nouvelle note » ne peut pas utiliser un modèle (plus de carnet, modèle supprimé entre-temps, erreur de la base locale), le sélecteur s'ouvre avec le message (`openPicker(…, { errorKey })`) au lieu de rien dire ;
+  - l'option surlignée du sélecteur défile pour rester visible ;
+  - les intitulés des groupes sont masqués aux lecteurs d'écran, qui lisent le nom des groupes ;
+  - « Ajouter à mes modèles » dans le sélecteur est annoncé, ou dit pourquoi il a échoué ;
+  - le menu liste 8 modèles au plus, puis « Plus de modèles… » ouvre le sélecteur ;
+  - relancer la commande de palette alors que la galerie est déjà affichée la ramène à l'écran.
 - SPEC §8.6 complétée.
 
 Vérifications :

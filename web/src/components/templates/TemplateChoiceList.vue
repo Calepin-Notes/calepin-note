@@ -48,6 +48,7 @@ const added = (choice: TemplateChoice) =>
         v-if="showHeadings()"
         :id="`${props.baseId}-${group.id}`"
         role="presentation"
+        aria-hidden="true"
         class="block px-3 pt-2 pb-1 text-xs font-semibold text-cocoa-soft"
         >{{ heading(group) }}</span
       >
