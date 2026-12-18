@@ -346,10 +346,12 @@ export class TagSchema extends BaseModel {
 }
 
 export class TemplateSchema extends BaseModel {
-  static $columns = ['body', 'createdAt', 'deletedAt', 'id', 'revision', 'syncSeq', 'title', 'updatedAt', 'userId'] as const
+  static $columns = ['body', 'catalogKey', 'createdAt', 'deletedAt', 'id', 'revision', 'syncSeq', 'title', 'updatedAt', 'userId'] as const
   $columns = TemplateSchema.$columns
   @column()
   declare body: string
+  @column()
+  declare catalogKey: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime()

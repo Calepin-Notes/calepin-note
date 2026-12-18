@@ -10,6 +10,7 @@ import { nextChildPosition } from '@/helpers/notebook_tree'
 import { planTemplateNotebook } from '@/helpers/template_notebook'
 import { pastelForId } from '@/helpers/pastel'
 import { resolveTagNames } from '@/helpers/tags'
+import type { CatalogTemplate } from '@/templates_catalog/catalog'
 import { useLibraryStore } from './library'
 
 /** Tags and links of a note, read in the transaction that writes. */
@@ -64,6 +65,26 @@ export const useTemplatesStore = defineStore('templates', () => {
     await library.transact((tx) => tx.put([{ entity: 'templates', record }]))
     return record
   }
+
+  /**
+   * Copies a gallery entry into the user's templates (SPEC §8.6). The copy
+   * keeps the entry's key, so the gallery shows it as added; adding the
+   * same entry again makes another copy.
+   */
+  async function addFromCatalog(entry: Pick<CatalogTemplate, 'key' | 'title' | 'body'>): Promise<Template> {
+    const record = buildTemplate(library.newContext(), {
+      title: entry.title,
+      body: entry.body,
+      catalogKey: entry.key,
+    })
+    await library.transact((tx) => tx.put([{ entity: 'templates', record }]))
+    return record
+  }
+
+  /** Keys of the gallery entries the user has a live copy of. */
+  const catalogKeys = computed(
+    () => new Set(all.value.flatMap((template) => (template.catalog_key ? [template.catalog_key] : [])))
+  )
 
   /**
    * New template holding a note's stored title and body (`untitled` names
@@ -206,6 +227,8 @@ export const useTemplatesStore = defineStore('templates', () => {
     openPicker,
     closePicker,
     create,
+    addFromCatalog,
+    catalogKeys,
     createFromNote,
     update,
     remove,

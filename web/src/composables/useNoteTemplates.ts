@@ -39,7 +39,7 @@ export function useNoteTemplates() {
   const templates = useTemplatesStore()
 
   /** Note fields the template gives right now. */
-  function render(template: Template): RenderedTemplate {
+  function render(template: Pick<Template, 'body'>): RenderedTemplate {
     const appLocale = isLocale(locale.value) ? locale.value : defaultLocale
     return renderTemplate(template.body, { now: new Date(), locale: appLocale })
   }

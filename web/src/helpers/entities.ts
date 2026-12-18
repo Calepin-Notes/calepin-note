@@ -63,8 +63,15 @@ export function buildNoteTag(context: EntityContext, noteId: string, tagId: stri
   return { ...baseFields(context), note_id: noteId, tag_id: tagId }
 }
 
-export function buildTemplate(context: EntityContext, input: { title: string; body?: string }): Template {
-  return { ...baseFields(context), ...limitNoteText({ title: input.title.trim(), body: input.body ?? '' }) }
+export function buildTemplate(
+  context: EntityContext,
+  input: { title: string; body?: string; catalogKey?: string | null }
+): Template {
+  return {
+    ...baseFields(context),
+    ...limitNoteText({ title: input.title.trim(), body: input.body ?? '' }),
+    catalog_key: input.catalogKey ?? null,
+  }
 }
 
 /**

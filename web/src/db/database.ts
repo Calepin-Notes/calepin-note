@@ -200,6 +200,18 @@ export class LocalDatabase extends Dexie {
     // pushed). The table starts empty: the sync engine pulls again from 0 once
     // (`ensurePullBackfill`) to receive the links created before this version.
     this.version(9).stores({ shared_notes: 'id, note_id' })
+    // v10 (issue #237): templates copied from the gallery keep its entry's
+    // key; the templates stored before are the user's own.
+    this.version(10)
+      .stores({})
+      .upgrade((tx) =>
+        tx
+          .table('templates')
+          .toCollection()
+          .modify((template: Record<string, unknown>) => {
+            template.catalog_key ??= null
+          })
+      )
     this.use(noteSummariesMiddleware)
   }
 

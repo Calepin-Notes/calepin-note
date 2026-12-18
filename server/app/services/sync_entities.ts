@@ -74,8 +74,8 @@ export const syncedEntities: Record<SyncEntity, SyncedEntityDefinition> = {
   },
   templates: {
     model: Template,
-    fields: ['title', 'body'],
-    nullable: [],
+    fields: ['title', 'body', 'catalog_key'],
+    nullable: ['catalog_key'],
     requiredOnCreate: [],
     references: [],
     unique: null,

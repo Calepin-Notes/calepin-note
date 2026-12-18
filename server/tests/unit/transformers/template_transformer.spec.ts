@@ -17,6 +17,16 @@ test.group('TemplateTransformer', () => {
       deleted_at: null,
       title: template.title,
       body: template.body,
+      catalog_key: null,
     })
+  })
+
+  test('exposes the gallery key of a copied template', async ({ assert }) => {
+    const template = await TemplateFactory.merge({
+      ...savedSyncedAttributes(),
+      catalogKey: 'work.meeting',
+    }).make()
+
+    assert.equal(new TemplateTransformer(template).toObject().catalog_key, 'work.meeting')
   })
 })
