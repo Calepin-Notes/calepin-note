@@ -17,10 +17,11 @@ Un tag `vX.Y.Z` publie désormais tout. Il remplace le workflow manuel *Desktop 
   - `desktop` : construit le `.dmg` avec la version du tag, pour le serveur `APP_URL`.
   - `release` : publie la release GitHub avec le `.dmg` et des notes générées. Elle n'arrive qu'une fois le serveur à jour, et une relance remplace le fichier.
 - **`scripts/deploy.sh <image> <version>`**, lancé sur le serveur :
-  - fait une sauvegarde (`backup:run`) si le worker tourne ;
-  - écrit `CALEPIN_IMAGE` et `CALEPIN_IMAGE_TAG` dans `docker/.env.prod` sans changer son mode ;
-  - lance `docker compose pull`, puis `up -d --no-build --wait` (5 minutes au plus) ;
-  - en cas d'échec, affiche la commande de retour à la version précédente.
+  - fait une sauvegarde (`backup:run`) si le worker tourne, et s'arrête sans rien changer si `docker compose ps` échoue ;
+  - télécharge la nouvelle image avant de l'inscrire dans `docker/.env.prod` : un `pull` raté laisse le serveur tel quel ;
+  - écrit `CALEPIN_IMAGE` et `CALEPIN_IMAGE_TAG` dans une copie de `.env.prod` (même mode), qui remplace le fichier d'un seul renommage ;
+  - lance `up -d --no-build --wait` (5 minutes au plus) et, en cas d'échec, affiche la commande de retour à la version précédente.
+- **Environnement `production`** : la documentation recommande d'exiger une approbation (*Required reviewers*) et de limiter l'environnement aux tags `v*.*.*`.
 - **`docker/docker-compose.prod.yml`** : l'image vient de `${CALEPIN_IMAGE:-calepin-notes}:${CALEPIN_IMAGE_TAG:-local}`. Un build sur le serveur reste possible.
 - **Application de bureau** : `APP_VERSION` donne la version du build (`resolveAppVersion` dans `desktop/scripts/tauri_config.mjs`, trois nombres exigés). Sans elle, c'est la version de `desktop/package.json`.
 - **Documentation** :

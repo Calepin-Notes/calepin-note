@@ -53,7 +53,10 @@ Dans **Settings › Secrets and variables › Actions** :
 | `APP_URL` | variable | Adresse publique, par exemple `https://notes.example.com`. Elle sert au contrôle `/health` et désigne le serveur pour lequel le `.dmg` est construit (vide : le domaine du fichier de marque). |
 | `IMAGE_PLATFORMS` | variable | Seulement pour un serveur ARM : `linux/arm64`. La valeur par défaut est `linux/amd64`. |
 
-Mettez les variables au niveau du **dépôt** : le job `desktop` lit `APP_URL` sans passer par l'environnement. Les deux secrets peuvent aller dans l'environnement `production` (**Settings › Environments**), qui ne les donne qu'au job `deploy`. Vous pouvez aussi y exiger une approbation avant chaque déploiement (*Required reviewers*).
+Mettez les variables au niveau du **dépôt** : le job `desktop` lit `APP_URL` sans passer par l'environnement. Mettez les deux secrets dans l'environnement `production` (**Settings › Environments**), pas au niveau du dépôt : il ne les donne qu'au job `deploy`. Configurez-le aussi ainsi, ce qui est recommandé, car toute personne qui peut pousser sur le dépôt peut sinon déployer en poussant un tag :
+
+- **Required reviewers** : chaque déploiement attend votre approbation dans l'onglet du run. L'image et le `.dmg` se construisent en attendant.
+- **Deployment branches and tags** › *Selected branches and tags*, avec la règle de tag `v*.*.*` : aucun autre workflow, ni aucune branche, ne peut lire la clé SSH.
 
 Le premier déploiement fait passer le serveur de l'image construite sur place à celle du registre. `scripts/deploy.sh` ajoute `CALEPIN_IMAGE` et `CALEPIN_IMAGE_TAG` à `docker/.env.prod`, si bien qu'un `dc up -d` lancé plus tard à la main garde la même image.
 

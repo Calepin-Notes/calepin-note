@@ -53,7 +53,10 @@ In **Settings › Secrets and variables › Actions**:
 | `APP_URL` | variable | Public address, e.g. `https://notes.example.com`. Used for the `/health` check and as the server the `.dmg` is built for (empty: the domain of the brand file). |
 | `IMAGE_PLATFORMS` | variable | Only for an ARM server: `linux/arm64`. The default is `linux/amd64`. |
 
-Put the variables at **repository** level: the `desktop` job reads `APP_URL` without the environment. The two secrets can go in the `production` environment (**Settings › Environments**), which hands them to the `deploy` job only. You can also require an approval there before each deployment (*Required reviewers*).
+Put the variables at **repository** level: the `desktop` job reads `APP_URL` without the environment. Put the two secrets in the `production` environment (**Settings › Environments**), not at repository level: it hands them to the `deploy` job only. Also set it up as follows, which is recommended, since otherwise anyone who can push to the repository can deploy by pushing a tag:
+
+- **Required reviewers**: each deployment waits for your approval in the run's page. The image and the `.dmg` build in the meantime.
+- **Deployment branches and tags** › *Selected branches and tags*, with the tag rule `v*.*.*`: no other workflow or branch can read the SSH key.
 
 The first deployment moves the server from the image built on site to the registry's. `scripts/deploy.sh` adds `CALEPIN_IMAGE` and `CALEPIN_IMAGE_TAG` to `docker/.env.prod`, so a later manual `dc up -d` keeps the same image.
 

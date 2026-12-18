@@ -30,29 +30,43 @@ compose() {
   docker compose -f docker/docker-compose.prod.yml --env-file "$env_file" "$@"
 }
 
-# Sets KEY=value in the env file, in place: its owner and mode (600) are kept.
+# Sets KEY=value in the env file. The new content goes to a copy (same owner
+# and mode, 600) that then replaces the file in one rename: an interrupted
+# write never leaves the secrets half written.
 set_env() {
-  kept=$(grep -v "^$1=" "$env_file" || true)
-  printf '%s\n%s=%s\n' "$kept" "$1" "$2" > "$env_file"
+  tmp="$env_file.tmp.$$"
+  cp -p "$env_file" "$tmp"
+  {
+    grep -v "^$1=" "$env_file" || true
+    printf '%s=%s\n' "$1" "$2"
+  } > "$tmp"
+  mv "$tmp" "$env_file"
 }
 
 previous=$(sed -n 's/^CALEPIN_IMAGE_TAG=//p' "$env_file" | tail -n 1)
 
-if compose ps --status running --services | grep -qx worker; then
+# A failing `ps` must stop the update, not pass for a stopped worker.
+running=$(compose ps --status running --services) || fail "docker compose ps failed: nothing changed"
+if printf '%s\n' "$running" | grep -qx worker; then
   echo "deploy: backing up before the update"
   compose exec -T worker node ace backup:run
 else
   echo "deploy: the worker is not running, no backup taken"
 fi
 
+echo "deploy: $image:$version (was: ${previous:-built on the server})"
+# Variables of the shell win over the env file: the new image is pulled before
+# the env file names it, so a failed pull leaves the server as it was.
+CALEPIN_IMAGE=$image CALEPIN_IMAGE_TAG=$version compose pull migrate app worker ||
+  fail "pulling $image:$version failed: nothing changed (a private image needs docker login ghcr.io, see docs/release.md)"
 set_env CALEPIN_IMAGE "$image"
 set_env CALEPIN_IMAGE_TAG "$version"
-echo "deploy: $image:$version (was: ${previous:-built on the server})"
 
-compose pull migrate app worker
 if ! compose up -d --no-build --remove-orphans --wait --wait-timeout 300; then
   compose ps
-  [ -n "$previous" ] && echo "deploy: to go back: git checkout --detach v$previous && sh scripts/deploy.sh $image $previous" >&2
+  if [ -n "$previous" ] && [ "$previous" != "$version" ]; then
+    echo "deploy: to go back: git checkout --detach v$previous && sh scripts/deploy.sh $image $previous" >&2
+  fi
   fail "the stack did not become healthy"
 fi
 echo "deploy: $version is running"

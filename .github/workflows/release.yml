@@ -15,8 +15,10 @@ on:
 
 concurrency:
   group: release
-  # Queued, never cancelled: a cancelled run can leave the server half updated
-  # or a release with half its upload.
+  # A running release is never cancelled: it could leave the server half
+  # updated or a release with half its upload. GitHub keeps one pending run per
+  # group: a third tag pushed meanwhile cancels the pending one, which had not
+  # started yet (run it again from Actions).
   cancel-in-progress: false
 
 permissions:

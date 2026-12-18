@@ -1,7 +1,7 @@
 // scripts/deploy.sh against a fake `docker` that records its arguments.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -10,7 +10,13 @@ const IMAGE = 'ghcr.io/calepin-notes/calepin-note'
 const script = new URL('./deploy.sh', import.meta.url)
 
 /** A copy of the repository layout the script needs, and a fake `docker` on the PATH. */
-function sandbox({ env = 'APP_DOMAIN=notes.example.test\n', running = 'app\nworker\n', failUp = false } = {}) {
+function sandbox({
+  env = 'APP_DOMAIN=notes.example.test\n',
+  running = 'app\nworker\n',
+  failPs = false,
+  failPull = false,
+  failUp = false,
+} = {}) {
   const root = mkdtempSync(join(tmpdir(), 'calepin-deploy-'))
   mkdirSync(join(root, 'scripts'))
   mkdirSync(join(root, 'docker'))
@@ -25,7 +31,10 @@ function sandbox({ env = 'APP_DOMAIN=notes.example.test\n', running = 'app\nwork
     `#!/bin/sh
 echo "$*" >> "${join(root, 'docker.log')}"
 case "$*" in
-  *" ps --status running --services") printf '${running.replace(/\n/g, '\\n')}' ;;
+  *" ps --status running --services") ${failPs ? 'exit 1' : `printf '${running.replace(/\n/g, '\\n')}'`} ;;
+  *" pull "*)
+    echo "$CALEPIN_IMAGE:$CALEPIN_IMAGE_TAG" > "${join(root, 'pulled')}"
+    ${failPull ? 'exit 1' : 'exit 0'} ;;
   *" up "*) ${failUp ? 'exit 1' : 'exit 0'} ;;
 esac
 `
@@ -45,7 +54,9 @@ esac
   }
   const envFile = () => readFileSync(join(root, 'docker', '.env.prod'), 'utf8')
   const envMode = () => statSync(join(root, 'docker', '.env.prod')).mode & 0o777
-  return { run, calls, envFile, envMode }
+  const pulled = () => readFileSync(join(root, 'pulled'), 'utf8').trim()
+  const dockerDir = () => readdirSync(join(root, 'docker'))
+  return { run, calls, envFile, envMode, pulled, dockerDir }
 }
 
 const compose = 'compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod'
@@ -80,6 +91,39 @@ test('records the image in the env file, replacing the earlier one and keeping i
   assert.match(result.stdout, /was: 1\.1\.0/)
 })
 
+test('pulls the new image before the env file names it, and leaves no temporary file', () => {
+  const { run, pulled, dockerDir } = sandbox({ env: 'CALEPIN_IMAGE=old/image\nCALEPIN_IMAGE_TAG=1.1.0\n' })
+
+  const result = run(IMAGE, '1.2.0')
+
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(pulled(), `${IMAGE}:1.2.0`)
+  assert.deepEqual(dockerDir(), ['.env.prod'])
+})
+
+test('leaves the env file untouched when the pull fails', () => {
+  const env = 'APP_DOMAIN=notes.example.test\nCALEPIN_IMAGE_TAG=1.1.0\n'
+  const { run, calls, envFile } = sandbox({ env, failPull: true })
+
+  const result = run(IMAGE, '1.2.0')
+
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /pulling ghcr\.io\/calepin-notes\/calepin-note:1\.2\.0 failed: nothing changed/)
+  assert.equal(envFile(), env)
+  assert.ok(!calls().some((call) => call.includes(' up ')))
+})
+
+test('stops before the backup and the pull when docker compose ps fails', () => {
+  const { run, calls, envFile } = sandbox({ failPs: true })
+
+  const result = run(IMAGE, '1.2.0')
+
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /docker compose ps failed: nothing changed/)
+  assert.deepEqual(calls(), [`${compose} ps --status running --services`])
+  assert.equal(envFile(), 'APP_DOMAIN=notes.example.test\n')
+})
+
 test('goes on without a backup when the worker is not running', () => {
   const { run, calls } = sandbox({ running: 'app\n' })
 
@@ -98,6 +142,15 @@ test('fails and tells how to go back when the stack does not become healthy', ()
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /git checkout --detach v1\.1\.0 && sh scripts\/deploy\.sh ghcr\.io\/calepin-notes\/calepin-note 1\.1\.0/)
   assert.match(result.stderr, /did not become healthy/)
+})
+
+test('offers no way back when the failing version is the one already recorded', () => {
+  const { run } = sandbox({ env: 'CALEPIN_IMAGE_TAG=1.2.0\n', failUp: true })
+
+  const result = run(IMAGE, '1.2.0')
+
+  assert.notEqual(result.status, 0)
+  assert.doesNotMatch(result.stderr, /to go back/)
 })
 
 test('refuses a version that is not three numbers, before touching anything', () => {
