@@ -220,6 +220,9 @@ importers:
       '@adonisjs/transmit':
         specifier: ^3.0.3
         version: 3.0.3(@adonisjs/core@7.7.2(@adonisjs/assembler@8.6.2(typescript@6.0.3))(@vinejs/vine@4.4.0)(pino-pretty@13.2.0)(supports-color@10.2.2)(youch@4.1.1))
+      '@boringnode/bus':
+        specifier: ^0.10.0
+        version: 0.10.0
       '@calepin/shared':
         specifier: workspace:*
         version: link:../shared

@@ -262,7 +262,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 - Chaque poussée porte l'en-tête `X-Sync-Client` (`syncClientHeader`, UUID propre à l'onglet) ; le `changed` qu'elle provoque le renvoie en `origin`, et l'onglet émetteur l'ignore : son cycle tire juste après la poussée.
 - Les données passent toujours par le tirage : un signal manqué ne perd rien, le tirage périodique de 30 s reste en place.
 - App de bureau (issue #112) : le flux SSE et les POST d'abonnement passent par le transport natif (commande `api_fetch`, issue #113) ; `TransportEventSource` (`web/src/api/transport_event_source.ts`) lit le corps de la réponse par morceaux, découpe les événements `text/event-stream` et se reconnecte après 3 s, comme un `EventSource`.
-- Une seule instance de serveur pour l'instant (transport en mémoire) ; plusieurs instances demanderont le transport Redis de Transmit (phase 16).
+- Transport en mémoire par défaut (une instance). Avec plusieurs instances, `TRANSMIT_TRANSPORT=postgres` relaie les diffusions et les abonnements par PostgreSQL `LISTEN`/`NOTIFY` (`server/app/transports/postgres_transport.ts`, issue #225) : le flux et l'abonnement d'une même application peuvent toucher deux instances différentes. Un message de plus de 7999 octets est refusé par `NOTIFY` ; le transport le journalise et l'abandonne (les signaux font quelques dizaines d'octets).
 
 ## Pièces jointes (phase 9, serveur)
 

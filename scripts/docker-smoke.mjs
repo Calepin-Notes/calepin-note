@@ -1,8 +1,9 @@
 // Smoke test of the production stack (SPEC §11.16): builds docker/Dockerfile,
 // starts docker/docker-compose.prod.yml with throwaway settings, checks that
 // the app answers through Caddy over HTTPS (headers, cache, compression,
-// sign-up with its e-mail, real-time stream, a scheduled purge run by the
-// worker, a backup restored), then removes everything.
+// sign-up with its e-mail, real-time stream, real-time signals between two
+// app instances, a scheduled purge run by the worker, a backup restored),
+// then removes everything.
 //   pnpm test:docker
 // Extra `docker build` flags (a TLS-intercepting proxy, for instance):
 //   DOCKER_BUILD_FLAGS="--network host --secret id=build_ca,src=/path/ca.crt" pnpm test:docker
@@ -325,7 +326,41 @@ async function checkSignUpAndStream() {
   )
   expect(stream.headers['content-encoding'] === undefined, 'the real-time stream is not compressed')
   expect(stream.body.startsWith(':ok'), 'its first event comes through at once, unbuffered')
-  return email
+  return { email, jar, userId: JSON.parse(signUp.body).data.id }
+}
+
+/**
+ * Two app instances run (APP_REPLICAS=2): a stream opened on one gets the
+ * signal of a change pushed through the other, relayed by PostgreSQL
+ * (TRANSMIT_TRANSPORT=postgres, issue #225). The probe runs inside the
+ * first container, which reaches both instances directly.
+ */
+function checkRealtimeAcrossInstances(compose, env, visitor) {
+  const replicas = capture('docker', [...compose, 'ps', '-q', 'app'], env).trim().split('\n')
+  expect(replicas.length === 2, 'two app instances run behind Caddy')
+
+  const probe = spawnSync(
+    'docker',
+    [
+      ...compose, 'exec', '-T',
+      '-e', `SMOKE_COOKIE=${cookieHeader(visitor.jar)}`,
+      '-e', `SMOKE_XSRF=${xsrfHeader(visitor.jar) ?? ''}`,
+      '-e', `SMOKE_USER_ID=${visitor.userId}`,
+      'app', 'node', '--input-type=module', '-',
+    ],
+    { cwd: root, env, encoding: 'utf8', input: readFileSync(join(root, 'scripts/smoke_realtime_probe.mjs')) }
+  )
+  const line = probe.stdout.trim().split('\n').at(-1) ?? ''
+  const seen = line.startsWith('{') ? JSON.parse(line) : {}
+  const succeeded = (status) => status >= 200 && status < 300
+  if (!seen.received || !succeeded(seen.subscribe) || !succeeded(seen.push)) {
+    console.error(`probe output:\n${probe.stdout}${probe.stderr}`)
+  }
+  expect(
+    seen.peer !== null && succeeded(seen.subscribe) && succeeded(seen.push),
+    'the other instance accepts the subscription and the change'
+  )
+  expect(seen.received === true, 'the stream of one instance gets the signal sent by the other')
 }
 
 function smokeSettings(directory) {
@@ -339,6 +374,7 @@ function smokeSettings(directory) {
       DB_PASSWORD: randomBytes(16).toString('hex'),
       SMTP_HOST: 'mailpit',
       SMTP_PORT: '1025',
+      APP_REPLICAS: '2',
     }) +
       // Off-site copies to a directory of the worker container (rclone `local` remote).
       '\nBACKUP_RCLONE_REMOTE=smoke:/tmp/offsite\nRCLONE_CONFIG_SMOKE_TYPE=local\n'
@@ -375,11 +411,12 @@ async function main() {
     run('docker', [...compose, 'up', '-d', '--no-build', '--wait', '--wait-timeout', '180'], env)
     await checkStack()
     await checkHeadersAndCache()
-    const email = await checkSignUpAndStream()
+    const visitor = await checkSignUpAndStream()
+    checkRealtimeAcrossInstances(compose, env, visitor)
     await checkIpv6(env)
     await checkForwardedClientAddress(compose, env)
     await checkScheduledJobs(compose, env)
-    await checkBackupAndRestore(compose, env, email)
+    await checkBackupAndRestore(compose, env, visitor.email)
   } finally {
     spawnSync('docker', [...compose, 'down', '-v', '--remove-orphans'], { cwd: root, stdio: 'inherit', env })
     rmSync(directory, { recursive: true, force: true })
