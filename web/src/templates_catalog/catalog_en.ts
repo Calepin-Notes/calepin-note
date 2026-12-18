@@ -3,6 +3,100 @@ import type { CatalogTemplate } from './catalog'
 /** English copy of the template gallery (see `catalog.ts`). */
 export const catalogEn: readonly CatalogTemplate[] = [
   {
+    key: 'meeting-notes',
+    theme: 'work',
+    title: 'Meeting notes',
+    description: 'Attendees, agenda, decisions and follow-up actions.',
+    body: `---
+title: "Meeting {{date:YYYY-MM-DD}}: "
+tags: [meeting]
+---
+
+<!-- agent: write the decisions down as they were made, without rewording
+them. Every action has an owner and, when one was given, a due date. -->
+# {{title}}
+
+- Date: {{date}}
+- Attendees:
+
+## Agenda
+
+1. 
+
+## Notes
+
+## Decisions
+
+- 
+
+## Actions
+
+- [ ] Who: what, by when
+`,
+  },
+  {
+    key: 'one-on-one',
+    theme: 'work',
+    title: 'One-on-one',
+    description: 'The regular catch-up between two people: news, topics, feedback and next steps.',
+    body: `---
+title: "One-on-one {{date:YYYY-MM-DD}}"
+tags: [one-on-one]
+---
+
+<!-- agent: bring the next steps left open at the previous one-on-one to the
+top of the topics. Keep each person's topics apart. -->
+# {{title}}
+
+## News
+
+## Their topics
+
+- 
+
+## My topics
+
+- 
+
+## Feedback
+
+## Next steps
+
+- [ ] 
+`,
+  },
+  {
+    key: 'retrospective',
+    theme: 'work',
+    title: 'Retrospective',
+    description: 'What worked, what got stuck and what the team changes.',
+    body: `---
+title: "Retro {{date:YYYY-MM-DD}}"
+tags: [retro]
+---
+
+<!-- agent: group similar remarks without dropping any. Three changes at most,
+each with an owner. -->
+# {{title}}
+
+## Follow-up from the last retro
+
+- 
+
+## What went well
+
+- 
+
+## What got stuck
+
+- 
+
+## What we try next time
+
+- [ ] 
+`,
+  },
+  {
     key: 'decision-record',
     theme: 'work',
     title: 'Decision record (ADR)',
@@ -28,6 +122,40 @@ why; a decision is never rewritten later, a new note replaces it. -->
 |  |  |  |
 
 ## Consequences
+`,
+  },
+  {
+    key: 'quarterly-goals',
+    theme: 'work',
+    title: 'Quarterly goals (OKR)',
+    description: 'A few objectives, their measurable key results and where you stand.',
+    body: `---
+title: "OKR: "
+tags: [goals]
+status: active
+---
+
+<!-- agent: an objective says where to go, a key result can be measured.
+Update the Current column without touching the targets. -->
+# {{title}}
+
+Written on {{date}}.
+
+## Objective 1
+
+| Key result | Start | Target | Current |
+| --- | --- | --- | --- |
+|  |  |  |  |
+
+## Objective 2
+
+| Key result | Start | Target | Current |
+| --- | --- | --- | --- |
+|  |  |  |  |
+
+## Check-ins
+
+- 
 `,
   },
   {
@@ -93,6 +221,40 @@ Who is affected, and what are they trying to do?
 - [ ] 
 
 ## Open questions
+
+- 
+`,
+  },
+  {
+    key: 'code-review',
+    theme: 'dev',
+    title: 'Code review',
+    description: 'What the change does, what to fix and the suggestions.',
+    body: `---
+title: "Review: "
+tags: [code review]
+status: active
+---
+
+<!-- agent: name the file and the line for every remark. Keep what blocks the
+merge apart from what is a preference. -->
+# {{title}}
+
+- Link:
+- Author:
+- Reviewed on: {{date}}
+
+## What the change does
+
+## To fix before merging
+
+- [ ] 
+
+## Suggestions
+
+- 
+
+## Questions
 
 - 
 `,
@@ -203,6 +365,134 @@ tags: [journal]
 `,
   },
   {
+    key: 'weekly-review',
+    theme: 'personal',
+    title: 'Weekly review',
+    description: 'What happened, what you take from it and the week ahead.',
+    body: `---
+title: "Week of {{date:YYYY-MM-DD}}"
+tags: [review]
+---
+
+<!-- agent: draw on the week's daily reports when there are some: sum up, do
+not copy. -->
+# {{title}}
+
+## What happened
+
+- 
+
+## What went well
+
+- 
+
+## What weighed on me
+
+- 
+
+## For next week
+
+- [ ] 
+`,
+  },
+  {
+    key: 'monthly-review',
+    theme: 'personal',
+    title: 'Monthly review',
+    description: 'The month in a few lines: highlights, numbers and the course for the next one.',
+    body: `---
+title: "Review {{date:MMMM YYYY}}"
+tags: [review]
+---
+
+<!-- agent: draw on the month's weekly reviews. Keep the numbers the user
+gives, do not work out others. -->
+# {{title}}
+
+## Highlights
+
+- 
+
+## What did not move
+
+- 
+
+## In numbers
+
+- 
+
+## Course for next month
+
+- [ ] 
+`,
+  },
+  {
+    key: 'personal-goal',
+    theme: 'personal',
+    title: 'Personal goal',
+    description: 'What you want to reach, why, and the first steps.',
+    body: `---
+title: "Goal: "
+tags: [goals]
+status: active
+---
+
+<!-- agent: help make the goal concrete and dated, without judging it. Suggest
+small first steps. -->
+# {{title}}
+
+## What I want
+
+## Why it matters
+
+## How I will know I got there
+
+## First steps
+
+- [ ] 
+
+## Check-ins
+
+- 
+`,
+  },
+  {
+    key: 'lecture-notes',
+    theme: 'learning',
+    title: 'Lecture notes',
+    description: 'The lecture as structured notes, with the questions to ask.',
+    body: `---
+title: "Lecture {{date:YYYY-MM-DD}}: "
+tags: [lecture]
+---
+
+<!-- agent: keep the order of the lecture. Copy definitions word for word when
+they were dictated, and flag what is uncertain. -->
+# {{title}}
+
+- Subject:
+- Teacher:
+
+## Outline
+
+1. 
+
+## Notes
+
+## Definitions
+
+- **Term**: 
+
+## Questions to ask
+
+- 
+
+## To review
+
+- [ ] 
+`,
+  },
+  {
     key: 'reading-note',
     theme: 'learning',
     title: 'Reading note',
@@ -259,6 +549,142 @@ related notes with [[ ]] when they exist. -->
 `,
   },
   {
+    key: 'revision-sheet',
+    theme: 'learning',
+    title: 'Revision sheet',
+    description: 'The core of a chapter on one page, with questions to test yourself.',
+    body: `---
+title: "Sheet: "
+tags: [revision]
+---
+
+<!-- agent: fit on one page. Write the questions so they can be answered
+without the course, and keep the answers apart. -->
+# {{title}}
+
+## Key points
+
+- 
+
+## Formulas and definitions
+
+## Common mistakes
+
+- 
+
+## Questions to test yourself
+
+1. 
+
+## Answers
+
+1. 
+`,
+  },
+  {
+    key: 'blog-post',
+    theme: 'writing',
+    title: 'Blog post',
+    description: 'A post from title to conclusion: idea, outline, draft and proofreading.',
+    body: `---
+title: "Post: "
+tags: [post]
+status: active
+---
+
+<!-- agent: write in the user's voice, from their notes. Make up no numbers,
+quotes or sources. -->
+# {{title}}
+
+- Audience:
+- Idea in one sentence:
+
+## Outline
+
+1. 
+
+## Draft
+
+## Before publishing
+
+- [ ] Title and intro proofread
+- [ ] Links checked
+- [ ] Images with alt text
+`,
+  },
+  {
+    key: 'newsletter-issue',
+    theme: 'writing',
+    title: 'Newsletter issue',
+    description: 'The topic of the issue, the links to share and the call to action.',
+    body: `---
+title: "Newsletter {{date:MMMM YYYY}}"
+tags: [newsletter]
+status: active
+---
+
+<!-- agent: one main topic only. For each link, one sentence saying why to
+read it. -->
+# {{title}}
+
+## Subject line
+
+## Introduction
+
+## Main topic
+
+## Links to share
+
+- [Title](https://): why read it
+
+## Call to action
+
+## Before sending
+
+- [ ] Test e-mail proofread
+- [ ] Links checked
+`,
+  },
+  {
+    key: 'content-brief',
+    theme: 'writing',
+    title: 'Content brief',
+    description: 'Who for, why and in what form: enough to write without back-and-forth.',
+    body: `---
+title: "Brief: "
+tags: [brief]
+---
+
+<!-- agent: fill it in from the request. What is missing becomes an open
+question, never an assumption. -->
+# {{title}}
+
+- Format:
+- Length:
+- Due:
+
+## Audience
+
+## Goal
+
+## Key message
+
+## Points to cover
+
+- 
+
+## Sources
+
+- 
+
+## Tone and constraints
+
+## Open questions
+
+- 
+`,
+  },
+  {
     key: 'page-spec',
     theme: 'writing',
     title: 'Page spec',
@@ -282,6 +708,289 @@ quotations. -->
 ## Texts
 
 ## To check before publishing
+
+- [ ] 
+`,
+  },
+  {
+    key: 'recipe',
+    theme: 'life',
+    title: 'Recipe',
+    description: 'Ingredients, steps and your tweaks for next time.',
+    body: `---
+title: "Recipe: "
+tags: [recipe]
+---
+
+<!-- agent: keep the quantities and units of the source. One action per step.
+-->
+# {{title}}
+
+- Serves:
+- Preparation:
+- Cooking:
+
+## Ingredients
+
+- 
+
+## Steps
+
+1. 
+
+## My tweaks
+
+- 
+`,
+  },
+  {
+    key: 'trip-plan',
+    theme: 'life',
+    title: 'Trip plan',
+    description: 'Dates, travel, accommodation, schedule and packing list.',
+    body: `---
+title: "Trip: "
+tags: [trip]
+status: active
+---
+
+<!-- agent: gather the bookings in the travel table. Never write down a card
+number or a password. -->
+# {{title}}
+
+- Dates:
+- Travellers:
+
+## Travel
+
+| When | From | To | Booking |
+| --- | --- | --- | --- |
+|  |  |  |  |
+
+## Accommodation
+
+## Schedule
+
+- 
+
+## To pack
+
+- [ ] ID
+- [ ] Chargers
+
+## Budget
+`,
+  },
+  {
+    key: 'home-project',
+    theme: 'life',
+    title: 'Home project',
+    description: 'Works or fitting out: measurements, purchases, quotes and steps.',
+    body: `---
+title: "Project: "
+tags: [home]
+status: active
+---
+
+<!-- agent: keep measurements with their unit. Compare quotes line by line.
+-->
+# {{title}}
+
+## What we want to do
+
+## Measurements
+
+- 
+
+## Purchases
+
+| Item | Where | Price | Bought |
+| --- | --- | --- | --- |
+|  |  |  |  |
+
+## Quotes
+
+- 
+
+## Steps
+
+- [ ] 
+`,
+  },
+  {
+    key: 'workout-log',
+    theme: 'life',
+    title: 'Workout log',
+    description: 'Exercises, sets and how it felt, session after session.',
+    body: `---
+title: "Workout {{date:YYYY-MM-DD}}"
+tags: [workout]
+---
+
+<!-- agent: compare with earlier sessions when there are some. No medical
+advice. -->
+# {{title}}
+
+- Duration:
+- Energy (1 to 5):
+
+## Exercises
+
+| Exercise | Sets | Reps | Load |
+| --- | --- | --- | --- |
+|  |  |  |  |
+
+## How it felt
+
+## Next time
+
+- 
+`,
+  },
+  {
+    key: 'client-sheet',
+    theme: 'business',
+    title: 'Client sheet',
+    description: 'Contacts, context, engagements and the history of exchanges.',
+    body: `---
+title: "Client: "
+tags: [client]
+---
+
+<!-- agent: add each exchange, dated, to History. Never copy bank details. -->
+# {{title}}
+
+## Contacts
+
+| Name | Role | E-mail | Phone |
+| --- | --- | --- | --- |
+|  |  |  |  |
+
+## Context
+
+## Engagements
+
+- 
+
+## Terms
+
+- Rate:
+- Payment:
+
+## History
+
+- {{date}}: 
+`,
+  },
+  {
+    key: 'mission-brief',
+    theme: 'business',
+    title: 'Mission brief and quote',
+    description: "The client's need, the scope and the lines of the quote.",
+    body: `---
+title: "Mission: "
+tags: [mission]
+status: active
+---
+
+<!-- agent: restate the need in the client's words. Anything not listed under
+Included is outside the quote. -->
+# {{title}}
+
+- Client:
+- Request received on: {{date}}
+
+## Need
+
+## Scope
+
+### Included
+
+- 
+
+### Not included
+
+- 
+
+## Deliverables and schedule
+
+| Deliverable | Due |
+| --- | --- |
+|  |  |
+
+## Quote
+
+| Item | Days | Price |
+| --- | --- | --- |
+|  |  |  |
+
+## Questions for the client
+
+- 
+`,
+  },
+  {
+    key: 'prospect-follow-up',
+    theme: 'business',
+    title: 'Prospect follow-up',
+    description: 'Where the relationship stands, the next follow-up and what was said.',
+    body: `---
+title: "Prospect: "
+tags: [prospect]
+status: active
+---
+
+<!-- agent: add each exchange, dated, to Exchanges and update the next
+follow-up. Set the status to completed when the deal is signed, to dropped
+when it is given up. -->
+# {{title}}
+
+- Company:
+- Contact:
+- Source:
+- Next follow-up:
+
+## Likely need
+
+## Exchanges
+
+- {{date}}: 
+
+## Next step
+
+- [ ] 
+`,
+  },
+  {
+    key: 'sales-call',
+    theme: 'business',
+    title: 'Sales call',
+    description: "The prospect's needs, their objections and the agreed next step.",
+    body: `---
+title: "Call {{date:YYYY-MM-DD}}: "
+tags: [prospect]
+---
+
+<!-- agent: write the needs and objections in the prospect's own words. Write
+no next step that was not agreed during the call. -->
+# {{title}}
+
+- With:
+- Duration:
+
+## Current situation
+
+## Needs
+
+- 
+
+## Budget and timing
+
+## Objections
+
+- 
+
+## Agreed next step
 
 - [ ] 
 `,

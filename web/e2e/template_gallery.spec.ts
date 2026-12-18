@@ -32,7 +32,7 @@ test('filters, searches, previews and adds a gallery template, kept after a relo
 
   // Theme filter, then a search inside every theme.
   await gallery(page).getByRole('button', { name: 'Study and learning' }).click()
-  await expect(gallery(page).getByTestId('gallery-entry')).toHaveCount(2)
+  await expect(gallery(page).getByTestId('gallery-entry')).toHaveCount(4)
   await gallery(page).getByRole('button', { name: 'All', exact: true }).click()
   await gallery(page).getByLabel('Search the gallery').fill('reproduce')
   await expect(gallery(page).getByTestId('gallery-entry')).toHaveCount(1)
