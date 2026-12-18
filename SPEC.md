@@ -7,7 +7,7 @@
 
 ## 1. Rôle et objectif
 
-Tu es le développeur principal de **Calepin Notes**, une application de prise de notes Markdown inspirée d'Inkdrop. Je l'utiliserai d'abord pour moi, puis je la commercialiserai : elle est donc multi-utilisateur dès le départ, chaque compte ayant ses données strictement cloisonnées.
+Tu es le développeur principal de **Calepin Notes**, une application de prise de notes Markdown inspirée d'une application de référence. Je l'utiliserai d'abord pour moi, puis je la commercialiserai : elle est donc multi-utilisateur dès le départ, chaque compte ayant ses données strictement cloisonnées.
 
 « Calepin Notes » est un nom de travail, pas encore validé juridiquement. Le code est hébergé dans l'organisation GitHub `calepin-notes`, dépôt `calepin-notes` (privé). Le nom, le slogan et les couleurs de marque doivent être définis à un seul endroit (`shared/brand.ts`) et jamais écrits en dur ailleurs, y compris dans le manifeste PWA, les e-mails et le nom du serveur MCP.
 
@@ -157,9 +157,9 @@ Tous les identifiants sont des UUID v7 générés côté client.
 - Bouton « Exporter tout » (archive ZIP de fichiers .md avec en-tête YAML) accessible hors ligne, comme filet de sécurité.
 - Documenter dans le README la limite connue : iOS peut purger le stockage d'une PWA non utilisée pendant plusieurs semaines ; seules des modifications non encore synchronisées seraient alors perdues.
 
-## 8. Fonctionnalités et expérience utilisateur : parité avec Inkdrop
+## 8. Fonctionnalités et expérience utilisateur : parité avec l'application de référence
 
-**Principe.** Calepin Notes reproduit le fonctionnement et l'ergonomie d'Inkdrop (mise en page, parcours, comportements, logique des raccourcis), avec sa propre identité visuelle (section 8 bis). Référence à consulter avant chaque phase : https://www.inkdrop.app/features et https://docs.inkdrop.app. On reproduit des comportements, jamais des éléments protégés : ne copie ni code, ni textes, ni icônes, ni noms de thèmes ou de modèles d'Inkdrop. Exceptions décidées : l'interface est dense (tailles, espacements, rayons, épaisseurs de bordure, section 8 bis), et des thèmes de couleurs **optionnels** reprennent des palettes ouvertes, sous leur propre nom et leur propre licence : Graphite (gris neutres et accent bleu de la palette Tailwind CSS, licence MIT), Nord, Solarized, Catppuccin et Gruvbox (licence MIT). Aucun n'est le thème par défaut : l'identité de Calepin Notes reste crème et corail.
+**Principe.** Calepin Notes reproduit le fonctionnement et l'ergonomie de l'application de référence (mise en page, parcours, comportements, logique des raccourcis), avec sa propre identité visuelle (section 8 bis). Référence à consulter avant chaque phase : la page des fonctionnalités et la documentation publiques de l'application de référence. On reproduit des comportements, jamais des éléments protégés : ne copie ni code, ni textes, ni icônes, ni noms de thèmes ou de modèles de l'application de référence. Exceptions décidées : l'interface est dense (tailles, espacements, rayons, épaisseurs de bordure, section 8 bis), et des thèmes de couleurs **optionnels** reprennent des palettes ouvertes, sous leur propre nom et leur propre licence : Graphite (gris neutres et accent bleu de la palette Tailwind CSS, licence MIT), Nord, Solarized, Catppuccin et Gruvbox (licence MIT). Aucun n'est le thème par défaut : l'identité de Calepin Notes reste crème et corail.
 
 Tout ce qui figure dans cette section fait partie de la version initiale : il n'y a pas de seconde version prévue pour y reporter des points. Les phases de la section 11 fixent seulement l'ordre de construction. La mention **[Bureau]** signale ce qui n'existe que dans l'application de bureau (Tauri), le reste fonctionnant aussi dans l'application web.
 
@@ -275,7 +275,7 @@ La même SPA est emballée avec Tauri 2 pour macOS, Windows et Linux. Elle ajout
 
 Ces points demandent des applications natives de téléphone ou un service en ligne à part : widgets d'écran d'accueil, Siri et Spotlight, synchronisation application fermée, intégrations Alfred et Raycast, registre public de plugins avec outil en ligne de commande, imports Evernote, Apple Notes, Notion, Bear et Kindle, extension de capture web.
 
-### 8.11 Écarts assumés par rapport à Inkdrop
+### 8.11 Écarts assumés par rapport à l'application de référence
 
 - Pas de chiffrement de bout en bout en V1 : le serveur MCP doit lire les notes. En contrepartie, la récupération de mot de passe existe.
 - Synchronisation par notre protocole (section 6), pas par CouchDB.
