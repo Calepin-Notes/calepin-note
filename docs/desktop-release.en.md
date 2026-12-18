@@ -11,11 +11,7 @@ The app is **neither signed nor notarized**: there is no Apple Developer account
 - The production server answers over HTTPS (see [`deploy.en.md`](deploy.en.md)). The app is built **for one server**: `https://<domain of the brand file>` by default, otherwise the one given in `VITE_SERVER_URL`.
 - For a local build, on a Mac: Node 24, pnpm, the Xcode Command Line Tools (`xcode-select --install`) and Rust (rustup). Details in [`desktop/README.md`](../desktop/README.md).
 
-### Step 1: pick the version number
-
-Raise `version` in `desktop/package.json` (for example `0.1.0` → `0.2.0`) and merge it through a PR, like any change. **Wait until that PR is merged** before step 3: the workflow reads the number on `main`, and run too early it would replace the previous version's `.dmg`. That number becomes the version macOS shows, the `.dmg`'s name and the release tag (`desktop-v0.2.0`). Publishing again with the same number replaces the file of the existing release.
-
-### Step 2: test the build on a Mac
+### Step 1: test the build on a Mac
 
 ```bash
 pnpm install
@@ -31,19 +27,15 @@ The `.dmg` is written to `desktop/src-tauri/target/release/bundle/dmg/`. Open it
 
 A `.dmg` built on your own Mac opens without the Gatekeeper block: this test does not show what testers will see.
 
-### Step 3: build and publish with GitHub Actions
+### Step 2: publish
 
-1. On GitHub: **Actions › Desktop release › Run workflow**, on the `main` branch.
-2. `server_url`: leave empty for the production domain, otherwise the server's URL.
-3. Tick `draft_release`.
-4. Run it. The build can take up to 30 minutes (the workflow's time limit). macOS minutes are billed higher than the others: only run the workflow after step 2.
-5. In **Releases**, open the `Desktop <version>` draft. Replace the notes with what changed and the link to the installation procedure (part 2), then **Publish release**.
+The desktop app ships with the rest, from a version tag: `pnpm release minor` (or `patch`, `major`, a number). The **Release** workflow builds the `.dmg` with that number, for the server in the `APP_URL` variable. It updates the server, then publishes the `vX.Y.Z` release with the `.dmg`. Set-up and details: [`release.en.md`](release.en.md).
 
-Without `draft_release`, the `.dmg` is only kept for 14 days as a workflow artifact, which is handy for a trial.
+The number in `desktop/package.json` only serves local builds now: a release takes its number from its tag.
 
-### Step 4: share the link
+### Step 3: share the link
 
-- Public repository: give the release's link, or `https://github.com/<account>/<repository>/releases/latest` as long as the repository only publishes `desktop-v*` releases (that link follows the latest published release, whatever it is).
+- Public repository: give the release's link, or `https://github.com/<account>/<repository>/releases/latest`, which follows the latest published version.
 - Private repository: only the repository's members can download. Download the `.dmg` and host it elsewhere (your site, shared storage).
 
 Send testers the link and part 2 below.

@@ -1,0 +1,102 @@
+# Releasing a version
+
+One tag `vX.Y.Z` releases everything. Version française : [`release.md`](release.md).
+
+```bash
+pnpm release minor        # or patch, major, or a number: pnpm release 1.4.0
+```
+
+The script tags the latest commit of `origin/main` and pushes the tag. The GitHub workflow **Release** (`.github/workflows/release.yml`) then takes over:
+
+| Job | What it does |
+| --- | --- |
+| `verify` | Refuses a tag that is not `vX.Y.Z` or does not point to a commit of `main`. |
+| `image` | Builds the production image and pushes it to `ghcr.io/calepin-notes/calepin-note`, tagged `X.Y.Z`, `X.Y` and `latest`. |
+| `deploy` | Connects to the server over SSH. There it checks out the tag and runs `scripts/deploy.sh`: backup, `docker compose pull`, restart, wait until the containers are healthy. It then checks `https://<domain>/health`. |
+| `desktop` | Builds the macOS `.dmg` with version `X.Y.Z`, for the server `APP_URL`. Runs at the same time as `image` and `deploy`. |
+| `release` | Publishes the GitHub release `vX.Y.Z` with the `.dmg` and notes generated from the merged pull requests. It only happens once the server runs the same version. |
+
+Tests are not run again: the pull requests merged into `main` already passed them. The version number lives only in the tag. No commit is made, so `main` still changes through pull requests only.
+
+## 1. Set-up (once)
+
+### On the server
+
+1. The server is installed as in [`deploy.en.md`](deploy.en.md), from a clone of the repository. Each deployment checks out the tag in that clone, so it must hold **no local change**, legal notice included: it goes through a pull request like everything else. The image is built by GitHub from `main`.
+2. Create a deploy user, or reuse the one that installed the server. It must own the clone and belong to the `docker` group.
+3. On your Mac, create an SSH key used only for deployment, without a passphrase, and allow it on the server:
+
+   ```bash
+   ssh-keygen -t ed25519 -f calepin-deploy -N '' -C calepin-deploy
+   ssh-copy-id -i calepin-deploy.pub <user>@<server>
+   ssh-keyscan -p 22 <server>           # server fingerprint, for DEPLOY_KNOWN_HOSTS
+   ```
+
+4. Image visibility: pushed by a workflow of a public repository, the image inherits its visibility (public). After the first release, check in the GitHub account's **Packages** that it is indeed public. If it is private, log the server in to the registry once with a (classic) token holding only `read:packages`:
+
+   ```bash
+   echo <token> | docker login ghcr.io -u <GitHub account> --password-stdin
+   ```
+
+### On GitHub
+
+In **Settings › Secrets and variables › Actions**:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `DEPLOY_SSH_KEY` | secret | Content of the private key `calepin-deploy`. |
+| `DEPLOY_KNOWN_HOSTS` | secret | Output of `ssh-keyscan`: the connection refuses any server whose fingerprint differs. |
+| `DEPLOY_HOST` | variable | Name or address of the server. |
+| `DEPLOY_USER` | variable | Deploy user. |
+| `DEPLOY_PATH` | variable | Path of the clone on the server, e.g. `/home/calepin/calepin`. |
+| `DEPLOY_PORT` | variable | SSH port, when it is not 22. |
+| `APP_URL` | variable | Public address, e.g. `https://notes.example.com`. Used for the `/health` check and as the server the `.dmg` is built for (empty: the domain of the brand file). |
+| `IMAGE_PLATFORMS` | variable | Only for an ARM server: `linux/arm64`. The default is `linux/amd64`. |
+
+Put the variables at **repository** level: the `desktop` job reads `APP_URL` without the environment. The two secrets can go in the `production` environment (**Settings › Environments**), which hands them to the `deploy` job only. You can also require an approval there before each deployment (*Required reviewers*).
+
+The first deployment moves the server from the image built on site to the registry's. `scripts/deploy.sh` adds `CALEPIN_IMAGE` and `CALEPIN_IMAGE_TAG` to `docker/.env.prod`, so a later manual `dc up -d` keeps the same image.
+
+## 2. Releasing
+
+1. Merge into `main` everything that should ship, with its changelog.
+2. Run, from any branch:
+
+   ```bash
+   pnpm release patch        # 1.2.3 → 1.2.4: fixes
+   pnpm release minor        # 1.2.3 → 1.3.0: features
+   pnpm release major        # 1.2.3 → 2.0.0
+   pnpm release 1.3.0        # a given number
+   ```
+
+   The script fetches `origin`, works out the number and refuses:
+
+   - a number that is not higher than the latest `vX.Y.Z` tag;
+   - a tag that already exists;
+   - a legal notice that still holds `[to be completed]` placeholders. `--skip-legal-check` lifts this check for a server not yet open to the public.
+
+   It then shows the commit and asks for confirmation (`--yes` skips the question). Local commits that are not on `origin/main` are not released, and the script says so.
+3. Follow the run in **Actions › Release**. Allow 15 to 30 minutes, mostly for the macOS build.
+4. Share the release link, or `https://github.com/calepin-notes/calepin-note/releases/latest`, with the [install guide](desktop-release.en.md#2-installing-the-app-send-this-to-testers) for testers.
+
+You can test the `.dmg` on a Mac before releasing: `pnpm desktop:build` (see [`desktop-release.en.md`](desktop-release.en.md)).
+
+## 3. When a job fails
+
+- **`verify`**: the tag does not point to `main`. Delete it (`git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z`) and start again.
+- **`image` or `desktop`** (transient failure): **Re-run failed jobs** on the same run. Nothing was deployed or published.
+- **`deploy`**: `scripts/deploy.sh` stops if the containers do not become healthy within 5 minutes, and prints the command to go back to the previous version. The release is not published. On the server, look at `dc ps` and `dc logs app migrate`.
+- **`release`**: running the job again replaces the `.dmg` of the release instead of creating it again.
+
+To fix a problem, open a pull request, then release a new version (`pnpm release patch`). A pushed tag is never moved.
+
+## 4. Going back to an earlier version
+
+On the server, from the clone:
+
+```bash
+git checkout --detach v1.2.3
+sh scripts/deploy.sh ghcr.io/calepin-notes/calepin-note 1.2.3
+```
+
+Migrations already applied are **not undone**. If the faulty version changed the database in a way the older one does not understand, restore the backup taken just before the deployment ([`deploy.en.md` § 7](deploy.en.md#7-backups)).

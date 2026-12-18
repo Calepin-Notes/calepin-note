@@ -15,6 +15,7 @@
     "test": "node --test \"scripts/*.test.mjs\" && pnpm -r test",
     "test:e2e": "pnpm --filter web test:e2e",
     "test:docker": "node scripts/docker-smoke.mjs",
+    "release": "node scripts/release.mjs",
     "format": "pnpm -r format",
     "desktop:dev": "pnpm --filter @calepin/shared build && pnpm --filter desktop dev",
     "desktop:build": "pnpm --filter @calepin/shared build && pnpm --filter desktop build"

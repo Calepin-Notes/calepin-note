@@ -16,6 +16,7 @@ import {
   deepLinkConfig,
   mainCapability,
   noteCapability,
+  resolveAppVersion,
   resolveServerUrl,
 } from './tauri_config.mjs'
 
@@ -287,14 +288,6 @@ test('keeps the product name out of the Rust project', () => {
   assert.equal(sources.includes(brand.domain), false)
 })
 
-test('builds the installer on demand only, never on a push or a pull request', () => {
-  const workflow = readFileSync(join(rootDir, '.github', 'workflows', 'desktop-release.yml'), 'utf8')
-  const triggers = workflow.slice(workflow.indexOf('\non:'), workflow.indexOf('\njobs:'))
-
-  assert.match(triggers, /^\s+workflow_dispatch:/m)
-  assert.doesNotMatch(triggers, /^\s+(push|pull_request|pull_request_target|schedule|release):/m)
-})
-
 test('lets the webview reach the host GitHub snippets are read from', () => {
   const helper = read('shared', 'src', 'helpers', 'github_permalink.ts')
 
@@ -331,17 +324,6 @@ test('compares the mode in place with the desktop mode, where the web build must
     assert.ok(literals.length > 0, file.join('/'))
     for (const [, literal] of literals) assert.equal(literal, mode)
   }
-})
-
-test('writes to the repository only in the release job, which replaces an existing draft', () => {
-  const workflow = read('.github', 'workflows', 'desktop-release.yml')
-  const [build, release] = workflow.slice(workflow.indexOf('\njobs:')).split('\n  release:')
-
-  assert.match(build, /contents: read/)
-  assert.doesNotMatch(build, /contents: write/)
-  assert.match(release, /if: \$\{\{ inputs\.draft_release \}\}/)
-  assert.match(release, /contents: write/)
-  assert.match(release, /gh release upload .* --clobber/)
 })
 
 test('agrees with the Rust side and the web app on the note windows', () => {
@@ -389,4 +371,19 @@ test('declares in build.rs and registers every app command a window is granted',
     assert.ok(registered.includes(command), `${command} is granted but not registered in lib.rs`)
   }
   assert.deepEqual([...declared].sort(), [...registered].sort())
+})
+
+test('builds with the version of the release tag when APP_VERSION is set', () => {
+  assert.equal(resolveAppVersion({ configured: ' 1.4.0 ', packageVersion: '0.1.0' }), '1.4.0')
+})
+
+test('builds with the version of desktop/package.json without APP_VERSION', () => {
+  assert.equal(resolveAppVersion({ configured: undefined, packageVersion: '0.1.0' }), '0.1.0')
+  assert.equal(resolveAppVersion({ configured: '', packageVersion: '0.1.0' }), '0.1.0')
+})
+
+test('refuses a version that is not three numbers', () => {
+  for (const configured of ['v1.4.0', '1.4', '1.4.0-beta.1', 'latest']) {
+    assert.throws(() => resolveAppVersion({ configured, packageVersion: '0.1.0' }), /APP_VERSION must be a version/)
+  }
 })

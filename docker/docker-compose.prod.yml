@@ -5,7 +5,9 @@
 name: calepin-notes
 
 x-app: &app
-  image: calepin-notes:${CALEPIN_IMAGE_TAG:-local}
+  # Built here by `--build`, or pulled from the registry by scripts/deploy.sh,
+  # which sets CALEPIN_IMAGE and CALEPIN_IMAGE_TAG in the env file (docs/release.md).
+  image: ${CALEPIN_IMAGE:-calepin-notes}:${CALEPIN_IMAGE_TAG:-local}
   env_file: ${CALEPIN_ENV_FILE:-.env.prod}
   # NODE_ENV, HOST, PORT and ATTACHMENTS_DIR come from the image.
   environment: &app-environment

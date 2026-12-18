@@ -371,9 +371,9 @@ The disk image is written to
 `desktop/src-tauri/target/release/bundle/dmg/`. It targets the Mac it is built
 on (Apple Silicon on a recent Mac; Intel and universal builds: #117).
 
-The GitHub workflow **Desktop release** (`.github/workflows/desktop-release.yml`)
-runs the same build on a macOS runner. It is manual only (Actions › Desktop
-release › Run workflow): macOS minutes are billed above Linux ones.
+A release (`pnpm release`, `.github/workflows/release.yml`, guide in
+`docs/release.en.md`) runs the same build on a macOS runner, with the version
+of its tag (`APP_VERSION`), and publishes the `.dmg`.
 
 ## First launch of an unsigned build
 

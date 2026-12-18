@@ -21,6 +21,22 @@ export const NOTE_WINDOWS = 'note-*'
 /** Hosts that never leave the machine: the only ones allowed over plain http. */
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
+/** A release version: three numbers, as the `vX.Y.Z` tags carry them (scripts/release.mjs). */
+const RELEASE_VERSION = /^\d+\.\d+\.\d+$/
+
+/**
+ * Version the app is built with: `configured` (APP_VERSION, set by the
+ * release workflow from its tag, without the `v`) when given, else the
+ * version of desktop/package.json for a local build.
+ */
+export function resolveAppVersion({ configured, packageVersion }) {
+  const version = (configured ?? '').trim() || packageVersion
+  if (!RELEASE_VERSION.test(version)) {
+    throw new Error(`APP_VERSION must be a version like 1.2.3: ${version}`)
+  }
+  return version
+}
+
 /**
  * Server the app is built for: `configured` (VITE_SERVER_URL) when given,
  * else the local server in development and the production domain. Plain

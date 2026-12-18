@@ -1,0 +1,195 @@
+name: Release
+
+# One version tag `vX.Y.Z` (pushed by `pnpm release`, scripts/release.mjs)
+# releases everything:
+#   verify  -> the tag is a version and points to a commit of main
+#   image   -> production image pushed to ghcr.io/<owner>/<repo>:X.Y.Z
+#   deploy  -> server updated over SSH (scripts/deploy.sh), then /health checked
+#   desktop -> macOS .dmg built with version X.Y.Z, in parallel with the above
+#   release -> GitHub release published with the .dmg, once the server runs X.Y.Z
+# Tests are not run again: the pull requests merged into main already ran them
+# (.claude/rules/ci-minutes.md). Settings and first set-up: docs/release.md.
+on:
+  push:
+    tags: ['v*.*.*']
+
+concurrency:
+  group: release
+  # Queued, never cancelled: a cancelled run can leave the server half updated
+  # or a release with half its upload.
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      image: ${{ steps.version.outputs.image }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Read the version and check the tag is on main
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          if ! printf '%s\n' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::$TAG is not a release tag (vX.Y.Z)"
+            exit 1
+          fi
+          git fetch --quiet origin main
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$TAG does not point to a commit of main"
+            exit 1
+          fi
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+          # Registry paths are lowercase.
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+  image:
+    needs: verify
+    runs-on: ubuntu-latest
+    # Usually ~4 min, like the docker job of the CI.
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      # Third-party actions pinned to a commit: a moved tag cannot change the build.
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Tags X.Y.Z, X.Y and latest; OCI labels, the source one linking the package to this repository.
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ needs.verify.outputs.image }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: docker/Dockerfile
+          platforms: ${{ vars.IMAGE_PLATFORMS || 'linux/amd64' }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: [verify, image]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the server's settings and secrets; required reviewers can be added to it.
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    steps:
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          HOST: ${{ vars.DEPLOY_HOST }}
+          SSH_USER: ${{ vars.DEPLOY_USER }}
+          PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DIRECTORY: ${{ vars.DEPLOY_PATH }}
+          TAG: ${{ github.ref_name }}
+          IMAGE: ${{ needs.verify.outputs.image }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          for name in SSH_KEY KNOWN_HOSTS HOST SSH_USER DIRECTORY; do
+            if [ -z "$(printenv "$name")" ]; then
+              echo "::error::$name is not set: see docs/release.md"
+              exit 1
+            fi
+          done
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
+          # TAG, IMAGE and VERSION were checked by the verify job; DIRECTORY is the operator's.
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$SSH_USER@$HOST" \
+            "cd '$DIRECTORY' && git fetch --quiet --tags --force origin && git checkout --quiet --detach 'refs/tags/$TAG' && sh scripts/deploy.sh '$IMAGE' '$VERSION'"
+      - name: Check the server answers through its domain
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "::warning::APP_URL is not set: /health not checked from outside"
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "${APP_URL%/}/health"
+
+  desktop:
+    needs: verify
+    # Apple Silicon runner; Intel and universal builds wait for issue #117.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: desktop/src-tauri
+      - run: pnpm install --frozen-lockfile
+      - name: Build the disk image
+        run: pnpm desktop:build
+        env:
+          APP_VERSION: ${{ needs.verify.outputs.version }}
+          # Empty: the production domain of the brand file.
+          VITE_SERVER_URL: ${{ vars.APP_URL }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos-dmg
+          path: desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    # The desktop app talks to the server: it is published once the server runs the same version.
+    needs: [desktop, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-macos-dmg
+          path: dmg
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          # A run started again for the same tag replaces the file of its release.
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dmg/*.dmg --clobber
+            exit 0
+          fi
+          {
+            echo "macOS (Apple Silicon): download the \`.dmg\` below. The app is not signed yet:"
+            echo "first launch explained in [docs/desktop-release.md](https://github.com/$GH_REPO/blob/$TAG/docs/desktop-release.md#2-installer-lapplication-à-envoyer-aux-testeurs)."
+            echo
+            gh api "repos/$GH_REPO/releases/generate-notes" -f tag_name="$TAG" --jq .body
+          } > notes.md
+          gh release create "$TAG" dmg/*.dmg --verify-tag --title "$TAG" --notes-file notes.md

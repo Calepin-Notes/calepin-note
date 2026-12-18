@@ -73,8 +73,19 @@ test('every required server variable is set by the example, the compose file or 
 
 test('the production example declares only variables the server knows', () => {
   const { required, optional } = envSchemaKeys(read('server/start/env.ts'))
-  // APP_DOMAIN, APP_REPLICAS and the DOCKER_* settings feed the compose file; Node.js itself reads TZ.
-  const known = new Set([...required, ...optional, 'APP_DOMAIN', 'APP_REPLICAS', 'DOCKER_SUBNET', 'DOCKER_SUBNET_V6', 'DOCKER_IPV6', 'TZ'])
+  // APP_DOMAIN, APP_REPLICAS, CALEPIN_IMAGE* and the DOCKER_* settings feed the compose file; Node.js itself reads TZ.
+  const known = new Set([
+    ...required,
+    ...optional,
+    'APP_DOMAIN',
+    'APP_REPLICAS',
+    'CALEPIN_IMAGE',
+    'CALEPIN_IMAGE_TAG',
+    'DOCKER_SUBNET',
+    'DOCKER_SUBNET_V6',
+    'DOCKER_IPV6',
+    'TZ',
+  ])
   const declared = [...parseEnvFile(read('docker/.env.prod.example')).keys()]
 
   assert.deepEqual(declared.filter((key) => !known.has(key)), [])
@@ -117,4 +128,8 @@ test('the production example tells how to keep a $ in a value', () => {
 test('the image runs the server in production', () => {
   assert.ok(dockerfileEnvKeys(read('docker/Dockerfile')).includes('NODE_ENV'))
   assert.match(read('docker/Dockerfile'), /^ENV NODE_ENV=production /m)
+})
+
+test('the compose file takes the image from the env file, a local build by default', () => {
+  assert.match(read('docker/docker-compose.prod.yml'), /image: \$\{CALEPIN_IMAGE:-calepin-notes\}:\$\{CALEPIN_IMAGE_TAG:-local\}/)
 })

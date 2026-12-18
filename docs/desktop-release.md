@@ -11,11 +11,7 @@ L'application n'est **ni signée ni notarisée** : il n'y a pas encore de compte
 - Le serveur de production répond en HTTPS (voir [`deploy.md`](deploy.md)). L'application est compilée **pour un seul serveur** : par défaut `https://<domaine du fichier de marque>`, sinon celui donné dans `VITE_SERVER_URL`.
 - Pour un build local, sur un Mac : Node 24, pnpm, les Xcode Command Line Tools (`xcode-select --install`) et Rust (rustup). Détails dans [`desktop/README.md`](../desktop/README.md).
 
-### Étape 1 : choisir le numéro de version
-
-Augmentez `version` dans `desktop/package.json` (par exemple `0.1.0` → `0.2.0`) et faites-le passer par une PR, comme tout changement. **Attendez que cette PR soit fusionnée** avant l'étape 3 : le workflow lit le numéro sur `main`, et lancé trop tôt il remplacerait le `.dmg` de la version précédente. Ce numéro devient la version affichée par macOS, le nom du `.dmg` et le tag de la release (`desktop-v0.2.0`). Si vous relancez la publication avec le même numéro, le fichier de la release existante est remplacé.
-
-### Étape 2 : tester le build sur un Mac
+### Étape 1 : tester le build sur un Mac
 
 ```bash
 pnpm install
@@ -31,19 +27,15 @@ Le `.dmg` est écrit dans `desktop/src-tauri/target/release/bundle/dmg/`. Ouvrez
 
 Un `.dmg` construit sur votre propre Mac s'ouvre sans blocage Gatekeeper : ce test ne montre pas ce que verront les testeurs.
 
-### Étape 3 : construire et publier avec GitHub Actions
+### Étape 2 : publier
 
-1. Sur GitHub : **Actions › Desktop release › Run workflow**, sur la branche `main`.
-2. `server_url` : laissez vide pour le domaine de production, sinon l'URL du serveur.
-3. Cochez `draft_release`.
-4. Lancez. Le build peut prendre jusqu'à 30 minutes (délai maximal du workflow). Les minutes macOS sont facturées plus cher que les autres : ne lancez le workflow qu'après l'étape 2.
-5. Dans **Releases**, ouvrez le brouillon `Desktop <version>`. Remplacez les notes par ce qui a changé et par le lien vers la procédure d'installation (partie 2), puis **Publish release**.
+L'application de bureau sort avec le reste, par un tag de version : `pnpm release minor` (ou `patch`, `major`, un numéro). Le workflow **Release** construit le `.dmg` avec ce numéro, pour le serveur de la variable `APP_URL`. Il met à jour le serveur, puis publie la release `vX.Y.Z` avec le `.dmg`. Mise en place et détails : [`release.md`](release.md).
 
-Sans `draft_release`, le `.dmg` reste seulement disponible 14 jours comme artefact du workflow, ce qui est utile pour un essai.
+Le numéro de `desktop/package.json` ne sert plus qu'aux builds locaux : celui d'une release vient de son tag.
 
-### Étape 4 : partager le lien
+### Étape 3 : partager le lien
 
-- Dépôt public : donnez le lien de la release, ou `https://github.com/<compte>/<dépôt>/releases/latest` tant que le dépôt ne publie que des releases `desktop-v*` (ce lien suit la dernière release publiée, quelle qu'elle soit).
+- Dépôt public : donnez le lien de la release, ou `https://github.com/<compte>/<dépôt>/releases/latest`, qui suit la dernière version publiée.
 - Dépôt privé : seuls les membres du dépôt peuvent télécharger. Téléchargez le `.dmg` et mettez-le ailleurs (votre site, un stockage partagé).
 
 Envoyez aux testeurs le lien et la partie 2 ci-dessous.
