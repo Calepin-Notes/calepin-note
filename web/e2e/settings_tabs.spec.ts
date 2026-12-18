@@ -57,3 +57,15 @@ test('the web app has no advanced tab, and its address opens the account tab', a
 
   await expect(page).toHaveURL(/\/settings\/account$/)
 })
+
+test('what was typed in a tab is still there after a visit to another tab', async ({ page }) => {
+  await signUp(page, 'settings-tabs-kept')
+  await openSettingsTab(page, 'Account')
+  await page.getByLabel('New email address').fill('kept@example.test')
+
+  await tabs(page).getByRole('link', { name: 'Appearance' }).click()
+  await expect(page.getByTestId('appearance-section')).toBeVisible()
+  await tabs(page).getByRole('link', { name: 'Account' }).click()
+
+  await expect(page.getByLabel('New email address')).toHaveValue('kept@example.test')
+})

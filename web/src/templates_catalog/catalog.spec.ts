@@ -62,11 +62,53 @@ describe.each(locales)('gallery in %s', (locale) => {
   })
 })
 
-test('every theme holds 3 to 5 entries', () => {
+test.each(locales)('every theme holds 3 to 5 entries in %s', (locale) => {
   for (const theme of catalogThemes) {
-    const count = templateCatalog.en.filter((entry) => entry.theme === theme).length
+    const count = templateCatalog[locale].filter((entry) => entry.theme === theme).length
     expect(count, theme).toBeGreaterThanOrEqual(3)
     expect(count, theme).toBeLessThanOrEqual(5)
+  }
+})
+
+/** Keys of the entries carrying each tag name, in one language. */
+const keysByTag = (locale: 'fr' | 'en') => {
+  const pairs = templateCatalog[locale].flatMap((entry) =>
+    parseTemplate(entry.body).fields.tags.map((tag) => [tag.toLowerCase(), entry.key] as const)
+  )
+  return new Map(
+    Object.entries(Object.groupBy(pairs, ([tag]) => tag)).map(([tag, group]) => [
+      tag,
+      (group ?? []).map(([, key]) => key).toSorted(),
+    ])
+  )
+}
+
+test('a tag name spelled the same in both languages tags the same entries', () => {
+  const fr = keysByTag('fr')
+  const en = keysByTag('en')
+
+  const shared = [...fr.keys()].filter((tag) => en.has(tag))
+
+  expect(shared.length).toBeGreaterThan(0)
+  for (const tag of shared) expect(fr.get(tag), tag).toEqual(en.get(tag))
+})
+
+/** Placeholders of the note title an entry gives. */
+const titlePlaceholders = (body: string) => body.match(/^title: .*$/m)?.[0].match(/\{\{[^}]*\}\}/g) ?? []
+
+test('an entry dates its note title the same way in both languages', () => {
+  for (const entry of templateCatalog.en) {
+    const french = templateCatalog.fr.find((candidate) => candidate.key === entry.key)
+
+    expect(titlePlaceholders(french?.body ?? ''), entry.key).toEqual(titlePlaceholders(entry.body))
+  }
+})
+
+test('the task for an agent is tagged for agents only', () => {
+  for (const locale of locales) {
+    const task = templateCatalog[locale].find((entry) => entry.key === 'agent-task')
+
+    expect(parseTemplate(task?.body ?? '').fields.tags).toEqual(['agent'])
   }
 })
 
@@ -93,7 +135,7 @@ const renderedSamples = [
   {
     key: 'lecture-notes',
     fr: { title: 'Cours 2026-12-18 :', tags: ['cours'] },
-    en: { title: 'Lecture 2026-12-18:', tags: ['lecture'] },
+    en: { title: 'Lecture 2026-12-18:', tags: ['class'] },
     status: null,
   },
   {

@@ -184,3 +184,35 @@ test('a new gallery request scrolls to it again', async () => {
   wrapper.unmount()
   scroll.mockRestore()
 })
+
+test('an entry whose key is a theme name gets an id of its own', () => {
+  const english = templateCatalog.en
+  templateCatalog.en = [
+    ...english,
+    { key: 'work', theme: 'dev', title: 'Work log', description: 'What was done today.', body: '# Work log' },
+  ]
+  try {
+    const wrapper = mountWithStores(TemplateGallery)
+
+    const ids = wrapper.findAll('[id]').map((element) => element.attributes('id'))
+
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(entryButton(wrapper, 'Work log', 'Preview').attributes('aria-describedby')).toBe(
+      entry(wrapper, 'Work log').get('span').attributes('id')
+    )
+  } finally {
+    templateCatalog.en = english
+  }
+})
+
+test('adding the same entry again clears the announcement first, so it is read again', async () => {
+  const wrapper = mountWithStores(TemplateGallery)
+  await entryButton(wrapper, 'Bug report', 'Add to my templates').trigger('click')
+  await eventually(() => expect(wrapper.get('[data-testid="gallery-notice"]').text()).not.toBe(''))
+  const pending = Promise.withResolvers<never>()
+  vi.spyOn(useTemplatesStore(), 'addFromCatalog').mockReturnValueOnce(pending.promise)
+
+  await entryButton(wrapper, 'Bug report', 'Add to my templates').trigger('click')
+
+  expect(wrapper.get('[data-testid="gallery-notice"]').text()).toBe('')
+})

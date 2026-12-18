@@ -30,7 +30,7 @@ export interface AppCommandDeps {
   templates: ReturnType<typeof useTemplatesStore>
   onboarding: Pick<ReturnType<typeof useOnboardingStore>, 'relaunch'>
   tour: Pick<ReturnType<typeof useTourStore>, 'start'>
-  router: Pick<Router, 'push'>
+  router: Pick<Router, 'push' | 'currentRoute'>
   theme: Pick<ThemeState, 'toggle' | 'toggleFamily'>
   createNote: () => Promise<void>
   /**
@@ -268,7 +268,10 @@ function commonCommands(deps: AppCommandDeps): AppCommand[] {
       label: 'commands.app.settings',
       context: 'app',
       bindings: ['mod+,'],
-      run: () => deps.router.push(settingsRoute(DEFAULT_SETTINGS_TAB)),
+      // Already in the settings: stays on the open tab.
+      run: () => {
+        if (deps.router.currentRoute.value.name !== 'settings') void deps.router.push(settingsRoute(DEFAULT_SETTINGS_TAB))
+      },
     },
     {
       id: 'app.stats',

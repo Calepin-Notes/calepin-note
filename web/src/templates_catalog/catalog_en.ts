@@ -266,7 +266,7 @@ merge apart from what is a preference. -->
     description: 'The brief of a task handed to an agent, with its report.',
     body: `---
 title: "Task: "
-tags: [agent, brief]
+tags: [agent]
 status: active
 ---
 
@@ -370,7 +370,7 @@ tags: [journal]
     title: 'Weekly review',
     description: 'What happened, what you take from it and the week ahead.',
     body: `---
-title: "Week of {{date:YYYY-MM-DD}}"
+title: "Weekly review {{date:YYYY-MM-DD}}"
 tags: [review]
 ---
 
@@ -463,7 +463,7 @@ small first steps. -->
     description: 'The lecture as structured notes, with the questions to ask.',
     body: `---
 title: "Lecture {{date:YYYY-MM-DD}}: "
-tags: [lecture]
+tags: [class]
 ---
 
 <!-- agent: keep the order of the lecture. Copy definitions word for word when

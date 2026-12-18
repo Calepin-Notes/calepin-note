@@ -13,6 +13,7 @@ import { useSyncStore } from '@/stores/sync'
 import { useTemplatesStore } from '@/stores/templates'
 import { normalizeBinding } from '@/helpers/key_bindings'
 import { messages } from '@/locales'
+import { createMemoryHistory, createRouter, type Router } from 'vue-router'
 import { appCommands, shortcutsRoute, templateGalleryRoute, type AppCommandDeps } from './app_commands'
 
 let deps: AppCommandDeps
@@ -30,13 +31,27 @@ beforeEach(async () => {
     templates: useTemplatesStore(),
     onboarding: { relaunch: vi.fn() },
     tour: { start: vi.fn() },
-    router: { push: vi.fn() },
+    router: await commandRouter(),
     theme: { toggle: vi.fn(), toggleFamily: vi.fn() },
     createNote: vi.fn(async () => undefined),
     duplicateNote: vi.fn(async () => undefined),
   }
 })
 afterEach(() => useLibraryStore().stop())
+
+/** A real router at `path` (its current route is read), whose later navigations are only recorded. */
+async function commandRouter(path = '/'): Promise<Router> {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [
+      { path: '/', name: 'home', component: { render: () => null } },
+      { path: '/settings/:tab', name: 'settings', component: { render: () => null } },
+    ],
+  })
+  await router.push(path)
+  vi.spyOn(router, 'push').mockResolvedValue(undefined)
+  return router
+}
 
 function command(id: string) {
   const found = appCommands(deps).find((candidate) => candidate.id === id)
@@ -131,6 +146,14 @@ test('opens the settings and the shortcut list', () => {
   command('app.shortcuts').run()
   expect(deps.router.push).toHaveBeenCalledWith({ name: 'settings', params: { tab: 'account' } })
   expect(deps.router.push).toHaveBeenCalledWith(shortcutsRoute)
+})
+
+test('the settings command stays on the open settings tab', async () => {
+  deps.router = await commandRouter('/settings/notes')
+
+  command('app.settings').run()
+
+  expect(deps.router.push).not.toHaveBeenCalled()
 })
 
 test('opens the activity statistics', () => {

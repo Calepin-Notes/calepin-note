@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useAnchorScroll } from '@/composables/useAnchorScroll'
 import { FileText, Plus } from 'lucide-vue-next'
 import type { Template } from '@calepin/shared'
 import { useTemplatesStore } from '@/stores/templates'
@@ -24,13 +24,10 @@ const editorOpen = ref(false)
 const editing = ref<Template | null>(null)
 const deleting = ref<Template | null>(null)
 const confirmOpen = ref(false)
-const route = useRoute()
 const root = ref<HTMLElement | null>(null)
 
-/** Opened from the sidebar or the template picker: brought into view. */
-onMounted(() => {
-  if (route?.hash === '#templates') root.value?.scrollIntoView?.({ block: 'start' })
-})
+/** Opened from a link naming the section: brought into view. */
+useAnchorScroll('templates', root)
 
 const menuItems = computed<MenuItem[]>(() => [
   { key: 'edit', label: t('templates.settings.edit') },

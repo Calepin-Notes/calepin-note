@@ -3,6 +3,7 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { createPinia, setActivePinia, type Pinia } from 'pinia'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { testI18n } from '@/test/i18n'
+import { eventually } from '@/test/library'
 import { useStorageStore } from '@/stores/storage'
 import { resetTheme } from '@/composables/useTheme'
 import type { SettingsTab } from '@/helpers/settings_tabs'
@@ -24,7 +25,8 @@ async function mountPage(pinia: Pinia = createPinia(), tab: SettingsTab = 'accou
   })
   await router.push({ name: 'settings', params: { tab } })
   const wrapper = mount(SettingsPage, { global: { plugins: [testI18n(), pinia, router] } })
-  await flushPromises()
+  // Each tab is loaded on its first visit.
+  await eventually(() => expect(wrapper.find('h2').exists()).toBe(true))
   return { wrapper, router }
 }
 
@@ -67,10 +69,9 @@ test('opens another tab from its link', async () => {
   const { wrapper, router } = await mountPage()
 
   await wrapper.get('[data-testid="settings-tab-ai"]').trigger('click')
-  await flushPromises()
 
+  await eventually(() => expect(headings(wrapper)).toContain('AI assistant'))
   expect(router.currentRoute.value.fullPath).toBe('/settings/ai')
-  expect(headings(wrapper)).toContain('AI assistant')
 })
 
 test('leads back to the notes', async () => {
@@ -107,4 +108,16 @@ test('shows the answer of the first-launch request made while it was opening', a
   await flushPromises()
 
   expect(wrapper.get('[data-testid="storage-persistence-state"]').text()).toBe('Granted')
+})
+
+test('keeps what was typed in a tab while another tab is open', async () => {
+  const { wrapper } = await mountPage()
+  await wrapper.get('input[type="email"]').setValue('new@example.test')
+
+  await wrapper.get('[data-testid="settings-tab-appearance"]').trigger('click')
+  await eventually(() => expect(headings(wrapper)).toEqual(['Appearance']))
+  await wrapper.get('[data-testid="settings-tab-account"]').trigger('click')
+
+  await eventually(() => expect(headings(wrapper)).toContain('Security'))
+  expect(wrapper.get<HTMLInputElement>('input[type="email"]').element.value).toBe('new@example.test')
 })

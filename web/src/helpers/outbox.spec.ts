@@ -52,7 +52,7 @@ test('a v1 entry keeps only its reference to the entity', () => {
   expect(toOutboxEntryV2(v1)).toEqual({ seq: 3, entity: 'notebooks', id: 'b', mutation_id: 'm1' })
 })
 
-test('a template sends its gallery key only once it has one (older servers refuse the field)', () => {
+test('a new template sends its gallery key only when it has one (older servers refuse the field)', () => {
   const context = { userId: 'u', id: 't1', now: '2026-12-18T10:00:00.000Z' }
 
   const own = mutationData(buildTemplate(context, { title: 'Daily' }))
@@ -61,6 +61,16 @@ test('a template sends its gallery key only once it has one (older servers refus
   expect(own).not.toHaveProperty('catalog_key')
   expect(own).toHaveProperty('title', 'Daily')
   expect(copy).toHaveProperty('catalog_key', 'bug-report')
+})
+
+test('an update of a gallery copy leaves its key out, so an older server keeps the edit', () => {
+  const context = { userId: 'u', id: 't1', now: '2026-12-18T10:00:00.000Z' }
+  const copy = { ...buildTemplate(context, { title: 'Bug', catalogKey: 'bug-report' }), revision: 3 }
+
+  const mutation = buildMutation('templates', copy, 'm2')
+
+  expect(mutation.data).not.toHaveProperty('catalog_key')
+  expect(mutation.data).toHaveProperty('title', 'Bug')
 })
 
 test('other null fields are still sent', () => {
