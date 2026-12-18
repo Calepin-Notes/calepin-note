@@ -1,13 +1,10 @@
 # Politique de confidentialité
 
-> [!WARNING]
-> Contenu provisoire, à compléter avant l'ouverture du service. Les passages entre crochets sont à remplacer.
-
-Dernière mise à jour : [date à compléter].
+Dernière mise à jour : 18 décembre 2026.
 
 ## Responsable du traitement
 
-[Nom, adresse et contact du responsable du traitement à compléter.] Voir aussi les [mentions légales](/legal/notice).
+Le responsable du traitement est l'éditeur de {{name}}, dont l'identité et les coordonnées figurent dans les [mentions légales](/legal/notice).
 
 ## Données que nous conservons
 
@@ -36,18 +33,19 @@ La clé de votre fournisseur d'IA reste sur votre appareil : elle n'est jamais e
 
 ## Destinataires
 
-- Hébergement : [hébergeur et pays à compléter].
-- E-mails transactionnels (vérification d'adresse, réinitialisation du mot de passe) : [prestataire à compléter].
+- Hébergement : Hostinger International Ltd. (Chypre) ; le serveur qui stocke vos données est situé en France.
+- E-mails transactionnels (vérification d'adresse, réinitialisation du mot de passe) : Resend, Inc. (États-Unis), qui ne reçoit que votre adresse e-mail et le contenu de ces messages ; ce transfert hors de l'Union européenne est encadré par le contrat de sous-traitance (DPA) de Resend, conformément au RGPD.
 
 ## Durées de conservation
 
 - Vos données sont conservées tant que votre compte existe.
 - Les notes placées dans la corbeille y restent jusqu'à ce que vous les supprimiez définitivement.
-- [Durée de conservation des sauvegardes à compléter.]
+- Une sauvegarde de la base de données et des pièces jointes est faite chaque nuit. Nous gardons les 7 dernières sauvegardes quotidiennes et celles des 4 derniers dimanches, soit environ 5 semaines. Une copie est conservée hors du serveur, chez le fournisseur de stockage indiqué dans les [mentions légales](/legal/notice).
+- Après la suppression d'un compte, ses données peuvent rester dans ces sauvegardes jusqu'à leur rotation, soit au plus environ 5 semaines ; elles ne sont pas utilisées.
 
 ## Vos droits
 
 - **Accès et portabilité** : l'export complet (archive ZIP de toutes vos données) est disponible dans les réglages.
 - **Rectification** : vous pouvez modifier votre adresse e-mail, votre mot de passe et votre langue dans les réglages.
-- **Effacement** : vous pouvez supprimer votre compte depuis les réglages, après confirmation par mot de passe. La suppression de toutes vos données est effective sous 30 jours ; pendant ce délai, [conditions d'annulation à compléter].
-- Pour toute autre demande, ou pour saisir l'autorité de contrôle (en France, la CNIL) : [contact à compléter].
+- **Effacement** : vous pouvez supprimer votre compte depuis les réglages, après confirmation par mot de passe. La suppression de toutes vos données est effective sous 30 jours ; pendant ce délai, vous pouvez l'annuler en vous reconnectant avec votre mot de passe.
+- Pour toute autre demande, ou pour saisir l'autorité de contrôle (en France, la CNIL) : écrivez à l'adresse de contact indiquée dans les [mentions légales](/legal/notice). Vous pouvez aussi adresser une réclamation à la CNIL (www.cnil.fr).

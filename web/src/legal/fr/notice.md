@@ -15,8 +15,10 @@
 
 ## Hébergement
 
-- Hébergeur : [à compléter]
-- Adresse : [à compléter]
+- Hébergeur : Hostinger International Ltd.
+- Adresse : 61 Lordou Vironos Street, 6023 Larnaca, Chypre
+- Emplacement du serveur : France
+- Copie des sauvegardes hors site : [fournisseur de stockage à compléter]
 
 ## Propriété intellectuelle
 

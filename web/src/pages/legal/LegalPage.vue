@@ -17,8 +17,8 @@ import LegalLinks from '@/components/legal/LegalLinks.vue'
 
 /**
  * A legal page (SPEC §9, `/legal/:page`): terms, privacy policy or legal
- * notice, for anyone, signed in or not. Its text is provisional and says
- * so; it is written in Markdown per language (`web/src/legal/`).
+ * notice, for anyone, signed in or not. Its text is written in Markdown
+ * per language (`web/src/legal/`).
  */
 const route = useRoute()
 const { t, locale } = useI18n()
@@ -49,7 +49,6 @@ onMounted(() => {
     >
       <p v-if="state === 'loading'" role="status" class="text-cocoa-soft">{{ t('legal.loading') }}</p>
       <template v-else-if="state === 'ready' && document">
-        <BaseAlert data-testid="legal-provisional">{{ t('legal.provisional') }}</BaseAlert>
         <BaseAlert v-if="otherLanguage">{{ t('legal.otherLanguage') }}</BaseAlert>
         <article :lang="document.locale">
           <LegalDocumentBody :source="document.source" />

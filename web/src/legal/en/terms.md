@@ -1,9 +1,6 @@
 # Terms of use
 
-> [!WARNING]
-> Provisional content, to be completed before the service opens. Text in square brackets is to be replaced.
-
-Last updated: [date to be completed].
+Last updated: 18 December 2026.
 
 ## 1. Purpose
 
@@ -23,15 +20,15 @@ These terms govern the use of {{name}} (web app, desktop app and MCP server), av
 
 ## 4. Availability
 
-The service is provided "as is". The app works offline and keeps a local copy of your notes, but we advise you to export your data regularly. [Availability commitments to be completed.]
+The service is provided "as is". The app works offline and keeps a local copy of your notes, but we advise you to export your data regularly. We do our best to keep the service available, without any guarantee of availability or recovery time; it may be interrupted, in particular for maintenance.
 
 ## 5. Plans and pricing
 
-[Free plan, any paid plans and billing terms to be completed.]
+The service is free and no payment is asked. The free plan has limits, in particular attachment storage space, the number of MCP tokens and the request rate.
 
 ## 6. Termination
 
-You can delete your account from the settings; deletion takes effect within 30 days. The conditions under which the publisher may suspend an account are [to be completed].
+You can delete your account from the settings; deletion takes effect within 30 days. The publisher may suspend or delete an account for unlawful content, abuse of the service or breach of these terms, after a warning by e-mail, unless urgent or required by law.
 
 ## 7. Personal data
 
@@ -39,4 +36,4 @@ How your data is processed is described in the [privacy policy](/legal/privacy).
 
 ## 8. Governing law
 
-[Governing law and competent courts to be completed.]
+These terms are governed by French law. In the event of a dispute, and failing an amicable settlement, the courts with jurisdiction over the publisher's registered office are competent, subject to the protective rules you enjoy as a consumer.

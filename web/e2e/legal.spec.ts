@@ -16,7 +16,8 @@ test('a signed-out visitor opens the privacy policy from the sign-in page', asyn
 
   await expect(page).toHaveURL(/\/legal\/privacy$/)
   await expect(page.getByRole('heading', { level: 1, name: 'Privacy policy' })).toBeVisible()
-  await expect(page.getByTestId('legal-provisional')).toContainText('Provisional content')
+  await expect(page.getByTestId('legal-provisional')).toHaveCount(0)
+  await expect(page.getByRole('article')).toContainText('Hostinger')
   expect(await violations(page)).toEqual([])
 
   await page.reload()

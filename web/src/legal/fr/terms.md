@@ -1,9 +1,6 @@
 # Conditions d'utilisation
 
-> [!WARNING]
-> Contenu provisoire, à compléter avant l'ouverture du service. Les passages entre crochets sont à remplacer.
-
-Dernière mise à jour : [date à compléter].
+Dernière mise à jour : 18 décembre 2026.
 
 ## 1. Objet
 
@@ -23,15 +20,15 @@ Les présentes conditions encadrent l'utilisation de {{name}} (application web, 
 
 ## 4. Disponibilité
 
-Le service est fourni « en l'état ». L'application fonctionne hors ligne et garde une copie locale de vos notes, mais nous vous conseillons d'exporter régulièrement vos données. [Engagements de disponibilité à compléter.]
+Le service est fourni « en l'état ». L'application fonctionne hors ligne et garde une copie locale de vos notes, mais nous vous conseillons d'exporter régulièrement vos données. Nous faisons de notre mieux pour que le service reste disponible, sans garantie de disponibilité ni de délai de rétablissement ; il peut être interrompu, notamment pour maintenance.
 
 ## 5. Offre et tarifs
 
-[Offre gratuite, offres payantes éventuelles et conditions de facturation à compléter.]
+Le service est gratuit et aucun paiement n'est demandé. L'offre gratuite comporte des limites, notamment l'espace de stockage des pièces jointes, le nombre de jetons MCP et le débit des requêtes.
 
 ## 6. Résiliation
 
-Vous pouvez supprimer votre compte depuis les réglages ; la suppression est effective sous 30 jours. Les conditions de suspension d'un compte par l'éditeur sont [à compléter].
+Vous pouvez supprimer votre compte depuis les réglages ; la suppression est effective sous 30 jours. L'éditeur peut suspendre ou supprimer un compte en cas de contenu illicite, d'abus du service ou de non-respect des présentes conditions, après un avertissement par e-mail, sauf urgence ou obligation légale.
 
 ## 7. Données personnelles
 
@@ -39,4 +36,4 @@ Le traitement de vos données est décrit dans la [politique de confidentialité
 
 ## 8. Droit applicable
 
-[Droit applicable et juridiction compétente à compléter.]
+Les présentes conditions sont régies par le droit français. En cas de litige, et à défaut d'accord amiable, les tribunaux du ressort du siège de l'éditeur sont compétents, sous réserve des règles protectrices dont vous bénéficiez en tant que consommateur.
