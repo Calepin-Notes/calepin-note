@@ -34,7 +34,7 @@ Your AI provider key stays on your device: it is never sent to nor stored on our
 ## Recipients
 
 - Hosting: Hostinger International Ltd. (Cyprus); the server that stores your data is located in France.
-- Transactional e-mails (address verification, password reset): Resend, Inc. (United States), which only receives your e-mail address and the content of these messages; this transfer outside the European Union is covered by Resend's data processing agreement (DPA), in line with the GDPR.
+- Transactional e-mails (address verification, password reset): Resend (Plus Five Five, Inc., San Francisco, United States), which only receives your e-mail address and the content of these messages, and stores them in the United States. This transfer outside the European Union is covered by the European Commission's standard contractual clauses, included in Resend's data processing agreement, and by its certification under the EU–U.S. Data Privacy Framework.
 
 ## Retention
 

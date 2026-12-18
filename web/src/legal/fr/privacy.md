@@ -34,7 +34,7 @@ La clé de votre fournisseur d'IA reste sur votre appareil : elle n'est jamais e
 ## Destinataires
 
 - Hébergement : Hostinger International Ltd. (Chypre) ; le serveur qui stocke vos données est situé en France.
-- E-mails transactionnels (vérification d'adresse, réinitialisation du mot de passe) : Resend, Inc. (États-Unis), qui ne reçoit que votre adresse e-mail et le contenu de ces messages ; ce transfert hors de l'Union européenne est encadré par le contrat de sous-traitance (DPA) de Resend, conformément au RGPD.
+- E-mails transactionnels (vérification d'adresse, réinitialisation du mot de passe) : Resend (Plus Five Five, Inc., San Francisco, États-Unis), qui ne reçoit que votre adresse e-mail et le contenu de ces messages, et les conserve aux États-Unis. Ce transfert hors de l'Union européenne est encadré par les clauses contractuelles types de la Commission européenne, prévues par le contrat de sous-traitance de Resend, et par sa certification au Data Privacy Framework UE–États-Unis.
 
 ## Durées de conservation
 
