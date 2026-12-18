@@ -13,7 +13,7 @@ L'application n'est **ni signée ni notarisée** : il n'y a pas encore de compte
 
 ### Étape 1 : choisir le numéro de version
 
-Augmentez `version` dans `desktop/package.json` (par exemple `0.1.0` → `0.2.0`) et faites-le passer par une PR, comme tout changement. Ce numéro devient la version affichée par macOS, le nom du `.dmg` et le tag de la release (`desktop-v0.2.0`). Si vous relancez la publication avec le même numéro, le fichier de la release existante est remplacé.
+Augmentez `version` dans `desktop/package.json` (par exemple `0.1.0` → `0.2.0`) et faites-le passer par une PR, comme tout changement. **Attendez que cette PR soit fusionnée** avant l'étape 3 : le workflow lit le numéro sur `main`, et lancé trop tôt il remplacerait le `.dmg` de la version précédente. Ce numéro devient la version affichée par macOS, le nom du `.dmg` et le tag de la release (`desktop-v0.2.0`). Si vous relancez la publication avec le même numéro, le fichier de la release existante est remplacé.
 
 ### Étape 2 : tester le build sur un Mac
 
@@ -36,14 +36,14 @@ Un `.dmg` construit sur votre propre Mac s'ouvre sans blocage Gatekeeper : ce te
 1. Sur GitHub : **Actions › Desktop release › Run workflow**, sur la branche `main`.
 2. `server_url` : laissez vide pour le domaine de production, sinon l'URL du serveur.
 3. Cochez `draft_release`.
-4. Lancez. Le build prend une quinzaine de minutes. Les minutes macOS sont facturées plus cher que les autres : ne lancez le workflow qu'après l'étape 2.
+4. Lancez. Le build peut prendre jusqu'à 30 minutes (délai maximal du workflow). Les minutes macOS sont facturées plus cher que les autres : ne lancez le workflow qu'après l'étape 2.
 5. Dans **Releases**, ouvrez le brouillon `Desktop <version>`. Remplacez les notes par ce qui a changé et par le lien vers la procédure d'installation (partie 2), puis **Publish release**.
 
 Sans `draft_release`, le `.dmg` reste seulement disponible 14 jours comme artefact du workflow, ce qui est utile pour un essai.
 
 ### Étape 4 : partager le lien
 
-- Dépôt public : donnez le lien de la release ou `https://github.com/<compte>/<dépôt>/releases/latest`.
+- Dépôt public : donnez le lien de la release, ou `https://github.com/<compte>/<dépôt>/releases/latest` tant que le dépôt ne publie que des releases `desktop-v*` (ce lien suit la dernière release publiée, quelle qu'elle soit).
 - Dépôt privé : seuls les membres du dépôt peuvent télécharger. Téléchargez le `.dmg` et mettez-le ailleurs (votre site, un stockage partagé).
 
 Envoyez aux testeurs le lien et la partie 2 ci-dessous.
@@ -73,7 +73,7 @@ L'application n'est pas encore signée par Apple : macOS la bloque la première 
 3. En bas de la page, à côté du message sur l'application bloquée, cliquez sur **Ouvrir quand même**, puis confirmez avec votre mot de passe ou Touch ID.
 4. L'application s'ouvre. Les lancements suivants se font normalement.
 
-**Si macOS dit que l'application « est endommagée »**, ouvrez le Terminal et lancez la commande suivante, en remplaçant le nom si besoin :
+**Si macOS dit que l'application « est endommagée »**, ouvrez le Terminal et lancez la commande suivante, en remplaçant `Calepin Notes` par le nom de l'application tel qu'il apparaît dans le dossier Applications :
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Calepin Notes.app"
@@ -83,7 +83,7 @@ Relancez ensuite l'application.
 
 ### Mot de passe du trousseau
 
-L'application range votre session dans le trousseau de macOS. Au premier lancement, et parfois après une mise à jour, macOS demande l'autorisation d'y accéder : saisissez le mot de passe de votre session Mac et cliquez sur **Toujours autoriser**.
+L'application range votre session dans le trousseau de macOS. Après une mise à jour, macOS peut demander l'autorisation d'y accéder, car chaque version a une signature différente : saisissez le mot de passe de votre session Mac et cliquez sur **Toujours autoriser**.
 
 ### Mettre à jour
 
