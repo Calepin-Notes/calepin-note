@@ -1,27 +1,26 @@
 # Production on one Linux host (SPEC §11.16). From the repository root:
 #   cp docker/.env.prod.example docker/.env.prod   # then fill it in
 #   docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod up -d --build
-# Installation guide: docs/deploy.md.
+# Installation guide: to come with issue #221.
 name: calepin-notes
 
 x-app: &app
   image: calepin-notes:${CALEPIN_IMAGE_TAG:-local}
   env_file: ${CALEPIN_ENV_FILE:-.env.prod}
+  # NODE_ENV, HOST, PORT and ATTACHMENTS_DIR come from the image.
   environment: &app-environment
-    NODE_ENV: production
-    HOST: 0.0.0.0
-    PORT: '3333'
     APP_URL: https://${APP_DOMAIN:?set APP_DOMAIN in the env file}
     DB_HOST: postgres
     DB_PORT: '5432'
-    ATTACHMENTS_DIR: /data/attachments
+    # Only the containers of this stack (Caddy) may report the client address.
+    TRUSTED_PROXIES: ${DOCKER_SUBNET:-172.30.0.0/24}
   # Node.js is not meant to run as PID 1: Docker's init forwards signals.
   init: true
   restart: unless-stopped
 
 services:
   postgres:
-    image: postgres:18-alpine
+    image: postgres:18.7-alpine
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USER:?set DB_USER in the env file}
@@ -36,7 +35,7 @@ services:
       retries: 30
 
   # Applies the pending migrations, then exits; the app starts only once it
-  # has succeeded. Back up before an update (docs/deploy.md).
+  # has succeeded. Back up before an update.
   migrate:
     <<: *app
     build:
@@ -58,7 +57,7 @@ services:
         condition: service_completed_successfully
 
   caddy:
-    image: caddy:2-alpine
+    image: caddy:2.11-alpine
     restart: unless-stopped
     environment:
       APP_DOMAIN: ${APP_DOMAIN}
@@ -73,6 +72,13 @@ services:
     depends_on:
       app:
         condition: service_healthy
+
+networks:
+  # Fixed range, trusted by the app for X-Forwarded-For (TRUSTED_PROXIES above).
+  default:
+    ipam:
+      config:
+        - subnet: ${DOCKER_SUBNET:-172.30.0.0/24}
 
 volumes:
   postgres-data:

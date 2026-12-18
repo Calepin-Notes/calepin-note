@@ -1,9 +1,10 @@
 /**
  * Addresses trusted to report the client's address in `X-Forwarded-For`
- * when `TRUSTED_PROXIES` is unset: the machine itself and the private
- * networks, where Docker places the reverse proxy (SPEC §9, issue #9).
+ * when `TRUSTED_PROXIES` is unset: the machine itself, as AdonisJS does by
+ * default. In production the compose file sets the range of its Docker
+ * network, where Caddy runs (SPEC §9, issue #9).
  */
-export const defaultTrustedProxies: readonly string[] = ['loopback', 'uniquelocal']
+export const defaultTrustedProxies: readonly string[] = ['loopback']
 
 /**
  * The proxies the HTTP server trusts, from the comma-separated

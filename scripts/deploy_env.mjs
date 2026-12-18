@@ -22,11 +22,26 @@ export function parseEnvFile(content) {
   )
 }
 
-/** Keys the compose file sets itself for the app containers (`x-app` environment). */
-export function composeAppEnvironmentKeys(compose) {
-  const block = compose.match(/environment: &app-environment\n((?: {4}[A-Z0-9_]+:.*\n)+)/)
-  if (!block) return []
-  return [...block[1].matchAll(/^ {4}([A-Z0-9_]+):/gm)].map(([, key]) => key)
+/** Values the compose file sets itself for the app containers (`x-app` environment). */
+export function composeAppEnvironment(compose) {
+  const block = compose.match(/environment: &app-environment\n((?: {4}(?:[A-Z0-9_]+:.*|#.*)\n)+)/)
+  if (!block) return new Map()
+  return new Map(
+    [...block[1].matchAll(/^ {4}([A-Z0-9_]+): *(.*)$/gm)].map(([, key, value]) => [key, value])
+  )
+}
+
+/** Default address range of the compose file's network (`networks.default.ipam`). */
+export function composeSubnet(compose) {
+  return compose.match(/^ {8}- subnet: (.+)$/m)?.[1] ?? null
+}
+
+/** Keys set by the `ENV` instructions of a Dockerfile's last stage. */
+export function dockerfileEnvKeys(dockerfile) {
+  const lastStage = dockerfile.slice(dockerfile.lastIndexOf('\nFROM '))
+  return [...lastStage.matchAll(/^ENV ((?:.*\\\n)*.*)$/gm)].flatMap(([, block]) =>
+    [...block.matchAll(/([A-Z][A-Z0-9_]*)=/g)].map(([, key]) => key)
+  )
 }
 
 /** The example env file with some values replaced, as `KEY=value` lines. */

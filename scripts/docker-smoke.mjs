@@ -56,6 +56,34 @@ function expect(condition, message) {
   console.log(`ok - ${message}`)
 }
 
+/** Unknown public share: a GET throttled per client address, 120 a minute. */
+const sharePath = '/api/shared/AAAAAAAAAAAAAAAAAAAAAA'
+const sharesPerMinute = 120
+
+/**
+ * The app reads the client address from Caddy's X-Forwarded-For (issue #9):
+ * once the requests sent through Caddy exhaust their per-IP limit, a request
+ * from the Caddy container itself still gets through, on its own counter.
+ */
+async function checkForwardedClientAddress(compose, env) {
+  const statuses = []
+  for (let attempt = 0; attempt <= sharesPerMinute; attempt += 1) {
+    statuses.push((await get(`https://localhost:${httpsPort}${sharePath}`)).status)
+  }
+  expect(statuses.at(-1) === 429, 'the per-IP limit applies to requests through Caddy')
+
+  const direct = spawnSync(
+    'docker',
+    [...compose, 'exec', '-T', 'caddy', 'wget', '-S', '-O', '/dev/null', `http://app:3333${sharePath}`],
+    { cwd: root, env, encoding: 'utf8' }
+  )
+  const answer = `${direct.stdout}${direct.stderr}`
+  expect(
+    answer.includes(' 404') && !answer.includes(' 429'),
+    'the app counts each forwarded client address apart from the proxy'
+  )
+}
+
 async function checkStack() {
   const health = await get(`https://localhost:${httpsPort}/health`)
   expect(health.status === 200 && JSON.parse(health.body).status === 'ok', 'GET /health answers ok over HTTPS')
@@ -102,6 +130,7 @@ async function main() {
     run('docker', ['build', ...buildFlags, '-f', 'docker/Dockerfile', '-t', `calepin-notes:${imageTag}`, '.'])
     run('docker', [...compose, 'up', '-d', '--no-build', '--wait', '--wait-timeout', '180'], env)
     await checkStack()
+    await checkForwardedClientAddress(compose, env)
   } finally {
     spawnSync('docker', [...compose, 'down', '-v', '--remove-orphans'], { cwd: root, stdio: 'inherit', env })
     rmSync(directory, { recursive: true, force: true })

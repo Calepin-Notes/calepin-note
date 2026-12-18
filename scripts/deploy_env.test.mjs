@@ -3,7 +3,9 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 
 import {
-  composeAppEnvironmentKeys,
+  composeAppEnvironment,
+  composeSubnet,
+  dockerfileEnvKeys,
   envSchemaKeys,
   parseEnvFile,
   withValues,
@@ -28,10 +30,27 @@ test('parseEnvFile reads values and skips comments and blank lines', () => {
   ])
 })
 
-test('composeAppEnvironmentKeys reads the variables set by the compose file', () => {
-  const compose = 'x-app:\n  environment: &app-environment\n    NODE_ENV: production\n    PORT: 3\n\nservices:\n'
+test('composeAppEnvironment reads the variables set by the compose file, comments skipped', () => {
+  const compose =
+    'x-app:\n  environment: &app-environment\n    APP_URL: https://x\n    # note\n    DB_PORT: 5432\n\nservices:\n'
 
-  assert.deepEqual(composeAppEnvironmentKeys(compose), ['NODE_ENV', 'PORT'])
+  assert.deepEqual([...composeAppEnvironment(compose)], [
+    ['APP_URL', 'https://x'],
+    ['DB_PORT', '5432'],
+  ])
+})
+
+test('composeSubnet reads the range of the default network', () => {
+  const compose = 'networks:\n  default:\n    ipam:\n      config:\n        - subnet: 10.1.0.0/24\n'
+
+  assert.equal(composeSubnet(compose), '10.1.0.0/24')
+  assert.equal(composeSubnet('services:\n'), null)
+})
+
+test('dockerfileEnvKeys reads the ENV keys of the last stage only', () => {
+  const dockerfile = 'FROM a AS build\nENV SKIPPED=1\n\nFROM b\nENV A=1 \\\n  B=2\nENV C=3\n'
+
+  assert.deepEqual(dockerfileEnvKeys(dockerfile), ['A', 'B', 'C'])
 })
 
 test('withValues replaces only the given keys, comments kept', () => {
@@ -40,11 +59,12 @@ test('withValues replaces only the given keys, comments kept', () => {
   assert.equal(content, '# APP_KEY=\nAPP_KEY=k\nDB_USER=calepin\n')
 })
 
-test('every required server variable is in the production example or set by the compose file', () => {
+test('every required server variable is set by the example, the compose file or the image', () => {
   const { required } = envSchemaKeys(read('server/start/env.ts'))
   const provided = new Set([
     ...parseEnvFile(read('docker/.env.prod.example')).keys(),
-    ...composeAppEnvironmentKeys(read('docker/docker-compose.prod.yml')),
+    ...composeAppEnvironment(read('docker/docker-compose.prod.yml')).keys(),
+    ...dockerfileEnvKeys(read('docker/Dockerfile')),
   ])
 
   assert.deepEqual(required.filter((key) => !provided.has(key)), [])
@@ -52,8 +72,8 @@ test('every required server variable is in the production example or set by the 
 
 test('the production example declares only variables the server knows', () => {
   const { required, optional } = envSchemaKeys(read('server/start/env.ts'))
-  // APP_DOMAIN feeds the compose file and Caddy; Node.js itself reads TZ.
-  const known = new Set([...required, ...optional, 'APP_DOMAIN', 'TZ'])
+  // APP_DOMAIN and DOCKER_SUBNET feed the compose file; Node.js itself reads TZ.
+  const known = new Set([...required, ...optional, 'APP_DOMAIN', 'DOCKER_SUBNET', 'TZ'])
   const declared = [...parseEnvFile(read('docker/.env.prod.example')).keys()]
 
   assert.deepEqual(declared.filter((key) => !known.has(key)), [])
@@ -75,4 +95,17 @@ test('the production example keeps the production settings', () => {
   assert.equal(values.get('LIMITER_STORE'), 'database')
   assert.equal(values.get('CSRF_ENABLED'), 'true')
   assert.equal(values.get('MAIL_MAILER'), 'smtp')
+})
+
+test('the app trusts X-Forwarded-For from the compose network only', () => {
+  const compose = read('docker/docker-compose.prod.yml')
+  const subnet = composeSubnet(compose)
+
+  assert.equal(composeAppEnvironment(compose).get('TRUSTED_PROXIES'), subnet)
+  assert.equal(subnet, '${DOCKER_SUBNET:-172.30.0.0/24}')
+})
+
+test('the image runs the server in production', () => {
+  assert.ok(dockerfileEnvKeys(read('docker/Dockerfile')).includes('NODE_ENV'))
+  assert.match(read('docker/Dockerfile'), /^ENV NODE_ENV=production /m)
 })

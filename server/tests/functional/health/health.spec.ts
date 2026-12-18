@@ -29,6 +29,12 @@ test.group('Health', (group) => {
     response.assertBody({ status: 'unavailable' })
   })
 
+  test('answers a HEAD from an uptime monitor', async ({ client }) => {
+    const response = await client.head('/health')
+
+    response.assertStatus(200)
+  })
+
   test('does not answer a POST as a health check', async ({ client }) => {
     const response = await client.post('/health')
 

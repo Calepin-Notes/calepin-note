@@ -1,9 +1,5 @@
 import { brand } from '@calepin/shared/brand'
-
-export interface MailSender {
-  address: string
-  name: string
-}
+import type { MailSender } from '#types/mail'
 
 /**
  * Sender of the transactional e-mails: the operator's own domain from
