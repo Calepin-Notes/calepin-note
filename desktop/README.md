@@ -374,9 +374,6 @@ on (Apple Silicon on a recent Mac; Intel and universal builds: #117).
 The GitHub workflow **Desktop release** (`.github/workflows/desktop-release.yml`)
 runs the same build on a macOS runner. It is manual only (Actions › Desktop
 release › Run workflow): macOS minutes are billed above Linux ones.
-The full release procedure, with the installation steps to send to testers,
-is in [`docs/desktop-release.en.md`](../docs/desktop-release.en.md)
-(French: [`docs/desktop-release.md`](../docs/desktop-release.md)).
 
 ## First launch of an unsigned build
 
