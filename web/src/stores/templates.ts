@@ -9,6 +9,8 @@ import { isBlankNote } from '@/helpers/note_text'
 import { nextChildPosition } from '@/helpers/notebook_tree'
 import { planTemplateNotebook } from '@/helpers/template_notebook'
 import { pastelForId } from '@/helpers/pastel'
+import { parseFlag, preferenceKey } from '@/helpers/preferences'
+import { useStoredRef } from '@/composables/useStoredRef'
 import { resolveTagNames } from '@/helpers/tags'
 import type { CatalogTemplate } from '@/templates_catalog/catalog'
 import { useLibraryStore } from './library'
@@ -39,14 +41,30 @@ export const useTemplatesStore = defineStore('templates', () => {
   const pickerNoteId = ref<string | null>(null)
   /** The picker also offers a blank note, as its first choice (the "New note" button). */
   const pickerOffersBlank = ref(false)
+  /** The picker opens on the first gallery entry (the "New note" menu's gallery item). */
+  const pickerStartsOnGallery = ref(false)
+  /**
+   * Whether the picker and the "New note" menu show the template gallery
+   * (on by default, remembered per user on this device); the Templates
+   * settings always show it.
+   */
+  const showGallery = useStoredRef(
+    () => preferenceKey(library.userId, 'templates.showGallery'),
+    (raw) => parseFlag(raw, true)
+  )
 
   /**
    * Opens the template picker, to fill the empty note `noteId` or, without
-   * it, to create a new note; `offersBlank` adds the blank note to the choices.
+   * it, to create a new note; `offersBlank` adds the blank note to the choices,
+   * `startsOnGallery` highlights the first gallery entry.
    */
-  function openPicker(noteId: string | null = null, { offersBlank = false } = {}): void {
+  function openPicker(
+    noteId: string | null = null,
+    { offersBlank = false, startsOnGallery = false } = {}
+  ): void {
     pickerNoteId.value = noteId
     pickerOffersBlank.value = offersBlank
+    pickerStartsOnGallery.value = startsOnGallery
     pickerOpen.value = true
   }
 
@@ -54,6 +72,7 @@ export const useTemplatesStore = defineStore('templates', () => {
     pickerOpen.value = false
     pickerNoteId.value = null
     pickerOffersBlank.value = false
+    pickerStartsOnGallery.value = false
   }
 
   // Sign-out or another account: the picker and the note it was opened for
@@ -224,6 +243,8 @@ export const useTemplatesStore = defineStore('templates', () => {
     pickerOpen,
     pickerNoteId,
     pickerOffersBlank,
+    pickerStartsOnGallery,
+    showGallery,
     openPicker,
     closePicker,
     create,

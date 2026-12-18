@@ -18,6 +18,12 @@ export function parseSortMode(raw: string | null): SortMode {
   return sortModes.find((mode) => mode === value) ?? 'updated'
 }
 
+/** A stored on/off preference; anything else than a boolean gives `fallback`. */
+export function parseFlag(raw: string | null, fallback: boolean): boolean {
+  const value = parseJson(raw)
+  return typeof value === 'boolean' ? value : fallback
+}
+
 export function parseIdList(raw: string | null): string[] {
   const value = parseJson(raw)
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []

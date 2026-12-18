@@ -62,7 +62,9 @@
       "errors": {
         "noNotebook": "There is no notebook to create the note in: open a notebook, then try again.",
         "failed": "The template could not be applied. Try again."
-      }
+      },
+      "mine": "My templates",
+      "galleryGroup": "Gallery · {theme}"
     },
     "emptyNote": "Use a template",
     "saveAsTemplate": "Save as template",
@@ -88,7 +90,13 @@
       "added": "Added",
       "addedNotice": "“{title}” was added to your templates.",
       "close": "Close",
+      "showInPicker": "Offer the gallery when creating a note",
+      "showInPickerHint": "In the template picker (Ctrl/Cmd+T) and the \"New note\" menu. The gallery always stays here.",
       "addFailed": "The template could not be added. Try again."
+    },
+    "newNoteMenu": {
+      "label": "Create from a template",
+      "gallery": "From the gallery…"
     }
   }
 }

@@ -13,7 +13,7 @@ import { useSyncStore } from '@/stores/sync'
 import { useTemplatesStore } from '@/stores/templates'
 import { normalizeBinding } from '@/helpers/key_bindings'
 import { messages } from '@/locales'
-import { appCommands, shortcutsRoute, type AppCommandDeps } from './app_commands'
+import { appCommands, shortcutsRoute, templateGalleryRoute, type AppCommandDeps } from './app_commands'
 
 let deps: AppCommandDeps
 
@@ -274,4 +274,18 @@ test('presents nothing without an open note', () => {
   deps.presentNote = vi.fn(async () => undefined)
 
   expect(command('note.present').enabled?.()).toBe(false)
+})
+
+test('opens the template gallery in the Notes tab of the settings', () => {
+  command('template.gallery').run()
+  expect(deps.router.push).toHaveBeenCalledWith({
+    name: 'settings',
+    params: { tab: 'notes' },
+    hash: '#template-gallery',
+  })
+  expect(templateGalleryRoute).toEqual({
+    name: 'settings',
+    params: { tab: 'notes' },
+    hash: '#template-gallery',
+  })
 })

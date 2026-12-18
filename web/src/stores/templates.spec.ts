@@ -3,6 +3,7 @@ import type { RenderedTemplate } from '@calepin/shared'
 // Loaded first: the test library installs fake-indexeddb before Dexie is used.
 import { eventually, startTestLibrary } from '@/test/library'
 import { useLocalDatabase } from '@/db/session'
+import { preferenceKey } from '@/helpers/preferences'
 import { useLibraryStore } from './library'
 import { useNotebooksStore } from './notebooks'
 import { useNotesStore } from './notes'
@@ -263,4 +264,26 @@ test('a deleted copy no longer marks its key as added', async () => {
   await templates.remove(template.id)
 
   await eventually(() => expect(templates.catalogKeys.has('bug-report')).toBe(false))
+})
+
+test('offers the gallery by default, and remembers when the user hides it', async () => {
+  const templates = useTemplatesStore()
+  expect(templates.showGallery).toBe(true)
+
+  templates.showGallery = false
+
+  const key = preferenceKey(useLibraryStore().userId, 'templates.showGallery')
+  await eventually(() => expect(localStorage.getItem(key)).toBe('false'))
+})
+
+test('opens the picker on the gallery, and forgets it once closed', () => {
+  const templates = useTemplatesStore()
+
+  templates.openPicker(null, { startsOnGallery: true })
+  expect(templates.pickerStartsOnGallery).toBe(true)
+  templates.closePicker()
+
+  expect(templates.pickerStartsOnGallery).toBe(false)
+  templates.openPicker()
+  expect(templates.pickerStartsOnGallery).toBe(false)
 })

@@ -57,7 +57,18 @@ export function useNoteTemplates() {
   async function applyTemplate(templateId: string): Promise<ApplyTemplateResult> {
     const template = templates.byId.get(templateId)
     if (!template) return { status: 'templateMissing' }
-    const rendered = render(template)
+    return applyRendered(render(template))
+  }
+
+  /**
+   * Uses a gallery entry like a template (see `applyTemplate`), without
+   * copying it into the user's templates.
+   */
+  function applyCatalogEntry(entry: Pick<Template, 'body'>): Promise<ApplyTemplateResult> {
+    return applyRendered(render(entry))
+  }
+
+  async function applyRendered(rendered: RenderedTemplate): Promise<ApplyTemplateResult> {
     const targetId = templates.pickerNoteId
     const userId = library.userId
     const sameAccount = () => library.userId === userId
@@ -94,5 +105,5 @@ export function useNoteTemplates() {
     return templates.createFromNote(noteId, t('notes.list.untitled'))
   }
 
-  return { render, applyTemplate, saveNoteAsTemplate }
+  return { render, applyTemplate, applyCatalogEntry, saveNoteAsTemplate }
 }

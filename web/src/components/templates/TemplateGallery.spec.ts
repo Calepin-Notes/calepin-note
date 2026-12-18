@@ -66,7 +66,7 @@ test('a theme filter keeps only its entries', async () => {
 
 test('the search covers titles, descriptions and theme names', async () => {
   const wrapper = mountWithStores(TemplateGallery)
-  const search = wrapper.get('input')
+  const search = wrapper.get('input[type="text"]')
 
   await search.setValue('KEY IDEAS')
   expect(entryTitles(wrapper)).toEqual(['Reading note'])
@@ -82,7 +82,7 @@ test('the search covers titles, descriptions and theme names', async () => {
 test('says when nothing matches', async () => {
   const wrapper = mountWithStores(TemplateGallery)
 
-  await wrapper.get('input').setValue('zzz nothing')
+  await wrapper.get('input[type="text"]').setValue('zzz nothing')
 
   expect(entryTitles(wrapper)).toEqual([])
   expect(wrapper.get('[data-testid="gallery-no-match"]').text()).toBe(
@@ -146,4 +146,15 @@ test('says when an entry could not be added', async () => {
     )
   )
   expect(wrapper.get('[data-testid="gallery-notice"]').text()).toBe('')
+})
+
+test('the toggle hides the gallery from the picker', async () => {
+  const wrapper = mountWithStores(TemplateGallery)
+  const toggle = wrapper.get('[data-testid="gallery-show-in-picker"] input')
+  expect((toggle.element as HTMLInputElement).checked).toBe(true)
+
+  await toggle.setValue(false)
+
+  expect(useTemplatesStore().showGallery).toBe(false)
+  expect(entryTitles(wrapper)).toHaveLength(templateCatalog.en.length)
 })

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref, useId } from 'vue'
+import { computed, nextTick, ref, useId, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Check, Eye, Plus } from 'lucide-vue-next'
 import { defaultLocale, isLocale } from '@calepin/shared'
@@ -9,6 +10,7 @@ import { useTemplatesStore } from '@/stores/templates'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
+import BaseToggle from '@/components/base/BaseToggle.vue'
 import TemplateGalleryPreview from './TemplateGalleryPreview.vue'
 
 /**
@@ -27,6 +29,19 @@ const notice = ref('')
 /** Why the last copy failed (a local database error); `null` once it worked. */
 const errorKey = ref<string | null>(null)
 const uid = useId()
+const route = useRoute()
+const root = ref<HTMLElement | null>(null)
+
+/** Opened by the palette command (`#template-gallery`): brought into view. */
+watch(
+  () => route?.hash,
+  async (hash) => {
+    if (hash !== '#template-gallery') return
+    await nextTick()
+    root.value?.scrollIntoView?.({ block: 'start' })
+  },
+  { immediate: true }
+)
 
 const entries = computed(() => templateCatalog[isLocale(locale.value) ? locale.value : defaultLocale])
 const themes = computed(() => galleryThemes(entries.value))
@@ -58,6 +73,7 @@ async function add(entry: CatalogTemplate): Promise<void> {
 <template>
   <section
     id="template-gallery"
+    ref="root"
     class="flex scroll-mt-4 flex-col gap-3"
     :aria-labelledby="`${uid}-title`"
     data-testid="template-gallery"
@@ -68,6 +84,12 @@ async function add(entry: CatalogTemplate): Promise<void> {
       </h3>
       <p class="text-sm text-cocoa-soft">{{ t('templates.gallery.description') }}</p>
     </div>
+    <BaseToggle
+      v-model="templates.showGallery"
+      :label="t('templates.gallery.showInPicker')"
+      :hint="t('templates.gallery.showInPickerHint')"
+      data-testid="gallery-show-in-picker"
+    />
     <BaseTextField v-model="query" :label="t('templates.gallery.search')" type="text" />
     <div role="group" :aria-label="t('templates.gallery.themeFilter')" class="flex flex-wrap gap-1.5">
       <button

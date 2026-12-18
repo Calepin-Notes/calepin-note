@@ -62,7 +62,8 @@
       "cycleCase": "Change case"
     },
     "template": {
-      "new": "New note from template"
+      "new": "New note from template",
+      "gallery": "Browse the template gallery"
     },
     "search": {
       "focus": "Search notes"
