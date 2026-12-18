@@ -56,6 +56,23 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Runs the background jobs and the daily schedules of server/start/scheduler.ts
+  # (purges of sync results, agent activity and deleted accounts, whose
+  # attachment files it erases). A run missed while it was down happens once
+  # when it starts again.
+  worker:
+    <<: *app
+    pull_policy: never
+    command: ['node', 'ace', 'queue:work']
+    volumes:
+      - attachments:/data/attachments
+    # The image's check asks the HTTP server, which a worker does not run.
+    healthcheck:
+      disable: true
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   caddy:
     image: caddy:2.11-alpine
     restart: unless-stopped

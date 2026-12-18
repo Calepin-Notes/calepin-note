@@ -1,0 +1,93 @@
+import { test } from '@japa/runner'
+import { readdir, readFile } from 'node:fs/promises'
+import app from '@adonisjs/core/services/app'
+import { QueueManager } from '@adonisjs/queue'
+import type { ScheduleData } from '@adonisjs/queue/types'
+import { agentActivityRetentionDays } from '@calepin/shared'
+import { syncMutationRetentionDays } from '#constants/sync'
+
+/** The job that does the work of each purge command, run by the scheduler. */
+const jobOfPurgeCommand: Record<string, string> = {
+  'sync:purge-mutations': 'PurgeSyncMutations',
+  'agents:purge-activity': 'PurgeAgentActivity',
+  'accounts:purge-deleted': 'PurgeDeletedAccounts',
+}
+
+/** Names of the Ace commands of the app that purge data (`*:purge-*`). */
+async function purgeCommandNames(): Promise<string[]> {
+  const directory = app.makePath('commands')
+  const entries = await readdir(directory)
+  const files = entries.filter((file) => file.endsWith('.ts'))
+  const names = await Promise.all(
+    files.map(async (file) => {
+      const source = await readFile(`${directory}/${file}`, 'utf8')
+      return source.match(/static commandName = '([^']+)'/)?.[1]
+    })
+  )
+  return names.filter((name): name is string => name?.includes(':purge-') ?? false)
+}
+
+test.group('Scheduler (start/scheduler.ts)', (group) => {
+  let schedules: ScheduleData[] = []
+
+  group.setup(async () => {
+    const fake = QueueManager.fake()
+    await import('#start/scheduler')
+    schedules = await fake.listSchedules()
+    return () => QueueManager.restore()
+  })
+
+  test('schedules the three purges every night, Paris time, staggered', ({ assert }) => {
+    const timing = schedules
+      .map(({ id, name, cronExpression, timezone, status }) => ({
+        id,
+        name,
+        cronExpression,
+        timezone,
+        status,
+      }))
+      .sort((a, b) => a.cronExpression!.localeCompare(b.cronExpression!))
+
+    assert.deepEqual(timing, [
+      {
+        id: 'purge-sync-mutations',
+        name: 'PurgeSyncMutations',
+        cronExpression: '15 3 * * *',
+        timezone: 'Europe/Paris',
+        status: 'active',
+      },
+      {
+        id: 'purge-agent-activity',
+        name: 'PurgeAgentActivity',
+        cronExpression: '30 3 * * *',
+        timezone: 'Europe/Paris',
+        status: 'active',
+      },
+      {
+        id: 'purge-deleted-accounts',
+        name: 'PurgeDeletedAccounts',
+        cronExpression: '45 3 * * *',
+        timezone: 'Europe/Paris',
+        status: 'active',
+      },
+    ])
+  })
+
+  test('gives the retention windows of the app as payloads', ({ assert }) => {
+    const payloadOf = (id: string) => schedules.find((schedule) => schedule.id === id)?.payload
+
+    assert.deepEqual(payloadOf('purge-sync-mutations'), { days: syncMutationRetentionDays })
+    assert.deepEqual(payloadOf('purge-agent-activity'), { days: agentActivityRetentionDays })
+    assert.deepEqual(payloadOf('purge-deleted-accounts'), {})
+  })
+
+  test('runs every purge command of the app as a scheduled job', async ({ assert }) => {
+    const commands = await purgeCommandNames()
+
+    assert.sameMembers(commands, Object.keys(jobOfPurgeCommand))
+    assert.sameMembers(
+      schedules.map((schedule) => schedule.name),
+      Object.values(jobOfPurgeCommand)
+    )
+  })
+})

@@ -40,7 +40,8 @@
     "#constants/*": "./app/constants/*.js",
     "#helpers/*": "./app/helpers/*.js",
     "#types/*": "./app/types/*.js",
-    "#mcp/*": "./app/mcp/*.js"
+    "#mcp/*": "./app/mcp/*.js",
+    "#jobs/*": "./app/jobs/*.js"
   },
   "devDependencies": {
     "@adonisjs/assembler": "^8.6.0",
@@ -75,6 +76,7 @@
     "@adonisjs/limiter": "^3.1.0",
     "@adonisjs/lucid": "^22.5.0",
     "@adonisjs/mail": "^10.4.1",
+    "@adonisjs/queue": "0.8.0",
     "@adonisjs/session": "^8.4.0",
     "@adonisjs/shield": "^9.0.1",
     "@adonisjs/static": "^2.0.2",

@@ -40,7 +40,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 ### Fenêtre d'idempotence et purge
 
 - Les réponses enregistrées sont conservées **30 jours** (`syncMutationRetentionDays`), puis supprimées par `node ace sync:purge-mutations [--days=30]`.
-- En production, la commande tourne une fois par jour depuis le planificateur (cron ou équivalent de l'hébergeur), par exemple `15 3 * * * node ace sync:purge-mutations` dans le conteneur du serveur. La mise en place réelle arrive avec le déploiement (phase 16).
+- En production, le worker (`node ace queue:work`, service `worker` de `docker/docker-compose.prod.yml`) fait cette purge chaque nuit à 3 h 15, heure de Paris : job `PurgeSyncMutations`, planifié dans `server/start/scheduler.ts`. La commande reste disponible pour une purge à la main.
 - Une poussée rejouée après la fenêtre n'est plus reconnue : elle est traitée comme neuve. Les règles de révision la rendent sans danger : une modification déjà appliquée porte une `base_revision` dépassée et donne `conflict` ; une création déjà faite trouve l'identifiant pris et donne `conflict` ; rien n'est écrit deux fois.
 
 ### Garde commune des routes de sync et de révisions
