@@ -201,7 +201,7 @@ L'application de bureau est compilée pour un seul serveur. Sur un Mac, depuis l
 VITE_SERVER_URL=https://notes.example.com pnpm desktop:build
 ```
 
-Le `.dmg` est écrit dans `desktop/src-tauri/target/release/bundle/dmg/`. Il n'est pas encore signé ni notarisé : un `.dmg` téléchargé est bloqué par Gatekeeper au premier lancement (procédure dans `desktop/README.md`).
+Le `.dmg` est écrit dans `desktop/src-tauri/target/release/bundle/dmg/`. Il n'est pas encore signé ni notarisé : un `.dmg` téléchargé est bloqué par Gatekeeper au premier lancement (procédure dans `desktop/README.md`). Publication d'une version et procédure d'installation pour les testeurs : [`desktop-release.md`](desktop-release.md).
 
 ## 10. Réglages avancés et points d'attention
 
