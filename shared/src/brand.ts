@@ -38,6 +38,8 @@ export const brand = {
    * image, so `releases/latest/download/<name>` always serves the latest one.
    */
   desktopDownloadName: "Calepin-Notes-macOS.dmg",
+  /** Oldest macOS the desktop app runs on (bundle setting, shown on the site). */
+  desktopMinimumSystemVersion: "12.0",
   /** Default sender for transactional e-mails. */
   mailFrom: {
     address: "no-reply@calepin-notes.app",

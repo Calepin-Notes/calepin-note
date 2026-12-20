@@ -19,5 +19,7 @@ export default defineConfig({
   build: { inlineStylesheets: 'never' },
   vite: {
     plugins: [brandThemePlugin(brandCss), tailwindcss()],
+    // Never a `data:` URL (small fonts, icons): the CSP allows files of the site only.
+    build: { assetsInlineLimit: 0 },
   },
 })

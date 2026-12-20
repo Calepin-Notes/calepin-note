@@ -14,6 +14,9 @@ const { locale } = Astro.props
 const t = messages[locale]
 const links = siteLinks(brand)
 const otherLocale: Locale = locale === 'fr' ? 'en' : 'fr'
+// `?lang=fr`: Caddy sends a browser without French from `/` to `/en/`, except on this explicit choice.
+const otherLocaleUrl = otherLocale === 'fr' ? `${getRelativeLocaleUrl('fr')}?lang=fr` : getRelativeLocaleUrl('en')
+const requirements = format(t.hero.requirements, brand)
 const pastels = ['bg-mint', 'bg-lavender', 'bg-rose', 'bg-sun']
 const button =
   'inline-flex min-h-12 items-center justify-center gap-2 rounded-pill px-6 text-base font-semibold transition-colors'
@@ -21,7 +24,7 @@ const primary = `${button} bg-coral-deep text-cream hover:bg-cocoa`
 const secondary = `${button} border-2 border-outline bg-cream text-cocoa hover:bg-butter`
 ---
 
-<Base locale={locale} title={format(t.meta.title, brand.name)} description={t.meta.description}>
+<Base locale={locale} title={format(t.meta.title, brand)} description={t.meta.description}>
   <a
     href="#main"
     class="sr-only rounded-control bg-coral-deep px-4 py-2 text-cream focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
@@ -35,7 +38,7 @@ const secondary = `${button} border-2 border-outline bg-cream text-cocoa hover:b
     </a>
     <nav class="flex items-center gap-1 text-sm font-medium sm:gap-2">
       <a
-        href={getRelativeLocaleUrl(otherLocale)}
+        href={otherLocaleUrl}
         hreflang={otherLocale}
         lang={otherLocale}
         aria-label={t.nav.languageLabel}
@@ -59,7 +62,7 @@ const secondary = `${button} border-2 border-outline bg-cream text-cocoa hover:b
           </a>
           <a href={links.app} class={secondary} data-testid="open-web">{t.hero.openWeb}</a>
         </div>
-        <p class="mt-4 text-sm text-cocoa-soft">{t.hero.requirements}</p>
+        <p class="mt-4 text-sm text-cocoa-soft">{requirements}</p>
       </div>
 
       <div aria-hidden="true" class="relative mx-auto w-full max-w-md">
@@ -101,7 +104,7 @@ const secondary = `${button} border-2 border-outline bg-cream text-cocoa hover:b
         <h2 class="text-3xl font-extrabold">{t.desktop.title}</h2>
         <p class="mt-3 leading-relaxed text-cocoa-soft">{t.desktop.text}</p>
         <a href={links.download} class={`${primary} mt-6`}>{t.hero.download}</a>
-        <p class="mt-3 text-sm text-cocoa-soft">{t.hero.requirements}</p>
+        <p class="mt-3 text-sm text-cocoa-soft">{requirements}</p>
         <details class="mt-6 rounded-card bg-butter p-4">
           <summary class="cursor-pointer font-semibold">{t.desktop.firstLaunchTitle}</summary>
           <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">

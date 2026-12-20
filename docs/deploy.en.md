@@ -33,7 +33,7 @@ At your domain's DNS provider, create records pointing to the server:
 - `A`: `notes.example.com` → the server's IPv4 address;
 - `AAAA`: `notes.example.com` → the server's IPv6 address, **only** if the server has a reachable IPv6 address.
 
-The marketing site (`site/`, with the `.dmg` download link) is served by the same Caddy on `SITE_DOMAIN`. To publish it, create the same records for that domain too. The official instance serves the site on the brand domain and the app on its `app.` subdomain. Without `SITE_DOMAIN`, the site is only served on a local name.
+The marketing site (`site/`, with the `.dmg` download link) is served by the same Caddy on `SITE_DOMAIN`. To publish it, create the same records for that domain too, and for its `www.`, which Caddy redirects to the bare domain. The official instance serves the site on the brand domain and the app on its `app.` subdomain. Without `SITE_DOMAIN`, the site is only served on a local name. A browser that does not ask for French is sent from `/` to `/en/`.
 
 Check before going further: `dig +short notes.example.com` must return the server's address. Caddy asks for the certificate as soon as it starts; if DNS has not propagated yet, it retries on its own.
 

@@ -48,6 +48,7 @@ COPY --from=build --chown=node:node /deploy/node_modules ./node_modules
 # Static marketing site (site/), copied into Caddy's volume by the `site`
 # service of docker-compose.prod.yml.
 COPY --from=build --chown=node:node /app/site/dist ./site
+COPY --chmod=755 docker/publish-site.sh /usr/local/bin/publish-site
 # Attachment files: mount a volume here (docker-compose.prod.yml does), and
 # back it up with the database.
 RUN mkdir -p /data/attachments /backups /srv/site && chown node:node /data/attachments /backups /srv/site

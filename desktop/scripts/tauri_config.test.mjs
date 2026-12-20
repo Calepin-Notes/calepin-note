@@ -249,7 +249,7 @@ test('bundles an ad hoc signed disk image for macOS 12 and later', () => {
 
   assert.deepEqual(bundle.targets, ['dmg'])
   assert.equal(bundle.macOS.signingIdentity, '-')
-  assert.equal(bundle.macOS.minimumSystemVersion, '12.0')
+  assert.equal(bundle.macOS.minimumSystemVersion, brand.desktopMinimumSystemVersion)
 })
 
 test('bundles icons that exist', () => {

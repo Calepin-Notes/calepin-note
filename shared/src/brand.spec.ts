@@ -44,6 +44,10 @@ describe("brand", () => {
     expect(brand.repository).toMatch(/^[\w.-]+\/[\w.-]+$/);
   });
 
+  test("gives the oldest macOS of the desktop app as a version number", () => {
+    expect(brand.desktopMinimumSystemVersion).toMatch(/^\d+\.\d+$/);
+  });
+
   test("exposes a name and a tagline for every locale", () => {
     expect(brand.name.length).toBeGreaterThan(0);
     expect(brand.tagline.fr.length).toBeGreaterThan(0);

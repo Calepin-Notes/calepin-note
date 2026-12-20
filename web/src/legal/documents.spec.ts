@@ -23,7 +23,7 @@ test('builds the path of a legal page', () => {
 })
 
 test('fills the name and the domain from the brand file', () => {
-  expect(fillPlaceholders('{{name}} on {{ domain }}')).toBe(`${brand.name} on ${brand.domain}`)
+  expect(fillPlaceholders('{{name}} on {{ domain }}')).toBe(`${brand.name} on ${brand.appDomain}`)
 })
 
 test('leaves an unknown placeholder as written', () => {

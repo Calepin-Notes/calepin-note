@@ -274,7 +274,7 @@ export function buildTauriConfig(brand, { serverUrl, version, dev = false }) {
         // No Apple Developer account yet (issue #115): ad hoc signature,
         // which Apple Silicon requires to run an app at all.
         signingIdentity: '-',
-        minimumSystemVersion: '12.0',
+        minimumSystemVersion: brand.desktopMinimumSystemVersion,
       },
     },
   }

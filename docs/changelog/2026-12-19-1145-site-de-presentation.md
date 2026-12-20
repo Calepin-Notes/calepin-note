@@ -7,16 +7,21 @@
 - `brand.ts` gagne trois champs :
   - `appDomain` (`app.calepin-notes.app`) : l'application passe sur ce sous-domaine, et l'application de bureau s'y connecte par défaut ;
   - `repository` ;
-  - `desktopDownloadName` (`Calepin-Notes-macOS.dmg`).
-  - `domain` désigne désormais le site.
+  - `desktopDownloadName` (`Calepin-Notes-macOS.dmg`) ;
+  - `desktopMinimumSystemVersion` (`12.0`), lu par la configuration Tauri et affiché sur le site.
+  - `domain` désigne désormais le site ; les pages légales nomment `appDomain`.
 - Production :
   - le site est construit dans l'image Docker (`/app/site`) ;
-  - le service ponctuel `site` de `docker-compose.prod.yml` le copie dans le volume `site` ;
-  - Caddy le sert sur `SITE_DOMAIN` (nouvelle variable, facultative) avec sa propre Content-Security-Policy, sans script ni style en ligne, et un cache permanent pour `/_astro/*`. Les en-têtes communs sont regroupés dans un snippet `security_headers`.
+  - le service ponctuel `site` de `docker-compose.prod.yml` le publie dans le volume `site` avec `docker/publish-site.sh` : nouveau dossier, puis bascule du lien `current` en un seul renommage, sans moment où le site manque ;
+  - Caddy sert `current` sur `SITE_DOMAIN` (nouvelle variable, facultative, commentée dans l'exemple) avec sa propre Content-Security-Policy, sans script ni style en ligne, et un cache permanent pour `/_astro/*`. Les en-têtes communs sont regroupés dans un snippet `security_headers` ;
+  - `www.` redirige vers le domaine nu ;
+  - un navigateur qui ne demande pas le français est envoyé de `/` vers `/en/` (`Vary: Accept-Language`) ; le lien « Français » de la page anglaise ajoute `?lang=fr` pour garder ce choix.
+- Le build du site n'intègre aucun fichier en `data:` (`assetsInlineLimit: 0`), et `site/scripts/check_dist.mjs` le fait échouer si une page ou une feuille de style enfreint la CSP (script, style en ligne, URL `data:`).
 - Release : le `.dmg` est aussi publié sous le nom fixe `Calepin-Notes-macOS.dmg`, si bien que `releases/latest/download/Calepin-Notes-macOS.dmg` donne toujours la dernière version.
 - Tests :
-  - liens et textes du site, thème généré (Vitest) ;
+  - liens et textes du site, thème généré, contrôle du build (Vitest) ;
+  - publication atomique du site (`scripts/publish_site.test.mjs`) ;
   - nouveaux champs de la marque ;
   - nom fixe dans le workflow (`scripts/release.test.mjs`) ;
-  - le smoke test Docker vérifie le site (pages fr/en, CSP, cache).
-- Mise en route : enregistrements DNS pour les deux domaines, `APP_DOMAIN=app.…` et `SITE_DOMAIN=…` dans `.env.prod`, variable GitHub `APP_URL` mise à jour.
+  - le smoke test Docker vérifie le site (pages fr/en, redirection selon la langue, `www.`, CSP, cache).
+- Mise en route : enregistrements DNS pour le domaine, son `www.` et `app.`, `APP_DOMAIN=app.…` et `SITE_DOMAIN=…` dans `.env.prod`, variable GitHub `APP_URL` mise à jour.

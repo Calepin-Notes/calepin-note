@@ -301,6 +301,17 @@ async function checkMarketingSite() {
   const english = await send(`${site}/en/`, asSite)
   expect(english.status === 200 && english.body.includes('lang="en"'), 'the site serves the English page')
 
+  const browser = (language) => ({ ...asSite, headers: { ...asSite.headers, 'accept-language': language } })
+  const redirected = await send(`${site}/`, browser('en-US,en;q=0.9'))
+  expect(redirected.status === 302 && redirected.headers.location?.endsWith('/en/'), 'a browser without French goes to /en/')
+  const french = await send(`${site}/`, browser('fr-FR,fr;q=0.9,en;q=0.8'))
+  expect(french.status === 200, 'a browser with French stays on /')
+  const chosen = await send(`${site}/?lang=fr`, browser('en-US'))
+  expect(chosen.status === 200, 'choosing French on the English page is kept')
+
+  const www = await send(`${site}/en/`, { servername: 'www.site.localhost', headers: { host: `www.site.localhost:${httpsPort}` } })
+  expect(www.status === 301 && www.headers.location?.startsWith('https://site.localhost/'), 'www. goes to the bare domain')
+
   const stylesheet = home.body.match(/href="(\/_astro\/[^"]+\.css)"/)?.[1]
   expect(stylesheet !== undefined, 'the site loads a hashed stylesheet')
   const css = await send(`${site}${stylesheet}`, asSite)
@@ -392,7 +403,6 @@ function smokeSettings(directory) {
     path,
     withValues(example, {
       APP_DOMAIN: 'localhost',
-      SITE_DOMAIN: 'site.localhost',
       APP_KEY: randomBytes(24).toString('base64url'),
       DB_PASSWORD: randomBytes(16).toString('hex'),
       SMTP_HOST: 'mailpit',

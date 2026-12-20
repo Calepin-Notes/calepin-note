@@ -81,13 +81,14 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  # Copies the static marketing site (site/) of this image into the volume
-  # Caddy serves on SITE_DOMAIN, then exits. An update replaces every file.
+  # Publishes the static marketing site (site/) of this image into the volume
+  # Caddy serves on SITE_DOMAIN, then exits. An update swaps the files in one
+  # rename (docker/publish-site.sh): the site never goes missing.
   site:
     image: ${CALEPIN_IMAGE:-calepin-notes}:${CALEPIN_IMAGE_TAG:-local}
     pull_policy: never
     init: true
-    command: ['sh', '-c', 'find /srv/site -mindepth 1 -delete && cp -R /app/site/. /srv/site/']
+    command: ['publish-site']
     restart: 'no'
     healthcheck:
       disable: true

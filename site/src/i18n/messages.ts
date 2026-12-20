@@ -1,8 +1,8 @@
 import type { Locale } from '../links'
 
 /**
- * Texts of the site, per locale. `{name}` is replaced by the product name of
- * the brand file (never written here).
+ * Texts of the site, per locale. `{name}` and `{macos}` are replaced by the
+ * product name and the oldest macOS of the brand file (never written here).
  */
 const fr = {
   meta: {
@@ -21,7 +21,7 @@ const fr = {
     lead: "Écrivez en Markdown, retrouvez tout en un raccourci, continuez sans réseau : vos notes se synchronisent dès que vous êtes en ligne. Dans le navigateur ou sur votre Mac.",
     download: 'Télécharger pour macOS',
     openWeb: 'Ouvrir la version web',
-    requirements: 'macOS 12 ou plus récent, Mac avec puce Apple (M1 ou plus récent).',
+    requirements: 'macOS {macos} ou plus récent, Mac avec puce Apple (M1 ou plus récent).',
     sample: {
       heading: 'Idées du jour',
       done: 'Relire le plan',
@@ -104,7 +104,7 @@ const en: Messages = {
     lead: 'Write in Markdown, find anything with one shortcut, keep going without a network: your notes sync as soon as you are back online. In the browser or on your Mac.',
     download: 'Download for macOS',
     openWeb: 'Open the web app',
-    requirements: 'macOS 12 or later, Mac with Apple silicon (M1 or later).',
+    requirements: 'macOS {macos} or later, Mac with Apple silicon (M1 or later).',
     sample: {
       heading: 'Ideas of the day',
       done: 'Review the plan',
@@ -170,7 +170,11 @@ const en: Messages = {
 
 export const messages: Record<Locale, Messages> = { fr, en }
 
-/** Replaces `{name}` with the product name. */
-export function format(text: string, name: string): string {
-  return text.replaceAll('{name}', name)
+type BrandValues = { name: string; desktopMinimumSystemVersion: string }
+
+/** Replaces `{name}` and `{macos}` (`12.0` reads `12`) with values of the brand file. */
+export function format(text: string, brand: BrandValues): string {
+  return text
+    .replaceAll('{name}', brand.name)
+    .replaceAll('{macos}', brand.desktopMinimumSystemVersion.replace(/\.0$/, ''))
 }

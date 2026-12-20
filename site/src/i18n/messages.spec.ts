@@ -22,5 +22,12 @@ test('never writes the product name: it comes from the brand file', () => {
 })
 
 test('format puts the product name in place of {name}', () => {
-  expect(format('{name}: notes', 'Brand')).toBe('Brand: notes')
+  expect(format('{name}: notes', { name: 'Brand', desktopMinimumSystemVersion: '12.0' })).toBe('Brand: notes')
+})
+
+test('format writes the oldest macOS without a trailing .0', () => {
+  const brand = { name: 'Brand', desktopMinimumSystemVersion: '12.0' }
+
+  expect(format('macOS {macos}', brand)).toBe('macOS 12')
+  expect(format('macOS {macos}', { ...brand, desktopMinimumSystemVersion: '13.5' })).toBe('macOS 13.5')
 })
