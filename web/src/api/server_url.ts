@@ -17,11 +17,11 @@ export function isDesktop(): boolean {
 /**
  * Origin of the server. On the web it is the page's own origin. The desktop
  * app is built for one server: `VITE_SERVER_URL` when given, else the local
- * server in development and the production domain otherwise.
+ * server in development and the app domain of the brand otherwise.
  */
 export function serverOrigin(): string {
   if (!isDesktop()) return window.location.origin
   const configured = (import.meta.env.VITE_SERVER_URL as string | undefined)?.trim()
   if (configured) return configured.replace(/\/+$/, '')
-  return import.meta.env.DEV ? DESKTOP_DEV_SERVER : `https://${brand.domain}`
+  return import.meta.env.DEV ? DESKTOP_DEV_SERVER : `https://${brand.appDomain}`
 }

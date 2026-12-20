@@ -285,6 +285,28 @@ async function checkHeadersAndCache() {
   expect(script.headers['content-encoding'] === 'gzip', 'Caddy compresses the assets')
 }
 
+/**
+ * The marketing site (site/, issue #252): served by Caddy from the volume the
+ * `site` service filled, under its own Content-Security-Policy.
+ */
+async function checkMarketingSite() {
+  const asSite = { servername: 'site.localhost', headers: { host: `site.localhost:${httpsPort}` } }
+  const home = await send(`${site}/`, asSite)
+  expect(home.status === 200 && home.body.includes('releases/latest/download/'), 'the site links the latest disk image')
+  expect(home.body.includes('https://app.'), 'the site links the web app')
+  const policy = home.headers['content-security-policy'] ?? ''
+  expect(policy.includes("default-src 'none'") && policy.includes("style-src 'self'"), 'the site has its own Content-Security-Policy')
+  expect(home.headers['referrer-policy'] === 'strict-origin-when-cross-origin', 'the site has the security headers')
+
+  const english = await send(`${site}/en/`, asSite)
+  expect(english.status === 200 && english.body.includes('lang="en"'), 'the site serves the English page')
+
+  const stylesheet = home.body.match(/href="(\/_astro\/[^"]+\.css)"/)?.[1]
+  expect(stylesheet !== undefined, 'the site loads a hashed stylesheet')
+  const css = await send(`${site}${stylesheet}`, asSite)
+  expect(css.status === 200 && css.headers['cache-control']?.includes('immutable'), 'the site caches its hashed files for good')
+}
+
 /** Messages Mailpit caught for `address`. */
 async function mailsTo(address) {
   const answer = await send(`http://127.0.0.1:${mailpitPort}/api/v1/messages`)
@@ -370,6 +392,7 @@ function smokeSettings(directory) {
     path,
     withValues(example, {
       APP_DOMAIN: 'localhost',
+      SITE_DOMAIN: 'site.localhost',
       APP_KEY: randomBytes(24).toString('base64url'),
       DB_PASSWORD: randomBytes(16).toString('hex'),
       SMTP_HOST: 'mailpit',
@@ -411,6 +434,7 @@ async function main() {
     run('docker', [...compose, 'up', '-d', '--no-build', '--wait', '--wait-timeout', '180'], env)
     await checkStack()
     await checkHeadersAndCache()
+    await checkMarketingSite()
     const visitor = await checkSignUpAndStream()
     checkRealtimeAcrossInstances(compose, env, visitor)
     await checkIpv6(env)

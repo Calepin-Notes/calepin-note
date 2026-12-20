@@ -60,7 +60,7 @@ La même application dans une fenêtre native (Tauri 2), installable depuis une 
 
 ```bash
 pnpm desktop:dev                                            # fenêtre de développement, serveur local (pnpm dev à côté)
-pnpm desktop:build                                          # .dmg pour le domaine de production
+pnpm desktop:build                                          # .dmg pour le domaine de l'application (brand.appDomain)
 VITE_SERVER_URL=http://localhost:3333 pnpm desktop:build    # .dmg pour un autre serveur
 ```
 
@@ -69,6 +69,17 @@ Prérequis sur le Mac : outils en ligne de commande Xcode (`xcode-select --insta
 **Premier lancement d'un `.dmg` téléchargé** : l'application n'est pas encore signée par un compte Apple Developer, macOS la bloque donc une fois. Ouvrir l'application, fermer l'avertissement, puis aller dans **Réglages Système › Confidentialité et sécurité** et cliquer sur **« Ouvrir quand même »**. Si macOS la déclare « endommagée » : `xattr -dr com.apple.quarantine "/Applications/Calepin Notes.app"`.
 
 Limites actuelles : Apple Silicon uniquement, pas de mise à jour automatique (réinstaller le `.dmg`), pas de temps réel entre appareils (synchronisation périodique). Détails et fonctionnement : `desktop/README.md`.
+
+## Site de présentation
+
+`site/` est un site statique Astro d'une page, en français (`/`) et en anglais (`/en/`) : bouton « Télécharger pour macOS » (toujours le `.dmg` de la dernière release, sous le nom fixe `brand.desktopDownloadName`) et lien vers la version web. Les domaines, le nom du produit et les couleurs viennent de `shared/src/brand.ts` : le site est sur `brand.domain`, l'application sur `brand.appDomain`.
+
+```bash
+pnpm --filter site dev       # http://localhost:4321
+pnpm --filter site build     # site/dist
+```
+
+En production, le site est construit dans l'image Docker et servi par Caddy sur `SITE_DOMAIN` (voir [`docs/deploy.md`](docs/deploy.md)).
 
 ## Import
 

@@ -73,11 +73,12 @@ test('every required server variable is set by the example, the compose file or 
 
 test('the production example declares only variables the server knows', () => {
   const { required, optional } = envSchemaKeys(read('server/start/env.ts'))
-  // APP_DOMAIN, APP_REPLICAS, CALEPIN_IMAGE* and the DOCKER_* settings feed the compose file; Node.js itself reads TZ.
+  // APP_DOMAIN, SITE_DOMAIN, APP_REPLICAS, CALEPIN_IMAGE* and the DOCKER_* settings feed the compose file; Node.js itself reads TZ.
   const known = new Set([
     ...required,
     ...optional,
     'APP_DOMAIN',
+    'SITE_DOMAIN',
     'APP_REPLICAS',
     'CALEPIN_IMAGE',
     'CALEPIN_IMAGE_TAG',

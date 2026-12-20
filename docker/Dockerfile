@@ -19,7 +19,8 @@ COPY . .
 RUN NODE_ENV=development pnpm install --offline --frozen-lockfile
 RUN pnpm --filter @calepin/shared build \
   && pnpm --filter web exec vite build \
-  && pnpm --filter server build
+  && pnpm --filter server build \
+  && pnpm --filter site build
 # Production dependencies of the server only. The shared package is
 # deployed from its sources (scripts skipped): its built files are added.
 RUN --mount=type=secret,id=build_ca,required=false \
@@ -44,9 +45,12 @@ ENV NODE_ENV=production \
   BACKUP_DIR=/backups
 COPY --from=build --chown=node:node /app/server/build ./
 COPY --from=build --chown=node:node /deploy/node_modules ./node_modules
+# Static marketing site (site/), copied into Caddy's volume by the `site`
+# service of docker-compose.prod.yml.
+COPY --from=build --chown=node:node /app/site/dist ./site
 # Attachment files: mount a volume here (docker-compose.prod.yml does), and
 # back it up with the database.
-RUN mkdir -p /data/attachments /backups && chown node:node /data/attachments /backups
+RUN mkdir -p /data/attachments /backups /srv/site && chown node:node /data/attachments /backups /srv/site
 USER node
 EXPOSE 3333
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \

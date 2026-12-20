@@ -1,9 +1,8 @@
 # Reverse proxy of docker/docker-compose.prod.yml (SPEC §11.16, issue #218).
 # HTTPS is automatic for APP_DOMAIN: Caddy gets and renews its certificate
 # (Let's Encrypt) as soon as the DNS records point to this server.
-{$APP_DOMAIN} {
-	# Security headers of every response. The app sets the Content-Security-
-	# Policy (it knows CSP_CONNECT_EXTRA); `?` only fills in what it left out.
+# Headers of both sites; `?` only fills in what the response left out.
+(security_headers) {
 	header {
 		Referrer-Policy strict-origin-when-cross-origin
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
@@ -11,6 +10,12 @@
 		?X-Content-Type-Options nosniff
 		-Server
 	}
+}
+
+{$APP_DOMAIN} {
+	# Security headers of every response. The app sets the Content-Security-
+	# Policy (it knows CSP_CONNECT_EXTRA); `?` only fills in what it left out.
+	import security_headers
 
 	# Real-time signals (Transmit, server-sent events on /__transmit/events):
 	# Caddy streams them unbuffered (`text/event-stream`) and never compresses
@@ -30,4 +35,19 @@
 		lb_policy round_robin
 		lb_try_duration 5s
 	}
+}
+
+# Static marketing site (site/, issue #252), copied into /srv/site by the
+# `site` service. No script, no inline style, nothing fetched elsewhere.
+{$SITE_DOMAIN} {
+	import security_headers
+	header Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+
+	# File names under /_astro/ change with their content.
+	@hashed path /_astro/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+
+	encode zstd gzip
+	root * /srv/site
+	file_server
 }

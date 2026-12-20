@@ -14,7 +14,9 @@ Le script pose le tag sur le dernier commit de `origin/main` et le pousse. Le wo
 | `image` | Construit l'image de production et la pousse sur `ghcr.io/calepin-notes/calepin-note`, avec les tags `X.Y.Z`, `X.Y` et `latest`. |
 | `deploy` | Se connecte au serveur en SSH. Il y fait un `git checkout` du tag et lance `scripts/deploy.sh` : sauvegarde, `docker compose pull`, redémarrage, attente que les conteneurs soient sains. Il vérifie ensuite `https://<domaine>/health`. |
 | `desktop` | Construit le `.dmg` macOS avec le numéro `X.Y.Z`, pour le serveur `APP_URL`. Tourne en même temps que `image` et `deploy`. |
-| `release` | Publie la release GitHub `vX.Y.Z` avec le `.dmg` et des notes générées à partir des PR fusionnées. Elle n'arrive qu'une fois le serveur passé à la même version. |
+| `release` | Publie la release GitHub `vX.Y.Z` avec le `.dmg` et des notes générées à partir des PR fusionnées. Elle n'arrive qu'une fois le serveur passé à la même version. Le `.dmg` y est aussi publié sous un nom fixe (`brand.desktopDownloadName`, `Calepin-Notes-macOS.dmg`) : le bouton du site de présentation pointe vers `releases/latest/download/<ce nom>`, donc toujours vers la dernière version. |
+
+Le site de présentation (`site/`) est dans la même image : le déploiement le met à jour avec l'application.
 
 Les tests ne sont pas relancés : les PR fusionnées dans `main` les ont déjà passés. Le numéro de version n'est écrit que dans le tag. Aucun commit n'est créé, donc `main` ne change toujours que par des PR.
 
@@ -50,7 +52,7 @@ Dans **Settings › Secrets and variables › Actions** :
 | `DEPLOY_USER` | variable | Utilisateur de déploiement. |
 | `DEPLOY_PATH` | variable | Chemin du clone sur le serveur, par exemple `/home/calepin/calepin`. |
 | `DEPLOY_PORT` | variable | Port SSH, si ce n'est pas 22. |
-| `APP_URL` | variable | Adresse publique, par exemple `https://notes.example.com`. Elle sert au contrôle `/health` et désigne le serveur pour lequel le `.dmg` est construit (vide : le domaine du fichier de marque). |
+| `APP_URL` | variable | Adresse publique de l'application, par exemple `https://app.calepin-notes.app`. Elle sert au contrôle `/health` et désigne le serveur pour lequel le `.dmg` est construit (vide : le domaine du fichier de marque). |
 | `IMAGE_PLATFORMS` | variable | Seulement pour un serveur ARM : `linux/arm64`. La valeur par défaut est `linux/amd64`. |
 
 Mettez les variables au niveau du **dépôt** : le job `desktop` lit `APP_URL` sans passer par l'environnement. Mettez les deux secrets dans l'environnement `production` (**Settings › Environments**), pas au niveau du dépôt : il ne les donne qu'au job `deploy`. Configurez-le aussi ainsi, ce qui est recommandé, car toute personne qui peut pousser sur le dépôt peut sinon déployer en poussant un tag :

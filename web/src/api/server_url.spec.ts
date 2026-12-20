@@ -25,11 +25,11 @@ test('talks to the local server in a desktop development build', () => {
   expect(serverOrigin()).toBe(DESKTOP_DEV_SERVER)
 })
 
-test('talks to the production domain of the brand in a desktop build', () => {
+test('talks to the app domain of the brand in a desktop build', () => {
   vi.stubEnv('MODE', 'desktop')
   vi.stubEnv('DEV', false)
 
-  expect(serverOrigin()).toBe(`https://${brand.domain}`)
+  expect(serverOrigin()).toBe(`https://${brand.appDomain}`)
 })
 
 test('talks to the configured server in a desktop build, without a trailing slash', () => {
@@ -45,5 +45,5 @@ test('falls back to the default when the configured server is blank', () => {
   vi.stubEnv('DEV', false)
   vi.stubEnv('VITE_SERVER_URL', '  ')
 
-  expect(serverOrigin()).toBe(`https://${brand.domain}`)
+  expect(serverOrigin()).toBe(`https://${brand.appDomain}`)
 })

@@ -20,3 +20,5 @@ server/public
 server/storage
 server/tmp
 web/src/styles/brand.generated.css
+**/.astro
+site/src/styles/brand.generated.css

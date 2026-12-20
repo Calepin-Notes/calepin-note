@@ -3,6 +3,7 @@ packages:
   - web
   - shared
   - desktop
+  - site
 
 allowBuilds:
   '@swc/core': true

@@ -27,6 +27,7 @@ server/   AdonisJS 7 API (Lucid + PostgreSQL, VineJS, Japa, session auth + CSRF,
 web/      Vue 3 SPA (Vite, Router, Pinia, Tailwind 4, vue-i18n, Vitest, Playwright); builds into server/public
 shared/   @calepin/shared: brand.ts, entity and API contracts (built to dist/, consumed by server and web)
 desktop/  Tauri 2 shell around the web SPA (macOS .dmg; rest of phase 14 pending)
+site/     Astro static marketing site (fr `/`, en `/en/`) on brand.domain; the app lives on brand.appDomain
 docker/   docker-compose.yml (Postgres on 5438, Mailpit on 8025/1025), production Dockerfile, docker-compose.prod.yml, .env.prod.example, Caddyfile, docker-compose.smoke.yml (smoke test only)
 ```
 
@@ -41,6 +42,7 @@ pnpm test:e2e                # Playwright, needs Postgres + Mailpit
 pnpm test:docker             # builds the production image, smoke-tests docker-compose.prod.yml (needs Docker)
 pnpm desktop:dev             # desktop app in a window (needs Rust; server from `pnpm dev`)
 pnpm desktop:build           # macOS .dmg; VITE_SERVER_URL picks the server (default: brand domain), APP_VERSION the version
+pnpm --filter site dev       # marketing site on :4321 (site/)
 pnpm release minor           # tags origin/main vX.Y.Z: image to GHCR, deploy over SSH, .dmg release (docs/release.md)
 pnpm --filter server exec node ace migration:run
 pnpm --filter server exec node ace db:seed      # alice@ / bob@example.test
@@ -85,3 +87,4 @@ In the desktop app the SPA is not same-origin with the server: every request goe
 - Legal pages for launch (#233): done, pending approval. Privacy and terms filled (Hostinger in France, Resend, ~5 weeks of backups, free plan, French law), provisional banner removed, guard test on placeholders; the publisher identity and the S3 provider stay to complete in `web/src/legal/*/notice.md` before building the image (deploy checklist).
 - Settings split into tabs (#235): done, pending approval. `/settings/:tab` (`web/src/helpers/settings_tabs.ts`), one component per tab in `web/src/components/settings/tabs/`; the `settings` route needs `tab` (`settingsRoute()`), old `#templates`/`#shortcuts` addresses redirect to their tab; the desktop-only Advanced tab is hidden on the web. Review follow-ups (#244): done, pending approval. Tabs kept alive (`KeepAlive`) and loaded on demand, `useAnchorScroll` for `#templates`/`#shortcuts`, `mod+,` stays on the open tab.
 - Release by tag (#248): done, pending approval. `pnpm release` (`scripts/release.mjs`) pushes `vX.Y.Z` on `origin/main`; `.github/workflows/release.yml` checks the tag is on main, pushes the image to GHCR, deploys over SSH with `scripts/deploy.sh` (backup, `CALEPIN_IMAGE`/`CALEPIN_IMAGE_TAG` in `.env.prod`, pull, `up --wait`), builds the `.dmg` with `APP_VERSION`, then publishes the release; replaces the manual *Desktop release* workflow. Guide `docs/release.md`.
+- Marketing site (#252): done, pending approval. Astro workspace `site/` (one page, fr/en, texts in `site/src/i18n/messages.ts`, theme generated from the brand file), built into the image and copied by the one-shot `site` service into the volume Caddy serves on `SITE_DOMAIN` (own CSP, no script); the app moves to `brand.appDomain` (`app.` subdomain, default server of the desktop app); the release also uploads the `.dmg` as `brand.desktopDownloadName` for `releases/latest/download/`.
