@@ -1,0 +1,39 @@
+---
+/** ⌘K pressed, a few letters typed, the highlighted command moving in the palette. */
+import type { messages } from '../../i18n/messages'
+
+interface Props {
+  mock: (typeof messages)['fr']['scenes']['keyboard']['mock']
+}
+
+const { mock } = Astro.props
+const key = 'press grid h-10 min-w-10 place-items-center rounded-control border-2 border-outline bg-cream px-2 font-mono text-sm font-semibold'
+---
+
+<div class="space-y-5">
+  <div class="flex justify-center gap-2">
+    <kbd class:list={[key]}>⌘</kbd>
+    <kbd class:list={[key, '[animation-delay:0.1s]']}>K</kbd>
+  </div>
+  <div class="seq overflow-hidden rounded-[18px] border-2 border-outline bg-cream p-2 text-[13px] [animation-delay:0.4s]">
+    <div class="flex items-center gap-2 rounded-control border-2 border-coral px-3 py-2">
+      <svg aria-hidden="true" viewBox="0 0 20 20" class="size-4 text-cocoa-soft" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="5.5" /><path d="m13.5 13.5 3 3" stroke-linecap="round" /></svg>
+      <span class="type font-mono [animation-delay:1s]">{mock.query}</span>
+      <span class="caret h-4 w-0.5 bg-coral"></span>
+    </div>
+    <div class="relative mt-2">
+      <div class="palette-pick absolute inset-x-0 top-0 h-9 rounded-control border-2 border-coral bg-butter [animation-delay:0s]"></div>
+      {
+        mock.rows.map((row) => (
+          <p class="relative flex h-9 items-center justify-between px-3">
+            <span>
+              <span class="mr-2 font-mono text-cocoa-soft">&gt;_</span>
+              {row}
+            </span>
+            <span class="font-mono text-[11px] text-cocoa-soft">{mock.kind}</span>
+          </p>
+        ))
+      }
+    </div>
+  </div>
+</div>

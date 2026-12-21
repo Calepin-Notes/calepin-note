@@ -1,0 +1,35 @@
+---
+/** Source on the left, preview on the right: each rendered block follows its line. */
+import AppWindow from '../mock/AppWindow.astro'
+import type { messages } from '../../i18n/messages'
+
+interface Props {
+  mock: (typeof messages)['fr']['scenes']['write']['mock']
+}
+
+const { mock } = Astro.props
+const sourceDelays = ['[animation-delay:0s]', '[animation-delay:0.8s]', '[animation-delay:1.6s]', '[animation-delay:2s]', '[animation-delay:2.8s]', '[animation-delay:3.4s]']
+---
+
+<AppWindow title={mock.file}>
+  <div class="grid text-[13px] sm:grid-cols-2">
+    <div class="overflow-hidden border-b-2 border-outline p-4 font-mono leading-6 sm:border-r-2 sm:border-b-0">
+      {
+        mock.source.map((line, index) => (
+          <p class:list={['type w-fit whitespace-pre', sourceDelays[index], line.startsWith('```') && 'text-cocoa-soft']}>
+            {line}
+          </p>
+        ))
+      }
+    </div>
+    <div class="space-y-3 p-4">
+      <p class="seq font-display text-lg font-extrabold [animation-delay:0.6s]">{mock.heading}</p>
+      <p class="seq [animation-delay:1.4s]">{mock.paragraph}</p>
+      <pre class="seq overflow-hidden rounded-code bg-butter p-3 font-mono text-[12px] [animation-delay:2.6s]"><span class="text-coral-deep">const</span> query = <span class="text-cocoa-soft">debounce</span>(search, <span class="text-coral-deep">300</span>)</pre>
+      <p class="seq flex items-center gap-2 [animation-delay:3.8s]">
+        <span class="grid size-4 place-items-center rounded-tile bg-coral-deep text-[10px] text-cream">✓</span>
+        <span class="text-cocoa-soft line-through">{mock.task}</span>
+      </p>
+    </div>
+  </div>
+</AppWindow>

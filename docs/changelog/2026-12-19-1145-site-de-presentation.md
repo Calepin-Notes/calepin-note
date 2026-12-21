@@ -3,7 +3,16 @@
 ## Site de présentation (#252)
 
 - Nouveau workspace `site/` : site statique Astro d'une page, en français (`/`) et en anglais (`/en/`). Il propose « Télécharger pour macOS » et « Ouvrir la version web », présente les fonctionnalités et explique le premier lancement de l'application non signée. Il renvoie aussi vers les mentions légales servies par l'application.
-- Textes dans `site/src/i18n/messages.ts`. Le nom du produit, les domaines et les couleurs viennent de `shared/src/brand.ts`, dont le thème Tailwind est généré par `site/build/brand_theme.ts`.
+- La page raconte l'app par six mises en situation animées, chacune avec une maquette HTML de l'interface réelle (barre latérale, liste, éditeur, palette) :
+  - écrire (source Markdown et rendu) ;
+  - hors ligne (dans le train, « Hors ligne » puis « Synchronisé ») ;
+  - agents IA (Claude Code appelle `create_note`, la note arrive dans la liste) ;
+  - partout (Mac et téléphone) ;
+  - clavier (⌘K et la palette de commandes) ;
+  - partage par lien.
+  Suivent « Et tout le reste », « Prêt en trois étapes », le téléchargement, une FAQ en `<details>` et un appel final.
+- Animations en CSS seul (`site/src/styles/global.css`, couche `components`) : apparition au défilement (`animation-timeline: view()`, là où le navigateur le permet), scènes en boucle de 12 s décalées par des classes `[animation-delay:…]`, aucune animation avec « réduire les animations » (l'état de repos de chaque élément est son état final).
+- Textes dans `site/src/i18n/messages.ts`, maquettes comprises. Le nom du produit, les domaines et les couleurs viennent de `shared/src/brand.ts`, dont le thème Tailwind est généré par `site/build/brand_theme.ts`.
 - `brand.ts` gagne trois champs :
   - `appDomain` (`app.calepin-notes.app`) : l'application passe sur ce sous-domaine, et l'application de bureau s'y connecte par défaut ;
   - `repository` ;

@@ -15,6 +15,16 @@ test('gives both locales the same number of features and first-launch steps', ()
   expect(messages.en.desktop.firstLaunch).toHaveLength(messages.fr.desktop.firstLaunch.length)
 })
 
+test('gives every scene the same points and mockup lines in both locales', () => {
+  for (const [name, scene] of Object.entries(messages.fr.scenes)) {
+    const english = messages.en.scenes[name as keyof typeof messages.fr.scenes]
+    expect(english.bullets, name).toHaveLength(scene.bullets.length)
+    expect(JSON.stringify(Object.keys(english.mock)), name).toBe(JSON.stringify(Object.keys(scene.mock)))
+  }
+  expect(messages.en.mock.editor.lines).toHaveLength(messages.fr.mock.editor.lines.length)
+  expect(messages.en.faq.items).toHaveLength(messages.fr.faq.items.length)
+})
+
 test('never writes the product name: it comes from the brand file', () => {
   for (const locale of ['fr', 'en'] as const) {
     for (const text of texts(messages[locale])) expect(text).not.toContain(brand.shortName)

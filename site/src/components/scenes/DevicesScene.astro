@@ -1,0 +1,32 @@
+---
+/** A line added on the computer travels to the phone. */
+import AppWindow from '../mock/AppWindow.astro'
+import Phone from '../mock/Phone.astro'
+import type { messages } from '../../i18n/messages'
+
+interface Props {
+  mock: (typeof messages)['fr']['scenes']['devices']['mock']
+}
+
+const { mock } = Astro.props
+---
+
+<div class="flex flex-col items-center justify-center gap-6 sm:flex-row sm:items-end">
+  <AppWindow class="w-full min-w-0 sm:flex-1">
+    <div class="space-y-1.5 p-5 font-mono text-[13px] leading-6">
+      <p class="font-display text-xl font-black">{mock.title}</p>
+      {mock.lines.map((line) => <p class:list={[line.startsWith('- [x]') && 'text-cocoa-soft line-through']}>{line}</p>)}
+      <p class="type w-fit text-coral-deep [animation-delay:1s]">{mock.added}</p>
+    </div>
+  </AppWindow>
+  <div class="relative mb-24 hidden h-1 w-16 border-t-2 border-dashed border-outline sm:block">
+    <span class="travel absolute -top-[7px] size-3 -translate-x-1/2 rounded-full bg-coral motion-reduce:hidden"></span>
+  </div>
+  <Phone class="shrink-0">
+    <div class="space-y-1 p-3 font-mono text-[11px] leading-5">
+      <p class="font-display text-sm font-black">{mock.title}</p>
+      {mock.lines.map((line) => <p class:list={[line.startsWith('- [x]') && 'text-cocoa-soft line-through']}>{line}</p>)}
+      <p class="seq rounded-tile bg-mint px-1 [animation-delay:6.4s]">{mock.added}</p>
+    </div>
+  </Phone>
+</div>

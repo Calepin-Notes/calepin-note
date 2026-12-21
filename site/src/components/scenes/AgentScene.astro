@@ -1,0 +1,46 @@
+---
+/**
+ * An agent at work: the request in a terminal, the MCP tool call, and the new
+ * note dropping into the list of the app.
+ */
+import AppWindow from '../mock/AppWindow.astro'
+import type { messages } from '../../i18n/messages'
+
+interface Props {
+  agents: (typeof messages)['fr']['scenes']['agents']['mock']
+  notes: (typeof messages)['fr']['mock']['notes']
+}
+
+const { agents, notes } = Astro.props
+---
+
+<div class="grid gap-4">
+  <AppWindow title={agents.terminal} class="md:mr-16">
+    <div class="space-y-2 p-4 font-mono text-[13px] leading-6">
+      <p class="type w-fit [animation-delay:0s]"><span class="text-coral-deep">›</span> {agents.prompt}</p>
+      <p class="seq flex items-center gap-2 text-cocoa-soft [animation-delay:1.8s]">
+        <span class="size-2 rounded-full bg-lavender"></span>{agents.tool}
+      </p>
+      <p class="seq [animation-delay:3s]"><span class="text-coral-deep">✓</span> {agents.done}</p>
+    </div>
+  </AppWindow>
+  <AppWindow class="md:ml-16">
+    <div class="space-y-1.5 p-3 text-[13px]">
+      <div class="slide-in overflow-hidden rounded-card [animation-delay:3.2s]">
+        <div class="flash rounded-card px-3 py-2 [animation-delay:3.2s]">
+          <p class="font-semibold">{agents.newNote}</p>
+          <p class="text-[12px] text-cocoa-soft">{agents.newExcerpt}</p>
+          <span class="mt-1 inline-block rounded-pill bg-lavender px-2 text-[10px]">{agents.by}</span>
+        </div>
+      </div>
+      {
+        notes.slice(0, 3).map((note) => (
+          <div class="rounded-card px-3 py-2">
+            <p class="font-semibold">{note.title}</p>
+            <p class="text-[12px] text-cocoa-soft">{note.excerpt}</p>
+          </div>
+        ))
+      }
+    </div>
+  </AppWindow>
+</div>
