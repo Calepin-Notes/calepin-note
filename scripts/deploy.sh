@@ -31,7 +31,7 @@ compose() {
     docker compose -f docker/docker-compose.prod.yml -f docker/docker-compose.local.yml --env-file "$env_file" "$@"
   else
     docker compose -f docker/docker-compose.prod.yml --env-file "$env_file" "$@"
-  }
+  fi
 }
 
 # Sets KEY=value in the env file. The new content goes to a copy (same owner
