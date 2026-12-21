@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { locales } from '@calepin/shared'
+import { agentRulesSnippet, locales } from '@calepin/shared'
 import { templateCatalog } from '@/templates_catalog/catalog'
 import { agentPlanningId, starterContent } from './starter_content'
 import { guideIds, guideRoute, guideRouteOf, loadGuide, splitGuideTitle } from './guides'
@@ -31,7 +31,9 @@ test.each(locales)(
     expect(title).not.toBe('')
     expect(templates.length).toBeGreaterThan(0)
     for (const template of templates) expect(body, template.key).toContain(`| ${template.title} |`)
-    expect(body).toContain('## Project notes in')
+    // The example of the rule is the rule of that language.
+    const rule = agentRulesSnippet({ notebook: 'x', notebookId: 'y', locale })
+    expect(body).toContain(rule.split('\n')[0])
   }
 )
 

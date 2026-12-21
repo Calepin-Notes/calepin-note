@@ -132,7 +132,8 @@
         "description": "Keep the plans, decisions and research of a project in one notebook, shared by all your agents, instead of files scattered in each repository. Paste this rule into the instructions file of the repository (CLAUDE.md, AGENTS.md…).",
         "notebook": "Notebook of the project",
         "snippet": "Rule for the agent",
-        "hint": "The rule is written in English, for the agent. It holds no token: it is safe to commit.",
+        "language": "Language of the rule",
+        "hint": "The rule gives the id of the notebook: it stays right when the notebook is renamed. It holds no token: it is safe to commit.",
         "guide": "Read the guide"
       }
     },

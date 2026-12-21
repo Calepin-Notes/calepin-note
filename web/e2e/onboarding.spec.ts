@@ -115,6 +115,11 @@ test('a new account goes through the assistant: structures, agent, example, then
   await expect(wizard(page).getByTestId('agent-connection')).toHaveText(
     'Waiting for the first call of your agent…'
   )
+  // The next thing to do with an agent: a notebook per project, and its rule.
+  await expect(wizard(page).getByTestId('agent-rules-hint')).toContainText('Settings › AI and agents')
+  await expect(
+    wizard(page).getByTestId('agent-rules-hint').getByRole('link', { name: 'Read the guide' })
+  ).toHaveAttribute('href', '/help#guide-context')
   expect(await violations(page)).toEqual([])
 
   // Back and forth: the same token, never a second one.

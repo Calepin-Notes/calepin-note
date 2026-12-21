@@ -20,17 +20,17 @@ Add a "Project context" note to it from the template of the same name (template 
 
 ## 2. Give the rule to your agents
 
-Open **Settings › AI and agents**, section "Project context for your agents", choose the notebook, then copy the rule into the instructions file of the repository (`CLAUDE.md`, `AGENTS.md`…). It looks like this:
+Open **Settings › AI and agents**, section "Project context for your agents", choose the notebook and the language, then copy the rule into the instructions file of the repository (`CLAUDE.md`, `AGENTS.md`…). It looks like this:
 
 ```
 ## Project notes in Calepin Notes
 
 Plans, decisions, research and handoffs of this project are kept in Calepin Notes…
 
-- Notebook of this project: "My website". …
+- Notebook of this project: "My website", id `0190a4b2-…`. …
 ```
 
-The rule is in English, for the agent, and holds no token: it is safe to commit. Each repository has its own, with its notebook; one notebook can serve several repositories of the same project.
+The rule is offered in English or in French, as you choose. It gives the id of the notebook: it stays right when you rename the notebook, or when two notebooks share a name. It holds no token: it is safe to commit. Each repository has its own, with its notebook; one notebook can serve several repositories of the same project. The notebook and the language chosen are remembered on this device.
 
 ## 3. Let the agents write in the notebook
 

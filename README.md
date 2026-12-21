@@ -124,7 +124,7 @@ L'assistant de premier lancement (rouvrable depuis la page **Aide**) connecte un
 
 ### Un carnet par projet, partagé par tous vos agents
 
-Pour que les plans, décisions et recherches d'un projet ne restent pas dans des fichiers `ai-plan.md` d'un dépôt : un carnet par projet, une étiquette par type de note. **Réglages › IA et agents**, section « Contexte de projet pour vos agents », donne la règle à coller dans le `CLAUDE.md` ou l'`AGENTS.md` du dépôt ; la galerie de modèles a un thème « Agents IA » (contexte du projet, notes de recherche, passation de session). Mode d'emploi, affiché aussi sur la page Aide : `docs/agent-context.md` (anglais : `docs/agent-context.en.md`).
+Pour que les plans, décisions et recherches d'un projet ne restent pas dans des fichiers `ai-plan.md` d'un dépôt : un carnet par projet, une étiquette par type de note. **Réglages › IA et agents**, section « Contexte de projet pour vos agents », donne la règle à coller dans le `CLAUDE.md` ou l'`AGENTS.md` du dépôt, en français ou en anglais, avec l'identifiant du carnet ; la galerie de modèles a un thème « Agents IA » (contexte du projet, notes de recherche, passation de session). Mode d'emploi, affiché aussi sur la page Aide : `docs/agent-context.md` (anglais : `docs/agent-context.en.md`).
 
 ## Double authentification
 

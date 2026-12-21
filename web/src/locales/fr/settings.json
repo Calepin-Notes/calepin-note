@@ -132,7 +132,8 @@
         "description": "Gardez les plans, décisions et recherches d'un projet dans un seul carnet, partagé par tous vos agents, plutôt que dans des fichiers dispersés dans chaque dépôt. Collez cette règle dans le fichier d'instructions du dépôt (CLAUDE.md, AGENTS.md…).",
         "notebook": "Carnet du projet",
         "snippet": "Règle pour l'agent",
-        "hint": "La règle est rédigée en anglais, pour l'agent. Elle ne contient aucun jeton : vous pouvez la versionner.",
+        "language": "Langue de la règle",
+        "hint": "La règle donne l'identifiant du carnet : elle reste juste si le carnet est renommé. Elle ne contient aucun jeton : vous pouvez la versionner.",
         "guide": "Lire le guide"
       }
     },

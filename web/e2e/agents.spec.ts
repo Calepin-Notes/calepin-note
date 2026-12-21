@@ -109,12 +109,16 @@ test('the rule of a project names its notebook; an agent files a note there and 
   await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
   const secret = await createToken(page, 'context agent')
 
-  // The rule to paste into CLAUDE.md / AGENTS.md, for the notebook picked.
+  // The rule to paste into CLAUDE.md / AGENTS.md, for the notebook picked, with its id.
   const rules = page.getByTestId('agent-rules-section')
   const notebook = rules.getByLabel('Notebook of the project')
-  await expect(rules.getByTestId('copyable-value')).toContainText('- Notebook of this project: "Inbox".')
+  const rule = rules.getByTestId('copyable-value')
+  await expect(rule).toContainText('- Notebook of this project: "Inbox", id')
   await notebook.selectOption({ label: 'My website' })
-  await expect(rules.getByTestId('copyable-value')).toContainText('- Notebook of this project: "My website".')
+  await expect(rule).toContainText('- Notebook of this project: "My website", id')
+  const notebookId = await notebook.inputValue()
+  expect(notebookId).toMatch(/^[0-9a-f-]{36}$/)
+  await expect(rule).toContainText(`\`${notebookId}\``)
   await rules.getByRole('button', { name: 'Copy: Rule for the agent' }).click()
   await expect(page.getByTestId('copy-notice')).toHaveText('Rule copied')
   const copied = await page.evaluate(() => navigator.clipboard.readText())
@@ -125,23 +129,27 @@ test('the rule of a project names its notebook; an agent files a note there and 
     '/help#guide-context'
   )
 
-  // Full reload: the notebooks offered come from the local database.
+  // The same rule in French.
+  await rules.getByLabel('Language of the rule').selectOption({ label: 'Français' })
+  await expect(rule).toContainText('- Carnet de ce projet : "My website", identifiant')
+
+  // Full reload: the notebooks come from the local database, the choice is remembered.
   await page.reload()
   await expect(notebook.locator('option')).toHaveText(['Inbox', 'My website'])
-  await notebook.selectOption({ label: 'My website' })
-  await expect(rules.getByTestId('copyable-value')).toContainText('"My website"')
+  await expect(notebook).toHaveValue(notebookId)
+  await expect(rule).toContainText(`- Carnet de ce projet : "My website", identifiant \`${notebookId}\``)
 
-  // What the rule asks of the agent works: file a decision in the notebook, find it again.
+  // What the rule asks of the agent works with that id: file a decision, find it again.
   const created = await callTool(secret, 'create_note', {
     title: 'Decision: hosting',
     body: 'Static hosting, no server.',
-    notebook: 'My website',
+    notebook: notebookId,
     tags: ['decision'],
   })
   expect(created.message.result?.isError, created.message.result?.content[0]?.text).toBeFalsy()
   const found = await callTool(secret, 'search_notes', {
     query: 'hosting',
-    notebook: 'My website',
+    notebook: notebookId,
     tag: 'decision',
   })
   expect(found.message.result?.content[0]?.text).toContain('Decision: hosting')

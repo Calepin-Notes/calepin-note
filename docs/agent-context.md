@@ -20,17 +20,17 @@ Ajoutez-y une note « Contexte du projet » à partir du modèle du même nom (g
 
 ## 2. Donnez la règle à vos agents
 
-Ouvrez **Réglages › IA et agents**, section « Contexte de projet pour vos agents », choisissez le carnet, puis copiez la règle dans le fichier d'instructions du dépôt (`CLAUDE.md`, `AGENTS.md`…). Elle a cette forme :
+Ouvrez **Réglages › IA et agents**, section « Contexte de projet pour vos agents », choisissez le carnet et la langue, puis copiez la règle dans le fichier d'instructions du dépôt (`CLAUDE.md`, `AGENTS.md`…). Elle a cette forme :
 
 ```
-## Project notes in Calepin Notes
+## Notes du projet dans Calepin Notes
 
-Plans, decisions, research and handoffs of this project are kept in Calepin Notes…
+Les plans, décisions, recherches et passations de ce projet sont gardés dans Calepin Notes…
 
-- Notebook of this project: "Mon site". …
+- Carnet de ce projet : "Mon site", identifiant `0190a4b2-…`. …
 ```
 
-La règle est en anglais, pour l'agent, et ne contient aucun jeton : vous pouvez la versionner. Chaque dépôt a la sienne, avec son carnet ; un même carnet peut servir à plusieurs dépôts d'un même projet.
+La règle est proposée en français ou en anglais, au choix. Elle donne l'identifiant du carnet : elle reste juste si vous renommez le carnet, ou si deux carnets portent le même nom. Elle ne contient aucun jeton : vous pouvez la versionner. Chaque dépôt a la sienne, avec son carnet ; un même carnet peut servir à plusieurs dépôts d'un même projet. Le carnet et la langue choisis sont retenus sur cet appareil.
 
 ## 3. Laissez les agents écrire dans le carnet
 
