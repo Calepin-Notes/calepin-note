@@ -172,11 +172,21 @@ test('checks a single note from its checkbox', async () => {
   expect([...useNavigationStore().checkedIds]).toEqual([id])
 })
 
-function dragTextOf(wrapper: ReturnType<typeof mountWithStores>, title: string) {
+function dragTextOf(wrapper: ReturnType<typeof mountWithStores>, title: string, altKey = false) {
   const data = new Map<string, string>()
-  const dataTransfer = { effectAllowed: 'none', setData: (type: string, value: string) => data.set(type, value) }
+  const dataTransfer = {
+    effectAllowed: 'none',
+    setData: (type: string, value: string) => data.set(type, value),
+  }
   const row = wrapper.findAll('[data-testid="note-item"]').find((item) => item.text().includes(title))
-  return row?.trigger('dragstart', { dataTransfer }).then(() => data.get('text/plain'))
+  return row?.trigger('dragstart', { dataTransfer, altKey }).then(() => data.get('text/plain'))
+}
+
+function pressRow(wrapper: ReturnType<typeof mountWithStores>, title: string) {
+  return wrapper
+    .findAll('[data-testid="note-item"]')
+    .find((item) => item.text().includes(title))
+    ?.trigger('pointerdown')
 }
 
 test('drags a note out as a Markdown link to it', async () => {
@@ -193,7 +203,56 @@ test('drags the checked notes out as one link each', async () => {
 
   const text = await dragTextOf(wrapper, 'First')
 
-  expect(text?.split('\n').sort()).toEqual([`[First](calepin://note/${first})`, `[Second](calepin://note/${second})`])
+  expect(text?.split('\n').sort()).toEqual([
+    `[First](calepin://note/${first})`,
+    `[Second](calepin://note/${second})`,
+  ])
+})
+
+test('drags a note out as its Markdown with Option/Alt held once its body is read', async () => {
+  const [id = ''] = await createNotes(['Session'])
+  await useNotesStore().update(id, { body: 'Run the tests.' })
+  const wrapper = mountWithStores(NoteList)
+
+  await pressRow(wrapper, 'Session')
+
+  await eventually(async () =>
+    expect(await dragTextOf(wrapper, 'Session', true)).toBe('# Session\n\nRun the tests.')
+  )
+})
+
+test('drags the checked notes out as their Markdown with Option/Alt held', async () => {
+  const [first = '', second = ''] = await createNotes(['First', 'Second'])
+  await useNotesStore().update(first, { body: 'One' })
+  await useNotesStore().update(second, { body: 'Two' })
+  const wrapper = mountWithStores(NoteList)
+  await wrapper.get('input[aria-label="Select all notes"]').setValue(true)
+
+  await pressRow(wrapper, 'First')
+
+  await eventually(async () =>
+    expect((await dragTextOf(wrapper, 'First', true))?.split('\n\n---\n\n').sort()).toEqual([
+      '# First\n\nOne',
+      '# Second\n\nTwo',
+    ])
+  )
+})
+
+test('drags a link with Option/Alt held while the body is unread', async () => {
+  const [id] = await createNotes(['Session'])
+  const wrapper = mountWithStores(NoteList)
+
+  expect(await dragTextOf(wrapper, 'Session', true)).toBe(`[Session](calepin://note/${id})`)
+})
+
+test('drags a link with Option/Alt held when the body cannot be read', async () => {
+  const [id] = await createNotes(['Session'])
+  vi.spyOn(useLibraryStore(), 'readNotes').mockRejectedValue(new Error('closed'))
+  const wrapper = mountWithStores(NoteList)
+
+  await pressRow(wrapper, 'Session')
+
+  expect(await dragTextOf(wrapper, 'Session', true)).toBe(`[Session](calepin://note/${id})`)
 })
 
 test('drags an untitled note out with the untitled label', async () => {

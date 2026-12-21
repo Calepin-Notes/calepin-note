@@ -16,10 +16,14 @@ export type DragKind = keyof typeof dragTypes
  */
 export const externalDragType = 'text/plain'
 
-/** A note being dragged: its id and the title shown for it. */
+/**
+ * A note being dragged: its id, the title shown for it and, once read from
+ * the local database, its body (the list never holds bodies, SPEC §12).
+ */
 export interface DraggedNote {
   id: string
   title: string
+  body?: string
 }
 
 /**
@@ -28,7 +32,31 @@ export interface DraggedNote {
  * app opens such links; elsewhere they are just text.
  */
 export function noteLinksText(notes: readonly DraggedNote[]): string {
-  return notes.map(({ id, title }) => noteLinkMarkdown(title, { noteId: id, target: { kind: 'note' } })).join('\n')
+  return notes
+    .map(({ id, title }) => noteLinkMarkdown(title, { noteId: id, target: { kind: 'note' } }))
+    .join('\n')
+}
+
+/**
+ * What dragged notes drop with Option/Alt held: their Markdown, `# Title`
+ * then the body, notes separated by a rule, so that an agent such as Claude
+ * Code reads the instructions without access to the app. Null while a body
+ * is still unread: the drag then drops the links.
+ */
+export function noteMarkdownText(notes: readonly DraggedNote[]): string | null {
+  if (notes.length === 0 || notes.some((note) => note.body === undefined)) return null
+  return notes
+    .map(({ title, body = '' }) => [`# ${title}`, body.trim()].filter(Boolean).join('\n\n'))
+    .join('\n\n---\n\n')
+}
+
+/**
+ * The plain text dragged notes drop in another app: their Markdown when
+ * `withContent` (Option/Alt held) and every body is read, their links
+ * otherwise.
+ */
+export function noteDragText(notes: readonly DraggedNote[], withContent: boolean): string {
+  return (withContent ? noteMarkdownText(notes) : null) ?? noteLinksText(notes)
 }
 
 /**

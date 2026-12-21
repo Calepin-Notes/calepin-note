@@ -264,7 +264,7 @@ La même SPA est emballée avec Tauri 2 pour macOS, Windows et Linux. Elle ajout
 - Raccourcis globaux : afficher ou masquer la fenêtre, ouvrir une note rapide, même en arrière-plan.
 - Icône dans la barre système : l'application reste active et se rouvre instantanément.
 - Nouvelle note dans une fenêtre séparée (Ctrl/Cmd+Maj+N), enregistrée dans le carnet courant.
-- Glisser une note vers un terminal ou un éditeur : elle devient un lien Markdown `calepin://note/…` ; un carnet donne son nom et son identifiant.
+- Glisser une note vers un terminal ou un éditeur : elle devient un lien Markdown `calepin://note/…` ; un carnet donne son nom et son identifiant. Avec Option/Alt maintenu, la note glissée donne son contenu Markdown (`# Titre` puis le corps), pour lancer une session d'un agent comme Claude Code ou l'application Claude.
 - Serveur HTTP local (désactivé par défaut, protégé par jeton, écoute sur 127.0.0.1 uniquement) pour les scripts et automatisations.
 - Fichiers `init.js` et `styles.css` dans le dossier de données de l'utilisateur, chargés au démarrage.
 - Système de plugins : un plugin est un dossier local avec un manifeste, chargé au démarrage, qui peut ajouter des commandes, des sources à la palette, des extensions CodeMirror, des règles de rendu Markdown et des éléments d'interface. API TypeScript typée et documentée, exemples fournis. Un plugin n'est jamais installé ni exécuté sans action explicite de l'utilisateur.
