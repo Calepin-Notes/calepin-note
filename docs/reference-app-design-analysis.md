@@ -1,6 +1,6 @@
 # Application de référence : analyse du design system et écarts
 
-Document de travail pour Calepin Notes. Il décrit comment l'interface de l'application de référence est construite (fondations, jetons, composants, thèmes), ce que Calepin Notes en reprend, et les écarts constatés sur des captures d'écran. Analyse du 9 décembre 2026, écarts mis à jour le 10 décembre 2026.
+Document de travail pour Calepin Notes. Il décrit comment l'interface de l'application de référence est construite (fondations, jetons, composants, thèmes), ce que Calepin Notes en reprend, et les écarts constatés sur des captures d'écran. Analyse du 9 décembre 2026, écarts mis à jour le 10 décembre 2026, écart de positionnement ajouté le 21 décembre 2026.
 
 `SPEC.md` fait foi, puis `docs/brand-brief.md`. Ce document ne crée aucune règle : il sert à décider.
 
@@ -129,6 +129,7 @@ L'analyse du 9 décembre annonçait des bordures de 2 px, des rayons de 16 à 24
 | Sélecteur visuel de thèmes, autres thèmes | #79 |
 | Exemple « planifier avec son agent » | #84 |
 | Interrupteur du serveur MCP | #85 |
+| Contexte partagé entre agents et projets : convention pour ranger et retrouver les notes d'un projet, règle à coller dans `CLAUDE.md` / `AGENTS.md`, récit dans l'aide et sur le site (page de présentation de l'application de référence, 21 décembre 2026) | #257 |
 
 ### Proposé pour la SPEC, non décidé
 
@@ -144,6 +145,7 @@ L'analyse du 9 décembre annonçait des bordures de 2 px, des rayons de 16 à 24
 - Ligne sélectionnée : fond `selected` doux, pas d'aplat de la couleur principale.
 - Nommage des jetons par rôle de palette, pas par composant. À revoir si les plugins (phase 15) demandent des variables par composant.
 - Les écarts fonctionnels de SPEC §8.11.
+- Pas de chiffrement de bout en bout de la synchronisation, que l'application de référence met en avant : la recherche et le serveur MCP tournent côté serveur.
 
 ## 8. Cadre légal
 
