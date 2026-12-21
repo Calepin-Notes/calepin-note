@@ -16,6 +16,7 @@ function sandbox({
   failPs = false,
   failPull = false,
   failUp = false,
+  localOverride = false,
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'calepin-deploy-'))
   mkdirSync(join(root, 'scripts'))
@@ -26,6 +27,7 @@ function sandbox({
     writeFileSync(join(root, 'docker', '.env.prod'), env)
     chmodSync(join(root, 'docker', '.env.prod'), 0o600)
   }
+  if (localOverride) writeFileSync(join(root, 'docker', 'docker-compose.local.yml'), 'services: {}\n')
   writeFileSync(
     join(root, 'bin', 'docker'),
     `#!/bin/sh
@@ -72,6 +74,22 @@ test('backs up, pulls the image and restarts the stack, in that order', () => {
     `${compose} exec -T worker node ace backup:run`,
     `${compose} pull migrate app worker`,
     `${compose} up -d --no-build --remove-orphans --wait --wait-timeout 300`,
+  ])
+})
+
+test('adds the server-side docker-compose.local.yml to every compose call when it exists', () => {
+  const { run, calls } = sandbox({ localOverride: true })
+
+  const result = run(IMAGE, '1.2.0')
+
+  assert.equal(result.status, 0, result.stderr)
+  const withOverride =
+    'compose -f docker/docker-compose.prod.yml -f docker/docker-compose.local.yml --env-file docker/.env.prod'
+  assert.deepEqual(calls(), [
+    `${withOverride} ps --status running --services`,
+    `${withOverride} exec -T worker node ace backup:run`,
+    `${withOverride} pull migrate app worker`,
+    `${withOverride} up -d --no-build --remove-orphans --wait --wait-timeout 300`,
   ])
 })
 
