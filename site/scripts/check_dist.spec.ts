@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { policyViolations } from './check_dist.mjs'
+import { missingTimings, policyViolations } from './check_dist.mjs'
 
 test('accepts a page that loads its stylesheet from a file', () => {
   expect(policyViolations('index.html', '<link rel="stylesheet" href="/_astro/a.css">')).toEqual([])
@@ -15,4 +15,16 @@ test('reports scripts and inline styles in a page', () => {
     'a <style> element',
     'a style attribute',
   ])
+})
+
+test('accepts timing classes that the stylesheet defines', () => {
+  expect(missingTimings('<p class="type [--at:1.6]"></p>', '.\\[--at\\:1\\.6\\]{--at:1.6}')).toEqual([])
+})
+
+test('reports a timing class that the stylesheet lacks', () => {
+  expect(missingTimings('<p class="type [--at:1.6]"></p><p class="[--at:1]"></p>', '.a{--at:1.65}.b{--at:1}')).toEqual(['1.6'])
+})
+
+test('reads a timing that the minifier wrote without its leading zero', () => {
+  expect(missingTimings('<p class="[--at:0.9]"></p>', '.a{--at:.9}')).toEqual([])
 })

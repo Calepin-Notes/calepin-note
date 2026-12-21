@@ -23,16 +23,34 @@
 }
 
 /*
- * Animations, in CSS only (the site has no script). Every element's resting
- * style is its final state: the keyframes start from hidden, so with reduced
- * motion (bottom of the file) everything is simply shown, still.
+ * Animations, in CSS only (the site has no script).
  *
- * Scenes loop on a 12 s cycle. An element keeps its place in the cycle with
- * an `animation-delay` (Tailwind `[animation-delay:…]` classes): after the
- * first run, every element repeats with the same period, offset by its delay.
- * The classes sit in the components layer, below Tailwind's utilities: their
- * `animation` shorthand would otherwise reset those delays to 0.
+ * Each animated mockup sits in a `.loop`, which runs one clock: `--t` counts
+ * the seconds of a 12 s cycle (0 to 12), and `--fade` drops from 1 to 0 at the
+ * end of it. Every timed element computes its state from that clock and from
+ * its own start, `--at` (Tailwind `[--at:…]` classes: no inline style under the
+ * CSP). As they all read the same clock, they all start over together.
+ *
+ * When the clock does not run (reduced motion, bottom of the file), `--t` keeps
+ * its initial value, past the end of the cycle, and `--fade` stays at 1: every
+ * element shows its final state, still.
+ *
+ * These classes set plain properties, so a Tailwind utility on the same
+ * property (`translate-*`, `opacity-*`…) would win over them: the timed
+ * elements carry none (`src/styles/global.spec.ts`).
  */
+@property --t {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 99;
+}
+
+@property --fade {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
 @layer components {
   /* Sections and mockups rise into view as the page scrolls, where supported. */
   @supports (animation-timeline: view()) {
@@ -43,61 +61,83 @@
     }
   }
 
-  /* Appears, stays, then fades before the next cycle. */
-  .seq {
-    animation: seq 12s ease-out infinite both;
+  /* Rises once the page has loaded (above the fold, where scrolling may never happen). */
+  .rise {
+    animation: reveal 0.9s ease-out 0.15s both;
   }
 
-  /* A line typed from left to right. */
+  .loop {
+    animation: clock 12s linear infinite;
+  }
+
+  /* Appears at `--at`, stays, then fades with the cycle. */
+  .appear {
+    --in: clamp(0, (var(--t) - var(--at, 0)) * 2.5, 1);
+    opacity: calc(var(--in) * var(--fade));
+    translate: 0 calc((1 - var(--in)) * 8px);
+  }
+
+  /* A line typed from left to right, from `--at`, in about a second. */
   .type {
-    animation: type 12s steps(28, end) infinite both;
+    /* 25 whole steps, rounded on integers: `round(down, 1, 0.04)` gives 0.96 in floating point. */
+    --in: calc(round(down, clamp(0, (var(--t) - var(--at, 0)) / 1.1, 1) * 25, 1) / 25);
+    clip-path: inset(0 calc((1 - var(--in)) * 100%) 0 0);
+    opacity: var(--fade);
   }
 
-  /* A card that drops into a list, pushing the others down. */
+  /* A card that drops into a list, pushing the others down (layout moves for half a second only). */
   .slide-in {
-    animation: slide-in 12s cubic-bezier(0.2, 0.8, 0.2, 1) infinite both;
+    --in: clamp(0, (var(--t) - var(--at, 0)) * 2, 1);
+    max-height: calc(var(--in) * 6rem);
+    opacity: calc(var(--in) * var(--fade));
+    scale: calc(0.96 + var(--in) * 0.04);
   }
 
-  /* A light pulse on what just changed. */
+  /* A light pulse on what just changed, fading over three seconds. */
   .flash {
-    animation: flash 12s ease-out infinite both;
+    --glow: calc(clamp(0, (var(--t) - var(--at, 0)) * 8, 1) * clamp(0, 1 - (var(--t) - var(--at, 0) - 0.4) / 3, 1));
+    background-color: color-mix(in oklab, var(--color-mint) calc(var(--glow) * 100%), transparent);
   }
 
-  /* Three states shown one after the other (offline scene). */
+  /* Three states one after the other (offline scene): until 6.6 s, until 8.2 s, then to the end. */
   .phase-1 {
-    animation: phase-1 12s linear infinite both;
+    opacity: calc(1 - clamp(0, (var(--t) - 6.6) * 10, 1));
   }
 
   .phase-2 {
-    animation: phase-2 12s linear infinite both;
+    opacity: calc(clamp(0, (var(--t) - 6.6) * 10, 1) - clamp(0, (var(--t) - 8.2) * 10, 1));
   }
 
   .phase-3 {
-    animation: phase-3 12s linear infinite both;
+    opacity: clamp(0, (var(--t) - 8.2) * 10, 1);
   }
 
-  /* A dot travelling from one device to the other. */
+  /* A dot travelling from one device to the other, from 3.8 s to 6.2 s. */
   .travel {
-    animation: travel 12s ease-in-out infinite both;
+    left: calc(clamp(0, (var(--t) - 3.8) / 2.4, 1) * 100%);
+    opacity: calc(clamp(0, (var(--t) - 3.6) * 5, 1) * clamp(0, (6.6 - var(--t)) * 5, 1));
   }
 
-  /* The highlighted row of the palette moving down the list, then back. */
+  /* The highlighted row of the palette: one row down at 3.6 s, back up at 6.6 s. */
   .palette-pick {
-    animation: palette-pick 12s ease-in-out infinite both;
+    translate: 0 calc((clamp(0, var(--t) - 3.6, 1) - clamp(0, (var(--t) - 6.6) / 0.8, 1)) * 100%);
   }
 
-  /* A key pressed. */
+  /* A key pressed at `--at`, for 0.3 s. */
   .press {
-    animation: press 12s ease-out infinite both;
+    --down: calc(clamp(0, (var(--t) - var(--at, 0)) * 10, 1) * clamp(0, (var(--at, 0) + 0.3 - var(--t)) * 10, 1));
+    translate: 0 calc(var(--down) * 3px);
+    box-shadow: 0 calc((1 - var(--down)) * 3px) 0 var(--color-outline);
   }
 
-  /* A switch turned on. */
+  /* A switch turned on at `--at`, off with the end of the cycle; its knob reads the same `--on`. */
   .switch-on {
-    animation: switch-on 12s ease-out infinite both;
+    --on: calc(clamp(0, (var(--t) - var(--at, 0)) * 8, 1) * var(--fade));
+    background-color: color-mix(in oklab, var(--color-coral-deep) calc(var(--on) * 100%), var(--color-outline));
   }
 
   .switch-knob {
-    animation: switch-knob 12s ease-out infinite both;
+    translate: calc(var(--on) * 1rem) 0;
   }
 
   /* Text caret. */
@@ -115,189 +155,27 @@
   }
 }
 
+@keyframes clock {
+  0% {
+    --t: 0;
+    --fade: 1;
+  }
+  90% {
+    --fade: 1;
+  }
+  96% {
+    --fade: 0;
+  }
+  100% {
+    --t: 12;
+    --fade: 0;
+  }
+}
+
 @keyframes reveal {
   from {
     opacity: 0;
     transform: translateY(40px) scale(0.98);
-  }
-}
-
-@keyframes seq {
-  0% {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  6%,
-  90% {
-    opacity: 1;
-    transform: none;
-  }
-  97%,
-  100% {
-    opacity: 0;
-    transform: none;
-  }
-}
-
-@keyframes type {
-  0% {
-    clip-path: inset(0 100% 0 0);
-  }
-  10%,
-  90% {
-    clip-path: inset(0 0 0 0);
-  }
-  97%,
-  100% {
-    clip-path: inset(0 100% 0 0);
-  }
-}
-
-@keyframes slide-in {
-  0% {
-    opacity: 0;
-    max-height: 0;
-    transform: translateY(-12px) scale(0.96);
-  }
-  6%,
-  90% {
-    opacity: 1;
-    max-height: 6rem;
-    transform: none;
-  }
-  97%,
-  100% {
-    opacity: 0;
-    max-height: 0;
-  }
-}
-
-@keyframes flash {
-  0%,
-  100% {
-    background-color: transparent;
-  }
-  4% {
-    background-color: var(--color-mint);
-  }
-  30% {
-    background-color: transparent;
-  }
-}
-
-@keyframes phase-1 {
-  0%,
-  55% {
-    opacity: 1;
-  }
-  56%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes phase-2 {
-  0%,
-  55% {
-    opacity: 0;
-  }
-  56%,
-  68% {
-    opacity: 1;
-  }
-  69%,
-  100% {
-    opacity: 0;
-  }
-}
-
-@keyframes phase-3 {
-  0%,
-  68% {
-    opacity: 0;
-  }
-  69%,
-  100% {
-    opacity: 1;
-  }
-}
-
-@keyframes travel {
-  0%,
-  30% {
-    left: 0%;
-    opacity: 0;
-  }
-  33% {
-    opacity: 1;
-  }
-  52% {
-    left: 100%;
-    opacity: 1;
-  }
-  55%,
-  100% {
-    left: 100%;
-    opacity: 0;
-  }
-}
-
-@keyframes palette-pick {
-  0%,
-  30% {
-    transform: translateY(0);
-  }
-  38%,
-  55% {
-    transform: translateY(100%);
-  }
-  62%,
-  100% {
-    transform: translateY(0);
-  }
-}
-
-@keyframes press {
-  0%,
-  4%,
-  100% {
-    transform: none;
-    box-shadow: 0 3px 0 var(--color-outline);
-  }
-  2% {
-    transform: translateY(3px);
-    box-shadow: 0 0 0 var(--color-outline);
-  }
-}
-
-@keyframes switch-on {
-  0%,
-  20% {
-    background-color: var(--color-outline);
-  }
-  23%,
-  92% {
-    background-color: var(--color-coral-deep);
-  }
-  95%,
-  100% {
-    background-color: var(--color-outline);
-  }
-}
-
-/* `translate`, not `transform`: the resting state is a Tailwind translate. */
-@keyframes switch-knob {
-  0%,
-  20% {
-    translate: 0 0;
-  }
-  23%,
-  92% {
-    translate: 1rem 0;
-  }
-  95%,
-  100% {
-    translate: 0 0;
   }
 }
 

@@ -19,19 +19,19 @@ const { mock, appDomain } = Astro.props
       <div class="rounded-card border-2 border-outline p-3">
         <div class="flex items-center justify-between">
           <span class="font-semibold">{mock.share}</span>
-          <span class="switch-on relative h-5 w-9 rounded-pill bg-coral-deep">
-            <span class="switch-knob absolute top-0.5 left-0.5 size-4 translate-x-4 rounded-full bg-cream"></span>
+          <span class="switch-on relative h-5 w-9 rounded-pill [--at:2.4]">
+            <span class="switch-knob absolute top-0.5 left-0.5 size-4 rounded-full bg-cream"></span>
           </span>
         </div>
-        <div class="seq mt-3 flex items-center justify-between gap-2 [animation-delay:3s]">
+        <div class="appear mt-3 flex items-center justify-between gap-2 [--at:3]">
           <span class="truncate rounded-control bg-butter px-2 py-1 font-mono text-[11px]">{appDomain}/s/k3f9q2</span>
           <span class="shrink-0 rounded-pill bg-mint px-2 py-0.5 text-[11px] font-semibold">{mock.copied}</span>
         </div>
       </div>
     </div>
   </AppWindow>
-  <Phone class="seq shrink-0 [animation-delay:4.4s]">
-    <div class="space-y-2 p-3 text-[11px]">
+  <Phone class="shrink-0">
+    <div class="appear space-y-2 p-3 text-[11px] [--at:4.4]">
       <p class="truncate rounded-pill bg-butter px-2 py-0.5 font-mono text-[9px] text-cocoa-soft">{appDomain}/s/k3f9q2</p>
       <p class="font-display text-sm font-black">{mock.title}</p>
       {mock.lines.map((line) => <p class="leading-5">{line}</p>)}

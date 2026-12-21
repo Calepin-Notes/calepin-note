@@ -11,7 +11,11 @@
   - clavier (⌘K et la palette de commandes) ;
   - partage par lien.
   Suivent « Et tout le reste », « Prêt en trois étapes », le téléchargement, une FAQ en `<details>` et un appel final.
-- Animations en CSS seul (`site/src/styles/global.css`, couche `components`) : apparition au défilement (`animation-timeline: view()`, là où le navigateur le permet), scènes en boucle de 12 s décalées par des classes `[animation-delay:…]`, aucune animation avec « réduire les animations » (l'état de repos de chaque élément est son état final).
+- Animations en CSS seul (`site/src/styles/global.css`, couche `components`) :
+  - apparition au défilement (`animation-timeline: view()`, là où le navigateur le permet) ; la fenêtre de l'accueil, visible dès l'ouverture, apparaît au chargement ;
+  - chaque maquette tourne sur une horloge de 12 s (`.loop` : propriété enregistrée `--t`, en secondes, et `--fade` en fin de cycle) ; chaque élément part à son instant, fixé par une classe `[--at:…]`, et tous repartent ensemble à chaque cycle ;
+  - avec « réduire les animations », l'horloge ne tourne pas : `--t` garde sa valeur initiale, au-delà du cycle, et chaque élément montre son état final.
+- Garde-fous : `site/src/styles/global.spec.ts` (classes dans la couche `components`, horloge au repos après le cycle, instants avant la fin du cycle, aucun utilitaire Tailwind qui écraserait l'horloge sur un élément animé) ; `site/scripts/check_dist.mjs` échoue si une classe `[--at:…]` des pages n'a pas sa règle dans le CSS construit.
 - Textes dans `site/src/i18n/messages.ts`, maquettes comprises. Le nom du produit, les domaines et les couleurs viennent de `shared/src/brand.ts`, dont le thème Tailwind est généré par `site/build/brand_theme.ts`.
 - `brand.ts` gagne trois champs :
   - `appDomain` (`app.calepin-notes.app`) : l'application passe sur ce sous-domaine, et l'application de bureau s'y connecte par défaut ;

@@ -13,20 +13,20 @@ interface Props {
 const { mock } = Astro.props
 const s = mock.sidebar
 const tagColors = ['bg-mint', 'bg-lavender', 'bg-sun', 'bg-rose']
-// One delay class per line of the note (classes only: no inline style under the CSP).
+// When each line of the note starts typing, in seconds of the cycle (classes only: no inline style under the CSP).
 const lineDelays = [
-  '[animation-delay:0s]',
-  '[animation-delay:0.5s]',
-  '[animation-delay:0.9s]',
-  '[animation-delay:1.6s]',
-  '[animation-delay:2.3s]',
-  '[animation-delay:3s]',
-  '[animation-delay:3.6s]',
-  '[animation-delay:4s]',
+  '[--at:0]',
+  '[--at:0.5]',
+  '[--at:0.9]',
+  '[--at:1.6]',
+  '[--at:2.3]',
+  '[--at:3]',
+  '[--at:3.6]',
+  '[--at:4]',
 ]
 ---
 
-<div class="relative">
+<div class="loop relative">
   <div class="drift absolute -inset-3 translate-x-4 -translate-y-3 rotate-1 rounded-[28px] bg-mint"></div>
   <div class="drift-reverse absolute -inset-3 -translate-x-4 translate-y-3 -rotate-1 rounded-[28px] bg-lavender"></div>
   <AppWindow class="relative">
@@ -42,7 +42,7 @@ const lineDelays = [
         <p class="flex items-center gap-2 px-2 py-0.5"><span class="size-2 rounded-full bg-coral"></span>{s.active}</p>
         <p class="flex items-center gap-2 px-2 py-0.5"><span class="size-2 rounded-full bg-sun"></span>{s.onHold}</p>
         <p class="mt-2 px-2 text-[11px] font-semibold text-cocoa-soft">{s.agents}</p>
-        <p class="seq px-2 text-[11px] text-cocoa-soft [animation-delay:5s]">{s.agentActivity}</p>
+        <p class="appear px-2 text-[11px] text-cocoa-soft [--at:5]">{s.agentActivity}</p>
         <p class="mt-auto flex items-center gap-2 px-2 py-1 text-[11px] font-semibold">
           <span class="size-2 rounded-full bg-mint"></span>{s.synced}
         </p>

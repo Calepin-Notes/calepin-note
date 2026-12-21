@@ -12,17 +12,17 @@ const key = 'press grid h-10 min-w-10 place-items-center rounded-control border-
 
 <div class="space-y-5">
   <div class="flex justify-center gap-2">
-    <kbd class:list={[key]}>⌘</kbd>
-    <kbd class:list={[key, '[animation-delay:0.1s]']}>K</kbd>
+    <kbd class:list={[key, '[--at:0.3]']}>⌘</kbd>
+    <kbd class:list={[key, '[--at:0.4]']}>K</kbd>
   </div>
-  <div class="seq overflow-hidden rounded-[18px] border-2 border-outline bg-cream p-2 text-[13px] [animation-delay:0.4s]">
+  <div class="appear overflow-hidden rounded-[18px] border-2 border-outline bg-cream p-2 text-[13px] [--at:0.8]">
     <div class="flex items-center gap-2 rounded-control border-2 border-coral px-3 py-2">
       <svg aria-hidden="true" viewBox="0 0 20 20" class="size-4 text-cocoa-soft" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="5.5" /><path d="m13.5 13.5 3 3" stroke-linecap="round" /></svg>
-      <span class="type font-mono [animation-delay:1s]">{mock.query}</span>
+      <span class="type font-mono [--at:1.2]">{mock.query}</span>
       <span class="caret h-4 w-0.5 bg-coral"></span>
     </div>
     <div class="relative mt-2">
-      <div class="palette-pick absolute inset-x-0 top-0 h-9 rounded-control border-2 border-coral bg-butter [animation-delay:0s]"></div>
+      <div class="palette-pick absolute inset-x-0 top-0 h-9 rounded-control border-2 border-coral bg-butter"></div>
       {
         mock.rows.map((row) => (
           <p class="relative flex h-9 items-center justify-between px-3">

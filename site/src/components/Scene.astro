@@ -1,7 +1,8 @@
 ---
 /**
  * A feature told as a scene: text on one side (eyebrow, title, text, points),
- * the animated mockup on the other (default slot). `reverse` swaps the sides.
+ * the animated mockup on the other (default slot), run by its own clock
+ * (`.loop`, `src/styles/global.css`). `reverse` swaps the sides.
  */
 interface Props {
   id?: string
@@ -34,6 +35,8 @@ const chip = { mint: 'bg-mint', lavender: 'bg-lavender', rose: 'bg-rose', sun: '
     </ul>
   </div>
   <div aria-hidden="true" class:list={['reveal', reverse && 'md:order-1']}>
-    <slot />
+    <div class="loop">
+      <slot />
+    </div>
   </div>
 </section>

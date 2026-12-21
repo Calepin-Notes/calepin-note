@@ -16,6 +16,17 @@ export function policyViolations(name, content) {
   return found
 }
 
+/**
+ * Timing classes (`[--at:1.6]`) used in the pages that the stylesheets do not
+ * define: those elements would all start at 0 (`src/styles/global.css`).
+ */
+export function missingTimings(html, css) {
+  const used = new Set([...html.matchAll(/\[--at:([\d.]+)\]/g)].map((match) => match[1]))
+  // The minifier drops a leading zero: `[--at:0.9]` becomes `--at:.9`.
+  const defined = new Set([...css.matchAll(/--at:([\d.]+)/g)].map((match) => Number(match[1])))
+  return [...used].filter((value) => !defined.has(Number(value)))
+}
+
 function filesOf(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? filesOf(join(directory, entry.name)) : [join(directory, entry.name)]
@@ -24,11 +35,18 @@ function filesOf(directory) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dist = fileURLToPath(new URL('../dist', import.meta.url))
-  const problems = filesOf(dist)
-    .filter((file) => /\.(html|css)$/.test(file))
-    .flatMap((file) => policyViolations(file, readFileSync(file, 'utf8')).map((what) => `${file}: ${what}`))
+  const files = filesOf(dist).filter((file) => /\.(html|css)$/.test(file))
+  const problems = files.flatMap((file) =>
+    policyViolations(file, readFileSync(file, 'utf8')).map((what) => `${file}: ${what}`)
+  )
   if (problems.length > 0) {
     console.error(`The built site breaks its Content-Security-Policy:\n${problems.join('\n')}`)
+    process.exit(1)
+  }
+  const read = (extension) => files.filter((file) => file.endsWith(extension)).map((file) => readFileSync(file, 'utf8')).join('\n')
+  const missing = missingTimings(read('.html'), read('.css'))
+  if (missing.length > 0) {
+    console.error(`No CSS rule for the timing classes ${missing.map((value) => `[--at:${value}]`).join(', ')}`)
     process.exit(1)
   }
 }

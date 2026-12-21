@@ -8,12 +8,12 @@ interface Props {
 }
 
 const { mock } = Astro.props
-const sourceDelays = ['[animation-delay:0s]', '[animation-delay:0.8s]', '[animation-delay:1.6s]', '[animation-delay:2s]', '[animation-delay:2.8s]', '[animation-delay:3.4s]']
+const sourceDelays = ['[--at:0]', '[--at:0.8]', '[--at:1.6]', '[--at:2]', '[--at:2.8]', '[--at:3.4]']
 ---
 
 <AppWindow title={mock.file}>
-  <div class="grid text-[13px] sm:grid-cols-2">
-    <div class="overflow-hidden border-b-2 border-outline p-4 font-mono leading-6 sm:border-r-2 sm:border-b-0">
+  <div class="grid text-[13px] sm:grid-cols-[1.25fr_1fr]">
+    <div class="overflow-hidden border-b-2 border-outline p-4 font-mono text-[12px] leading-6 sm:border-r-2 sm:border-b-0">
       {
         mock.source.map((line, index) => (
           <p class:list={['type w-fit whitespace-pre', sourceDelays[index], line.startsWith('```') && 'text-cocoa-soft']}>
@@ -23,10 +23,10 @@ const sourceDelays = ['[animation-delay:0s]', '[animation-delay:0.8s]', '[animat
       }
     </div>
     <div class="space-y-3 p-4">
-      <p class="seq font-display text-lg font-extrabold [animation-delay:0.6s]">{mock.heading}</p>
-      <p class="seq [animation-delay:1.4s]">{mock.paragraph}</p>
-      <pre class="seq overflow-hidden rounded-code bg-butter p-3 font-mono text-[12px] [animation-delay:2.6s]"><span class="text-coral-deep">const</span> query = <span class="text-cocoa-soft">debounce</span>(search, <span class="text-coral-deep">300</span>)</pre>
-      <p class="seq flex items-center gap-2 [animation-delay:3.8s]">
+      <p class="appear font-display text-lg font-extrabold [--at:0.6]">{mock.heading}</p>
+      <p class="appear [--at:1.4]">{mock.paragraph}</p>
+      <pre class="appear overflow-hidden rounded-code whitespace-pre-wrap bg-butter p-3 font-mono text-[12px] [--at:2.6]"><span class="text-coral-deep">const</span> query = <span class="text-cocoa-soft">debounce</span>(search, <span class="text-coral-deep">300</span>)</pre>
+      <p class="appear flex items-center gap-2 [--at:3.8]">
         <span class="grid size-4 place-items-center rounded-tile bg-coral-deep text-[10px] text-cream">✓</span>
         <span class="text-cocoa-soft line-through">{mock.task}</span>
       </p>
