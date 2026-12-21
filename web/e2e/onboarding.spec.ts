@@ -210,7 +210,10 @@ test('a new account goes through the assistant: structures, agent, example, then
   }
   await expect(templates.filter({ hasText: 'Task for an agent' })).toHaveCount(1)
   // One token only, the one of the assistant, in the AI tab of the settings.
-  await page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: 'AI and agents' }).click()
+  await page
+    .getByRole('navigation', { name: 'Settings sections' })
+    .getByRole('link', { name: 'AI and agents' })
+    .click()
   await expect(page.getByTestId('agents-section').getByTestId('token-row')).toHaveCount(1)
   await expect(page.getByTestId('agents-section').getByTestId('token-row')).toContainText('My first agent')
 
@@ -263,7 +266,18 @@ test('the Help page relaunches the assistant and restarts the tour; the tour can
   await sidebar(page).getByRole('link', { name: 'Help' }).click()
   await expect(page).toHaveURL('/help')
   await expect(page.getByRole('heading', { name: 'Help', level: 1 })).toBeVisible()
-  await expect(page.getByTestId('help-guide')).toContainText('Connect your agent')
+  await expect(page.locator('#guide').getByTestId('help-guide')).toContainText('Connect your agent')
+  // The second guide: one notebook per project, shared by every agent.
+  const context = page.locator('#guide-context')
+  await expect(
+    context.getByRole('heading', { name: 'One place for the context of your projects', level: 2 })
+  ).toBeVisible()
+  await expect(context.getByTestId('help-guide').getByRole('table')).toContainText('Session handoff')
+  // Its link lands on it, below the first guide.
+  await page.goto('/help#guide-context')
+  await expect(
+    context.getByRole('heading', { name: 'One place for the context of your projects', level: 2 })
+  ).toBeInViewport()
   expect(await violations(page)).toEqual([])
 
   // Relaunching opens the wizard again and changes nothing by itself.

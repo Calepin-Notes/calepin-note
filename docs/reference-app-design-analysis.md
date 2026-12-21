@@ -114,6 +114,7 @@ L'analyse du 9 décembre annonçait des bordures de 2 px, des rayons de 16 à 24
 - Activité des agents, note qui clignote, marque « non lu ».
 - Sélecteur de modèles avec recherche et aperçu.
 - Jetons d'accès MCP et commande de connexion pour Claude Code.
+- Contexte de projet pour les agents : un carnet par projet, règle à coller dans `CLAUDE.md` / `AGENTS.md`, modèles « Agents IA » de la galerie, guide sur la page Aide (#257).
 
 ### À faire
 
@@ -129,7 +130,7 @@ L'analyse du 9 décembre annonçait des bordures de 2 px, des rayons de 16 à 24
 | Sélecteur visuel de thèmes, autres thèmes | #79 |
 | Exemple « planifier avec son agent » | #84 |
 | Interrupteur du serveur MCP | #85 |
-| Contexte partagé entre agents et projets : convention pour ranger et retrouver les notes d'un projet, règle à coller dans `CLAUDE.md` / `AGENTS.md`, récit dans l'aide et sur le site (page de présentation de l'application de référence, 21 décembre 2026) | #257 |
+| Contexte partagé entre agents et projets : section sur le site marketing (#252) ; la convention, la règle à coller, les modèles et le guide sont faits | #257 |
 
 ### Proposé pour la SPEC, non décidé
 

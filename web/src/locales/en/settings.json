@@ -126,7 +126,15 @@
       "revokeNamed": "Revoke {name}",
       "revokeTitle": "Revoke {name}?",
       "revokeBody": "The agent using this token loses access at once.",
-      "details": "{ability} · created {created} · {used}"
+      "details": "{ability} · created {created} · {used}",
+      "rules": {
+        "title": "Project context for your agents",
+        "description": "Keep the plans, decisions and research of a project in one notebook, shared by all your agents, instead of files scattered in each repository. Paste this rule into the instructions file of the repository (CLAUDE.md, AGENTS.md…).",
+        "notebook": "Notebook of the project",
+        "snippet": "Rule for the agent",
+        "hint": "The rule is written in English, for the agent. It holds no token: it is safe to commit.",
+        "guide": "Read the guide"
+      }
     },
     "account": {
       "title": "Account",

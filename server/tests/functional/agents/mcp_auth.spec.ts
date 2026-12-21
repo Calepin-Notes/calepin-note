@@ -85,6 +85,22 @@ test.group('MCP: authentication', (group) => {
     assert.equal(response.status, 200)
   })
 
+  test('tells the agent at initialize to keep the context of a project in its notebook', async ({
+    assert,
+  }) => {
+    const user = await UserFactory.create()
+    const { secret } = await createAgentToken(user)
+
+    const response = await rawMcp({ Authorization: `Bearer ${secret}` })
+    const text = await response.text()
+    const message = JSON.parse(
+      text.trim().startsWith('{') ? text : (/^data: (.*)$/m.exec(text)?.[1] ?? '{}')
+    )
+
+    assert.include(message.result.instructions, 'A project usually has its own notebook')
+    assert.include(message.result.instructions, 'rather than in files')
+  })
+
   test('records when a token was last used', async ({ assert }) => {
     const user = await UserFactory.create()
     const { id, secret } = await createAgentToken(user)

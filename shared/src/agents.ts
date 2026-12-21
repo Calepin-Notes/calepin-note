@@ -127,6 +127,28 @@ export function mcpConnectSnippets(input: {
   }
 }
 
+/**
+ * Rule to paste into the agent instructions file of a repository
+ * (`CLAUDE.md`, `AGENTS.md`…), so that an agent keeps the plans, decisions
+ * and research of the project in its notebook rather than in files of the
+ * repository (SPEC §8.7, §10). Written in English, for the agent; it names
+ * tools only, never a template title, which depends on the user's language.
+ */
+export function agentRulesSnippet(input: { notebook: string }): string {
+  const notebook = input.notebook.trim().replace(/\s+/g, ' ')
+  return [
+    `## Project notes in ${brand.name}`,
+    '',
+    `Plans, decisions, research and handoffs of this project are kept in ${brand.name} (MCP server \`${mcpServerName}\`), not in files of this repository: do not create \`ai-plan.md\`, \`todo.md\` or similar files.`,
+    '',
+    `- Notebook of this project: ${JSON.stringify(notebook)}. Pass this name as \`notebook\` to \`search_notes\` and \`create_note\`.`,
+    '- Before you start a task, call `search_notes` in that notebook for what is already known, then `read_note` on the notes that bear on the task.',
+    '- Write a plan, a decision or findings as a note in that notebook. `list_templates` gives the templates and their instructions; `create_note` starts a note from one.',
+    '- Tag each note by its kind (plan, decision, research…), reusing the tags `list_tags` returns.',
+    '- Keep the note you work from up to date (`read_note`, then `update_note` or `append_to_note`), and set its status with `set_status` when the work is done or blocked.',
+  ].join('\n')
+}
+
 /** Kind of agent action shown in the activity panel (SPEC §5). */
 export const agentActions = ['read', 'write', 'trash'] as const
 export type AgentAction = (typeof agentActions)[number]

@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { brand } from './brand.js'
 import {
+  agentRulesSnippet,
   isTokenAbility,
   mcpConnectCodexCommand,
   mcpConnectCommand,
@@ -8,6 +9,7 @@ import {
   mcpConnectSnippets,
   mcpConnectTargets,
   mcpPath,
+  mcpServerName,
   mcpServerUrl,
   mcpTokenEnvVar,
   tokenAbilities,
@@ -71,6 +73,25 @@ test('offers one snippet per connection target', () => {
   expect(snippets.claude_code).toBe(mcpConnectCommand(input))
   expect(snippets.codex).toBe(mcpConnectCodexCommand(input))
   expect(snippets.json).toBe(mcpConnectConfig(input))
+})
+
+test('writes the rule of a project for the agent instructions file', () => {
+  const rules = agentRulesSnippet({ notebook: 'My website' })
+
+  expect(rules.split('\n')[0]).toBe(`## Project notes in ${brand.name}`)
+  expect(rules).toContain(`MCP server \`${mcpServerName}\``)
+  expect(rules).toContain('- Notebook of this project: "My website".')
+  for (const tool of ['search_notes', 'read_note', 'list_templates', 'create_note', 'list_tags', 'set_status']) {
+    expect(rules, tool).toContain(`\`${tool}\``)
+  }
+  expect(rules).toContain('`ai-plan.md`')
+})
+
+test('quotes the notebook name of the rule and keeps it on one line', () => {
+  const rules = agentRulesSnippet({ notebook: '  Site "A"\n- injected  ' })
+
+  expect(rules).toContain('- Notebook of this project: "Site \\"A\\" - injected".')
+  expect(rules.split('\n')).toHaveLength(9)
 })
 
 test('names the user channel after the user id', () => {
