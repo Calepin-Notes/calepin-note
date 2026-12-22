@@ -6,6 +6,7 @@ import {
   noteStatuses,
   parseTemplate,
   renderTemplate,
+  templateAgentInstructions,
   type NoteStatus,
 } from '@calepin/shared'
 import { catalogThemes, templateCatalog } from './catalog'
@@ -104,6 +105,23 @@ test('an entry dates its note title the same way in both languages', () => {
   }
 })
 
+test('the agents theme holds what an agent writes for a project, each with its instructions', () => {
+  for (const locale of locales) {
+    const entries = templateCatalog[locale].filter((entry) => entry.theme === 'agents')
+
+    expect(entries.map((entry) => entry.key)).toEqual([
+      'agent-task',
+      'implementation-plan',
+      'project-context',
+      'research-notes',
+      'session-handoff',
+    ])
+    for (const entry of entries) {
+      expect(templateAgentInstructions(entry.body).join('').trim(), entry.key).not.toBe('')
+    }
+  }
+})
+
 test('the task for an agent is tagged for agents only', () => {
   for (const locale of locales) {
     const task = templateCatalog[locale].find((entry) => entry.key === 'agent-task')
@@ -124,6 +142,12 @@ const renderedSamples = [
     key: 'code-review',
     fr: { title: 'Revue :', tags: ['revue de code'] },
     en: { title: 'Review:', tags: ['code review'] },
+    status: 'active',
+  },
+  {
+    key: 'session-handoff',
+    fr: { title: 'Passation 2026-12-18 :', tags: ['passation'] },
+    en: { title: 'Handoff 2026-12-18:', tags: ['handoff'] },
     status: 'active',
   },
   {

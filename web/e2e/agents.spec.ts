@@ -23,9 +23,9 @@ async function callTool(secret: string, name: string, args: Record<string, unkno
   const response = await fetch(`${apiOrigin}/mcp`, {
     method: 'POST',
     headers: {
-      'Authorization': `Bearer ${secret}`,
+      Authorization: `Bearer ${secret}`,
       'Content-Type': 'application/json',
-      'Accept': 'application/json, text/event-stream',
+      Accept: 'application/json, text/event-stream',
       'MCP-Protocol-Version': '2025-06-18',
     },
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
@@ -92,6 +92,69 @@ test('an agent writes a note: it shows up unread with its activity, then is read
   await expect(reloaded).toBeVisible()
   await expect(reloaded.getByTestId('note-agent-unread')).toBeHidden()
   await expect(sidebar(page).getByTestId('agent-activity')).toContainText('e2e agent wrote Agent plan')
+})
+
+test('the rule of a project names its notebook; an agent files a note there and finds it again', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await signUp(page, 'agents-rules')
+  await sidebar(page).getByRole('button', { name: 'New notebook' }).click()
+  const dialog = page.getByRole('dialog', { name: 'New notebook' })
+  await dialog.getByLabel('Name').fill('My website')
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog).toBeHidden()
+  // The notebook must be on the server before an agent names it.
+  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+  const secret = await createToken(page, 'context agent')
+
+  // The rule to paste into CLAUDE.md / AGENTS.md, for the notebook picked, with its id.
+  const rules = page.getByTestId('agent-rules-section')
+  const notebook = rules.getByLabel('Notebook of the project')
+  const rule = rules.getByTestId('copyable-value')
+  await expect(rule).toContainText('- Notebook of this project: "Inbox", id')
+  await notebook.selectOption({ label: 'My website' })
+  await expect(rule).toContainText('- Notebook of this project: "My website", id')
+  const notebookId = await notebook.inputValue()
+  expect(notebookId).toMatch(/^[0-9a-f-]{36}$/)
+  await expect(rule).toContainText(`\`${notebookId}\``)
+  await rules.getByRole('button', { name: 'Copy: Rule for the agent' }).click()
+  await expect(page.getByTestId('copy-notice')).toHaveText('Rule copied')
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied).toContain('## Project notes in')
+  expect(copied).not.toContain(secret)
+  await expect(rules.getByRole('link', { name: 'Read the guide' })).toHaveAttribute(
+    'href',
+    '/help#guide-context'
+  )
+
+  // The same rule in French.
+  await rules.getByLabel('Language of the rule').selectOption({ label: 'Français' })
+  await expect(rule).toContainText('- Carnet de ce projet : "My website", identifiant')
+
+  // Full reload: the notebooks come from the local database, the choice is remembered.
+  await page.reload()
+  await expect(notebook.locator('option')).toHaveText(['Inbox', 'My website'])
+  await expect(notebook).toHaveValue(notebookId)
+  await expect(rule).toContainText(`- Carnet de ce projet : "My website", identifiant \`${notebookId}\``)
+
+  // What the rule asks of the agent works with that id: file a decision, find it again.
+  const created = await callTool(secret, 'create_note', {
+    title: 'Decision: hosting',
+    body: 'Static hosting, no server.',
+    notebook: notebookId,
+    tags: ['decision'],
+  })
+  expect(created.message.result?.isError, created.message.result?.content[0]?.text).toBeFalsy()
+  const found = await callTool(secret, 'search_notes', {
+    query: 'hosting',
+    notebook: notebookId,
+    tag: 'decision',
+  })
+  expect(found.message.result?.content[0]?.text).toContain('Decision: hosting')
+  const elsewhere = await callTool(secret, 'search_notes', { query: 'hosting', notebook: 'Inbox' })
+  expect(elsewhere.message.result?.content[0]?.text).not.toContain('Decision: hosting')
 })
 
 test('copies the id of a note for an agent', async ({ page, context }) => {

@@ -14,6 +14,7 @@
       "command": "Command copied",
       "setupKey": "Key copied",
       "recoveryCodes": "Recovery codes copied",
+      "rule": "Rule copied",
       "failed": "Could not copy"
     }
   }

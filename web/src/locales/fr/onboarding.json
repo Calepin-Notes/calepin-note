@@ -59,7 +59,9 @@
       "failed": "Le jeton n'a pas pu être créé. Vérifiez votre connexion, puis réessayez.",
       "retry": "Réessayer",
       "exists": "Un jeton nommé « {name} » existe déjà sur votre compte, et son secret n'est affiché qu'une fois. Créez-en un autre dans Réglages › Agents IA.",
-      "later": "Vous pouvez aussi le faire plus tard, dans Réglages › Agents IA."
+      "later": "Vous pouvez aussi le faire plus tard, dans Réglages › Agents IA.",
+      "rules": "Ensuite, donnez un carnet à chaque projet : la règle à coller dans votre dépôt est dans Réglages › IA et agents.",
+      "rulesGuide": "Lire le guide"
     },
     "plan": {
       "title": "Planifiez avec votre agent",

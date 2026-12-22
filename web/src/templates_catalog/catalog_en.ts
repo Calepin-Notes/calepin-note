@@ -261,7 +261,7 @@ merge apart from what is a preference. -->
   },
   {
     key: 'agent-task',
-    theme: 'dev',
+    theme: 'agents',
     title: 'Task for an agent',
     description: 'The brief of a task handed to an agent, with its report.',
     body: `---
@@ -295,7 +295,7 @@ Files, pages and notes to read first.
   },
   {
     key: 'implementation-plan',
-    theme: 'dev',
+    theme: 'agents',
     title: 'Implementation plan',
     description: 'Requirements, current state and phases, reviewed before coding.',
     body: `---
@@ -335,6 +335,111 @@ Written on {{date}}.
 - 
 
 ## Notes from the review
+`,
+  },
+  {
+    key: 'project-context',
+    theme: 'agents',
+    title: 'Project context',
+    description: 'What a project is, where things are and its conventions: the first note an agent reads.',
+    body: `---
+title: "Context: "
+tags: [context]
+---
+
+<!-- agent: this note is the context of a project, read before any task. Keep
+it short and factual. Write only what you checked yourself (name the files or
+the notes), update a line that is no longer true instead of adding one, and
+never write a password or a key here. -->
+# {{title}}
+
+Updated on {{date}}.
+
+## What it is
+
+## Where things are
+
+- 
+
+## Conventions
+
+- 
+
+## Do not touch
+
+- 
+
+## Open questions
+
+- 
+`,
+  },
+  {
+    key: 'research-notes',
+    theme: 'agents',
+    title: 'Research notes',
+    description: 'What was read, what is established and what stays uncertain, on one question.',
+    body: `---
+title: "Research: "
+tags: [research]
+---
+
+<!-- agent: one question per note. List what you actually read under
+"Sources" (files, notes, pages, with their address), keep facts apart from
+your own conclusions, and say plainly what you could not check. Do not invent
+figures or quotations. -->
+# {{title}}
+
+Written on {{date}}.
+
+## Question
+
+## Sources
+
+- 
+
+## What is established
+
+- 
+
+## What stays uncertain
+
+- 
+
+## Conclusion
+`,
+  },
+  {
+    key: 'session-handoff',
+    theme: 'agents',
+    title: 'Session handoff',
+    description: 'Where the work stands at the end of a session, for whoever picks it up.',
+    body: `---
+title: "Handoff {{date:YYYY-MM-DD}}: "
+tags: [handoff]
+status: active
+---
+
+<!-- agent: write this note at the end of a session, for the agent or the
+person who picks the work up without your memory of it. Say what is done and
+checked, what is started but not finished, and the very next step. Name the
+files, branches and notes involved. Whoever picks the work up sets the status
+to completed. -->
+# {{title}}
+
+## Done
+
+- 
+
+## In progress
+
+- 
+
+## Next step
+
+## To know before starting
+
+- 
 `,
   },
   {

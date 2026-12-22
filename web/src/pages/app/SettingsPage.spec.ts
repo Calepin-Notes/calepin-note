@@ -21,6 +21,7 @@ async function mountPage(pinia: Pinia = createPinia(), tab: SettingsTab = 'accou
     routes: [
       { path: '/', name: 'home', component: { render: () => null } },
       { path: '/settings/:tab', name: 'settings', component: SettingsPage },
+      { path: '/help', name: 'help', component: { render: () => null } },
     ],
   })
   await router.push({ name: 'settings', params: { tab } })
@@ -36,14 +37,12 @@ test('shows its title and a link per tab, without the desktop-only one on the we
   const { wrapper } = await mountPage()
 
   expect(wrapper.get('h1').text()).toBe('Settings')
-  expect(wrapper.get('nav[aria-label="Settings sections"]').findAll('a').map((link) => link.text())).toEqual([
-    'Account',
-    'Appearance',
-    'Notes',
-    'Shortcuts',
-    'AI and agents',
-    'About',
-  ])
+  expect(
+    wrapper
+      .get('nav[aria-label="Settings sections"]')
+      .findAll('a')
+      .map((link) => link.text())
+  ).toEqual(['Account', 'Appearance', 'Notes', 'Shortcuts', 'AI and agents', 'About'])
 })
 
 test.each<[SettingsTab, string[]]>([
@@ -51,7 +50,7 @@ test.each<[SettingsTab, string[]]>([
   ['appearance', ['Appearance']],
   ['notes', ['Storage and offline', 'Import', 'Templates']],
   ['shortcuts', ['Keyboard shortcuts']],
-  ['ai', ['AI assistant', 'AI agents']],
+  ['ai', ['AI assistant', 'AI agents', 'Project context for your agents']],
   ['about', ['Legal information']],
 ])('the %s tab shows its sections only', async (tab, titles) => {
   const { wrapper } = await mountPage(createPinia(), tab)

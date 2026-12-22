@@ -2,16 +2,16 @@ import { computed, ref, watch } from 'vue'
 import { useEditorLabels } from './useEditorLabels'
 import { useAppLocale } from './useAppLocale'
 import { renderMarkdown } from '@/markdown/renderer'
-import { loadAgentGuide, splitGuideTitle } from '@/onboarding/guides'
+import { loadGuide, splitGuideTitle, type GuideId } from '@/onboarding/guides'
 
 export type GuideState = 'loading' | 'ready' | 'failed'
 
 /**
- * The guide "Plan with your agent" as the Help page shows it: its title
- * and its text rendered (and sanitized) like a note preview, in the
- * interface language, loaded again when the language changes.
+ * A guide as the Help page shows it ("Plan with your agent" by default):
+ * its title and its text rendered (and sanitized) like a note preview, in
+ * the interface language, loaded again when the language changes.
  */
-export function useAgentGuide() {
+export function useAgentGuide(id: GuideId = 'plan') {
   const locale = useAppLocale()
   const { previewLabels } = useEditorLabels()
   const source = ref('')
@@ -27,7 +27,7 @@ export function useAgentGuide() {
     const asked = locale.value
     state.value = 'loading'
     try {
-      const markdown = await loadAgentGuide(asked)
+      const markdown = await loadGuide(id, asked)
       // A language chosen meanwhile has its own load under way.
       if (asked !== locale.value) return
       source.value = markdown

@@ -15,7 +15,8 @@ import GuideLink from './GuideLink.vue'
  * shows what connects Claude Code, Codex or another agent, token included, then tells
  * when the agent has made its first call. The token lives in the store:
  * coming back to this step shows the same one. Offline, the step says it
- * needs a connection and lets the user go on.
+ * needs a connection and lets the user go on. Once the token is there, it
+ * points to the rule that gives each project its notebook.
  */
 const { t } = useI18n()
 const onboarding = useOnboardingStore()
@@ -47,6 +48,10 @@ const tokenName = computed(() => t('onboarding.agent.tokenName'))
           <LoaderCircle class="size-4 shrink-0 text-cocoa-soft motion-safe:animate-spin" aria-hidden="true" />
           {{ t('onboarding.agent.waiting') }}
         </template>
+      </p>
+      <p class="text-sm text-cocoa-soft" data-testid="agent-rules-hint">
+        {{ t('onboarding.agent.rules') }}
+        <GuideLink guide="context">{{ t('onboarding.agent.rulesGuide') }}</GuideLink>
       </p>
     </div>
     <BaseAlert v-else-if="onboarding.agentStatus === 'exists'" data-testid="agent-exists">
