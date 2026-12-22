@@ -185,6 +185,14 @@
       "titled": "Lien avec titre",
       "bare": "Adresse seule",
       "autolink": "Entre chevrons"
+    },
+    "phone": {
+      "preview": "Aperçu",
+      "split": "Côte à côte",
+      "leaveSplit": "Quitter le côte à côte",
+      "focusMode": "Mode sans distraction",
+      "leaveFocusMode": "Quitter le mode sans distraction",
+      "close": "Fermer"
     }
   }
 }

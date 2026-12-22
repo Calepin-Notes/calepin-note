@@ -157,7 +157,8 @@
       "trashed": "Dans la corbeille depuis le {date}",
       "updated": "Modifiée le {date}",
       "copyTitle": "{title} (copie)",
-      "history": "Historique des révisions"
+      "history": "Historique des révisions",
+      "details": "Détails"
     },
     "confirm": {
       "cancel": "Annuler",

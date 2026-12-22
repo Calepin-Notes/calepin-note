@@ -148,3 +148,17 @@ test("applies a plugin's extension registered after the mount", async () => {
 
   expect(view.state.tabSize).toBe(7)
 })
+
+test('scrolls the line of the cursor back into view', () => {
+  const { editor, wrapper } = mountEditor('one\ntwo')
+  mounted = wrapper
+  const view = editor?.view.value
+  if (!view) throw new Error('no view')
+  view.dispatch({ selection: EditorSelection.cursor(5) })
+  const dispatch = vi.spyOn(view, 'dispatch')
+
+  editor?.revealCursor()
+
+  const effect = dispatch.mock.calls[0]?.[0] as unknown as { effects: { value: { range: { head: number } } } }
+  expect(effect.effects.value.range.head).toBe(5)
+})

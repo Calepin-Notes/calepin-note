@@ -157,7 +157,8 @@
       "trashed": "In the trash since {date}",
       "updated": "Modified {date}",
       "copyTitle": "{title} (copy)",
-      "history": "Revision history"
+      "history": "Revision history",
+      "details": "Details"
     },
     "confirm": {
       "cancel": "Cancel",

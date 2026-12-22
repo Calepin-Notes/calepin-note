@@ -4,6 +4,7 @@ import { nextTick } from 'vue'
 import type { Note } from '@calepin/shared'
 import { cleanUpLibraryTest, dialogButton, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually, storedNote } from '@/test/library'
+import { stubScreen } from '@/test/media'
 import type { NoteSummary } from '@/helpers/note_summary'
 import { useEditorStore } from '@/stores/editor'
 import { useExportsStore } from '@/stores/exports'
@@ -29,7 +30,10 @@ beforeEach(async () => {
   noteId = (await useNotesStore().create(inboxId)).id
   await eventually(() => expect(useNotesStore().byId.has(noteId)).toBe(true))
 })
-afterEach(cleanUpLibraryTest)
+afterEach(async () => {
+  await cleanUpLibraryTest()
+  vi.unstubAllGlobals()
+})
 
 function current(): NoteSummary {
   const note = useNotesStore().byId.get(noteId)
@@ -285,4 +289,32 @@ test("saves the draft before a plugin's note action reads the note", async () =>
     expect(run).toHaveBeenCalledWith(expect.objectContaining({ body: 'typed, not saved yet' }))
   )
   stop()
+})
+
+test('a phone opens the display options from the menu', async () => {
+  stubScreen(390)
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
+
+  await choose(wrapper, 'Display options')
+
+  expect(document.body.textContent).toContain('Line numbers')
+})
+
+test('a phone keeps the display actions for a note in the trash', async () => {
+  stubScreen(390)
+  await useNotesStore().trash([noteId])
+  await eventually(() => expect(current().trashed_at).not.toBeNull())
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
+
+  await wrapper.get('button[aria-haspopup]').trigger('click')
+
+  expect(itemLabels(wrapper)).toEqual([
+    'Restore',
+    'Previous note',
+    'Next note',
+    'Side by side',
+    'Distraction-free mode',
+    'Display options',
+    'Delete forever',
+  ])
 })

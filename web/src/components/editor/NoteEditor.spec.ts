@@ -140,3 +140,14 @@ test('turning the title lookup off applies to the open editor', async () => {
 
   expect(fetchUrlTitle).not.toHaveBeenCalled()
 })
+
+test('room is kept under the text for the edit bar while it shows', async () => {
+  stubScreen(390, { coarse: true })
+  const editor = mountEditor('text')
+  const host = () => (editor.get('.cm-editor').element.parentElement as HTMLElement).style.paddingBottom
+  expect(host()).toBe('')
+
+  await focusEditor(editor)
+
+  expect(host()).toBe('56px')
+})

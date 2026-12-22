@@ -185,6 +185,14 @@
       "titled": "Link with title",
       "bare": "Address only",
       "autolink": "In angle brackets"
+    },
+    "phone": {
+      "preview": "Preview",
+      "split": "Side by side",
+      "leaveSplit": "Leave side by side",
+      "focusMode": "Distraction-free mode",
+      "leaveFocusMode": "Leave distraction-free mode",
+      "close": "Close"
     }
   }
 }

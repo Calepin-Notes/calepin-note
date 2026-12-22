@@ -2,7 +2,7 @@ import { defineStore } from 'pinia'
 import { useStoredRef } from '@/composables/useStoredRef'
 import { currentScreen } from '@/composables/useScreen'
 import { clampWidth, parseLayout, type ColumnId } from '@/helpers/layout'
-import { parseIdList } from '@/helpers/preferences'
+import { parseFlag, parseIdList } from '@/helpers/preferences'
 
 /**
  * Widths and collapsed state of the sidebar and the note list (SPEC §8.1),
@@ -22,6 +22,9 @@ export const useLayoutStore = defineStore('layout', () => {
 
   const collapsedSections = useStoredRef('layout.collapsedSections', parseIdList)
 
+  /** Phone: the open note's notebook, status and tags are unfolded (issue #55). */
+  const noteDetailsOpen = useStoredRef('layout.noteDetails', (raw) => parseFlag(raw, false))
+
   function isSectionCollapsed(id: string): boolean {
     return collapsedSections.value.includes(id)
   }
@@ -32,5 +35,5 @@ export const useLayoutStore = defineStore('layout', () => {
       : [...collapsedSections.value, id]
   }
 
-  return { columns, resize, toggle, isSectionCollapsed, toggleSection }
+  return { columns, resize, toggle, noteDetailsOpen, isSectionCollapsed, toggleSection }
 })

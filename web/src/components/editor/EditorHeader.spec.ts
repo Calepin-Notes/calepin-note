@@ -3,6 +3,7 @@ import { nextTick } from 'vue'
 import type { Note } from '@calepin/shared'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
+import { stubScreen } from '@/test/media'
 import { useEditorStore } from '@/stores/editor'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
@@ -21,7 +22,10 @@ beforeEach(async () => {
   await eventually(() => expect(store.all).toHaveLength(2))
   notes = [first, second]
 })
-afterEach(cleanUpLibraryTest)
+afterEach(async () => {
+  await cleanUpLibraryTest()
+  vi.unstubAllGlobals()
+})
 
 const mountHeader = () => mountWithStores(EditorHeader, { note: notes[1], body: '' })
 
@@ -116,4 +120,29 @@ test("keeps the header working when a plugin's button throws", async () => {
 
   expect(usePluginRegistryStore().notice).toEqual({ kind: 'failed', plugin: 'P' })
   vi.restoreAllMocks()
+})
+
+test('a phone keeps the preview, the outline and the actions', async () => {
+  stubScreen(390)
+
+  const wrapper = mountHeader()
+
+  expect(wrapper.findAll('button').map((button) => button.attributes('aria-label'))).toEqual([
+    'Preview',
+    'Note outline',
+    'Note actions (Ctrl/Cmd+J)',
+  ])
+})
+
+test('the preview button of a phone shows the preview, then the editor again', async () => {
+  stubScreen(390)
+  const wrapper = mountHeader()
+  const preview = wrapper.get('button[aria-label="Preview"]')
+
+  await preview.trigger('click')
+  expect(useEditorStore().mode).toBe('preview')
+  expect(preview.attributes('aria-pressed')).toBe('true')
+
+  await preview.trigger('click')
+  expect(useEditorStore().mode).toBe('editor')
 })

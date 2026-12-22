@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Note } from '@calepin/shared'
 import { useExport } from '@/composables/useExport'
 import { useNoteActions } from '@/composables/useNoteActions'
+import { usePhoneEditorActions } from '@/composables/usePhoneEditorActions'
 import { useNoteTemplates } from '@/composables/useNoteTemplates'
 import { useEditorStore } from '@/stores/editor'
 import { useExportsStore } from '@/stores/exports'
@@ -18,13 +19,15 @@ import { pluginNote } from '@/helpers/plugin_contributions'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import { useLibraryStore } from '@/stores/library'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
+import EditorOptionsFields from '@/components/editor/EditorOptionsFields.vue'
 import RevisionHistory from '@/components/history/RevisionHistory.vue'
 import NoteShareDialog from '@/components/share/NoteShareDialog.vue'
 
 /**
  * Actions menu of the open note (« ⋯ » or Ctrl/Cmd+J, SPEC §8.1), with the
  * revision history (SPEC §8.4), the note's export and its public link
- * (SPEC §8.8). The share dialog is also opened from the command palette.
+ * (SPEC §8.8). The share dialog is also opened from the command palette. On
+ * a phone the menu also holds the header's other buttons (issue #55).
  */
 interface Props {
   note: Note
@@ -42,6 +45,9 @@ const { duplicateNote, restoreNotes } = useNoteActions()
 const { exportNote } = useExport()
 const { saveNoteAsTemplate } = useNoteTemplates()
 const { copyId } = useCopy()
+const phone = usePhoneEditorActions()
+/** `v-model` in the template needs the ref itself. */
+const optionsOpen = phone.optionsOpen
 const confirmDelete = ref(false)
 const historyOpen = ref(false)
 const menu = ref<InstanceType<typeof BaseMenu> | null>(null)
@@ -60,6 +66,7 @@ const items = computed<MenuItem[]>(() =>
   props.note.trashed_at
     ? [
         { key: 'restore', label: t('notes.editor.restore') },
+        ...phone.items.value,
         { key: 'deleteForever', label: t('notes.editor.deleteForever'), danger: true },
       ]
     : [
@@ -73,6 +80,7 @@ const items = computed<MenuItem[]>(() =>
         { key: 'exportHtml', label: t('export.note.html'), disabled: exports.busy },
         { key: 'copyId', label: t('common.copyId') },
         ...pluginItems.value,
+        ...phone.items.value,
         { key: 'trash', label: t('notes.editor.trash'), danger: true },
       ]
 )
@@ -105,6 +113,7 @@ async function runPluginAction(key: string): Promise<void> {
 
 function select(key: string): void {
   if (key.startsWith('plugin:')) return void runPluginAction(key)
+  if (phone.run(key)) return
   void actions[key]?.()
 }
 
@@ -128,6 +137,12 @@ watch(
     <RevisionHistory :note="props.note" />
     <template #actions>
       <BaseButton variant="secondary" @click="historyOpen = false">{{ t('sync.history.close') }}</BaseButton>
+    </template>
+  </BaseDialog>
+  <BaseDialog v-model:open="optionsOpen" :title="t('editor.options.label')">
+    <EditorOptionsFields />
+    <template #actions>
+      <BaseButton variant="secondary" @click="optionsOpen = false">{{ t('editor.phone.close') }}</BaseButton>
     </template>
   </BaseDialog>
   <NoteShareDialog v-model:open="shareOpen" :note-id="props.note.id" />

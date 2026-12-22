@@ -95,7 +95,10 @@ test.describe('phone', () => {
     await page.getByTestId('notebook-tree').getByText('Inbox').tap()
     await page.getByRole('button', { name: 'New note', exact: true }).tap()
     await expect(editorColumn(page)).toBeVisible()
-    await page.getByRole('button', { name: 'Distraction-free mode' }).tap()
+    await panel(page)
+      .getByRole('button', { name: /^Note actions/ })
+      .tap()
+    await page.getByRole('menuitem', { name: 'Distraction-free mode' }).tap()
     await expect(page.getByRole('banner')).toBeHidden()
 
     await page.getByRole('button', { name: 'Back to notes' }).tap()
@@ -242,6 +245,64 @@ test.describe('phone header', () => {
 
 test.describe('narrow phone', () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true })
+
+  test('keeps the editor buttons in one row and its menu on screen', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    await page.getByRole('button', { name: 'New note', exact: true }).tap()
+    expect(await heightOf(page, page.getByTestId('editor-header'))).toBeLessThanOrEqual(48)
+
+    await panel(page)
+      .getByRole('button', { name: /^Note actions/ })
+      .tap()
+
+    const menu = await panel(page).getByRole('menu').boundingBox()
+    if (!menu) throw new Error('no menu')
+    expect(menu.x).toBeGreaterThanOrEqual(0)
+    expect(menu.x + menu.width).toBeLessThanOrEqual(360)
+    expect(menu.y + menu.height).toBeLessThanOrEqual(740)
+    await page.getByRole('menuitem', { name: 'Display options' }).tap()
+    await expect(page.getByRole('dialog', { name: 'Display options' })).toBeVisible()
+  })
+
+  test('changes the status in the details, which stay open after a reload', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    await page.getByRole('button', { name: 'New note', exact: true }).tap()
+    await panel(page).getByRole('textbox', { name: 'Title' }).fill('With details')
+    await expect(panel(page).getByLabel('Status')).toBeHidden()
+
+    await panel(page)
+      .getByRole('button', { name: /^Details/ })
+      .tap()
+    await panel(page).getByLabel('Status').selectOption({ label: 'Active' })
+    await expect(page.getByTestId('note-details-summary')).toHaveText('Inbox · Active')
+    await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+
+    await page.goto('/')
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await page.getByTestId('note-list').getByRole('button', { name: 'With details' }).tap()
+    await expect(panel(page).getByLabel('Status')).toHaveValue('active')
+  })
+
+  test('has no field small enough for Safari to zoom into', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    const smallest = () =>
+      page.evaluate(() =>
+        Math.min(
+          ...[...document.querySelectorAll('input:not([type=checkbox]), select, textarea, .cm-content')].map(
+            (field) => Number.parseFloat(getComputedStyle(field).fontSize)
+          )
+        )
+      )
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    expect(await smallest()).toBeGreaterThanOrEqual(16)
+
+    await page.getByRole('button', { name: 'New note', exact: true }).tap()
+    await panel(page)
+      .getByRole('button', { name: /^Details/ })
+      .tap()
+    await expect(content(page)).toBeVisible()
+    expect(await smallest()).toBeGreaterThanOrEqual(16)
+  })
 
   test('never scrolls the page sideways', async ({ page }) => {
     await signIn(page, email, { goto: true })

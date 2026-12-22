@@ -131,7 +131,7 @@ defineExpose({ show })
       v-if="open"
       :id="menuId"
       role="menu"
-      class="absolute z-20 mt-1 min-w-48 rounded-control border border-outline bg-white p-1 shadow-float"
+      class="absolute z-20 mt-1 min-w-48 max-md:max-h-96 max-md:overflow-y-auto rounded-control border border-outline bg-white p-1 shadow-float"
       :class="props.align === 'left' ? 'left-0' : 'right-0'"
     >
       <!-- Text about the menu (whose account…): not an item, so the trigger's label should tell it too. -->

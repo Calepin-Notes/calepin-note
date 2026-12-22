@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { ArrowLeft, ArrowRight, Columns2, Eye, Maximize, Minimize, PencilLine } from 'lucide-vue-next'
 import type { Note } from '@calepin/shared'
 import { editorModes, type EditorMode } from '@/helpers/editor_preferences'
+import { useScreen } from '@/composables/useScreen'
 import { useEditorStore } from '@/stores/editor'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import NoteActions from '@/components/notes/NoteActions.vue'
@@ -14,6 +15,8 @@ import NoteOutline from './NoteOutline.vue'
  * Header of the editor (SPEC §8.1): back and forward, display modes,
  * outline, display options, distraction-free mode, the buttons of the
  * desktop app's plugins (#211) and the actions menu.
+ * A phone keeps one row (issue #55): the preview, the outline and the
+ * actions menu, which holds the rest (`usePhoneEditorActions`).
  * Slot `start`: a button placed first (the phone's back button).
  */
 interface Props {
@@ -25,6 +28,7 @@ interface Props {
 const props = defineProps<Props>()
 const { t } = useI18n()
 const editor = useEditorStore()
+const { isPhone } = useScreen()
 
 const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview: Eye, split: Columns2 }
 </script>
@@ -32,36 +36,49 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
 <template>
   <div class="flex flex-wrap items-center gap-0.5" data-testid="editor-header">
     <slot name="start" />
-    <BaseIconButton :label="t('editor.header.back')" :disabled="!editor.canGoBack" @click="editor.goBack">
-      <ArrowLeft class="size-4" aria-hidden="true" />
-    </BaseIconButton>
-    <BaseIconButton
-      :label="t('editor.header.forward')"
-      :disabled="!editor.canGoForward"
-      @click="editor.goForward"
-    >
-      <ArrowRight class="size-4" aria-hidden="true" />
-    </BaseIconButton>
-    <div role="group" :aria-label="t('editor.modes.label')" class="ml-auto flex items-center">
-      <BaseIconButton
-        v-for="mode in editorModes"
-        :key="mode"
-        :label="t(`editor.modes.${mode}`)"
-        :pressed="editor.mode === mode"
-        @click="editor.setMode(mode)"
-      >
-        <component :is="modeIcons[mode]" class="size-4" aria-hidden="true" />
+    <template v-if="!isPhone">
+      <BaseIconButton :label="t('editor.header.back')" :disabled="!editor.canGoBack" @click="editor.goBack">
+        <ArrowLeft class="size-4" aria-hidden="true" />
       </BaseIconButton>
-    </div>
-    <NoteOutline :note-id="props.note.id" :body="props.body" />
-    <EditorOptions />
+      <BaseIconButton
+        :label="t('editor.header.forward')"
+        :disabled="!editor.canGoForward"
+        @click="editor.goForward"
+      >
+        <ArrowRight class="size-4" aria-hidden="true" />
+      </BaseIconButton>
+      <div role="group" :aria-label="t('editor.modes.label')" class="ml-auto flex items-center">
+        <BaseIconButton
+          v-for="mode in editorModes"
+          :key="mode"
+          :label="t(`editor.modes.${mode}`)"
+          :pressed="editor.mode === mode"
+          @click="editor.setMode(mode)"
+        >
+          <component :is="modeIcons[mode]" class="size-4" aria-hidden="true" />
+        </BaseIconButton>
+      </div>
+    </template>
     <BaseIconButton
-      :label="t('editor.header.focusMode')"
-      :pressed="editor.focusMode"
-      @click="editor.toggleFocusMode"
+      v-else
+      class="ml-auto"
+      :label="t('editor.phone.preview')"
+      :pressed="editor.mode === 'preview'"
+      @click="editor.togglePreview"
     >
-      <component :is="editor.focusMode ? Minimize : Maximize" class="size-4" aria-hidden="true" />
+      <Eye class="size-4" aria-hidden="true" />
     </BaseIconButton>
+    <NoteOutline :note-id="props.note.id" :body="props.body" />
+    <template v-if="!isPhone">
+      <EditorOptions />
+      <BaseIconButton
+        :label="t('editor.header.focusMode')"
+        :pressed="editor.focusMode"
+        @click="editor.toggleFocusMode"
+      >
+        <component :is="editor.focusMode ? Minimize : Maximize" class="size-4" aria-hidden="true" />
+      </BaseIconButton>
+    </template>
     <PluginHeaderButtons :note="props.note" :body="props.body" />
     <NoteActions :note="props.note" />
   </div>

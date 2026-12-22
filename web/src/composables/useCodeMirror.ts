@@ -174,6 +174,12 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
     current.focus()
   }
 
+  /** Scrolls the cursor's line back into view (the keyboard just covered it). */
+  function revealCursor(): void {
+    const current = view.value
+    current?.dispatch({ effects: EditorView.scrollIntoView(current.state.selection.main.head) })
+  }
+
   /** First visible line (1-based), for scroll sync with the preview. */
   function topLine(): number {
     const current = view.value
@@ -186,5 +192,17 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
     view.value?.focus()
   }
 
-  return { view, selection, table, focused, cursorLine, assistant, run, focus, revealLines, topLine }
+  return {
+    view,
+    selection,
+    table,
+    focused,
+    cursorLine,
+    assistant,
+    run,
+    focus,
+    revealLines,
+    revealCursor,
+    topLine,
+  }
 }

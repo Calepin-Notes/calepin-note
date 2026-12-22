@@ -124,7 +124,7 @@ watch(
       v-if="showsEditor"
       v-bind="skipTarget('editor')"
       :aria-label="t('notes.editor.label')"
-      class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 bg-white px-3 py-2 md:px-4"
+      class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 bg-white px-3 py-2 max-md:pt-1 md:px-4"
       data-testid="editor-column"
     >
       <ColumnHeaderButton v-if="!isPhone && !editor.focusMode" column="list" :stacked="false" />
