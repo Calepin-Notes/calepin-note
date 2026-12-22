@@ -14,7 +14,9 @@ The script tags the latest commit of `origin/main` and pushes the tag. The GitHu
 | `image` | Builds the production image and pushes it to `ghcr.io/calepin-notes/calepin-note`, tagged `X.Y.Z`, `X.Y` and `latest`. |
 | `deploy` | Connects to the server over SSH. There it checks out the tag and runs `scripts/deploy.sh`: backup, `docker compose pull`, restart, wait until the containers are healthy. It then checks `https://<domain>/health`. |
 | `desktop` | Builds the macOS `.dmg` with version `X.Y.Z`, for the server `APP_URL`. Runs at the same time as `image` and `deploy`. |
-| `release` | Publishes the GitHub release `vX.Y.Z` with the `.dmg` and notes generated from the merged pull requests. It only happens once the server runs the same version. |
+| `release` | Publishes the GitHub release `vX.Y.Z` with the `.dmg` and notes generated from the merged pull requests. It only happens once the server runs the same version. The `.dmg` is also published under a fixed name (`brand.desktopDownloadName`, `Calepin-Notes-macOS.dmg`): the marketing site's button points to `releases/latest/download/<that name>`, so always to the latest version. |
+
+The marketing site (`site/`) is in the same image: the deployment updates it with the app.
 
 Tests are not run again: the pull requests merged into `main` already passed them. The version number lives only in the tag. No commit is made, so `main` still changes through pull requests only.
 
@@ -50,7 +52,7 @@ In **Settings › Secrets and variables › Actions**:
 | `DEPLOY_USER` | variable | Deploy user. |
 | `DEPLOY_PATH` | variable | Path of the clone on the server, e.g. `/home/calepin/calepin`. |
 | `DEPLOY_PORT` | variable | SSH port, when it is not 22. |
-| `APP_URL` | variable | Public address, e.g. `https://notes.example.com`. Used for the `/health` check and as the server the `.dmg` is built for (empty: the domain of the brand file). |
+| `APP_URL` | variable | Public address of the app, e.g. `https://app.calepin-notes.app`. Used for the `/health` check and as the server the `.dmg` is built for (empty: the domain of the brand file). |
 | `IMAGE_PLATFORMS` | variable | Only for an ARM server: `linux/arm64`. The default is `linux/amd64`. |
 
 Put the variables at **repository** level: the `desktop` job reads `APP_URL` without the environment. Put the two secrets in the `production` environment (**Settings › Environments**), not at repository level: it hands them to the `deploy` job only. Also set it up as follows, which is recommended, since otherwise anyone who can push to the repository can deploy by pushing a tag:

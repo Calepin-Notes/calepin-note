@@ -24,8 +24,22 @@ export const brand = {
    * installed copy.
    */
   desktopIdentifier: "app.calepin-notes.desktop",
-  /** Production domain. Runtime URLs come from APP_URL; this is the default. */
+  /** Domain of the marketing site (site/). */
   domain: "calepin-notes.app",
+  /**
+   * Production domain of the app. Runtime URLs come from APP_URL; this is the
+   * default, and the server the desktop app talks to.
+   */
+  appDomain: "app.calepin-notes.app",
+  /** GitHub repository (owner/name) whose releases hold the desktop app. */
+  repository: "Calepin-Notes/calepin-note",
+  /**
+   * Fixed name under which every release also publishes the macOS disk
+   * image, so `releases/latest/download/<name>` always serves the latest one.
+   */
+  desktopDownloadName: "Calepin-Notes-macOS.dmg",
+  /** Oldest macOS the desktop app runs on (bundle setting, shown on the site). */
+  desktopMinimumSystemVersion: "12.0",
   /** Default sender for transactional e-mails. */
   mailFrom: {
     address: "no-reply@calepin-notes.app",

@@ -39,13 +39,13 @@ export function resolveAppVersion({ configured, packageVersion }) {
 
 /**
  * Server the app is built for: `configured` (VITE_SERVER_URL) when given,
- * else the local server in development and the production domain. Plain
+ * else the local server in development and the app domain of the brand. Plain
  * http is refused for a remote host: passwords and the session would travel
  * in clear.
  */
 export function resolveServerUrl(brand, { configured, dev }) {
   const given = (configured ?? '').trim().replace(/\/+$/, '')
-  const url = given || (dev ? DEV_SERVER_URL : `https://${brand.domain}`)
+  const url = given || (dev ? DEV_SERVER_URL : `https://${brand.appDomain}`)
   let parsed
   try {
     parsed = new URL(url)
@@ -274,7 +274,7 @@ export function buildTauriConfig(brand, { serverUrl, version, dev = false }) {
         // No Apple Developer account yet (issue #115): ad hoc signature,
         // which Apple Silicon requires to run an app at all.
         signingIdentity: '-',
-        minimumSystemVersion: '12.0',
+        minimumSystemVersion: brand.desktopMinimumSystemVersion,
       },
     },
   }

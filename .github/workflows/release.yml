@@ -182,8 +182,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
+          # brand.desktopDownloadName of shared/src/brand.ts (kept in step by scripts/release.test.mjs).
+          DOWNLOAD_NAME: Calepin-Notes-macOS.dmg
         run: |
-          # A run started again for the same tag replaces the file of its release.
+          # Also under a fixed name: releases/latest/download/$DOWNLOAD_NAME, linked
+          # by the marketing site, then always serves the latest disk image.
+          cp dmg/*.dmg "dmg/$DOWNLOAD_NAME"
+          # A run started again for the same tag replaces the files of its release.
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" dmg/*.dmg --clobber
             exit 0

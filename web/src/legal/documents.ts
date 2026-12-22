@@ -23,7 +23,7 @@ export function legalPath(page: LegalPage): string {
 
 const placeholders: Record<string, string> = {
   name: brand.name,
-  domain: brand.domain,
+  domain: brand.appDomain,
 }
 
 /** Replaces the known `{{placeholder}}` names; unknown ones stay as written. */

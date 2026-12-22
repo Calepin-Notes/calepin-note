@@ -1,0 +1,48 @@
+---
+import '@fontsource/nunito/600.css'
+import '@fontsource/nunito/800.css'
+import '@fontsource/nunito/900.css'
+import '@fontsource/inter/400.css'
+import '@fontsource/inter/500.css'
+import '@fontsource/inter/600.css'
+import '@fontsource/jetbrains-mono/400.css'
+import '../styles/global.css'
+import { getAbsoluteLocaleUrl } from 'astro:i18n'
+import { brand, themeColors } from '@calepin/shared/brand'
+import type { Locale } from '../links'
+
+interface Props {
+  locale: Locale
+  title: string
+  description: string
+}
+
+const { locale, title, description } = Astro.props
+const locales: Locale[] = ['fr', 'en']
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content={themeColors.light.theme} />
+    <link rel="canonical" href={getAbsoluteLocaleUrl(locale)} />
+    {locales.map((code) => <link rel="alternate" hreflang={code} href={getAbsoluteLocaleUrl(code)} />)}
+    <link rel="alternate" hreflang="x-default" href={getAbsoluteLocaleUrl('fr')} />
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={brand.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={getAbsoluteLocaleUrl(locale)} />
+    <meta property="og:locale" content={locale === 'fr' ? 'fr_FR' : 'en_US'} />
+  </head>
+  <body class="overflow-x-clip">
+    <slot />
+  </body>
+</html>

@@ -152,3 +152,13 @@ test('the release workflow keeps untrusted values out of its shell scripts', () 
 test('the release workflow replaces the file of an existing release instead of failing', () => {
   assert.match(workflowJobs().release, /gh release upload "\$TAG" dmg\/\*\.dmg --clobber/)
 })
+
+test('the release job also publishes the disk image under the fixed name the site links', () => {
+  const name = read('shared/src/brand.ts').match(/desktopDownloadName: "([^"]+)"/)?.[1]
+  const release = workflowJobs().release
+
+  assert.ok(name)
+  assert.match(release, new RegExp(`DOWNLOAD_NAME: ${name.replaceAll('.', '\\.')}\\n`))
+  assert.match(release, /cp dmg\/\*\.dmg "dmg\/\$DOWNLOAD_NAME"/)
+})
+

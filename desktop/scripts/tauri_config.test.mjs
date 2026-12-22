@@ -26,9 +26,9 @@ const SERVER = 'https://notes.example.test'
 const read = (...path) => readFileSync(join(rootDir, ...path), 'utf8')
 const config = (options = {}) => buildTauriConfig(brand, { serverUrl: SERVER, version: '1.2.3', ...options })
 
-test('targets the production domain of the brand by default', () => {
-  assert.equal(resolveServerUrl(brand, { configured: undefined, dev: false }), `https://${brand.domain}`)
-  assert.equal(resolveServerUrl(brand, { configured: '  ', dev: false }), `https://${brand.domain}`)
+test('targets the app domain of the brand by default', () => {
+  assert.equal(resolveServerUrl(brand, { configured: undefined, dev: false }), `https://${brand.appDomain}`)
+  assert.equal(resolveServerUrl(brand, { configured: '  ', dev: false }), `https://${brand.appDomain}`)
 })
 
 test('targets the local server in development', () => {
@@ -249,7 +249,7 @@ test('bundles an ad hoc signed disk image for macOS 12 and later', () => {
 
   assert.deepEqual(bundle.targets, ['dmg'])
   assert.equal(bundle.macOS.signingIdentity, '-')
-  assert.equal(bundle.macOS.minimumSystemVersion, '12.0')
+  assert.equal(bundle.macOS.minimumSystemVersion, brand.desktopMinimumSystemVersion)
 })
 
 test('bundles icons that exist', () => {

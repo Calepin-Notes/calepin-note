@@ -33,6 +33,8 @@ Créez, chez le gestionnaire de votre domaine, des enregistrements qui pointent 
 - `A` : `notes.example.com` → adresse IPv4 du serveur ;
 - `AAAA` : `notes.example.com` → adresse IPv6 du serveur, **seulement** si le serveur a une IPv6 joignable.
 
+Le site de présentation (`site/`, avec le lien de téléchargement du `.dmg`) est servi par le même Caddy sur `SITE_DOMAIN`. Pour le publier, créez les mêmes enregistrements pour ce domaine aussi, et pour son `www.`, que Caddy redirige vers le domaine nu. L'instance officielle sert le site sur le domaine de la marque et l'application sur son sous-domaine `app.`. Sans `SITE_DOMAIN`, le site n'est servi que sur un nom local. Un navigateur qui ne demande pas le français est envoyé de `/` vers `/en/`.
+
 Vérifiez avant d'aller plus loin : `dig +short notes.example.com` doit renvoyer l'adresse du serveur. Caddy demande le certificat dès son démarrage ; si le DNS n'est pas encore propagé, il réessaie tout seul.
 
 **Serveur sans IPv6** : ne publiez pas d'`AAAA` et mettez `DOCKER_IPV6=false` dans `.env.prod`. Avec IPv6, laissez `DOCKER_IPV6=true` (défaut) : c'est ce qui permet à l'application de voir la vraie adresse des clients IPv6.
@@ -48,7 +50,8 @@ chmod 600 docker/.env.prod
 
 `docker/.env.prod` contient vos secrets : il n'est jamais commité (il est ignoré par git) et ne doit pas sortir du serveur. Remplissez-le :
 
-- `APP_DOMAIN` : votre domaine, sans `https://`.
+- `APP_DOMAIN` : le domaine de l'application, sans `https://`.
+- `SITE_DOMAIN` (facultatif) : le domaine du site de présentation, sans `https://`.
 - `DB_PASSWORD` : un mot de passe long et aléatoire, par exemple la sortie de `openssl rand -hex 32`. La base est créée avec lui au premier démarrage ; le changer ensuite dans ce fichier ne change pas celui de la base.
 - La partie e-mail (voir [§ 5](#5-e-mails)).
 - `APP_KEY` : générée par l'application elle-même :

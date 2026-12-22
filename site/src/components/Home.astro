@@ -1,0 +1,223 @@
+---
+import { getRelativeLocaleUrl } from 'astro:i18n'
+import { brand } from '@calepin/shared/brand'
+import Base from '../layouts/Base.astro'
+import logo from './calepin-notes-logo.svg'
+import Scene from './Scene.astro'
+import HeroScene from './scenes/HeroScene.astro'
+import WriteScene from './scenes/WriteScene.astro'
+import OfflineScene from './scenes/OfflineScene.astro'
+import AgentScene from './scenes/AgentScene.astro'
+import DevicesScene from './scenes/DevicesScene.astro'
+import KeyboardScene from './scenes/KeyboardScene.astro'
+import ShareScene from './scenes/ShareScene.astro'
+import { format, messages } from '../i18n/messages'
+import { siteLinks, type Locale } from '../links'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const t = messages[locale]
+const scenes = t.scenes
+const links = siteLinks(brand)
+const otherLocale: Locale = locale === 'fr' ? 'en' : 'fr'
+// `?lang=fr`: Caddy sends a browser without French from `/` to `/en/`, except on this explicit choice.
+const otherLocaleUrl = otherLocale === 'fr' ? `${getRelativeLocaleUrl('fr')}?lang=fr` : getRelativeLocaleUrl('en')
+const requirements = format(t.hero.requirements, brand)
+const pastels = ['bg-mint', 'bg-lavender', 'bg-rose', 'bg-sun']
+const button =
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-pill px-6 text-base font-semibold transition-colors'
+const primary = `${button} bg-coral-deep text-cream hover:bg-cocoa`
+const secondary = `${button} border-2 border-outline bg-cream text-cocoa hover:bg-butter`
+---
+
+<Base locale={locale} title={format(t.meta.title, brand)} description={t.meta.description}>
+  <a
+    href="#main"
+    class="sr-only rounded-control bg-coral-deep px-4 py-2 text-cream focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
+  >
+    {t.nav.skip}
+  </a>
+
+  <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur">
+    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
+      <a href={getRelativeLocaleUrl(locale)} class="shrink-0">
+        <img src={logo.src} alt={brand.name} width="180" height="38" class="h-7 w-auto sm:h-9" />
+      </a>
+      <nav class="flex items-center gap-1 text-sm font-medium sm:gap-2">
+        <a href="#scenes" class="hidden rounded-pill px-3 py-2 hover:bg-butter md:inline-block">{t.nav.scenes}</a>
+        <a href="#download" class="hidden rounded-pill px-3 py-2 hover:bg-butter md:inline-block">{t.nav.download}</a>
+        <a href="#faq" class="hidden rounded-pill px-3 py-2 hover:bg-butter md:inline-block">{t.nav.faq}</a>
+        <a
+          href={otherLocaleUrl}
+          hreflang={otherLocale}
+          lang={otherLocale}
+          aria-label={t.nav.languageLabel}
+          class="rounded-pill px-3 py-2 hover:bg-butter"
+        >
+          {t.nav.language}
+        </a>
+        <a href={links.app} class="rounded-pill border-2 border-outline px-3 py-2 whitespace-nowrap hover:bg-butter sm:px-4">
+          {t.nav.openApp}
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="mx-auto max-w-6xl overflow-x-clip px-5 pt-12 pb-20 md:pt-20">
+      <div class="mx-auto max-w-3xl text-center">
+        <p class="inline-block rounded-pill bg-butter px-4 py-1 text-sm font-semibold">{t.hero.eyebrow}</p>
+        <h1 class="mt-6 text-4xl leading-tight font-black text-balance sm:text-5xl md:text-6xl">{t.hero.title}</h1>
+        <p class="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-cocoa-soft">{t.hero.lead}</p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+          <a href={links.download} class={primary} data-testid="download-macos">
+            <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
+            {t.hero.download}
+          </a>
+          <a href={links.app} class={secondary} data-testid="open-web">{t.hero.openWeb}</a>
+        </div>
+        <p class="mt-4 text-sm text-cocoa-soft">{requirements}</p>
+      </div>
+      <div aria-hidden="true" class="rise mx-auto mt-16 max-w-5xl">
+        <HeroScene mock={t.mock} />
+      </div>
+    </section>
+
+    <div id="scenes" class="scroll-mt-20 overflow-x-clip">
+      <Scene {...scenes.write} tint="mint">
+        <WriteScene mock={scenes.write.mock} />
+      </Scene>
+      <div class="bg-butter">
+        <Scene {...scenes.offline} tint="sun" reverse>
+          <OfflineScene mock={scenes.offline.mock} />
+        </Scene>
+      </div>
+      <Scene {...scenes.agents} tint="lavender">
+        <AgentScene agents={scenes.agents.mock} notes={t.mock.notes} />
+      </Scene>
+      <div class="bg-butter">
+        <Scene {...scenes.devices} tint="rose" reverse>
+          <DevicesScene mock={scenes.devices.mock} />
+        </Scene>
+      </div>
+      <Scene {...scenes.keyboard} tint="mint">
+        <KeyboardScene mock={scenes.keyboard.mock} />
+      </Scene>
+      <div class="bg-butter">
+        <Scene {...scenes.share} tint="lavender" reverse>
+          <ShareScene mock={scenes.share.mock} appDomain={brand.appDomain} />
+        </Scene>
+      </div>
+    </div>
+
+    <section class="mx-auto max-w-6xl px-5 py-20" aria-labelledby="features-title">
+      <h2 id="features-title" class="reveal text-center text-3xl font-extrabold sm:text-4xl">{t.features.title}</h2>
+      <ul class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {
+          t.features.items.map((item, index) => (
+            <li class="reveal rounded-[20px] border-2 border-outline p-5 transition-colors hover:bg-butter">
+              <span class={`block size-8 rounded-[10px] ${pastels[index % pastels.length]}`} aria-hidden="true" />
+              <h3 class="mt-3 text-lg font-extrabold">{item.title}</h3>
+              <p class="mt-1 text-sm leading-relaxed text-cocoa-soft">{item.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="bg-butter py-20" aria-labelledby="steps-title">
+      <div class="mx-auto max-w-6xl px-5">
+        <h2 id="steps-title" class="reveal text-center text-3xl font-extrabold sm:text-4xl">{t.steps.title}</h2>
+        <ol class="mt-10 grid gap-5 md:grid-cols-3">
+          {
+            t.steps.items.map((step, index) => (
+              <li class="reveal rounded-[24px] border-2 border-outline bg-cream p-6">
+                <span class={`grid size-12 place-items-center rounded-[14px] font-display text-2xl font-black ${pastels[index % pastels.length]}`}>
+                  {index + 1}
+                </span>
+                <h3 class="mt-4 text-xl font-extrabold">{step.title}</h3>
+                <p class="mt-2 leading-relaxed text-cocoa-soft">{step.text}</p>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section id="download" class="mx-auto grid max-w-6xl scroll-mt-20 gap-6 px-5 py-20 md:grid-cols-2">
+      <div class="reveal rounded-[24px] border-2 border-outline p-8">
+        <h2 class="text-3xl font-extrabold">{t.desktop.title}</h2>
+        <p class="mt-3 leading-relaxed text-cocoa-soft">{t.desktop.text}</p>
+        <a href={links.download} class={`${primary} mt-6`}>{t.hero.download}</a>
+        <p class="mt-3 text-sm text-cocoa-soft">{requirements}</p>
+        <details class="mt-6 rounded-card bg-butter p-4">
+          <summary class="cursor-pointer font-semibold">{t.desktop.firstLaunchTitle}</summary>
+          <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+            {t.desktop.firstLaunch.map((step) => <li>{step}</li>)}
+          </ol>
+        </details>
+        <a href={links.releases} class="mt-4 inline-block text-sm font-medium underline underline-offset-4">
+          {t.desktop.allReleases}
+        </a>
+      </div>
+      <div class="reveal rounded-[24px] border-2 border-outline p-8">
+        <h2 class="text-3xl font-extrabold">{t.web.title}</h2>
+        <p class="mt-3 leading-relaxed text-cocoa-soft">{t.web.text}</p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href={links.app} class={primary}>{t.hero.openWeb}</a>
+          <a href={links.signUp} class={secondary}>{t.web.signUp}</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="faq" class="mx-auto max-w-3xl scroll-mt-20 px-5 pb-20" aria-labelledby="faq-title">
+      <h2 id="faq-title" class="reveal text-center text-3xl font-extrabold sm:text-4xl">{t.faq.title}</h2>
+      <div class="mt-10 space-y-3">
+        {
+          t.faq.items.map((item) => (
+            <details class="reveal group rounded-[20px] border-2 border-outline p-5 open:bg-butter">
+              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+                {item.question}
+                <span
+                  aria-hidden="true"
+                  class="grid size-7 shrink-0 place-items-center rounded-full bg-butter text-lg transition-transform group-open:rotate-45 group-open:bg-cream"
+                >
+                  +
+                </span>
+              </summary>
+              <p class="mt-3 leading-relaxed text-cocoa-soft">{item.answer}</p>
+            </details>
+          ))
+        }
+      </div>
+    </section>
+
+    <section class="px-5 pb-20">
+      <div class="reveal mx-auto max-w-6xl rounded-[32px] bg-coral-deep px-6 py-14 text-center text-cream">
+        <h2 class="text-3xl font-black sm:text-5xl">{t.cta.title}</h2>
+        <p class="mt-4 text-lg">{t.cta.text}</p>
+        <div class="mt-8 flex flex-wrap justify-center gap-3">
+          <a href={links.download} class={`${button} bg-cream text-cocoa hover:bg-butter`}>{t.hero.download}</a>
+          <a href={links.app} class={`${button} border-2 border-cream text-cream hover:bg-cream hover:text-cocoa`}>
+            {t.hero.openWeb}
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t-2 border-outline">
+    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-cocoa-soft">
+      <p>{brand.name}</p>
+      <ul class="flex flex-wrap gap-x-5 gap-y-2">
+        <li><a href={links.legal('notice')} class="hover:underline">{t.footer.legal}</a></li>
+        <li><a href={links.legal('privacy')} class="hover:underline">{t.footer.privacy}</a></li>
+        <li><a href={links.legal('terms')} class="hover:underline">{t.footer.terms}</a></li>
+        <li><a href={links.repository} class="hover:underline">{t.footer.source}</a></li>
+      </ul>
+    </div>
+  </footer>
+</Base>

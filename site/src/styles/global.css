@@ -1,0 +1,208 @@
+@import 'tailwindcss';
+@import './brand.generated.css';
+
+@layer base {
+  html {
+    background-color: var(--color-cream);
+    color: var(--color-cocoa);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-coral);
+    outline-offset: 2px;
+  }
+}
+
+/*
+ * Animations, in CSS only (the site has no script).
+ *
+ * Each animated mockup sits in a `.loop`, which runs one clock: `--t` counts
+ * the seconds of a 12 s cycle (0 to 12), and `--fade` drops from 1 to 0 at the
+ * end of it. Every timed element computes its state from that clock and from
+ * its own start, `--at` (Tailwind `[--at:…]` classes: no inline style under the
+ * CSP). As they all read the same clock, they all start over together.
+ *
+ * When the clock does not run (reduced motion, bottom of the file), `--t` keeps
+ * its initial value, past the end of the cycle, and `--fade` stays at 1: every
+ * element shows its final state, still.
+ *
+ * These classes set plain properties, so a Tailwind utility on the same
+ * property (`translate-*`, `opacity-*`…) would win over them: the timed
+ * elements carry none (`src/styles/global.spec.ts`).
+ */
+@property --t {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 99;
+}
+
+@property --fade {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
+
+@layer components {
+  /* Sections and mockups rise into view as the page scrolls, where supported. */
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal ease-out both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+  }
+
+  /* Rises once the page has loaded (above the fold, where scrolling may never happen). */
+  .rise {
+    animation: reveal 0.9s ease-out 0.15s both;
+  }
+
+  .loop {
+    animation: clock 12s linear infinite;
+  }
+
+  /* Appears at `--at`, stays, then fades with the cycle. */
+  .appear {
+    --in: clamp(0, (var(--t) - var(--at, 0)) * 2.5, 1);
+    opacity: calc(var(--in) * var(--fade));
+    translate: 0 calc((1 - var(--in)) * 8px);
+  }
+
+  /* A line typed from left to right, from `--at`, in about a second. */
+  .type {
+    /* 25 whole steps, rounded on integers: `round(down, 1, 0.04)` gives 0.96 in floating point. */
+    --in: calc(round(down, clamp(0, (var(--t) - var(--at, 0)) / 1.1, 1) * 25, 1) / 25);
+    clip-path: inset(0 calc((1 - var(--in)) * 100%) 0 0);
+    opacity: var(--fade);
+  }
+
+  /* A card that drops into a list, pushing the others down (layout moves for half a second only). */
+  .slide-in {
+    --in: clamp(0, (var(--t) - var(--at, 0)) * 2, 1);
+    max-height: calc(var(--in) * 6rem);
+    opacity: calc(var(--in) * var(--fade));
+    scale: calc(0.96 + var(--in) * 0.04);
+  }
+
+  /* A light pulse on what just changed, fading over three seconds. */
+  .flash {
+    --glow: calc(clamp(0, (var(--t) - var(--at, 0)) * 8, 1) * clamp(0, 1 - (var(--t) - var(--at, 0) - 0.4) / 3, 1));
+    background-color: color-mix(in oklab, var(--color-mint) calc(var(--glow) * 100%), transparent);
+  }
+
+  /* Three states one after the other (offline scene): until 6.6 s, until 8.2 s, then to the end. */
+  .phase-1 {
+    opacity: calc(1 - clamp(0, (var(--t) - 6.6) * 10, 1));
+  }
+
+  .phase-2 {
+    opacity: calc(clamp(0, (var(--t) - 6.6) * 10, 1) - clamp(0, (var(--t) - 8.2) * 10, 1));
+  }
+
+  .phase-3 {
+    opacity: clamp(0, (var(--t) - 8.2) * 10, 1);
+  }
+
+  /* A dot travelling from one device to the other, from 3.8 s to 6.2 s. */
+  .travel {
+    left: calc(clamp(0, (var(--t) - 3.8) / 2.4, 1) * 100%);
+    opacity: calc(clamp(0, (var(--t) - 3.6) * 5, 1) * clamp(0, (6.6 - var(--t)) * 5, 1));
+  }
+
+  /* The highlighted row of the palette: one row down at 3.6 s, back up at 6.6 s. */
+  .palette-pick {
+    translate: 0 calc((clamp(0, var(--t) - 3.6, 1) - clamp(0, (var(--t) - 6.6) / 0.8, 1)) * 100%);
+  }
+
+  /* A key pressed at `--at`, for 0.3 s. */
+  .press {
+    --down: calc(clamp(0, (var(--t) - var(--at, 0)) * 10, 1) * clamp(0, (var(--at, 0) + 0.3 - var(--t)) * 10, 1));
+    translate: 0 calc(var(--down) * 3px);
+    box-shadow: 0 calc((1 - var(--down)) * 3px) 0 var(--color-outline);
+  }
+
+  /* A switch turned on at `--at`, off with the end of the cycle; its knob reads the same `--on`. */
+  .switch-on {
+    --on: calc(clamp(0, (var(--t) - var(--at, 0)) * 8, 1) * var(--fade));
+    background-color: color-mix(in oklab, var(--color-coral-deep) calc(var(--on) * 100%), var(--color-outline));
+  }
+
+  .switch-knob {
+    translate: calc(var(--on) * 1rem) 0;
+  }
+
+  /* Text caret. */
+  .caret {
+    animation: blink 1.1s steps(1, end) infinite;
+  }
+
+  /* Slow drift of the decorative sheets behind the hero window. */
+  .drift {
+    animation: drift 9s ease-in-out infinite alternate;
+  }
+
+  .drift-reverse {
+    animation: drift 11s ease-in-out infinite alternate-reverse;
+  }
+}
+
+@keyframes clock {
+  0% {
+    --t: 0;
+    --fade: 1;
+  }
+  90% {
+    --fade: 1;
+  }
+  96% {
+    --fade: 0;
+  }
+  100% {
+    --t: 12;
+    --fade: 0;
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(40px) scale(0.98);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* `transform`: the sheets keep their Tailwind `translate` and `rotate` offsets. */
+@keyframes drift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+}
