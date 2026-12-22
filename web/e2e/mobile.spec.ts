@@ -304,6 +304,20 @@ test.describe('narrow phone', () => {
     expect(await smallest()).toBeGreaterThanOrEqual(16)
   })
 
+  test('fades the side of the edit bar that hides buttons', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    await page.getByRole('button', { name: 'New note', exact: true }).tap()
+    await content(page).tap()
+    const toolbar = editBar(page).getByRole('toolbar', { name: 'Editing' })
+    await expect(toolbar).toHaveClass(/mask-r-from/)
+    await expect(toolbar).not.toHaveClass(/mask-l-from/)
+
+    await toolbar.evaluate((element) => element.scrollTo({ left: element.scrollWidth }))
+
+    await expect(toolbar).toHaveClass(/mask-l-from/)
+    await expect(toolbar).not.toHaveClass(/mask-r-from/)
+  })
+
   test('never scrolls the page sideways', async ({ page }) => {
     await signIn(page, email, { goto: true })
     await expectNoSidewaysScroll(page)

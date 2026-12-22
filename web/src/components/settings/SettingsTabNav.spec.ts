@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { testI18n } from '@/test/i18n'
@@ -11,7 +11,10 @@ async function mountNav(tabs: readonly SettingsTab[], current: SettingsTab) {
     routes: [{ path: '/settings/:tab', name: 'settings', component: { render: () => null } }],
   })
   await router.push(`/settings/${current}`)
-  const wrapper = mount(SettingsTabNav, { props: { tabs, current }, global: { plugins: [testI18n(), router] } })
+  const wrapper = mount(SettingsTabNav, {
+    props: { tabs, current },
+    global: { plugins: [testI18n(), router] },
+  })
   await flushPromises()
   return wrapper
 }
@@ -42,4 +45,13 @@ test('renders nothing to pick from an empty list', async () => {
   const wrapper = await mountNav([], 'account')
 
   expect(wrapper.findAll('a')).toHaveLength(0)
+})
+
+test('fades the side where more tabs follow', async () => {
+  const width = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(500)
+
+  const wrapper = await mountNav(SETTINGS_TABS, 'account')
+
+  expect(wrapper.get('ul').classes()).toContain('mask-r-from-90%')
+  width.mockRestore()
 })
