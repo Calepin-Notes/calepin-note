@@ -19,6 +19,8 @@ interface ItemProps {
   snippet?: string | null
   blinking?: boolean
   shared?: boolean
+  compact?: boolean
+  selectable?: boolean
 }
 
 // Rows share one minute clock: a row left mounted would keep it running.
@@ -340,4 +342,36 @@ test('refreshes the relative date as time passes', async () => {
   expect(wrapper.get('time').text()).toBe('6 min. ago')
   wrapper.unmount()
   vi.useRealTimers()
+})
+
+test('compact: the date and the excerpt share a line, without a checkbox', () => {
+  const wrapper = mountItem({
+    note: summaryFixture({ title: 'Groceries', body: 'Bread' }),
+    compact: true,
+    selectable: false,
+  })
+
+  expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
+  const excerpt = wrapper.get('[data-testid="note-excerpt"]')
+  expect(excerpt.text()).toBe('Bread')
+  expect(excerpt.element.parentElement?.querySelector('time')).not.toBeNull()
+  expect(titleButton(wrapper).attributes('aria-pressed')).toBeUndefined()
+})
+
+test('compact: the path is a text, so that every tap means the note', () => {
+  const wrapper = mountItem({ compact: true, path: 'Work / Plans' })
+
+  expect(wrapper.text()).toContain('Work / Plans')
+  expect(wrapper.find('button[aria-label^="Show notebook"]').exists()).toBe(false)
+})
+
+test('compact: the tags and the status follow on their own line', () => {
+  const wrapper = mountItem({
+    compact: true,
+    note: summaryFixture({ title: 'Groceries', status: 'active' }),
+    tags: [tagFixture({ name: 'idea' })],
+  })
+
+  expect(wrapper.text()).toContain('Active')
+  expect(wrapper.text()).toContain('idea')
 })

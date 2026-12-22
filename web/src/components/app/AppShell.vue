@@ -52,7 +52,9 @@ const showsList = computed(() =>
 )
 const showsEditor = computed(() => !isPhone.value || stack.pane.value === 'editor')
 /** Phone: the "New note" button floats over the notebooks and the list. */
-const showsNewNote = computed(() => isPhone.value && !showsEditor.value && allowsNewNotes(navigation.view))
+const showsNewNote = computed(
+  () => isPhone.value && !showsEditor.value && !navigation.selecting && allowsNewNotes(navigation.view)
+)
 /** Where the skip link lands: the id and a programmatic focus stop for that column only. */
 const mainColumn = computed(() => mainContentColumn(isPhone.value ? stack.pane.value : null, showsList.value))
 const skipTarget = (column: ShellColumn) =>
@@ -98,12 +100,17 @@ watch(
       v-if="showsList"
       v-bind="skipTarget('list')"
       :aria-label="t('notes.list.label')"
-      class="flex min-h-0 shrink-0 flex-col gap-1 bg-cream pt-2 max-md:flex-1 md:w-(--width)"
+      class="flex min-h-0 shrink-0 flex-col gap-1 bg-cream pt-2 max-md:flex-1 max-md:pt-1 md:w-(--width)"
       :style="{ '--width': `${layout.columns.list.width}px` }"
       data-testid="list-column"
     >
-      <ColumnHeaderButton class="mx-2" column="sidebar" :stacked="isPhone" @back="stack.back" />
-      <NoteList />
+      <ColumnHeaderButton v-if="!isPhone" class="mx-2" column="sidebar" :stacked="false" />
+      <!-- Phone: the back button opens the title's row, saving a row. -->
+      <NoteList>
+        <template v-if="isPhone" #header-start>
+          <ColumnHeaderButton column="sidebar" stacked @back="stack.back" />
+        </template>
+      </NoteList>
     </section>
     <ColumnResizer
       v-if="showsList && !isPhone"

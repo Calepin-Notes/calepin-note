@@ -111,3 +111,27 @@ test('a phone keeps the templates only: the new note button floats elsewhere', (
   expect(wrapper.find('[data-testid="new-note-menu"]').exists()).toBe(true)
   vi.unstubAllGlobals()
 })
+
+test('a phone enters the selection mode and leaves it with Done', async () => {
+  stubScreen(390)
+  await useNotesStore().create(inboxId)
+  const wrapper = mountWithStores(NoteListToolbar)
+  const start = () => wrapper.find('button[aria-label="Select notes"]')
+  await eventually(() => expect(start().exists()).toBe(true))
+
+  await start().trigger('click')
+
+  expect(useNavigationStore().selecting).toBe(true)
+  expect(start().exists()).toBe(false)
+  await wrapper.get('[data-testid="selection-done"]').trigger('click')
+  expect(useNavigationStore().selecting).toBe(false)
+  vi.unstubAllGlobals()
+})
+
+test('a phone has nothing to select in an empty list', () => {
+  stubScreen(390)
+  const wrapper = mountWithStores(NoteListToolbar)
+
+  expect(wrapper.find('button[aria-label="Select notes"]').exists()).toBe(false)
+  vi.unstubAllGlobals()
+})

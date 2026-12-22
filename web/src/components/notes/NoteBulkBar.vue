@@ -73,7 +73,7 @@ async function addTag() {
         }}</BaseButton>
       </div>
     </template>
-    <template v-else>
+    <div v-else class="flex flex-col gap-2 max-md:grid max-md:grid-cols-2">
       <BaseSearchSelect
         :model-value="moveTarget"
         :label="t('notes.bulk.moveTo')"
@@ -88,12 +88,14 @@ async function addTag() {
         placeholder="—"
         @update:model-value="setStatus"
       />
-      <form class="flex flex-wrap items-end gap-2" @submit.prevent="addTag">
+      <form class="flex flex-wrap items-end gap-2 max-md:col-span-2" @submit.prevent="addTag">
         <BaseTextField v-model="tagName" class="min-w-0 flex-1" :label="t('notes.bulk.addTag')" />
         <BaseButton type="submit" variant="secondary">{{ t('notes.bulk.apply') }}</BaseButton>
       </form>
-      <BaseButton variant="secondary" @click="notes.trash(ids)">{{ t('notes.bulk.trash') }}</BaseButton>
-    </template>
+      <BaseButton variant="secondary" class="max-md:col-span-2" @click="notes.trash(ids)">{{
+        t('notes.bulk.trash')
+      }}</BaseButton>
+    </div>
     <ConfirmDialog
       v-model:open="confirmDelete"
       :title="t('notes.confirm.deleteForeverTitle')"

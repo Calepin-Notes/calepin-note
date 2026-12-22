@@ -18,10 +18,14 @@ export interface VirtualNoteListOptions {
   ids: Ref<readonly string[]>
   /** The open note, kept in view. */
   activeId: Ref<string | null>
+  /** Height of a row before it is measured. */
+  estimate?: Ref<number>
 }
 
 /** Height of a row before it is measured (title, excerpt, date line). */
 export const noteRowEstimate = 96
+/** The same on a phone, whose rows put the date and the excerpt on one line. */
+export const phoneNoteRowEstimate = 60
 /** Space between rows, in pixels (the list's `gap-1`). */
 export const noteRowGap = 4
 /** Rows rendered beyond the visible ones, on each side. */
@@ -31,12 +35,12 @@ const initialRect = { width: 320, height: 960 }
 /** Selector of the control that opens a row's note. */
 const openSelector = '[data-note-open]'
 
-export function useVirtualNoteList({ scroller, ids, activeId }: VirtualNoteListOptions) {
+export function useVirtualNoteList({ scroller, ids, activeId, estimate }: VirtualNoteListOptions) {
   const virtualizer = useVirtualizer<HTMLElement, Element>(
     computed(() => ({
       count: ids.value.length,
       getScrollElement: () => scroller.value,
-      estimateSize: () => noteRowEstimate,
+      estimateSize: () => estimate?.value ?? noteRowEstimate,
       getItemKey: (index: number) => ids.value[index] ?? index,
       overscan: noteRowOverscan,
       gap: noteRowGap,

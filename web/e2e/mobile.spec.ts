@@ -206,6 +206,38 @@ test.describe('phone header', () => {
       page.getByTestId('note-list').getByRole('button', { name: 'From the notebooks' })
     ).toBeVisible()
   })
+
+  test('selects several notes and moves them to the trash', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+    const stamp = Date.now()
+    const row = (title: string) =>
+      page.getByTestId('note-list').getByRole('button', { name: `${title} ${stamp}` })
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    for (const title of ['Keep', 'Drop one', 'Drop two']) {
+      await page.getByRole('button', { name: 'New note', exact: true }).tap()
+      await panel(page).getByRole('textbox', { name: 'Title' }).fill(`${title} ${stamp}`)
+      await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+      await page.getByRole('button', { name: 'Back to notes' }).tap()
+    }
+    await expect(list(page).getByRole('checkbox')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Select notes' }).tap()
+    await expect(page.getByRole('button', { name: 'New note', exact: true })).toBeHidden()
+    await row('Drop one').tap()
+    await row('Drop two').tap()
+    await expect(page.getByTestId('bulk-bar')).toContainText('2 selected')
+    await expectNoSidewaysScroll(page)
+    await page.getByTestId('bulk-bar').getByRole('button', { name: 'Move to trash' }).tap()
+    await expect(row('Drop one')).toBeHidden()
+    await page.getByRole('button', { name: 'Done' }).tap()
+    await expect(list(page).getByRole('checkbox')).toHaveCount(0)
+
+    await page.goto('/')
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await expect(row('Keep')).toBeVisible()
+    await expect(row('Drop one')).toBeHidden()
+    await expect(row('Drop two')).toBeHidden()
+  })
 })
 
 test.describe('narrow phone', () => {

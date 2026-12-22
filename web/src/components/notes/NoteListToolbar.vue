@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { SquarePen } from 'lucide-vue-next'
+import { ListChecks, SquarePen } from 'lucide-vue-next'
 import { allowsNewNotes } from '@/helpers/note_filters'
 import { useScreen } from '@/composables/useScreen'
 import { useViewTitle } from '@/composables/useViewTitle'
@@ -21,19 +21,30 @@ const { isPhone } = useScreen()
 
 const inTrash = computed(() => navigation.view.kind === 'trash')
 const canCreate = computed(() => allowsNewNotes(navigation.view))
+/** Phone: the way into the selection mode, whose « Done » replaces the other actions. */
+const selecting = computed(() => isPhone.value && navigation.selecting)
 const count = computed(() => navigation.visibleNotes.length)
 </script>
 
 <template>
   <div class="flex flex-col gap-2">
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 max-md:gap-0">
+      <slot name="start" />
       <div class="min-w-0 flex-1">
         <h2 class="truncate text-base font-semibold" data-testid="list-title">{{ title }}</h2>
         <p class="text-xs text-cocoa-soft" data-testid="list-count">
           {{ t('notes.list.count', count) }}
         </p>
       </div>
-      <div v-if="canCreate" class="flex items-center" :data-tour="isPhone ? undefined : 'new-note'">
+      <BaseButton
+        v-if="selecting"
+        variant="secondary"
+        data-testid="selection-done"
+        @click="navigation.setSelecting(false)"
+      >
+        {{ t('notes.list.selectionDone') }}
+      </BaseButton>
+      <div v-else-if="canCreate" class="flex items-center" :data-tour="isPhone ? undefined : 'new-note'">
         <BaseIconButton
           v-if="!isPhone"
           :label="t('notes.list.newNote')"
@@ -52,8 +63,17 @@ const count = computed(() => navigation.visibleNotes.length)
       >
         {{ t('notes.list.emptyTrashAction') }}
       </BaseButton>
+      <BaseIconButton
+        v-if="isPhone && !selecting && count > 0"
+        :label="t('notes.list.startSelection')"
+        @click="navigation.setSelecting(true)"
+      >
+        <ListChecks class="size-4" aria-hidden="true" />
+      </BaseIconButton>
     </div>
-    <NoteSearchField />
-    <NoteSortMenu v-model="navigation.sortMode" />
+    <div class="flex flex-col gap-2 max-md:flex-row max-md:items-center max-md:gap-1">
+      <NoteSearchField class="max-md:min-w-0 max-md:flex-1" />
+      <NoteSortMenu v-model="navigation.sortMode" :icon-only="isPhone" />
+    </div>
   </div>
 </template>

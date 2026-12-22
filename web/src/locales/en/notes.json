@@ -111,7 +111,10 @@
       "openPath": "Show notebook {path}",
       "emptyTrashAction": "Empty trash",
       "emptyConflicts": "No conflicts to resolve.",
-      "agentUnread": "Written by an agent"
+      "agentUnread": "Written by an agent",
+      "sortedBy": "Sort by: {mode}",
+      "startSelection": "Select notes",
+      "selectionDone": "Done"
     },
     "search": {
       "label": "Search notes",
