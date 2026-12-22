@@ -131,9 +131,17 @@ defineExpose({ show })
       v-if="open"
       :id="menuId"
       role="menu"
-      class="absolute z-20 mt-1 min-w-48 rounded-control border border-outline bg-white p-1 shadow-float"
+      class="absolute z-20 mt-1 min-w-48 max-md:max-h-96 max-md:overflow-y-auto rounded-control border border-outline bg-white p-1 shadow-float"
       :class="props.align === 'left' ? 'left-0' : 'right-0'"
     >
+      <!-- Text about the menu (whose account…): not an item, so the trigger's label should tell it too. -->
+      <li
+        v-if="$slots.header"
+        role="none"
+        class="mb-1 max-w-72 border-b border-outline px-2 py-1.5 text-xs wrap-anywhere text-cocoa-soft"
+      >
+        <slot name="header" />
+      </li>
       <li v-for="item in props.items" :key="item.key" role="none">
         <button
           type="button"

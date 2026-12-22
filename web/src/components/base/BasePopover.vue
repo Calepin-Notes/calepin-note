@@ -9,9 +9,14 @@ import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
 interface Props {
   /** Accessible name of the trigger button. */
   label: string
+  /**
+   * What the panel is aligned on: its button, or the nearest positioned
+   * ancestor (a full-width bar, so the panel stays on a narrow screen).
+   */
+  anchor?: 'button' | 'container'
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { anchor: 'button' })
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
@@ -49,11 +54,16 @@ async function show() {
   if (!open.value) await toggle()
 }
 
-defineExpose({ show })
+defineExpose({ show, close })
 </script>
 
 <template>
-  <div ref="root" class="relative" @keydown.escape.stop="close(true)" @focusout="onFocusOut">
+  <div
+    ref="root"
+    :class="{ relative: props.anchor === 'button' }"
+    @keydown.escape.stop="close(true)"
+    @focusout="onFocusOut"
+  >
     <button
       ref="trigger"
       type="button"
@@ -72,7 +82,8 @@ defineExpose({ show })
       ref="panel"
       role="dialog"
       :aria-label="props.label"
-      class="absolute right-0 z-20 mt-1 flex w-72 flex-col gap-2 rounded-control border border-outline bg-white p-3 text-ui shadow-float"
+      class="absolute z-20 mt-1 flex w-72 flex-col gap-2 rounded-control border border-outline bg-white p-3 text-ui shadow-float"
+      :class="props.anchor === 'button' ? 'right-0' : 'right-2'"
     >
       <slot />
     </div>

@@ -23,6 +23,23 @@
     line-height: var(--leading-ui);
   }
 
+  /*
+   * Phone: iOS Safari zooms the page into a field whose text is under 16px.
+   * The size tokens are raised on the fields themselves, so the utilities
+   * they carry follow.
+   */
+  @media (width < 48rem) and (pointer: coarse) {
+    input,
+    select,
+    textarea,
+    .cm-editor {
+      --text-ui: 1rem;
+      --text-sm: 1rem;
+      --text-xs: 1rem;
+      font-size: 1rem;
+    }
+  }
+
   h1,
   h2,
   h3 {

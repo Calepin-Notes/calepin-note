@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import type { Component } from 'vue'
+import { ref, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Info, Keyboard, NotebookText, Palette, Sparkles, UserRound, Wrench } from 'lucide-vue-next'
+import { useScrollEdges } from '@/composables/useScrollEdges'
 import { settingsRoute, type SettingsTab } from '@/helpers/settings_tabs'
 
 interface Props {
@@ -17,6 +18,8 @@ interface Props {
  */
 const props = defineProps<Props>()
 const { t } = useI18n()
+const list = ref<HTMLElement | null>(null)
+const { fade } = useScrollEdges(list)
 
 const icons: Record<SettingsTab, Component> = {
   account: UserRound,
@@ -31,7 +34,11 @@ const icons: Record<SettingsTab, Component> = {
 
 <template>
   <nav :aria-label="t('settings.tabs.nav')" class="shrink-0 md:w-48" data-testid="settings-tabs">
-    <ul class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:overflow-visible md:px-0">
+    <ul
+      ref="list"
+      class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:overflow-visible md:px-0"
+      :class="fade"
+    >
       <li v-for="tab in props.tabs" :key="tab" class="shrink-0">
         <RouterLink
           :to="settingsRoute(tab)"

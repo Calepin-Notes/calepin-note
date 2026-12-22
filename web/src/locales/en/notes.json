@@ -111,7 +111,10 @@
       "openPath": "Show notebook {path}",
       "emptyTrashAction": "Empty trash",
       "emptyConflicts": "No conflicts to resolve.",
-      "agentUnread": "Written by an agent"
+      "agentUnread": "Written by an agent",
+      "sortedBy": "Sort by: {mode}",
+      "startSelection": "Select notes",
+      "selectionDone": "Done"
     },
     "search": {
       "label": "Search notes",
@@ -154,7 +157,8 @@
       "trashed": "In the trash since {date}",
       "updated": "Modified {date}",
       "copyTitle": "{title} (copy)",
-      "history": "Revision history"
+      "history": "Revision history",
+      "details": "Details"
     },
     "confirm": {
       "cancel": "Cancel",

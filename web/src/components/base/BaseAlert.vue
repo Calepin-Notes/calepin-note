@@ -3,23 +3,28 @@ import { CircleAlert, Info } from 'lucide-vue-next'
 
 interface Props {
   tone?: 'info' | 'error'
+  /** One-row banner: no vertical padding, its touch targets set the height. */
+  dense?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { tone: 'info' })
+const props = withDefaults(defineProps<Props>(), { tone: 'info', dense: false })
 </script>
 
 <template>
   <div
     :role="props.tone === 'error' ? 'alert' : 'status'"
-    class="flex items-start gap-2 rounded-control border px-3 py-2 text-ui"
-    :class="props.tone === 'error' ? 'border-rose bg-rose/40' : 'border-outline bg-butter'"
+    class="flex gap-2 rounded-control border px-3 text-ui"
+    :class="[
+      props.tone === 'error' ? 'border-rose bg-rose/40' : 'border-outline bg-butter',
+      props.dense ? 'items-center' : 'items-start py-2',
+    ]"
   >
     <component
       :is="props.tone === 'error' ? CircleAlert : Info"
-      class="mt-0.5 size-4 shrink-0"
-      :class="props.tone === 'error' ? 'text-coral-deep' : 'text-cocoa'"
+      class="size-4 shrink-0"
+      :class="[props.tone === 'error' ? 'text-coral-deep' : 'text-cocoa', { 'mt-0.5': !props.dense }]"
       aria-hidden="true"
     />
-    <div><slot /></div>
+    <div :class="{ 'min-w-0 flex-1': props.dense }"><slot /></div>
   </div>
 </template>

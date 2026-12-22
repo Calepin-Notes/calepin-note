@@ -37,6 +37,8 @@ export const useNavigationStore = defineStore('navigation', () => {
   const noteRequests = ref(0)
   const viewRequests = ref(0)
   const checkedIds = ref<Set<string>>(new Set())
+  /** Phone: the list shows its checkboxes, and a tap checks a note instead of opening it. */
+  const selecting = ref(false)
   const sortMode = useStoredRef(() => preferenceKey(library.userId, 'notes.sort'), parseSortMode)
   const workspaceId = useStoredRef(
     () => preferenceKey(library.userId, 'notebooks.workspace'),
@@ -145,7 +147,7 @@ export const useNavigationStore = defineStore('navigation', () => {
 
   function applyView(next: NoteView): void {
     view.value = next
-    checkedIds.value = new Set()
+    setSelecting(false)
   }
 
   /** Shows a view the user chose. */
@@ -167,7 +169,7 @@ export const useNavigationStore = defineStore('navigation', () => {
   function reset(): void {
     view.value = { kind: 'all' }
     openNoteId.value = null
-    checkedIds.value = new Set()
+    setSelecting(false)
   }
 
   function toggleExpanded(id: string): void {
@@ -190,6 +192,12 @@ export const useNavigationStore = defineStore('navigation', () => {
     const next = new Set(checkedIds.value)
     if (!next.delete(id)) next.add(id)
     checkedIds.value = next
+  }
+
+  /** Enters or leaves the selection mode of a phone; either way, nothing is checked. */
+  function setSelecting(active: boolean): void {
+    selecting.value = active
+    checkedIds.value = new Set()
   }
 
   function setAllChecked(checked: boolean): void {
@@ -220,6 +228,7 @@ export const useNavigationStore = defineStore('navigation', () => {
     noteRequests,
     viewRequests,
     checkedIds,
+    selecting,
     sortMode,
     workspaceId,
     workspaceScope,
@@ -240,6 +249,7 @@ export const useNavigationStore = defineStore('navigation', () => {
     enterWorkspace,
     leaveWorkspace,
     toggleChecked,
+    setSelecting,
     setAllChecked,
   }
 })

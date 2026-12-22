@@ -2,8 +2,9 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
-import { ChevronDown } from 'lucide-vue-next'
+import { ChevronDown, LayoutTemplate } from 'lucide-vue-next'
 import { settingsRoute } from '@/helpers/settings_tabs'
+import { useScreen } from '@/composables/useScreen'
 import { applyTemplateErrorKeys, useNoteTemplates } from '@/composables/useNoteTemplates'
 import { useTemplatesStore } from '@/stores/templates'
 import BaseMenu, { type MenuItem } from '@/components/base/BaseMenu.vue'
@@ -13,11 +14,13 @@ import BaseMenu, { type MenuItem } from '@/components/base/BaseMenu.vue'
  * the note from one of the user's templates, or from the gallery (opens the
  * picker on it) unless the user hid it. Past a few templates, "More
  * templates…" opens the picker. With neither templates nor gallery, it
- * leads to the templates settings.
+ * leads to the templates settings. On a phone it stands alone (the "New
+ * note" button floats): a templates icon replaces the arrow.
  */
 const { t } = useI18n()
 const router = useRouter()
 const templates = useTemplatesStore()
+const { isPhone } = useScreen()
 const { applyTemplate } = useNoteTemplates()
 
 const galleryKey = 'gallery'
@@ -72,6 +75,8 @@ async function createFromTemplate(templateId: string): Promise<void> {
     data-testid="new-note-menu"
     @select="onSelect"
   >
-    <template #trigger><ChevronDown class="size-4" aria-hidden="true" /></template>
+    <template #trigger
+      ><component :is="isPhone ? LayoutTemplate : ChevronDown" class="size-4" aria-hidden="true"
+    /></template>
   </BaseMenu>
 </template>

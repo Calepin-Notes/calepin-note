@@ -337,3 +337,29 @@ test('runs the tour over the notes screen, anchored on its controls', async () =
   const anchors = ['new-note', 'new-notebook', 'search', 'statuses', 'tags', 'sync', 'settings']
   expect(anchors.filter((name) => !wrapper.find(`[data-tour="${name}"]`).exists())).toEqual([])
 })
+
+const floatingButton = (wrapper: VueWrapper) => wrapper.find('button[data-testid="new-note"].absolute')
+
+test('a phone floats the new note button over the notebooks and the list, not over the note', async () => {
+  stubScreen(390)
+  const wrapper = mountWithStores(AppShell)
+  expect(floatingButton(wrapper).exists()).toBe(true)
+
+  await floatingButton(wrapper).trigger('click')
+
+  await eventually(() => expect(columns(wrapper).editor).toBe(true))
+  expect(floatingButton(wrapper).exists()).toBe(false)
+})
+
+test('a phone has no new note button in the trash', async () => {
+  stubScreen(390)
+  const wrapper = mountWithStores(AppShell)
+
+  useNavigationStore().show({ kind: 'trash' })
+
+  await eventually(() => expect(floatingButton(wrapper).exists()).toBe(false))
+})
+
+test('a wide screen has no floating button', () => {
+  expect(floatingButton(mountWithStores(AppShell)).exists()).toBe(false)
+})

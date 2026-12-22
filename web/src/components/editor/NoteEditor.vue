@@ -152,6 +152,21 @@ const showsTable = computed(
 /** The edit bar shows while the editor has the focus, hence while the keyboard is out. */
 const showsEditBar = computed(() => editBar.enabled.value && !props.readOnly && focusWithin.value)
 
+/** Height of the edit bar, alone or with the table tools above it. */
+const editBarHeights = { alone: 56, withTable: 112 }
+
+/**
+ * Room kept free under the text for the edit bar and, where it covers the
+ * page instead of resizing it (iOS), the keyboard below the bar (issue #55).
+ */
+const editBarRoom = computed(() =>
+  showsEditBar.value
+    ? editBar.bottom.value + (inTable.value ? editBarHeights.withTable : editBarHeights.alone)
+    : 0
+)
+// The keyboard comes out after the tap: the cursor's line is shown again above it.
+watch(editBarRoom, (room) => room > 0 && editor.revealCursor(), { flush: 'post' })
+
 function run(command: Command): void {
   editor.run(command)
 }
@@ -185,7 +200,7 @@ defineExpose({ revealLines: editor.revealLines, topLine: editor.topLine })
     <div
       ref="host"
       class="min-h-0 flex-1 overflow-hidden"
-      :class="{ 'pb-14': showsEditBar && !inTable, 'pb-28': showsEditBar && inTable }"
+      :style="{ paddingBottom: editBarRoom ? `${editBarRoom}px` : undefined }"
       @scroll.capture="onScroll"
     ></div>
     <SelectionToolbar

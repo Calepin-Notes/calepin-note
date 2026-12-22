@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // jsdom: happy-dom drops the first element DOMPurify returns, which breaks the preview.
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { EditorView } from '@codemirror/view'
 import {
   cleanUpLibraryTest,
@@ -10,6 +10,7 @@ import {
 } from '@/test/components'
 import { useLocalDatabase } from '@/db/session'
 import { eventually, storedNote } from '@/test/library'
+import { stubScreen } from '@/test/media'
 import type { NoteSummary } from '@/helpers/note_summary'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -22,11 +23,16 @@ let inboxId: string
 let noteId: string
 
 beforeEach(async () => {
+  // jsdom has no `matchMedia`, which would read as a phone.
+  stubScreen(1280)
   inboxId = await startLibraryWithInbox()
   noteId = (await useNotesStore().create(inboxId)).id
   await eventually(() => expect(useNotesStore().byId.has(noteId)).toBe(true))
 })
-afterEach(cleanUpLibraryTest)
+afterEach(async () => {
+  await cleanUpLibraryTest()
+  vi.unstubAllGlobals()
+})
 
 function current(): NoteSummary {
   const note = useNotesStore().byId.get(noteId)
@@ -268,4 +274,22 @@ test('offers a template on an empty note until something is typed', async () => 
   await titleInput(wrapper).setValue('Typed')
 
   expect(wrapper.find('[data-testid="empty-note-template"]').exists()).toBe(false)
+})
+
+test('a phone folds the fields into the details and leaves the date to them', async () => {
+  stubScreen(390)
+  const wrapper = await openNote()
+
+  expect(wrapper.find('[data-testid="note-details"]').exists()).toBe(true)
+  expect(wrapper.find('select').exists()).toBe(false)
+  expect(wrapper.text()).not.toContain('Modified')
+})
+
+test('a phone still tells that the note is in the trash', async () => {
+  stubScreen(390)
+  await useNotesStore().trash([noteId])
+  await eventually(() => expect(current().trashed_at).not.toBeNull())
+  const wrapper = await openNote()
+
+  expect(wrapper.text()).toContain('In the trash since')
 })

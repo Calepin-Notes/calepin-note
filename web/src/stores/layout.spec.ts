@@ -63,3 +63,13 @@ test('ignores a damaged list of folded sections', () => {
 
   expect(useLayoutStore().isSectionCollapsed('tags')).toBe(false)
 })
+
+test("the open note's details are folded at first, then as the user left them", async () => {
+  expect(useLayoutStore().noteDetailsOpen).toBe(false)
+  useLayoutStore().noteDetailsOpen = true
+  await nextTick()
+
+  setActivePinia(createPinia())
+
+  expect(useLayoutStore().noteDetailsOpen).toBe(true)
+})

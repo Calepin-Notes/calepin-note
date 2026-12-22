@@ -22,6 +22,7 @@ import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
 import AttachmentNotice from '@/components/app/AttachmentNotice.vue'
 import CopyNotice from '@/components/app/CopyNotice.vue'
 import PluginNotice from '@/components/plugins/PluginNotice.vue'
+import PhoneHeader from '@/components/app/PhoneHeader.vue'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
 import SyncIndicator from '@/components/app/SyncIndicator.vue'
 import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
@@ -49,14 +50,13 @@ const presenting = computed(() => route.name === PRESENTATION_ROUTE)
 const hidesHeader = computed(() => presenting.value || (editor.focusMode && route.name === 'home'))
 const { isPhone } = useScreen()
 const syncPlacement = useSyncPlacement()
-/**
- * Phone, past the sidebar (note list, editor): the header keeps the logo and
- * the sync status, leaving the room to the notes; account, language and the
- * e-mail banner stay on the sidebar step (SPEC §8.1).
- */
-const compactHeader = computed(
-  () => isPhone.value && route.name === 'home' && paneFromQuery(route.query) !== 'sidebar'
-)
+/** Phone: the e-mail banner may be dismissed, until the app is opened again. */
+const bannerDismissed = ref(false)
+/** On a phone, past the sidebar step, the room goes to the notes (SPEC §8.1). */
+const showsEmailBanner = computed(() => {
+  if (!auth.user || auth.user.emailVerified || presenting.value) return false
+  return !isPhone.value || (!bannerDismissed.value && paneFromQuery(route.query) === 'sidebar')
+})
 
 const { loadFailed, retrying, open: openLibrary, retry, close: closeLocalSession } = useLocalSession()
 
@@ -122,30 +122,36 @@ watch(
 <template>
   <div v-if="auth.user" class="flex h-dvh flex-col p-safe-edge">
     <SkipLink v-if="!presenting" />
+    <PhoneHeader
+      v-if="isPhone && !hidesHeader"
+      :email="auth.user.email"
+      :searchable="route.name === 'home' && library.ready"
+      @logout="openLogout"
+    />
     <header
-      v-if="!hidesHeader"
+      v-else-if="!hidesHeader"
       class="flex flex-wrap items-center justify-between gap-3 border-b border-outline bg-cream px-3 py-1"
     >
       <BrandLogo />
       <div class="flex flex-wrap items-center gap-3">
         <SyncIndicator v-if="!syncPlacement.inSidebar.value" />
-        <template v-if="!compactHeader">
-          <span class="text-xs break-all text-cocoa-soft">{{
-            t('app.shell.signedInAs', { email: auth.user.email })
-          }}</span>
-          <LocaleSwitcher />
-          <BaseButton variant="secondary" @click="openLogout">
-            <LogOut class="size-4" aria-hidden="true" />
-            {{ t('auth.logout') }}
-          </BaseButton>
-        </template>
+        <span class="text-xs break-all text-cocoa-soft">{{
+          t('app.shell.signedInAs', { email: auth.user.email })
+        }}</span>
+        <LocaleSwitcher />
+        <BaseButton variant="secondary" @click="openLogout">
+          <LogOut class="size-4" aria-hidden="true" />
+          {{ t('auth.logout') }}
+        </BaseButton>
       </div>
     </header>
     <SyncProblemAlert v-if="!presenting" class="mx-3 mt-2" @reconnect="reconnect" />
     <EmailVerificationBanner
-      v-if="!auth.user.emailVerified && !compactHeader && !presenting"
+      v-if="showsEmailBanner"
       :email="auth.user.email"
-      class="mx-3 mt-2"
+      :compact="isPhone"
+      class="mx-3 mt-2 max-md:mx-2 max-md:mt-1 max-md:mb-1"
+      @dismiss="bannerDismissed = true"
     />
     <LibraryLoadError v-if="loadFailed || library.failed" class="m-3" :pending="retrying" @retry="retry" />
     <p v-else-if="!library.ready" class="m-3 text-cocoa-soft">{{ t('common.loading') }}</p>

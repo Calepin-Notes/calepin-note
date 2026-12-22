@@ -5,7 +5,8 @@ import type { NoteView } from '@/helpers/note_filters'
 import type { DraggedNote } from '@/helpers/drag'
 import { notebookPathLabels } from '@/helpers/notebook_tree'
 import { useNoteActions } from '@/composables/useNoteActions'
-import { useVirtualNoteList } from '@/composables/useVirtualNoteList'
+import { useScreen } from '@/composables/useScreen'
+import { noteRowEstimate, phoneNoteRowEstimate, useVirtualNoteList } from '@/composables/useVirtualNoteList'
 import { useNavigationStore } from '@/stores/navigation'
 import { useSearchStore } from '@/stores/search'
 import { useNotebooksStore } from '@/stores/notebooks'
@@ -21,7 +22,9 @@ import NoteBulkBar from './NoteBulkBar.vue'
 import NoteListItem from './NoteListItem.vue'
 import NoteListToolbar from './NoteListToolbar.vue'
 
+/** Slot `header-start`: a button placed first in the toolbar (the phone's back button). */
 const { t } = useI18n()
+const { isPhone } = useScreen()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
 const notes = useNotesStore()
@@ -46,6 +49,7 @@ const { rows, padding, measure, onKeydown } = useVirtualNoteList({
   scroller,
   ids,
   activeId: toRef(navigation, 'openNoteId'),
+  estimate: computed(() => (isPhone.value ? phoneNoteRowEstimate : noteRowEstimate)),
 })
 /** The notes of the rendered rows only. */
 const rendered = computed(() =>
@@ -65,9 +69,17 @@ const highlight = computed(() => (search.active ? search.highlights : null))
 const snippets = computed(() =>
   search.active ? new Map(rendered.value.map(({ note }) => [note.id, search.snippetOf(note)])) : null
 )
+/** A phone shows the checkboxes in its selection mode only. */
+const selectable = computed(() => !isPhone.value || navigation.selecting)
 const checkedCount = computed(() => navigation.checkedIds.size)
 const allChecked = computed(() => list.value.length > 0 && checkedCount.value === list.value.length)
 const paths = computed(() => (navigation.showsPaths ? notebookPathLabels(notebooks.all) : null))
+
+/** A tap on a row: opens the note, or checks it in a phone's selection mode. */
+function choose(id: string): void {
+  if (isPhone.value && navigation.selecting) navigation.toggleChecked(id)
+  else navigation.open(id)
+}
 
 /** Ids of the notes a drag from this row carries: the checked ones when it is one of them. */
 function dragIdsFor(id: string): string[] {
@@ -106,9 +118,11 @@ function dragNotesFor(id: string): DraggedNote[] {
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
-    <NoteListToolbar class="px-3 pb-2" @create="newNote" @empty-trash="confirmEmptyTrash = true" />
-    <NoteBulkBar v-if="checkedCount > 0" class="mx-2 mb-2" />
-    <div v-if="list.length > 0" class="flex items-center gap-1 border-y border-outline pl-1">
+    <NoteListToolbar class="px-3 pb-2 max-md:px-2" @create="newNote" @empty-trash="confirmEmptyTrash = true">
+      <template #start><slot name="header-start" /></template>
+    </NoteListToolbar>
+    <NoteBulkBar v-if="checkedCount > 0 && !isPhone" class="mx-2 mb-2" />
+    <div v-if="list.length > 0 && selectable" class="flex items-center gap-1 border-y border-outline pl-1">
       <BaseCheckbox
         :model-value="allChecked"
         :indeterminate="checkedCount > 0 && !allChecked"
@@ -122,7 +136,12 @@ function dragNotesFor(id: string): DraggedNote[] {
     </p>
     <!-- Virtualized (SPEC §12): only the rows in view are rendered, between
          two spacers; each row tells its place in the whole list. -->
-    <div v-else ref="scroller" class="min-h-24 flex-1 overflow-y-auto" data-testid="note-list-scroller">
+    <div
+      v-else
+      ref="scroller"
+      class="min-h-24 flex-1 overflow-y-auto max-md:border-t max-md:border-outline max-md:pb-20"
+      data-testid="note-list-scroller"
+    >
       <ul
         class="flex flex-col"
         :style="{ paddingTop: `${padding.top}px`, paddingBottom: `${padding.bottom}px` }"
@@ -140,6 +159,8 @@ function dragNotesFor(id: string): DraggedNote[] {
           :tags="tags.tagsOf(note.id)"
           :path="paths?.get(note.notebook_id) ?? null"
           :active="navigation.openNoteId === note.id"
+          :compact="isPhone"
+          :selectable="selectable"
           :checked="navigation.checkedIds.has(note.id)"
           :drag-notes="dragNotesFor(note.id)"
           :conflict="sync.conflictByCopyId.has(note.id)"
@@ -148,12 +169,14 @@ function dragNotesFor(id: string): DraggedNote[] {
           :snippet="snippets?.get(note.id) ?? null"
           :blinking="agents.blinking.has(note.id)"
           @prepare-drag="prepareDrag(note.id)"
-          @open="navigation.open(note.id)"
+          @open="choose(note.id)"
           @toggle-check="navigation.toggleChecked(note.id)"
           @open-path="navigation.show({ kind: 'notebook', id: note.notebook_id })"
         />
       </ul>
     </div>
+    <!-- Phone: under the list, so that checking a note never moves the rows. -->
+    <NoteBulkBar v-if="checkedCount > 0 && isPhone" class="shrink-0 border-t border-outline" />
     <ConfirmDialog
       v-model:open="confirmEmptyTrash"
       :title="t('notes.confirm.emptyTrashTitle')"

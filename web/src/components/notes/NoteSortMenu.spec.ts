@@ -42,3 +42,13 @@ test('emits the chosen order', async () => {
   expect(wrapper.emitted('update:modelValue')).toEqual([['title']])
   wrapper.unmount()
 })
+
+test('as an icon, names its button after the setting and the current order', () => {
+  const wrapper = mount(NoteSortMenu, {
+    props: { modelValue: 'title', iconOnly: true },
+    global: { plugins: [testI18n()] },
+  })
+
+  expect(wrapper.get('button').attributes('aria-label')).toBe('Sort by: Title')
+  expect(wrapper.get('button').text()).toBe('')
+})

@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { openAssistant } from '@/editor/assistant'
 import { editBarCommands } from '@/editor/edit_bar'
@@ -131,4 +131,14 @@ test('the AI assistant button is disabled without a selected passage', () => {
   const button = wrapper.get('button[aria-label="Edit with AI (Ctrl/Cmd+Alt+A)"]')
 
   expect(button.attributes('disabled')).toBeDefined()
+})
+
+test('fades the side where more buttons follow', async () => {
+  const width = vi.spyOn(Element.prototype, 'scrollWidth', 'get').mockReturnValue(500)
+
+  const wrapper = mountBar()
+  await wrapper.vm.$nextTick()
+
+  expect(wrapper.get('[role="toolbar"][aria-label="Editing"]').classes()).toContain('mask-r-from-90%')
+  width.mockRestore()
 })

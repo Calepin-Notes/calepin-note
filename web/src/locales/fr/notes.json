@@ -111,7 +111,10 @@
       "openPath": "Afficher le carnet {path}",
       "emptyTrashAction": "Vider la corbeille",
       "emptyConflicts": "Aucun conflit à résoudre.",
-      "agentUnread": "Écrite par un agent"
+      "agentUnread": "Écrite par un agent",
+      "sortedBy": "Trier par : {mode}",
+      "startSelection": "Sélectionner des notes",
+      "selectionDone": "Terminé"
     },
     "search": {
       "label": "Rechercher dans les notes",
@@ -154,7 +157,8 @@
       "trashed": "Dans la corbeille depuis le {date}",
       "updated": "Modifiée le {date}",
       "copyTitle": "{title} (copie)",
-      "history": "Historique des révisions"
+      "history": "Historique des révisions",
+      "details": "Détails"
     },
     "confirm": {
       "cancel": "Annuler",

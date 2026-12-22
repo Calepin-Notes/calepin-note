@@ -371,23 +371,52 @@ test('editor shortcuts still work on the notes screen', async () => {
   expect(useEditorStore().focusMode).toBe(true)
 })
 
-test('a phone keeps the account and language in the header on the sidebar step', async () => {
+test('a phone keeps a one-row header: the account is behind its menu, the language in the settings', async () => {
   stubScreen(390)
   const page = await mountReady()
 
-  expect(page.find('header').text()).toContain('Signed in as alice@example.test')
-  expect(page.find('header select').exists()).toBe(true)
+  expect(page.findAll('header')).toHaveLength(1)
+  expect(page.find('header').text()).not.toContain('Signed in as')
+  expect(page.find('header select').exists()).toBe(false)
+  expect(page.find('header [data-testid="account-menu"]').exists()).toBe(true)
 })
 
-test('a phone past the sidebar keeps only the logo and the sync status in the header', async () => {
+test('signs out from the account menu of a phone', async () => {
   stubScreen(390)
+  const page = await mountReady()
+  await page.get('[data-testid="account-menu"] button').trigger('click')
+
+  await page
+    .findAll('[role="menuitem"]')
+    .find((item) => item.text() === 'Sign out')
+    ?.trigger('click')
+
+  expect(page.getComponent(LogoutDialog).props('open')).toBe(true)
+})
+
+const banner = (page: ReturnType<typeof mountPage>) => page.find('button[aria-label="Hide this message"]')
+
+test('the e-mail banner of a phone is dismissed until the app opens again', async () => {
+  stubScreen(390)
+  useAuthStore().user = { ...user, emailVerified: false }
+  const page = await mountReady()
+
+  await banner(page).trigger('click')
+  expect(banner(page).exists()).toBe(false)
+
+  page.unmount()
+  const reopened = await mountReady()
+  expect(banner(reopened).exists()).toBe(true)
+})
+
+test('the e-mail banner of a phone leaves the room to the note list', async () => {
+  stubScreen(390)
+  useAuthStore().user = { ...user, emailVerified: false }
   const page = await mountReady()
 
   useNavigationStore().show({ kind: 'all' })
 
-  await eventually(() => expect(router.currentRoute.value.query.pane).toBe('list'))
-  await eventually(() => expect(page.find('header').text()).not.toContain('Signed in as'))
-  expect(page.find('header [role="group"]').exists()).toBe(true)
+  await eventually(() => expect(banner(page).exists()).toBe(false))
 })
 
 test('keeps the header on the settings page even in focus mode', async () => {
@@ -423,8 +452,8 @@ test('a phone keeps the sync status in the header on the sidebar step', async ()
   stubScreen(390)
   const page = await mountReady()
 
-  expect(page.find('header [data-testid="sync-indicator"]').exists()).toBe(true)
-  expect(page.findAll('[data-testid="sync-indicator"]')).toHaveLength(1)
+  expect(page.find('header [data-testid="phone-sync"]').exists()).toBe(true)
+  expect(page.findAll('[data-testid="sync-announcement"]')).toHaveLength(1)
 })
 
 test('takes the header, skip link and banners out of the page during a presentation', async () => {

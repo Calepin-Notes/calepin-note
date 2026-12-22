@@ -8,6 +8,7 @@ import {
 } from '@/test/components'
 import { eventually } from '@/test/library'
 import { TEST_USER_ID } from '@/db/test_database'
+import { stubScreen } from '@/test/media'
 import { useLocalDatabase } from '@/db/session'
 import { buildNote } from '@/helpers/entities'
 import { useLibraryStore } from '@/stores/library'
@@ -381,4 +382,25 @@ test('marks the notes that have an active public link, and only those', async ()
   await eventually(() => expect(wrapper.findAll('[data-testid="shared-badge"]')).toHaveLength(1))
   const row = wrapper.findAll('[data-testid="note-item"]').find((item) => item.text().includes('Public'))
   expect(row?.find('[data-testid="shared-badge"]').exists()).toBe(true)
+})
+
+test('on a phone, a tap opens the note; in the selection mode it checks it', async () => {
+  stubScreen(390)
+  const [id] = await createNotes(['First'])
+  const navigation = useNavigationStore()
+  const wrapper = mountWithStores(NoteList)
+  expect(wrapper.find('input[type="checkbox"]').exists()).toBe(false)
+  await wrapper.get('[data-note-open]').trigger('click')
+  expect(navigation.openNoteId).toBe(id)
+  navigation.openNoteId = null
+
+  navigation.setSelecting(true)
+  await wrapper.vm.$nextTick()
+  await wrapper.get('[data-note-open]').trigger('click')
+
+  expect([...navigation.checkedIds]).toEqual([id])
+  expect(navigation.openNoteId).toBeNull()
+  expect(wrapper.get('[data-note-open]').attributes('aria-pressed')).toBe('true')
+  expect(wrapper.find('[data-testid="bulk-bar"]').exists()).toBe(true)
+  vi.unstubAllGlobals()
 })

@@ -9,11 +9,8 @@ import { dragTypes, encodeDraggedIds, externalDragType, noteDragText, type Dragg
 import type { NoteSummary } from '@/helpers/note_summary'
 import type { HighlightTerms } from '@/helpers/note_search'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
-import SharedBadge from '@/components/share/SharedBadge.vue'
-import ConflictBadge from './ConflictBadge.vue'
 import HighlightedText from './HighlightedText.vue'
-import NoteStatusBadge from './NoteStatusBadge.vue'
-import TagChip from './TagChip.vue'
+import NoteBadges from './NoteBadges.vue'
 
 interface Props {
   note: NoteSummary
@@ -38,6 +35,13 @@ interface Props {
   snippet?: string | null
   /** An agent is reading or writing the note right now. */
   blinking?: boolean
+  /**
+   * Phone (issue #57): the date and the excerpt share a line, and the path
+   * is plain text, so that a tap anywhere means the note.
+   */
+  compact?: boolean
+  /** Shows the checkbox; on a phone, a tap on the row then checks the note. */
+  selectable?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -46,6 +50,8 @@ const props = withDefaults(defineProps<Props>(), {
   highlight: null,
   snippet: null,
   blinking: false,
+  compact: false,
+  selectable: true,
 })
 const emit = defineEmits<{
   open: []
@@ -59,6 +65,15 @@ const { format, relative } = useDateFormat()
 const clock = useMinuteClock()
 
 const title = computed(() => props.note.title.trim() || t('notes.list.untitled'))
+/** A phone's row has a third line only when there is something to tell. */
+const hasMarks = computed(
+  () =>
+    props.conflict ||
+    props.shared ||
+    props.note.status !== 'none' ||
+    props.tags.length > 0 ||
+    props.path !== null
+)
 const excerpt = computed(() => props.snippet ?? props.note.excerpt)
 
 function onDragStart(event: DragEvent) {
@@ -74,8 +89,12 @@ function onDragStart(event: DragEvent) {
 
 <template>
   <li
-    class="group relative flex gap-1 border-b border-outline py-2 pr-3 pl-1 transition-colors"
-    :class="[props.active ? 'bg-selected' : 'hover:bg-butter', { 'agent-blink': props.blinking }]"
+    class="group relative flex gap-1 border-b border-outline py-2 pr-3 transition-colors"
+    :class="[
+      props.active ? 'bg-selected' : 'hover:bg-butter',
+      props.selectable ? 'pl-1' : 'pl-3',
+      { 'agent-blink': props.blinking },
+    ]"
     :data-agent-blink="props.blinking ? 'true' : undefined"
     draggable="true"
     data-testid="note-item"
@@ -83,6 +102,7 @@ function onDragStart(event: DragEvent) {
     @dragstart="onDragStart"
   >
     <BaseCheckbox
+      v-if="props.selectable"
       class="relative z-10"
       :model-value="props.checked"
       :label="t('notes.list.select', { title })"
@@ -90,7 +110,7 @@ function onDragStart(event: DragEvent) {
     />
     <div class="flex min-w-0 flex-1 flex-col">
       <button
-        v-if="props.path"
+        v-if="props.path && !props.compact"
         type="button"
         class="relative z-10 flex max-w-full min-w-0 self-start text-xs text-cocoa-soft underline-offset-2 before:absolute before:-inset-x-1 before:-inset-y-1 hover:text-cocoa hover:underline pointer-coarse:before:-top-2 pointer-coarse:before:-bottom-5"
         :aria-label="t('notes.list.openPath', { path: props.path })"
@@ -103,8 +123,12 @@ function onDragStart(event: DragEvent) {
       <button
         type="button"
         data-note-open
-        class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center gap-1.5 text-left after:absolute after:inset-0"
-        :class="props.active ? 'font-extrabold' : 'font-semibold'"
+        class="flex min-w-0 items-center gap-1.5 text-left after:absolute after:inset-0"
+        :class="[
+          props.active ? 'font-extrabold' : 'font-semibold',
+          { 'min-h-7 pointer-coarse:min-h-11': !props.compact },
+        ]"
+        :aria-pressed="props.compact && props.selectable ? props.checked : undefined"
         :aria-current="props.active ? 'true' : undefined"
         @click="emit('open')"
       >
@@ -120,21 +144,39 @@ function onDragStart(event: DragEvent) {
           {{ t('notes.list.agentUnread') }}
         </span>
       </button>
-      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+      <div class="flex items-center gap-1.5" :class="props.compact ? 'min-w-0' : 'flex-wrap text-xs'">
         <!-- coral-deep is legible on the list only: on the selected or hovered
              row (selected, butter) the date turns cocoa-soft (4.5:1). -->
         <time
-          :class="props.active ? 'text-cocoa-soft' : 'text-coral-deep group-hover:text-cocoa-soft'"
+          :class="[
+            props.active ? 'text-cocoa-soft' : 'text-coral-deep group-hover:text-cocoa-soft',
+            { 'shrink-0 text-xs': props.compact },
+          ]"
           :datetime="props.note.updated_at"
           :title="format(props.note.updated_at, 'dateTime')"
           >{{ relative(props.note.updated_at, clock) }}</time
         >
-        <ConflictBadge v-if="props.conflict" />
-        <SharedBadge v-if="props.shared" />
-        <NoteStatusBadge :status="props.note.status" />
-        <TagChip v-for="tag in props.tags" :key="tag.id" :tag="tag" />
+        <span v-if="props.compact && excerpt" class="truncate text-cocoa-soft" data-testid="note-excerpt">
+          <HighlightedText :text="excerpt" :terms="props.highlight?.body" />
+        </span>
+        <NoteBadges
+          v-if="!props.compact"
+          :status="props.note.status"
+          :tags="props.tags"
+          :conflict="props.conflict"
+          :shared="props.shared"
+        />
       </div>
-      <p v-if="excerpt" class="mt-0.5 truncate text-cocoa-soft" data-testid="note-excerpt">
+      <div v-if="props.compact && hasMarks" class="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+        <span v-if="props.path" class="max-w-full truncate text-cocoa-soft">{{ props.path }}</span>
+        <NoteBadges
+          :status="props.note.status"
+          :tags="props.tags"
+          :conflict="props.conflict"
+          :shared="props.shared"
+        />
+      </div>
+      <p v-if="excerpt && !props.compact" class="mt-0.5 truncate text-cocoa-soft" data-testid="note-excerpt">
         <HighlightedText :text="excerpt" :terms="props.highlight?.body" />
       </p>
     </div>
