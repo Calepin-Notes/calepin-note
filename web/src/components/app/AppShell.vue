@@ -2,6 +2,7 @@
 import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { columnBounds } from '@/helpers/layout'
+import { allowsNewNotes } from '@/helpers/note_filters'
 import { mainContentColumn, mainContentId, type ShellColumn } from '@/helpers/skip_link'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { useTrayNewNote } from '@/composables/useTrayNewNote'
@@ -9,8 +10,10 @@ import { usePhoneStack } from '@/composables/usePhoneStack'
 import { useScreen } from '@/composables/useScreen'
 import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
+import { useNavigationStore } from '@/stores/navigation'
 import { useOnboardingStore } from '@/stores/onboarding'
 import NoteList from '@/components/notes/NoteList.vue'
+import NewNoteFab from '@/components/notes/NewNoteFab.vue'
 import NotePanel from '@/components/notes/NotePanel.vue'
 import AppSidebar from '@/components/sidebar/AppSidebar.vue'
 import TemplatePicker from '@/components/templates/TemplatePicker.vue'
@@ -33,6 +36,7 @@ const { t } = useI18n()
 useKeyboardShortcuts()
 useTrayNewNote()
 const layout = useLayoutStore()
+const navigation = useNavigationStore()
 const editor = useEditorStore()
 const { isPhone } = useScreen()
 const stack = usePhoneStack(isPhone)
@@ -47,6 +51,8 @@ const showsList = computed(() =>
   isPhone.value ? stack.pane.value === 'list' : !editor.focusMode && !layout.columns.list.collapsed
 )
 const showsEditor = computed(() => !isPhone.value || stack.pane.value === 'editor')
+/** Phone: the "New note" button floats over the notebooks and the list. */
+const showsNewNote = computed(() => isPhone.value && !showsEditor.value && allowsNewNotes(navigation.view))
 /** Where the skip link lands: the id and a programmatic focus stop for that column only. */
 const mainColumn = computed(() => mainContentColumn(isPhone.value ? stack.pane.value : null, showsList.value))
 const skipTarget = (column: ShellColumn) =>
@@ -68,13 +74,13 @@ watch(
 
 <template>
   <div
-    class="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row"
+    class="flex min-h-0 min-w-0 flex-1 flex-col max-md:relative md:flex-row"
     :data-pane="isPhone ? stack.pane.value : null"
   >
     <aside
       v-if="showsSidebar"
       v-bind="skipTarget('sidebar')"
-      class="flex min-h-0 shrink-0 flex-col overflow-y-auto bg-butter px-2 py-2 max-md:flex-1 md:w-(--width)"
+      class="flex min-h-0 shrink-0 flex-col overflow-y-auto bg-butter px-2 py-2 max-md:flex-1 max-md:py-1 md:w-(--width)"
       :style="{ '--width': `${layout.columns.sidebar.width}px` }"
       data-testid="sidebar-column"
     >
@@ -122,6 +128,7 @@ watch(
         </template>
       </NotePanel>
     </section>
+    <NewNoteFab v-if="showsNewNote" />
     <CommandPalette />
     <TemplatePicker />
     <OnboardingWizard />

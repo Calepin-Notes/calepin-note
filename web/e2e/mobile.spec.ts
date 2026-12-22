@@ -104,7 +104,7 @@ test.describe('phone', () => {
     await page.getByRole('button', { name: 'Back to notebooks' }).tap()
     await expect(sidebar(page)).toBeVisible()
     await expect(page).not.toHaveURL(/pane=/)
-    await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible()
+    await expect(page.getByRole('button', { name: `Account: ${email}` })).toBeVisible()
   })
 
   test('choosing a heading in the palette from the list goes to the editor', async ({ page }) => {
@@ -147,6 +147,64 @@ test.describe('phone', () => {
     await page.getByTestId('notebook-tree').getByText('Inbox').tap()
     await expect(page.getByTestId('note-list').getByRole('button', { name: 'History one' })).toBeVisible()
     await expect(page.getByTestId('note-list').getByRole('button', { name: 'History two' })).toBeVisible()
+  })
+})
+
+test.describe('phone header', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  const accountButton = (page: Page) => page.getByRole('button', { name: `Account: ${email}` })
+  const emailBanner = (page: Page) => page.getByText('Confirm your email', { exact: true })
+
+  test('holds in one row, with the first notebook in view under the e-mail banner', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+
+    expect(await heightOf(page, page.getByRole('banner'))).toBeLessThanOrEqual(56)
+    await expect(emailBanner(page)).toBeVisible()
+    const inbox = await page.getByTestId('notebook-tree').getByText('Inbox').boundingBox()
+    expect(inbox?.y).toBeLessThan(844 / 2)
+  })
+
+  test('hides the e-mail banner until the app is opened again', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+
+    await page.getByRole('button', { name: 'Hide this message' }).tap()
+    await expect(emailBanner(page)).toBeHidden()
+    await page.reload()
+
+    await expect(emailBanner(page)).toBeVisible()
+  })
+
+  test('shows the sync status and signs out from the account menu', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+
+    await page.getByRole('button', { name: /^Sync status/ }).tap()
+    await expect(page.getByTestId('sync-indicator')).toContainText('Last synced:')
+    await expectNoSidewaysScroll(page)
+    await accountButton(page).tap()
+    await expect(page.getByTestId('sync-indicator')).toBeHidden()
+    await page.getByRole('menuitem', { name: 'Sign out' }).tap()
+    await page
+      .getByRole('dialog', { name: 'Sign out' })
+      .getByRole('button', { name: /^Sign out$/ })
+      .tap()
+
+    await expect(page).toHaveURL(/\/login/)
+  })
+
+  test('creates a note from the notebooks with the floating button and keeps it', async ({ page }) => {
+    await signIn(page, email, { goto: true })
+
+    await page.getByRole('button', { name: 'New note', exact: true }).tap()
+    await expect(page).toHaveURL(/pane=editor/)
+    await panel(page).getByRole('textbox', { name: 'Title' }).fill('From the notebooks')
+    await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+
+    await page.goto('/')
+    await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+    await expect(
+      page.getByTestId('note-list').getByRole('button', { name: 'From the notebooks' })
+    ).toBeVisible()
   })
 })
 

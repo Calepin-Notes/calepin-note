@@ -48,7 +48,10 @@ const workspace = computed(() =>
 </script>
 
 <template>
-  <nav :aria-label="t('notes.sidebar.label')" class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
+  <nav
+    :aria-label="t('notes.sidebar.label')"
+    class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto max-md:gap-1"
+  >
     <div
       v-if="workspace"
       class="flex items-center gap-1 rounded-control bg-white py-0.5 pl-2"
@@ -75,11 +78,7 @@ const workspace = computed(() =>
         </SidebarItem>
       </li>
       <li>
-        <RouterLink
-          :to="templatesRoute"
-          :class="linkClass"
-          data-testid="sidebar-templates"
-        >
+        <RouterLink :to="templatesRoute" :class="linkClass" data-testid="sidebar-templates">
           <LayoutTemplate class="size-4 text-cocoa-soft" aria-hidden="true" />
           {{ t('notes.sidebar.templates') }}
         </RouterLink>
@@ -100,7 +99,8 @@ const workspace = computed(() =>
     <SidebarTags />
     <SidebarAgents />
     <SidebarPluginSection v-for="section in plugins.sidebarSections" :key="section.key" :section="section" />
-    <ul class="mt-auto">
+    <!-- Phone: room for the floating "New note" button under the last row. -->
+    <ul class="mt-auto max-md:pb-20">
       <li>
         <SidebarItem
           :label="t('notes.sidebar.trash')"

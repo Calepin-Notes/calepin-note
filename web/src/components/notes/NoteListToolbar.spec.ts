@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
+import { stubScreen } from '@/test/media'
 import NoteListToolbar from './NoteListToolbar.vue'
 
 let inboxId: string
@@ -100,4 +101,13 @@ test('holds the search field, and counts the search results', async () => {
   await wrapper.get('input[aria-label="Search notes"]').setValue('roadmap')
 
   await eventually(() => expect(wrapper.get('[data-testid="list-count"]').text()).toBe('1 note'))
+})
+
+test('a phone keeps the templates only: the new note button floats elsewhere', () => {
+  stubScreen(390)
+  const wrapper = mountWithStores(NoteListToolbar)
+
+  expect(wrapper.find('[data-testid="new-note"]').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="new-note-menu"]').exists()).toBe(true)
+  vi.unstubAllGlobals()
 })

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, toRef, type Component } from 'vue'
+import { computed, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CloudAlert, CloudCheck, CloudOff, CloudUpload, RefreshCw, TriangleAlert } from 'lucide-vue-next'
+import { RefreshCw, TriangleAlert } from 'lucide-vue-next'
+import { syncStateIcons } from '@/helpers/sync_icons'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useSyncAnnouncement } from '@/composables/useSyncAnnouncement'
 import { useLayoutStore } from '@/stores/layout'
 import { useNavigationStore } from '@/stores/navigation'
-import { useSyncStore, type SyncState } from '@/stores/sync'
+import { useSyncStore } from '@/stores/sync'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import SyncFailures from './SyncFailures.vue'
 
@@ -20,21 +21,18 @@ import SyncFailures from './SyncFailures.vue'
 interface Props {
   /** Narrow place (the sidebar): the status takes the row and its detail is cut. */
   compact?: boolean
+  /** The place that holds it announces the troubles itself (the phone's header). */
+  silent?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { compact: false })
+const props = withDefaults(defineProps<Props>(), { compact: false, silent: false })
+/** The user goes elsewhere (the conflicts list): a panel holding the indicator closes. */
+const emit = defineEmits<{ leave: [] }>()
 const { t } = useI18n()
 const { format } = useDateFormat()
 const sync = useSyncStore()
 const navigation = useNavigationStore()
 const layout = useLayoutStore()
-
-const icons: Record<SyncState, Component> = {
-  synced: CloudCheck,
-  pending: CloudUpload,
-  offline: CloudOff,
-  error: CloudAlert,
-}
 
 const stateLabel = computed(() => t(`sync.indicator.${sync.state}`, sync.pendingCount))
 const announcement = useSyncAnnouncement(toRef(sync, 'state'), stateLabel)
@@ -52,6 +50,7 @@ function showConflicts(): void {
   if (navigation.workspaceId) navigation.leaveWorkspace()
   navigation.show({ kind: 'conflicts' })
   if (layout.columns.list.collapsed) layout.toggle('list')
+  emit('leave')
 }
 </script>
 
@@ -65,10 +64,10 @@ function showConflicts(): void {
   >
     <div
       class="flex items-center gap-2 rounded-control bg-butter py-0.5 text-xs"
-      :class="props.compact ? 'min-w-0 flex-1 px-1.5' : 'px-2'"
+      :class="[props.compact ? 'px-1.5' : 'px-2', { 'min-w-0 flex-1': props.compact || props.silent }]"
     >
       <component
-        :is="icons[sync.state]"
+        :is="syncStateIcons[sync.state]"
         class="size-4 shrink-0"
         :class="sync.state === 'error' ? 'text-coral-deep' : 'text-cocoa-soft'"
         aria-hidden="true"
@@ -84,9 +83,14 @@ function showConflicts(): void {
           >{{ detail }}</span
         >
       </span>
-      <span role="status" aria-live="polite" class="sr-only" data-testid="sync-announcement">{{
-        announcement
-      }}</span>
+      <span
+        v-if="!props.silent"
+        role="status"
+        aria-live="polite"
+        class="sr-only"
+        data-testid="sync-announcement"
+        >{{ announcement }}</span
+      >
     </div>
     <BaseIconButton :label="t('sync.indicator.syncNow')" :aria-busy="sync.syncing" @click="sync.syncNow()">
       <RefreshCw class="size-4" :class="{ 'motion-safe:animate-spin': sync.syncing }" aria-hidden="true" />

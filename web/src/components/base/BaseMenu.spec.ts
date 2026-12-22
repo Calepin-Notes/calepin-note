@@ -143,10 +143,22 @@ test('turns items with a checked state into radio items', async () => {
 })
 
 test('aligns the menu on the requested side', async () => {
-  const wrapper = mount(BaseMenu, { props: { label: 'Actions', items, align: 'left' }, attachTo: document.body })
+  const wrapper = mount(BaseMenu, {
+    props: { label: 'Actions', items, align: 'left' },
+    attachTo: document.body,
+  })
 
   await wrapper.get('button[aria-haspopup]').trigger('click')
 
   expect(wrapper.get('[role="menu"]').classes()).toContain('left-0')
   wrapper.unmount()
+})
+
+test('shows the header slot above the items, not as an item', async () => {
+  const wrapper = mount(BaseMenu, { props: { label: 'Account', items }, slots: { header: 'Signed in' } })
+
+  await wrapper.get('button').trigger('click')
+
+  expect(wrapper.get('[role="menu"]').text()).toMatch(/^Signed in/)
+  expect(wrapper.findAll('[role="menuitem"]')).toHaveLength(2)
 })

@@ -157,6 +157,9 @@ const sampleTags = pastelTokens.map((color) =>
           <Pin class="size-4" aria-hidden="true" />
         </BaseIconButton>
         <BaseMenu :label="t('design.menuLabel')" :items="menuItems" />
+        <BaseMenu :label="t('design.menuLabel')" :items="menuItems">
+          <template #header>{{ t('app.shell.signedInAs', { email: 'alice@example.test' }) }}</template>
+        </BaseMenu>
         <BaseMenu
           :label="t('design.menuChoiceLabel')"
           :items="choiceItems"
@@ -226,6 +229,7 @@ const sampleTags = pastelTokens.map((color) =>
       <h2 class="text-2xl font-extrabold">{{ t('design.alerts') }}</h2>
       <BaseAlert>{{ t('design.info') }}</BaseAlert>
       <BaseAlert tone="error">{{ t('design.error') }}</BaseAlert>
+      <BaseAlert dense>{{ t('design.info') }}</BaseAlert>
     </section>
     <DesignGuidanceSection />
   </main>

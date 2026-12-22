@@ -17,7 +17,8 @@
       "conflicts": "Aucun conflit | {n} conflit | {n} conflits",
       "showConflicts": "{conflicts} : les afficher",
       "otherAccount": "Un autre compte s'est connecté dans ce navigateur : la synchronisation de ce compte est arrêtée. Reconnectez-vous pour la reprendre. Vos modifications restent sur cet appareil.",
-      "localError": "Le stockage de cet appareil a échoué (il est peut-être plein). Nouvel essai automatique."
+      "localError": "Le stockage de cet appareil a échoué (il est peut-être plein). Nouvel essai automatique.",
+      "button": "État de la synchronisation : {state}"
     },
     "history": {
       "title": "Historique des révisions",

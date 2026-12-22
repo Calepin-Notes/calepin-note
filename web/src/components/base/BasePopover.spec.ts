@@ -52,3 +52,12 @@ test('moves the focus into the panel and back to the button on Escape', async ()
   expect(document.activeElement).toBe(wrapper.get('button').element)
   wrapper.unmount()
 })
+
+test('aligned on its container, the panel is not positioned by the button', async () => {
+  const wrapper = mount(BasePopover, { props: { label: 'Options', anchor: 'container' } })
+
+  await wrapper.get('button').trigger('click')
+
+  expect(wrapper.classes()).not.toContain('relative')
+  expect(wrapper.get('[role="dialog"]').classes()).toContain('right-2')
+})

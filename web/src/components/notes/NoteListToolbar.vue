@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { SquarePen } from 'lucide-vue-next'
 import { allowsNewNotes } from '@/helpers/note_filters'
+import { useScreen } from '@/composables/useScreen'
 import { useViewTitle } from '@/composables/useViewTitle'
 import { useNavigationStore } from '@/stores/navigation'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -15,6 +16,8 @@ const emit = defineEmits<{ create: []; emptyTrash: [] }>()
 const { t } = useI18n()
 const navigation = useNavigationStore()
 const title = useViewTitle()
+/** A phone creates notes from the floating button: only the templates stay here. */
+const { isPhone } = useScreen()
 
 const inTrash = computed(() => navigation.view.kind === 'trash')
 const canCreate = computed(() => allowsNewNotes(navigation.view))
@@ -30,8 +33,13 @@ const count = computed(() => navigation.visibleNotes.length)
           {{ t('notes.list.count', count) }}
         </p>
       </div>
-      <div v-if="canCreate" class="flex items-center" data-tour="new-note">
-        <BaseIconButton :label="t('notes.list.newNote')" data-testid="new-note" @click="emit('create')">
+      <div v-if="canCreate" class="flex items-center" :data-tour="isPhone ? undefined : 'new-note'">
+        <BaseIconButton
+          v-if="!isPhone"
+          :label="t('notes.list.newNote')"
+          data-testid="new-note"
+          @click="emit('create')"
+        >
           <SquarePen class="size-4" aria-hidden="true" />
         </BaseIconButton>
         <NewNoteMenu />

@@ -17,7 +17,8 @@
       "conflicts": "No conflicts | {n} conflict | {n} conflicts",
       "showConflicts": "{conflicts}: show them",
       "otherAccount": "Another account signed in in this browser: sync of this account stopped. Sign in again to resume it. Your changes stay on this device.",
-      "localError": "The storage on this device failed (it may be full). Retrying automatically."
+      "localError": "The storage on this device failed (it may be full). Retrying automatically.",
+      "button": "Sync status: {state}"
     },
     "history": {
       "title": "Revision history",
