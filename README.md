@@ -122,6 +122,10 @@ En local, l'adresse est `http://localhost:3333/mcp`. Un jeton se révoque depuis
 
 L'assistant de premier lancement (rouvrable depuis la page **Aide**) connecte un agent, puis propose une façon de travailler à deux : l'agent écrit un plan dans une note à partir du modèle « Plan d'implémentation », vous le relisez et l'annotez, puis l'agent travaille à partir de la note. Mode d'emploi, affiché aussi dans l'application (page Aide) : `docs/plan-with-your-agent.md` (anglais : `docs/plan-with-your-agent.en.md`).
 
+### Un carnet par projet, partagé par tous vos agents
+
+Pour que les plans, décisions et recherches d'un projet ne restent pas dans des fichiers `ai-plan.md` d'un dépôt : un carnet par projet, une étiquette par type de note. **Réglages › IA et agents**, section « Contexte de projet pour vos agents », donne la règle à coller dans le `CLAUDE.md` ou l'`AGENTS.md` du dépôt, en français ou en anglais, avec l'identifiant du carnet ; la galerie de modèles a un thème « Agents IA » (contexte du projet, notes de recherche, passation de session). Mode d'emploi, affiché aussi sur la page Aide : `docs/agent-context.md` (anglais : `docs/agent-context.en.md`).
+
 ## Double authentification
 
 Un compte peut ajouter un code TOTP (application d'authentification) à son mot de passe, depuis les réglages. La connexion se fait alors en deux étapes : `POST /api/auth/login` répond 202 sans ouvrir de session, puis `POST /api/auth/two-factor` attend le code (ou un code de récupération à usage unique) dans les 10 minutes.

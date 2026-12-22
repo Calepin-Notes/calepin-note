@@ -11,7 +11,10 @@
     },
     "guide": {
       "title": "Guide",
-      "description": "Working with an AI agent, step by step.",
+      "descriptions": {
+        "plan": "Working with an AI agent, step by step.",
+        "context": "A notebook per project, shared by all your agents."
+      },
       "failed": "The guide could not be loaded. Check your connection, then try again.",
       "retry": "Try again"
     }

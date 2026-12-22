@@ -20,6 +20,7 @@ const instructions = [
   'Notes carry image attachments: list_attachments and read_attachment see them, add_attachment adds one.',
   'Before update_note, call read_note and pass its revision as base_revision.',
   'Agents never delete notes: trash_note moves a note to the trash.',
+  'A project usually has its own notebook: before starting a task there, search that notebook for the plans, decisions and research already written, and write yours in it rather than in files.',
 ].join(' ')
 
 function callerOf(authInfo: AuthInfo | undefined): AgentCaller {

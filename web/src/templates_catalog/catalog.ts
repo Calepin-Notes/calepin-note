@@ -12,7 +12,16 @@ import { catalogFr } from './catalog_fr'
  * `key`s are the same in every language and never change: copies made
  * earlier are recognised by them.
  */
-export const catalogThemes = ['work', 'dev', 'personal', 'learning', 'writing', 'life', 'business'] as const
+export const catalogThemes = [
+  'work',
+  'dev',
+  'agents',
+  'personal',
+  'learning',
+  'writing',
+  'life',
+  'business',
+] as const
 export type CatalogTheme = (typeof catalogThemes)[number]
 
 export interface CatalogTemplate {

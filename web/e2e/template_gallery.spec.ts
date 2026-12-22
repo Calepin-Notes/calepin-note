@@ -63,3 +63,28 @@ test('filters, searches, previews and adds a gallery template, kept after a relo
   await expect(entry(page, 'Bug report').getByTestId('gallery-added')).toHaveText('Added')
   await expect(entry(page, 'Reading note').getByTestId('gallery-added')).toHaveCount(0)
 })
+
+test('the AI agents theme holds the notes an agent writes; one added is kept after a reload', async ({
+  page,
+}) => {
+  await openSettings(page)
+
+  await gallery(page).getByRole('button', { name: 'AI agents' }).click()
+  await expect(gallery(page).getByTestId('gallery-entry')).toHaveCount(5)
+  await expect(entry(page, 'Project context')).toBeVisible()
+  await expect(entry(page, 'Research notes')).toBeVisible()
+
+  await entry(page, 'Session handoff').getByRole('button', { name: 'Preview' }).click()
+  const preview = page.getByRole('dialog', { name: 'Preview of Session handoff' })
+  await expect(preview.getByTestId('gallery-preview')).toContainText('Next step')
+  await expect(preview.getByTestId('gallery-preview')).not.toContainText('agent:')
+  await preview.getByRole('button', { name: 'Add to my templates' }).click()
+  await expect(preview).toBeHidden()
+  await expect(entry(page, 'Session handoff').getByTestId('gallery-added')).toHaveText('Added')
+
+  await page.reload()
+  await expect(gallery(page).getByRole('heading', { name: 'Template gallery' })).toBeVisible()
+  await expect(page.getByTestId('templates-settings').getByTestId('template-row')).toContainText([
+    'Session handoff',
+  ])
+})

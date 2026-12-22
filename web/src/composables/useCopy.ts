@@ -4,7 +4,7 @@ import { readonly, ref } from 'vue'
 export const copyNoticeMs = 2000
 
 /** What was copied: names the notice (`app.copy.<kind>`). */
-export type CopyKind = 'id' | 'secret' | 'command' | 'setupKey' | 'recoveryCodes' | 'link'
+export type CopyKind = 'id' | 'secret' | 'command' | 'setupKey' | 'recoveryCodes' | 'link' | 'rule'
 
 export type CopyNotice = CopyKind | 'failed'
 

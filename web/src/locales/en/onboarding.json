@@ -59,7 +59,9 @@
       "failed": "The token could not be created. Check your connection, then try again.",
       "retry": "Try again",
       "exists": "A token named “{name}” already exists on your account, and its secret is only shown once. Create another one in Settings › AI agents.",
-      "later": "You can also do this later, in Settings › AI agents."
+      "later": "You can also do this later, in Settings › AI agents.",
+      "rules": "Next, give each project its notebook: the rule to paste into your repository is in Settings › AI and agents.",
+      "rulesGuide": "Read the guide"
     },
     "plan": {
       "title": "Plan with your agent",

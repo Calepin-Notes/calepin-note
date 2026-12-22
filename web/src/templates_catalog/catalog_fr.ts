@@ -263,7 +263,7 @@ bloque la fusion de ce qui relève d'une préférence. -->
   },
   {
     key: 'agent-task',
-    theme: 'dev',
+    theme: 'agents',
     title: 'Tâche pour un agent',
     description: "Le brief d'une tâche confiée à un agent, avec son compte rendu.",
     body: `---
@@ -297,7 +297,7 @@ Fichiers, pages et notes à lire d'abord.
   },
   {
     key: 'implementation-plan',
-    theme: 'dev',
+    theme: 'agents',
     title: "Plan d'implémentation",
     description: 'Exigences, état actuel et phases, relus avant de coder.',
     body: `---
@@ -338,6 +338,112 @@ Rédigé le {{date}}.
 - 
 
 ## Notes de relecture
+`,
+  },
+  {
+    key: 'project-context',
+    theme: 'agents',
+    title: 'Contexte du projet',
+    description:
+      "Ce qu'est un projet, où sont les choses et ses conventions : la première note que lit un agent.",
+    body: `---
+title: "Contexte : "
+tags: [contexte]
+---
+
+<!-- agent: cette note est le contexte d'un projet, lu avant toute tâche.
+Garde-la courte et factuelle. N'écris que ce que tu as vérifié toi-même (nomme
+les fichiers ou les notes), corrige une ligne qui n'est plus vraie plutôt que
+d'en ajouter une, et n'écris jamais de mot de passe ni de clé ici. -->
+# {{title}}
+
+Mis à jour le {{date}}.
+
+## Ce que c'est
+
+## Où sont les choses
+
+- 
+
+## Conventions
+
+- 
+
+## À ne pas toucher
+
+- 
+
+## Questions ouvertes
+
+- 
+`,
+  },
+  {
+    key: 'research-notes',
+    theme: 'agents',
+    title: 'Notes de recherche',
+    description: 'Ce qui a été lu, ce qui est établi et ce qui reste incertain, sur une question.',
+    body: `---
+title: "Recherche : "
+tags: [recherche]
+---
+
+<!-- agent: une question par note. Liste ce que tu as réellement lu sous
+« Sources » (fichiers, notes, pages, avec leur adresse), sépare les faits de
+tes propres conclusions, et dis clairement ce que tu n'as pas pu vérifier.
+N'invente ni chiffres ni citations. -->
+# {{title}}
+
+Rédigé le {{date}}.
+
+## Question
+
+## Sources
+
+- 
+
+## Ce qui est établi
+
+- 
+
+## Ce qui reste incertain
+
+- 
+
+## Conclusion
+`,
+  },
+  {
+    key: 'session-handoff',
+    theme: 'agents',
+    title: 'Passation de session',
+    description: 'Où en est le travail en fin de session, pour qui le reprend.',
+    body: `---
+title: "Passation {{date:YYYY-MM-DD}} : "
+tags: [passation]
+status: active
+---
+
+<!-- agent: écris cette note en fin de session, pour l'agent ou la personne
+qui reprend le travail sans ta mémoire. Dis ce qui est fait et vérifié, ce qui
+est commencé mais pas fini, et la toute prochaine étape. Nomme les fichiers,
+les branches et les notes concernés. Celui qui reprend le travail passe le
+statut à completed. -->
+# {{title}}
+
+## Fait
+
+- 
+
+## En cours
+
+- 
+
+## Prochaine étape
+
+## À savoir avant de commencer
+
+- 
 `,
   },
   {

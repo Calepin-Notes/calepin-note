@@ -11,7 +11,10 @@
     },
     "guide": {
       "title": "Guide",
-      "description": "Travailler avec un agent IA, pas à pas.",
+      "descriptions": {
+        "plan": "Travailler avec un agent IA, pas à pas.",
+        "context": "Un carnet par projet, partagé par tous vos agents."
+      },
       "failed": "Le guide n'a pas pu être chargé. Vérifiez votre connexion, puis réessayez.",
       "retry": "Réessayer"
     }
