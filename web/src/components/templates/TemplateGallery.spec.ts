@@ -46,6 +46,7 @@ test('lists every entry of the interface language, grouped by theme', () => {
   expect(themeHeadings(wrapper)).toEqual([
     'Work and meetings',
     'Software development',
+    'AI agents',
     'Personal and journal',
     'Study and learning',
     'Writing and content',

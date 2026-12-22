@@ -20,7 +20,7 @@ test('loads the guide of the interface language and renders it without its title
 })
 
 test('never renders markup of the guide as live script', async () => {
-  vi.spyOn(guides, 'loadAgentGuide').mockResolvedValue('# T\n\n<script>alert(1)</script>\n\nSafe')
+  vi.spyOn(guides, 'loadGuide').mockResolvedValue('# T\n\n<script>alert(1)</script>\n\nSafe')
   const { result } = withSetup(() => useAgentGuide())
 
   await eventually(() => expect(result.state.value).toBe('ready'))
@@ -30,7 +30,7 @@ test('never renders markup of the guide as live script', async () => {
 })
 
 test('reports a failed load, and loads again on demand', async () => {
-  const load = vi.spyOn(guides, 'loadAgentGuide').mockRejectedValueOnce(new Error('offline'))
+  const load = vi.spyOn(guides, 'loadGuide').mockRejectedValueOnce(new Error('offline'))
   const { result } = withSetup(() => useAgentGuide())
   await eventually(() => expect(result.state.value).toBe('failed'))
 
@@ -39,4 +39,13 @@ test('reports a failed load, and loads again on demand', async () => {
 
   expect(result.state.value).toBe('ready')
   expect(result.title.value).toBe('Guide')
+})
+
+test('loads the guide asked for', async () => {
+  const { result } = withSetup(() => useAgentGuide('context'))
+
+  await eventually(() => expect(result.state.value).toBe('ready'))
+
+  expect(result.title.value).toBe('One place for the context of your projects')
+  expect(result.html.value).toContain('<table')
 })

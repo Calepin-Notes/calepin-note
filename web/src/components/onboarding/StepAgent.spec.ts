@@ -106,6 +106,20 @@ test('coming back to the step shows the same token, without creating another', a
   expect(create).toHaveBeenCalledOnce()
 })
 
+test('once the token is there, points to the rule that gives each project its notebook', async () => {
+  vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
+  const wrapper = await mountStep()
+  expect(wrapper.find('[data-testid="agent-rules-hint"]').exists()).toBe(false)
+
+  await setUp(wrapper).trigger('click')
+  await flushPromises()
+
+  const hint = wrapper.get('[data-testid="agent-rules-hint"]')
+  expect(hint.text()).toContain('Settings › AI and agents')
+  expect(hint.get('a').text()).toBe('Read the guide')
+  expect(hint.get('a').attributes('href')).toBe('/help#guide-context')
+})
+
 test('says the agent is connected at its first call', async () => {
   vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
   const wrapper = await mountStep()

@@ -20,7 +20,8 @@ const { copy } = useCopy()
     <span class="text-sm font-semibold text-cocoa">{{ props.label }}</span>
     <div class="flex items-start gap-2 rounded-code bg-white p-2">
       <code
-        class="min-w-0 flex-1 font-mono text-xs break-all whitespace-pre-wrap text-cocoa"
+        class="min-w-0 flex-1 font-mono text-xs whitespace-pre-wrap text-cocoa"
+        :class="props.kind === 'rule' ? 'break-words' : 'break-all'"
         data-testid="copyable-value"
         >{{ props.value }}</code
       >

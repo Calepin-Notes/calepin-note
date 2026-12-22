@@ -1,24 +1,40 @@
 import type { Locale } from '@calepin/shared'
 
 /**
- * The guide "Plan with your agent" (SPEC §8.9), shown on the Help page. Its
- * text is the repository's own documentation (`docs/plan-with-your-agent*.md`),
+ * The guides of the Help page (SPEC §8.9): "Plan with your agent" and "One
+ * place for the context of your projects". Their text is the repository's
+ * own documentation (`docs/plan-with-your-agent*.md`, `docs/agent-context*.md`),
  * one file per language, loaded on demand and cached with the app, so the
- * link of the first-launch assistant works offline too.
+ * links to them work offline too.
  */
-export const guideAnchor = 'guide'
+export const guideIds = ['plan', 'context'] as const
+export type GuideId = (typeof guideIds)[number]
 
-/** Where the links of the assistant point: the guide, on the Help page. */
-export const guideRoute = { name: 'help', hash: `#${guideAnchor}` } as const
+/** Anchor of each guide on the Help page. */
+export const guideAnchors: Record<GuideId, string> = { plan: 'guide', context: 'guide-context' }
 
-const sources: Record<Locale, () => Promise<{ default: string }>> = {
-  fr: () => import('../../../docs/plan-with-your-agent.md?raw'),
-  en: () => import('../../../docs/plan-with-your-agent.en.md?raw'),
+/** Where the links to a guide point: its section of the Help page. */
+export function guideRouteOf(id: GuideId) {
+  return { name: 'help', hash: `#${guideAnchors[id]}` } as const
 }
 
-/** Markdown of the guide in a language. */
-export async function loadAgentGuide(locale: Locale): Promise<string> {
-  return (await sources[locale]()).default
+/** Where the links of the assistant point: "Plan with your agent". */
+export const guideRoute = guideRouteOf('plan')
+
+const sources: Record<GuideId, Record<Locale, () => Promise<{ default: string }>>> = {
+  plan: {
+    fr: () => import('../../../docs/plan-with-your-agent.md?raw'),
+    en: () => import('../../../docs/plan-with-your-agent.en.md?raw'),
+  },
+  context: {
+    fr: () => import('../../../docs/agent-context.md?raw'),
+    en: () => import('../../../docs/agent-context.en.md?raw'),
+  },
+}
+
+/** Markdown of a guide in a language. */
+export async function loadGuide(id: GuideId, locale: Locale): Promise<string> {
+  return (await sources[id][locale]()).default
 }
 
 /**
@@ -26,7 +42,7 @@ export async function loadAgentGuide(locale: Locale): Promise<string> {
  * title and the Markdown that follows.
  */
 export function splitGuideTitle(markdown: string): { title: string; body: string } {
-  const lines = markdown.replace(/^﻿/, '').split('\n')
+  const lines = markdown.replace(/^\uFEFF/, '').split('\n')
   const index = lines.findIndex((line) => line.trim() !== '')
   const heading = /^#\s+(.*)$/.exec(lines[index] ?? '')
   if (!heading) return { title: '', body: markdown }
