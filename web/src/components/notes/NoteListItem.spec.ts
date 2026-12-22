@@ -215,6 +215,32 @@ test('drops one link per dragged note', async () => {
   expect(dataTransfer.data.get('text/plain')).toBe('[A](calepin://note/a)\n[B](calepin://note/b)')
 })
 
+test("drops the notes' Markdown with Option/Alt held", async () => {
+  const wrapper = mountItem({ dragNotes: [{ id: 'note-1', title: 'Session', body: 'Run the tests.' }] })
+  const dataTransfer = fakeTransfer()
+
+  await wrapper.get('li').trigger('dragstart', { dataTransfer, altKey: true })
+
+  expect(dataTransfer.data.get('text/plain')).toBe('# Session\n\nRun the tests.')
+})
+
+test('drops the link without Option/Alt even with the body read', async () => {
+  const wrapper = mountItem({ dragNotes: [{ id: 'note-1', title: 'Session', body: 'Run the tests.' }] })
+  const dataTransfer = fakeTransfer()
+
+  await wrapper.get('li').trigger('dragstart', { dataTransfer })
+
+  expect(dataTransfer.data.get('text/plain')).toBe('[Session](calepin://note/note-1)')
+})
+
+test('asks for the dragged bodies when the pointer goes down', async () => {
+  const wrapper = mountItem()
+
+  await wrapper.get('li').trigger('pointerdown')
+
+  expect(wrapper.emitted('prepareDrag')).toHaveLength(1)
+})
+
 test('allows moving in the app and copying into other apps', async () => {
   const wrapper = mountItem()
   const dataTransfer = fakeTransfer()

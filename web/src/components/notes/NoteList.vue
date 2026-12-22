@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue'
+import { computed, ref, shallowRef, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { NoteView } from '@/helpers/note_filters'
 import type { DraggedNote } from '@/helpers/drag'
@@ -14,6 +14,7 @@ import { useSyncStore } from '@/stores/sync'
 import { useSharesStore } from '@/stores/shares'
 import { useAgentsStore } from '@/stores/agents'
 import { useTagsStore } from '@/stores/tags'
+import { useLibraryStore } from '@/stores/library'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import NoteBulkBar from './NoteBulkBar.vue'
@@ -28,6 +29,7 @@ const tags = useTagsStore()
 const sync = useSyncStore()
 const shares = useSharesStore()
 const agents = useAgentsStore()
+const library = useLibraryStore()
 const search = useSearchStore()
 const { newNote, emptyTrash } = useNoteActions()
 const confirmEmptyTrash = ref(false)
@@ -67,12 +69,37 @@ const checkedCount = computed(() => navigation.checkedIds.size)
 const allChecked = computed(() => list.value.length > 0 && checkedCount.value === list.value.length)
 const paths = computed(() => (navigation.showsPaths ? notebookPathLabels(notebooks.all) : null))
 
-/** The notes a drag from this row carries: the checked ones when it is one of them. */
+/** Ids of the notes a drag from this row carries: the checked ones when it is one of them. */
+function dragIdsFor(id: string): string[] {
+  return navigation.checkedIds.has(id) ? [...navigation.checkedIds] : [id]
+}
+
+/**
+ * Bodies of the notes a drag may carry, read when the pointer goes down on a
+ * row: the list holds no bodies (SPEC §12) and a drag sets its data at once.
+ */
+const dragBodies = shallowRef<ReadonlyMap<string, string>>(new Map())
+
+let dragRead = 0
+
+async function prepareDrag(id: string): Promise<void> {
+  const current = ++dragRead
+  dragBodies.value = new Map()
+  try {
+    const read = await library.readNotes(dragIdsFor(id))
+    // A later press on another row wins over this read.
+    if (current === dragRead) dragBodies.value = new Map(read.map((note) => [note.id, note.body]))
+  } catch {
+    // Unreadable bodies: the drag drops the links.
+  }
+}
+
+/** The notes a drag from this row carries, with their bodies once read. */
 function dragNotesFor(id: string): DraggedNote[] {
-  const ids = navigation.checkedIds.has(id) ? [...navigation.checkedIds] : [id]
-  return ids.map((noteId) => ({
+  return dragIdsFor(id).map((noteId) => ({
     id: noteId,
     title: notes.byId.get(noteId)?.title.trim() || t('notes.list.untitled'),
+    body: dragBodies.value.get(noteId),
   }))
 }
 </script>
@@ -120,6 +147,7 @@ function dragNotesFor(id: string): DraggedNote[] {
           :highlight="highlight"
           :snippet="snippets?.get(note.id) ?? null"
           :blinking="agents.blinking.has(note.id)"
+          @prepare-drag="prepareDrag(note.id)"
           @open="navigation.open(note.id)"
           @toggle-check="navigation.toggleChecked(note.id)"
           @open-path="navigation.show({ kind: 'notebook', id: note.notebook_id })"

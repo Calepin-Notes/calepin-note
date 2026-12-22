@@ -5,7 +5,7 @@ import { Bot, Pin } from 'lucide-vue-next'
 import type { Tag } from '@calepin/shared'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useMinuteClock } from '@/composables/useMinuteClock'
-import { dragTypes, encodeDraggedIds, externalDragType, noteLinksText, type DraggedNote } from '@/helpers/drag'
+import { dragTypes, encodeDraggedIds, externalDragType, noteDragText, type DraggedNote } from '@/helpers/drag'
 import type { NoteSummary } from '@/helpers/note_summary'
 import type { HighlightTerms } from '@/helpers/note_search'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
@@ -24,7 +24,8 @@ interface Props {
   checked: boolean
   /**
    * Notes dragged along with this one (the checked ones): moved onto a
-   * notebook in the app, dropped as Markdown links in another app.
+   * notebook in the app, dropped as Markdown links in another app, or as
+   * their Markdown with Option/Alt held once their bodies are read.
    */
   dragNotes: readonly DraggedNote[]
   /** The note is an unresolved conflict copy. */
@@ -46,7 +47,13 @@ const props = withDefaults(defineProps<Props>(), {
   snippet: null,
   blinking: false,
 })
-const emit = defineEmits<{ open: []; toggleCheck: []; openPath: [] }>()
+const emit = defineEmits<{
+  open: []
+  toggleCheck: []
+  openPath: []
+  /** A drag may start: the list reads the bodies of the dragged notes. */
+  prepareDrag: []
+}>()
 const { t } = useI18n()
 const { format, relative } = useDateFormat()
 const clock = useMinuteClock()
@@ -58,7 +65,8 @@ function onDragStart(event: DragEvent) {
   const transfer = event.dataTransfer
   if (!transfer) return
   transfer.setData(dragTypes.notes, encodeDraggedIds(props.dragNotes.map((note) => note.id)))
-  transfer.setData(externalDragType, noteLinksText(props.dragNotes))
+  // Option/Alt held: the notes' Markdown, to hand instructions to an agent.
+  transfer.setData(externalDragType, noteDragText(props.dragNotes, event.altKey))
   // Moved onto a notebook in the app, copied as text into another app.
   transfer.effectAllowed = 'copyMove'
 }
@@ -71,6 +79,7 @@ function onDragStart(event: DragEvent) {
     :data-agent-blink="props.blinking ? 'true' : undefined"
     draggable="true"
     data-testid="note-item"
+    @pointerdown="emit('prepareDrag')"
     @dragstart="onDragStart"
   >
     <BaseCheckbox
