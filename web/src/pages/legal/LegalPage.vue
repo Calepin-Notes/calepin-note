@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { ArrowLeft } from 'lucide-vue-next'
-import { isLocale, setLocale } from '@/i18n'
 import { mainContentId } from '@/helpers/skip_link'
 import { useLegalDocument } from '@/composables/useLegalDocument'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -25,11 +24,6 @@ const { t, locale } = useI18n()
 const page = computed(() => (typeof route.params.page === 'string' ? route.params.page : ''))
 const { state, document, load } = useLegalDocument(page)
 const otherLanguage = computed(() => document.value !== null && document.value.locale !== locale.value)
-
-// Signed out, no account sets it: the document speaks the detected language.
-onMounted(() => {
-  if (isLocale(locale.value)) setLocale(locale.value)
-})
 </script>
 
 <template>

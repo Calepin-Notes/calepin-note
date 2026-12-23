@@ -16,7 +16,7 @@ import KeyboardScene from './scenes/KeyboardScene.astro'
 import ShareScene from './scenes/ShareScene.astro'
 import { invertedButton, invertedOutlineButton, pastels, primaryButton as primary, secondaryButton as secondary } from './buttons'
 import { format, messages } from '../i18n/messages'
-import { siteLinks, visitPath, type Locale } from '../links'
+import { siteLinks, sitePath, type Locale } from '../links'
 
 interface Props {
   locale: Locale
@@ -61,7 +61,7 @@ const requirements = format(t.hero.requirements, brand)
           <OfflineScene mock={scenes.offline.mock} />
         </Scene>
       </div>
-      <Scene {...scenes.agents} tint="lavender" link={{ href: visitPath(locale, 'agents'), label: t.agentsLink }}>
+      <Scene {...scenes.agents} tint="lavender" link={{ href: sitePath(locale, 'agents'), label: t.agentsLink }}>
         <AgentScene agents={scenes.agents.mock} notes={t.mock.notes} />
       </Scene>
       <div class="bg-butter">

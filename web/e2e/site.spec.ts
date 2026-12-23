@@ -33,7 +33,7 @@ const expectPageIn = async (page: Page, theme: ThemeName) => {
 }
 
 test('a visitor recolors the whole page with a theme, then turns it dark', async ({ page }) => {
-  await page.goto('/en/')
+  await page.goto('/')
   await expectPageIn(page, 'light')
 
   await card(page, 'nord').click()
@@ -110,19 +110,19 @@ test('a visitor goes from the home page to the page about AI agents, and to its 
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
 
-  await page.getByRole('banner').getByRole('link', { name: 'Agents IA' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'AI agents' }).click()
 
   await expect(page).toHaveURL('/agents/')
   await expect(page.locator('#connect')).toContainText('claude mcp add --transport http')
 
-  await page.getByRole('link', { name: 'Read this page in English' }).click()
+  await page.getByRole('link', { name: 'Lire cette page en français' }).click()
 
-  await expect(page).toHaveURL('/en/agents/')
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await expect(page).toHaveURL('/fr/agents/')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
 })
 
 test('no page scrolls sideways, from phones to laptops', async ({ page }) => {
-  for (const path of ['/', '/en/', '/agents/', '/en/agents/']) {
+  for (const path of ['/', '/fr/', '/agents/', '/fr/agents/']) {
     await page.goto(path)
     for (const width of [375, 768, 820, 1024, 1280]) {
       await page.setViewportSize({ width, height: 800 })

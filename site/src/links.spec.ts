@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { siteLinks, sitePath, visitPath } from './links'
+import { siteLinks, sitePath } from './links'
 
 const brand = {
   appDomain: 'app.example.com',
@@ -19,15 +19,9 @@ test('links the legal pages served by the app', () => {
   expect(siteLinks(brand).legal('privacy')).toBe('https://app.example.com/legal/privacy')
 })
 
-test('puts French pages at the root and English ones under /en/', () => {
-  expect(sitePath('fr', 'home')).toBe('/')
-  expect(sitePath('fr', 'agents')).toBe('/agents/')
-  expect(sitePath('en', 'home')).toBe('/en/')
-  expect(sitePath('en', 'agents')).toBe('/en/agents/')
-})
-
-test('keeps a visitor on the French home page, which redirects browsers without French', () => {
-  expect(visitPath('fr', 'home')).toBe('/?lang=fr')
-  expect(visitPath('fr', 'agents')).toBe('/agents/')
-  expect(visitPath('en', 'home')).toBe('/en/')
+test('puts English pages at the root and French ones under /fr/', () => {
+  expect(sitePath('en', 'home')).toBe('/')
+  expect(sitePath('en', 'agents')).toBe('/agents/')
+  expect(sitePath('fr', 'home')).toBe('/fr/')
+  expect(sitePath('fr', 'agents')).toBe('/fr/agents/')
 })

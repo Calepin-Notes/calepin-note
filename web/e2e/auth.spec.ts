@@ -78,3 +78,30 @@ test('protected pages redirect to sign in', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveURL(/\/login\?redirect=/)
 })
+
+test('a French browser gets the app in English, and the language chosen stays after a reload', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'fr-FR', serviceWorkers: 'block' })
+  const page = await context.newPage()
+  await page.goto('/register')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+
+  // The server's own messages follow the page, not the browser.
+  const request = page.waitForRequest((sent) => sent.url().endsWith('/api/auth/register'))
+  await page.getByLabel('Email').fill(`english-${Date.now()}@example.test`)
+  await page.getByLabel('Password').fill('a-long-password-1')
+  await page.getByRole('button', { name: 'Create my account' }).click()
+  const sent = await request
+  expect((await sent.allHeaders())['accept-language']).toBe('en')
+  expect(sent.postDataJSON()).toMatchObject({ locale: 'en' })
+  await context.close()
+
+  const other = await browser.newContext({ locale: 'fr-FR', serviceWorkers: 'block' })
+  const visitor = await other.newPage()
+  await visitor.goto('/login')
+  await visitor.getByLabel('Language').selectOption('fr')
+  await expect(visitor.getByLabel('Mot de passe')).toBeVisible()
+  await visitor.reload()
+  await expect(visitor.getByLabel('Mot de passe')).toBeVisible()
+  await expect(visitor.locator('html')).toHaveAttribute('lang', 'fr')
+  await other.close()
+})

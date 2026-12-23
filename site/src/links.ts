@@ -6,20 +6,10 @@ export type Locale = 'fr' | 'en'
 /** Pages of the site, each in every locale. */
 export type SitePage = 'home' | 'agents'
 
-/** Address of a page on the site: French at the root, English under `/en/`. */
+/** Address of a page on the site: English at the root, French under `/fr/`. */
 export function sitePath(locale: Locale, page: SitePage): string {
-  const root = locale === 'fr' ? '/' : '/en/'
+  const root = locale === 'en' ? '/' : '/fr/'
   return page === 'home' ? root : `${root}${page}/`
-}
-
-/**
- * Address to link a page from another one. Caddy sends a browser without
- * French from `/` to `/en/` (docker/Caddyfile): `?lang=fr` keeps a visitor who
- * is reading or choosing French on the French home page.
- */
-export function visitPath(locale: Locale, page: SitePage): string {
-  const path = sitePath(locale, page)
-  return path === '/' ? '/?lang=fr' : path
 }
 
 export const legalPages = ['notice', 'privacy', 'terms'] as const
