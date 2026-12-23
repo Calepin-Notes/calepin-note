@@ -12,11 +12,13 @@ interface Props {
   text: string
   bullets: string[]
   reverse?: boolean
+  /** A page that tells more. */
+  link?: { href: string; label: string }
   interactive?: boolean
   tint?: 'mint' | 'lavender' | 'rose' | 'sun'
 }
 
-const { id, eyebrow, title, text, bullets, reverse = false, interactive = false, tint = 'mint' } = Astro.props
+const { id, eyebrow, title, text, bullets, reverse = false, interactive = false, link, tint = 'mint' } = Astro.props
 const chip = { mint: 'bg-mint', lavender: 'bg-lavender', rose: 'bg-rose', sun: 'bg-sun' }[tint]
 ---
 
@@ -35,6 +37,13 @@ const chip = { mint: 'bg-mint', lavender: 'bg-lavender', rose: 'bg-rose', sun: '
         ))
       }
     </ul>
+    {
+      link && (
+        <a href={link.href} class="mt-6 inline-block font-semibold text-coral-deep underline underline-offset-4 hover:text-cocoa">
+          {link.label}
+        </a>
+      )
+    }
   </div>
   <div aria-hidden={interactive ? undefined : 'true'} class:list={['reveal min-w-0', reverse && 'md:order-1']}>
     <div class:list={[!interactive && 'loop']}>

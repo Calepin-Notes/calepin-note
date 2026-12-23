@@ -1,0 +1,46 @@
+---
+/** One agent writes a decision in the project notebook; another, in another repository, finds it. */
+import AppWindow from '../mock/AppWindow.astro'
+import type { AgentsPageMessages } from '../../i18n/agents_page'
+
+interface Props {
+  mock: AgentsPageMessages['hero']['mock']
+}
+
+const { mock } = Astro.props
+---
+
+<div class="loop grid items-center gap-4 text-left lg:grid-cols-3">
+  <AppWindow title={mock.first}>
+    <div class="space-y-2 p-4 font-mono text-[13px] leading-6">
+      <p class="type [--at:0.2]"><span class="text-coral-deep">›</span> {mock.firstPrompt}</p>
+      <p class="appear flex items-center gap-2 text-cocoa-soft [--at:1.6]">
+        <span class="size-2 rounded-full bg-lavender"></span>{mock.firstTool}
+      </p>
+      <p class="appear [--at:2.6]"><span class="text-coral-deep">✓</span> {mock.firstDone}</p>
+    </div>
+  </AppWindow>
+  <AppWindow title={mock.notebook}>
+    <div class="min-h-40 p-3 text-[13px]">
+      <div class="appear [--at:2.8]">
+        <div class="flash rounded-card p-3 [--at:2.8]">
+          <p class="font-display text-lg font-black">{mock.note}</p>
+          <p class="mt-1 leading-5 text-cocoa-soft">{mock.noteText}</p>
+          <p class="mt-3 flex flex-wrap gap-2 text-[11px]">
+            <span class="rounded-pill bg-sun px-2 py-0.5">{mock.tag}</span>
+            <span class="rounded-pill bg-lavender px-2 py-0.5">{mock.by}</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </AppWindow>
+  <AppWindow title={mock.second}>
+    <div class="space-y-2 p-4 font-mono text-[13px] leading-6">
+      <p class="type [--at:4.6]"><span class="text-coral-deep">›</span> {mock.secondPrompt}</p>
+      <p class="appear flex items-center gap-2 text-cocoa-soft [--at:6]">
+        <span class="size-2 rounded-full bg-mint"></span>{mock.secondTool}
+      </p>
+      <p class="appear [--at:7]"><span class="text-coral-deep">✓</span> {mock.secondDone}</p>
+    </div>
+  </AppWindow>
+</div>

@@ -1,11 +1,12 @@
 ---
-import { getRelativeLocaleUrl } from 'astro:i18n'
 import { brand } from '@calepin/shared/brand'
 import Base from '../layouts/Base.astro'
-import logo from './calepin-notes-logo.svg'
-import logoInverse from './calepin-notes-logo-inverse.svg'
+import ClosingBand from './ClosingBand.astro'
+import Faq from './Faq.astro'
 import ThemePicker from './ThemePicker.astro'
 import Scene from './Scene.astro'
+import SiteFooter from './SiteFooter.astro'
+import SiteHeader from './SiteHeader.astro'
 import HeroScene from './scenes/HeroScene.astro'
 import WriteScene from './scenes/WriteScene.astro'
 import OfflineScene from './scenes/OfflineScene.astro'
@@ -13,8 +14,9 @@ import AgentScene from './scenes/AgentScene.astro'
 import DevicesScene from './scenes/DevicesScene.astro'
 import KeyboardScene from './scenes/KeyboardScene.astro'
 import ShareScene from './scenes/ShareScene.astro'
+import { invertedButton, invertedOutlineButton, pastels, primaryButton as primary, secondaryButton as secondary } from './buttons'
 import { format, messages } from '../i18n/messages'
-import { siteLinks, type Locale } from '../links'
+import { siteLinks, sitePath, type Locale } from '../links'
 
 interface Props {
   locale: Locale
@@ -24,50 +26,11 @@ const { locale } = Astro.props
 const t = messages[locale]
 const scenes = t.scenes
 const links = siteLinks(brand)
-const otherLocale: Locale = locale === 'fr' ? 'en' : 'fr'
-const otherLocaleUrl = getRelativeLocaleUrl(otherLocale)
 const requirements = format(t.hero.requirements, brand)
-const pastels = ['bg-mint', 'bg-lavender', 'bg-rose', 'bg-sun']
-const button =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-pill px-6 text-base font-semibold transition-colors'
-const primary = `${button} bg-coral-deep text-cream hover:bg-cocoa`
-const secondary = `${button} border-2 border-outline bg-cream text-cocoa hover:bg-butter`
 ---
 
-<Base locale={locale} title={format(t.meta.title, brand)} description={t.meta.description}>
-  <a
-    href="#main"
-    class="sr-only rounded-control bg-coral-deep px-4 py-2 text-cream focus:not-sr-only focus:absolute focus:top-3 focus:left-3"
-  >
-    {t.nav.skip}
-  </a>
-
-  <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur">
-    <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
-      <a href={getRelativeLocaleUrl(locale)} class="shrink-0">
-        <img src={logo.src} alt={brand.name} width="180" height="38" class="h-7 w-auto sm:h-9 dark:hidden" />
-        <img src={logoInverse.src} alt={brand.name} width="180" height="38" class="hidden h-7 w-auto sm:h-9 dark:block" />
-      </a>
-      <nav class="flex items-center gap-1 text-sm font-medium sm:gap-2">
-        <a href="#scenes" class="hidden rounded-pill px-3 py-2 hover:bg-butter md:inline-block">{t.nav.scenes}</a>
-        <a href="#themes" class="hidden rounded-pill px-3 py-2 hover:bg-butter lg:inline-block">{t.nav.themes}</a>
-        <a href="#download" class="hidden rounded-pill px-3 py-2 hover:bg-butter md:inline-block">{t.nav.download}</a>
-        <a href="#faq" class="hidden rounded-pill px-3 py-2 hover:bg-butter md:inline-block">{t.nav.faq}</a>
-        <a
-          href={otherLocaleUrl}
-          hreflang={otherLocale}
-          lang={otherLocale}
-          aria-label={t.nav.languageLabel}
-          class="rounded-pill px-3 py-2 hover:bg-butter"
-        >
-          {t.nav.language}
-        </a>
-        <a href={links.app} class="rounded-pill border-2 border-outline px-3 py-2 whitespace-nowrap hover:bg-butter sm:px-4">
-          {t.nav.openApp}
-        </a>
-      </nav>
-    </div>
-  </header>
+<Base locale={locale} page="home" title={format(t.meta.title, brand)} description={t.meta.description}>
+  <SiteHeader locale={locale} page="home" />
 
   <main id="main">
     <section class="mx-auto max-w-6xl overflow-x-clip px-5 pt-12 pb-20 md:pt-20">
@@ -98,7 +61,7 @@ const secondary = `${button} border-2 border-outline bg-cream text-cocoa hover:b
           <OfflineScene mock={scenes.offline.mock} />
         </Scene>
       </div>
-      <Scene {...scenes.agents} tint="lavender">
+      <Scene {...scenes.agents} tint="lavender" link={{ href: sitePath(locale, 'agents'), label: t.agentsLink }}>
         <AgentScene agents={scenes.agents.mock} notes={t.mock.notes} />
       </Scene>
       <div class="bg-butter">
@@ -179,51 +142,13 @@ const secondary = `${button} border-2 border-outline bg-cream text-cocoa hover:b
       </div>
     </section>
 
-    <section id="faq" class="mx-auto max-w-3xl scroll-mt-20 px-5 pb-20" aria-labelledby="faq-title">
-      <h2 id="faq-title" class="reveal text-center text-3xl font-extrabold sm:text-4xl">{t.faq.title}</h2>
-      <div class="mt-10 space-y-3">
-        {
-          t.faq.items.map((item) => (
-            <details class="reveal group rounded-[20px] border-2 border-outline p-5 open:bg-butter">
-              <summary class="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
-                {item.question}
-                <span
-                  aria-hidden="true"
-                  class="grid size-7 shrink-0 place-items-center rounded-full bg-butter text-lg transition-transform group-open:rotate-45 group-open:bg-cream"
-                >
-                  +
-                </span>
-              </summary>
-              <p class="mt-3 leading-relaxed text-cocoa-soft">{item.answer}</p>
-            </details>
-          ))
-        }
-      </div>
-    </section>
+    <Faq title={t.faq.title} items={t.faq.items} />
 
-    <section class="px-5 pb-20">
-      <div class="reveal mx-auto max-w-6xl rounded-[32px] bg-coral-deep px-6 py-14 text-center text-cream">
-        <h2 class="text-3xl font-black sm:text-5xl">{t.cta.title}</h2>
-        <p class="mt-4 text-lg">{t.cta.text}</p>
-        <div class="mt-8 flex flex-wrap justify-center gap-3">
-          <a href={links.download} class={`${button} bg-cream text-cocoa hover:bg-butter`}>{t.hero.download}</a>
-          <a href={links.app} class={`${button} border-2 border-cream text-cream hover:bg-cream hover:text-cocoa`}>
-            {t.hero.openWeb}
-          </a>
-        </div>
-      </div>
-    </section>
+    <ClosingBand title={t.cta.title} text={t.cta.text}>
+      <a href={links.download} class={invertedButton}>{t.hero.download}</a>
+      <a href={links.app} class={invertedOutlineButton}>{t.hero.openWeb}</a>
+    </ClosingBand>
   </main>
 
-  <footer class="border-t-2 border-outline">
-    <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-cocoa-soft">
-      <p>{brand.name}</p>
-      <ul class="flex flex-wrap gap-x-5 gap-y-2">
-        <li><a href={links.legal('notice')} class="hover:underline">{t.footer.legal}</a></li>
-        <li><a href={links.legal('privacy')} class="hover:underline">{t.footer.privacy}</a></li>
-        <li><a href={links.legal('terms')} class="hover:underline">{t.footer.terms}</a></li>
-        <li><a href={links.repository} class="hover:underline">{t.footer.source}</a></li>
-      </ul>
-    </div>
-  </footer>
+  <SiteFooter locale={locale} />
 </Base>

@@ -3,6 +3,15 @@ type Brand = Record<'appDomain' | 'repository' | 'desktopDownloadName', string>
 
 export type Locale = 'fr' | 'en'
 
+/** Pages of the site, each in every locale. */
+export type SitePage = 'home' | 'agents'
+
+/** Address of a page on the site: English at the root, French under `/fr/`. */
+export function sitePath(locale: Locale, page: SitePage): string {
+  const root = locale === 'en' ? '/' : '/fr/'
+  return page === 'home' ? root : `${root}${page}/`
+}
+
 export const legalPages = ['notice', 'privacy', 'terms'] as const
 export type LegalPage = (typeof legalPages)[number]
 

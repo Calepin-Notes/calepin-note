@@ -103,3 +103,38 @@ test('the page is accessible in every theme', async ({ page }) => {
   }
   expect(found).toEqual([])
 })
+
+test('a visitor goes from the home page to the page about AI agents, and to its translation', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+
+  await page.getByRole('banner').getByRole('link', { name: 'AI agents' }).click()
+
+  await expect(page).toHaveURL('/agents/')
+  await expect(page.locator('#connect')).toContainText('claude mcp add --transport http')
+
+  await page.getByRole('link', { name: 'Lire cette page en français' }).click()
+
+  await expect(page).toHaveURL('/fr/agents/')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+})
+
+test('no page scrolls sideways, from phones to laptops', async ({ page }) => {
+  for (const path of ['/', '/fr/', '/agents/', '/fr/agents/']) {
+    await page.goto(path)
+    for (const width of [375, 768, 820, 1024, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      )
+      expect(overflow, `${path} at ${width}px`).toBe(0)
+    }
+  }
+})
+
+test('the page about AI agents is accessible', async ({ page }) => {
+  await page.goto('/agents/')
+  expect(await violations(page)).toEqual([])
+})

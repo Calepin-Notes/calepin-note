@@ -1,0 +1,31 @@
+---
+/** The notebook of a project filling up, one tag per kind of note. */
+import AppWindow from '../mock/AppWindow.astro'
+import type { AgentsPageMessages } from '../../i18n/agents_page'
+
+interface Props {
+  mock: AgentsPageMessages['context']['mock']
+}
+
+const { mock } = Astro.props
+const starts = ['[--at:0.4]', '[--at:1.4]', '[--at:2.4]', '[--at:3.4]', '[--at:4.4]']
+const tints = ['bg-rose', 'bg-mint', 'bg-sun', 'bg-lavender', 'bg-outline']
+---
+
+<AppWindow title={mock.notebook}>
+  <ul class="space-y-1 p-3 text-[13px]">
+    {
+      mock.notes.map((note, index) => (
+        <li class:list={['appear', starts[index]]}>
+          <div class="flex items-center justify-between gap-3 rounded-card px-3 py-2.5">
+            <span class="min-w-0">
+              <span class="block truncate font-semibold">{note.title}</span>
+              <span class="text-[12px] text-cocoa-soft">{note.status}</span>
+            </span>
+            <span class:list={['shrink-0 rounded-pill px-2 py-0.5 text-[11px]', tints[index]]}>{note.tag}</span>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+</AppWindow>

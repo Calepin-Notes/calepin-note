@@ -309,6 +309,9 @@ async function checkMarketingSite() {
   const formerFrench = await send(`${site}/?lang=fr`, asSite)
   expect(formerFrench.status === 301 && formerFrench.headers.location === '/fr/', 'the former /?lang=fr goes to /fr/')
 
+  const agents = await send(`${site}/agents/`, asSite)
+  expect(agents.status === 200 && agents.body.includes('id="connect"'), 'the site serves the page about AI agents')
+
   const www = await send(`${site}/fr/`, { servername: 'www.site.localhost', headers: { host: `www.site.localhost:${httpsPort}` } })
   expect(www.status === 301 && www.headers.location?.startsWith('https://site.localhost/'), 'www. goes to the bare domain')
 
