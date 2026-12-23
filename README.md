@@ -74,6 +74,8 @@ Limites actuelles : Apple Silicon uniquement, pas de mise à jour automatique (r
 
 `site/` est un site statique Astro d'une page, en français (`/`) et en anglais (`/en/`) : bouton « Télécharger pour macOS » (toujours le `.dmg` de la dernière release, sous le nom fixe `brand.desktopDownloadName`) et lien vers la version web. Les domaines, le nom du produit et les couleurs viennent de `shared/src/brand.ts` : le site est sur `brand.domain`, l'application sur `brand.appDomain`.
 
+La section « Thèmes » recolore toute la page avec les thèmes de l'app, en clair ou en sombre, sans script : des boutons radio lus par la feuille de styles (`:has(…:checked)`), générée depuis `brand.ts` par `site/build/brand_theme.ts`. Le site s'ouvre toujours sur le thème Calepin clair, et le choix n'est pas gardé d'une page à l'autre.
+
 ```bash
 pnpm --filter site dev       # http://localhost:4321
 pnpm --filter site build     # site/dist

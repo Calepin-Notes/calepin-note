@@ -1,0 +1,91 @@
+import { expect, test, type Page } from '@playwright/test'
+import {
+  brand,
+  themeAppearances,
+  themeFamilies,
+  themeOf,
+  themePalettes,
+  type ThemeFamily,
+  type ThemeName,
+} from '@calepin/shared/brand'
+import { violations } from './axe'
+
+/**
+ * Theme picker of the marketing site (site/): the whole page takes the colors
+ * of the app's themes, without a script. Reduced motion shows every scene in
+ * its final state, so that axe reads settled colors.
+ */
+test.use({ contextOptions: { reducedMotion: 'reduce' } })
+
+function rgb(hex: string): string {
+  const channels = [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16))
+  return `rgb(${channels.join(', ')})`
+}
+
+const card = (page: Page, family: ThemeFamily) =>
+  page.getByTestId('theme-picker').locator('label', {
+    has: page.getByRole('radio', { name: family === 'calepin' ? brand.shortName : family }),
+  })
+
+const expectPageIn = async (page: Page, theme: ThemeName) => {
+  await expect(page.locator('html')).toHaveCSS('background-color', rgb(themePalettes[theme].cream))
+  await expect(page.locator('html')).toHaveCSS('color', rgb(themePalettes[theme].cocoa))
+}
+
+test('a visitor recolors the whole page with a theme, then turns it dark', async ({ page }) => {
+  await page.goto('/en/')
+  await expectPageIn(page, 'light')
+
+  await card(page, 'nord').click()
+
+  await expect(page.getByRole('radio', { name: 'Nord' })).toBeChecked()
+  await expectPageIn(page, 'nord-light')
+
+  await page.getByTestId('theme-picker').getByText('Dark', { exact: true }).click()
+
+  await expectPageIn(page, 'nord-dark')
+  await expect(page.getByRole('banner').getByRole('img', { name: brand.name })).toHaveAttribute(
+    'src',
+    /inverse/
+  )
+  // The miniatures follow the mode, each in its own theme.
+  await expect(page.locator("[data-theme-preview='gruvbox']")).toHaveCSS(
+    'background-color',
+    rgb(themePalettes['gruvbox-dark'].white)
+  )
+})
+
+test('the arrow keys move the choice from one theme to the next', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('radio', { name: brand.shortName }).focus()
+
+  await page.keyboard.press('ArrowRight')
+
+  await expectPageIn(page, 'graphite-light')
+})
+
+test('the page opens on the reference theme, light, even on a dark system', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+
+  await page.goto('/')
+
+  await expectPageIn(page, 'light')
+})
+
+test('the page is accessible in every theme', async ({ page }) => {
+  test.slow()
+  await page.goto('/')
+  const found: string[] = []
+  for (const appearance of themeAppearances) {
+    await page.locator(`label:has(#appearance-${appearance})`).click()
+    for (const family of themeFamilies) {
+      const theme = themeOf(family, appearance)
+      await card(page, family).click()
+      await expectPageIn(page, theme)
+      // Links and buttons fade from one color to the next: wait for the last one.
+      await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)))
+      found.push(...(await violations(page)).map((violation) => `${theme}: ${violation}`))
+    }
+  }
+  expect(found).toEqual([])
+})
