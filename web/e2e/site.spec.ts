@@ -72,6 +72,20 @@ test('the page opens on the reference theme, light, even on a dark system', asyn
   await expectPageIn(page, 'light')
 })
 
+test('a reload brings the reference theme back', async ({ page }) => {
+  await page.goto('/')
+  await card(page, 'nord').click()
+  await expectPageIn(page, 'nord-light')
+
+  await page.reload()
+
+  await expectPageIn(page, 'light')
+  // Firefox keeps the state of form fields across a reload unless told not to.
+  for (const radio of await page.getByRole('radio').all()) {
+    await expect(radio).toHaveAttribute('autocomplete', 'off')
+  }
+})
+
 test('the page is accessible in every theme', async ({ page }) => {
   test.slow()
   await page.goto('/')

@@ -150,7 +150,7 @@ const fr = {
       eyebrow: 'Thèmes',
       title: 'Essayez les couleurs, ici même.',
       text: 'Voici les thèmes de l’app. Choisissez une carte : toute cette page prend ses couleurs, comme le feront vos notes.',
-      bullets: ['Chaque thème en clair et en sombre', 'Votre thème vous suit sur tous vos appareils', 'Mode clair, sombre, ou celui de votre système'],
+      bullets: ['Chaque thème en clair et en sombre', 'Votre palette vous suit sur tous vos appareils', 'Mode clair, sombre, ou celui de votre système'],
       mock: {
         family: 'Thème de couleurs',
         mode: 'Clair ou sombre',
@@ -386,7 +386,7 @@ const en: Messages = {
       eyebrow: 'Themes',
       title: 'Try the colors, right here.',
       text: 'These are the themes of the app. Pick a card: this whole page takes its colors, just as your notes will.',
-      bullets: ['Every theme in light and dark', 'Your theme follows you on all your devices', 'Light mode, dark mode, or whatever your system uses'],
+      bullets: ['Every theme in light and dark', 'Your palette follows you on all your devices', 'Light mode, dark mode, or whatever your system uses'],
       mock: {
         family: 'Color theme',
         mode: 'Light or dark',
