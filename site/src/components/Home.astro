@@ -3,6 +3,8 @@ import { getRelativeLocaleUrl } from 'astro:i18n'
 import { brand } from '@calepin/shared/brand'
 import Base from '../layouts/Base.astro'
 import logo from './calepin-notes-logo.svg'
+import logoInverse from './calepin-notes-logo-inverse.svg'
+import ThemePicker from './ThemePicker.astro'
 import Scene from './Scene.astro'
 import HeroScene from './scenes/HeroScene.astro'
 import WriteScene from './scenes/WriteScene.astro'
@@ -43,10 +45,12 @@ const secondary = `${button} border-2 border-outline bg-cream text-cocoa hover:b
   <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur">
     <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
       <a href={getRelativeLocaleUrl(locale)} class="shrink-0">
-        <img src={logo.src} alt={brand.name} width="180" height="38" class="h-7 w-auto sm:h-9" />
+        <img src={logo.src} alt={brand.name} width="180" height="38" class="h-7 w-auto sm:h-9 dark:hidden" />
+        <img src={logoInverse.src} alt={brand.name} width="180" height="38" class="hidden h-7 w-auto sm:h-9 dark:block" />
       </a>
       <nav class="flex items-center gap-1 text-sm font-medium sm:gap-2">
         <a href="#scenes" class="hidden rounded-pill px-3 py-2 hover:bg-butter md:inline-block">{t.nav.scenes}</a>
+        <a href="#themes" class="hidden rounded-pill px-3 py-2 hover:bg-butter lg:inline-block">{t.nav.themes}</a>
         <a href="#download" class="hidden rounded-pill px-3 py-2 hover:bg-butter md:inline-block">{t.nav.download}</a>
         <a href="#faq" class="hidden rounded-pill px-3 py-2 hover:bg-butter md:inline-block">{t.nav.faq}</a>
         <a
@@ -110,6 +114,9 @@ const secondary = `${button} border-2 border-outline bg-cream text-cocoa hover:b
           <ShareScene mock={scenes.share.mock} appDomain={brand.appDomain} />
         </Scene>
       </div>
+      <Scene id="themes" {...scenes.themes} tint="rose" interactive>
+        <ThemePicker texts={scenes.themes.mock} />
+      </Scene>
     </div>
 
     <section class="mx-auto max-w-6xl px-5 py-20" aria-labelledby="features-title">

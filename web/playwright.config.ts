@@ -3,6 +3,9 @@ import { defineConfig, devices } from '@playwright/test'
 /** Offline specs need the service worker, which only the production build has. */
 const pwaSpecs = /(?:offline|attachments_offline)\.spec\.ts$/
 
+/** The marketing site (site/), a static build of its own. */
+const siteSpecs = /\/site\.spec\.ts$/
+
 /**
  * The device preset claims to be Windows. Keep the real user agent instead: the
  * app picks Ctrl or Cmd from it, and `ControlOrMeta` follows the host.
@@ -25,6 +28,7 @@ const cspConnectExtra = 'https://llm.example.test'
  * than the dev server's on-demand modules, on CI's two cores above all.
  * Project "chromium" blocks the service worker, so each test reaches the
  * network; project "pwa" keeps it for the offline specs.
+ * Project "site" runs on the built marketing site (port 4321).
  */
 export default defineConfig({
   testDir: './e2e',
@@ -43,13 +47,18 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: pwaSpecs,
+      testIgnore: [pwaSpecs, siteSpecs],
       use: { ...desktopChrome, baseURL: 'http://localhost:4173', serviceWorkers: 'block' },
     },
     {
       name: 'pwa',
       testMatch: pwaSpecs,
       use: { ...desktopChrome, baseURL: 'http://localhost:4173' },
+    },
+    {
+      name: 'site',
+      testMatch: siteSpecs,
+      use: { ...desktopChrome, baseURL: 'http://localhost:4321' },
     },
   ],
   // Started in order: @calepin/shared is built before the web build needs it.
@@ -83,6 +92,14 @@ export default defineConfig({
       url: 'http://localhost:4173',
       reuseExistingServer: false,
       timeout: 300_000,
+    },
+    {
+      // `--ignore-lock` also keeps the preview in the foreground (Astro detaches it under an AI agent).
+      command:
+        'pnpm --dir .. --filter site build && pnpm --dir .. --filter site preview --port 4321 --ignore-lock',
+      url: 'http://localhost:4321',
+      reuseExistingServer: false,
+      timeout: 120_000,
     },
   ],
 })
