@@ -1,6 +1,9 @@
 @import 'tailwindcss';
 @import './brand.generated.css';
 
+/* The dark mode of the theme picker (`src/themes.ts`), never the system's: the page opens light. */
+@custom-variant dark (:root:has(#appearance-dark:checked) &);
+
 @layer base {
   html {
     background-color: var(--color-cream);
