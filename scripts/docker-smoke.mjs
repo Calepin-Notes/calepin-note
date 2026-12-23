@@ -302,7 +302,7 @@ async function checkMarketingSite() {
   expect(english.status === 200 && english.body.includes('lang="en"'), 'the site serves the English page')
 
   const agents = await send(`${site}/en/agents/`, asSite)
-  expect(agents.status === 200 && agents.body.includes('claude mcp add'), 'the site serves the page about AI agents')
+  expect(agents.status === 200 && agents.body.includes('id="connect"'), 'the site serves the page about AI agents')
 
   const browser = (language) => ({ ...asSite, headers: { ...asSite.headers, 'accept-language': language } })
   const redirected = await send(`${site}/`, browser('en-US,en;q=0.9'))
