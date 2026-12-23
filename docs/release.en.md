@@ -52,7 +52,7 @@ In **Settings › Secrets and variables › Actions**:
 | `DEPLOY_USER` | variable | Deploy user. |
 | `DEPLOY_PATH` | variable | Path of the clone on the server, e.g. `/home/calepin/calepin`. |
 | `DEPLOY_PORT` | variable | SSH port, when it is not 22. |
-| `APP_URL` | variable | Public address of the app, e.g. `https://app.calepin-notes.app`. Used for the `/health` check and as the server the `.dmg` is built for (empty: the domain of the brand file). |
+| `APP_URL` | variable | Public address of the app, e.g. `https://app.calepinnotes.com`. Used for the `/health` check and as the server the `.dmg` is built for (empty: the domain of the brand file). |
 | `IMAGE_PLATFORMS` | variable | Only for an ARM server: `linux/arm64`. The default is `linux/amd64`. |
 
 Put the variables at **repository** level: the `desktop` job reads `APP_URL` without the environment. Put the two secrets in the `production` environment (**Settings › Environments**), not at repository level: it hands them to the `deploy` job only. Also set it up as follows, which is recommended, since otherwise anyone who can push to the repository can deploy by pushing a tag:
