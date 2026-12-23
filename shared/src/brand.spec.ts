@@ -39,6 +39,11 @@ describe("brand", () => {
     expect(brand.appDomain).toBe(`app.${brand.domain}`);
   });
 
+  test("uses the registered domain for the site and for the e-mail sender", () => {
+    expect(brand.domain).toBe("calepinnotes.com");
+    expect(brand.mailFrom.address).toBe(`no-reply@${brand.domain}`);
+  });
+
   test("names the desktop download as a macOS disk image, without spaces", () => {
     expect(brand.desktopDownloadName).toMatch(/^[\w.-]+\.dmg$/);
     expect(brand.repository).toMatch(/^[\w.-]+\/[\w.-]+$/);

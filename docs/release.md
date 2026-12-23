@@ -52,7 +52,7 @@ Dans **Settings › Secrets and variables › Actions** :
 | `DEPLOY_USER` | variable | Utilisateur de déploiement. |
 | `DEPLOY_PATH` | variable | Chemin du clone sur le serveur, par exemple `/home/calepin/calepin`. |
 | `DEPLOY_PORT` | variable | Port SSH, si ce n'est pas 22. |
-| `APP_URL` | variable | Adresse publique de l'application, par exemple `https://app.calepin-notes.app`. Elle sert au contrôle `/health` et désigne le serveur pour lequel le `.dmg` est construit (vide : le domaine du fichier de marque). |
+| `APP_URL` | variable | Adresse publique de l'application, par exemple `https://app.calepinnotes.com`. Elle sert au contrôle `/health` et désigne le serveur pour lequel le `.dmg` est construit (vide : le domaine du fichier de marque). |
 | `IMAGE_PLATFORMS` | variable | Seulement pour un serveur ARM : `linux/arm64`. La valeur par défaut est `linux/amd64`. |
 
 Mettez les variables au niveau du **dépôt** : le job `desktop` lit `APP_URL` sans passer par l'environnement. Mettez les deux secrets dans l'environnement `production` (**Settings › Environments**), pas au niveau du dépôt : il ne les donne qu'au job `deploy`. Configurez-le aussi ainsi, ce qui est recommandé, car toute personne qui peut pousser sur le dépôt peut sinon déployer en poussant un tag :
