@@ -33,7 +33,7 @@ const expectPageIn = async (page: Page, theme: ThemeName) => {
 }
 
 test('a visitor recolors the whole page with a theme, then turns it dark', async ({ page }) => {
-  await page.goto('/en/')
+  await page.goto('/')
   await expectPageIn(page, 'light')
 
   await card(page, 'nord').click()

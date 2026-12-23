@@ -178,7 +178,7 @@ test('the public page of a signed-in owner shows the note only, and a malformed 
   await page.context().close()
 })
 
-test('the public page speaks the visitor language and can be retried after a network error', async ({
+test('the public page opens in English, keeps the language chosen and can be retried after a network error', async ({
   browser,
 }) => {
   const page = await openSignedIn(browser)
@@ -193,17 +193,20 @@ test('the public page speaks the visitor language and can be retried after a net
   await visitor.route('**/api/shared/**', (route) => (failing ? route.abort() : route.continue()))
   await visitor.goto(url)
 
-  await expect(visitor.getByRole('heading', { name: "La note n'a pas pu être chargée" })).toBeVisible()
+  await expect(visitor.getByRole('heading', { name: 'The note could not be loaded' })).toBeVisible()
   failing = false
-  await visitor.getByRole('button', { name: 'Réessayer' }).click()
+  await visitor.getByRole('button', { name: 'Try again' }).click()
   await expect(visitor.getByRole('heading', { level: 1, name: 'Bilingual' })).toBeVisible()
-  await expect(visitor.getByText(/Dernière mise à jour/)).toBeVisible()
-  await expect(visitor.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(visitor.getByText(/Last updated on/)).toBeVisible()
+  await expect(visitor.locator('html')).toHaveAttribute('lang', 'en')
   await expect(visitor.locator('html')).toHaveAttribute('data-theme', 'dark')
   expect(await violations(visitor)).toEqual([])
 
-  await visitor.getByLabel('Langue').selectOption('en')
-  await expect(visitor.getByText(/Last updated on/)).toBeVisible()
+  await visitor.getByLabel('Language').selectOption('fr')
+  await expect(visitor.getByText(/Dernière mise à jour/)).toBeVisible()
+  await visitor.reload()
+  await expect(visitor.getByText(/Dernière mise à jour/)).toBeVisible()
+  await expect(visitor.locator('html')).toHaveAttribute('lang', 'fr')
   await context.close()
 })
 

@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { brand } from '@calepin/shared/brand'
-import { isLocale, setLocale } from '@/i18n'
 import { slugFromRoute } from '@/helpers/shared_notes'
 import { mainContentId } from '@/helpers/skip_link'
 import { useDateFormat } from '@/composables/useDateFormat'
@@ -19,10 +18,11 @@ import { LazySharedNoteBody } from '@/components/lazy'
  * Public page of a shared note (SPEC §8.8, `/s/:slug`), for anyone who has
  * the link, signed in or not. It stands outside the account: no session
  * store, no local database, no sync; only the public API of the link. The
- * visitor's language, the system theme, and nothing a search engine may list.
+ * language kept on the device (English at first), the system theme, and
+ * nothing a search engine may list.
  */
 const route = useRoute()
-const { t, locale } = useI18n()
+const { t } = useI18n()
 const { format } = useDateFormat()
 const slug = computed(() => slugFromRoute(route.params.slug))
 const { state, note, load } = usePublicSharedNote(slug)
@@ -36,10 +36,6 @@ const problemKeys = {
 } as const
 
 useNoIndexPage(computed(() => (state.value === 'notFound' ? t('share.public.notFoundTitle') : title.value)))
-// A visitor has no account to set it: the document speaks the detected language.
-onMounted(() => {
-  if (isLocale(locale.value)) setLocale(locale.value)
-})
 </script>
 
 <template>

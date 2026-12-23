@@ -298,18 +298,18 @@ async function checkMarketingSite() {
   expect(policy.includes("default-src 'none'") && policy.includes("style-src 'self'"), 'the site has its own Content-Security-Policy')
   expect(home.headers['referrer-policy'] === 'strict-origin-when-cross-origin', 'the site has the security headers')
 
-  const english = await send(`${site}/en/`, asSite)
-  expect(english.status === 200 && english.body.includes('lang="en"'), 'the site serves the English page')
+  expect(home.body.includes('<html lang="en"'), 'the site is in English at /')
+  const frenchBrowser = { ...asSite, headers: { ...asSite.headers, 'accept-language': 'fr-FR,fr;q=0.9' } }
+  const same = await send(`${site}/`, frenchBrowser)
+  expect(same.status === 200 && same.body.includes('<html lang="en"'), 'a French browser gets the English page too')
+  const french = await send(`${site}/fr/`, asSite)
+  expect(french.status === 200 && french.body.includes('<html lang="fr"'), 'the site serves the French page at /fr/')
+  const formerEnglish = await send(`${site}/en/`, asSite)
+  expect(formerEnglish.status === 301 && formerEnglish.headers.location === '/', 'the former /en/ goes to /')
+  const formerFrench = await send(`${site}/?lang=fr`, asSite)
+  expect(formerFrench.status === 301 && formerFrench.headers.location === '/fr/', 'the former /?lang=fr goes to /fr/')
 
-  const browser = (language) => ({ ...asSite, headers: { ...asSite.headers, 'accept-language': language } })
-  const redirected = await send(`${site}/`, browser('en-US,en;q=0.9'))
-  expect(redirected.status === 302 && redirected.headers.location?.endsWith('/en/'), 'a browser without French goes to /en/')
-  const french = await send(`${site}/`, browser('fr-FR,fr;q=0.9,en;q=0.8'))
-  expect(french.status === 200, 'a browser with French stays on /')
-  const chosen = await send(`${site}/?lang=fr`, browser('en-US'))
-  expect(chosen.status === 200, 'choosing French on the English page is kept')
-
-  const www = await send(`${site}/en/`, { servername: 'www.site.localhost', headers: { host: `www.site.localhost:${httpsPort}` } })
+  const www = await send(`${site}/fr/`, { servername: 'www.site.localhost', headers: { host: `www.site.localhost:${httpsPort}` } })
   expect(www.status === 301 && www.headers.location?.startsWith('https://site.localhost/'), 'www. goes to the bare domain')
 
   const stylesheet = home.body.match(/href="(\/_astro\/[^"]+\.css)"/)?.[1]

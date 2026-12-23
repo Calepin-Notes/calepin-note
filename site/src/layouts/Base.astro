@@ -18,7 +18,7 @@ interface Props {
 }
 
 const { locale, title, description } = Astro.props
-const locales: Locale[] = ['fr', 'en']
+const locales: Locale[] = ['en', 'fr']
 ---
 
 <!doctype html>
@@ -31,7 +31,7 @@ const locales: Locale[] = ['fr', 'en']
     <meta name="theme-color" content={themeColors.light.theme} />
     <link rel="canonical" href={getAbsoluteLocaleUrl(locale)} />
     {locales.map((code) => <link rel="alternate" hreflang={code} href={getAbsoluteLocaleUrl(code)} />)}
-    <link rel="alternate" hreflang="x-default" href={getAbsoluteLocaleUrl('fr')} />
+    <link rel="alternate" hreflang="x-default" href={getAbsoluteLocaleUrl('en')} />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

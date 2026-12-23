@@ -1,10 +1,12 @@
 import { ApiError, toApiError } from '@/api/errors'
 import { csrfHeaders, httpFetch } from '@/api/transport'
+import { i18n } from '@/i18n'
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
 
 /**
  * JSON requests to the API: CSRF header, JSON and error translation. The
+ * server answers its messages in the language shown, not the browser's. The
  * request itself leaves through `httpFetch` (web or desktop transport).
  */
 export async function apiRequest<T>(
@@ -13,7 +15,11 @@ export async function apiRequest<T>(
   body?: unknown,
   extraHeaders: Record<string, string> = {}
 ): Promise<T> {
-  const headers: Record<string, string> = { ...extraHeaders, Accept: 'application/json' }
+  const headers: Record<string, string> = {
+    ...extraHeaders,
+    Accept: 'application/json',
+    'Accept-Language': i18n.global.locale.value,
+  }
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json'
   }
