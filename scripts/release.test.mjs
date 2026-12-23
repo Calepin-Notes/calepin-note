@@ -1,17 +1,20 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { test } from 'node:test'
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, test } from 'node:test'
 
 import {
-  LEGAL_NOTICE_FILES,
   ReleaseError,
   compareVersions,
   latestVersion,
-  legalPlaceholders,
   nextVersion,
   parseArguments,
   parseVersion,
+  release,
 } from './release.mjs'
+import config, { LEGAL_NOTICE_FILES, checkLegalNotice, legalPlaceholders } from './release_config.mjs'
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
@@ -45,6 +48,8 @@ test('nextVersion takes the version given, with or without v', () => {
 test('nextVersion bumps the latest release', () => {
   assert.equal(nextVersion('patch', '1.2.4'), '1.2.5')
   assert.equal(nextVersion('minor', '1.2.4'), '1.3.0')
+  assert.equal(nextVersion('fix', '1.2.4'), '1.2.5')
+  assert.equal(nextVersion('feat', '1.2.4'), '1.3.0')
   assert.equal(nextVersion('major', '1.2.4'), '2.0.0')
 })
 
@@ -60,7 +65,7 @@ test('nextVersion refuses a version that is not higher than the latest', () => {
 
 test('nextVersion refuses a missing or malformed version', () => {
   for (const requested of [undefined, '', '1.3', 'next']) {
-    assert.throws(() => nextVersion(requested, '1.2.4'), /Give a version/)
+    assert.throws(() => nextVersion(requested, '1.2.4'), /Give fix, feat, major/)
   }
 })
 
@@ -78,17 +83,108 @@ test('the legal notice files exist where the release looks for them', () => {
   for (const file of LEGAL_NOTICE_FILES) assert.match(read(file), /\S/)
 })
 
+test('checkLegalNotice names the pages left to fill in', () => {
+  const show = (path) => (path.includes('/fr/') ? 'Adresse : [à compléter]' : 'Address: 1 rue de la Paix')
+
+  assert.match(checkLegalNotice({ show }), /web\/src\/legal\/fr\/notice\.md\)/)
+  assert.equal(checkLegalNotice({ show: () => 'Filled in' }), null)
+})
+
 test('parseArguments reads the version and the flags', () => {
-  assert.deepEqual(parseArguments(['minor', '--yes', '--skip-legal-check']), {
+  assert.deepEqual(parseArguments(['minor', '--commit', 'abc', '--dry-run', '--yes', '--skip-legal-check'], config.checks), {
     requested: 'minor',
+    commit: 'abc',
     yes: true,
-    skipLegalCheck: true,
+    dryRun: true,
+    skipped: ['--skip-legal-check'],
   })
 })
 
-test('parseArguments refuses an unknown option or a second version', () => {
+test('parseArguments refuses an unknown option, a second version or a missing commit', () => {
   assert.throws(() => parseArguments(['1.0.0', '--force']), /Unknown option/)
   assert.throws(() => parseArguments(['1.0.0', '1.1.0']), /Unexpected argument/)
+  assert.throws(() => parseArguments(['1.0.0', '--commit']), /needs a commit/)
+})
+
+describe('release, in a throwaway repository', () => {
+  let root
+  let work
+  const git = (...args) => execFileSync('git', args, { cwd: work, encoding: 'utf8', stdio: 'pipe' }).trim()
+  const commit = (subject) => git('commit', '--quiet', '--allow-empty', '--no-verify', '-m', subject)
+  const push = () => git('push', '--quiet', 'origin', 'main')
+  const remoteTags = () => git('ls-remote', '--tags', '--refs', 'origin').replace(/^.*refs\/tags\//gm, '')
+  const start = (argv, overrides = {}) =>
+    release(argv, {
+      cwd: work,
+      config: { ...config, checks: [] },
+      log: () => {},
+      ask: () => assert.fail('unexpected question'),
+      gh: () => assert.fail('the workflow publishes the release, not the script'),
+      ...overrides,
+    })
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'release-'))
+    work = join(root, 'work')
+    execFileSync('git', ['init', '--quiet', '--bare', join(root, 'origin.git')])
+    execFileSync('git', ['init', '--quiet', '--initial-branch=main', work])
+    const settings = {
+      'user.name': 'Test',
+      'user.email': 'test@example.com',
+      'commit.gpgsign': 'false',
+      'tag.gpgsign': 'false',
+      'core.hooksPath': '/dev/null',
+    }
+    for (const [name, value] of Object.entries(settings)) git('config', name, value)
+    git('remote', 'add', 'origin', join(root, 'origin.git'))
+    commit('feat: base')
+    push()
+  })
+  afterEach(() => rmSync(root, { recursive: true, force: true }))
+
+  test('tags origin/main, whatever the branch, and leaves the release to the workflow', async () => {
+    git('switch', '--quiet', '-c', 'work')
+    commit('feat: not merged')
+
+    assert.equal(await start(['minor', '--yes']), 'v0.1.0')
+    assert.equal(remoteTags(), 'v0.1.0')
+    assert.equal(git('rev-parse', 'v0.1.0^{commit}'), git('rev-parse', 'origin/main'))
+  })
+
+  test('--commit releases another commit of main, never one outside it', async () => {
+    const first = git('rev-parse', 'HEAD')
+    commit('fix: next')
+    push()
+    await start(['1.0.0', '--commit', first, '--yes'])
+    assert.equal(git('rev-parse', 'v1.0.0^{commit}'), first)
+
+    commit('feat: local')
+    await assert.rejects(start(['fix', '--commit', 'HEAD', '--yes']), /not on origin\/main/)
+  })
+
+  test('refuses a release without any new commit', async () => {
+    await start(['fix', '--yes'])
+    await assert.rejects(start(['fix', '--yes']), /No commit since v0\.0\.1/)
+  })
+
+  test('a dry run or a refusal creates nothing', async () => {
+    assert.equal(await start(['fix', '--dry-run']), null)
+    assert.equal(await start(['fix'], { ask: async () => false }), null)
+    assert.equal(git('tag', '--list') + remoteTags(), '')
+  })
+
+  test('removes the local tag when the push fails', async () => {
+    git('config', 'remote.origin.pushurl', join(root, 'missing.git'))
+    await assert.rejects(start(['fix', '--yes']), ReleaseError)
+    assert.equal(git('tag', '--list'), '')
+  })
+
+  test('a check stops the release unless its flag skips it', async () => {
+    const blocked = { ...config, checks: [{ skipFlag: '--skip-legal-check', run: () => 'Not filled in' }] }
+
+    await assert.rejects(start(['fix', '--yes'], { config: blocked }), /Not filled in \(--skip-legal-check/)
+    assert.equal(await start(['fix', '--yes', '--skip-legal-check'], { config: blocked }), 'v0.0.1')
+  })
 })
 
 /** The jobs of the release workflow, by name, as text. */
@@ -162,3 +258,10 @@ test('the release job also publishes the disk image under the fixed name the sit
   assert.match(release, /cp dmg\/\*\.dmg "dmg\/\$DOWNLOAD_NAME"/)
 })
 
+test('the release job writes the notes with the shared script, since the last published release', () => {
+  const release = workflowJobs().release
+
+  assert.match(release, /fetch-depth: 0/)
+  assert.match(release, /PREVIOUS="\$\(gh release list --exclude-drafts/)
+  assert.match(release, /node scripts\/release_notes\.mjs "\$PREVIOUS" "\$TAG" "\$TAG"/)
+})

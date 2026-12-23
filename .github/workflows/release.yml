@@ -173,6 +173,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      # Whole history: the notes list the commits since the previous release.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
           name: desktop-macos-dmg
@@ -193,10 +197,13 @@ jobs:
             gh release upload "$TAG" dmg/*.dmg --clobber
             exit 0
           fi
+          # The latest published release, not the latest tag: a version that
+          # failed to deploy has no release, its commits belong in these notes.
+          PREVIOUS="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')"
           {
             echo "macOS (Apple Silicon): download the \`.dmg\` below. The app is not signed yet:"
             echo "first launch explained in [docs/desktop-release.md](https://github.com/$GH_REPO/blob/$TAG/docs/desktop-release.md#2-installer-lapplication-à-envoyer-aux-testeurs)."
             echo
-            gh api "repos/$GH_REPO/releases/generate-notes" -f tag_name="$TAG" --jq .body
+            node scripts/release_notes.mjs "$PREVIOUS" "$TAG" "$TAG"
           } > notes.md
           gh release create "$TAG" dmg/*.dmg --verify-tag --title "$TAG" --notes-file notes.md

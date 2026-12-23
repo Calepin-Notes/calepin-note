@@ -14,7 +14,7 @@ The script tags the latest commit of `origin/main` and pushes the tag. The GitHu
 | `image` | Builds the production image and pushes it to `ghcr.io/calepin-notes/calepin-note`, tagged `X.Y.Z`, `X.Y` and `latest`. |
 | `deploy` | Connects to the server over SSH. There it checks out the tag and runs `scripts/deploy.sh`: backup, `docker compose pull`, restart, wait until the containers are healthy. It then checks `https://<domain>/health`. |
 | `desktop` | Builds the macOS `.dmg` with version `X.Y.Z`, for the server `APP_URL`. Runs at the same time as `image` and `deploy`. |
-| `release` | Publishes the GitHub release `vX.Y.Z` with the `.dmg` and notes generated from the merged pull requests. It only happens once the server runs the same version. The `.dmg` is also published under a fixed name (`brand.desktopDownloadName`, `Calepin-Notes-macOS.dmg`): the marketing site's button points to `releases/latest/download/<that name>`, so always to the latest version. |
+| `release` | Publishes the GitHub release `vX.Y.Z` with the `.dmg` and notes written by `scripts/release_notes.mjs`: commits sorted by type and changelog entries added since the last published release. It only happens once the server runs the same version. The `.dmg` is also published under a fixed name (`brand.desktopDownloadName`, `Calepin-Notes-macOS.dmg`): the marketing site's button points to `releases/latest/download/<that name>`, so always to the latest version. |
 
 The marketing site (`site/`) is in the same image: the deployment updates it with the app.
 
@@ -68,19 +68,23 @@ The first deployment moves the server from the image built on site to the regist
 2. Run, from any branch:
 
    ```bash
-   pnpm release patch        # 1.2.3 → 1.2.4: fixes
-   pnpm release minor        # 1.2.3 → 1.3.0: features
+   pnpm release patch        # 1.2.3 → 1.2.4: fixes (or fix)
+   pnpm release minor        # 1.2.3 → 1.3.0: features (or feat)
    pnpm release major        # 1.2.3 → 2.0.0
    pnpm release 1.3.0        # a given number
+   pnpm release patch --commit <sha>   # another commit of main than the latest
+   pnpm release patch --dry-run        # shows the version and the notes, creates nothing
    ```
 
    The script fetches `origin`, works out the number and refuses:
 
    - a number that is not higher than the latest `vX.Y.Z` tag;
    - a tag that already exists;
+   - a version without any commit since the previous one;
    - a legal notice that still holds `[to be completed]` placeholders. `--skip-legal-check` lifts this check for a server not yet open to the public.
 
-   It then shows the commit and asks for confirmation (`--yes` skips the question). Local commits that are not on `origin/main` are not released, and the script says so.
+   It then shows the commit and a preview of the notes, and asks for confirmation (`--yes` skips the question). Local commits that are not on `origin/main` are not released, and the script says so.
+   `scripts/release.mjs` and `scripts/release_notes.mjs` are shared by several repositories. What is specific to this one (legal notice check, language of the notes) is in `scripts/release_config.mjs`.
 3. Follow the run in **Actions › Release**. Allow 15 to 30 minutes, mostly for the macOS build.
 4. Share the release link, or `https://github.com/calepin-notes/calepin-note/releases/latest`, with the [install guide](desktop-release.en.md#2-installing-the-app-send-this-to-testers) for testers.
 
