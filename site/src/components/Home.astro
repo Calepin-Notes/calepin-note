@@ -23,8 +23,7 @@ const t = messages[locale]
 const scenes = t.scenes
 const links = siteLinks(brand)
 const otherLocale: Locale = locale === 'fr' ? 'en' : 'fr'
-// `?lang=fr`: Caddy sends a browser without French from `/` to `/en/`, except on this explicit choice.
-const otherLocaleUrl = otherLocale === 'fr' ? `${getRelativeLocaleUrl('fr')}?lang=fr` : getRelativeLocaleUrl('en')
+const otherLocaleUrl = getRelativeLocaleUrl(otherLocale)
 const requirements = format(t.hero.requirements, brand)
 const pastels = ['bg-mint', 'bg-lavender', 'bg-rose', 'bg-sun']
 const button =

@@ -54,34 +54,10 @@ pub fn tray_labels(locale: &str) -> TrayLabels {
     parsed.desktop.tray
 }
 
-/// The first of the system's preferred languages the app speaks
-/// (`fr-FR` → `fr`), else the default locale. Same rule as the SPA's
-/// `pickLocale` (web/src/helpers/locale.ts).
-pub fn pick_locale<I, S>(preferred: I) -> &'static str
-where
-    I: IntoIterator<Item = S>,
-    S: AsRef<str>,
-{
-    preferred
-        .into_iter()
-        .find_map(|language| {
-            let primary = language
-                .as_ref()
-                .split(['-', '_'])
-                .next()
-                .unwrap_or_default()
-                .to_lowercase();
-            LOCALE_FILES
-                .iter()
-                .find(|(code, _)| *code == primary)
-                .map(|(code, _)| *code)
-        })
-        .unwrap_or(LOCALE_FILES[0].0)
-}
-
-/// Locale of the tray menu at launch, from the system's languages.
-pub fn system_locale() -> &'static str {
-    pick_locale(sys_locale::get_locales())
+/// The tray labels at launch: the default locale's, whatever the system's
+/// languages, until the SPA says which language it shows.
+pub fn initial_tray_labels() -> TrayLabels {
+    tray_labels(LOCALE_FILES[0].0)
 }
 
 #[cfg(test)]
@@ -118,15 +94,7 @@ mod tests {
     }
 
     #[test]
-    fn pick_locale_takes_the_first_supported_language() {
-        assert_eq!(pick_locale(["de-DE", "fr-FR", "en-US"]), "fr");
-        assert_eq!(pick_locale(["en_GB", "fr"]), "en");
-        assert_eq!(pick_locale(["FR-ca"]), "fr");
-    }
-
-    #[test]
-    fn pick_locale_falls_back_to_the_default_locale() {
-        assert_eq!(pick_locale(["de", "it"]), "en");
-        assert_eq!(pick_locale(Vec::<String>::new()), "en");
+    fn the_tray_starts_in_english() {
+        assert_eq!(initial_tray_labels(), tray_labels("en"));
     }
 }

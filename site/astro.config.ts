@@ -11,8 +11,8 @@ export default defineConfig({
   site: `https://${brand.domain}`,
   output: 'static',
   i18n: {
-    locales: ['fr', 'en'],
-    defaultLocale: 'fr',
+    locales: ['en', 'fr'],
+    defaultLocale: 'en',
     routing: { prefixDefaultLocale: false },
   },
   // One stylesheet file, no inline style: Caddy's Content-Security-Policy allows 'self' only.

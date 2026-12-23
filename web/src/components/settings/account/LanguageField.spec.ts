@@ -28,7 +28,7 @@ function mountField() {
 test('lists both languages with the current one selected', () => {
   const wrapper = mountField()
 
-  expect(wrapper.findAll('option').map((option) => option.attributes('value'))).toEqual(['fr', 'en'])
+  expect(wrapper.findAll('option').map((option) => option.attributes('value'))).toEqual(['en', 'fr'])
   expect(wrapper.get('select').element.value).toBe('en')
   expect(wrapper.text()).toContain('Language')
 })

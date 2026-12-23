@@ -111,10 +111,10 @@ impl<R: Runtime> TrayMenu<R> {
     }
 }
 
-/// Creates the tray icon and its menu, in the system's language until the
+/// Creates the tray icon and its menu, in the default language until the
 /// SPA says which one it shows.
 pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<TrayIcon<R>> {
-    let labels = labels::tray_labels(labels::system_locale());
+    let labels = labels::initial_tray_labels();
     let toggle = MenuItem::with_id(app, MENU_TOGGLE, &labels.hide, true, None::<&str>)?;
     let new_note = MenuItem::with_id(app, MENU_NEW_NOTE, &labels.new_note, true, None::<&str>)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, &labels.quit, true, None::<&str>)?;

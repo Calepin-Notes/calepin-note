@@ -101,7 +101,7 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   time. Closing a note window closes it for good, the app and the main
   window stay as they are.
 - The tray menu's labels are the SPA's `web/src/locales/<locale>/desktop.json`,
-  compiled into the binary. The menu starts in the system's language, then
+  compiled into the binary. The menu starts in English, then
   follows the SPA's (`set_tray_locale`, an app command declared in
   `src-tauri/build.rs` and granted in the capability).
 - On Linux the tray goes through D-Bus (StatusNotifierItem, `linux-ksni`):

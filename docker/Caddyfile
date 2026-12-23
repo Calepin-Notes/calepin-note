@@ -42,19 +42,16 @@
 {$SITE_DOMAIN} {
 	import security_headers
 	header Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
-	# The home page depends on the visitor's languages (below).
-	header Vary Accept-Language
 
-	# French at `/`, English at `/en/`: a browser that lists no French goes to
-	# the English page. The regexp matches a header without "fr" (RE2 has no
-	# lookahead); a visitor who picks French on the English page comes back
-	# with `?lang=fr` and stays. No header (crawlers): the French page.
-	@preferEnglish {
+	# English at `/` for everyone, French at `/fr/` through the language link.
+	# Former addresses: English was at `/en/`, and `/?lang=fr` kept French.
+	redir /en / permanent
+	redir /en/* / permanent
+	@formerFrench {
 		path /
-		header_regexp Accept-Language (?i)^[^f]*(?:f[^r][^f]*)*f?$
-		not query lang=*
+		query lang=fr
 	}
-	redir @preferEnglish /en/ 302
+	redir @formerFrench /fr/ permanent
 
 	# File names under /_astro/ change with their content.
 	@hashed path /_astro/*

@@ -33,7 +33,7 @@ Créez, chez le gestionnaire de votre domaine, des enregistrements qui pointent 
 - `A` : `notes.example.com` → adresse IPv4 du serveur ;
 - `AAAA` : `notes.example.com` → adresse IPv6 du serveur, **seulement** si le serveur a une IPv6 joignable.
 
-Le site de présentation (`site/`, avec le lien de téléchargement du `.dmg`) est servi par le même Caddy sur `SITE_DOMAIN`. Pour le publier, créez les mêmes enregistrements pour ce domaine aussi, et pour son `www.`, que Caddy redirige vers le domaine nu. L'instance officielle sert le site sur le domaine de la marque et l'application sur son sous-domaine `app.`. Sans `SITE_DOMAIN`, le site n'est servi que sur un nom local. Un navigateur qui ne demande pas le français est envoyé de `/` vers `/en/`.
+Le site de présentation (`site/`, avec le lien de téléchargement du `.dmg`) est servi par le même Caddy sur `SITE_DOMAIN`. Pour le publier, créez les mêmes enregistrements pour ce domaine aussi, et pour son `www.`, que Caddy redirige vers le domaine nu. L'instance officielle sert le site sur le domaine de la marque et l'application sur son sous-domaine `app.`. Sans `SITE_DOMAIN`, le site n'est servi que sur un nom local. Le site est en anglais sur `/` et en français sur `/fr/`, quelle que soit la langue du navigateur.
 
 Vérifiez avant d'aller plus loin : `dig +short notes.example.com` doit renvoyer l'adresse du serveur. Caddy demande le certificat dès son démarrage ; si le DNS n'est pas encore propagé, il réessaie tout seul.
 

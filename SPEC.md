@@ -29,7 +29,7 @@ La priorité est la qualité des fonctionnalités et la fiabilité de la synchro
 - Écris les tests de la synchronisation avant son implémentation.
 - Si une exigence est ambiguë ou si deux exigences se contredisent, pose la question au lieu de deviner.
 - Ne crée aucune fonctionnalité hors de ce document.
-- Interface en français et en anglais dès le départ, avec vue-i18n : aucun texte d'interface écrit en dur. Code, noms de variables et commits en anglais.
+- Interface en anglais et en français dès le départ, avec vue-i18n : aucun texte d'interface écrit en dur. L'anglais d'abord : le site et l'application s'ouvrent en anglais quelle que soit la langue du navigateur ou du système ; le français se choisit, et ce choix est gardé sur l'appareil et sur le compte. Code, noms de variables et commits en anglais.
 - Sécurité multi-utilisateur : aucune requête ne lit ou n'écrit une entité synchronisée sans filtre sur l'utilisateur connecté. Ce filtre est centralisé (portée de requête ou service commun), pas répété à la main dans chaque contrôleur.
 
 ## 3. Stack imposée

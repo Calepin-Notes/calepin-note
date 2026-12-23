@@ -6,8 +6,10 @@
 
 import type { ThemeFamily } from './brand.js'
 
-export const locales = ['fr', 'en'] as const
+/** Languages of the interface, in the order the menus list them: the default one first. */
+export const locales = ['en', 'fr'] as const
 export type Locale = (typeof locales)[number]
+/** Shown until a visitor chooses another one, whatever the browser's or the system's languages. */
 export const defaultLocale: Locale = 'en'
 
 export function isLocale(value: unknown): value is Locale {
