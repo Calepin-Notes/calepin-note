@@ -1,0 +1,28 @@
+---
+/**
+ * Miniature of a note in a color theme, after the app's own theme picker.
+ * `data-theme-preview` redefines the color variables for this element only.
+ * Decorative: the card that holds it carries the name.
+ */
+import type { ThemeFamily } from '@calepin/shared/brand'
+import type { messages } from '../i18n/messages'
+
+interface Props {
+  family: ThemeFamily
+  sample: (typeof messages)['fr']['scenes']['themes']['mock']['sample']
+}
+
+const { family, sample } = Astro.props
+const swatches = ['bg-coral', 'bg-mint', 'bg-lavender', 'bg-rose', 'bg-sun']
+---
+
+<span data-theme-preview={family} aria-hidden="true" class="flex flex-col gap-1.5 bg-white px-3 py-2.5 text-[11px] leading-4 text-cocoa">
+  <span class="truncate font-display text-xs font-extrabold">{sample.heading}</span>
+  <span class="flex gap-1.5 whitespace-nowrap">
+    <strong class="font-semibold">{sample.bold}</strong>
+    <code class="rounded-sm bg-butter px-1 font-mono">{sample.code}</code>
+    <span class="text-coral-deep underline">{sample.link}</span>
+  </span>
+  <span class="truncate border-l-2 border-coral pl-1.5 text-cocoa-soft">{sample.quote}</span>
+  <span class="mt-0.5 flex gap-1">{swatches.map((swatch) => <span class:list={['size-3 rounded-full', swatch]} />)}</span>
+</span>

@@ -3,6 +3,7 @@ import { brand } from '@calepin/shared/brand'
 import Base from '../layouts/Base.astro'
 import ClosingBand from './ClosingBand.astro'
 import Faq from './Faq.astro'
+import ThemePicker from './ThemePicker.astro'
 import Scene from './Scene.astro'
 import SiteFooter from './SiteFooter.astro'
 import SiteHeader from './SiteHeader.astro'
@@ -76,6 +77,9 @@ const requirements = format(t.hero.requirements, brand)
           <ShareScene mock={scenes.share.mock} appDomain={brand.appDomain} />
         </Scene>
       </div>
+      <Scene id="themes" {...scenes.themes} tint="rose" interactive>
+        <ThemePicker texts={scenes.themes.mock} />
+      </Scene>
     </div>
 
     <section class="mx-auto max-w-6xl px-5 py-20" aria-labelledby="features-title">

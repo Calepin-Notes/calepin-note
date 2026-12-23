@@ -2,6 +2,7 @@
 /** Skip link, logo and navigation, the same on every page of the site. */
 import { brand } from '@calepin/shared/brand'
 import logo from './calepin-notes-logo.svg'
+import logoInverse from './calepin-notes-logo-inverse.svg'
 import { messages } from '../i18n/messages'
 import { siteLinks, visitPath, type Locale, type SitePage } from '../links'
 
@@ -16,7 +17,7 @@ const links = siteLinks(brand)
 const otherLocale: Locale = locale === 'fr' ? 'en' : 'fr'
 // The sections live on the home page: a bare anchor there, a full address elsewhere.
 const home = page === 'home' ? '' : visitPath(locale, 'home')
-// From `lg` only: with four entries the French menu is wider than a tablet.
+// From `lg` only: with five entries the French menu is wider than a tablet.
 const item = 'hidden rounded-pill px-3 py-2 hover:bg-butter lg:inline-block'
 ---
 
@@ -30,7 +31,8 @@ const item = 'hidden rounded-pill px-3 py-2 hover:bg-butter lg:inline-block'
 <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur">
   <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
     <a href={visitPath(locale, 'home')} class="shrink-0">
-      <img src={logo.src} alt={brand.name} width="180" height="38" class="h-7 w-auto sm:h-9" />
+      <img src={logo.src} alt={brand.name} width="180" height="38" class="h-7 w-auto sm:h-9 dark:hidden" />
+      <img src={logoInverse.src} alt={brand.name} width="180" height="38" class="hidden h-7 w-auto sm:h-9 dark:block" />
     </a>
     <nav class="flex items-center gap-1 text-sm font-medium sm:gap-2">
       <a href={`${home}#scenes`} class={item}>{t.scenes}</a>
@@ -41,6 +43,7 @@ const item = 'hidden rounded-pill px-3 py-2 hover:bg-butter lg:inline-block'
       >
         {t.agents}
       </a>
+      <a href={`${home}#themes`} class={item}>{t.themes}</a>
       <a href={`${home}#download`} class={item}>{t.download}</a>
       <a href={`${home}#faq`} class={item}>{t.faq}</a>
       <a

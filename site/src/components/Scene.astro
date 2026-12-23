@@ -2,7 +2,8 @@
 /**
  * A feature told as a scene: text on one side (eyebrow, title, text, points),
  * the animated mockup on the other (default slot), run by its own clock
- * (`.loop`, `src/styles/global.css`). `reverse` swaps the sides.
+ * (`.loop`, `src/styles/global.css`). `reverse` swaps the sides. `interactive`:
+ * the slot holds real controls instead of a decorative mockup.
  */
 interface Props {
   id?: string
@@ -13,14 +14,15 @@ interface Props {
   reverse?: boolean
   /** A page that tells more. */
   link?: { href: string; label: string }
+  interactive?: boolean
   tint?: 'mint' | 'lavender' | 'rose' | 'sun'
 }
 
-const { id, eyebrow, title, text, bullets, reverse = false, link, tint = 'mint' } = Astro.props
+const { id, eyebrow, title, text, bullets, reverse = false, interactive = false, link, tint = 'mint' } = Astro.props
 const chip = { mint: 'bg-mint', lavender: 'bg-lavender', rose: 'bg-rose', sun: 'bg-sun' }[tint]
 ---
 
-<section {id} class="mx-auto grid max-w-6xl items-center gap-12 px-5 py-16 md:grid-cols-2 md:gap-16 md:py-24">
+<section {id} class="mx-auto grid max-w-6xl scroll-mt-20 items-center gap-12 px-5 py-16 md:grid-cols-2 md:gap-16 md:py-24">
   <div class:list={['reveal', reverse && 'md:order-2']}>
     <p class:list={['inline-block rounded-pill px-3 py-1 text-sm font-semibold', chip]}>{eyebrow}</p>
     <h2 class="mt-4 text-3xl leading-tight font-extrabold text-balance sm:text-4xl">{title}</h2>
@@ -43,8 +45,8 @@ const chip = { mint: 'bg-mint', lavender: 'bg-lavender', rose: 'bg-rose', sun: '
       )
     }
   </div>
-  <div aria-hidden="true" class:list={['reveal', reverse && 'md:order-1']}>
-    <div class="loop">
+  <div aria-hidden={interactive ? undefined : 'true'} class:list={['reveal min-w-0', reverse && 'md:order-1']}>
+    <div class:list={[!interactive && 'loop']}>
       <slot />
     </div>
   </div>
