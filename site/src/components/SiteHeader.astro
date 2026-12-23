@@ -16,7 +16,8 @@ const links = siteLinks(brand)
 const otherLocale: Locale = locale === 'fr' ? 'en' : 'fr'
 // The sections live on the home page: a bare anchor there, a full address elsewhere.
 const home = page === 'home' ? '' : visitPath(locale, 'home')
-const item = 'hidden rounded-pill px-3 py-2 hover:bg-butter md:inline-block'
+// From `lg` only: with four entries the French menu is wider than a tablet.
+const item = 'hidden rounded-pill px-3 py-2 hover:bg-butter lg:inline-block'
 ---
 
 <a

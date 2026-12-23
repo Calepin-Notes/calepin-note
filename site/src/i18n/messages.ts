@@ -105,7 +105,7 @@ const fr = {
         'Un carnet par projet, partagé par tous vos agents',
         'Une commande à copier pour connecter Claude Code ou Codex',
         'Un jeton par agent, en lecture seule si vous voulez, révocable à tout moment',
-        'Chaque lecture et chaque écriture visible dans la barre latérale',
+        'Les dernières notes lues et écrites par vos agents, dans la barre latérale',
       ],
       mock: {
         terminal: 'Terminal',
@@ -334,7 +334,7 @@ const en: Messages = {
         'One notebook per project, shared by all your agents',
         'One command to copy to connect Claude Code or Codex',
         'One token per agent, read-only if you like, revoked at any time',
-        'Every read and every write visible in the sidebar',
+        'The latest notes your agents read and wrote, in the sidebar',
       ],
       mock: {
         terminal: 'Terminal',

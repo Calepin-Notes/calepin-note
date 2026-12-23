@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
+import { openAiCompatibleBaseUrls } from '@calepin/shared'
 import { brand } from '@calepin/shared/brand'
 import { connectExamples, ruleExample, scriptExample } from './agent_examples'
 import { agentsPageMessages } from './agents_page'
@@ -31,6 +32,17 @@ test('lists exactly the MCP tools of the server, the read ones under read access
     const [read, write] = agentsPageMessages[locale].tools.groups.map((group) => group.items.map((tool) => tool.name).sort())
     expect(read, locale).toEqual(readTools)
     expect([...read!, ...write!].sort(), locale).toEqual(serverTools)
+  }
+})
+
+test('names the AI providers the web app may call, and no open-ended promise', () => {
+  const providers = ['anthropic', ...Object.keys(openAiCompatibleBaseUrls)].sort()
+  for (const locale of locales) {
+    const [remote, local] = agentsPageMessages[locale].assistant.bullets
+    const listed = remote!.split(/\s*:\s*/)[1]!.split(/, | ou | or /)
+    const onDevice = local!.match(/Ollama|LM Studio/g) ?? []
+    const names = [...listed, ...onDevice].map((name) => name.toLowerCase().replace(' ', ''))
+    expect(names.sort(), locale).toEqual(providers)
   }
 })
 

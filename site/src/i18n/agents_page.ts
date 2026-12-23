@@ -150,11 +150,11 @@ const fr = {
   },
   control: {
     eyebrow: 'Contrôle',
-    title: 'Vous voyez tout, vous coupez quand vous voulez.',
+    title: 'Vous suivez vos agents, vous coupez quand vous voulez.',
     text: 'Chaque agent reçoit son propre jeton. Son nom signe ce qu’il lit et ce qu’il écrit, et le révoquer lui retire l’accès immédiatement.',
     bullets: [
       'Lecture seule pour un agent qui ne doit que consulter',
-      'Journal des lectures et des écritures, gardé 30 jours',
+      'Les 20 dernières actions sur vos notes dans la barre latérale ; les recherches n’y figurent pas',
       'Notes écrites par un agent marquées comme non lues',
     ],
     mock: {
@@ -188,7 +188,7 @@ const fr = {
     title: 'Une retouche ? Demandez-la sur place.',
     text: 'Sélectionnez un passage, décrivez la modification : la proposition s’affiche en texte fantôme. Tab l’accepte, Échap l’ignore. L’assistant est désactivé tant que vous ne l’activez pas.',
     bullets: [
-      'Votre propre clé : Anthropic, OpenAI, Mistral, Gemini ou tout service compatible OpenAI',
+      'Votre propre clé : Anthropic, OpenAI, Mistral, Gemini, OpenRouter, Groq, DeepSeek ou xAI',
       'Ou un modèle sur votre machine, avec Ollama ou LM Studio',
       'La clé reste sur votre appareil et les demandes vont droit au fournisseur',
     ],
@@ -387,11 +387,11 @@ const en: AgentsPageMessages = {
   },
   control: {
     eyebrow: 'Control',
-    title: 'You see everything, and cut access when you like.',
+    title: 'You follow your agents, and cut access when you like.',
     text: 'Each agent gets its own token. Its name signs what it reads and what it writes, and revoking it removes access immediately.',
     bullets: [
       'Read-only for an agent that should only look things up',
-      'A log of reads and writes, kept for 30 days',
+      'The last 20 actions on your notes in the sidebar; searches are not listed',
       'Notes written by an agent marked as unread',
     ],
     mock: {
@@ -425,7 +425,7 @@ const en: AgentsPageMessages = {
     title: 'A small edit? Ask for it on the spot.',
     text: 'Select a passage, describe the change: the proposal shows as ghost text. Tab accepts it, Esc dismisses it. The assistant stays off until you turn it on.',
     bullets: [
-      'Your own key: Anthropic, OpenAI, Mistral, Gemini or any OpenAI-compatible service',
+      'Your own key: Anthropic, OpenAI, Mistral, Gemini, OpenRouter, Groq, DeepSeek or xAI',
       'Or a model on your machine, with Ollama or LM Studio',
       'The key stays on your device and requests go straight to the provider',
     ],
