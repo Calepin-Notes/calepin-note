@@ -72,7 +72,7 @@ Limites actuelles : Apple Silicon uniquement, pas de mise à jour automatique (r
 
 ## Site de présentation
 
-`site/` est un site statique Astro d'une page, en français (`/`) et en anglais (`/en/`) : bouton « Télécharger pour macOS » (toujours le `.dmg` de la dernière release, sous le nom fixe `brand.desktopDownloadName`) et lien vers la version web. Les domaines, le nom du produit et les couleurs viennent de `shared/src/brand.ts` : le site est sur `brand.domain`, l'application sur `brand.appDomain`.
+`site/` est un site statique Astro, en français (`/`) et en anglais (`/en/`), avec une page sur les agents IA (`/agents/`, `/en/agents/`) : bouton « Télécharger pour macOS » (toujours le `.dmg` de la dernière release, sous le nom fixe `brand.desktopDownloadName`) et lien vers la version web. Les domaines, le nom du produit et les couleurs viennent de `shared/src/brand.ts` : le site est sur `brand.domain`, l'application sur `brand.appDomain`.
 
 ```bash
 pnpm --filter site dev       # http://localhost:4321

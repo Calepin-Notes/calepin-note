@@ -1,0 +1,17 @@
+---
+/** Text to read or copy as is (command, configuration, rule): long lines wrap, never scroll sideways. */
+interface Props {
+  title: string
+  code: string
+  class?: string
+}
+
+const { title, code, class: className = '' } = Astro.props
+// Each word in its own box: a line breaks at spaces, never inside `--header`.
+const parts = code.split(/(\s+)/)
+---
+
+<figure class:list={['overflow-hidden rounded-[18px] border-2 border-outline bg-cream', className]}>
+  <figcaption class="border-b-2 border-outline bg-butter px-4 py-2 text-sm font-semibold">{title}</figcaption>
+  <pre class="p-4 font-mono text-[13px] leading-6 wrap-anywhere whitespace-pre-wrap"><code>{parts.map((part) => (/\S/.test(part) ? <span class="inline-block max-w-full">{part}</span> : part))}</code></pre>
+</figure>

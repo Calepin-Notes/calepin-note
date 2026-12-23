@@ -1,4 +1,5 @@
 import type { Locale } from '../links'
+import { frenchSpacing } from './typography'
 
 /**
  * Texts of the site, per locale. `{name}` and `{macos}` are replaced by the
@@ -17,13 +18,14 @@ const fr = {
     language: 'English',
     languageLabel: 'Read this page in English',
     scenes: 'Fonctionnalités',
+    agents: 'Agents IA',
     download: 'Télécharger',
     faq: 'Questions',
   },
   hero: {
     eyebrow: 'Notes Markdown · hors ligne · agents IA',
     title: 'Vos notes Markdown, partout, même hors ligne.',
-    lead: 'Écrivez en Markdown, retrouvez tout en un raccourci, continuez sans réseau : vos notes se synchronisent dès que vous êtes en ligne. Dans le navigateur ou sur votre Mac.',
+    lead: 'Écrivez en Markdown, retrouvez tout en un raccourci, continuez sans réseau : vos notes se synchronisent dès que vous êtes en ligne. Et vos agents IA y retrouvent le contexte de vos projets.',
     download: 'Télécharger pour macOS',
     openWeb: 'Ouvrir la version web',
     requirements: 'macOS {macos} ou plus récent, Mac avec puce Apple (M1 ou plus récent).',
@@ -65,6 +67,7 @@ const fr = {
       ],
     },
   },
+  agentsLink: 'Tout sur les agents IA : contexte de projet, connexion, sécurité',
   scenes: {
     write: {
       eyebrow: 'Écrire',
@@ -96,9 +99,14 @@ const fr = {
     },
     agents: {
       eyebrow: 'Agents IA',
-      title: 'Vos agents écrivent dans vos carnets.',
-      text: 'Le serveur MCP intégré laisse Claude Code, Codex ou tout client MCP chercher, lire et écrire vos notes avec un jeton que vous créez et révoquez quand vous voulez. Chaque action d’un agent reste visible.',
-      bullets: ['Recherche, lecture, création et mise à jour de notes', 'Une commande à copier pour connecter votre agent', 'Activité des agents affichée dans la barre latérale'],
+      title: 'Vos agents gardent la mémoire de vos projets.',
+      text: 'Plans, décisions, recherches : Claude Code, Codex et vos autres agents les lisent et les écrivent dans un carnet commun, par le serveur MCP intégré. D’une session à l’autre et d’un dépôt à l’autre, plus besoin de tout réexpliquer.',
+      bullets: [
+        'Un carnet par projet, partagé par tous vos agents',
+        'Une commande à copier pour connecter Claude Code ou Codex',
+        'Un jeton par agent, en lecture seule si vous voulez, révocable à tout moment',
+        'Chaque lecture et chaque écriture visible dans la barre latérale',
+      ],
       mock: {
         terminal: 'Terminal',
         prompt: 'Résume la réunion et range-la dans Projets',
@@ -201,7 +209,7 @@ const fr = {
       },
       {
         question: 'Quels agents IA puis-je connecter ?',
-        answer: 'Tout client compatible MCP : Claude Code, Codex, Claude Desktop… Vous créez un jeton dans les réglages, copiez la commande de connexion, et vous pouvez le révoquer à tout moment.',
+        answer: 'Claude Code, Codex et tout client MCP qui accepte un serveur HTTP avec un jeton. Vous créez un jeton dans les réglages, copiez la commande de connexion, et vous pouvez le révoquer à tout moment.',
       },
       {
         question: 'Et sur Windows, Linux ou téléphone ?',
@@ -239,13 +247,14 @@ const en: Messages = {
     language: 'Français',
     languageLabel: 'Lire cette page en français',
     scenes: 'Features',
+    agents: 'AI agents',
     download: 'Download',
     faq: 'Questions',
   },
   hero: {
     eyebrow: 'Markdown notes · offline · AI agents',
     title: 'Your Markdown notes, everywhere, even offline.',
-    lead: 'Write in Markdown, find anything with one shortcut, keep going without a network: your notes sync as soon as you are back online. In the browser or on your Mac.',
+    lead: 'Write in Markdown, find anything with one shortcut, keep going without a network: your notes sync as soon as you are back online. And your AI agents find the context of your projects there.',
     download: 'Download for macOS',
     openWeb: 'Open the web app',
     requirements: 'macOS {macos} or later, Mac with Apple silicon (M1 or later).',
@@ -287,6 +296,7 @@ const en: Messages = {
       ],
     },
   },
+  agentsLink: 'All about AI agents: project context, connection, security',
   scenes: {
     write: {
       eyebrow: 'Write',
@@ -318,9 +328,14 @@ const en: Messages = {
     },
     agents: {
       eyebrow: 'AI agents',
-      title: 'Your agents write in your notebooks.',
-      text: 'The built-in MCP server lets Claude Code, Codex or any MCP client search, read and write your notes with a token you create and revoke whenever you like. Every action of an agent stays visible.',
-      bullets: ['Search, read, create and update notes', 'One command to copy to connect your agent', 'Agent activity shown in the sidebar'],
+      title: 'Your agents keep the memory of your projects.',
+      text: 'Plans, decisions, research: Claude Code, Codex and your other agents read and write them in one shared notebook, through the built-in MCP server. From one session or repository to the next, no more explaining everything again.',
+      bullets: [
+        'One notebook per project, shared by all your agents',
+        'One command to copy to connect Claude Code or Codex',
+        'One token per agent, read-only if you like, revoked at any time',
+        'Every read and every write visible in the sidebar',
+      ],
       mock: {
         terminal: 'Terminal',
         prompt: 'Summarize the meeting and file it under Projects',
@@ -423,7 +438,7 @@ const en: Messages = {
       },
       {
         question: 'Which AI agents can I connect?',
-        answer: 'Any MCP-compatible client: Claude Code, Codex, Claude Desktop… You create a token in the settings, copy the connection command, and can revoke it at any time.',
+        answer: 'Claude Code, Codex and any MCP client that accepts an HTTP server with a token. You create a token in the settings, copy the connection command, and can revoke it at any time.',
       },
       {
         question: 'What about Windows, Linux or phones?',
@@ -447,7 +462,7 @@ const en: Messages = {
   },
 }
 
-export const messages: Record<Locale, Messages> = { fr, en }
+export const messages: Record<Locale, Messages> = { fr: frenchSpacing(fr), en }
 
 type BrandValues = { name: string; desktopMinimumSystemVersion: string }
 

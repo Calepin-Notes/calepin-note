@@ -1,0 +1,27 @@
+---
+/** Footer of every page of the site. */
+import { brand } from '@calepin/shared/brand'
+import { messages } from '../i18n/messages'
+import { siteLinks, visitPath, type Locale } from '../links'
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const t = messages[locale]
+const links = siteLinks(brand)
+---
+
+<footer class="border-t-2 border-outline">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-cocoa-soft">
+    <p>{brand.name}</p>
+    <ul class="flex flex-wrap gap-x-5 gap-y-2">
+      <li><a href={visitPath(locale, 'agents')} class="hover:underline">{t.nav.agents}</a></li>
+      <li><a href={links.legal('notice')} class="hover:underline">{t.footer.legal}</a></li>
+      <li><a href={links.legal('privacy')} class="hover:underline">{t.footer.privacy}</a></li>
+      <li><a href={links.legal('terms')} class="hover:underline">{t.footer.terms}</a></li>
+      <li><a href={links.repository} class="hover:underline">{t.footer.source}</a></li>
+    </ul>
+  </div>
+</footer>

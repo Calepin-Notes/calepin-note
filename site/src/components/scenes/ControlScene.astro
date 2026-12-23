@@ -1,0 +1,42 @@
+---
+/** The tokens of the settings, and the activity of the agents filling up. */
+import AppWindow from '../mock/AppWindow.astro'
+import type { AgentsPageMessages } from '../../i18n/agents_page'
+
+interface Props {
+  mock: AgentsPageMessages['control']['mock']
+}
+
+const { mock } = Astro.props
+const starts = ['[--at:1]', '[--at:2.6]', '[--at:4.2]']
+---
+
+<div class="grid gap-4">
+  <AppWindow title={mock.tokens} class="md:mr-10">
+    <ul class="space-y-3 p-4 text-[13px]">
+      {
+        mock.items.map((token) => (
+          <li class="flex items-center justify-between gap-3">
+            <span>
+              <span class="block font-semibold">{token.name}</span>
+              <span class="text-[12px] text-cocoa-soft">{token.ability}</span>
+            </span>
+            <span class="shrink-0 rounded-pill border-2 border-outline px-3 py-1 text-[12px] font-semibold">{mock.revoke}</span>
+          </li>
+        ))
+      }
+    </ul>
+  </AppWindow>
+  <AppWindow title={mock.activity} class="md:ml-10">
+    <ul class="space-y-2.5 p-4 text-[13px]">
+      {
+        mock.actions.map((action, index) => (
+          <li class:list={['appear flex items-center gap-2', starts[index]]}>
+            <span class="size-2 shrink-0 rounded-full bg-lavender" />
+            {action}
+          </li>
+        ))
+      }
+    </ul>
+  </AppWindow>
+</div>

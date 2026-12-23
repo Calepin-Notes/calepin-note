@@ -1,0 +1,59 @@
+---
+/** Skip link, logo and navigation, the same on every page of the site. */
+import { brand } from '@calepin/shared/brand'
+import logo from './calepin-notes-logo.svg'
+import { messages } from '../i18n/messages'
+import { siteLinks, visitPath, type Locale, type SitePage } from '../links'
+
+interface Props {
+  locale: Locale
+  page: SitePage
+}
+
+const { locale, page } = Astro.props
+const t = messages[locale].nav
+const links = siteLinks(brand)
+const otherLocale: Locale = locale === 'fr' ? 'en' : 'fr'
+// The sections live on the home page: a bare anchor there, a full address elsewhere.
+const home = page === 'home' ? '' : visitPath(locale, 'home')
+const item = 'hidden rounded-pill px-3 py-2 hover:bg-butter md:inline-block'
+---
+
+<a
+  href="#main"
+  class="sr-only rounded-control bg-coral-deep px-4 py-2 text-cream focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-40"
+>
+  {t.skip}
+</a>
+
+<header class="sticky top-0 z-30 bg-cream/90 backdrop-blur">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
+    <a href={visitPath(locale, 'home')} class="shrink-0">
+      <img src={logo.src} alt={brand.name} width="180" height="38" class="h-7 w-auto sm:h-9" />
+    </a>
+    <nav class="flex items-center gap-1 text-sm font-medium sm:gap-2">
+      <a href={`${home}#scenes`} class={item}>{t.scenes}</a>
+      <a
+        href={visitPath(locale, 'agents')}
+        aria-current={page === 'agents' ? 'page' : undefined}
+        class:list={[item, page === 'agents' && 'bg-butter']}
+      >
+        {t.agents}
+      </a>
+      <a href={`${home}#download`} class={item}>{t.download}</a>
+      <a href={`${home}#faq`} class={item}>{t.faq}</a>
+      <a
+        href={visitPath(otherLocale, page)}
+        hreflang={otherLocale}
+        lang={otherLocale}
+        aria-label={t.languageLabel}
+        class="rounded-pill px-3 py-2 hover:bg-butter"
+      >
+        {t.language}
+      </a>
+      <a href={links.app} class="rounded-pill border-2 border-outline px-3 py-2 whitespace-nowrap hover:bg-butter sm:px-4">
+        {t.openApp}
+      </a>
+    </nav>
+  </div>
+</header>
