@@ -14,7 +14,7 @@ Le script pose le tag sur le dernier commit de `origin/main` et le pousse. Le wo
 | `image` | Construit l'image de production et la pousse sur `ghcr.io/calepin-notes/calepin-note`, avec les tags `X.Y.Z`, `X.Y` et `latest`. |
 | `deploy` | Se connecte au serveur en SSH. Il y fait un `git checkout` du tag et lance `scripts/deploy.sh` : sauvegarde, `docker compose pull`, redémarrage, attente que les conteneurs soient sains. Il vérifie ensuite `https://<domaine>/health`. |
 | `desktop` | Construit le `.dmg` macOS avec le numéro `X.Y.Z`, pour le serveur `APP_URL`. Tourne en même temps que `image` et `deploy`. |
-| `release` | Publie la release GitHub `vX.Y.Z` avec le `.dmg` et des notes générées à partir des PR fusionnées. Elle n'arrive qu'une fois le serveur passé à la même version. Le `.dmg` y est aussi publié sous un nom fixe (`brand.desktopDownloadName`, `Calepin-Notes-macOS.dmg`) : le bouton du site de présentation pointe vers `releases/latest/download/<ce nom>`, donc toujours vers la dernière version. |
+| `release` | Publie la release GitHub `vX.Y.Z` avec le `.dmg` et des notes écrites par `scripts/release_notes.mjs` : commits classés par type et entrées du changelog ajoutées depuis la dernière release publiée. Elle n'arrive qu'une fois le serveur passé à la même version. Le `.dmg` y est aussi publié sous un nom fixe (`brand.desktopDownloadName`, `Calepin-Notes-macOS.dmg`) : le bouton du site de présentation pointe vers `releases/latest/download/<ce nom>`, donc toujours vers la dernière version. |
 
 Le site de présentation (`site/`) est dans la même image : le déploiement le met à jour avec l'application.
 
@@ -68,19 +68,23 @@ Le premier déploiement fait passer le serveur de l'image construite sur place �
 2. Lancez, depuis n'importe quelle branche :
 
    ```bash
-   pnpm release patch        # 1.2.3 → 1.2.4 : corrections
-   pnpm release minor        # 1.2.3 → 1.3.0 : nouveautés
+   pnpm release patch        # 1.2.3 → 1.2.4 : corrections (ou fix)
+   pnpm release minor        # 1.2.3 → 1.3.0 : nouveautés (ou feat)
    pnpm release major        # 1.2.3 → 2.0.0
    pnpm release 1.3.0        # un numéro précis
+   pnpm release patch --commit <sha>   # un autre commit de main que le dernier
+   pnpm release patch --dry-run        # affiche la version et les notes, ne crée rien
    ```
 
    Le script récupère `origin`, calcule le numéro et refuse :
 
    - un numéro qui n'est pas plus grand que le dernier tag `vX.Y.Z` ;
    - un tag qui existe déjà ;
+   - une version sans aucun commit depuis la précédente ;
    - des mentions légales qui contiennent encore des `[à compléter]`. `--skip-legal-check` lève ce contrôle pour un serveur qui n'est pas encore ouvert au public.
 
-   Il affiche ensuite le commit visé et demande confirmation (`--yes` pour ne pas la demander). Les commits locaux qui ne sont pas sur `origin/main` ne partent pas, et le script le signale.
+   Il affiche ensuite le commit visé, un aperçu des notes, et demande confirmation (`--yes` pour ne pas la demander). Les commits locaux qui ne sont pas sur `origin/main` ne partent pas, et le script le signale.
+   `scripts/release.mjs` et `scripts/release_notes.mjs` sont communs à plusieurs dépôts. Ce qui est propre à celui-ci (contrôle des mentions légales, langue des notes) est dans `scripts/release_config.mjs`.
 3. Suivez le run dans **Actions › Release**. Comptez 15 à 30 minutes, surtout à cause du build macOS.
 4. Partagez le lien de la release, ou `https://github.com/calepin-notes/calepin-note/releases/latest`, avec la [procédure d'installation](desktop-release.md#2-installer-lapplication-à-envoyer-aux-testeurs) pour les testeurs.
 
