@@ -176,6 +176,50 @@ describe('gallery themes', () => {
     expect(templates.map((item) => item.catalog_key)).toEqual(['feature-spec', 'code-review'])
   })
 
+  describe('then a structure bringing the same templates', () => {
+    const themed = withPacks(galleryPack(templateCatalog.en, ['dev']))
+    const copies = records(planStarterContent(themed), 'templates')
+    const later = '2026-12-24T10:00:00.000Z'
+    const structure = (templates: readonly Template[]) =>
+      input({ now: later, existing: { ...input().existing, templates } })
+
+    test('files the untouched copies in the notebooks of the structure, without a second one', () => {
+      const templates = records(planStarterContent(structure(copies)), 'templates')
+      const report = copies.find((item) => item.catalog_key === 'bug-report')
+
+      expect(templates.map((item) => [item.catalog_key, parseTemplate(item.body).fields.notebook])).toEqual([
+        ['bug-report', ['Product', 'Bugs']],
+        ['feature-spec', ['Product', 'Features']],
+        ['decision-record', ['Product', 'Decisions']],
+      ])
+      expect(templates[0]).toEqual({ ...report, body: templates[0]?.body, updated_at: later })
+    })
+
+    test('leaves a copy the user edited as it is', () => {
+      const edited = copies.map((item) =>
+        item.catalog_key === 'bug-report' ? { ...item, body: `${item.body}\nMine` } : item
+      )
+
+      const templates = records(planStarterContent(structure(edited)), 'templates')
+
+      expect(templates.map((item) => item.catalog_key)).toEqual(['feature-spec', 'decision-record'])
+    })
+
+    test('leaves a template of the user with the same title and text as it is', () => {
+      const own = copies.map((item) => ({ ...item, catalog_key: null }))
+
+      const templates = records(planStarterContent(structure(own)), 'templates')
+
+      expect(templates.map((item) => item.catalog_key)).toEqual(['decision-record'])
+    })
+
+    test('changes nothing once they are filed', () => {
+      const first = records(planStarterContent(structure(copies)), 'templates')
+
+      expect(records(planStarterContent(structure(first)), 'templates')).toEqual([])
+    })
+  })
+
   test('add nothing the second time', () => {
     const base = withPacks(galleryPack(templateCatalog.en, ['dev', 'life']))
 

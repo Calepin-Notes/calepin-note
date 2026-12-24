@@ -288,6 +288,20 @@ describe('finishing', () => {
     )
   })
 
+  test('a structure picked after a gallery theme files the templates of that theme', async () => {
+    const onboarding = await signedIn()
+    onboarding.includesAgentExample = false
+    onboarding.toggleTheme('dev')
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
+    onboarding.toggleStructure('product')
+
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
+
+    const reports = (await db().templates.toArray()).filter((item) => item.catalog_key === 'bug-report')
+    expect(reports).toHaveLength(1)
+    expect(reports[0]?.body).toContain('notebook: ["Product", "Bugs"]')
+  })
+
   test('creates the default notebook first on a fresh local database, for the example note', async () => {
     vi.spyOn(authApi, 'me').mockResolvedValue(user)
     update = vi.spyOn(accountApi, 'update').mockResolvedValue({ ...user, onboardingCompleted: true })

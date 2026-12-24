@@ -71,6 +71,35 @@ async function expand(page: Page, name: string): Promise<void> {
   if (await button.isVisible()) await button.click()
 }
 
+/** From the structures step to the end of the assistant, without the example note nor the tour. */
+async function finishFromStructures(page: Page): Promise<void> {
+  for (const name of ['Connect your AI agent', 'Plan with your agent']) {
+    await next(page).click()
+    await expect(heading(page, name)).toBeVisible()
+  }
+  await wizard(page)
+    .getByRole('checkbox', { name: /Add the example note/ })
+    .uncheck()
+  await next(page).click()
+  await wizard(page).getByRole('button', { name: 'Start the tour' }).click()
+  await expect(wizard(page)).toBeHidden()
+  await tour(page).getByRole('button', { name: 'Skip tour' }).click()
+}
+
+/** A note made from the "Bug report" template goes to the notebook of the product structure. */
+async function expectBugReportFiledInBugs(page: Page): Promise<void> {
+  await page.goto('/')
+  await expect(tree(page).getByText('Inbox')).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+Alt+t')
+  const picker = page.getByRole('dialog')
+  await picker.getByRole('combobox').fill('Bug report')
+  await page.keyboard.press('Enter')
+  await expect(picker).toBeHidden()
+  await expand(page, 'Product')
+  await tree(page).getByText('Bugs', { exact: true }).click()
+  await expect(page.getByTestId('note-list').getByRole('button', { name: /Bug:/ })).toBeVisible()
+}
+
 async function expectNoAssistant(page: Page): Promise<void> {
   await expect(tree(page).getByText('Inbox')).toBeVisible()
   await expect(wizard(page)).toBeHidden()
@@ -242,17 +271,7 @@ test('a structure and a gallery theme bring their templates, marked "Added" in t
   await themes.getByRole('checkbox', { name: 'Software development' }).check()
   await themes.getByRole('checkbox', { name: 'Everyday life' }).check()
   expect(await violations(page)).toEqual([])
-  for (const name of ['Connect your AI agent', 'Plan with your agent']) {
-    await next(page).click()
-    await expect(heading(page, name)).toBeVisible()
-  }
-  await wizard(page)
-    .getByRole('checkbox', { name: /Add the example note/ })
-    .uncheck()
-  await next(page).click()
-  await wizard(page).getByRole('button', { name: 'Start the tour' }).click()
-  await expect(wizard(page)).toBeHidden()
-  await tour(page).getByRole('button', { name: 'Skip tour' }).click()
+  await finishFromStructures(page)
 
   // A full reload: the templates come from the local database.
   await page.reload()
@@ -270,16 +289,35 @@ test('a structure and a gallery theme bring their templates, marked "Added" in t
   await expect(entry('Reading note').getByTestId('gallery-added')).toHaveCount(0)
 
   // The template of the structure files its notes in the structure's notebook.
-  await page.goto('/')
-  await expect(tree(page).getByText('Inbox')).toBeVisible()
-  await page.keyboard.press('ControlOrMeta+Alt+t')
-  const picker = page.getByRole('dialog')
-  await picker.getByRole('combobox').fill('Bug report')
-  await page.keyboard.press('Enter')
-  await expect(picker).toBeHidden()
-  await expand(page, 'Product')
-  await tree(page).getByText('Bugs', { exact: true }).click()
-  await expect(page.getByTestId('note-list').getByRole('button', { name: /Bug:/ })).toBeVisible()
+  await expectBugReportFiledInBugs(page)
+})
+
+test('a structure picked after a gallery theme files its templates, without a second copy', async ({
+  page,
+}) => {
+  await enterAsNewAccount(page, 'onboarding-theme-first')
+  await next(page).click()
+  await page
+    .getByRole('group', { name: 'More templates, by theme' })
+    .getByRole('checkbox', { name: 'Software development' })
+    .check()
+  await finishFromStructures(page)
+  await page.reload()
+  await expectNoAssistant(page)
+
+  await sidebar(page).getByRole('link', { name: 'Help' }).click()
+  await page.getByRole('button', { name: 'Relaunch the first-launch assistant' }).click()
+  await next(page).click()
+  await page.getByTestId('structure-product').getByRole('checkbox').check()
+  await finishFromStructures(page)
+
+  await page.reload()
+  await expectNoAssistant(page)
+  await sidebar(page).getByRole('link', { name: 'Templates' }).click()
+  const rows = page.getByTestId('templates-settings').getByTestId('template-row')
+  await expect(rows).toHaveCount(4)
+  await expect(rows.filter({ hasText: 'Bug report' })).toHaveCount(1)
+  await expectBugReportFiledInBugs(page)
 })
 
 test('"Skip setup" creates nothing and the assistant never comes back', async ({ page, browser }) => {
