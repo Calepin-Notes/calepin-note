@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppLocale } from '@/composables/useAppLocale'
 import { agentPlanningId, starterContent } from '@/onboarding/starter_content'
+import { templateCatalog } from '@/templates_catalog/catalog'
 import { useOnboardingStore } from '@/stores/onboarding'
 import BaseToggle from '@/components/base/BaseToggle.vue'
 import GuideLink from './GuideLink.vue'
@@ -16,9 +17,10 @@ const { t } = useI18n()
 const locale = useAppLocale()
 const onboarding = useOnboardingStore()
 const steps = ['ask', 'review', 'work'] as const
-const templateTitle = computed(
-  () => starterContent[locale.value].packs[agentPlanningId].templates[0]?.title ?? ''
-)
+const templateTitle = computed(() => {
+  const key = starterContent[locale.value].packs[agentPlanningId].templates[0]?.key
+  return templateCatalog[locale.value].find((entry) => entry.key === key)?.title ?? ''
+})
 </script>
 
 <template>
