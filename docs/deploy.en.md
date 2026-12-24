@@ -193,6 +193,7 @@ Add `--from-remote` for a backup that only exists off-site (a new server, for in
 dc exec worker node ace backup:run
 git pull
 dc up -d --build
+dc up -d --no-deps --force-recreate caddy   # reads docker/Caddyfile again
 ```
 
 Once on releases, the clone follows the tags (detached `git checkout`): `git pull` no longer applies, use `scripts/deploy.sh` instead (see [`release.en.md`](release.en.md) § 4).

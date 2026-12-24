@@ -12,10 +12,11 @@ const script = new URL('./deploy.sh', import.meta.url)
 /** A copy of the repository layout the script needs, and a fake `docker` on the PATH. */
 function sandbox({
   env = 'APP_DOMAIN=notes.example.test\n',
-  running = 'app\nworker\n',
+  running = 'app\nworker\ncaddy\n',
   failPs = false,
   failPull = false,
   failUp = false,
+  failCaddy = false,
   localOverride = false,
 } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'calepin-deploy-'))
@@ -37,6 +38,7 @@ case "$*" in
   *" pull "*)
     echo "$CALEPIN_IMAGE:$CALEPIN_IMAGE_TAG" > "${join(root, 'pulled')}"
     ${failPull ? 'exit 1' : 'exit 0'} ;;
+  *" --force-recreate "*) ${failCaddy ? 'exit 1' : 'exit 0'} ;;
   *" up "*) ${failUp ? 'exit 1' : 'exit 0'} ;;
 esac
 `
@@ -63,7 +65,7 @@ esac
 
 const compose = 'compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod'
 
-test('backs up, pulls the image and restarts the stack, in that order', () => {
+test('backs up, pulls the image, restarts the stack and recreates Caddy, in that order', () => {
   const { run, calls } = sandbox()
 
   const result = run(IMAGE, '1.2.0')
@@ -74,6 +76,7 @@ test('backs up, pulls the image and restarts the stack, in that order', () => {
     `${compose} exec -T worker node ace backup:run`,
     `${compose} pull migrate app worker`,
     `${compose} up -d --no-build --remove-orphans --wait --wait-timeout 300`,
+    `${compose} up -d --no-build --no-deps --force-recreate --wait --wait-timeout 60 caddy`,
   ])
 })
 
@@ -90,6 +93,7 @@ test('adds the server-side docker-compose.local.yml to every compose call when i
     `${withOverride} exec -T worker node ace backup:run`,
     `${withOverride} pull migrate app worker`,
     `${withOverride} up -d --no-build --remove-orphans --wait --wait-timeout 300`,
+    `${withOverride} up -d --no-build --no-deps --force-recreate --wait --wait-timeout 60 caddy`,
   ])
 })
 
@@ -160,6 +164,36 @@ test('fails and tells how to go back when the stack does not become healthy', ()
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /git checkout --detach v1\.1\.0 && sh scripts\/deploy\.sh ghcr\.io\/calepin-notes\/calepin-note 1\.1\.0/)
   assert.match(result.stderr, /did not become healthy/)
+})
+
+// v0.3.0: Caddy kept the earlier Caddyfile, which sent English browsers to a removed page.
+test('fails and tells how to go back when Caddy does not start with the Caddyfile of the release', () => {
+  const { run } = sandbox({ env: 'CALEPIN_IMAGE_TAG=1.1.0\n', failCaddy: true })
+
+  const result = run(IMAGE, '1.2.0')
+
+  assert.notEqual(result.status, 0)
+  assert.match(result.stderr, /git checkout --detach v1\.1\.0/)
+  assert.doesNotMatch(result.stdout, /1\.2\.0 is running/)
+})
+
+// Created by force, it would fight for ports 80 and 443 with the server's own proxy.
+test('does not create Caddy on a server where another proxy serves the stack', () => {
+  const { run, calls } = sandbox({ running: 'app\nworker\n' })
+
+  const result = run(IMAGE, '1.2.0')
+
+  assert.equal(result.status, 0, result.stderr)
+  assert.ok(!calls().some((call) => call.includes('caddy')))
+  assert.match(result.stdout, /caddy is not part of the running stack/)
+})
+
+test('leaves Caddy alone when the stack does not become healthy', () => {
+  const { run, calls } = sandbox({ failUp: true })
+
+  run(IMAGE, '1.2.0')
+
+  assert.ok(!calls().some((call) => call.includes('--force-recreate')))
 })
 
 test('offers no way back when the failing version is the one already recorded', () => {

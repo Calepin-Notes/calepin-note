@@ -193,6 +193,7 @@ Ajoutez `--from-remote` pour une sauvegarde qui n'existe plus que hors du serveu
 dc exec worker node ace backup:run
 git pull
 dc up -d --build
+dc up -d --no-deps --force-recreate caddy   # relit docker/Caddyfile
 ```
 
 Une fois passé aux releases, le clone suit les tags (`git checkout` détaché) : `git pull` ne s'applique plus, utilisez `scripts/deploy.sh` (voir [`release.md`](release.md) § 4).

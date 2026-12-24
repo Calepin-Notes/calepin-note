@@ -12,7 +12,7 @@ Le script pose le tag sur le dernier commit de `origin/main` et le pousse. Le wo
 | --- | --- |
 | `verify` | Refuse un tag qui n'est pas de la forme `vX.Y.Z` ou qui ne pointe pas sur un commit de `main`. |
 | `image` | Construit l'image de production et la pousse sur `ghcr.io/calepin-notes/calepin-note`, avec les tags `X.Y.Z`, `X.Y` et `latest`. |
-| `deploy` | Se connecte au serveur en SSH. Il y fait un `git checkout` du tag et lance `scripts/deploy.sh` : sauvegarde, `docker compose pull`, redémarrage, attente que les conteneurs soient sains. Il vérifie ensuite `https://<domaine>/health`. |
+| `deploy` | Se connecte au serveur en SSH. Il y fait un `git checkout` du tag et lance `scripts/deploy.sh` : sauvegarde, `docker compose pull`, redémarrage, attente que les conteneurs soient sains, puis recréation de Caddy pour qu'il lise le `Caddyfile` de la version (quelques secondes de coupure ; si le serveur a son propre proxy, reportez-y vous-même les changements du `Caddyfile`). Il vérifie ensuite `https://<domaine>/health`, puis, si `SITE_DOMAIN` est réglé sur le serveur, que le site répond à un navigateur anglais et à un navigateur français (`scripts/check-site.sh`). |
 | `desktop` | Construit le `.dmg` macOS avec le numéro `X.Y.Z`, pour le serveur `APP_URL`. Tourne en même temps que `image` et `deploy`. |
 | `release` | Publie la release GitHub `vX.Y.Z` avec le `.dmg` et des notes écrites par `scripts/release_notes.mjs` : commits classés par type et entrées du changelog ajoutées depuis la dernière release publiée. Elle n'arrive qu'une fois le serveur passé à la même version. Le `.dmg` y est aussi publié sous un nom fixe (`brand.desktopDownloadName`, `Calepin-Notes-macOS.dmg`) : le bouton du site de présentation pointe vers `releases/latest/download/<ce nom>`, donc toujours vers la dernière version. |
 
@@ -94,7 +94,7 @@ Vous pouvez tester le `.dmg` sur un Mac avant de publier : `pnpm desktop:build` 
 
 - **`verify`** : le tag ne pointe pas sur `main`. Supprimez-le (`git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z`), puis recommencez.
 - **`image` ou `desktop`** (panne passagère) : **Re-run failed jobs** sur le même run. Rien n'a été déployé ni publié.
-- **`deploy`** : `scripts/deploy.sh` s'arrête si les conteneurs ne deviennent pas sains en 5 minutes et affiche la commande pour revenir à la version précédente. La release n'est pas publiée. Regardez sur le serveur `dc ps` et `dc logs app migrate`.
+- **`deploy`** : `scripts/deploy.sh` s'arrête si les conteneurs ne deviennent pas sains en 5 minutes et affiche la commande pour revenir à la version précédente. La release n'est pas publiée. Regardez sur le serveur `dc ps` et `dc logs app migrate caddy`. Si c'est le contrôle du site qui échoue, la nouvelle version tourne déjà : relancez `sh scripts/check-site.sh https://<SITE_DOMAIN>` et regardez `dc logs caddy site`.
 - **`release`** : relancer le job remplace le `.dmg` de la release au lieu de la recréer.
 
 Pour corriger un problème, faites une PR puis une nouvelle version (`pnpm release patch`). On ne déplace pas un tag déjà poussé.

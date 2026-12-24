@@ -5,7 +5,8 @@
 # Called over SSH by .github/workflows/release.yml; also the way to go back to
 # an earlier image by hand (migrations already applied are not undone).
 # Backs up, records the image in docker/.env.prod (so a later `dc up -d` keeps
-# it), pulls it and restarts the stack, waiting for the containers to be healthy.
+# it), pulls it and restarts the stack, waiting for the containers to be healthy,
+# then recreates Caddy so that it reads the Caddyfile of the release.
 # Guide: docs/release.md (English: docs/release.en.md).
 set -eu
 
@@ -66,7 +67,20 @@ CALEPIN_IMAGE=$image CALEPIN_IMAGE_TAG=$version compose pull migrate app worker 
 set_env CALEPIN_IMAGE "$image"
 set_env CALEPIN_IMAGE_TAG "$version"
 
-if ! compose up -d --no-build --remove-orphans --wait --wait-timeout 300; then
+# Compose leaves Caddy running when only the content of docker/Caddyfile changed,
+# and the bind mount of a single file keeps the one git replaced: without a new
+# container, the site of this release would be served with the earlier rules.
+# Only when it ran before the update: a server may have a proxy of its own.
+recreate_caddy() {
+  if printf '%s\n' "$running" | grep -qx caddy; then
+    compose up -d --no-build --no-deps --force-recreate --wait --wait-timeout 60 caddy
+  else
+    echo "deploy: caddy is not part of the running stack: update the rules of your own proxy from docker/Caddyfile"
+  fi
+}
+
+if ! compose up -d --no-build --remove-orphans --wait --wait-timeout 300 ||
+  ! recreate_caddy; then
   compose ps
   if [ -n "$previous" ] && [ "$previous" != "$version" ]; then
     echo "deploy: to go back: git checkout --detach v$previous && sh scripts/deploy.sh $image $previous" >&2
