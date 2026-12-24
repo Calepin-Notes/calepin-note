@@ -70,8 +70,17 @@ set_env CALEPIN_IMAGE_TAG "$version"
 # Compose leaves Caddy running when only the content of docker/Caddyfile changed,
 # and the bind mount of a single file keeps the one git replaced: without a new
 # container, the site of this release would be served with the earlier rules.
+# Only when it ran before the update: a server may have a proxy of its own.
+recreate_caddy() {
+  if printf '%s\n' "$running" | grep -qx caddy; then
+    compose up -d --no-build --no-deps --force-recreate --wait --wait-timeout 60 caddy
+  else
+    echo "deploy: caddy is not part of the running stack: update the rules of your own proxy from docker/Caddyfile"
+  fi
+}
+
 if ! compose up -d --no-build --remove-orphans --wait --wait-timeout 300 ||
-  ! compose up -d --no-build --no-deps --force-recreate --wait --wait-timeout 60 caddy; then
+  ! recreate_caddy; then
   compose ps
   if [ -n "$previous" ] && [ "$previous" != "$version" ]; then
     echo "deploy: to go back: git checkout --detach v$previous && sh scripts/deploy.sh $image $previous" >&2

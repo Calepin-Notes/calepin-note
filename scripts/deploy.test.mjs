@@ -12,7 +12,7 @@ const script = new URL('./deploy.sh', import.meta.url)
 /** A copy of the repository layout the script needs, and a fake `docker` on the PATH. */
 function sandbox({
   env = 'APP_DOMAIN=notes.example.test\n',
-  running = 'app\nworker\n',
+  running = 'app\nworker\ncaddy\n',
   failPs = false,
   failPull = false,
   failUp = false,
@@ -175,6 +175,17 @@ test('fails and tells how to go back when Caddy does not start with the Caddyfil
   assert.notEqual(result.status, 0)
   assert.match(result.stderr, /git checkout --detach v1\.1\.0/)
   assert.doesNotMatch(result.stdout, /1\.2\.0 is running/)
+})
+
+// Created by force, it would fight for ports 80 and 443 with the server's own proxy.
+test('does not create Caddy on a server where another proxy serves the stack', () => {
+  const { run, calls } = sandbox({ running: 'app\nworker\n' })
+
+  const result = run(IMAGE, '1.2.0')
+
+  assert.equal(result.status, 0, result.stderr)
+  assert.ok(!calls().some((call) => call.includes('caddy')))
+  assert.match(result.stdout, /caddy is not part of the running stack/)
 })
 
 test('leaves Caddy alone when the stack does not become healthy', () => {
