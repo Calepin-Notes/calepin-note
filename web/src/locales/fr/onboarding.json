@@ -24,6 +24,8 @@
       "notebooks": "Carnets",
       "tags": "Tags",
       "templates": "Modèles",
+      "themes": "D'autres modèles, par thème",
+      "themesHint": "Ajoutés à vos modèles. Le reste de la galerie reste dans la page Modèles.",
       "projectName": "Nom du carnet",
       "projectNameHint": "Le nom de votre projet. Laissé vide, ce sera « {name} ».",
       "items": {

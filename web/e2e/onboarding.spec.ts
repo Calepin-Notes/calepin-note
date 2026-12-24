@@ -232,6 +232,56 @@ test('a new account goes through the assistant: structures, agent, example, then
   })
 })
 
+test('a structure and a gallery theme bring their templates, marked "Added" in the gallery', async ({
+  page,
+}) => {
+  await enterAsNewAccount(page, 'onboarding-themes')
+  await next(page).click()
+  await page.getByTestId('structure-product').getByRole('checkbox').check()
+  const themes = page.getByRole('group', { name: 'More templates, by theme' })
+  await themes.getByRole('checkbox', { name: 'Software development' }).check()
+  await themes.getByRole('checkbox', { name: 'Everyday life' }).check()
+  expect(await violations(page)).toEqual([])
+  for (const name of ['Connect your AI agent', 'Plan with your agent']) {
+    await next(page).click()
+    await expect(heading(page, name)).toBeVisible()
+  }
+  await wizard(page)
+    .getByRole('checkbox', { name: /Add the example note/ })
+    .uncheck()
+  await next(page).click()
+  await wizard(page).getByRole('button', { name: 'Start the tour' }).click()
+  await expect(wizard(page)).toBeHidden()
+  await tour(page).getByRole('button', { name: 'Skip tour' }).click()
+
+  // A full reload: the templates come from the local database.
+  await page.reload()
+  await expectNoAssistant(page)
+  await sidebar(page).getByRole('link', { name: 'Templates' }).click()
+  const rows = page.getByTestId('templates-settings').getByTestId('template-row')
+  // Three from the structure; the themes add "Code review" and four more, no second "Bug report".
+  await expect(rows).toHaveCount(8)
+  await expect(rows.filter({ hasText: 'Bug report' })).toHaveCount(1)
+  const entry = (title: string) =>
+    page.getByTestId('gallery-entry').filter({ has: page.getByText(title, { exact: true }) })
+  for (const title of ['Bug report', 'Decision record (ADR)', 'Code review', 'Recipe']) {
+    await expect(entry(title).getByTestId('gallery-added')).toHaveText('Added')
+  }
+  await expect(entry('Reading note').getByTestId('gallery-added')).toHaveCount(0)
+
+  // The template of the structure files its notes in the structure's notebook.
+  await page.goto('/')
+  await expect(tree(page).getByText('Inbox')).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+Alt+t')
+  const picker = page.getByRole('dialog')
+  await picker.getByRole('combobox').fill('Bug report')
+  await page.keyboard.press('Enter')
+  await expect(picker).toBeHidden()
+  await expand(page, 'Product')
+  await tree(page).getByText('Bugs', { exact: true }).click()
+  await expect(page.getByTestId('note-list').getByRole('button', { name: /Bug:/ })).toBeVisible()
+})
+
 test('"Skip setup" creates nothing and the assistant never comes back', async ({ page, browser }) => {
   const email = await enterAsNewAccount(page, 'onboarding-skip')
   await next(page).click()

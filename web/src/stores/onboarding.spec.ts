@@ -263,6 +263,31 @@ describe('finishing', () => {
     expect((await db().outbox.count()) - outboxBefore).toBe(written)
   })
 
+  test('adds the templates of the gallery themes picked, marked as copies of the gallery', async () => {
+    const onboarding = await signedIn()
+    onboarding.includesAgentExample = false
+    onboarding.toggleStructure('product')
+    onboarding.toggleTheme('life')
+    onboarding.toggleTheme('dev')
+    expect(onboarding.selectedThemes).toEqual(['dev', 'life'])
+
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
+
+    const keys = (await db().templates.toArray()).map((item) => item.catalog_key)
+    expect(keys.toSorted()).toEqual(
+      [
+        'bug-report',
+        'code-review',
+        'decision-record',
+        'feature-spec',
+        'home-project',
+        'recipe',
+        'trip-plan',
+        'workout-log',
+      ].toSorted()
+    )
+  })
+
   test('creates the default notebook first on a fresh local database, for the example note', async () => {
     vi.spyOn(authApi, 'me').mockResolvedValue(user)
     update = vi.spyOn(accountApi, 'update').mockResolvedValue({ ...user, onboardingCompleted: true })

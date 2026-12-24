@@ -24,6 +24,8 @@
       "notebooks": "Notebooks",
       "tags": "Tags",
       "templates": "Templates",
+      "themes": "More templates, by theme",
+      "themesHint": "Added to your templates. The rest of the gallery stays on the Templates page.",
       "projectName": "Notebook name",
       "projectNameHint": "The name of your project. Left empty, it is “{name}”.",
       "items": {

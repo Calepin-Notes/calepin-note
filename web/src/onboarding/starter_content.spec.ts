@@ -9,6 +9,7 @@ import {
 import { isNotebookIcon } from '@/helpers/notebook_icons'
 import { isPastel } from '@/helpers/pastel'
 import { fillStarterPack } from '@/helpers/starter_plan'
+import { templateCatalog } from '@/templates_catalog/catalog'
 import {
   agentPlanningId,
   projectStructureId,
@@ -38,14 +39,14 @@ function shape(pack: StarterPack) {
     id: pack.id,
     notebooks: notebookKeys(pack.notebooks),
     tags: pack.tags.map((tag) => [tag.key, tag.color]),
-    templates: pack.templates.map((template) => template.key),
+    templates: pack.templates.map((template) => [template.key, template.notebook]),
     notes: pack.notes.map((note) => [note.key, note.notebook, note.tags]),
   }
 }
 
 const tokens = { year: '2026', project: 'Site "A"' }
 const filled = (locale: 'fr' | 'en') =>
-  packIds.map((id) => fillStarterPack(starterContent[locale].packs[id], tokens))
+  packIds.map((id) => fillStarterPack(starterContent[locale].packs[id], tokens, templateCatalog[locale]))
 
 test('every language has every pack, under its own id', () => {
   for (const locale of locales) {
@@ -61,9 +62,17 @@ test('French and English packs have the same keys, colors and links', () => {
   )
 })
 
+test('every template of a pack is a gallery entry, in both languages', () => {
+  const keys = packIds.flatMap((id) => starterContent.en.packs[id].templates.map((template) => template.key))
+
+  for (const locale of locales) {
+    expect(templateCatalog[locale].map((entry) => entry.key)).toEqual(expect.arrayContaining(keys))
+  }
+})
+
 test('the texts are written in each language, not copied', () => {
   const titles = (locale: 'fr' | 'en') =>
-    packIds.flatMap((id) => starterContent[locale].packs[id].templates.map((template) => template.title))
+    filled(locale).flatMap((pack) => pack.templates.map((template) => template.title))
 
   expect(titles('fr').some((title, index) => title === titles('en')[index])).toBe(false)
 })
@@ -73,10 +82,11 @@ describe.each(locales)('in %s', (locale) => {
 
   test('keys are unique inside a pack', () => {
     for (const pack of packs) {
-      const keys = shape(pack)
-      expect(new Set(keys.notebooks).size).toBe(keys.notebooks.length)
+      const notebooks = notebookKeys(pack.notebooks)
+      const templates = pack.templates.map((template) => template.key)
+      expect(new Set(notebooks).size).toBe(notebooks.length)
       expect(new Set(pack.tags.map((tag) => tag.key)).size).toBe(pack.tags.length)
-      expect(new Set(keys.templates).size).toBe(keys.templates.length)
+      expect(new Set(templates).size).toBe(templates.length)
     }
   })
 
@@ -125,6 +135,13 @@ describe.each(locales)('in %s', (locale) => {
         ).toBe(true)
         if (fields.notebook) expect(paths, template.key).toContainEqual(fields.notebook)
       }
+    }
+  })
+
+  test('each template of a structure files its notes in a notebook, the agent example in none', () => {
+    for (const pack of packs) {
+      const placed = pack.templates.map((template) => parseTemplate(template.body).fields.notebook !== null)
+      expect(new Set(placed), pack.id).toEqual(new Set([pack.id !== agentPlanningId]))
     }
   })
 

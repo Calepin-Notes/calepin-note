@@ -15,9 +15,11 @@ test('each guide has its own section of the Help page', () => {
 test.each(locales)('loads the guide in %s, written in that language', async (locale) => {
   const guide = await loadGuide('plan', locale)
   const { title, body } = splitGuideTitle(guide)
-  const template = starterContent[locale].packs[agentPlanningId].templates[0]?.title ?? ''
+  const key = starterContent[locale].packs[agentPlanningId].templates[0]?.key
+  const template = templateCatalog[locale].find((entry) => entry.key === key)?.title
 
   expect(title).not.toBe('')
+  expect(template).toBeDefined()
   expect(body).toContain(template)
   expect(body).toContain('<!-- agent:')
 })

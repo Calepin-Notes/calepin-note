@@ -13,9 +13,10 @@ import type {
   StarterNote,
   StarterNotebook,
   StarterPack,
+  StarterPackId,
   StarterTag,
-  StarterTemplate,
 } from '@/onboarding/starter_content'
+import type { CatalogTemplate, CatalogTheme } from '@/templates_catalog/catalog'
 import { buildNote, buildNoteTag, buildNotebook, buildTag, buildTemplate } from './entities'
 import { nextChildPosition, sameName } from './notebook_tree'
 import { findTagByName } from './tags'
@@ -63,27 +64,80 @@ export function fillStarterText(text: string, tokens: StarterTokens): string {
   })
 }
 
+/** Replaces the tokens of a notebook key, or of a path of keys. */
+function fillKey(key: string, tokens: StarterTokens): string {
+  return fillStarterText(key, { year: tokens.year, project: keyPart(tokens.project) })
+}
+
 function fillNotebook(notebook: StarterNotebook, tokens: StarterTokens): StarterNotebook {
   return {
     ...notebook,
-    key: fillStarterText(notebook.key, { year: tokens.year, project: keyPart(tokens.project) }),
+    key: fillKey(notebook.key, tokens),
     name: fillStarterText(notebook.name, tokens),
     children: notebook.children?.map((child) => fillNotebook(child, tokens)),
   }
 }
 
-/** A pack with its tokens replaced, in names, titles, bodies and notebook keys. */
-export function fillStarterPack(pack: StarterPack, tokens: StarterTokens): StarterPack {
-  const fillText = <T extends StarterTemplate | StarterNote>(item: T): T => ({
-    ...item,
-    title: fillStarterText(item.title, tokens),
-    body: fillStarterText(item.body, tokens),
-  })
+/** What the user gets of a gallery entry: `key` becomes the template's `catalog_key`. */
+export type StarterTemplate = Pick<CatalogTemplate, 'key' | 'title' | 'body'>
+
+/** Identifier of the pack made of the gallery themes picked in the assistant. */
+export const galleryPackId = 'gallery'
+
+/** A pack ready to be created: tokens replaced, templates taken from the gallery. */
+export interface FilledStarterPack extends Omit<StarterPack, 'id' | 'templates'> {
+  id: StarterPackId | typeof galleryPackId
+  templates: readonly StarterTemplate[]
+}
+
+/** A template body whose front matter names the notebook its notes go to. */
+export function withTemplateNotebook(body: string, names: readonly string[]): string {
+  const line = `notebook: [${names.map(yamlQuote).join(', ')}]`
+  const frontMatter = /^---\n[\s\S]*?\n(?=---(?:\n|$))/.exec(body)?.[0]
+  if (frontMatter === undefined) return `---\n${line}\n---\n\n${body}`
+  return `${frontMatter}${line}\n${body.slice(frontMatter.length)}`
+}
+
+/**
+ * A pack with its tokens replaced (names, titles, bodies and notebook keys)
+ * and its templates taken from `catalog`, the gallery in the same language,
+ * filed in the pack's notebooks.
+ */
+export function fillStarterPack(
+  pack: StarterPack,
+  tokens: StarterTokens,
+  catalog: readonly CatalogTemplate[]
+): FilledStarterPack {
+  const notebooks = pack.notebooks.map((notebook) => fillNotebook(notebook, tokens))
+  const namesByPath = new Map(flattenNotebooks(notebooks, null).map((flat) => [flat.path, flat.names]))
   return {
     ...pack,
-    notebooks: pack.notebooks.map((notebook) => fillNotebook(notebook, tokens)),
-    templates: pack.templates.map(fillText),
-    notes: pack.notes.map(fillText),
+    notebooks,
+    templates: pack.templates.flatMap(({ key, notebook }) => {
+      const entry = catalog.find((item) => item.key === key)
+      if (!entry) return []
+      const names = notebook === null ? undefined : namesByPath.get(fillKey(notebook, tokens))
+      return [{ key, title: entry.title, body: names ? withTemplateNotebook(entry.body, names) : entry.body }]
+    }),
+    notes: pack.notes.map((note) => ({
+      ...note,
+      title: fillStarterText(note.title, tokens),
+      body: fillStarterText(note.body, tokens),
+    })),
+  }
+}
+
+/** The gallery entries of some themes, as a pack: templates only, filed in no notebook. */
+export function galleryPack(
+  catalog: readonly CatalogTemplate[],
+  themes: readonly CatalogTheme[]
+): FilledStarterPack {
+  return {
+    id: galleryPackId,
+    notebooks: [],
+    tags: [],
+    templates: catalog.filter((entry) => themes.includes(entry.theme)),
+    notes: [],
   }
 }
 
@@ -96,13 +150,24 @@ interface FlatNotebook {
   /** Path of keys from the top of the pack (`product/features`). */
   path: string
   parentPath: string | null
+  /** Names from the top of the pack, as a template front matter writes them. */
+  names: readonly string[]
   notebook: StarterNotebook
 }
 
-function flattenNotebooks(notebooks: readonly StarterNotebook[], parentPath: string | null): FlatNotebook[] {
+function flattenNotebooks(
+  notebooks: readonly StarterNotebook[],
+  parent: Pick<FlatNotebook, 'path' | 'names'> | null
+): FlatNotebook[] {
   return notebooks.flatMap((notebook) => {
-    const path = parentPath === null ? notebook.key : `${parentPath}/${notebook.key}`
-    return [{ path, parentPath, notebook }, ...flattenNotebooks(notebook.children ?? [], path)]
+    const path = parent === null ? notebook.key : `${parent.path}/${notebook.key}`
+    const flat = {
+      path,
+      parentPath: parent?.path ?? null,
+      names: [...(parent?.names ?? []), notebook.name],
+      notebook,
+    }
+    return [flat, ...flattenNotebooks(notebook.children ?? [], flat)]
   })
 }
 
@@ -112,8 +177,8 @@ export interface StarterPlanInput {
   locale: Locale
   now: string
   newId: () => string
-  /** Packs to create, tokens already replaced. */
-  packs: readonly StarterPack[]
+  /** Packs to create, in order: the gallery one last, it adds what the others did not. */
+  packs: readonly FilledStarterPack[]
   /** Live rows of the local database. */
   existing: {
     notebooks: readonly Notebook[]
@@ -129,13 +194,13 @@ export interface StarterPlanInput {
 
 interface PlanContext {
   input: StarterPlanInput
-  pack: StarterPack
+  pack: FilledStarterPack
 }
 
 /** What an identifier derives from, besides the kind and key of the item. */
 interface IdScope {
   input: Pick<StarterPlanInput, 'userId' | 'locale'>
-  pack: Pick<StarterPack, 'id'>
+  pack: Pick<FilledStarterPack, 'id'>
 }
 
 function itemKey({ input, pack }: IdScope, kind: StarterEntity, key: string): string {
@@ -156,7 +221,7 @@ export function starterCandidateIds(
   input: Pick<StarterPlanInput, 'userId' | 'locale' | 'packs'>
 ): Record<StarterEntity, string[]> {
   const contexts = input.packs.map((pack) => ({ input, pack }))
-  const ids = (kind: StarterEntity, keys: (pack: StarterPack) => string[]) =>
+  const ids = (kind: StarterEntity, keys: (pack: FilledStarterPack) => string[]) =>
     contexts.flatMap((context) => keys(context.pack).map((key) => deterministicId(context, kind, key)))
   return {
     notebooks: ids('notebooks', (pack) => flattenNotebooks(pack.notebooks, null).map((flat) => flat.path)),
@@ -193,7 +258,7 @@ function added<T extends { id: string }>(placed: Placed<T>, ref: string, record:
   }
 }
 
-function packRef(pack: StarterPack, key: string): string {
+function packRef(pack: FilledStarterPack, key: string): string {
   return `${pack.id}/${key}`
 }
 
@@ -230,9 +295,14 @@ function placeTemplate(
 ): Placed<Template> {
   const ref = packRef(context.pack, template.key)
   const id = deterministicId(context, 'templates', template.key)
-  const found = placed.all.find((item) => item.id === id || sameTitle(item.title, template.title))
+  // A gallery theme adds nothing the gallery already shows as "Added", even renamed.
+  const isCopy = (item: Template) => context.pack.id === galleryPackId && item.catalog_key === template.key
+  const found = placed.all.find(
+    (item) => item.id === id || sameTitle(item.title, template.title) || isCopy(item)
+  )
   if (found) return reused(placed, ref, found.id)
-  return added(placed, ref, buildTemplate(entityContext(context, id), template))
+  const { title, body, key: catalogKey } = template
+  return added(placed, ref, buildTemplate(entityContext(context, id), { title, body, catalogKey }))
 }
 
 interface PlacedNotes {
@@ -281,7 +351,7 @@ function placeNote(
 /** Each item of the packs with the context of its pack. */
 function eachItem<T>(
   input: StarterPlanInput,
-  items: (pack: StarterPack) => readonly T[]
+  items: (pack: FilledStarterPack) => readonly T[]
 ): [PlanContext, T][] {
   return input.packs.flatMap((pack) => items(pack).map((item): [PlanContext, T] => [{ input, pack }, item]))
 }
