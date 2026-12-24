@@ -58,7 +58,7 @@ export function rejectionSummary(payload: SyncMutation, result: RejectedResult):
  * - `adopt_link`: a new note-tag link duplicating a live server link is
  *   replaced by it;
  * - `defer`: sent again later, unchanged: the entity it collides with has a
- *   pending local deletion, or it references an entity deferred in the same
+ *   pending local deletion or (tags) rename, or it references an entity deferred in the same
  *   push;
  * - `restore_server`: the server version (`server` of an `invalid`) replaces
  *   the local one, which the server will never accept;
@@ -72,8 +72,8 @@ export interface RejectionInput {
   result: RejectedResult
   /** Entity keys deferred earlier in the same push. */
   deferred: ReadonlySet<string>
-  /** The entity of a `duplicate` result has a pending local deletion. */
-  duplicateIsBeingDeleted: boolean
+  /** The entity of a `duplicate` result is about to give up its name or pair (pending local deletion or rename). */
+  duplicateIsBeingFreed: boolean
 }
 
 function isCreation(payload: SyncMutation): boolean {
@@ -89,12 +89,13 @@ export function rejectionAction({
   payload,
   result,
   deferred,
-  duplicateIsBeingDeleted,
+  duplicateIsBeingFreed,
 }: RejectionInput): RejectionAction {
   const duplicateAction = duplicateActions[payload.entity]
   const isMergeableDuplicate =
     result.reason === 'duplicate' && result.server !== undefined && isCreation(payload) && duplicateAction
-  if (isMergeableDuplicate) return duplicateIsBeingDeleted ? 'defer' : duplicateAction
+  if (result.reason === 'duplicate' && payload.entity === 'tags' && duplicateIsBeingFreed) return 'defer'
+  if (isMergeableDuplicate) return duplicateIsBeingFreed ? 'defer' : duplicateAction
   if (referencedKeys(payload.entity, payload.data).some((key) => deferred.has(key))) return 'defer'
   if (result.reason === 'invalid' && result.server !== undefined) return 'restore_server'
   return 'mark_failed'
