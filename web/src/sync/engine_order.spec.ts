@@ -158,3 +158,126 @@ test('a new tag colliding with a tag deleted locally is sent again after the del
   expect(await a.db.outbox.count()).toBe(0)
   expect(await a.db.sync_failures.count()).toBe(0)
 })
+
+/** Tags named after `names` (`t1`, `t2`…), synced. */
+async function syncedTags(target: TestClient, names: readonly string[]) {
+  await target.write(
+    names.map((name, index) => ({ entity: 'tags', record: buildTag(ctx(`t${index + 1}`), name, 'mint') }))
+  )
+  expect(await target.engine.runCycle()).toBe('synced')
+}
+
+async function renameTag(target: TestClient, id: string, name: string) {
+  const tag = (await target.db.tags.get(id)) as Tag
+  await target.write([{ entity: 'tags', record: touch(tag, { name }, later) }])
+}
+
+const serverNames = () =>
+  Object.fromEntries(
+    server
+      .all('tags')
+      .filter((tag) => tag.deleted_at === null)
+      .map((tag) => [tag.id, tag.name])
+  )
+
+async function expectAllSent(target: TestClient) {
+  expect(await target.engine.runCycle()).toBe('synced')
+  expect(await target.db.outbox.count()).toBe(0)
+  expect(await target.db.sync_failures.count()).toBe(0)
+}
+
+test('a tag renamed to a name freed by a later rename is sent again after it', async () => {
+  const a = await client('device-a')
+  await syncedTags(a, ['a', 'b'])
+  await renameTag(a, 't1', 'tmp')
+  await renameTag(a, 't2', 'c')
+  await renameTag(a, 't1', 'b')
+
+  await expectAllSent(a)
+
+  expect(serverNames()).toEqual({ t1: 'b', t2: 'c' })
+})
+
+test('a tag renamed to a name freed by a later deletion is sent again after it', async () => {
+  const a = await client('device-a')
+  await syncedTags(a, ['a', 'b'])
+  await renameTag(a, 't1', 'tmp')
+  await deleteRow(a, 'tags', 't2')
+  await renameTag(a, 't1', 'b')
+
+  await expectAllSent(a)
+
+  expect(serverNames()).toEqual({ t1: 'b' })
+})
+
+test('two tags swapping their names both get their new name', async () => {
+  const a = await client('device-a')
+  await syncedTags(a, ['a', 'b'])
+  await renameTag(a, 't1', 'tmp')
+  await renameTag(a, 't2', 'a')
+  await renameTag(a, 't1', 'b')
+
+  await expectAllSent(a)
+
+  expect(serverNames()).toEqual({ t1: 'b', t2: 'a' })
+  expect((await a.db.tags.toArray()).map((tag) => tag.name)).toEqual(['b', 'a'])
+})
+
+test('three tags exchanging their names in a circle all get their new name', async () => {
+  const a = await client('device-a')
+  await syncedTags(a, ['a', 'b', 'c'])
+  await renameTag(a, 't1', 'tmp')
+  await renameTag(a, 't3', 'a')
+  await renameTag(a, 't2', 'c')
+  await renameTag(a, 't1', 'b')
+
+  await expectAllSent(a)
+
+  expect(serverNames()).toEqual({ t1: 'b', t2: 'c', t3: 'a' })
+})
+
+test('a swap cut after its intermediate name resumes and ends with the new names', async () => {
+  const a = await client('device-a')
+  await syncedTags(a, ['a', 'b'])
+  await renameTag(a, 't1', 'tmp')
+  await renameTag(a, 't2', 'a')
+  await renameTag(a, 't1', 'b')
+  // The round sending the intermediate name is applied, its answer lost.
+  const push = a.transport.push.bind(a.transport)
+  let rounds = 0
+  a.transport.push = (mutations) => {
+    rounds += 1
+    if (rounds === 2) a.transport.faults.push('after')
+    return push(mutations)
+  }
+  expect(await a.engine.runCycle()).toBe('failed')
+
+  await expectAllSent(a)
+
+  expect(serverNames()).toEqual({ t1: 'b', t2: 'a' })
+})
+
+test('a new tag taking a name about to be freed is not merged into the renamed tag', async () => {
+  const a = await client('device-a')
+  await syncedTags(a, ['a', 'b'])
+  await renameTag(a, 't1', 'tmp')
+  await renameTag(a, 't2', 'c')
+  await renameTag(a, 't1', 'b')
+  await a.write([{ entity: 'tags', record: buildTag(ctx('t3'), 'a', 'rose') }])
+
+  await expectAllSent(a)
+
+  expect(serverNames()).toEqual({ t1: 'b', t2: 'c', t3: 'a' })
+})
+
+test('a rename to a name held by a tag that keeps it is still listed as not synced', async () => {
+  const a = await client('device-a')
+  await syncedTags(a, ['a'])
+  server.write('tags', { ...buildTag(ctx('t-other'), 'b', 'rose') })
+  await renameTag(a, 't1', 'b')
+
+  expect(await a.engine.runCycle()).toBe('synced')
+
+  expect(await a.db.outbox.count()).toBe(0)
+  expect(await a.db.sync_failures.toArray()).toMatchObject([{ id: 't1', reason: 'duplicate' }])
+})
