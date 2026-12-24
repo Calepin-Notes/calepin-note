@@ -8,16 +8,22 @@ import { tokenWasUsed, type TokenRef } from '@/helpers/agent_activity'
 import { newId } from '@/helpers/clock'
 import { cleanNotebookName } from '@/helpers/field_limits'
 import { isLastWizardStep, moveWizardStep, toggleInOrder, wizardStepAt } from '@/helpers/onboarding_wizard'
-import { fillStarterPack, planStarterContent, starterCandidateIds } from '@/helpers/starter_plan'
+import {
+  fillStarterPack,
+  galleryPack,
+  planStarterContent,
+  starterCandidateIds,
+  type FilledStarterPack,
+} from '@/helpers/starter_plan'
 import { withTimeout } from '@/helpers/timeout'
 import {
   agentPlanningId,
   starterContent,
   starterStructureIds,
-  type StarterPack,
   type StarterPackId,
   type StarterStructureId,
 } from '@/onboarding/starter_content'
+import { catalogThemes, templateCatalog, type CatalogTheme } from '@/templates_catalog/catalog'
 import { useAgentsStore } from './agents'
 import { useAuthStore } from './auth'
 import { useLibraryStore } from './library'
@@ -73,6 +79,8 @@ export const useOnboardingStore = defineStore('onboarding', () => {
   const dismissed = ref(false)
 
   const selected = ref<StarterStructureId[]>([])
+  /** Gallery themes whose templates are added too, besides the structures. */
+  const selectedThemes = ref<CatalogTheme[]>([])
   const projectName = ref('')
   const includesAgentExample = ref(true)
   const applying = ref(false)
@@ -113,6 +121,10 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     selected.value = toggleInOrder(selected.value, id, starterStructureIds)
   }
 
+  function toggleTheme(theme: CatalogTheme): void {
+    selectedThemes.value = toggleInOrder(selectedThemes.value, theme, catalogThemes)
+  }
+
   /** Closes without recording anything: the assistant opens again at the next load. */
   function dismiss(): void {
     if (applying.value) return
@@ -127,15 +139,19 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     open.value = false
   }
 
-  /** The packs chosen, in the language asked for, tokens replaced. */
-  function chosenPacks(locale: Locale): StarterPack[] {
+  /** The packs chosen, in the language asked for, tokens replaced; the gallery themes last. */
+  function chosenPacks(locale: Locale): FilledStarterPack[] {
     const content = starterContent[locale]
     const ids: StarterPackId[] = [...selected.value, ...(includesAgentExample.value ? [agentPlanningId] : [])]
     const tokenValues = {
       year: String(new Date().getFullYear()),
       project: cleanNotebookName(projectName.value) || content.defaultProjectName,
     }
-    return ids.map((id) => fillStarterPack(content.packs[id], tokenValues))
+    const catalog = templateCatalog[locale]
+    return [
+      ...ids.map((id) => fillStarterPack(content.packs[id], tokenValues, catalog)),
+      ...(selectedThemes.value.length > 0 ? [galleryPack(catalog, selectedThemes.value)] : []),
+    ]
   }
 
   /**
@@ -241,6 +257,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     dismissed.value = false
     stepIndex.value = 0
     selected.value = []
+    selectedThemes.value = []
     projectName.value = ''
     includesAgentExample.value = true
     applyFailed.value = false
@@ -257,6 +274,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     step,
     isLastStep,
     selected,
+    selectedThemes,
     projectName,
     includesAgentExample,
     applying,
@@ -269,6 +287,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     next,
     back,
     toggleStructure,
+    toggleTheme,
     dismiss,
     skip,
     finish,

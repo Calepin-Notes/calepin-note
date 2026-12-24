@@ -3,10 +3,15 @@ import { mount } from '@vue/test-utils'
 import { Package } from 'lucide-vue-next'
 import { fillStarterPack } from '@/helpers/starter_plan'
 import { starterContent } from '@/onboarding/starter_content'
+import { templateCatalog } from '@/templates_catalog/catalog'
 import { testI18n } from '@/test/i18n'
 import StructureCard from './StructureCard.vue'
 
-const pack = fillStarterPack(starterContent.en.packs.product, { year: '2026', project: 'Blog' })
+const pack = fillStarterPack(
+  starterContent.en.packs.product,
+  { year: '2026', project: 'Blog' },
+  templateCatalog.en
+)
 
 function mountCard(checked = false, slots: Record<string, string> = {}) {
   return mount(StructureCard, {
