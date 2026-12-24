@@ -1,9 +1,23 @@
 import { randomUUID } from 'node:crypto'
-import { access, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { access, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { isAbsolute, join } from 'node:path'
 import app from '@adonisjs/core/services/app'
 import env from '#start/env'
 import { isUuid } from '#helpers/uuid'
+import type { StoredFile } from '#types/attachment_purge'
+
+/** Name of a file being written (see `write`), left behind when the process is cut. */
+const temporaryFile = /^\.[0-9a-f-]{36}\.[0-9a-f-]{36}\.tmp$/
+
+/** Null when the path does not exist (or no longer). */
+async function orNullIfMissing<T>(work: Promise<T>): Promise<T | null> {
+  try {
+    return await work
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+    throw error
+  }
+}
 
 /** Refuses anything that is not a UUID: the path is never built from free text. */
 function assertUuid(...values: string[]): void {
@@ -69,6 +83,37 @@ export default class AttachmentStorage {
   async remove(userId: string, id: string): Promise<void> {
     assertUuid(userId, id)
     await rm(join(this.root, userId, id), { force: true })
+  }
+
+  /** Users with a directory of files. */
+  async userIds(): Promise<string[]> {
+    const entries = await orNullIfMissing(readdir(this.root, { withFileTypes: true }))
+    return (entries ?? [])
+      .filter((entry) => entry.isDirectory() && isUuid(entry.name))
+      .map((entry) => entry.name)
+  }
+
+  /** The files this class wrote for a user, temporary ones included; anything else is ignored. */
+  async list(userId: string): Promise<StoredFile[]> {
+    assertUuid(userId)
+    const directory = join(this.root, userId)
+    const entries = await orNullIfMissing(readdir(directory, { withFileTypes: true }))
+    const files: StoredFile[] = []
+    for (const { name } of (entries ?? []).filter((entry) => entry.isFile())) {
+      if (!isUuid(name) && !temporaryFile.test(name)) continue
+      const stats = await orNullIfMissing(stat(join(directory, name)))
+      if (stats) files.push({ name, id: isUuid(name) ? name : null, modifiedAt: stats.mtime })
+    }
+    return files
+  }
+
+  /** Removes a file by the name `list` gave; a missing one is fine. */
+  async removeFile(userId: string, name: string): Promise<void> {
+    assertUuid(userId)
+    if (!isUuid(name) && !temporaryFile.test(name)) {
+      throw new TypeError('Attachment storage expects a name given by list()')
+    }
+    await rm(join(this.root, userId, name), { force: true })
   }
 
   /** Removes every file of a user (account deletion). */
