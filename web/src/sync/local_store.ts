@@ -15,6 +15,7 @@ import { entityKey } from '@/helpers/outbox'
 import { prepareBatch } from '@/helpers/sync_batch'
 import { activityCutoff, planPull } from '@/helpers/sync_pull'
 import { serverBase } from '@/helpers/sync_results'
+import { rememberDeletedLinks } from './restored_links'
 
 /** `sync_state` keys. */
 export const syncStateKeys = {
@@ -120,7 +121,9 @@ export async function applyPullPage(db: LocalDatabase, page: SyncPullResponse): 
   let removed: string[] = []
   await db.transaction('rw', syncTables(db), async () => {
     const deletions = await db.attachment_deletions.toArray()
-    const plan = planPull(page.changes, await pendingKeys(db), new Set(deletions.map((entry) => entry.id)))
+    const pending = await pendingKeys(db)
+    await rememberDeletedLinks(db, page.changes, pending)
+    const plan = planPull(page.changes, pending, new Set(deletions.map((entry) => entry.id)))
     await Promise.all([...plan.records].map(([entity, records]) => db.table(entity).bulkPut(records)))
     await db.bases.bulkPut(plan.bases)
     await db.agent_activity.bulkPut(plan.activity)

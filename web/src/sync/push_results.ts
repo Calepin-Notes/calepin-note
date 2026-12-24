@@ -1,4 +1,11 @@
-import type { NoteTag, SyncMutation, SyncMutationResult, SyncedEntityBase, Tag } from '@calepin/shared'
+import {
+  resolveDeletion,
+  type NoteTag,
+  type SyncMutation,
+  type SyncMutationResult,
+  type SyncedEntityBase,
+  type Tag,
+} from '@calepin/shared'
 import type { LocalDatabase, OutboxEntry, SyncFailureEntry } from '@/db/database'
 import { queueWrites, type EntityWrite } from '@/db/writes'
 import { entityKey, outboxEntry } from '@/helpers/outbox'
@@ -18,6 +25,7 @@ import {
 } from '@/helpers/sync_results'
 import { planDuplicateTag } from '@/helpers/sync_tags'
 import { entityTable, liveLinksOf, pendingKeys, syncTables } from './local_store'
+import { rememberLinksOfRestoredNote } from './restored_links'
 
 export type { RejectionLog }
 
@@ -184,6 +192,9 @@ async function applyConflict(scope: PushScope, entry: FrozenEntry, result: Confl
   if (!local) {
     await entityTable(db, entry.entity).put(server)
     return
+  }
+  if (entry.entity === 'notes' && resolveDeletion(local, server) === 'restore_local') {
+    await rememberLinksOfRestoredNote(db, entry.id)
   }
   const plan = planConflict({
     entity: entry.entity,

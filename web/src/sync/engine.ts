@@ -21,6 +21,7 @@ import {
 } from './local_store'
 import { withExclusiveLock, type LockManagerLike } from './lock'
 import { applyPushResults, rejectAlone, type RejectionLog } from './push_results'
+import { restoreNoteLinks } from './restored_links'
 import { SyncTriggers } from './triggers'
 
 const stopped = Symbol('stopped')
@@ -211,6 +212,8 @@ export class SyncEngine {
     if (pushError && !this.pullsAfter(pushError)) throw pushError
     await this.pullAll()
     await reconcileDefaults(this.options.db, this.now())
+    // Restored links are pushed by a cycle run right after this one.
+    if (await restoreNoteLinks(this.options.db, this.now())) this.rerun = true
     if (pushError) throw pushError
   }
 

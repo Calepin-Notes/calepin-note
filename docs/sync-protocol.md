@@ -212,6 +212,12 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
   - **Carnet, tag, modèle, lien note-tag** : la dernière écriture gagne. La version locale est renvoyée sur `revision = server.revision`.
   - Une base absente rend toute modification du corps conflictuelle (sauf si les deux corps sont identiques).
 
+### Liens d'une note remise en état
+
+- Supprimer une note pour de bon supprime aussi ses liens note-tag. Quand la version locale l'emporte (`restore_local`), l'appareil lui rend les tags qu'il avait (`web/src/sync/restored_links.ts`, issue #19).
+- Les liens à rendre sont notés dans `sync_state` (`note_links_to_restore`) : ceux encore vivants au moment du conflit, et ceux qu'un tirage a supprimés alors que la note attendait encore sa poussée.
+- Ils ne sont remis en file qu'après un tirage complet, quand toutes les suppressions sont connues, et un cycle suit aussitôt pour les pousser. Restent supprimés : le lien d'un tag supprimé entre-temps (le tag n'est pas recréé), et un lien retiré sur cet appareil. Une note qui n'avait pas été supprimée n'est pas concernée.
+
 ### Brouillon de l'éditeur
 
 - Le brouillon en cours de frappe est rebasé sur la version de la note quand un tirage ou une fusion la change.
@@ -252,7 +258,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 ### Pertes connues
 
 - Une copie de conflit ne porte jamais `agent_unread` (décision de l'issue #18) : elle contient la version locale de l'utilisateur ; la modification de l'agent est dans la version serveur, qui garde sa marque.
-- Une note remise en état par `restore_local` (suppression locale contre modification serveur) ne retrouve pas les liens note-tag que le serveur a supprimés entre-temps.
+- Une note remise en état ne retrouve pas un lien note-tag dont la suppression arrive au serveur après le tirage qui suit le conflit (poussée de la suppression coupée entre la note et ses liens).
 - Un renommage de tag sur un nom pris par un tag que l'on renomme ou supprime ensuite reste en échec jusqu'à la prochaine modification du tag (pas d'échange de noms automatique).
 
 ## Signaux temps réel (phase 7)
