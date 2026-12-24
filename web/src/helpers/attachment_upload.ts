@@ -1,4 +1,4 @@
-import { syncErrorCodes } from '@calepin/shared'
+import { syncErrorCodes, type Attachment, type Note } from '@calepin/shared'
 import { ApiError } from '@/api/errors'
 
 /**
@@ -26,3 +26,26 @@ export const maxChecksumRetries = 3
 
 /** Attempts while the note of a file is still unknown to the server (404) before the file is given up. */
 export const maxMissingNoteAttempts = 8
+
+/** An image the server refused, as the sync indicator lists it. */
+export interface FailedUpload {
+  id: string
+  filename: string
+  /** Title of its note; empty when untitled. */
+  noteTitle: string
+}
+
+/**
+ * Refused images still to show: those deleted, or whose note is deleted (or
+ * gone), no longer matter. `notes[i]` is the local note of `attachments[i]`.
+ */
+export function describeFailedUploads(
+  attachments: readonly Pick<Attachment, 'id' | 'filename' | 'deleted_at'>[],
+  notes: readonly (Pick<Note, 'title' | 'deleted_at'> | undefined)[]
+): FailedUpload[] {
+  return attachments.flatMap(({ id, filename, deleted_at: deletedAt }, index) => {
+    const note = notes[index]
+    if (deletedAt !== null || !note || note.deleted_at !== null) return []
+    return [{ id, filename, noteTitle: note.title }]
+  })
+}

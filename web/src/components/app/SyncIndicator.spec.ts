@@ -11,6 +11,7 @@ import {
   startLibraryWithInbox,
 } from '@/test/components'
 import { eventually } from '@/test/library'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { useLayoutStore } from '@/stores/layout'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
@@ -173,6 +174,29 @@ test('lists the entities that could not be synced, by kind and name', async () =
     'Note: Plan',
     'Tag: Untitled',
   ])
+})
+
+test('counts the images still to send in place of the last sync', async () => {
+  const wrapper = mountWithStores(SyncIndicator)
+  useAttachmentsStore().pendingCount = 2
+
+  await eventually(() => expect(wrapper.text()).toContain('2 images to send'))
+  expect(wrapper.text()).not.toContain('Not synced yet')
+})
+
+test('retrying the refused images moves the focus to the sync button', async () => {
+  const attachments = useAttachmentsStore()
+  attachments.failedUploads = [{ id: 'a1', filename: 'cat.webp', noteTitle: 'Plan' }]
+  vi.spyOn(attachments, 'retryFailed').mockImplementation(async () => {
+    attachments.failedUploads = []
+  })
+  const wrapper = mountWithStores(SyncIndicator)
+
+  await wrapper.get('[data-testid="failed-uploads"] button').trigger('click')
+  await wrapper.findAll('[data-testid="failed-uploads"] button')[1]?.trigger('click')
+
+  await eventually(() => expect(wrapper.find('[data-testid="failed-uploads"]').exists()).toBe(false))
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Sync now')
 })
 
 test('a compact indicator cuts its texts and keeps the detail as a tooltip', async () => {

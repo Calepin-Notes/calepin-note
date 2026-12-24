@@ -8,6 +8,7 @@ import {
   mountWithStores,
   startLibraryWithInbox,
 } from '@/test/components'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { useNavigationStore } from '@/stores/navigation'
 import { useSyncStore } from '@/stores/sync'
 import PhoneSyncButton from './PhoneSyncButton.vue'
@@ -63,6 +64,15 @@ test('marks and names the conflicts and the unsynced items', () => {
 
   expect(wrapper.find('[data-testid="phone-sync-attention"]').exists()).toBe(true)
   expect(trigger(wrapper).attributes('aria-label')).toMatch(/, 1 conflict, 1 item could not be synced$/)
+})
+
+test('marks and names the images that could not be sent', () => {
+  useAttachmentsStore().failedUploads = [{ id: 'a1', filename: 'cat.webp', noteTitle: 'Plan' }]
+
+  const wrapper = mountWithStores(PhoneSyncButton)
+
+  expect(wrapper.find('[data-testid="phone-sync-attention"]').exists()).toBe(true)
+  expect(trigger(wrapper).attributes('aria-label')).toMatch(/, 1 image could not be sent$/)
 })
 
 test('has no warning mark when nothing waits', () => {

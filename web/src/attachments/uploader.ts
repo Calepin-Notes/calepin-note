@@ -77,6 +77,20 @@ export class AttachmentUploader {
     if (this.failures === 0) this.schedule(this.options.kickDelayMs ?? 0)
   }
 
+  /**
+   * The user asks for the refused files (`ids`) again: they go back to the
+   * queue, which runs at once, even while backing off.
+   */
+  async retry(ids: readonly string[]): Promise<void> {
+    await this.options.db.attachments
+      .where('id')
+      .anyOf([...ids])
+      .and((row) => row.upload_state === 'failed')
+      .modify({ upload_state: 'pending' })
+    this.failures = 0
+    this.schedule(0)
+  }
+
   private schedule(delay: number): void {
     if (this.stopped || this.halted) return
     if (this.timer) clearTimeout(this.timer)

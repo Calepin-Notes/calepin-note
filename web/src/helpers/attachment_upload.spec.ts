@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { ApiError } from '@/api/errors'
-import { classifyUploadError } from './attachment_upload'
+import { classifyUploadError, describeFailedUploads } from './attachment_upload'
 
 describe('classifyUploadError', () => {
   test.each([
@@ -22,5 +22,23 @@ describe('classifyUploadError', () => {
 
   test('retries an error that is not an API error (a local failure)', () => {
     expect(classifyUploadError(new Error('IndexedDB'))).toBe('retry')
+  })
+})
+
+describe('describeFailedUploads', () => {
+  const file = { id: 'a1', filename: 'cat.webp', deleted_at: null }
+  const deletedAt = '2026-12-24T00:00:00.000Z'
+
+  test('gives each refused image with the title of its note', () => {
+    expect(describeFailedUploads([file], [{ title: 'Trip', deleted_at: null }])).toEqual([
+      { id: 'a1', filename: 'cat.webp', noteTitle: 'Trip' },
+    ])
+  })
+
+  test('leaves out deleted images, and those whose note is deleted or gone', () => {
+    const rows = [{ ...file, deleted_at: deletedAt }, file, file]
+    const notes = [{ title: 'Trip', deleted_at: null }, { title: 'Old', deleted_at: deletedAt }, undefined]
+
+    expect(describeFailedUploads(rows, notes)).toEqual([])
   })
 })

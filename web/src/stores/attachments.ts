@@ -8,6 +8,7 @@ import { AttachmentLibrary, AttachmentQuotaError, type AddAttachmentOptions } fr
 import { AttachmentUploader, type AttachmentUploaderOptions } from '@/attachments/uploader'
 import type { LocalDatabase } from '@/db/database'
 import { useLocalDatabase } from '@/db/session'
+import { describeFailedUploads, type FailedUpload } from '@/helpers/attachment_upload'
 import { blobToDataUri } from '@/helpers/data_uri'
 import { imageMarkdown } from '@/helpers/image_markdown'
 import { ImageRejectedError, type ImageCodec, type ImageRejection } from '@/helpers/image_processing'
@@ -34,6 +35,12 @@ export interface AttachmentsStartOverrides {
   uploader?: Partial<AttachmentUploaderOptions>
 }
 
+/** Images the server refused, with the title of their note, read live from Dexie. */
+async function readFailedUploads(db: LocalDatabase): Promise<FailedUpload[]> {
+  const rows = await db.attachments.where('upload_state').equals('failed').toArray()
+  return describeFailedUploads(rows, await db.notes.bulkGet(rows.map((row) => row.note_id)))
+}
+
 /**
  * Images attached to notes (SPEC §8): adds them from files (paste, drop,
  * picker), shows them through object URLs of the locally cached files, and
@@ -41,9 +48,9 @@ export interface AttachmentsStartOverrides {
  */
 export const useAttachmentsStore = defineStore('attachments', () => {
   const notice = ref<AttachmentNotice | null>(null)
-  /** Files waiting to be sent, and files the server refused for good. */
+  /** Files waiting to be sent, and files the server refused until the user retries. */
   const pendingCount = ref(0)
-  const failedCount = ref(0)
+  const failedUploads = ref<FailedUpload[]>([])
   let library: AttachmentLibrary | null = null
   let uploader: AttachmentUploader | null = null
   let subscriptions: Subscription[] = []
@@ -54,11 +61,10 @@ export const useAttachmentsStore = defineStore('attachments', () => {
   const holders = new Map<string, number>()
 
   function watchQueue(db: LocalDatabase): void {
-    const count = (state: 'pending' | 'failed') => () =>
-      db.attachments.where('upload_state').equals(state).count()
+    const pending = () => db.attachments.where('upload_state').equals('pending').count()
     subscriptions = [
-      liveQuery(count('pending')).subscribe({ next: (value) => (pendingCount.value = value) }),
-      liveQuery(count('failed')).subscribe({ next: (value) => (failedCount.value = value) }),
+      liveQuery(pending).subscribe({ next: (value) => (pendingCount.value = value) }),
+      liveQuery(() => readFailedUploads(db)).subscribe({ next: (value) => (failedUploads.value = value) }),
     ]
   }
 
@@ -90,7 +96,7 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     uploader = null
     library = null
     pendingCount.value = 0
-    failedCount.value = 0
+    failedUploads.value = []
     notice.value = null
   }
 
@@ -129,6 +135,11 @@ export const useAttachmentsStore = defineStore('attachments', () => {
       if (!library) break
     }
     return references
+  }
+
+  /** Sends the refused images again, at the user's request. */
+  async function retryFailed(): Promise<void> {
+    await uploader?.retry(failedUploads.value.map((item) => item.id))
   }
 
   /** Forgets the object URLs of these attachments (deleted here or by a pull) and revokes them. */
@@ -205,7 +216,8 @@ export const useAttachmentsStore = defineStore('attachments', () => {
   return {
     notice,
     pendingCount,
-    failedCount,
+    failedUploads,
+    retryFailed,
     start,
     stop,
     attachImage,

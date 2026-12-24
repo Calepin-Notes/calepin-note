@@ -53,6 +53,13 @@
       "showUnchanged": "Show {lines}",
       "hideUnchanged": "Hide {lines}"
     },
+    "uploads": {
+      "pending": "No images to send | {n} image to send | {n} images to send",
+      "failed": "No images could not be sent | {n} image could not be sent | {n} images could not be sent",
+      "explanation": "They stay on this device only. Your image storage may be full, or their note may not be synced yet.",
+      "inNote": "in “{note}”",
+      "retry": "Try again"
+    },
     "failures": {
       "count": "No items could not be synced | {n} item could not be synced | {n} items could not be synced",
       "explanation": "The server refused them: they stay on this device only. Editing them sends them again.",

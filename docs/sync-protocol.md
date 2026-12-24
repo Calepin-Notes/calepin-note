@@ -246,6 +246,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 - Seuls les passages à `offline` ou `error` sont annoncés aux lecteurs d'écran, dans une région `status` à part, après 1 s de stabilité ; le compteur de modifications en attente n'est pas annoncé.
 - Il affiche le nombre de conflits non résolus de tout le compte. Un clic quitte l'espace de travail actif et ouvre la liste filtrée sur les conflits, pour que chaque conflit compté y figure. Le nom accessible du bouton commence par son texte visible (WCAG 2.5.3).
 - Il affiche aussi les éléments en échec de synchronisation (voir « Résultats de poussée »).
+- Images (issue #71) : le nombre d'images à envoyer remplace la date de dernière synchronisation ; celles que le serveur a refusées (`upload_state` à `failed`) sont listées, fichier et note, avec « Réessayer » qui les remet à `pending` et relance la file tout de suite.
 
 ### Conflits dans l'interface
 

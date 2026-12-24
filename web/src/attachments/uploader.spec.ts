@@ -102,6 +102,31 @@ test('leaves uploaded and failed files alone', async () => {
   expect(server.upload).not.toHaveBeenCalled()
 })
 
+test('sends only the refused files asked for again, at once', async () => {
+  await store('bad', 'failed')
+  await store('other', 'failed')
+  await store('done', 'uploaded')
+
+  await uploader.retry(['bad', 'done'])
+  await settle(0)
+
+  await until(async () => expect((await db.attachments.get('bad'))?.upload_state).toBe('uploaded'))
+  expect(server.uploads.map((upload) => upload.id)).toEqual(['bad'])
+  expect((await db.attachments.get('other'))?.upload_state).toBe('failed')
+})
+
+test('a retry does not wait for the backoff of the queue', async () => {
+  await store('a')
+  server.uploadErrors.push(new ApiError(0, 'E_NETWORK'))
+  await uploader.run()
+  await store('bad', 'failed')
+
+  await uploader.retry(['bad'])
+  await settle(0)
+
+  await until(() => expect(server.uploads.map((upload) => upload.id).sort()).toEqual(['a', 'bad']))
+})
+
 test('sends the whole file again after a cut connection, with a backoff', async () => {
   await store('a')
   server.uploadErrors.push(new ApiError(0, 'E_NETWORK'))

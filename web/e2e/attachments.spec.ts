@@ -68,6 +68,38 @@ test('inserts an image from the slash command and the file picker', async ({ pag
   await expect(content(page)).toContainText('![chosen](attachment:')
 })
 
+test('lists an image the server refused, still there after a reload, and sends it again', async ({
+  page,
+}) => {
+  const title = `Refused upload ${Date.now()}`
+  const uploads = '**/api/attachments/*'
+  await page.route(uploads, (route) =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 413, json: { errors: [{ code: 'E_ATTACHMENT_QUOTA_EXCEEDED' }] } })
+      : route.fallback()
+  )
+  await createNote(page, title)
+  await pastePng(content(page), 'holiday.png')
+  const failed = page.getByTestId('failed-uploads')
+  await expect(failed.getByRole('button', { name: '1 image could not be sent' })).toBeVisible()
+
+  await reopen(page, title)
+  await failed.getByRole('button', { name: '1 image could not be sent' }).click()
+  await expect(failed.getByTestId('failed-upload')).toContainText('holiday')
+  await expect(failed.getByTestId('failed-upload')).toContainText(title)
+  await expect(failed.getByRole('button', { name: 'Try again' })).toBeInViewport({ ratio: 1 })
+  await page.unroute(uploads)
+  await failed.getByRole('button', { name: 'Try again' }).click()
+
+  await expect(failed).toHaveCount(0)
+  await page.keyboard.press('ControlOrMeta+e')
+  const id = (await preview(page).locator('img[data-attachment-id]').getAttribute('data-attachment-id')) ?? ''
+  await expect.poll(() => attachmentStatus(page, id), { timeout: 30_000 }).toBe(200)
+  await page.reload()
+  await expect(page.getByTestId('sync-state')).toHaveText('Synced')
+  await expect(failed).toHaveCount(0)
+})
+
 test('refuses a file that is not an image and says so', async ({ page }) => {
   await createNote(page, `Refused file ${Date.now()}`)
 
