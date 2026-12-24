@@ -23,6 +23,16 @@ test('offers the four structures of the issue, none picked', () => {
   expect(wrapper.get('ul').attributes('aria-label')).toBe('Starting structures')
 })
 
+test('offers the themes of the template gallery after the structures', async () => {
+  const wrapper = mountWithStores(StepStructures)
+  const themes = wrapper.get('[data-testid="onboarding-template-themes"]')
+
+  await themes.get('input[type="checkbox"]').setValue(true)
+
+  expect(useOnboardingStore().selectedThemes).toEqual(['work'])
+  expect(useOnboardingStore().selected).toEqual([])
+})
+
 test('several structures can be picked, and unpicked', async () => {
   const wrapper = mountWithStores(StepStructures)
   const onboarding = useOnboardingStore()

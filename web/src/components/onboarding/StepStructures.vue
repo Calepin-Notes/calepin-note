@@ -11,13 +11,16 @@ import {
   starterStructureIds,
   type StarterStructureId,
 } from '@/onboarding/starter_content'
+import { templateCatalog } from '@/templates_catalog/catalog'
 import { useOnboardingStore } from '@/stores/onboarding'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import StructureCard from './StructureCard.vue'
+import TemplateThemes from './TemplateThemes.vue'
 
 /**
  * "Pick a starting structure" (SPEC §8.6): checkbox cards, several can be
- * picked, shown in the interface language with the names they will create.
+ * picked, shown in the interface language with the names they will create,
+ * then the themes of the template gallery.
  */
 const { t } = useI18n()
 const locale = useAppLocale()
@@ -36,7 +39,11 @@ const structures = computed(() => {
     year: String(new Date().getFullYear()),
     project: onboarding.projectName.trim() || content.value.defaultProjectName,
   }
-  return starterStructureIds.map((id) => ({ id, pack: fillStarterPack(content.value.packs[id], tokens) }))
+  const catalog = templateCatalog[locale.value]
+  return starterStructureIds.map((id) => ({
+    id,
+    pack: fillStarterPack(content.value.packs[id], tokens, catalog),
+  }))
 })
 </script>
 
@@ -64,5 +71,6 @@ const structures = computed(() => {
         </StructureCard>
       </li>
     </ul>
+    <TemplateThemes />
   </div>
 </template>

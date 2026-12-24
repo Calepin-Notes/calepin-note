@@ -118,6 +118,7 @@ The `worker` service (`node ace queue:work`) runs the background jobs, every nig
 | 03:15 | Purge of old sync results |
 | 03:30 | Purge of agent activity beyond retention |
 | 03:45 | Erasure of accounts deleted more than 30 days ago |
+| 04:00 | Purge of images no note has referenced for 30 days, and of orphan files |
 
 A run missed while the worker was stopped happens once when it starts again. To check: `dc exec worker node ace queue:scheduler:list` and `dc logs worker`. A failed job is not retried and stays visible for 30 days in the `queue_jobs` table.
 

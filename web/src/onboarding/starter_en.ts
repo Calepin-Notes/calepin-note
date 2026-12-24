@@ -25,98 +25,9 @@ export const starterContentEn: StarterContent = {
         { key: 'decision', name: 'decision', color: 'lavender' },
       ],
       templates: [
-        {
-          key: 'bug-report',
-          title: 'Bug report',
-          body: `---
-title: "Bug: "
-tags: [bug]
-notebook: [Product, Bugs]
-status: active
----
-
-<!-- agent: fill every section from what the user tells you. Keep the steps
-numbered and minimal. Never guess the expected behaviour: ask. -->
-# {{title}}
-
-Reported on {{date}}.
-
-## What happens
-
-## What should happen
-
-## Steps to reproduce
-
-1. 
-
-## Environment
-
-- Version:
-- Device and browser:
-
-## Leads
-
-- [ ] 
-`,
-        },
-        {
-          key: 'feature-spec',
-          title: 'Feature spec',
-          body: `---
-title: "Feature: "
-tags: [feature]
-notebook: [Product, Features]
-status: active
----
-
-<!-- agent: write for someone who has not followed the discussion. State what
-is out of scope. List open questions instead of settling them yourself. -->
-# {{title}}
-
-## Problem
-
-Who is affected, and what are they trying to do?
-
-## Proposal
-
-## Out of scope
-
-## Acceptance criteria
-
-- [ ] 
-
-## Open questions
-
-- 
-`,
-        },
-        {
-          key: 'decision-record',
-          title: 'Decision record (ADR)',
-          body: `---
-title: "Decision {{date:YYYY-MM-DD}}: "
-tags: [decision]
-notebook: [Product, Decisions]
-status: completed
----
-
-<!-- agent: one decision per note. Record the options that were rejected and
-why; a decision is never rewritten later, a new note replaces it. -->
-# {{title}}
-
-## Context
-
-## Decision
-
-## Options considered
-
-| Option | For | Against |
-| --- | --- | --- |
-|  |  |  |
-
-## Consequences
-`,
-        },
+        { key: 'bug-report', notebook: 'product/bugs' },
+        { key: 'feature-spec', notebook: 'product/features' },
+        { key: 'decision-record', notebook: 'product/decisions' },
       ],
       notes: [],
     },
@@ -133,60 +44,8 @@ why; a decision is never rewritten later, a new note replaces it. -->
         { key: 'to-review', name: 'to review', color: 'rose' },
       ],
       templates: [
-        {
-          key: 'reading-note',
-          title: 'Reading note',
-          body: `---
-title: "Reading: "
-tags: [reading]
-notebook: [Research]
----
-
-<!-- agent: keep quotations exact and give their page or link. Separate what
-the author says from what the user thinks of it. -->
-# {{title}}
-
-- Source:
-- Author:
-- Read on: {{date}}
-
-## In three sentences
-
-## Key ideas
-
-- 
-
-## Quotations
-
-> 
-
-## What I take from it
-`,
-        },
-        {
-          key: 'concept-note',
-          title: 'Concept note',
-          body: `---
-title: "Concept: "
-tags: [concept, to review]
-notebook: [Learning]
----
-
-<!-- agent: explain as to a newcomer, with one concrete example. Link the
-related notes with [[ ]] when they exist. -->
-# {{title}}
-
-## In one sentence
-
-## How it works
-
-## Example
-
-## Related notes
-
-- 
-`,
-        },
+        { key: 'reading-note', notebook: 'research' },
+        { key: 'concept-note', notebook: 'learning' },
       ],
       notes: [],
     },
@@ -201,34 +60,7 @@ related notes with [[ ]] when they exist. -->
         },
       ],
       tags: [{ key: 'journal', name: 'journal', color: 'sun' }],
-      templates: [
-        {
-          key: 'daily-report',
-          title: 'Daily report',
-          body: `---
-title: "{{date:YYYY-MM-DD}} Daily report"
-tags: [journal]
-notebook: [Journal, "%YEAR%"]
----
-
-<!-- agent: short bullet points, facts only. Carry over what was left in
-"Next" in the previous report. -->
-# {{date:dddd DD MMMM YYYY}}
-
-## Done
-
-- 
-
-## Blocked
-
-- 
-
-## Next
-
-- [ ] 
-`,
-        },
-      ],
+      templates: [{ key: 'daily-report', notebook: 'journal/year-%YEAR%' }],
       notes: [],
     },
     'agent-project': {
@@ -249,66 +81,8 @@ notebook: [Journal, "%YEAR%"]
         { key: 'brief', name: 'brief', color: 'lavender' },
       ],
       templates: [
-        {
-          key: 'agent-task',
-          title: 'Task for an agent',
-          body: `---
-title: "Task: "
-tags: [agent, brief]
-notebook: ["%PROJECT%"]
-status: active
----
-
-<!-- agent: this note is your brief. Read it in full before you start, work
-only on what it lists, tick each step as you finish it and write what you did
-under "Report". Set the status to completed at the end, or to on_hold with
-your question when you are blocked. -->
-# {{title}}
-
-## Goal
-
-## Context
-
-Files, pages and notes to read first.
-
-## Steps
-
-- [ ] 
-
-## Constraints
-
-- 
-
-## Report
-`,
-        },
-        {
-          key: 'page-spec',
-          title: 'Page spec',
-          body: `---
-title: "Page: "
-tags: [brief]
-notebook: ["%PROJECT%", Pages]
----
-
-<!-- agent: describe the page for the person who will build it: its purpose,
-its sections from top to bottom, then the texts. Do not invent figures or
-quotations. -->
-# {{title}}
-
-## Purpose
-
-## Sections
-
-1. 
-
-## Texts
-
-## To check before publishing
-
-- [ ] 
-`,
-        },
+        { key: 'agent-task', notebook: 'project-%PROJECT%' },
+        { key: 'page-spec', notebook: 'project-%PROJECT%/pages' },
       ],
       notes: [],
     },
@@ -316,50 +90,7 @@ quotations. -->
       id: 'agent-planning',
       notebooks: [],
       tags: [{ key: 'plan', name: 'plan', color: 'mint' }],
-      templates: [
-        {
-          key: 'implementation-plan',
-          title: 'Implementation plan',
-          body: `---
-title: "Plan: "
-tags: [plan]
-status: active
----
-
-<!-- agent: write the plan before any change. Fill "Requirements" from the
-request, "Current state" from what you actually read (name the files), then
-split the work into phases small enough to be checked one by one. Stop there
-and wait: the user reviews and annotates this note. When asked to work from
-it, follow the phases in order, tick each step when it is done, and set the
-status to completed at the end. -->
-# {{title}}
-
-Written on {{date}}.
-
-## Requirements
-
-- 
-
-## Current state
-
-## Phases
-
-### Phase 1
-
-- [ ] 
-
-### Phase 2
-
-- [ ] 
-
-## Risks and open questions
-
-- 
-
-## Notes from the review
-`,
-        },
-      ],
+      templates: [{ key: 'implementation-plan', notebook: null }],
       notes: [
         {
           key: 'plan-with-your-agent',

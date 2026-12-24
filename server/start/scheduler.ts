@@ -14,6 +14,8 @@ import BackupDatabase from '#jobs/backup_database'
 import PurgeAgentActivity from '#jobs/purge_agent_activity'
 import PurgeDeletedAccounts from '#jobs/purge_deleted_accounts'
 import PurgeSyncMutations from '#jobs/purge_sync_mutations'
+import PurgeUnusedAttachments from '#jobs/purge_unused_attachments'
+import { unusedAttachmentRetentionDays } from '#constants/attachments'
 import { syncMutationRetentionDays } from '#constants/sync'
 
 /** Night hours of the operator's users, staggered so the purges never overlap. */
@@ -36,4 +38,9 @@ await PurgeAgentActivity.schedule({ days: agentActivityRetentionDays })
 await PurgeDeletedAccounts.schedule({})
   .id('purge-deleted-accounts')
   .cron('45 3 * * *')
+  .timezone(scheduleTimezone)
+
+await PurgeUnusedAttachments.schedule({ days: unusedAttachmentRetentionDays })
+  .id('purge-unused-attachments')
+  .cron('0 4 * * *')
   .timezone(scheduleTimezone)

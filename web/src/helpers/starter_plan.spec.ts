@@ -1,15 +1,19 @@
 import { describe, expect, test } from 'vitest'
-import type { Note, Notebook, Tag, Template } from '@calepin/shared'
+import { parseTemplate, type Note, type Notebook, type Tag, type Template } from '@calepin/shared'
 import { validate, version } from 'uuid'
 import type { EntityRecords, EntityWrite } from '@/db/writes'
-import { agentPlanningId, starterContent, type StarterPack } from '@/onboarding/starter_content'
+import { agentPlanningId, starterContent, type StarterPackId } from '@/onboarding/starter_content'
+import { templateCatalog } from '@/templates_catalog/catalog'
 import { buildNote, buildNotebook, buildTag, buildTemplate } from './entities'
 import {
   fillStarterPack,
   fillStarterText,
+  galleryPack,
   planStarterContent,
   starterCandidateIds,
   starterId,
+  withTemplateNotebook,
+  type FilledStarterPack,
   type StarterPlanInput,
 } from './starter_plan'
 
@@ -20,10 +24,12 @@ const tokens = { year: '2026', project: 'My website' }
 
 function packs(
   locale: 'fr' | 'en',
-  ids: readonly StarterPack['id'][],
+  ids: readonly StarterPackId[],
   project = tokens.project
-): StarterPack[] {
-  return ids.map((id) => fillStarterPack(starterContent[locale].packs[id], { ...tokens, project }))
+): FilledStarterPack[] {
+  return ids.map((id) =>
+    fillStarterPack(starterContent[locale].packs[id], { ...tokens, project }, templateCatalog[locale])
+  )
 }
 
 function input(overrides: Partial<StarterPlanInput> = {}): StarterPlanInput {
@@ -84,6 +90,145 @@ describe('tokens', () => {
   })
 })
 
+describe('templates of a pack', () => {
+  const notebooksOf = (pack: FilledStarterPack | undefined) =>
+    pack?.templates.map((template) => parseTemplate(template.body).fields.notebook)
+
+  test('come from the gallery, with the notebook of the pack in their front matter', () => {
+    const [product] = packs('en', ['product'])
+    const entry = templateCatalog.en.find((item) => item.key === 'bug-report')
+
+    expect(product?.templates[0]).toMatchObject({ key: 'bug-report', title: entry?.title })
+    expect(product?.templates[0]?.body.replace('notebook: ["Product", "Bugs"]\n', '')).toBe(entry?.body)
+  })
+
+  test('follow the year and the project name, quotes and slashes included', () => {
+    expect(notebooksOf(packs('en', ['journal'])[0])).toEqual([['Journal', '2026']])
+    expect(notebooksOf(packs('fr', ['agent-project'], 'Say "$1" / A')[0])).toEqual([
+      ['Say "$1" / A'],
+      ['Say "$1" / A', 'Pages'],
+    ])
+  })
+
+  test('keep the gallery text when they name no notebook', () => {
+    const [planning] = packs('en', [agentPlanningId])
+
+    expect(planning?.templates[0]?.body).toBe(
+      templateCatalog.en.find((item) => item.key === 'implementation-plan')?.body
+    )
+  })
+
+  test('are left out when the gallery does not have them', () => {
+    expect(fillStarterPack(starterContent.en.packs.product, tokens, []).templates).toEqual([])
+  })
+
+  test('a body without front matter gets one', () => {
+    const body = withTemplateNotebook('# Title\n\n---\n', ['Work'])
+
+    expect(body).toBe('---\nnotebook: ["Work"]\n---\n\n# Title\n\n---\n')
+    expect(parseTemplate(body).fields.notebook).toEqual(['Work'])
+  })
+})
+
+describe('gallery themes', () => {
+  const dev = templateCatalog.en.filter((entry) => entry.theme === 'dev')
+  const withPacks = (...chosen: FilledStarterPack[]) => input({ packs: chosen })
+
+  test('add their entries as they are, with their gallery key and nothing else', () => {
+    const writes = planStarterContent(withPacks(galleryPack(templateCatalog.en, ['dev'])))
+
+    expect(writes.every((write) => write.entity === 'templates')).toBe(true)
+    expect(records(writes, 'templates').map((item) => [item.catalog_key, item.title, item.body])).toEqual(
+      dev.map((entry) => [entry.key, entry.title, entry.body])
+    )
+  })
+
+  test('have identifiers stable from one device to another, whatever the themes picked with them', () => {
+    const ids = (themes: Parameters<typeof galleryPack>[1]) =>
+      records(planStarterContent(withPacks(galleryPack(templateCatalog.en, themes))), 'templates')
+        .filter((item) => dev.some((entry) => entry.key === item.catalog_key))
+        .map((item) => item.id)
+
+    expect(ids(['work', 'dev'])).toEqual(ids(['dev']))
+  })
+
+  test('do not repeat the templates of a structure, which keep their notebook', () => {
+    const templates = records(
+      planStarterContent(withPacks(...packs('en', ['product']), galleryPack(templateCatalog.en, ['dev']))),
+      'templates'
+    )
+    const reports = templates.filter((item) => item.catalog_key === 'bug-report')
+
+    expect(reports).toHaveLength(1)
+    expect(parseTemplate(reports[0]?.body ?? '').fields.notebook).toEqual(['Product', 'Bugs'])
+    expect(new Set(templates.map((item) => item.catalog_key)).size).toBe(templates.length)
+  })
+
+  test('do not add an entry the user already has a copy of, even renamed', () => {
+    const copy = buildTemplate({ userId, id: 'copy', now }, { title: 'My bugs', catalogKey: 'bug-report' })
+    const base = withPacks(galleryPack(templateCatalog.en, ['dev']))
+
+    const templates = records(
+      planStarterContent({ ...base, existing: { ...base.existing, templates: [copy] } }),
+      'templates'
+    )
+
+    expect(templates.map((item) => item.catalog_key)).toEqual(['feature-spec', 'code-review'])
+  })
+
+  describe('then a structure bringing the same templates', () => {
+    const themed = withPacks(galleryPack(templateCatalog.en, ['dev']))
+    const copies = records(planStarterContent(themed), 'templates')
+    const later = '2026-12-24T10:00:00.000Z'
+    const structure = (templates: readonly Template[]) =>
+      input({ now: later, existing: { ...input().existing, templates } })
+
+    test('files the untouched copies in the notebooks of the structure, without a second one', () => {
+      const templates = records(planStarterContent(structure(copies)), 'templates')
+      const report = copies.find((item) => item.catalog_key === 'bug-report')
+
+      expect(templates.map((item) => [item.catalog_key, parseTemplate(item.body).fields.notebook])).toEqual([
+        ['bug-report', ['Product', 'Bugs']],
+        ['feature-spec', ['Product', 'Features']],
+        ['decision-record', ['Product', 'Decisions']],
+      ])
+      expect(templates[0]).toEqual({ ...report, body: templates[0]?.body, updated_at: later })
+    })
+
+    test('leaves a copy the user edited as it is', () => {
+      const edited = copies.map((item) =>
+        item.catalog_key === 'bug-report' ? { ...item, body: `${item.body}\nMine` } : item
+      )
+
+      const templates = records(planStarterContent(structure(edited)), 'templates')
+
+      expect(templates.map((item) => item.catalog_key)).toEqual(['feature-spec', 'decision-record'])
+    })
+
+    test('leaves a template of the user with the same title and text as it is', () => {
+      const own = copies.map((item) => ({ ...item, catalog_key: null }))
+
+      const templates = records(planStarterContent(structure(own)), 'templates')
+
+      expect(templates.map((item) => item.catalog_key)).toEqual(['decision-record'])
+    })
+
+    test('changes nothing once they are filed', () => {
+      const first = records(planStarterContent(structure(copies)), 'templates')
+
+      expect(records(planStarterContent(structure(first)), 'templates')).toEqual([])
+    })
+  })
+
+  test('add nothing the second time', () => {
+    const base = withPacks(galleryPack(templateCatalog.en, ['dev', 'life']))
+
+    const second = planStarterContent({ ...base, existing: after(base, planStarterContent(base)) })
+
+    expect(second).toEqual([])
+  })
+})
+
 describe('identifiers', () => {
   test('are valid UUIDs (version 5), stable for a user and a key', () => {
     const id = starterId(userId, 'en/product/notebooks/product')
@@ -96,6 +241,12 @@ describe('identifiers', () => {
   test('differ from one user to another and from one key to another', () => {
     expect(starterId(otherUserId, 'k')).not.toBe(starterId(userId, 'k'))
     expect(starterId(userId, 'k2')).not.toBe(starterId(userId, 'k'))
+  })
+
+  test('of a starter template derives from its language, pack and key', () => {
+    const [report] = records(planStarterContent(input()), 'templates')
+
+    expect(report?.id).toBe(starterId(userId, 'en/product/templates/bug-report'))
   })
 
   test('the candidates list every id the plan writes on an empty library', () => {
@@ -140,6 +291,11 @@ describe('plan on an empty library', () => {
       'Decision record (ADR)',
     ])
     expect(records(writes, 'templates')[0]?.body).toContain('<!-- agent:')
+    expect(records(writes, 'templates').map((template) => template.catalog_key)).toEqual([
+      'bug-report',
+      'feature-spec',
+      'decision-record',
+    ])
   })
 
   test('places top-level notebooks after the existing ones', () => {

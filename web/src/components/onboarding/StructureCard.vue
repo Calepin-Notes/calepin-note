@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, useId, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { StarterNotebook, StarterPack } from '@/onboarding/starter_content'
+import type { FilledStarterPack } from '@/helpers/starter_plan'
+import type { StarterNotebook } from '@/onboarding/starter_content'
 import TagChip from '@/components/notes/TagChip.vue'
 
 /**
@@ -12,7 +13,7 @@ import TagChip from '@/components/notes/TagChip.vue'
  */
 interface Props {
   /** The structure, tokens already replaced: its names are shown as they will be created. */
-  pack: StarterPack
+  pack: FilledStarterPack
   title: string
   description: string
   icon: Component
