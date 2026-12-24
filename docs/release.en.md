@@ -12,7 +12,7 @@ The script tags the latest commit of `origin/main` and pushes the tag. The GitHu
 | --- | --- |
 | `verify` | Refuses a tag that is not `vX.Y.Z` or does not point to a commit of `main`. |
 | `image` | Builds the production image and pushes it to `ghcr.io/calepin-notes/calepin-note`, tagged `X.Y.Z`, `X.Y` and `latest`. |
-| `deploy` | Connects to the server over SSH. There it checks out the tag and runs `scripts/deploy.sh`: backup, `docker compose pull`, restart, wait until the containers are healthy. It then checks `https://<domain>/health`. |
+| `deploy` | Connects to the server over SSH. There it checks out the tag and runs `scripts/deploy.sh`: backup, `docker compose pull`, restart, wait until the containers are healthy, then recreate Caddy so that it reads the `Caddyfile` of the release (a few seconds of downtime). It then checks `https://<domain>/health` and, if `SITE_DOMAIN` is set on the server, that the site answers an English and a French browser (`scripts/check-site.sh`). |
 | `desktop` | Builds the macOS `.dmg` with version `X.Y.Z`, for the server `APP_URL`. Runs at the same time as `image` and `deploy`. |
 | `release` | Publishes the GitHub release `vX.Y.Z` with the `.dmg` and notes generated from the merged pull requests. It only happens once the server runs the same version. The `.dmg` is also published under a fixed name (`brand.desktopDownloadName`, `Calepin-Notes-macOS.dmg`): the marketing site's button points to `releases/latest/download/<that name>`, so always to the latest version. |
 
@@ -90,7 +90,7 @@ You can test the `.dmg` on a Mac before releasing: `pnpm desktop:build` (see [`d
 
 - **`verify`**: the tag does not point to `main`. Delete it (`git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z`) and start again.
 - **`image` or `desktop`** (transient failure): **Re-run failed jobs** on the same run. Nothing was deployed or published.
-- **`deploy`**: `scripts/deploy.sh` stops if the containers do not become healthy within 5 minutes, and prints the command to go back to the previous version. The release is not published. On the server, look at `dc ps` and `dc logs app migrate`.
+- **`deploy`**: `scripts/deploy.sh` stops if the containers do not become healthy within 5 minutes, and prints the command to go back to the previous version. The release is not published. On the server, look at `dc ps` and `dc logs app migrate caddy`. If the check of the site is what fails, the new version is already running: run `sh scripts/check-site.sh https://<SITE_DOMAIN>` again and look at `dc logs caddy site`.
 - **`release`**: running the job again replaces the `.dmg` of the release instead of creating it again.
 
 To fix a problem, open a pull request, then release a new version (`pnpm release patch`). A pushed tag is never moved.

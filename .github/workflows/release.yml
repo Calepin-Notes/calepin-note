@@ -4,7 +4,8 @@ name: Release
 # releases everything:
 #   verify  -> the tag is a version and points to a commit of main
 #   image   -> production image pushed to ghcr.io/<owner>/<repo>:X.Y.Z
-#   deploy  -> server updated over SSH (scripts/deploy.sh), then /health checked
+#   deploy  -> server updated over SSH (scripts/deploy.sh), then /health
+#              and the marketing site checked
 #   desktop -> macOS .dmg built with version X.Y.Z, in parallel with the above
 #   release -> GitHub release published with the .dmg, once the server runs X.Y.Z
 # Tests are not run again: the pull requests merged into main already ran them
@@ -98,7 +99,9 @@ jobs:
       name: production
       url: ${{ vars.APP_URL }}
     steps:
+      - uses: actions/checkout@v5
       - name: Deploy over SSH
+        id: server
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
@@ -123,6 +126,10 @@ jobs:
           # TAG, IMAGE and VERSION were checked by the verify job; DIRECTORY is the operator's.
           ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$SSH_USER@$HOST" \
             "cd '$DIRECTORY' && git fetch --quiet --tags --force origin && git checkout --quiet --detach 'refs/tags/$TAG' && sh scripts/deploy.sh '$IMAGE' '$VERSION'"
+          # The server knows whether it serves the marketing site, and where.
+          site_domain=$(ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "$SSH_USER@$HOST" \
+            "sed -n 's/^SITE_DOMAIN=//p' '$DIRECTORY/docker/.env.prod'" | tail -n 1 | tr -d "\"' \r")
+          echo "site_domain=$site_domain" >> "$GITHUB_OUTPUT"
       - name: Check the server answers through its domain
         env:
           APP_URL: ${{ vars.APP_URL }}
@@ -132,6 +139,15 @@ jobs:
             exit 0
           fi
           curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "${APP_URL%/}/health"
+      - name: Check the marketing site answers in every language
+        env:
+          SITE_DOMAIN: ${{ steps.server.outputs.site_domain }}
+        run: |
+          if [ -z "$SITE_DOMAIN" ]; then
+            echo "::notice::SITE_DOMAIN is not set on the server: marketing site not checked"
+            exit 0
+          fi
+          sh scripts/check-site.sh "https://$SITE_DOMAIN"
 
   desktop:
     needs: verify
