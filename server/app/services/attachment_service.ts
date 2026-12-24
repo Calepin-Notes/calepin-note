@@ -172,7 +172,7 @@ export default class AttachmentService {
    * `restoreForNote` can tell them from attachments deleted on their own.
    * The files stay on disk: a later accepted mutation may bring the note
    * back (a modification wins over a delete, docs/sync-protocol.md), and
-   * their purge belongs to the trash purge (#68). Call it inside the write
+   * `AttachmentPurgeService` removes them after its window. Call it inside the write
    * transaction of the note. Only the sync push path deletes notes for good
    * and calls this: the MCP `trash_note` just moves a note to the trash, its
    * attachments stay.

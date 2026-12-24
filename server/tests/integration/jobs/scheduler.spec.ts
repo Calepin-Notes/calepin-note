@@ -4,6 +4,7 @@ import app from '@adonisjs/core/services/app'
 import { QueueManager } from '@adonisjs/queue'
 import type { ScheduleData } from '@adonisjs/queue/types'
 import { agentActivityRetentionDays } from '@calepin/shared'
+import { unusedAttachmentRetentionDays } from '#constants/attachments'
 import { syncMutationRetentionDays } from '#constants/sync'
 
 /** The job that does the work of each purge command, run by the scheduler. */
@@ -11,6 +12,7 @@ const jobOfPurgeCommand: Record<string, string> = {
   'sync:purge-mutations': 'PurgeSyncMutations',
   'agents:purge-activity': 'PurgeAgentActivity',
   'accounts:purge-deleted': 'PurgeDeletedAccounts',
+  'attachments:purge-unused': 'PurgeUnusedAttachments',
 }
 
 /** Names of the Ace commands of the app that purge data (`*:purge-*`). */
@@ -37,7 +39,7 @@ test.group('Scheduler (start/scheduler.ts)', (group) => {
     return () => QueueManager.restore()
   })
 
-  test('schedules the backup then the three purges every night, Paris time', ({ assert }) => {
+  test('schedules the backup then the four purges every night, Paris time', ({ assert }) => {
     const timing = schedules.map(({ id, name, cronExpression, timezone, status }) => ({
       id,
       name,
@@ -75,6 +77,13 @@ test.group('Scheduler (start/scheduler.ts)', (group) => {
         timezone: 'Europe/Paris',
         status: 'active',
       },
+      {
+        id: 'purge-unused-attachments',
+        name: 'PurgeUnusedAttachments',
+        cronExpression: '0 4 * * *',
+        timezone: 'Europe/Paris',
+        status: 'active',
+      },
     ])
   })
 
@@ -84,6 +93,7 @@ test.group('Scheduler (start/scheduler.ts)', (group) => {
     assert.deepEqual(payloadOf('purge-sync-mutations'), { days: syncMutationRetentionDays })
     assert.deepEqual(payloadOf('purge-agent-activity'), { days: agentActivityRetentionDays })
     assert.deepEqual(payloadOf('purge-deleted-accounts'), {})
+    assert.deepEqual(payloadOf('purge-unused-attachments'), { days: unusedAttachmentRetentionDays })
     assert.deepEqual(payloadOf('backup'), {})
   })
 

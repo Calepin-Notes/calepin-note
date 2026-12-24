@@ -118,6 +118,7 @@ Le service `worker` (`node ace queue:work`) exécute les tâches de fond, chaque
 | 3 h 15 | Purge des résultats de synchronisation anciens |
 | 3 h 30 | Purge de l'activité des agents au-delà de la rétention |
 | 3 h 45 | Effacement des comptes supprimés depuis plus de 30 jours |
+| 4 h 00 | Purge des images qu'aucune note ne cite depuis 30 jours, et des fichiers orphelins |
 
 Une tâche manquée pendant que le worker était arrêté est lancée une fois à son redémarrage. Pour vérifier : `dc exec worker node ace queue:scheduler:list` et `dc logs worker`. Une tâche en échec n'est pas relancée et reste visible 30 jours dans la table `queue_jobs`.
 
