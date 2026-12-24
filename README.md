@@ -87,6 +87,8 @@ En production, le site est construit dans l'image Docker et servi par Caddy sur 
 
 **Réglages › Import** lit des fichiers `.md` et `.html`, un dossier entier ou une archive `.zip` (par exemple un « Exporter tout ») : les sous-dossiers deviennent des carnets imbriqués, l'en-tête YAML de nos exports est relu (étiquettes, statut, dates), le HTML est converti en Markdown. Tout se fait sur l'appareil, même hors ligne. Les images rangées avec les notes (même dossier ou même archive) et les images intégrées (`data:`) deviennent des pièces jointes ; une image introuvable ou refusée laisse un marqueur dans la note et peut être rattachée plus tard (« Rattacher des images »). Un réimport crée toujours de nouvelles notes. Mode d'emploi et limites : `docs/import.md`.
 
+**Images inutilisées** : une image qu'aucune note, révision ou modèle ne cite pendant 30 jours est supprimée, puis son fichier 30 jours plus tard (job `PurgeUnusedAttachments`, chaque nuit à 4 h, ou `node ace attachments:purge-unused`).
+
 ## Venir de l'app Notes d'Apple
 
 `scripts/export-apple-notes.js` exporte les notes de l'app Notes (macOS) en dossiers de fichiers HTML, à importer ensuite dans l'application. Mode d'emploi et limites : `docs/export-apple-notes.md`.

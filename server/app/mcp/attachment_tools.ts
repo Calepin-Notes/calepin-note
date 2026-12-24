@@ -8,6 +8,7 @@ import {
 } from '@calepin/shared'
 import { attachmentView } from '#helpers/agent_views'
 import { entityId, name } from '#mcp/schemas'
+import { unusedAttachmentRetentionDays } from '#constants/attachments'
 import type { ToolContext } from '#mcp/read_tools'
 
 /** Exact base64 length (padding included) of a file of `maxAttachmentBytes`. */
@@ -74,7 +75,7 @@ export function registerAttachmentWriteTools(server: McpServer, context: ToolCon
     'add_attachment',
     {
       title: 'Attach an image to a note',
-      description: `Attaches an image file to a note: pass its base64 data. The type is read from the bytes. Refused over ${maxAttachmentBytes} bytes, or when the account storage is full. Adding the same image twice to a note returns the existing attachment (created: false) and does not change the note. To show it in the note, add ![description](attachment:<id>) to the body (append_to_note).`,
+      description: `Attaches an image file to a note: pass its base64 data. The type is read from the bytes. Refused over ${maxAttachmentBytes} bytes, or when the account storage is full. Adding the same image twice to a note returns the existing attachment (created: false) and does not change the note. To show it in the note, add ![description](attachment:<id>) to the body (append_to_note): an image that no note shows is deleted after ${unusedAttachmentRetentionDays} days.`,
       inputSchema: z.object({
         note_id: entityId('note'),
         filename: name(maxAttachmentFilenameLength),

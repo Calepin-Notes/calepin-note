@@ -3,6 +3,8 @@ import app from '@adonisjs/core/services/app'
 import PurgeSyncMutations from '#jobs/purge_sync_mutations'
 import PurgeAgentActivity from '#jobs/purge_agent_activity'
 import PurgeDeletedAccounts from '#jobs/purge_deleted_accounts'
+import PurgeUnusedAttachments from '#jobs/purge_unused_attachments'
+import AttachmentPurgeService from '#services/attachment_purge_service'
 import SyncMutationService from '#services/sync_mutation_service'
 import AgentActivityService from '#services/agent_activity_service'
 import AccountDeletionService from '#services/account_deletion_service'
@@ -113,12 +115,53 @@ test.group('PurgeDeletedAccounts job', (group) => {
   })
 })
 
+test.group('PurgeUnusedAttachments job', (group) => {
+  group.each.teardown(() => app.container.restore(AttachmentPurgeService))
+
+  function swapPurge(failed: number) {
+    const windows: number[] = []
+    app.container.swap(
+      AttachmentPurgeService,
+      () =>
+        ({
+          purgeUnused: async (days: number) => {
+            windows.push(days)
+            return { deleted: 1, files: 1, failed }
+          },
+        }) as unknown as AttachmentPurgeService
+    )
+    return windows
+  }
+
+  test('purges with its window', async ({ assert }) => {
+    const windows = swapPurge(0)
+
+    await runJob(PurgeUnusedAttachments, { days: 30 })
+
+    assert.deepEqual(windows, [30])
+  })
+
+  test('refuses a window under one day and purges nothing', async ({ assert }) => {
+    const windows = swapPurge(0)
+
+    await assert.rejects(() => runJob(PurgeUnusedAttachments, { days: 0 }), /whole number of days/)
+    assert.deepEqual(windows, [])
+  })
+
+  test('fails when an account could not be purged, so the run is recorded', async ({ assert }) => {
+    swapPurge(1)
+
+    await assert.rejects(() => runJob(PurgeUnusedAttachments, { days: 30 }), /1 account/)
+  })
+})
+
 test.group('nightly job options', () => {
   test('never retry and keep failed runs 30 days', ({ assert }) => {
     assert.deepEqual(nightlyJobOptions, { maxRetries: 0, removeOnFail: { age: '30d' } })
     assert.strictEqual(PurgeSyncMutations.options, nightlyJobOptions)
     assert.strictEqual(PurgeAgentActivity.options, nightlyJobOptions)
     assert.strictEqual(PurgeDeletedAccounts.options, nightlyJobOptions)
+    assert.strictEqual(PurgeUnusedAttachments.options, nightlyJobOptions)
   })
 })
 

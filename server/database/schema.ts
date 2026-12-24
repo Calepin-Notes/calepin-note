@@ -33,7 +33,7 @@ export class AgentActivitySchema extends BaseModel {
 }
 
 export class AttachmentSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'filename', 'id', 'mimeType', 'noteId', 'revision', 'sha256', 'sizeBytes', 'syncSeq', 'updatedAt', 'userId'] as const
+  static $columns = ['createdAt', 'deletedAt', 'filename', 'id', 'mimeType', 'noteId', 'revision', 'sha256', 'sizeBytes', 'syncSeq', 'unreferencedSince', 'updatedAt', 'userId'] as const
   $columns = AttachmentSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -55,6 +55,8 @@ export class AttachmentSchema extends BaseModel {
   declare sizeBytes: number
   @column()
   declare syncSeq: number
+  @column.dateTime()
+  declare unreferencedSince: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare updatedAt: DateTime
   @column()
