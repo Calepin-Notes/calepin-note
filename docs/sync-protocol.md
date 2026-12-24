@@ -198,7 +198,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 - `rejected` : l'entrée est retirée et le rejet est journalisé (entité, identifiant, motif, jamais de contenu), puis selon le cas (`rejectionAction`, `web/src/helpers/sync_results.ts`) :
   - **création de tag en `duplicate`** : le tag local est fusionné dans le tag existant (liens repointés, tag local supprimé) ;
   - **création de lien note-tag en `duplicate`** : le lien existant renvoyé dans `server` est adopté, le lien local est retiré ;
-  - **doublon d'un élément en cours de suppression locale**, ou mutation qui référence une création rejetée ou reportée dans le même lot : la mutation est remise en file (nouvel identifiant) et renvoyée plus tard, sans fusion ;
+  - **doublon d'un élément en cours de suppression locale, ou d'un tag en cours de renommage local**, ou mutation qui référence une création rejetée ou reportée dans le même lot : la mutation est remise en file (nouvel identifiant) et renvoyée plus tard, sans fusion ;
   - **`invalid` avec `server`** (mise à jour refusée, cycle de carnets) : la version serveur est réécrite localement et devient la base ;
   - **autre cas** (création refusée, renommage en doublon, `not_found`…) : l'entité reste sur l'appareil et est inscrite dans la table `sync_failures` (`[entity+id]`, motif, date). L'indicateur affiche « n éléments n'ont pas pu être synchronisés » avec le type et le titre ou le nom de chacun. Une nouvelle modification renvoie l'entité ; acceptée, elle sort de la liste. Les entités qui en dépendent (notes d'un carnet refusé…) y figurent aussi.
 - `conflict`, selon le cas :
@@ -211,6 +211,11 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
       - le conflit est enregistré dans `conflicts`.
   - **Carnet, tag, modèle, lien note-tag** : la dernière écriture gagne. La version locale est renvoyée sur `revision = server.revision`.
   - Une base absente rend toute modification du corps conflictuelle (sauf si les deux corps sont identiques).
+
+### Échange de noms de tags
+
+- Un tag refusé en `duplicate` parce que le tag qui porte ce nom va le libérer (suppression ou renommage local en attente) est remis en file, derrière lui, au lieu d'être fusionné ou marqué en échec (`web/src/helpers/tag_renames.ts`, issue #14).
+- Quand des tags s'échangent leurs noms (« a » ↔ « b », ou un cercle plus long), aucun ordre ne convient : l'un d'eux passe d'abord par un nom intermédiaire unique (« b (uuid) »), poussé avant les autres, puis prend son nom. Le nom local ne change pas ; un autre appareil peut voir le nom intermédiaire jusqu'à la fin de l'échange.
 
 ### Brouillon de l'éditeur
 
@@ -253,7 +258,6 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 
 - Une copie de conflit ne porte jamais `agent_unread` (décision de l'issue #18) : elle contient la version locale de l'utilisateur ; la modification de l'agent est dans la version serveur, qui garde sa marque.
 - Une note remise en état par `restore_local` (suppression locale contre modification serveur) ne retrouve pas les liens note-tag que le serveur a supprimés entre-temps.
-- Un renommage de tag sur un nom pris par un tag que l'on renomme ou supprime ensuite reste en échec jusqu'à la prochaine modification du tag (pas d'échange de noms automatique).
 
 ## Signaux temps réel (phase 7)
 

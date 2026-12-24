@@ -58,7 +58,7 @@ describe('rejectionAction', () => {
     reason,
     ...(server ? { server } : {}),
   })
-  const input = { deferred: new Set<string>(), duplicateIsBeingDeleted: false }
+  const input = { deferred: new Set<string>(), duplicateIsBeingFreed: false }
 
   test('merges a new tag into the live server tag of the same name', () => {
     const payload = buildMutation('tags', tag, 'm1')
@@ -82,7 +82,20 @@ describe('rejectionAction', () => {
     expect(
       rejectionAction({
         ...input,
-        duplicateIsBeingDeleted: true,
+        duplicateIsBeingFreed: true,
+        payload,
+        result: rejected('duplicate', { id: 't9' }),
+      })
+    ).toBe('defer')
+  })
+
+  test('defers a rename to a name about to be freed', () => {
+    const payload = buildMutation('tags', { ...tag, revision: 3 }, 'm1')
+
+    expect(
+      rejectionAction({
+        ...input,
+        duplicateIsBeingFreed: true,
         payload,
         result: rejected('duplicate', { id: 't9' }),
       })

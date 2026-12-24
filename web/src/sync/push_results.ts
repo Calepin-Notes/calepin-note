@@ -1,7 +1,14 @@
-import type { NoteTag, SyncMutation, SyncMutationResult, SyncedEntityBase, Tag } from '@calepin/shared'
+import type {
+  NoteTag,
+  SyncEntity,
+  SyncMutation,
+  SyncMutationResult,
+  SyncedEntityBase,
+  Tag,
+} from '@calepin/shared'
 import type { LocalDatabase, OutboxEntry, SyncFailureEntry } from '@/db/database'
 import { queueWrites, type EntityWrite } from '@/db/writes'
-import { entityKey, outboxEntry } from '@/helpers/outbox'
+import { buildMutation, entityKey, outboxEntry } from '@/helpers/outbox'
 import { planConflict, type ConflictPlan } from '@/helpers/sync_conflicts'
 import {
   acceptedBase,
@@ -17,6 +24,7 @@ import {
   type RejectionLog,
 } from '@/helpers/sync_results'
 import { planDuplicateTag } from '@/helpers/sync_tags'
+import { freesItsName, intermediateTagName, waitsForItself, type PendingTagName } from '@/helpers/tag_renames'
 import { entityTable, liveLinksOf, pendingKeys, syncTables } from './local_store'
 
 export type { RejectionLog }
@@ -39,6 +47,8 @@ interface FrozenEntry extends OutboxEntry {
 interface PushScope extends ResultContext {
   /** Entities sent again later (see `rejectionAction`). */
   deferred: Set<string>
+  /** Tags given an intermediate name (see `breakNameCircle`). */
+  renamedAside: Set<string>
 }
 
 async function frozenByMutation(db: LocalDatabase): Promise<Map<string, FrozenEntry>> {
@@ -85,6 +95,32 @@ async function hasPendingDeletion(
   return pending > 0 && deletedLocally
 }
 
+/** Every tag of the device: the name it holds on the server (its base) and the local one. */
+async function pendingTagNames(db: LocalDatabase): Promise<PendingTagName[]> {
+  const tags = await db.tags.toArray()
+  const bases = await db.bases.bulkGet(tags.map((tag): [SyncEntity, string] => ['tags', tag.id]))
+  const pending = await pendingKeys(db)
+  return tags.map((tag, index) => {
+    const base = bases[index]?.record
+    return {
+      id: tag.id,
+      held: base && !base.deleted_at ? String(base.name) : null,
+      wanted: tag.deleted_at === null ? tag.name : null,
+      pending: pending.has(entityKey('tags', tag.id)),
+    }
+  })
+}
+
+/** The entity a `duplicate` collides with is about to be deleted, or renamed (tags). */
+async function isBeingFreed(db: LocalDatabase, entity: OutboxEntry['entity'], server: SyncedEntityBase) {
+  if (await hasPendingDeletion(db, entity, server.id)) return true
+  if (entity !== 'tags') return false
+  const local = await db.tags.get(server.id)
+  const pending = (await pendingKeys(db)).has(entityKey('tags', server.id))
+  const held = (server as Tag).name
+  return local !== undefined && freesItsName({ id: local.id, held, wanted: local.name, pending })
+}
+
 /** `merge_tag`: links of the local tag move to the existing one, the local tag is deleted. */
 async function mergeTag(scope: PushScope, entry: FrozenEntry, existing: Tag) {
   const { db } = scope
@@ -112,9 +148,38 @@ async function adoptLink(scope: PushScope, entry: FrozenEntry, existing: NoteTag
   await db.sync_failures.delete(['note_tags', entry.id])
 }
 
+/**
+ * Tags exchanging their names: one of them first takes an intermediate
+ * name, as a payload already frozen, so that it is sent before the renames
+ * waiting for its name. One per circle: the next tags no longer wait for
+ * themselves once it is queued.
+ */
+async function breakNameCircle(scope: PushScope, entry: FrozenEntry) {
+  const { db } = scope
+  const names = await pendingTagNames(db)
+  const queued = names.map((tag) => ({
+    ...tag,
+    // A tag on its way to an intermediate name holds none of the circle's names any more.
+    held: scope.renamedAside.has(tag.id) ? null : tag.held,
+    pending: tag.pending || tag.id === entry.id,
+  }))
+  const local = await db.tags.get(entry.id)
+  if (!local || !waitsForItself(entry.id, queued)) return
+  const record: Tag = { ...local, name: intermediateTagName(local.name, scope.newId) }
+  const mutationId = scope.newId()
+  const orders = (await db.outbox.toArray()).map((queuedEntry) => queuedEntry.send_order ?? -1)
+  await db.outbox.add({
+    ...outboxEntry('tags', entry.id, mutationId),
+    payload: buildMutation('tags', record, mutationId),
+    send_order: Math.max(-1, ...orders) + 1,
+  })
+  scope.renamedAside.add(entry.id)
+}
+
 /** `defer`: the same entity is queued again, under a new mutation id. */
 async function defer(scope: PushScope, entry: FrozenEntry) {
   scope.deferred.add(mutationKey(entry))
+  if (entry.entity === 'tags') await breakNameCircle(scope, entry)
   await scope.db.outbox.add(outboxEntry(entry.entity, entry.id, scope.newId()))
 }
 
@@ -152,12 +217,13 @@ async function applyRejected(scope: PushScope, entry: FrozenEntry, result: Rejec
   const { db } = scope
   await db.outbox.delete(entry.seq)
   scope.onRejected(rejectionSummary(entry.payload, result))
-  const duplicateId = result.reason === 'duplicate' ? String(result.server?.id ?? '') : ''
+  const holder = result.reason === 'duplicate' ? result.server : undefined
   const action = rejectionAction({
     payload: entry.payload,
     result,
     deferred: scope.deferred,
-    duplicateIsBeingDeleted: duplicateId !== '' && (await hasPendingDeletion(db, entry.entity, duplicateId)),
+    duplicateIsBeingFreed:
+      holder !== undefined && (await isBeingFreed(db, entry.entity, holder as unknown as SyncedEntityBase)),
   })
   await rejectionHandlers[action](scope, entry, result)
 }
@@ -221,7 +287,7 @@ export async function applyPushResults(
   results: readonly SyncMutationResult[]
 ): Promise<void> {
   const { db } = context
-  const scope: PushScope = { ...context, deferred: new Set() }
+  const scope: PushScope = { ...context, deferred: new Set(), renamedAside: new Set() }
   await db.transaction('rw', syncTables(db), async () => {
     const frozen = await frozenByMutation(db)
     for (const result of results) {
