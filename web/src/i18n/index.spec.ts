@@ -10,6 +10,7 @@ async function openApp() {
 beforeEach(() => {
   localStorage.clear()
   document.documentElement.lang = ''
+  window.history.replaceState(null, '', '/')
 })
 
 test('opens in English in a French browser', async () => {
@@ -31,4 +32,24 @@ test('opens again in the language chosen on the device', async () => {
   expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('fr')
   expect(i18n.global.locale.value).toBe('fr')
   expect(document.documentElement.lang).toBe('fr')
+})
+
+test('opens in the language of a link of the French site, and keeps it', async () => {
+  window.history.replaceState(null, '', '/register?lang=fr')
+
+  const { i18n } = await openApp()
+
+  expect(i18n.global.locale.value).toBe('fr')
+  expect(localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('fr')
+  expect(window.location.pathname + window.location.search).toBe('/register')
+})
+
+test('ignores an unknown language in the address', async () => {
+  localStorage.setItem(LOCALE_STORAGE_KEY, 'fr')
+  window.history.replaceState(null, '', '/?lang=de')
+
+  const { i18n } = await openApp()
+
+  expect(i18n.global.locale.value).toBe('fr')
+  expect(window.location.search).toBe('')
 })

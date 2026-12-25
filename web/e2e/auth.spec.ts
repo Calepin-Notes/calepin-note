@@ -105,3 +105,19 @@ test('a French browser gets the app in English, and the language chosen stays af
   await expect(visitor.locator('html')).toHaveAttribute('lang', 'fr')
   await other.close()
 })
+
+test('a link of the French site opens the sign-up in French, until another choice', async ({ page }) => {
+  await page.goto('/register?lang=fr')
+
+  await expect(page).toHaveURL(/\/register$/)
+  await expect(page.getByLabel('Mot de passe')).toBeVisible()
+
+  await page.reload()
+
+  await expect(page.getByLabel('Mot de passe')).toBeVisible()
+
+  await page.locator('select').selectOption('en')
+  await page.reload()
+
+  await expect(page.getByLabel('Password')).toBeVisible()
+})

@@ -138,3 +138,23 @@ test('the page about AI agents is accessible', async ({ page }) => {
   await page.goto('/agents/')
   expect(await violations(page)).toEqual([])
 })
+
+test('the home page leads a newcomer to the sign-up, in the language of the page', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/fr/')
+
+  await expect(page.getByTestId('sign-up')).toHaveAttribute('href', `https://${brand.appDomain}/register?lang=fr`)
+  await expect(page.getByTestId('download-macos')).toBeVisible()
+
+  await page.goto('/')
+
+  await expect(page.getByTestId('sign-up')).toHaveAttribute('href', `https://${brand.appDomain}/register`)
+})
+
+test('a phone is offered the sign-up, not the Mac app', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+
+  await expect(page.getByTestId('sign-up')).toBeVisible()
+  await expect(page.getByTestId('download-macos')).toBeHidden()
+})

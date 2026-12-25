@@ -12,7 +12,7 @@ import AssistantScene from './scenes/AssistantScene.astro'
 import ControlScene from './scenes/ControlScene.astro'
 import HandoffScene from './scenes/HandoffScene.astro'
 import NotebookScene from './scenes/NotebookScene.astro'
-import { invertedButton, invertedOutlineButton, pastels, primaryButton, secondaryButton } from './buttons'
+import { invertedButton, invertedOutlineButton, notOnPhones, pastels, primaryButton, secondaryButton } from './buttons'
 import { connectExamples, ruleExample, scriptExample } from '../i18n/agent_examples'
 import { agentsPageMessages } from '../i18n/agents_page'
 import { format, messages } from '../i18n/messages'
@@ -24,7 +24,7 @@ interface Props {
 
 const { locale } = Astro.props
 const t = agentsPageMessages[locale]
-const links = siteLinks(brand)
+const links = siteLinks(brand, locale)
 const heading = 'reveal text-center text-3xl font-extrabold text-balance sm:text-4xl'
 const intro = 'reveal mx-auto mt-4 max-w-2xl text-center text-lg leading-relaxed text-cocoa-soft'
 ---
@@ -204,7 +204,7 @@ const intro = 'reveal mx-auto mt-4 max-w-2xl text-center text-lg leading-relaxed
 
     <ClosingBand title={t.cta.title} text={t.cta.text}>
       <a href={links.signUp} class={invertedButton}>{t.hero.signUp}</a>
-      <a href={links.download} class={invertedOutlineButton}>{messages[locale].hero.download}</a>
+      <a href={links.download} class={`${invertedOutlineButton} ${notOnPhones}`}>{messages[locale].hero.download}</a>
     </ClosingBand>
   </main>
 

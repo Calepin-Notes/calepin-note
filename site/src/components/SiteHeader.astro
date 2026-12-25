@@ -13,7 +13,7 @@ interface Props {
 
 const { locale, page } = Astro.props
 const t = messages[locale].nav
-const links = siteLinks(brand)
+const links = siteLinks(brand, locale)
 const otherLocale: Locale = locale === 'fr' ? 'en' : 'fr'
 // The sections live on the home page: a bare anchor there, a full address elsewhere.
 const home = page === 'home' ? '' : sitePath(locale, 'home')
