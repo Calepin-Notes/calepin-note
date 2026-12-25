@@ -40,6 +40,8 @@ export const brand = {
   desktopDownloadName: "Calepin-Notes-macOS.dmg",
   /** Oldest macOS the desktop app runs on (bundle setting, shown on the site). */
   desktopMinimumSystemVersion: "12.0",
+  /** Public contact address, shown in the legal notice. */
+  contactEmail: "contact@calepinnotes.com",
   /** Default sender for transactional e-mails. */
   mailFrom: {
     address: "no-reply@calepinnotes.com",

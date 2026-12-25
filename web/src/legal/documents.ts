@@ -5,9 +5,9 @@ import { defaultLocale, isLocale, locales, type Locale } from '@calepin/shared'
  * Legal pages of SPEC §9 (terms, privacy policy, legal notice): one
  * Markdown file per page and per language in `web/src/legal/<locale>/`.
  * Each file is its own chunk, loaded when the page is opened (and
- * precached by the service worker like every chunk). The product's name
- * and domain are never written in the files: `{{name}}` and `{{domain}}`
- * are filled from `shared/src/brand.ts` at render time.
+ * precached by the service worker like every chunk). The product's name,
+ * domain and contact address are never written in the files: `{{name}}`,
+ * `{{domain}}` and `{{contact}}` are filled from `shared/src/brand.ts` at render time.
  */
 export const legalPages = ['terms', 'privacy', 'notice'] as const
 export type LegalPage = (typeof legalPages)[number]
@@ -24,6 +24,7 @@ export function legalPath(page: LegalPage): string {
 const placeholders: Record<string, string> = {
   name: brand.name,
   domain: brand.appDomain,
+  contact: brand.contactEmail,
 }
 
 /** Replaces the known `{{placeholder}}` names; unknown ones stay as written. */

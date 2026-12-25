@@ -7,11 +7,10 @@
 
 {{name}}, service accessible sur {{domain}}.
 
-- Raison sociale ou nom : [à compléter]
-- Adresse : [à compléter]
-- Immatriculation : [à compléter]
-- Directeur de la publication : [à compléter]
-- Contact : [à compléter]
+Le service est édité à titre personnel et non professionnel, sans société.
+
+- Éditeur et directeur de la publication : Malo Lebrin
+- Contact : [{{contact}}](mailto:{{contact}})
 
 ## Hébergement
 

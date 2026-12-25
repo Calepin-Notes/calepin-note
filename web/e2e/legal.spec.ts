@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { brand } from '@calepin/shared/brand'
 import { violations } from './axe'
 import { signUp } from './session'
 import { openSettingsTab } from './settings'
@@ -35,6 +36,10 @@ test('the sign-up form links to the terms it asks to accept', async ({ page }) =
   await expect(page.getByRole('heading', { level: 1, name: 'Terms of use' })).toBeVisible()
   await legalLinks(page).getByRole('link', { name: 'Legal notice' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Legal notice' })).toBeVisible()
+  await expect(page.getByRole('link', { name: brand.contactEmail })).toHaveAttribute(
+    'href',
+    `mailto:${brand.contactEmail}`
+  )
 })
 
 test('an unknown legal page says it does not exist', async ({ page }) => {

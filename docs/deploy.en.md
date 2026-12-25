@@ -65,7 +65,7 @@ Copy the printed value into `APP_KEY=`. Keep it in your password manager too: it
 
 **Values containing a `$`**: Docker Compose expands `$…` in `.env.prod`. Put such a value between single quotes: `SMTP_PASSWORD='a$b'`.
 
-**Legal notice**: before opening the service, complete `web/src/legal/fr/notice.md` and `web/src/legal/en/notice.md`: the publisher's identity (name or company, address, registration, publication director, contact) and the S3 storage provider of the off-site copies and its country (see [§ 7](#7-backups)), then remove the "Provisional content" box. These pages are built into the image: rebuild it after each change (`dc up -d --build`). The terms of use and the privacy policy describe hosting at Hostinger in France and e-mail sent by Resend: adapt them if your setup differs.
+**Legal notice**: before opening the service, check `web/src/legal/fr/notice.md` and `web/src/legal/en/notice.md`: the publisher named there is that of the official instance (an individual, without a company), replace it with yours if you host your own; the contact address comes from `contactEmail` in `shared/src/brand.ts` and must receive mail. Complete the S3 storage provider of the off-site copies and its country (see [§ 7](#7-backups)), then remove the "Provisional content" box. These pages are built into the image: rebuild it after each change (`dc up -d --build`). The terms of use and the privacy policy describe hosting at Hostinger in France and e-mail sent by Resend: adapt them if your setup differs.
 
 Then start everything:
 

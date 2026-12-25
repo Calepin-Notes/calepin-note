@@ -22,8 +22,10 @@ test('builds the path of a legal page', () => {
   expect(legalPath('notice')).toBe('/legal/notice')
 })
 
-test('fills the name and the domain from the brand file', () => {
-  expect(fillPlaceholders('{{name}} on {{ domain }}')).toBe(`${brand.name} on ${brand.appDomain}`)
+test('fills the name, the domain and the contact address from the brand file', () => {
+  expect(fillPlaceholders('{{name}} on {{ domain }}, {{contact}}')).toBe(
+    `${brand.name} on ${brand.appDomain}, ${brand.contactEmail}`
+  )
 })
 
 test('leaves an unknown placeholder as written', () => {
@@ -103,4 +105,13 @@ test('the terms and the privacy policy keep no placeholder to complete', async (
 
   expect(sources.filter((source) => source === '')).toEqual([])
   expect(sources.filter((source) => /à compléter|to be completed/.test(source))).toEqual([])
+})
+
+test('the legal notice names its publisher and a contact address', async () => {
+  const documents = await Promise.all(locales.map((locale) => loadLegalDocument('notice', locale)))
+
+  const publishers = documents.map((document) => document?.source.split('\n## ')[1] ?? '')
+
+  expect(publishers.filter((text) => !text.includes(`(mailto:${brand.contactEmail})`))).toEqual([])
+  expect(publishers.filter((text) => /à compléter|to be completed/.test(text))).toEqual([])
 })

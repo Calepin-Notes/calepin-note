@@ -7,11 +7,10 @@
 
 {{name}}, a service available at {{domain}}.
 
-- Company or name: [to be completed]
-- Address: [to be completed]
-- Registration: [to be completed]
-- Publication director: [to be completed]
-- Contact: [to be completed]
+The service is published by an individual, in a personal and non-professional capacity, without a company.
+
+- Publisher and publication director: Malo Lebrin
+- Contact: [{{contact}}](mailto:{{contact}})
 
 ## Hosting
 
