@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { TriangleAlert } from 'lucide-vue-next'
 import { syncStateIcons } from '@/helpers/sync_icons'
 import { useSyncAnnouncement } from '@/composables/useSyncAnnouncement'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { useSyncStore } from '@/stores/sync'
 import BasePopover from '@/components/base/BasePopover.vue'
 import SyncIndicator from './SyncIndicator.vue'
@@ -11,21 +12,28 @@ import SyncIndicator from './SyncIndicator.vue'
 /**
  * Sync status in the phone's header (issue #56): the state as an icon,
  * which opens the full indicator. A warning mark tells, panel closed, that
- * conflicts or unsynced items wait. The troubles are announced from here,
- * so the panel's own live region stays silent.
+ * conflicts, unsynced items or refused images wait. The troubles are
+ * announced from here, so the panel's own live region stays silent.
  */
 const { t } = useI18n()
 const sync = useSyncStore()
+const attachments = useAttachmentsStore()
 const popover = ref<InstanceType<typeof BasePopover> | null>(null)
 
 const stateLabel = computed(() => t(`sync.indicator.${sync.state}`, sync.pendingCount))
-const announcement = useSyncAnnouncement(toRef(sync, 'state'), stateLabel)
-const needsAttention = computed(() => sync.conflictCount > 0 || sync.failures.length > 0)
+const uploadsText = computed(() =>
+  attachments.failedUploads.length > 0 ? t('sync.uploads.failed', attachments.failedUploads.length) : ''
+)
+const announcement = useSyncAnnouncement(toRef(sync, 'state'), stateLabel, uploadsText)
+const needsAttention = computed(
+  () => sync.conflictCount > 0 || sync.failures.length > 0 || attachments.failedUploads.length > 0
+)
 const label = computed(() =>
   [
     t('sync.indicator.button', { state: stateLabel.value }),
     ...(sync.conflictCount > 0 ? [t('sync.indicator.conflicts', sync.conflictCount)] : []),
     ...(sync.failures.length > 0 ? [t('sync.failures.count', sync.failures.length)] : []),
+    ...(uploadsText.value ? [uploadsText.value] : []),
   ].join(', ')
 )
 </script>

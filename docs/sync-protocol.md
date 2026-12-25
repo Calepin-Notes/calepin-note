@@ -243,9 +243,10 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 ### Indicateur
 
 - États : `synced` (synchronisé), `pending` (n modifications en attente), `offline` (hors ligne), `error` (erreur). Le groupe porte le nom accessible « État de la synchronisation ».
-- Seuls les passages à `offline` ou `error` sont annoncés aux lecteurs d'écran, dans une région `status` à part, après 1 s de stabilité ; le compteur de modifications en attente n'est pas annoncé.
+- Seuls les passages à `offline` ou `error` et les images refusées sont annoncés aux lecteurs d'écran, dans une région `status` à part, après 1 s de stabilité ; le compteur de modifications en attente n'est pas annoncé.
 - Il affiche le nombre de conflits non résolus de tout le compte. Un clic quitte l'espace de travail actif et ouvre la liste filtrée sur les conflits, pour que chaque conflit compté y figure. Le nom accessible du bouton commence par son texte visible (WCAG 2.5.3).
 - Il affiche aussi les éléments en échec de synchronisation (voir « Résultats de poussée »).
+- Images (issue #71) : le nombre d'images à envoyer remplace la date de dernière synchronisation ; celles que le serveur a refusées (`upload_state` à `failed`) sont listées, fichier et note, avec « Réessayer » qui les remet à `pending` et relance la file tout de suite. Une image refusée que plus aucune note ni aucun modèle ne montre n'est plus listée ; elle reste sur l'appareil, car annuler la modification la fait revenir (issue #72).
 
 ### Conflits dans l'interface
 

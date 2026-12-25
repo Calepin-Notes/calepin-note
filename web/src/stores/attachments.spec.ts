@@ -119,13 +119,65 @@ test('says the storage is unavailable for one image before it is started', async
   expect(await useAttachmentsStore().attachImage('n1', imageFile())).toEqual({ reason: 'storage' })
 })
 
-test('counts files the server refused for good', async () => {
+async function withRefusedImage() {
+  await useLocalDatabase().notes.put({ id: 'n1', title: 'Trip', body: '', deleted_at: null } as never)
   server.uploadErrors.push(new ApiError(413, 'E_ATTACHMENT_QUOTA_EXCEEDED'))
   const store = await started()
+  const [reference] = await store.addImages('n1', [imageFile('cat.png')])
+  await useLocalDatabase().notes.update('n1', { body: reference })
+  await eventually(() => expect(store.failedUploads).toHaveLength(1))
+  return store
+}
 
-  await store.addImages('n1', [imageFile()])
+test('lists the images the server refused, with the title of their note', async () => {
+  const store = await withRefusedImage()
 
-  await eventually(() => expect(store.failedCount).toBe(1))
+  expect(store.failedUploads).toEqual([
+    { id: expect.any(String), filename: expect.stringContaining('cat'), noteTitle: 'Trip' },
+  ])
+  expect(store.pendingCount).toBe(0)
+})
+
+test('forgets a refused image taken out of the text, until the edit is undone', async () => {
+  const store = await withRefusedImage()
+  const { notes } = useLocalDatabase()
+  const body = (await notes.get('n1'))?.body ?? ''
+
+  await notes.update('n1', { body: '' })
+  await eventually(() => expect(store.failedUploads).toEqual([]))
+
+  await notes.update('n1', { body })
+  await eventually(() => expect(store.failedUploads).toHaveLength(1))
+})
+
+test.each(['notes', 'templates'] as const)('keeps a refused image moved to the %s', async (table) => {
+  const store = await withRefusedImage()
+  const db = useLocalDatabase()
+  const body = (await db.notes.get('n1'))?.body ?? ''
+
+  await db.table(table).put({ id: 'other', title: 'Other', name: 'Other', body, deleted_at: null })
+  await db.notes.update('n1', { body: '', title: 'Trip, edited' })
+
+  await eventually(() => expect(store.failedUploads[0]?.noteTitle).toBe('Trip, edited'))
+})
+
+test('sends the refused images again on demand', async () => {
+  const store = await withRefusedImage()
+
+  await store.retryFailed()
+
+  await eventually(() => expect(server.uploads).toHaveLength(1))
+  await eventually(() => expect(store.failedUploads).toEqual([]))
+})
+
+test('lists an image again when the server refuses it once more', async () => {
+  const store = await withRefusedImage()
+  server.uploadErrors.push(new ApiError(413, 'E_ATTACHMENT_QUOTA_EXCEEDED'))
+
+  await store.retryFailed()
+
+  await eventually(() => expect(server.upload).toHaveBeenCalledTimes(2))
+  await eventually(() => expect(store.failedUploads).toHaveLength(1))
 })
 
 test('gives an object URL for a stored file, the same one each time', async () => {

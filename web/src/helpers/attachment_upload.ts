@@ -1,4 +1,4 @@
-import { syncErrorCodes } from '@calepin/shared'
+import { attachmentUrl, syncErrorCodes, type Attachment, type Note } from '@calepin/shared'
 import { ApiError } from '@/api/errors'
 
 /**
@@ -26,3 +26,36 @@ export const maxChecksumRetries = 3
 
 /** Attempts while the note of a file is still unknown to the server (404) before the file is given up. */
 export const maxMissingNoteAttempts = 8
+
+/** An image the server refused, as the sync indicator lists it. */
+export interface FailedUpload {
+  id: string
+  filename: string
+  /** Title of its note; empty when untitled. */
+  noteTitle: string
+}
+
+/** True when a Markdown text shows this attachment. */
+export function citesAttachment(text: string, id: string): boolean {
+  return text.includes(attachmentUrl(id))
+}
+
+/**
+ * Refused images still to show: those deleted, whose note is deleted (or
+ * gone), or that no text shows any more, no longer matter. The last ones stay
+ * on the device (undoing the edit brings them back) and the server, which
+ * never had them, cannot purge them. `notes[i]` is the local note of
+ * `attachments[i]`; `otherTexts` are the other places an image may be shown.
+ */
+export function describeFailedUploads(
+  attachments: readonly Pick<Attachment, 'id' | 'filename' | 'deleted_at'>[],
+  notes: readonly (Pick<Note, 'title' | 'body' | 'deleted_at'> | undefined)[],
+  otherTexts: readonly string[] = []
+): FailedUpload[] {
+  return attachments.flatMap(({ id, filename, deleted_at: deletedAt }, index) => {
+    const note = notes[index]
+    if (deletedAt !== null || !note || note.deleted_at !== null) return []
+    if (![note.body, ...otherTexts].some((text) => citesAttachment(text, id))) return []
+    return [{ id, filename, noteTitle: note.title }]
+  })
+}

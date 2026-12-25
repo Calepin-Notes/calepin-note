@@ -49,3 +49,11 @@ test('uses the singular for one entity', () => {
 
   expect(wrapper.get('button').text()).toBe('1 item could not be synced')
 })
+
+test('the list takes the focus, so that the keyboard can scroll it', () => {
+  useSyncStore().failures = failures
+  const list = mountWithStores(SyncFailures).get('ul')
+
+  expect(list.attributes('tabindex')).toBe('0')
+  expect(list.attributes('aria-label')).toBe('2 items could not be synced')
+})

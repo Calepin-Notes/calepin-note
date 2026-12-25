@@ -53,6 +53,13 @@
       "showUnchanged": "Afficher {lines}",
       "hideUnchanged": "Masquer {lines}"
     },
+    "uploads": {
+      "pending": "Aucune image à envoyer | {n} image à envoyer | {n} images à envoyer",
+      "failed": "Aucune image non envoyée | {n} image n'a pas pu être envoyée | {n} images n'ont pas pu être envoyées",
+      "explanation": "Elles restent sur cet appareil uniquement. Votre espace pour les images est peut-être plein, ou leur note n'est pas encore synchronisée.",
+      "inNote": "dans « {note} »",
+      "retry": "Réessayer"
+    },
     "failures": {
       "count": "Aucun élément non synchronisé | {n} élément n'a pas pu être synchronisé | {n} éléments n'ont pas pu être synchronisés",
       "explanation": "Le serveur les a refusés : ils restent sur cet appareil uniquement. Les modifier les renvoie.",

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { ApiError } from '@/api/errors'
-import { classifyUploadError } from './attachment_upload'
+import { classifyUploadError, describeFailedUploads } from './attachment_upload'
 
 describe('classifyUploadError', () => {
   test.each([
@@ -22,5 +22,40 @@ describe('classifyUploadError', () => {
 
   test('retries an error that is not an API error (a local failure)', () => {
     expect(classifyUploadError(new Error('IndexedDB'))).toBe('retry')
+  })
+})
+
+describe('describeFailedUploads', () => {
+  const file = { id: 'a1', filename: 'cat.webp', deleted_at: null }
+  const deletedAt = '2026-12-24T00:00:00.000Z'
+  const body = '![cat](attachment:a1)'
+
+  test('gives each refused image with the title of its note', () => {
+    expect(describeFailedUploads([file], [{ title: 'Trip', body, deleted_at: null }])).toEqual([
+      { id: 'a1', filename: 'cat.webp', noteTitle: 'Trip' },
+    ])
+  })
+
+  test('leaves out deleted images, and those whose note is deleted or gone', () => {
+    const rows = [{ ...file, deleted_at: deletedAt }, file, file]
+    const notes = [
+      { title: 'Trip', body, deleted_at: null },
+      { title: 'Old', body, deleted_at: deletedAt },
+      undefined,
+    ]
+
+    expect(describeFailedUploads(rows, notes, [body])).toEqual([])
+  })
+
+  test('leaves out an image no text shows any more', () => {
+    const note = { title: 'Trip', body: 'No image', deleted_at: null }
+
+    expect(describeFailedUploads([file], [note], ['![dog](attachment:a2)'])).toEqual([])
+  })
+
+  test('keeps an image moved to another text', () => {
+    const note = { title: 'Trip', body: '', deleted_at: null }
+
+    expect(describeFailedUploads([file], [note], [body])).toHaveLength(1)
   })
 })

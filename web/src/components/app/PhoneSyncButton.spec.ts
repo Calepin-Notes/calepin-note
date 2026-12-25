@@ -8,6 +8,7 @@ import {
   mountWithStores,
   startLibraryWithInbox,
 } from '@/test/components'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { useNavigationStore } from '@/stores/navigation'
 import { useSyncStore } from '@/stores/sync'
 import PhoneSyncButton from './PhoneSyncButton.vue'
@@ -65,6 +66,15 @@ test('marks and names the conflicts and the unsynced items', () => {
   expect(trigger(wrapper).attributes('aria-label')).toMatch(/, 1 conflict, 1 item could not be synced$/)
 })
 
+test('marks and names the images that could not be sent', () => {
+  useAttachmentsStore().failedUploads = [{ id: 'a1', filename: 'cat.webp', noteTitle: 'Plan' }]
+
+  const wrapper = mountWithStores(PhoneSyncButton)
+
+  expect(wrapper.find('[data-testid="phone-sync-attention"]').exists()).toBe(true)
+  expect(trigger(wrapper).attributes('aria-label')).toMatch(/, 1 image could not be sent$/)
+})
+
 test('has no warning mark when nothing waits', () => {
   const wrapper = mountWithStores(PhoneSyncButton)
 
@@ -80,4 +90,15 @@ test('showing the conflicts closes the panel', async () => {
 
   expect(useNavigationStore().view).toEqual({ kind: 'conflicts' })
   expect(wrapper.find('[data-testid="sync-indicator"]').exists()).toBe(false)
+})
+
+test('announces the images the server refused', async () => {
+  useAttachmentsStore().failedUploads = [{ id: 'a1', filename: 'cat.webp', noteTitle: 'Plan' }]
+  const wrapper = mountWithStores(PhoneSyncButton)
+
+  await vi.waitFor(
+    () =>
+      expect(wrapper.get('[data-testid="sync-announcement"]').text()).toMatch(/1 image could not be sent$/),
+    { timeout: 3000 }
+  )
 })

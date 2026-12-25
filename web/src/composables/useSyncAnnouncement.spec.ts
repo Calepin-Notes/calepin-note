@@ -9,7 +9,8 @@ afterEach(() => vi.useRealTimers())
 function setup(initial: SyncState = 'synced') {
   const state = ref<SyncState>(initial)
   const label = ref('Label')
-  return { state, label, announcement: useSyncAnnouncement(state, label, 1000) }
+  const trouble = ref('')
+  return { state, label, trouble, announcement: useSyncAnnouncement(state, label, trouble, 1000) }
 }
 
 test('announces nothing for synced or pending changes', async () => {
@@ -58,4 +59,30 @@ test('clears the announcement when the trouble is over', async () => {
   await nextTick()
 
   expect(announcement.value).toBe('')
+})
+
+test('announces a trouble whatever the state, and again when it comes back after a retry', async () => {
+  const { trouble, announcement } = setup('synced')
+  trouble.value = '1 image could not be sent'
+  await nextTick()
+  vi.advanceTimersByTime(1000)
+  expect(announcement.value).toBe('1 image could not be sent')
+
+  trouble.value = ''
+  await nextTick()
+  expect(announcement.value).toBe('')
+  trouble.value = '1 image could not be sent'
+  await nextTick()
+  vi.advanceTimersByTime(1000)
+
+  expect(announcement.value).toBe('1 image could not be sent')
+})
+
+test('announces the state and the trouble together', async () => {
+  const { trouble, announcement } = setup('error')
+  trouble.value = '1 image could not be sent'
+  await nextTick()
+  vi.advanceTimersByTime(1000)
+
+  expect(announcement.value).toBe('Label, 1 image could not be sent')
 })

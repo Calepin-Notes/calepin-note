@@ -1,22 +1,25 @@
 <script setup lang="ts">
-import { computed, toRef } from 'vue'
+import { computed, toRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RefreshCw, TriangleAlert } from 'lucide-vue-next'
 import { syncStateIcons } from '@/helpers/sync_icons'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useSyncAnnouncement } from '@/composables/useSyncAnnouncement'
+import { useAttachmentsStore } from '@/stores/attachments'
 import { useLayoutStore } from '@/stores/layout'
 import { useNavigationStore } from '@/stores/navigation'
 import { useSyncStore } from '@/stores/sync'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import FailedUploads from './FailedUploads.vue'
 import SyncFailures from './SyncFailures.vue'
 
 /**
  * Sync status (SPEC §6 "Indicateur"): state, last sync, « Synchroniser
- * maintenant », entities that could not be synced, and the unresolved
- * conflicts of the whole account, which open the list filtered on them
- * (leaving the workspace, so every conflict counted is listed). Only an
- * offline or error state is announced to screen readers.
+ * maintenant », images still to send, entities and images that could not be
+ * synced, and the unresolved conflicts of the whole account, which open the
+ * list filtered on them (leaving the workspace, so every conflict counted is
+ * listed). Only an offline or error state and refused images are announced
+ * to screen readers.
  */
 interface Props {
   /** Narrow place (the sidebar): the status takes the row and its detail is cut. */
@@ -31,19 +34,33 @@ const emit = defineEmits<{ leave: [] }>()
 const { t } = useI18n()
 const { format } = useDateFormat()
 const sync = useSyncStore()
+const attachments = useAttachmentsStore()
 const navigation = useNavigationStore()
 const layout = useLayoutStore()
 
 const stateLabel = computed(() => t(`sync.indicator.${sync.state}`, sync.pendingCount))
-const announcement = useSyncAnnouncement(toRef(sync, 'state'), stateLabel)
+const uploadsText = computed(() =>
+  attachments.failedUploads.length > 0 ? t('sync.uploads.failed', attachments.failedUploads.length) : ''
+)
+const announcement = useSyncAnnouncement(toRef(sync, 'state'), stateLabel, uploadsText)
 const detail = computed(() => {
   if (sync.syncing) return t('sync.indicator.syncing')
+  if (attachments.pendingCount > 0) return t('sync.uploads.pending', attachments.pendingCount)
   const last = sync.lastSyncedAt
   return last
     ? t('sync.indicator.lastSynced', { date: format(last, 'dateTime') })
     : t('sync.indicator.neverSynced')
 })
 const conflictsText = computed(() => t('sync.indicator.conflicts', sync.conflictCount))
+
+/** In the sidebar and the phone's panel, a floating list would leave the screen. */
+const inlinePanels = computed(() => props.compact || props.silent)
+const syncButton = useTemplateRef('syncButton')
+
+/** The retry button goes away with its panel: the focus stays in the indicator. */
+function focusSyncButton(): void {
+  syncButton.value?.$el.focus()
+}
 
 /** Orchestration only: shows every conflict, with the list column open. */
 function showConflicts(): void {
@@ -92,10 +109,16 @@ function showConflicts(): void {
         >{{ announcement }}</span
       >
     </div>
-    <BaseIconButton :label="t('sync.indicator.syncNow')" :aria-busy="sync.syncing" @click="sync.syncNow()">
+    <BaseIconButton
+      ref="syncButton"
+      :label="t('sync.indicator.syncNow')"
+      :aria-busy="sync.syncing"
+      @click="sync.syncNow()"
+    >
       <RefreshCw class="size-4" :class="{ 'motion-safe:animate-spin': sync.syncing }" aria-hidden="true" />
     </BaseIconButton>
-    <SyncFailures />
+    <SyncFailures :inline="inlinePanels" />
+    <FailedUploads :inline="inlinePanels" @retry="focusSyncButton" />
     <button
       v-if="sync.conflictCount > 0"
       type="button"
