@@ -8,6 +8,7 @@ import { AttachmentLibrary, AttachmentQuotaError, type AddAttachmentOptions } fr
 import { AttachmentUploader, type AttachmentUploaderOptions } from '@/attachments/uploader'
 import type { LocalDatabase } from '@/db/database'
 import { useLocalDatabase } from '@/db/session'
+import { collectAttachments, type ArchivedAttachment } from '@/export/attachment_files'
 import { citesAttachment, describeFailedUploads, type FailedUpload } from '@/helpers/attachment_upload'
 import { blobToDataUri } from '@/helpers/data_uri'
 import { imageMarkdown } from '@/helpers/image_markdown'
@@ -214,6 +215,18 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     return (await library?.blob(id)) ?? null
   }
 
+  /**
+   * Files of the images shown by exported notes, by id: those of this device
+   * first, then the others from the server. An image out of reach is left out.
+   */
+  function archiveFiles(ids: readonly string[]): Promise<Map<string, ArchivedAttachment>> {
+    return collectAttachments(ids, {
+      stored: async (id) => (await library?.storedBlob(id)) ?? null,
+      download: file,
+      filename: async (id) => (await library?.get(id))?.filename ?? null,
+    })
+  }
+
   /** The file as a `data:` URI, for exports. */
   async function dataUri(id: string): Promise<string | null> {
     const blob = await library?.blob(id)
@@ -241,6 +254,7 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     objectUrl,
     cachedObjectUrl,
     file,
+    archiveFiles,
     dataUri,
     dismissNotice,
   }

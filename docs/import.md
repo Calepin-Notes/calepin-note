@@ -82,7 +82,7 @@ Dans l'ordre : celles écrites dans le fichier, sinon la date de modification du
 
 ## Limites actuelles
 
-- **Images** : le texte alternatif d'origine n'est pas repris (le nom du fichier le remplace). Le quota de 50 Mo est vérifié sur l'appareil ; si le serveur refuse malgré tout un fichier (autre appareil en train d'envoyer), l'indicateur de synchronisation le signale comme pour une image collée. Sur un très gros import, une image dont la note met plus de quelques minutes à atteindre le serveur peut être abandonnée par la file d'envoi (limite existante des pièces jointes, liée à l'issue #78). Une référence `attachment:` d'un export Markdown n'est pas une image du dossier : elle devient un marqueur.
+- **Images** : le texte alternatif d'origine n'est pas repris (le nom du fichier le remplace). Le quota de 50 Mo est vérifié sur l'appareil ; si le serveur refuse malgré tout un fichier (autre appareil en train d'envoyer), l'indicateur de synchronisation le signale comme pour une image collée. Sur un très gros import, une image dont la note met plus de quelques minutes à atteindre le serveur peut être abandonnée par la file d'envoi (limite existante des pièces jointes, liée à l'issue #78). Une référence `attachment:` restée dans un export (archive antérieure au 25 décembre 2026, image introuvable au moment de l'export, note exportée seule en `.md`, archive du serveur) n'est pas une image du dossier : elle devient un marqueur.
 - **Réimport** : chaque fichier crée toujours une nouvelle note. Importer deux fois le même dossier duplique les notes (carnets et étiquettes sont, eux, fusionnés par nom). Aucune note existante n'est modifiée ni écrasée.
 - **Tailles** : un fichier de note de plus de 20 Mo est ignoré ; une archive est acceptée jusqu'à 500 Mo et n'est pas décompressée au-delà de 500 Mo (ses notes sont lues par groupes, jamais toutes en mémoire) ; une note de plus de 5 000 000 de caractères est coupée. Chaque cas est signalé dans le rapport.
 - **Glisser-déposer** d'un dossier : pas encore (issue #77).
@@ -102,7 +102,7 @@ Si l'import s'arrête en cours de route, les lots déjà écrits sont conservés
 
 ## Depuis d'autres applications
 
-- **Calepin Notes** : « Exporter tout » (ou l'export d'un carnet en Markdown), puis importer le `.zip`.
+- **Calepin Notes** : « Exporter tout » (ou l'export d'un carnet en Markdown), puis importer le `.zip`. Les images sont dans l'archive (`attachments/<id>/<nom du fichier>`) et reviennent avec les notes.
 - **App Notes d'Apple** : sur un Mac, le bouton « Importer depuis Notes d'Apple » ouvre un guide en trois étapes (télécharger le script, copier la commande, choisir le dossier exporté). Le bouton n'apparaît ni sur iPhone ou iPad, ni sur les autres ordinateurs. Détail du script : `docs/export-apple-notes.md`.
 - **Autres** : tout export en fichiers Markdown ou HTML rangés en dossiers.
 

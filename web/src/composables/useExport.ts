@@ -2,7 +2,7 @@ import { useI18n } from 'vue-i18n'
 import { fullArchiveName, type ExportFile, type ExportLibrary } from '@calepin/shared'
 import { readExportLibrary, readNoteExport } from '@/db/export_snapshot'
 import { useLocalDatabase } from '@/db/session'
-import { buildArchive, buildNoteFile } from '@/export/exporter'
+import { buildArchive, buildNoteFile, type Archive } from '@/export/exporter'
 import { downloadBlob } from '@/helpers/download'
 import { exportMimeTypes, notebookArchiveName, type ExportFormat } from '@/helpers/export_files'
 import { htmlDocument } from '@/helpers/html_document'
@@ -10,7 +10,7 @@ import { renderExportHtml } from '@/markdown/export_html'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { useEditorStore } from '@/stores/editor'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
-import { useExportsStore } from '@/stores/exports'
+import { useExportsStore, type ExportOutcome } from '@/stores/exports'
 import { useLibraryStore } from '@/stores/library'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useEditorLabels } from './useEditorLabels'
@@ -50,19 +50,24 @@ export function useExport() {
     return read(useLocalDatabase())
   }
 
-  function save(content: BlobPart, fileName: string, type: string): string {
+  function save(content: BlobPart, fileName: string, type: string): ExportOutcome {
     downloadBlob(new Blob([content], { type }), fileName)
-    return fileName
+    return { fileName }
   }
 
-  /** « Exporter tout »: every note in Markdown, in one ZIP. */
+  function saveArchive({ data, missingImages }: Archive, fileName: string): ExportOutcome {
+    return { ...save(data as Uint8Array<ArrayBuffer>, fileName, exportMimeTypes.zip), missingImages }
+  }
+
+  /** « Exporter tout »: every note in Markdown with its images, in one ZIP. */
   function exportAll(): Promise<void> {
     return exports.run('all', async () => {
       const archive = await buildArchive(await snapshot(readExportLibrary), {
         format: 'markdown',
         renderHtml,
+        readAttachments: attachments.archiveFiles,
       })
-      return save(archive as Uint8Array<ArrayBuffer>, fullArchiveName(new Date()), exportMimeTypes.zip)
+      return saveArchive(archive, fullArchiveName(new Date()))
     })
   }
 
@@ -74,12 +79,9 @@ export function useExport() {
         format,
         rootNotebookId: id,
         renderHtml,
+        readAttachments: attachments.archiveFiles,
       })
-      return save(
-        archive as Uint8Array<ArrayBuffer>,
-        notebookArchiveName(name, new Date()),
-        exportMimeTypes.zip
-      )
+      return saveArchive(archive, notebookArchiveName(name, new Date()))
     })
   }
 

@@ -137,6 +137,11 @@ export class AttachmentLibrary {
     this.options.onChange?.()
   }
 
+  /** The file already on this device, or null: never goes to the network. */
+  async storedBlob(id: string): Promise<Blob | null> {
+    return (await this.options.db.attachment_blobs.get(id))?.blob ?? null
+  }
+
   /**
    * The file of an attachment: the cached one, or downloaded then cached
    * (null when the device is offline, the server does not know it, or it is deleted).
@@ -144,8 +149,8 @@ export class AttachmentLibrary {
    */
   async blob(id: string): Promise<Blob | null> {
     const { db } = this.options
-    const cached = await db.attachment_blobs.get(id)
-    if (cached) return cached.blob
+    const stored = await this.storedBlob(id)
+    if (stored) return stored
     if (await db.attachment_deletions.get(id)) return null
     // A tombstone pulled from the server: nothing to download, now or at the next display.
     if ((await db.attachments.get(id))?.deleted_at) return null

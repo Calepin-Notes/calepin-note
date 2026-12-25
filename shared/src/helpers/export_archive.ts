@@ -1,14 +1,19 @@
 import { brand } from "../brand.js";
 import { formatIsoDay } from "./date_format.js";
-import { safeFileName } from "./export_names.js";
+import {
+  maxFileNameBytes,
+  safeFileName,
+  truncateUtf8,
+} from "./export_names.js";
 import type { ExportFile } from "./export_layout.js";
 import { noteFrontMatter, noteMarkdown } from "./front_matter.js";
 
 /**
  * Names and contents shared by the two ZIP exports (SPEC §7, §8.8, §9):
  * the client's offline « Exporter tout » and the server's full account
- * export (`GET /api/export`). Both write a note's `.md` file with this
- * helper, so the Markdown tree reads the same whichever side built it.
+ * export (`GET /api/export`). Both write a note's `.md` file and file its
+ * images with these helpers; the client then turns the `attachment:<id>`
+ * links into relative paths, the server keeps them as stored.
  */
 
 /** `.md` file of a laid out note: YAML front matter then the body as stored. */
@@ -45,14 +50,32 @@ export function accountArchiveNotePath(path: string): string {
   return `${accountArchiveEntries.notes}/${path}`;
 }
 
+/** Extension of a file name with its dot, or an empty string. */
+function extensionOf(filename: string): string {
+  return /\.[a-z0-9]{1,8}$/i.exec(filename)?.[0] ?? "";
+}
+
+/**
+ * Safe name of an attachment's file. A long name is cut before its
+ * extension: without it, no tool (nor our import) knows the file is an image.
+ */
+function attachmentFileName(filename: string): string {
+  const extension = extensionOf(filename);
+  const stem = filename.slice(0, filename.length - extension.length);
+  const room = maxFileNameBytes - extension.length;
+  return safeFileName(
+    `${truncateUtf8(stem.toWellFormed(), room)}${extension}`,
+  );
+}
+
 /**
  * Path of an attachment's file: `attachments/<id>/<safe file name>`. The
  * id folder keeps names unique and maps the `attachment:<id>` links of the
  * notes to their file.
  */
-export function accountArchiveAttachmentPath(attachment: {
+export function archiveAttachmentPath(attachment: {
   id: string;
   filename: string;
 }): string {
-  return `${accountArchiveEntries.attachments}/${attachment.id}/${safeFileName(attachment.filename)}`;
+  return `${accountArchiveEntries.attachments}/${attachment.id}/${attachmentFileName(attachment.filename)}`;
 }

@@ -54,3 +54,22 @@ test('dismisses a failure', async () => {
   expect(useExportsStore().notice).toBeNull()
   expect(wrapper.find('[role="alert"]').exists()).toBe(false)
 })
+
+test('says on screen how many images are not in the archive, until dismissed', async () => {
+  const wrapper = mountNotice({ scope: 'all', outcome: 'success', fileName: 'a.zip', missingImages: 2 }, [
+    'all',
+  ])
+  const warning = wrapper.get('[data-testid="export-missing-images"]')
+  expect(warning.text()).toContain('2 images are not in the archive')
+
+  await warning.get('button').trigger('click')
+
+  expect(wrapper.find('[data-testid="export-missing-images"]').exists()).toBe(false)
+})
+
+test('says nothing about images when none is missing', () => {
+  const wrapper = mountNotice({ scope: 'all', outcome: 'success', fileName: 'a.zip', missingImages: 0 }, [
+    'all',
+  ])
+  expect(wrapper.find('[data-testid="export-missing-images"]').exists()).toBe(false)
+})

@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Download, type Page } from '@playwright/test'
 import { strFromU8, unzipSync } from 'fflate'
-import { attachmentStatus, expectImageShown, pngBuffer } from './image'
+import { attachmentStatus, expectImageShown, pastePng, pngBuffer } from './image'
 import { signIn, signUp } from './session'
 import { openSettingsTab } from './settings'
 
@@ -253,6 +253,56 @@ test('import the ZIP of an exported notebook under another notebook', async ({ p
   await openSettingsTab(page, 'Notes')
   const nested = `${target} / ${source} / Travail / Projets`
   await expect(page.getByLabel('Import into').locator('option', { hasText: nested })).toHaveCount(1)
+})
+
+test('an exported notebook carries its images, and brings them back when imported', async ({ page }) => {
+  const id = unique()
+  const source = `Photos ${id}`
+  const target = `Album ${id}`
+  await createNotebook(page, source)
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill('Beach')
+  await pastePng(content(page), 'my holiday.png')
+  await expect(content(page)).toContainText('](attachment:')
+  const original = /attachment:([0-9a-f-]{36})/.exec((await content(page).textContent()) ?? '')?.[1] ?? ''
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+  await createNotebook(page, target)
+  await sidebar(page)
+    .getByRole('button', { name: `Actions for ${source}` })
+    .click()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: 'Export as Markdown (ZIP)' }).click(),
+  ])
+
+  const files = unzipSync(new Uint8Array(await readFile(await download.path())))
+  const image = `attachments/${original}/my holiday.webp`
+  expect(strFromU8(files[`${source}/Beach.md`] ?? new Uint8Array())).toContain(`](../${encodeURI(image)})`)
+  expect(files[image]?.length).toBeGreaterThan(0)
+  await expect(page.getByTestId('export-missing-images')).toHaveCount(0)
+
+  await openImport(page, target)
+  await page.getByTestId('import-files-input').setInputFiles({
+    name: 'export.zip',
+    mimeType: 'application/zip',
+    buffer: await readFile(await download.path()),
+  })
+  await expect(page.getByTestId('import-report-images')).toHaveText('1 image imported')
+  await backToNotes(page)
+  await page.reload()
+  await expand(page, target)
+  await expect(notebookRow(page, source)).toHaveCount(2)
+  // The imported copy, not the notebook exported.
+  await tree(page)
+    .locator('[role="treeitem"][aria-level="2"]')
+    .getByRole('button', { name: new RegExp(`^${source} `) })
+    .click()
+  await page.getByTestId('note-list').getByRole('button', { name: 'Beach' }).click()
+  await expect(content(page)).toContainText('](attachment:')
+  await expect(content(page)).not.toContainText(original)
+  await content(page).click()
+  await page.keyboard.press('ControlOrMeta+e')
+  await expectImageShown(attachedImage(page))
 })
 
 /** Makes the browser say which system it runs on, whatever the machine running the tests. */
