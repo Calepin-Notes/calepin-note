@@ -2,7 +2,7 @@
   "export": {
     "all": {
       "button": "Exporter tout",
-      "hint": "Archive ZIP de toutes vos notes en Markdown, avec un en-tête YAML. Fonctionne hors ligne."
+      "hint": "Archive ZIP de toutes vos notes en Markdown, avec un en-tête YAML et leurs images. Fonctionne hors ligne."
     },
     "note": {
       "markdown": "Exporter en Markdown",
@@ -14,6 +14,7 @@
     },
     "busy": "Export en cours…",
     "success": "Export terminé : {fileName}",
+    "missingImages": "{count} image manque dans l’archive : son fichier est introuvable. Si vous étiez hors ligne, relancez l’export une fois connecté. | {count} images manquent dans l’archive : leurs fichiers sont introuvables. Si vous étiez hors ligne, relancez l’export une fois connecté.",
     "failure": "L’export a échoué. Réessayez.",
     "details": "Détails techniques",
     "dismiss": "Fermer",

@@ -71,13 +71,14 @@ test('exports 5 000 notes from the local database in reasonable time', async () 
   await db.note_tags.bulkPut(links)
 
   const started = performance.now()
-  const archive = await buildArchive(await readExportLibrary(db), {
+  const { data } = await buildArchive(await readExportLibrary(db), {
     format: 'markdown',
     renderHtml: () => Promise.reject(new Error('not used')),
+    readAttachments: async () => new Map(),
   })
   const elapsed = performance.now() - started
 
-  const files = Object.entries(unzipSync(archive)).filter(([path]) => path.endsWith('.md'))
+  const files = Object.entries(unzipSync(data)).filter(([path]) => path.endsWith('.md'))
   expect(files).toHaveLength(5_000)
   expect(strFromU8(files[0]?.[1] ?? new Uint8Array())).toContain('tags:\n  - "bulk"')
   expect(elapsed).toBeLessThan(10_000)

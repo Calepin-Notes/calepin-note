@@ -324,3 +324,21 @@ test('says the image could not be stored when the library is not started', async
   expect(references).toEqual([])
   expect(store.notice).toEqual({ reason: 'storage', filename: 'cat.png' })
 })
+
+test('reads the files of an export from the device first, then from the server', async () => {
+  const store = await started()
+  await store.addImages('n1', [imageFile('cat.png')])
+  const id = (await useLocalDatabase().attachments.toCollection().first())?.id ?? ''
+  // fake-indexeddb loses the methods of a Blob: a stand-in for the stored one.
+  const stored = new Blob(['cat'], { type: 'image/webp' })
+  vi.spyOn(useLocalDatabase().attachment_blobs, 'get').mockImplementation(((key: string) =>
+    Promise.resolve(key === id ? { id, blob: stored } : undefined)) as never)
+  server.files.set('elsewhere', new Blob(['dog'], { type: 'image/png' }))
+
+  const files = await store.archiveFiles([id, 'elsewhere', 'unknown'])
+
+  expect([...files.keys()]).toEqual([id, 'elsewhere'])
+  expect(files.get(id)?.filename).toBe('cat.webp')
+  expect(files.get('elsewhere')?.filename).toBe('image.png')
+  expect(server.download).not.toHaveBeenCalledWith(id)
+})

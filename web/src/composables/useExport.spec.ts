@@ -75,6 +75,22 @@ test('exports a notebook with its sub-notebooks', async () => {
   ])
 })
 
+test('puts the images in the ZIP and says how many are missing', async () => {
+  const [catId, goneId] = ['0190c0de-0000-7000-8000-000000000001', '0190c0de-0000-7000-8000-000000000002']
+  await noteIn(inboxId, 'Photos', `![cat](attachment:${catId}) ![gone](attachment:${goneId})`)
+  vi.spyOn(useAttachmentsStore(), 'archiveFiles').mockResolvedValue(
+    new Map([[catId, { filename: 'cat.webp', bytes: new Uint8Array([1, 2, 3]) }]])
+  )
+  const { exportAll } = withSetup(useExport).result
+
+  await exportAll()
+
+  const files = await lastZip()
+  expect(files['Inbox/Photos.md']).toContain(`![cat](../attachments/${catId}/cat.webp)`)
+  expect(Object.keys(files)).toContain(`attachments/${catId}/cat.webp`)
+  expect(useExportsStore().notice).toMatchObject({ outcome: 'success', missingImages: 1 })
+})
+
 test('exports a note as Markdown', async () => {
   const id = await noteIn(inboxId, 'Plan', '# Plan\n')
   const { exportNote } = withSetup(useExport).result
