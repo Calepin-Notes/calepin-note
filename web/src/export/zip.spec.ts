@@ -19,6 +19,14 @@ test('adds a directory entry per folder, empty ones included', async () => {
   expect(Object.keys(unzipSync(data)).toSorted()).toEqual(['Work/', 'Work/Empty/', 'Work/Plan.md'])
 })
 
+test('stores the bytes of an image as they are', async () => {
+  const image = new Uint8Array([0x89, 0x50, 0x00, 0xff, 0x0d, 0x0a])
+
+  const data = await zipFiles([{ path: 'attachments/a1/cat.png', content: image }])
+
+  expect(unzipSync(data)['attachments/a1/cat.png']).toEqual(image)
+})
+
 test('keeps line endings byte for byte', async () => {
   const data = await zipFiles([{ path: 'a.md', content: 'one\r\ntwo\n' }])
   expect(unzipText(data)['a.md']).toBe('one\r\ntwo\n')

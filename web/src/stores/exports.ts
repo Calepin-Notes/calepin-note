@@ -13,6 +13,8 @@ export interface ExportNotice {
   outcome: 'success' | 'failure'
   /** Downloaded file, on success. */
   fileName?: string
+  /** Images whose file could not be added to the archive, on success. */
+  missingImages?: number
   /**
    * Technical reason, on failure: never shown as the message itself, only
    * folded under the translated one (« Détails techniques »).
@@ -20,23 +22,26 @@ export interface ExportNotice {
   detail?: string
 }
 
+/** What an export downloaded. */
+export type ExportOutcome = Pick<ExportNotice, 'missingImages'> & { fileName: string }
+
 export const useExportsStore = defineStore('exports', () => {
   const busy = ref(false)
   const notice = ref<ExportNotice | null>(null)
 
   /**
-   * Runs one export (`task` resolves to the downloaded file name, or
+   * Runs one export (`task` resolves to what was downloaded, or
    * `null` when there was nothing to export). Ignored while another runs;
    * a failure is recorded for display, never thrown away silently.
    */
-  async function run(scope: ExportScope, task: () => Promise<string | null>): Promise<void> {
+  async function run(scope: ExportScope, task: () => Promise<ExportOutcome | null>): Promise<void> {
     if (busy.value) return
     busy.value = true
     notice.value = null
     try {
-      const fileName = await task()
+      const outcome = await task()
       notice.value =
-        fileName === null ? { scope, outcome: 'failure' } : { scope, outcome: 'success', fileName }
+        outcome === null ? { scope, outcome: 'failure' } : { scope, outcome: 'success', ...outcome }
     } catch (error) {
       notice.value = {
         scope,

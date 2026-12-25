@@ -2,7 +2,7 @@
   "export": {
     "all": {
       "button": "Export everything",
-      "hint": "ZIP archive of all your notes in Markdown, with a YAML header. Works offline."
+      "hint": "ZIP archive of all your notes in Markdown, with a YAML header and their images. Works offline."
     },
     "note": {
       "markdown": "Export as Markdown",
@@ -14,6 +14,7 @@
     },
     "busy": "Exporting…",
     "success": "Export complete: {fileName}",
+    "missingImages": "{count} image is not in the archive: its file was not found. If you were offline, export again once connected. | {count} images are not in the archive: their files were not found. If you were offline, export again once connected.",
     "failure": "The export failed. Try again.",
     "details": "Technical details",
     "dismiss": "Dismiss",

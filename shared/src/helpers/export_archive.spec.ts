@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { brand } from "../brand.js";
 import type { Note } from "../entities.js";
 import {
-  accountArchiveAttachmentPath,
+  archiveAttachmentPath,
   accountArchiveEntries,
   accountArchiveName,
   accountArchiveNotePath,
@@ -84,12 +84,22 @@ test("puts the Markdown tree under its own folder", () => {
 
 test("files an attachment under its id with a safe name", () => {
   expect(
-    accountArchiveAttachmentPath({ id: "a1", filename: "schéma: 1.png" }),
+    archiveAttachmentPath({ id: "a1", filename: "schéma: 1.png" }),
   ).toBe("attachments/a1/schéma- 1.png");
 });
 
 test("names an attachment without a usable file name", () => {
-  expect(accountArchiveAttachmentPath({ id: "a1", filename: "  " })).toBe(
+  expect(archiveAttachmentPath({ id: "a1", filename: "  " })).toBe(
     "attachments/a1/untitled",
   );
+});
+
+test("keeps the extension of an attachment whose name is cut", () => {
+  const path = archiveAttachmentPath({
+    id: "a1",
+    filename: `${"é".repeat(200)}.webp`,
+  });
+
+  expect(path).toMatch(/^attachments\/a1\/é+\.webp$/);
+  expect(new TextEncoder().encode(path.split("/")[2]).length).toBeLessThanOrEqual(120);
 });

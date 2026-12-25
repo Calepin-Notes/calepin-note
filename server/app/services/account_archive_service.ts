@@ -2,7 +2,7 @@ import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
 import { ZipArchive, type EntryData } from 'archiver'
 import {
-  accountArchiveAttachmentPath,
+  archiveAttachmentPath,
   accountArchiveEntries,
   accountArchiveName,
   zipTimestamp,
@@ -110,7 +110,7 @@ export default class AccountArchiveService {
         logger.warn({ userId, attachmentId: attachment.id }, 'attachment file missing on disk')
         continue
       }
-      const path = accountArchiveAttachmentPath(attachment)
+      const path = archiveAttachmentPath(attachment)
       await appendEntry(archive, bytes, {
         name: path,
         date: zipTimestamp(attachment.updated_at, now),
