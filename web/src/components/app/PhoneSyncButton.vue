@@ -21,7 +21,10 @@ const attachments = useAttachmentsStore()
 const popover = ref<InstanceType<typeof BasePopover> | null>(null)
 
 const stateLabel = computed(() => t(`sync.indicator.${sync.state}`, sync.pendingCount))
-const announcement = useSyncAnnouncement(toRef(sync, 'state'), stateLabel)
+const uploadsText = computed(() =>
+  attachments.failedUploads.length > 0 ? t('sync.uploads.failed', attachments.failedUploads.length) : ''
+)
+const announcement = useSyncAnnouncement(toRef(sync, 'state'), stateLabel, uploadsText)
 const needsAttention = computed(
   () => sync.conflictCount > 0 || sync.failures.length > 0 || attachments.failedUploads.length > 0
 )
@@ -30,9 +33,7 @@ const label = computed(() =>
     t('sync.indicator.button', { state: stateLabel.value }),
     ...(sync.conflictCount > 0 ? [t('sync.indicator.conflicts', sync.conflictCount)] : []),
     ...(sync.failures.length > 0 ? [t('sync.failures.count', sync.failures.length)] : []),
-    ...(attachments.failedUploads.length > 0
-      ? [t('sync.uploads.failed', attachments.failedUploads.length)]
-      : []),
+    ...(uploadsText.value ? [uploadsText.value] : []),
   ].join(', ')
 )
 </script>

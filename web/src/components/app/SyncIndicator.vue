@@ -18,7 +18,8 @@ import SyncFailures from './SyncFailures.vue'
  * maintenant », images still to send, entities and images that could not be
  * synced, and the unresolved conflicts of the whole account, which open the
  * list filtered on them (leaving the workspace, so every conflict counted is
- * listed). Only an offline or error state is announced to screen readers.
+ * listed). Only an offline or error state and refused images are announced
+ * to screen readers.
  */
 interface Props {
   /** Narrow place (the sidebar): the status takes the row and its detail is cut. */
@@ -38,7 +39,10 @@ const navigation = useNavigationStore()
 const layout = useLayoutStore()
 
 const stateLabel = computed(() => t(`sync.indicator.${sync.state}`, sync.pendingCount))
-const announcement = useSyncAnnouncement(toRef(sync, 'state'), stateLabel)
+const uploadsText = computed(() =>
+  attachments.failedUploads.length > 0 ? t('sync.uploads.failed', attachments.failedUploads.length) : ''
+)
+const announcement = useSyncAnnouncement(toRef(sync, 'state'), stateLabel, uploadsText)
 const detail = computed(() => {
   if (sync.syncing) return t('sync.indicator.syncing')
   if (attachments.pendingCount > 0) return t('sync.uploads.pending', attachments.pendingCount)

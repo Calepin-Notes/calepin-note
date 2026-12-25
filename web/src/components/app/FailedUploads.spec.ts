@@ -30,6 +30,14 @@ test('counts the refused images and lists each file with its note', () => {
   ])
 })
 
+test('the list takes the focus, so that the keyboard can scroll it', () => {
+  useAttachmentsStore().failedUploads = uploads
+  const list = mountWithStores(FailedUploads).get('ul')
+
+  expect(list.attributes('tabindex')).toBe('0')
+  expect(list.attributes('aria-label')).toBe('2 images could not be sent')
+})
+
 test('says it is about to go, and sends the images again', async () => {
   const store = useAttachmentsStore()
   store.failedUploads = uploads.slice(0, 1)

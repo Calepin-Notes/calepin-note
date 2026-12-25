@@ -218,3 +218,14 @@ test('a full indicator shows its texts whole, without a tooltip', async () => {
   expect(state.classes()).not.toContain('truncate')
   expect(state.element.nextElementSibling?.hasAttribute('title')).toBe(false)
 })
+
+test('announces the images the server refused', async () => {
+  useAttachmentsStore().failedUploads = [{ id: 'a1', filename: 'cat.webp', noteTitle: 'Plan' }]
+  const wrapper = mountWithStores(SyncIndicator)
+
+  await vi.waitFor(
+    () =>
+      expect(wrapper.get('[data-testid="sync-announcement"]').text()).toMatch(/1 image could not be sent$/),
+    { timeout: 3000 }
+  )
+})

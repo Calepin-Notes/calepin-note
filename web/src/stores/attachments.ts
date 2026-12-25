@@ -8,7 +8,7 @@ import { AttachmentLibrary, AttachmentQuotaError, type AddAttachmentOptions } fr
 import { AttachmentUploader, type AttachmentUploaderOptions } from '@/attachments/uploader'
 import type { LocalDatabase } from '@/db/database'
 import { useLocalDatabase } from '@/db/session'
-import { describeFailedUploads, type FailedUpload } from '@/helpers/attachment_upload'
+import { citesAttachment, describeFailedUploads, type FailedUpload } from '@/helpers/attachment_upload'
 import { blobToDataUri } from '@/helpers/data_uri'
 import { imageMarkdown } from '@/helpers/image_markdown'
 import { ImageRejectedError, type ImageCodec, type ImageRejection } from '@/helpers/image_processing'
@@ -35,10 +35,22 @@ export interface AttachmentsStartOverrides {
   uploader?: Partial<AttachmentUploaderOptions>
 }
 
+/** Every live text that may show an image: an image can be moved to another note, or to a template. */
+async function readTexts(db: LocalDatabase): Promise<string[]> {
+  const rows = [...(await db.notes.toArray()), ...(await db.templates.toArray())]
+  return rows.filter((row) => row.deleted_at === null).map((row) => row.body)
+}
+
 /** Images the server refused, with the title of their note, read live from Dexie. */
 async function readFailedUploads(db: LocalDatabase): Promise<FailedUpload[]> {
   const rows = await db.attachments.where('upload_state').equals('failed').toArray()
-  return describeFailedUploads(rows, await db.notes.bulkGet(rows.map((row) => row.note_id)))
+  const notes = await db.notes.bulkGet(rows.map((row) => row.note_id))
+  // All the texts are read only for an image its own note, still there, no longer shows.
+  const isMoved = rows.some((row, index) => {
+    const note = notes[index]
+    return note?.deleted_at === null && !citesAttachment(note.body, row.id)
+  })
+  return describeFailedUploads(rows, notes, isMoved ? await readTexts(db) : [])
 }
 
 /**

@@ -33,7 +33,12 @@ function retry(): void {
     data-testid="failed-uploads"
   >
     <p class="text-cocoa-soft">{{ t('sync.uploads.explanation') }}</p>
-    <ul class="flex max-h-60 flex-col gap-1 overflow-y-auto">
+    <!-- Focusable: a long list scrolls, with the keyboard too. -->
+    <ul
+      class="flex max-h-60 flex-col gap-1 overflow-y-auto"
+      tabindex="0"
+      :aria-label="t('sync.uploads.failed', attachments.failedUploads.length)"
+    >
       <li
         v-for="item in attachments.failedUploads"
         :key="item.id"

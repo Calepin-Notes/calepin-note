@@ -26,7 +26,12 @@ const sync = useSyncStore()
     data-testid="sync-failures"
   >
     <p class="text-cocoa-soft">{{ t('sync.failures.explanation') }}</p>
-    <ul class="flex flex-col gap-1">
+    <!-- Focusable: a long list scrolls, with the keyboard too. -->
+    <ul
+      class="flex max-h-60 flex-col gap-1 overflow-y-auto"
+      tabindex="0"
+      :aria-label="t('sync.failures.count', sync.failures.length)"
+    >
       <li v-for="item in sync.failures" :key="`${item.entity}:${item.id}`" data-testid="sync-failure">
         <span class="font-semibold">{{ t(`sync.failures.kinds.${item.entity}`) }}</span>
         {{ item.name || t('notes.list.untitled') }}

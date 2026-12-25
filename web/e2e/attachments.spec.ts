@@ -100,6 +100,27 @@ test('lists an image the server refused, still there after a reload, and sends i
   await expect(failed).toHaveCount(0)
 })
 
+test('no longer lists a refused image taken out of the note', async ({ page }) => {
+  const title = `Refused then removed ${Date.now()}`
+  await page.route('**/api/attachments/*', (route) =>
+    route.request().method() === 'PUT'
+      ? route.fulfill({ status: 413, json: { errors: [{ code: 'E_ATTACHMENT_QUOTA_EXCEEDED' }] } })
+      : route.fallback()
+  )
+  await createNote(page, title)
+  await pastePng(content(page), 'holiday.png')
+  const failed = page.getByTestId('failed-uploads')
+  await expect(failed).toBeVisible()
+
+  await content(page).press('ControlOrMeta+a')
+  await content(page).press('Delete')
+  await expect(failed).toHaveCount(0)
+
+  await reopen(page, title)
+  await expect(content(page)).not.toContainText('attachment:')
+  await expect(failed).toHaveCount(0)
+})
+
 test('refuses a file that is not an image and says so', async ({ page }) => {
   await createNote(page, `Refused file ${Date.now()}`)
 

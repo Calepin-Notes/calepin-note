@@ -91,3 +91,14 @@ test('showing the conflicts closes the panel', async () => {
   expect(useNavigationStore().view).toEqual({ kind: 'conflicts' })
   expect(wrapper.find('[data-testid="sync-indicator"]').exists()).toBe(false)
 })
+
+test('announces the images the server refused', async () => {
+  useAttachmentsStore().failedUploads = [{ id: 'a1', filename: 'cat.webp', noteTitle: 'Plan' }]
+  const wrapper = mountWithStores(PhoneSyncButton)
+
+  await vi.waitFor(
+    () =>
+      expect(wrapper.get('[data-testid="sync-announcement"]').text()).toMatch(/1 image could not be sent$/),
+    { timeout: 3000 }
+  )
+})
