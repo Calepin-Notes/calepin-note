@@ -9,3 +9,6 @@ export const invertedOutlineButton = `${button} border-2 border-cream text-cream
 
 /** Backgrounds taken in turn by the items of a list. */
 export const pastels = ['bg-mint', 'bg-lavender', 'bg-rose', 'bg-sun']
+
+/** The Mac app, offered next to the sign-up: of no use on a phone. */
+export const notOnPhones = 'max-sm:hidden'

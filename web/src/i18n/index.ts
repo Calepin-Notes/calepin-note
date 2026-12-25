@@ -1,9 +1,17 @@
 import { createI18n } from 'vue-i18n'
 import { defaultLocale, isLocale, locales, type Locale } from '@calepin/shared'
 import { messages } from '@/locales'
-import { readStoredLocale, writeStoredLocale } from '@/helpers/locale'
+import { localeFromAddress, readStoredLocale, writeStoredLocale } from '@/helpers/locale'
 
-const initialLocale = readStoredLocale(() => localStorage)
+// Before the router reads the address (it loads this module first): the
+// language chosen on the marketing site counts as a choice made here.
+const arrival = localeFromAddress(window.location.href)
+if (arrival) {
+  if (arrival.locale) writeStoredLocale(() => localStorage, arrival.locale)
+  window.history.replaceState(window.history.state, '', arrival.address)
+}
+
+const initialLocale = arrival?.locale ?? readStoredLocale(() => localStorage)
 document.documentElement.lang = initialLocale
 
 export const i18n = createI18n({

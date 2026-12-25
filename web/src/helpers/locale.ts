@@ -1,4 +1,4 @@
-import { defaultLocale, isLocale, type Locale } from '@calepin/shared'
+import { defaultLocale, isLocale, localeQueryKey, type Locale } from '@calepin/shared'
 
 /** Where the device keeps the last language shown. */
 export const LOCALE_STORAGE_KEY = 'app.locale'
@@ -25,4 +25,17 @@ export function writeStoredLocale(storage: () => Storage, locale: Locale): void 
   } catch {
     // Storage blocked or full: nothing to tell the user.
   }
+}
+
+/**
+ * The language asked for by the address (`?lang=fr`: a link of the French
+ * marketing site) and the address without it, so that a reload does not undo
+ * a later choice. `null` when the address says nothing about the language.
+ */
+export function localeFromAddress(address: string): { locale: Locale | null; address: string } | null {
+  const url = new URL(address)
+  const asked = url.searchParams.get(localeQueryKey)
+  if (asked === null) return null
+  url.searchParams.delete(localeQueryKey)
+  return { locale: isLocale(asked) ? asked : null, address: url.href }
 }

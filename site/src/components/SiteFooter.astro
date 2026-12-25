@@ -10,7 +10,7 @@ interface Props {
 
 const { locale } = Astro.props
 const t = messages[locale]
-const links = siteLinks(brand)
+const links = siteLinks(brand, locale)
 ---
 
 <footer class="border-t-2 border-outline">

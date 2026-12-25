@@ -12,6 +12,9 @@ export type Locale = (typeof locales)[number]
 /** Shown until a visitor chooses another one, whatever the browser's or the system's languages. */
 export const defaultLocale: Locale = 'en'
 
+/** Query parameter asking the app for a language: `?lang=fr` on the links of the French site. */
+export const localeQueryKey = 'lang'
+
 export function isLocale(value: unknown): value is Locale {
   return typeof value === 'string' && (locales as readonly string[]).includes(value)
 }

@@ -14,7 +14,7 @@ import AgentScene from './scenes/AgentScene.astro'
 import DevicesScene from './scenes/DevicesScene.astro'
 import KeyboardScene from './scenes/KeyboardScene.astro'
 import ShareScene from './scenes/ShareScene.astro'
-import { invertedButton, invertedOutlineButton, pastels, primaryButton as primary, secondaryButton as secondary } from './buttons'
+import { invertedButton, invertedOutlineButton, notOnPhones, pastels, primaryButton as primary, secondaryButton as secondary } from './buttons'
 import { format, messages } from '../i18n/messages'
 import { siteLinks, sitePath, type Locale } from '../links'
 
@@ -25,7 +25,7 @@ interface Props {
 const { locale } = Astro.props
 const t = messages[locale]
 const scenes = t.scenes
-const links = siteLinks(brand)
+const links = siteLinks(brand, locale)
 const requirements = format(t.hero.requirements, brand)
 ---
 
@@ -39,13 +39,13 @@ const requirements = format(t.hero.requirements, brand)
         <h1 class="mt-6 text-4xl leading-tight font-black text-balance sm:text-5xl md:text-6xl">{t.hero.title}</h1>
         <p class="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-cocoa-soft">{t.hero.lead}</p>
         <div class="mt-8 flex flex-wrap justify-center gap-3">
-          <a href={links.download} class={primary} data-testid="download-macos">
+          <a href={links.signUp} class={primary} data-testid="sign-up">{t.hero.signUp}</a>
+          <a href={links.download} class={`${secondary} ${notOnPhones}`} data-testid="download-macos">
             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
             {t.hero.download}
           </a>
-          <a href={links.app} class={secondary} data-testid="open-web">{t.hero.openWeb}</a>
         </div>
-        <p class="mt-4 text-sm text-cocoa-soft">{requirements}</p>
+        <p class={`mt-4 text-sm text-cocoa-soft ${notOnPhones}`}>{requirements}</p>
       </div>
       <div aria-hidden="true" class="rise mx-auto mt-16 max-w-5xl">
         <HeroScene mock={t.mock} />
@@ -136,8 +136,8 @@ const requirements = format(t.hero.requirements, brand)
         <h2 class="text-3xl font-extrabold">{t.web.title}</h2>
         <p class="mt-3 leading-relaxed text-cocoa-soft">{t.web.text}</p>
         <div class="mt-6 flex flex-wrap gap-3">
-          <a href={links.app} class={primary}>{t.hero.openWeb}</a>
-          <a href={links.signUp} class={secondary}>{t.web.signUp}</a>
+          <a href={links.signUp} class={primary}>{t.web.signUp}</a>
+          <a href={links.app} class={secondary}>{t.hero.openWeb}</a>
         </div>
       </div>
     </section>
@@ -145,8 +145,8 @@ const requirements = format(t.hero.requirements, brand)
     <Faq title={t.faq.title} items={t.faq.items} />
 
     <ClosingBand title={t.cta.title} text={t.cta.text}>
-      <a href={links.download} class={invertedButton}>{t.hero.download}</a>
-      <a href={links.app} class={invertedOutlineButton}>{t.hero.openWeb}</a>
+      <a href={links.signUp} class={invertedButton}>{t.hero.signUp}</a>
+      <a href={links.download} class={`${invertedOutlineButton} ${notOnPhones}`}>{t.hero.download}</a>
     </ClosingBand>
   </main>
 

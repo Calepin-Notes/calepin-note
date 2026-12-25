@@ -1,5 +1,5 @@
 import { beforeEach, expect, test } from 'vitest'
-import { LOCALE_STORAGE_KEY, readStoredLocale, writeStoredLocale } from './locale'
+import { LOCALE_STORAGE_KEY, localeFromAddress, readStoredLocale, writeStoredLocale } from './locale'
 
 const storage = () => localStorage
 const blocked = (): Storage => {
@@ -27,4 +27,22 @@ test('ignores a stored value that is not a language of the app', () => {
 test('works without storage', () => {
   expect(() => writeStoredLocale(blocked, 'fr')).not.toThrow()
   expect(readStoredLocale(blocked)).toBe('en')
+})
+
+test('reads the language of the address and takes it out, keeping the rest', () => {
+  expect(localeFromAddress('https://app.example.com/register?lang=fr&redirect=%2Fhelp#top')).toEqual({
+    locale: 'fr',
+    address: 'https://app.example.com/register?redirect=%2Fhelp#top',
+  })
+})
+
+test('takes an unknown language out of the address without following it', () => {
+  expect(localeFromAddress('https://app.example.com/?lang=de')).toEqual({
+    locale: null,
+    address: 'https://app.example.com/',
+  })
+})
+
+test('leaves an address without a language alone', () => {
+  expect(localeFromAddress('https://app.example.com/register')).toBeNull()
 })
