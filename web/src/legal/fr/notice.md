@@ -1,8 +1,5 @@
 # Mentions légales
 
-> [!WARNING]
-> Contenu provisoire, à compléter avant l'ouverture du service. Les passages entre crochets sont à remplacer.
-
 ## Éditeur
 
 {{name}}, service accessible sur {{domain}}.
@@ -17,7 +14,6 @@ Le service est édité à titre non professionnel. Comme le permet l'article 1-1
 - Hébergeur : Hostinger International Ltd.
 - Adresse : 61 Lordou Vironos Street, 6023 Larnaca, Chypre
 - Emplacement du serveur : France
-- Copie des sauvegardes hors site (chiffrée) : [fournisseur de stockage et pays à compléter]
 
 ## Propriété intellectuelle
 

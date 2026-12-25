@@ -1,8 +1,5 @@
 # Legal notice
 
-> [!WARNING]
-> Provisional content, to be completed before the service opens. Text in square brackets is to be replaced.
-
 ## Publisher
 
 {{name}}, a service available at {{domain}}.
@@ -17,7 +14,6 @@ The service is published on a non-professional basis. As allowed by article 1-1,
 - Host: Hostinger International Ltd.
 - Address: 61 Lordou Vironos Street, 6023 Larnaca, Cyprus
 - Server location: France
-- Off-site backup copy (encrypted): [storage provider and country to be completed]
 
 ## Intellectual property
 

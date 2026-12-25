@@ -93,10 +93,9 @@ test('no file writes the product name or domain itself', () => {
   )
 })
 
-test('the terms and the privacy policy keep no placeholder to complete', async () => {
-  const pages = ['terms', 'privacy'] as const
+test('the legal pages keep no placeholder to complete', async () => {
   const documents = await Promise.all(
-    pages.flatMap((page) => locales.map((locale) => loadLegalDocument(page, locale)))
+    legalPages.flatMap((page) => locales.map((locale) => loadLegalDocument(page, locale)))
   )
 
   const sources = documents.map((document) => document?.source ?? '')
@@ -111,7 +110,6 @@ test('the legal notice gives the publisher and the same contact in both language
   const publishers = documents.map((document) => document?.source.split(/^## /m)[1] ?? '')
   const contacts = publishers.map((section) => section.match(/\(mailto:([^)]+)\)/)?.[1])
 
-  expect(publishers.filter((section) => /à compléter|to be completed/.test(section))).toEqual([])
   expect(contacts[0]).toMatch(/^\S+@\S+$/)
   expect(new Set(contacts).size).toBe(1)
 })
