@@ -7,11 +7,10 @@
 
 {{name}}, a service available at {{domain}}.
 
-- Company or name: [to be completed]
-- Address: [to be completed]
-- Registration: [to be completed]
-- Publication director: [to be completed]
-- Contact: [to be completed]
+- Publisher and publication director: Malo Lebrin, a private individual
+- Contact: [malolebrin@gmail.com](mailto:malolebrin@gmail.com)
+
+The service is published on a non-professional basis. As allowed by article 1-1, II of French law no. 2004-575 of 21 June 2004 on confidence in the digital economy, the publisher's personal address is not published; the host named below holds their identification details.
 
 ## Hosting
 

@@ -7,11 +7,10 @@
 
 {{name}}, service accessible sur {{domain}}.
 
-- Raison sociale ou nom : [à compléter]
-- Adresse : [à compléter]
-- Immatriculation : [à compléter]
-- Directeur de la publication : [à compléter]
-- Contact : [à compléter]
+- Éditeur et directeur de la publication : Malo Lebrin, particulier
+- Contact : [malolebrin@gmail.com](mailto:malolebrin@gmail.com)
+
+Le service est édité à titre non professionnel. Comme le permet l'article 1-1, II de la loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique, l'adresse personnelle de l'éditeur n'est pas publiée ; l'hébergeur indiqué ci-dessous dispose de ses éléments d'identification.
 
 ## Hébergement
 
