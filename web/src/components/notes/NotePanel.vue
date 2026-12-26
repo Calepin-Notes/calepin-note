@@ -57,6 +57,11 @@ const showsShared = computed(() =>
   Boolean(note.value && !note.value.trashed_at && shares.isShared(note.value.id))
 )
 const readOnly = computed(() => Boolean(note.value?.trashed_at))
+/**
+ * Another note is being read while the panel still shows the previous one:
+ * no typing meanwhile, it would go to the wrong note (issue #279).
+ */
+const locked = computed(() => readOnly.value || navigation.currentNote === null)
 /** Nothing typed yet: a template can fill the note (SPEC §8.6). */
 const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: draft.body.value }))
 </script>
@@ -87,7 +92,7 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
       :id="titleId"
       ref="titleInput"
       :value="draft.title.value"
-      :readonly="readOnly"
+      :readonly="locked"
       :maxlength="fieldLimits.title"
       :placeholder="t('notes.list.untitled')"
       class="w-full rounded-control bg-transparent font-display text-2xl font-bold placeholder:text-cocoa-soft"
@@ -100,7 +105,7 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
       :note="note"
       :title="draft.title.value"
       :body="draft.body.value"
-      :read-only="readOnly"
+      :read-only="locked"
       @change="draft.edit({ body: $event })"
     />
   </article>

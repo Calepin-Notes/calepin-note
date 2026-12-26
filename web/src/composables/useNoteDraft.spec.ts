@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { nextTick, ref } from 'vue'
+import { effectScope, nextTick, ref } from 'vue'
 import type { Note } from '@calepin/shared'
 import { buildNote } from '@/helpers/entities'
 import { isStaleDraft, type DraftGuard } from '@/helpers/draft_sync'
@@ -223,4 +223,35 @@ test('tells when every edit is saved', async () => {
   await vi.advanceTimersByTimeAsync(0)
 
   expect(draft.saved.value).toBe(true)
+})
+
+test('keeps a copy of the edits when their save is refused after another note opened', async () => {
+  const keepCopy = vi.fn().mockResolvedValue(undefined)
+  const current = ref<Note | null>(note('a', 'Old', { body: 'Text' }))
+  const draft = useNoteDraft(current, vi.fn().mockResolvedValue(false), { delay: 100, keepCopy })
+
+  draft.edit({ title: 'Typed' })
+  current.value = note('b', 'Other')
+  await nextTick()
+  await vi.advanceTimersByTimeAsync(500)
+
+  expect(keepCopy).toHaveBeenCalledExactlyOnceWith('a', { title: 'Typed', body: 'Text' })
+  expect(draft.title.value).toBe('Other')
+  expect(draft.saved.value).toBe(true)
+})
+
+test('keeps a copy of the edits when their save is refused after the editor closed', async () => {
+  const save = vi.fn().mockResolvedValue(false)
+  const keepCopy = vi.fn().mockResolvedValue(undefined)
+  const scope = effectScope()
+  const draft = scope.run(() =>
+    useNoteDraft(ref<Note | null>(note('a', 'Old')), save, { delay: 100, keepCopy })
+  )
+
+  draft?.edit({ body: 'Last words' })
+  scope.stop()
+  await vi.advanceTimersByTimeAsync(500)
+
+  expect(save).toHaveBeenCalledOnce()
+  expect(keepCopy).toHaveBeenCalledExactlyOnceWith('a', { title: 'Old', body: 'Last words' })
 })
