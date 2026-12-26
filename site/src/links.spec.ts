@@ -4,7 +4,7 @@ import { siteLinks, sitePath } from './links'
 const brand = {
   appDomain: 'app.example.com',
   repository: 'owner/repo',
-  desktopDownloads: { macos: 'App.dmg', windows: 'App.exe', appImage: 'App.AppImage', deb: 'App.deb' },
+  desktopDownloads: { macos: 'App.dmg', macosIntel: 'App-Intel.dmg', windows: 'App.exe', appImage: 'App.AppImage', deb: 'App.deb' },
 } as const
 
 test('opens the web app on its own domain', () => {
@@ -16,6 +16,7 @@ test('downloads the installers of the latest release under their fixed names', (
 
   expect(siteLinks(brand, 'en').downloads).toEqual({
     macos: `${latest}/App.dmg`,
+    macosIntel: `${latest}/App-Intel.dmg`,
     windows: `${latest}/App.exe`,
     appImage: `${latest}/App.AppImage`,
     deb: `${latest}/App.deb`,

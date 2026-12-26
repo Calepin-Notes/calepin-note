@@ -46,6 +46,8 @@ describe("brand", () => {
 
   test("names each desktop download after its system, without spaces", () => {
     expect(brand.desktopDownloads.macos).toMatch(/^[\w.-]+\.dmg$/);
+    expect(brand.desktopDownloads.macosIntel).toMatch(/^[\w.-]+\.dmg$/);
+    expect(brand.desktopDownloads.macosIntel).not.toBe(brand.desktopDownloads.macos);
     expect(brand.desktopDownloads.windows).toMatch(/^[\w.-]+\.exe$/);
     expect(brand.desktopDownloads.appImage).toMatch(/^[\w.-]+\.AppImage$/);
     expect(brand.desktopDownloads.deb).toMatch(/^[\w.-]+\.deb$/);

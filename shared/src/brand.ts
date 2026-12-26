@@ -38,7 +38,9 @@ export const brand = {
    * `releases/latest/download/<name>` always serves the latest one.
    */
   desktopDownloads: {
+    /** Apple silicon. */
     macos: "Calepin-Notes-macOS.dmg",
+    macosIntel: "Calepin-Notes-macOS-Intel.dmg",
     windows: "Calepin-Notes-Windows-setup.exe",
     appImage: "Calepin-Notes-Linux.AppImage",
     deb: "Calepin-Notes-Linux.deb",

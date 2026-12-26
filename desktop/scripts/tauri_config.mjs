@@ -233,7 +233,7 @@ export function deepLinkConfig(brand) {
 
 /** Installers built on each system (`process.platform`); none can be built for another one. */
 const BUNDLE_TARGETS = {
-  // Apple Silicon only for now (issue #117).
+  // For the processor of the Mac, or the one `--target` names (Intel, issue #117).
   darwin: ['dmg'],
   win32: ['nsis'],
   linux: ['appimage', 'deb'],

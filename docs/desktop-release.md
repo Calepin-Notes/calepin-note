@@ -42,17 +42,17 @@ Envoyez aux testeurs le lien et la partie 2 ci-dessous.
 
 ### Limites actuelles
 
-- **Apple Silicon uniquement** (M1 et suivants). Les Mac Intel ne sont pas pris en charge (#117).
+- **Un `.dmg` par processeur** : `_aarch64.dmg` pour les puces Apple (M1 et suivants), `_x64.dmg` pour les Mac Intel. Un build local vise le processeur du Mac ; pour l'autre, `rustup target add x86_64-apple-darwin` puis `pnpm desktop:build --target x86_64-apple-darwin` (fichier dans `target/x86_64-apple-darwin/release/bundle/dmg/`).
 - **Pas de mise à jour automatique** (#116) : pour mettre à jour, on télécharge le nouveau `.dmg` et on remplace l'application. Les notes sont conservées.
 - **Trousseau** : chaque build a une signature différente, donc macOS peut redemander le mot de passe du trousseau après une mise à jour.
 
 ## 2. Installer l'application (à envoyer aux testeurs)
 
-> Il faut un Mac avec une puce Apple (M1 ou plus récent) et un compte sur le serveur.
+> Il faut un Mac sous macOS 12 ou plus récent et un compte sur le serveur.
 
 ### Installer
 
-1. Téléchargez le fichier `.dmg` et ouvrez-le.
+1. Téléchargez le fichier `.dmg` de votre Mac et ouvrez-le : `_aarch64` pour une puce Apple (M1 ou plus récent), `_x64` pour un processeur Intel (menu Pomme › À propos de ce Mac).
 2. Glissez l'application dans le dossier **Applications**.
 3. Éjectez le disque (icône dans le Finder) et supprimez le `.dmg` si vous voulez.
 

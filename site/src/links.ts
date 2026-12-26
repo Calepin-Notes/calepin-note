@@ -2,7 +2,7 @@ import { defaultLocale, localeQueryKey } from '@calepin/shared'
 
 /** The fields of the brand file the links are made of. */
 type Brand = Record<'appDomain' | 'repository', string> & {
-  desktopDownloads: Record<'macos' | 'windows' | 'appImage' | 'deb', string>
+  desktopDownloads: Record<'macos' | 'macosIntel' | 'windows' | 'appImage' | 'deb', string>
 }
 
 export type Locale = 'fr' | 'en'
@@ -37,6 +37,7 @@ export function siteLinks(brand: Brand, locale: Locale) {
     /** Always the installers of the latest release (the release job uploads them under these names). */
     downloads: {
       macos: latest(brand.desktopDownloads.macos),
+      macosIntel: latest(brand.desktopDownloads.macosIntel),
       windows: latest(brand.desktopDownloads.windows),
       appImage: latest(brand.desktopDownloads.appImage),
       deb: latest(brand.desktopDownloads.deb),

@@ -144,7 +144,7 @@ test('the home page leads a newcomer to the sign-up, in the language of the page
   await page.goto('/fr/')
 
   await expect(page.getByTestId('sign-up')).toHaveAttribute('href', `https://${brand.appDomain}/register?lang=fr`)
-  await expect(page.getByTestId('download-macos')).toBeVisible()
+  await expect(page.getByTestId('download')).toBeVisible()
 
   await page.goto('/')
 
@@ -152,18 +152,23 @@ test('the home page leads a newcomer to the sign-up, in the language of the page
 })
 
 test('the download section offers the installers of every system', async ({ page }) => {
-  await page.goto('/#download')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+  await page.getByTestId('download').click()
+  await expect(page.getByTestId('download-macos')).toBeInViewport()
 
   const latest = `https://github.com/${brand.repository}/releases/latest/download`
+  await expect(page.getByTestId('download-macos')).toHaveAttribute('href', `${latest}/${brand.desktopDownloads.macos}`)
+  await expect(page.getByTestId('download-macos-intel')).toHaveAttribute('href', `${latest}/${brand.desktopDownloads.macosIntel}`)
   await expect(page.getByTestId('download-windows')).toHaveAttribute('href', `${latest}/${brand.desktopDownloads.windows}`)
   await expect(page.getByTestId('download-appimage')).toHaveAttribute('href', `${latest}/${brand.desktopDownloads.appImage}`)
   await expect(page.getByTestId('download-deb')).toHaveAttribute('href', `${latest}/${brand.desktopDownloads.deb}`)
 })
 
-test('a phone is offered the sign-up, not the Mac app', async ({ page }) => {
+test('a phone is offered the sign-up, not the desktop app', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
 
   await expect(page.getByTestId('sign-up')).toBeVisible()
-  await expect(page.getByTestId('download-macos')).toBeHidden()
+  await expect(page.getByTestId('download')).toBeHidden()
 })

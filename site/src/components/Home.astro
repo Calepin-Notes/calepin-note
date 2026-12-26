@@ -40,7 +40,7 @@ const requirements = format(t.hero.requirements, brand)
         <p class="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-cocoa-soft">{t.hero.lead}</p>
         <div class="mt-8 flex flex-wrap justify-center gap-3">
           <a href={links.signUp} class={primary} data-testid="sign-up">{t.hero.signUp}</a>
-          <a href={links.downloads.macos} class={`${secondary} ${notOnPhones}`} data-testid="download-macos">
+          <a href="#download" class={`${secondary} ${notOnPhones}`} data-testid="download">
             <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
             {t.hero.download}
           </a>
@@ -120,8 +120,11 @@ const requirements = format(t.hero.requirements, brand)
       <div class="reveal rounded-[24px] border-2 border-outline p-8">
         <h2 class="text-3xl font-extrabold">{t.desktop.title}</h2>
         <p class="mt-3 leading-relaxed text-cocoa-soft">{t.desktop.text}</p>
-        <a href={links.downloads.macos} class={`${primary} mt-6`}>{t.hero.download}</a>
-        <p class="mt-3 text-sm text-cocoa-soft">{requirements}</p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href={links.downloads.macos} class={primary} data-testid="download-macos">{t.desktop.appleSilicon}</a>
+          <a href={links.downloads.macosIntel} class={secondary} data-testid="download-macos-intel">{t.desktop.intel}</a>
+        </div>
+        <p class="mt-3 text-sm text-cocoa-soft">{format(t.desktop.requirements, brand)}</p>
         <details class="mt-6 rounded-card bg-butter p-4">
           <summary class="cursor-pointer font-semibold">{t.desktop.firstLaunchTitle}</summary>
           <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
@@ -161,7 +164,7 @@ const requirements = format(t.hero.requirements, brand)
 
     <ClosingBand title={t.cta.title} text={t.cta.text}>
       <a href={links.signUp} class={invertedButton}>{t.hero.signUp}</a>
-      <a href={links.downloads.macos} class={`${invertedOutlineButton} ${notOnPhones}`}>{t.hero.download}</a>
+      <a href="#download" class={`${invertedOutlineButton} ${notOnPhones}`}>{t.hero.download}</a>
     </ClosingBand>
   </main>
 

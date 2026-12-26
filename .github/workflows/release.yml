@@ -157,8 +157,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Apple Silicon runner; Intel waits for issue #117.
-          - { system: macos, runner: macos-latest }
+          # Two disk images, both built on Apple silicon: one per processor.
+          - { system: macos, runner: macos-latest, target: aarch64-apple-darwin }
+          - { system: macos-intel, runner: macos-latest, target: x86_64-apple-darwin }
           - { system: windows, runner: windows-latest }
           # The oldest Ubuntu with WebKitGTK 4.1: the app then runs on it and on
           # anything newer (glibc).
@@ -175,9 +176,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
+          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: desktop/src-tauri
+          key: ${{ matrix.system }}
       - name: Install the Linux build libraries
         if: matrix.system == 'linux'
         run: |
@@ -185,7 +188,7 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf xdg-utils
       - run: pnpm install --frozen-lockfile
       - name: Build the installers
-        run: pnpm desktop:build
+        run: pnpm desktop:build ${{ matrix.target && format('--target {0}', matrix.target) }}
         env:
           APP_VERSION: ${{ needs.verify.outputs.version }}
           # Empty: the production domain of the brand file.
@@ -194,7 +197,7 @@ jobs:
         with:
           name: desktop-${{ matrix.system }}
           path: |
-            desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            desktop/src-tauri/target/*/release/bundle/dmg/*.dmg
             desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
             desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             desktop/src-tauri/target/release/bundle/deb/*.deb
@@ -224,6 +227,7 @@ jobs:
           TAG: ${{ github.ref_name }}
           # brand.desktopDownloads of shared/src/brand.ts (kept in step by scripts/release.test.mjs).
           MACOS_NAME: Calepin-Notes-macOS.dmg
+          MACOS_INTEL_NAME: Calepin-Notes-macOS-Intel.dmg
           WINDOWS_NAME: Calepin-Notes-Windows-setup.exe
           APPIMAGE_NAME: Calepin-Notes-Linux.AppImage
           DEB_NAME: Calepin-Notes-Linux.deb
@@ -234,7 +238,8 @@ jobs:
           # Also under fixed names: releases/latest/download/<name>, linked by the
           # marketing site, then always serves the latest installer. A missing or
           # second file of a kind stops the release here.
-          cp installers/*.dmg "installers/$MACOS_NAME"
+          cp installers/*_aarch64.dmg "installers/$MACOS_NAME"
+          cp installers/*_x64.dmg "installers/$MACOS_INTEL_NAME"
           cp installers/*-setup.exe "installers/$WINDOWS_NAME"
           cp installers/*.AppImage "installers/$APPIMAGE_NAME"
           cp installers/*.deb "installers/$DEB_NAME"
@@ -247,7 +252,7 @@ jobs:
           # failed to deploy has no release, its commits belong in these notes.
           PREVIOUS="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')"
           {
-            echo "Installers below: \`.dmg\` for macOS (Apple Silicon), \`-setup.exe\` for Windows,"
+            echo "Installers below: \`_aarch64.dmg\` (Apple silicon) or \`_x64.dmg\` (Intel) for macOS, \`-setup.exe\` for Windows,"
             echo "\`.AppImage\` or \`.deb\` for Linux. The app is not signed yet:"
             echo "first launch explained in [docs/desktop-release.md](https://github.com/$GH_REPO/blob/$TAG/docs/desktop-release.md#2-installer-lapplication-à-envoyer-aux-testeurs)."
             echo

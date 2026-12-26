@@ -42,17 +42,17 @@ Send testers the link and part 2 below.
 
 ### Current limits
 
-- **Apple Silicon only** (M1 and later). Intel Macs are not supported (#117).
+- **One `.dmg` per processor**: `_aarch64.dmg` for Apple silicon (M1 and later), `_x64.dmg` for Intel Macs. A local build targets the Mac's own processor; for the other one, `rustup target add x86_64-apple-darwin` then `pnpm desktop:build --target x86_64-apple-darwin` (file in `target/x86_64-apple-darwin/release/bundle/dmg/`).
 - **No automatic update** (#116): to update, download the new `.dmg` and replace the app. Notes are kept.
 - **Keychain**: each build has a different signature, so macOS may ask for the keychain password again after an update.
 
 ## 2. Installing the app (send this to testers)
 
-> You need a Mac with Apple silicon (M1 or later) and an account on the server.
+> You need a Mac on macOS 12 or later and an account on the server.
 
 ### Install
 
-1. Download the `.dmg` file and open it.
+1. Download the `.dmg` file of your Mac and open it: `_aarch64` for Apple silicon (M1 or later), `_x64` for an Intel processor (Apple menu › About This Mac).
 2. Drag the app to the **Applications** folder.
 3. Eject the disk (icon in the Finder) and delete the `.dmg` if you like.
 

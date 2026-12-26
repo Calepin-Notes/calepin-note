@@ -68,7 +68,7 @@ Prérequis sur le Mac : outils en ligne de commande Xcode (`xcode-select --insta
 
 **Premier lancement d'un `.dmg` téléchargé** : l'application n'est pas encore signée par un compte Apple Developer, macOS la bloque donc une fois. Ouvrir l'application, fermer l'avertissement, puis aller dans **Réglages Système › Confidentialité et sécurité** et cliquer sur **« Ouvrir quand même »**. Si macOS la déclare « endommagée » : `xattr -dr com.apple.quarantine "/Applications/Calepin Notes.app"`.
 
-Limites actuelles : Apple Silicon uniquement, pas de mise à jour automatique (réinstaller le `.dmg`), pas de temps réel entre appareils (synchronisation périodique). Détails et fonctionnement : `desktop/README.md`.
+Limites actuelles : pas de mise à jour automatique (réinstaller le `.dmg`), pas de temps réel entre appareils (synchronisation périodique). Détails et fonctionnement : `desktop/README.md`.
 
 ## Site de présentation
 

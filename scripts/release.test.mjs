@@ -254,7 +254,8 @@ test('the release job also publishes each installer under the fixed name the sit
   const release = workflowJobs().release
 
   for (const [key, variable, pattern] of [
-    ['macos', 'MACOS_NAME', '*.dmg'],
+    ['macos', 'MACOS_NAME', '*_aarch64.dmg'],
+    ['macosIntel', 'MACOS_INTEL_NAME', '*_x64.dmg'],
     ['windows', 'WINDOWS_NAME', '*-setup.exe'],
     ['appImage', 'APPIMAGE_NAME', '*.AppImage'],
     ['deb', 'DEB_NAME', '*.deb'],
@@ -269,7 +270,8 @@ test('the release job also publishes each installer under the fixed name the sit
 test('the release workflow builds the installers of every system', () => {
   const { desktop } = workflowJobs()
 
-  assert.match(desktop, /system: macos, runner: macos-latest/)
+  assert.match(desktop, /system: macos, runner: macos-latest, target: aarch64-apple-darwin/)
+  assert.match(desktop, /system: macos-intel, runner: macos-latest, target: x86_64-apple-darwin/)
   assert.match(desktop, /system: windows, runner: windows-latest/)
   assert.match(desktop, /system: linux, runner: ubuntu-22\.04/)
 })

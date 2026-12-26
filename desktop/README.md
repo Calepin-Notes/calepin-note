@@ -375,8 +375,10 @@ on macOS, NSIS `-setup.exe` on Windows (per user, English and French, unsigned),
 glibc at least as recent as the build machine's, so releases are built on the
 oldest supported Ubuntu (22.04).
 
-The disk image targets the Mac it is built
-on (Apple Silicon on a recent Mac; Intel and universal builds: #117).
+The disk image targets the processor of the Mac it is built on. For an Intel
+one from Apple silicon: `rustup target add x86_64-apple-darwin`, then
+`pnpm desktop:build --target x86_64-apple-darwin` (written under
+`target/x86_64-apple-darwin/release/bundle/`). A release publishes both.
 
 A release (`pnpm release`, `.github/workflows/release.yml`, guide in
 `docs/release.en.md`) runs the same build on a runner of each system, with the

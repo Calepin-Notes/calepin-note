@@ -28,9 +28,9 @@ const fr = {
     title: 'Vos notes Markdown, partout, même hors ligne.',
     lead: 'Écrivez en Markdown, retrouvez tout en un raccourci, continuez sans réseau : vos notes se synchronisent dès que vous êtes en ligne. Et vos agents IA y retrouvent le contexte de vos projets.',
     signUp: 'Créer un compte gratuit',
-    download: 'Télécharger pour macOS',
+    download: 'Télécharger l’app',
     openWeb: 'Ouvrir la version web',
-    requirements: 'macOS {macos} ou plus récent, Mac avec puce Apple (M1 ou plus récent).',
+    requirements: 'macOS {macos} ou plus récent. Windows et Linux en bêta.',
   },
   mock: {
     sidebar: {
@@ -192,6 +192,9 @@ const fr = {
   },
   desktop: {
     title: "L'app Mac",
+    appleSilicon: 'Mac avec puce Apple',
+    intel: 'Mac Intel',
+    requirements: 'macOS {macos} ou plus récent. Puce Apple : M1 ou plus récent. Pour savoir : menu Pomme › À propos de ce Mac.',
     text: 'Une fenêtre à part, une icône dans la barre des menus, un raccourci global pour noter une idée sans quitter ce que vous faites.',
     firstLaunchTitle: 'Premier lancement',
     firstLaunch: [
@@ -285,9 +288,9 @@ const en: Messages = {
     title: 'Your Markdown notes, everywhere, even offline.',
     lead: 'Write in Markdown, find anything with one shortcut, keep going without a network: your notes sync as soon as you are back online. And your AI agents find the context of your projects there.',
     signUp: 'Create a free account',
-    download: 'Download for macOS',
+    download: 'Download the app',
     openWeb: 'Open the web app',
-    requirements: 'macOS {macos} or later, Mac with Apple silicon (M1 or later).',
+    requirements: 'macOS {macos} or later. Windows and Linux in beta.',
   },
   mock: {
     sidebar: {
@@ -449,6 +452,9 @@ const en: Messages = {
   },
   desktop: {
     title: 'The Mac app',
+    appleSilicon: 'Mac with Apple silicon',
+    intel: 'Intel Mac',
+    requirements: 'macOS {macos} or later. Apple silicon: M1 or later. To find out: Apple menu › About This Mac.',
     text: 'A window of its own, an icon in the menu bar, a global shortcut to jot down an idea without leaving what you are doing.',
     firstLaunchTitle: 'First launch',
     firstLaunch: [
