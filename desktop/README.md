@@ -359,21 +359,28 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
 pnpm dev                 # server on :3333 (in another terminal)
 pnpm desktop:dev         # the app in a window, hot reload, talks to localhost:3333
 
-pnpm desktop:build       # .dmg for https://<brand.domain>
-VITE_SERVER_URL=http://localhost:3333 pnpm desktop:build   # .dmg for another server
+pnpm desktop:build       # installers of this system, for https://<brand.appDomain>
+VITE_SERVER_URL=http://localhost:3333 pnpm desktop:build   # for another server
 
 pnpm --filter desktop test    # configuration tests (node --test)
 (cd desktop/src-tauri && cargo test)   # Rust unit tests (tray, global shortcuts, server requests, cookie jar, local server)
 pnpm --filter desktop icons   # regenerate src-tauri/icons from the logo kit tile
 ```
 
-The disk image is written to
-`desktop/src-tauri/target/release/bundle/dmg/`. It targets the Mac it is built
+The installers are written to `desktop/src-tauri/target/release/bundle/`, each
+system building its own (`bundleTargets` in `scripts/tauri_config.mjs`): `.dmg`
+on macOS, NSIS `-setup.exe` on Windows (per user, English and French, unsigned),
+`.AppImage` and `.deb` on Linux. On Linux the build needs
+`libwebkit2gtk-4.1-dev librsvg2-dev patchelf xdg-utils`; the app then needs a
+glibc at least as recent as the build machine's, so releases are built on the
+oldest supported Ubuntu (22.04).
+
+The disk image targets the Mac it is built
 on (Apple Silicon on a recent Mac; Intel and universal builds: #117).
 
 A release (`pnpm release`, `.github/workflows/release.yml`, guide in
-`docs/release.en.md`) runs the same build on a macOS runner, with the version
-of its tag (`APP_VERSION`), and publishes the `.dmg`.
+`docs/release.en.md`) runs the same build on a runner of each system, with the
+version of its tag (`APP_VERSION`), and publishes the installers.
 
 ## First launch of an unsigned build
 
@@ -407,7 +414,7 @@ not a macOS "template" image (the brand forbids recolouring the logo).
 ## Not checked in CI
 
 The Rust project (and its `cargo test`), the window (and its full screen), the tray icon, the
-global shortcuts, the keychain, the URL scheme registration, the local HTTP server, the user files' scheme and the `.dmg`
+global shortcuts, the keychain, the URL scheme registration, the local HTTP server, the user files' scheme and the installers
 are not built by the pull
 request CI. What is tested: the transport, its CSRF handling, the message
 format and streaming of `api_fetch` and the real-time stream read through it

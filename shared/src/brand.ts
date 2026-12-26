@@ -34,10 +34,15 @@ export const brand = {
   /** GitHub repository (owner/name) whose releases hold the desktop app. */
   repository: "Calepin-Notes/calepin-note",
   /**
-   * Fixed name under which every release also publishes the macOS disk
-   * image, so `releases/latest/download/<name>` always serves the latest one.
+   * Fixed names under which every release also publishes its installers, so
+   * `releases/latest/download/<name>` always serves the latest one.
    */
-  desktopDownloadName: "Calepin-Notes-macOS.dmg",
+  desktopDownloads: {
+    macos: "Calepin-Notes-macOS.dmg",
+    windows: "Calepin-Notes-Windows-setup.exe",
+    appImage: "Calepin-Notes-Linux.AppImage",
+    deb: "Calepin-Notes-Linux.deb",
+  },
   /** Oldest macOS the desktop app runs on (bundle setting, shown on the site). */
   desktopMinimumSystemVersion: "12.0",
   /** Default sender for transactional e-mails. */

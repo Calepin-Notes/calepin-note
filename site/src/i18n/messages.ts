@@ -202,6 +202,19 @@ const fr = {
     ],
     allReleases: 'Toutes les versions',
   },
+  otherSystems: {
+    title: 'Windows et Linux (bêta)',
+    text: 'La même application, en version de test : dites-nous ce qui ne va pas.',
+    windows: 'Windows (.exe)',
+    appImage: 'Linux (AppImage)',
+    deb: 'Debian, Ubuntu (.deb)',
+    firstLaunchTitle: 'Premier lancement',
+    firstLaunch: [
+      'Windows : l’installateur n’est pas encore signé. Si SmartScreen s’affiche, cliquez sur Informations complémentaires, puis sur Exécuter quand même.',
+      'AppImage : rendez le fichier exécutable (Propriétés › Permissions), puis ouvrez-le.',
+      '.deb : ouvrez-le avec votre logithèque. Il faut Ubuntu 22.04, Debian 12 ou plus récent.',
+    ],
+  },
   web: {
     title: 'Ou directement dans le navigateur',
     text: 'Rien à installer : créez un compte et commencez à écrire. La version web marche aussi hors ligne une fois ouverte.',
@@ -228,7 +241,7 @@ const fr = {
       },
       {
         question: 'Et sur Windows, Linux ou téléphone ?',
-        answer: 'L’app de bureau existe pour macOS pour l’instant. Partout ailleurs, la version web s’installe comme une app depuis le navigateur et marche hors ligne.',
+        answer: 'L’app de bureau existe aussi pour Windows et Linux, en bêta. Sur téléphone, la version web s’installe comme une app depuis le navigateur et marche hors ligne.',
       },
       {
         question: 'Pourquoi macOS bloque-t-il l’app au premier lancement ?',
@@ -446,6 +459,19 @@ const en: Messages = {
     ],
     allReleases: 'All versions',
   },
+  otherSystems: {
+    title: 'Windows and Linux (beta)',
+    text: 'The same app, as a test version: tell us what goes wrong.',
+    windows: 'Windows (.exe)',
+    appImage: 'Linux (AppImage)',
+    deb: 'Debian, Ubuntu (.deb)',
+    firstLaunchTitle: 'First launch',
+    firstLaunch: [
+      'Windows: the installer is not signed yet. If SmartScreen shows up, click More info, then Run anyway.',
+      'AppImage: make the file executable (Properties › Permissions), then open it.',
+      '.deb: open it with your software center. It needs Ubuntu 22.04, Debian 12 or later.',
+    ],
+  },
   web: {
     title: 'Or right in the browser',
     text: 'Nothing to install: create an account and start writing. Once opened, the web app works offline too.',
@@ -472,7 +498,7 @@ const en: Messages = {
       },
       {
         question: 'What about Windows, Linux or phones?',
-        answer: 'The desktop app is macOS only for now. Everywhere else, the web app installs like an app from the browser and works offline.',
+        answer: 'The desktop app also exists for Windows and Linux, in beta. On a phone, the web app installs like an app from the browser and works offline.',
       },
       {
         question: 'Why does macOS block the app on first launch?',

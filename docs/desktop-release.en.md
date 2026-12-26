@@ -84,3 +84,18 @@ Download the new `.dmg`, quit the app (menu bar icon › Quit, or Cmd+Q), then d
 ### Close or quit
 
 Closing the window does not quit the app: it stays in the menu bar, ready to use. To quit, use the menu bar icon › Quit, or Cmd+Q.
+
+## 3. Windows and Linux (beta, send this to testers)
+
+The files are on the release page, next to the `.dmg`. These versions have not been tried out the way the macOS one has.
+
+### Windows
+
+You need 64-bit Windows 10 or 11. Open the `-setup.exe` file: the app installs for your account, without administrator rights. The installer is not signed: if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**. If WebView2 is missing (it comes with Windows 11), the installer downloads it. To update, run the new installer.
+
+### Linux
+
+You need a 64-bit (x86-64) system, Ubuntu 22.04, Debian 12 or later.
+
+- **`.deb`**: `sudo apt install ./<file>.deb`. To update, do it again with the new file.
+- **`.AppImage`**: `chmod +x <file>.AppImage`, then open it. Nothing is installed; to update, replace the file. If it does not open and mentions FUSE, install `libfuse2` (`libfuse2t64` since Ubuntu 24.04).

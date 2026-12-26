@@ -1,7 +1,9 @@
 import { defaultLocale, localeQueryKey } from '@calepin/shared'
 
 /** The fields of the brand file the links are made of. */
-type Brand = Record<'appDomain' | 'repository' | 'desktopDownloadName', string>
+type Brand = Record<'appDomain' | 'repository', string> & {
+  desktopDownloads: Record<'macos' | 'windows' | 'appImage' | 'deb', string>
+}
 
 export type Locale = 'fr' | 'en'
 
@@ -26,13 +28,19 @@ export function siteLinks(brand: Brand, locale: Locale) {
   const language = locale === defaultLocale ? '' : `?${localeQueryKey}=${locale}`
   const app = (path: string) => `https://${brand.appDomain}${path}${language}`
   const repository = `https://github.com/${brand.repository}`
+  const latest = (name: string) => `${repository}/releases/latest/download/${name}`
   return {
     /** The web app: the notes, or the sign-in page. */
     app: app('/'),
     /** Sign-up page of the web app. */
     signUp: app('/register'),
-    /** Always the disk image of the latest release (the release job uploads it under this name). */
-    download: `${repository}/releases/latest/download/${brand.desktopDownloadName}`,
+    /** Always the installers of the latest release (the release job uploads them under these names). */
+    downloads: {
+      macos: latest(brand.desktopDownloads.macos),
+      windows: latest(brand.desktopDownloads.windows),
+      appImage: latest(brand.desktopDownloads.appImage),
+      deb: latest(brand.desktopDownloads.deb),
+    },
     /** Every release, with its notes. */
     releases: `${repository}/releases`,
     repository,

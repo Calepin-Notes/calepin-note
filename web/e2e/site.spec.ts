@@ -151,6 +151,15 @@ test('the home page leads a newcomer to the sign-up, in the language of the page
   await expect(page.getByTestId('sign-up')).toHaveAttribute('href', `https://${brand.appDomain}/register`)
 })
 
+test('the download section offers the installers of every system', async ({ page }) => {
+  await page.goto('/#download')
+
+  const latest = `https://github.com/${brand.repository}/releases/latest/download`
+  await expect(page.getByTestId('download-windows')).toHaveAttribute('href', `${latest}/${brand.desktopDownloads.windows}`)
+  await expect(page.getByTestId('download-appimage')).toHaveAttribute('href', `${latest}/${brand.desktopDownloads.appImage}`)
+  await expect(page.getByTestId('download-deb')).toHaveAttribute('href', `${latest}/${brand.desktopDownloads.deb}`)
+})
+
 test('a phone is offered the sign-up, not the Mac app', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')

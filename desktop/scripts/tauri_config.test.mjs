@@ -245,11 +245,32 @@ test('opens the policy to the web dev server in development only', () => {
 })
 
 test('bundles an ad hoc signed disk image for macOS 12 and later', () => {
-  const { bundle } = config()
+  const { bundle } = config({ platform: 'darwin' })
 
   assert.deepEqual(bundle.targets, ['dmg'])
   assert.equal(bundle.macOS.signingIdentity, '-')
   assert.equal(bundle.macOS.minimumSystemVersion, brand.desktopMinimumSystemVersion)
+})
+
+test('bundles a per-user installer in English and French for Windows', () => {
+  const { bundle } = config({ platform: 'win32' })
+
+  assert.deepEqual(bundle.targets, ['nsis'])
+  assert.deepEqual(bundle.windows.nsis, { installMode: 'currentUser', languages: ['English', 'French'] })
+})
+
+test('bundles an AppImage and a Debian package for Linux', () => {
+  assert.deepEqual(config({ platform: 'linux' }).bundle.targets, ['appimage', 'deb'])
+})
+
+test('refuses a system without an installer', () => {
+  assert.throws(() => config({ platform: 'freebsd' }), /no installer for this system: freebsd/)
+})
+
+test('names the program after the brand, except in the macOS bundle already published', () => {
+  assert.equal(config({ platform: 'linux' }).mainBinaryName, brand.slug)
+  assert.equal(config({ platform: 'win32' }).mainBinaryName, brand.slug)
+  assert.equal(config({ platform: 'darwin' }).mainBinaryName, undefined)
 })
 
 test('bundles icons that exist', () => {
