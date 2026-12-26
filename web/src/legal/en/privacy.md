@@ -35,13 +35,12 @@ Your AI provider key stays on your device: it is never sent to nor stored on our
 
 - Hosting: Hostinger International Ltd. (Cyprus); the server that stores your data is located in France.
 - Transactional e-mails (address verification, password reset, address change, account deletion): Resend (Plus Five Five, Inc., San Francisco, United States), which only receives your e-mail address and the content of these messages, and stores them in the United States. This transfer outside the European Union is covered by the European Commission's standard contractual clauses, included in Resend's data processing agreement, and by its certification under the EU–U.S. Data Privacy Framework.
-- Off-site backup copy, encrypted before it is sent (the provider cannot read it): storage provider and country given in the [legal notice](/legal/notice).
 
 ## Retention
 
 - Your data is kept as long as your account exists.
 - Notes in the trash stay there until you delete them for good.
-- The database and attachments are backed up every night. We keep the 7 latest daily backups and those of the last 4 Sundays, about 5 weeks in all. An encrypted copy is kept off the server (see Recipients).
+- The database and attachments are backed up every night. We keep the 7 latest daily backups and those of the last 4 Sundays, about 5 weeks in all.
 - After an account is deleted, its data may remain in these backups until they rotate out, about 5 weeks at most; they are only used to restore the service after an incident.
 
 ## Your rights

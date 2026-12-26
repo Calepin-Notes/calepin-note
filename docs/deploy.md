@@ -65,7 +65,7 @@ Copiez la valeur affichée dans `APP_KEY=`. Gardez-la aussi dans votre gestionna
 
 **Valeur contenant un `$`** : Docker Compose remplace `$…` dans `.env.prod`. Mettez une telle valeur entre apostrophes : `SMTP_PASSWORD='a$b'`.
 
-**Mentions légales** : avant d'ouvrir le service, complétez `web/src/legal/fr/notice.md` et `web/src/legal/en/notice.md` : identité de l'éditeur (nom ou raison sociale, adresse, immatriculation, directeur de la publication, contact), fournisseur de stockage S3 des copies hors site et son pays (voir [§ 7](#7-sauvegardes)), puis retirez l'encadré « Contenu provisoire ». Ces pages sont intégrées à l'image : après chaque modification, reconstruisez-la (`dc up -d --build`). Les conditions d'utilisation et la politique de confidentialité décrivent un hébergement chez Hostinger en France et des e-mails envoyés par Resend : adaptez-les si votre installation diffère.
+**Mentions légales** : avant d'ouvrir le service, vérifiez `web/src/legal/fr/notice.md` et `web/src/legal/en/notice.md` : identité et contact de l'éditeur, hébergeur. Si vous activez les copies hors site (voir [§ 7](#7-sauvegardes)), ajoutez-y le fournisseur de stockage et son pays, et mentionnez cette copie dans `privacy.md` (destinataires et durées de conservation). Ces pages sont intégrées à l'image : après chaque modification, reconstruisez-la (`dc up -d --build`). Les conditions d'utilisation et la politique de confidentialité décrivent un hébergement chez Hostinger en France et des e-mails envoyés par Resend : adaptez-les si votre installation diffère.
 
 Puis démarrez tout :
 

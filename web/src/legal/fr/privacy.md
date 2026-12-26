@@ -35,13 +35,12 @@ La clé de votre fournisseur d'IA reste sur votre appareil : elle n'est jamais e
 
 - Hébergement : Hostinger International Ltd. (Chypre) ; le serveur qui stocke vos données est situé en France.
 - E-mails transactionnels (vérification d'adresse, réinitialisation du mot de passe, changement d'adresse, suppression du compte) : Resend (Plus Five Five, Inc., San Francisco, États-Unis), qui ne reçoit que votre adresse e-mail et le contenu de ces messages, et les conserve aux États-Unis. Ce transfert hors de l'Union européenne est encadré par les clauses contractuelles types de la Commission européenne, prévues par le contrat de sous-traitance de Resend, et par sa certification au Data Privacy Framework UE–États-Unis.
-- Copie de sauvegarde hors site, chiffrée avant envoi (le fournisseur ne peut pas la lire) : fournisseur de stockage et pays indiqués dans les [mentions légales](/legal/notice).
 
 ## Durées de conservation
 
 - Vos données sont conservées tant que votre compte existe.
 - Les notes placées dans la corbeille y restent jusqu'à ce que vous les supprimiez définitivement.
-- Une sauvegarde de la base de données et des pièces jointes est faite chaque nuit. Nous gardons les 7 dernières sauvegardes quotidiennes et celles des 4 derniers dimanches, soit environ 5 semaines. Une copie chiffrée est conservée hors du serveur (voir Destinataires).
+- Une sauvegarde de la base de données et des pièces jointes est faite chaque nuit. Nous gardons les 7 dernières sauvegardes quotidiennes et celles des 4 derniers dimanches, soit environ 5 semaines.
 - Après la suppression d'un compte, ses données peuvent rester dans ces sauvegardes jusqu'à leur rotation, soit au plus environ 5 semaines ; elles ne servent qu'en cas de restauration après un incident.
 
 ## Vos droits
