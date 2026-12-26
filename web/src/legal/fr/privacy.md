@@ -1,6 +1,6 @@
 # Politique de confidentialité
 
-Dernière mise à jour : 18 décembre 2026.
+Dernière mise à jour : 26 décembre 2026.
 
 ## Responsable du traitement
 
@@ -35,6 +35,7 @@ La clé de votre fournisseur d'IA reste sur votre appareil : elle n'est jamais e
 
 - Hébergement : Hostinger International Ltd. (Chypre) ; le serveur qui stocke vos données est situé en France.
 - E-mails transactionnels (vérification d'adresse, réinitialisation du mot de passe, changement d'adresse, suppression du compte) : Resend (Plus Five Five, Inc., San Francisco, États-Unis), qui ne reçoit que votre adresse e-mail et le contenu de ces messages, et les conserve aux États-Unis. Ce transfert hors de l'Union européenne est encadré par les clauses contractuelles types de la Commission européenne, prévues par le contrat de sous-traitance de Resend, et par sa certification au Data Privacy Framework UE–États-Unis.
+- Mises à jour de l'application de bureau : l'application demande à GitHub (GitHub, Inc., États-Unis), qui héberge les nouvelles versions, s'il en existe une. GitHub reçoit alors votre adresse IP, mais aucune donnée de votre compte ni de vos notes.
 
 ## Durées de conservation
 

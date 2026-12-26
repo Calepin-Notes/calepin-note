@@ -43,7 +43,7 @@ Envoyez aux testeurs le lien et la partie 2 ci-dessous.
 ### Limites actuelles
 
 - **Un `.dmg` par processeur** : `_aarch64.dmg` pour les puces Apple (M1 et suivants), `_x64.dmg` pour les Mac Intel. Un build local vise le processeur du Mac ; pour l'autre, `rustup target add x86_64-apple-darwin` puis `pnpm desktop:build --target x86_64-apple-darwin` (fichier dans `target/x86_64-apple-darwin/release/bundle/dmg/`).
-- **Pas de mise à jour automatique** (#116) : pour mettre à jour, on télécharge le nouveau `.dmg` et on remplace l'application. Les notes sont conservées.
+- **Mises à jour automatiques** : seulement pour les versions publiées avec la [clé de signature](release.md#clé-de-signature-des-mises-à-jour). Une version installée avant, et un build local, se mettent à jour à la main. Le `.deb` aussi (#284).
 - **Trousseau** : chaque build a une signature différente, donc macOS peut redemander le mot de passe du trousseau après une mise à jour.
 
 ## 2. Installer l'application (à envoyer aux testeurs)
@@ -79,7 +79,9 @@ L'application range votre session dans le trousseau de macOS. Après une mise à
 
 ### Mettre à jour
 
-Téléchargez le nouveau `.dmg`, quittez l'application (icône dans la barre des menus › Quitter, ou Cmd+Q), puis glissez la nouvelle version dans Applications et choisissez **Remplacer**. Vos notes ne sont pas perdues : elles sont sur le serveur et dans les données de l'application. Il faudra peut-être refaire « Ouvrir quand même » et autoriser le trousseau.
+L'application se met à jour seule : elle télécharge la nouvelle version pendant que vous travaillez et l'installe quand vous la quittez. Vous la retrouvez à jour au lancement suivant, sans refaire « Ouvrir quand même ». Il faut que l'application soit dans Applications, pas ouverte depuis le disque du `.dmg`.
+
+Pour le faire à la main : téléchargez le nouveau `.dmg`, quittez l'application (icône dans la barre des menus › Quitter, ou Cmd+Q), puis glissez la nouvelle version dans Applications et choisissez **Remplacer**. Vos notes ne sont pas perdues : elles sont sur le serveur et dans les données de l'application. Il faudra peut-être refaire « Ouvrir quand même » et autoriser le trousseau.
 
 ### Fermer ou quitter
 
@@ -91,11 +93,11 @@ Les fichiers sont sur la page de la release, à côté du `.dmg`. Ces versions n
 
 ### Windows
 
-Il faut Windows 10 ou 11, 64 bits. Ouvrez le fichier `-setup.exe` : l'application s'installe pour votre compte, sans droits d'administrateur. L'installateur n'est pas signé : si SmartScreen affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**. S'il manque WebView2 (fourni avec Windows 11), l'installateur le télécharge. Pour mettre à jour, lancez le nouvel installateur.
+Il faut Windows 10 ou 11, 64 bits. Ouvrez le fichier `-setup.exe` : l'application s'installe pour votre compte, sans droits d'administrateur. L'installateur n'est pas signé : si SmartScreen affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**. S'il manque WebView2 (fourni avec Windows 11), l'installateur le télécharge. L'application se met ensuite à jour seule, quand vous la quittez ; vous pouvez aussi lancer le nouvel installateur.
 
 ### Linux
 
 Il faut un système 64 bits (x86-64), Ubuntu 22.04, Debian 12 ou plus récent.
 
 - **`.deb`** : `sudo apt install ./<fichier>.deb`. Pour mettre à jour, refaites-le avec le nouveau fichier.
-- **`.AppImage`** : `chmod +x <fichier>.AppImage`, puis ouvrez-le. Rien n'est installé ; pour mettre à jour, remplacez le fichier. S'il ne s'ouvre pas et parle de FUSE, installez `libfuse2` (`libfuse2t64` depuis Ubuntu 24.04).
+- **`.AppImage`** : `chmod +x <fichier>.AppImage`, puis ouvrez-le. Rien n'est installé ; le fichier est remplacé par la nouvelle version quand vous quittez l'application. S'il ne s'ouvre pas et parle de FUSE, installez `libfuse2` (`libfuse2t64` depuis Ubuntu 24.04).

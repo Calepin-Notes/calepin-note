@@ -231,6 +231,38 @@ export function deepLinkConfig(brand) {
   return { desktop: { schemes: [brand.urlScheme] } }
 }
 
+/** Name of the update feed among the files of a release (scripts/desktop_updates.mjs). */
+export const UPDATE_FEED = 'latest.json'
+
+/**
+ * Whether the app updates itself (issue #116, src-tauri/src/updates.rs):
+ * `{ publicKey }` when the release workflow gives both halves of the signing
+ * key, else null, for a build that never replaces itself. The private one is
+ * read by the Tauri CLI alone; one half without the other is a mistake.
+ */
+export function resolveUpdates({ publicKey, privateKey, dev }) {
+  const key = (publicKey ?? '').trim()
+  const signed = (privateKey ?? '').trim() !== ''
+  if (dev || (!key && !signed)) return null
+  if (!key || !signed) {
+    throw new Error('Set both DESKTOP_UPDATE_PUBLIC_KEY and TAURI_SIGNING_PRIVATE_KEY, or neither: see docs/release.md')
+  }
+  return { publicKey: key }
+}
+
+/** Where the app looks for updates: the feed of the latest GitHub release. */
+function updaterConfig(brand, { publicKey }) {
+  return {
+    pubkey: publicKey,
+    endpoints: [`https://github.com/${brand.repository}/releases/latest/download/${UPDATE_FEED}`],
+    // An older package, though validly signed, never passes for a new version.
+    requireSignedVersion: true,
+    // A progress bar and no question, for an update installed at launch; the
+    // one installed when quitting shows nothing (updates.rs).
+    windows: { installMode: 'passive' },
+  }
+}
+
 /** Installers built on each system (`process.platform`); none can be built for another one. */
 const BUNDLE_TARGETS = {
   // For the processor of the Mac, or the one `--target` names (Intel, issue #117).
@@ -245,8 +277,11 @@ export function bundleTargets(platform) {
   return targets
 }
 
-/** The whole tauri.conf.json, for a build on `platform`. */
-export function buildTauriConfig(brand, { serverUrl, version, dev = false, platform = process.platform }) {
+/** The whole tauri.conf.json, for a build on `platform`; `updates` comes from `resolveUpdates`. */
+export function buildTauriConfig(
+  brand,
+  { serverUrl, version, dev = false, platform = process.platform, updates = null }
+) {
   return {
     $schema: '../node_modules/@tauri-apps/cli/config.schema.json',
     productName: brand.name,
@@ -282,10 +317,15 @@ export function buildTauriConfig(brand, { serverUrl, version, dev = false, platf
       // Read by src-tauri/src/lib.rs: the only server `api_fetch` reaches.
       server: { origin: serverUrl },
       'deep-link': deepLinkConfig(brand),
+      ...(updates ? { updater: updaterConfig(brand, updates) } : {}),
     },
     bundle: {
       active: true,
-      targets: bundleTargets(platform),
+      // On macOS an update is the `.app` itself, in an archive: the disk image
+      // alone would not leave it behind.
+      targets: [...(updates && platform === 'darwin' ? ['app'] : []), ...bundleTargets(platform)],
+      // The signature of each package, next to it.
+      createUpdaterArtifacts: updates !== null,
       publisher: brand.name,
       homepage: `https://${brand.domain}`,
       category: 'Productivity',

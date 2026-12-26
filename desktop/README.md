@@ -82,6 +82,17 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
 - `src-tauri/tauri.conf.json` is generated from `shared/src/brand.ts` by
   `scripts/tauri.mjs` and is not versioned: never edit it, change
   `scripts/tauri_config.mjs`.
+- The app updates itself without a word (`src-tauri/src/updates.rs`, issue
+  #116, `tauri-plugin-updater`). 30 s after the launch, then every 6 h, it
+  reads `latest.json` in the latest GitHub release and downloads a newer
+  version to `updates/` in its cache directory. Quitting installs it; if the
+  app was killed instead (computer turned off), the next launch installs it
+  and starts the app again. Packages are signed, and the signature covers the
+  version (`requireSignedVersion`). Each download is tried once. Not updated:
+  a `.deb` (it would ask for a password, #284), an app its user cannot write
+  to, and any build made without `DESKTOP_UPDATE_PUBLIC_KEY` and
+  `TAURI_SIGNING_PRIVATE_KEY`, so every local one. The webview gets no
+  `updater:*` permission.
 - An icon in the system tray (menu bar on macOS) keeps the app running
   (`src-tauri/src/tray.rs`, issue #106). A left click shows or hides the
   window; its menu has show/hide, new note and quit. Closing the window

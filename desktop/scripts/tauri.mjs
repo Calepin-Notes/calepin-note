@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { brand } from '@calepin/shared/brand'
-import { buildTauriConfig, resolveAppVersion, resolveServerUrl } from './tauri_config.mjs'
+import { buildTauriConfig, resolveAppVersion, resolveServerUrl, resolveUpdates } from './tauri_config.mjs'
 
 const desktopDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 const command = process.argv[2]
@@ -22,9 +22,14 @@ const dev = command === 'dev'
 const packageVersion = JSON.parse(readFileSync(join(desktopDir, 'package.json'), 'utf8')).version
 const version = resolveAppVersion({ configured: process.env.APP_VERSION, packageVersion })
 const serverUrl = resolveServerUrl(brand, { configured: process.env.VITE_SERVER_URL, dev })
-const config = buildTauriConfig(brand, { serverUrl, version, dev })
+const updates = resolveUpdates({
+  publicKey: process.env.DESKTOP_UPDATE_PUBLIC_KEY,
+  privateKey: process.env.TAURI_SIGNING_PRIVATE_KEY,
+  dev,
+})
+const config = buildTauriConfig(brand, { serverUrl, version, dev, updates })
 writeFileSync(join(desktopDir, 'src-tauri', 'tauri.conf.json'), `${JSON.stringify(config, null, 2)}\n`)
-console.log(`${brand.name} ${version} (${command}), server: ${serverUrl}`)
+console.log(`${brand.name} ${version} (${command}), server: ${serverUrl}, automatic updates: ${updates ? 'on' : 'off'}`)
 
 const result = spawnSync('pnpm', ['exec', 'tauri', command, ...process.argv.slice(3)], {
   cwd: desktopDir,

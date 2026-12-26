@@ -193,20 +193,29 @@ jobs:
           APP_VERSION: ${{ needs.verify.outputs.version }}
           # Empty: the production domain of the brand file.
           VITE_SERVER_URL: ${{ vars.APP_URL }}
+          # Signing key of the automatic updates (docs/release.md). None of the
+          # three: the app is built without them.
+          DESKTOP_UPDATE_PUBLIC_KEY: ${{ vars.DESKTOP_UPDATE_PUBLIC_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.system }}
           path: |
             desktop/src-tauri/target/*/release/bundle/dmg/*.dmg
+            desktop/src-tauri/target/*/release/bundle/macos/*.app.tar.gz
+            desktop/src-tauri/target/*/release/bundle/macos/*.app.tar.gz.sig
             desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+            desktop/src-tauri/target/release/bundle/nsis/*-setup.exe.sig
             desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            desktop/src-tauri/target/release/bundle/appimage/*.AppImage.sig
             desktop/src-tauri/target/release/bundle/deb/*.deb
           if-no-files-found: error
           retention-days: 14
 
   release:
     # The desktop app talks to the server: it is published once the server runs the same version.
-    needs: [desktop, deploy]
+    needs: [verify, desktop, deploy]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -225,6 +234,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.verify.outputs.version }}
           # brand.desktopDownloads of shared/src/brand.ts (kept in step by scripts/release.test.mjs).
           MACOS_NAME: Calepin-Notes-macOS.dmg
           MACOS_INTEL_NAME: Calepin-Notes-macOS-Intel.dmg
@@ -234,7 +244,7 @@ jobs:
         run: |
           # Each artifact keeps the folder of its bundle: one flat folder.
           mkdir installers
-          find downloaded -type f -exec mv -t installers {} +
+          find downloaded -type f ! -name '*.sig' ! -name '*.app.tar.gz' -exec mv -t installers {} +
           # Also under fixed names: releases/latest/download/<name>, linked by the
           # marketing site, then always serves the latest installer. A missing or
           # second file of a kind stops the release here.
@@ -243,6 +253,8 @@ jobs:
           cp installers/*-setup.exe "installers/$WINDOWS_NAME"
           cp installers/*.AppImage "installers/$APPIMAGE_NAME"
           cp installers/*.deb "installers/$DEB_NAME"
+          # The feed installed apps update from, when the packages are signed.
+          node scripts/desktop_updates.mjs downloaded installers "$VERSION" "https://github.com/$GH_REPO/releases/download/$TAG"
           # A run started again for the same tag replaces the files of its release.
           if gh release view "$TAG" > /dev/null 2>&1; then
             gh release upload "$TAG" installers/* --clobber

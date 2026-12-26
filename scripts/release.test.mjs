@@ -224,7 +224,7 @@ test('the release workflow deploys and publishes only what the verify job accept
   assert.match(jobs.image, /needs: verify/)
   assert.match(jobs.deploy, /needs: \[verify, image\]/)
   assert.match(jobs.desktop, /needs: verify/)
-  assert.match(jobs.release, /needs: \[desktop, deploy\]/)
+  assert.match(jobs.release, /needs: \[verify, desktop, deploy\]/)
 })
 
 test('the release workflow builds the desktop app with the version of the tag', () => {
@@ -282,4 +282,16 @@ test('the release job writes the notes with the shared script, since the last pu
   assert.match(release, /fetch-depth: 0/)
   assert.match(release, /PREVIOUS="\$\(gh release list --exclude-drafts/)
   assert.match(release, /node scripts\/release_notes\.mjs "\$PREVIOUS" "\$TAG" "\$TAG"/)
+})
+
+test('the release workflow signs the updates and publishes their feed', () => {
+  const { desktop, release } = workflowJobs()
+
+  assert.match(desktop, /DESKTOP_UPDATE_PUBLIC_KEY: \$\{\{ vars\.DESKTOP_UPDATE_PUBLIC_KEY \}\}/)
+  assert.match(desktop, /TAURI_SIGNING_PRIVATE_KEY: \$\{\{ secrets\.TAURI_SIGNING_PRIVATE_KEY \}\}/)
+  for (const signed of ['macos/*.app.tar.gz', 'nsis/*-setup.exe', 'appimage/*.AppImage']) {
+    assert.ok(desktop.includes(`bundle/${signed}\n`), signed)
+    assert.ok(desktop.includes(`bundle/${signed}.sig\n`), signed)
+  }
+  assert.match(release, /node scripts\/desktop_updates\.mjs downloaded installers "\$VERSION"/)
 })
