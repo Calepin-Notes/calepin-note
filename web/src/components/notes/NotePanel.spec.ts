@@ -155,6 +155,23 @@ test('focuses the title of a blank note once opened', async () => {
   await eventually(() => expect(document.activeElement).toBe(titleInput(wrapper).element))
 })
 
+test('takes no typing while another note opens, until it is shown', async () => {
+  await useNotesStore().update(noteId, { title: 'Previous' })
+  const wrapper = await openNote()
+  await eventually(() => expect(titleInput(wrapper).element.value).toBe('Previous'))
+  const next = await useNotesStore().create(inboxId)
+
+  useNavigationStore().open(next.id)
+  await wrapper.vm.$nextTick()
+
+  expect(titleInput(wrapper).element.value).toBe('Previous')
+  expect(titleInput(wrapper).element.readOnly).toBe(true)
+  expect(editorView(wrapper).state.readOnly).toBe(true)
+  await eventually(() => expect(titleInput(wrapper).element.value).toBe(''))
+  expect(titleInput(wrapper).element.readOnly).toBe(false)
+  expect(editorView(wrapper).state.readOnly).toBe(false)
+})
+
 test('shows the preview instead of the editor in preview mode', async () => {
   await useNotesStore().update(noteId, { body: '# Heading' })
   await eventually(async () => expect(await storedBody()).toBe('# Heading'))

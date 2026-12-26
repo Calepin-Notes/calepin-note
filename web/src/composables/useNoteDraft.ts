@@ -25,7 +25,7 @@ export type DraftKeepCopy = (id: string, draft: DraftFields) => Promise<void>
 export interface NoteDraftOptions {
   /** Typing pause before a save (ms). */
   delay?: number
-  /** Called when a new server version clashes with unsaved edits. */
+  /** Called when unsaved edits clash with a new server version, or can no longer be saved. */
   keepCopy?: DraftKeepCopy
 }
 
@@ -34,6 +34,8 @@ interface SaveJob {
   changes: NoteDraftChanges
   /** Base when the save was asked; used if another note is open by then. */
   base: DraftBase
+  /** The whole draft as typed, kept in a copy when the save comes back refused too late. */
+  typed: DraftFields
   generation: number
 }
 
@@ -49,7 +51,8 @@ interface SaveJob {
  * edits, the stored version winning where they clash, and a save that
  * would overwrite it is refused (`isStaleDraft`). When they clash, the
  * draft as typed is handed to `keepCopy` (a conflict copy): nothing typed
- * is lost (SPEC §6).
+ * is lost (SPEC §6). So are edits whose save is refused once another note is
+ * open or the editor is closed: no draft is left to take them back.
  */
 export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, options: NoteDraftOptions = {}) {
   const { delay = 400, keepCopy } = options
@@ -64,6 +67,7 @@ export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, options: N
   /** Saves queued or running. */
   let queued = 0
   let timer: ReturnType<typeof setTimeout> | undefined
+  let disposed = false
   /** No edit waits for a save, and no save is running. */
   const saved = ref(true)
 
@@ -111,6 +115,10 @@ export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, options: N
 
   /** After a save: the new base, or the edits back in the draft when refused. */
   function settle(job: SaveJob, stored: boolean): void {
+    if (!stored && (disposed || job.id !== note.value?.id)) {
+      void keepCopy?.(job.id, job.typed).catch(() => undefined)
+      return
+    }
     // Another note opened, or the draft was reloaded or rebased meanwhile.
     if (!base || job.generation !== generation) return
     if (stored) {
@@ -141,7 +149,9 @@ export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, options: N
     const current = pending
     pending = null
     if (!current || !base) return queue
-    const job: SaveJob = { ...current, base, generation }
+    const running = inFlight?.id === current.id ? inFlight.changes : null
+    const typed = { title: base.title, body: base.body, ...running, ...current.changes }
+    const job: SaveJob = { ...current, base, typed, generation }
     queued += 1
     queue = queue.then(() => run(job))
     return queue
@@ -182,6 +192,7 @@ export function useNoteDraft(note: Ref<Note | null>, save: DraftSave, options: N
   onScopeDispose(() => {
     document.removeEventListener('visibilitychange', onHidden)
     window.removeEventListener('pagehide', onPageHide)
+    disposed = true
     void flush()
   }, true)
 
