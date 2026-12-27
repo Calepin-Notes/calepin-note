@@ -26,10 +26,21 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   the webview never sees the session cookie. The answers it gets keep only
   the `XSRF-TOKEN` cookie, from which the CSRF token is read (also on WebKit
   before Safari 17, which has no `getSetCookie()`).
-- On macOS the session cookie is kept between launches in the **keychain**
-  (generic password, service = the app's identifier, account
-  `session-cookies`; crates `keyring-core` and `apple-native-keyring-store`),
-  never in a file. The item is rewritten when the cookies change (sign-in,
+- The session cookie is kept between launches in the **system's keychain**
+  (`src-tauri/src/keychain.rs`, crate `keyring-core`; service = the app's
+  identifier, account `session-cookies`), never in a file:
+
+  | System  | Store                                           | Crate                               |
+  | ------- | ----------------------------------------------- | ----------------------------------- |
+  | macOS   | Keychain                                        | `apple-native-keyring-store`        |
+  | Windows | Credential Manager, not roaming                 | `windows-native-keyring-store`      |
+  | Linux   | Secret Service (GNOME Keyring, KWallet…), D-Bus | `zbus-secret-service-keyring-store` |
+
+  Windows holds 2560 bytes in a credential: a longer secret is cut into
+  numbered ones (`session-cookies`, `session-cookies#1`…), with a fingerprint
+  so that a save cut short is never read back. A Linux session without a
+  Secret Service keeps the secrets in memory: the app asks to sign in again
+  at each launch. The item is rewritten when the cookies change (sign-in,
   sign-out, new session) and on exit; it is deleted when no persistent
   cookie is left (sign-out, session expired by the server). The plain
   `.cookies` file of the earlier versions (`tauri-plugin-http`'s jar, in the
@@ -37,15 +48,15 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   (#115), each new build has another ad hoc signature: macOS may ask once
   for the keychain password after an update ("Always Allow" stops it).
 - The AI assistant's provider keys (issue #111, `src-tauri/src/assistant_keys.rs`)
-  are kept in the macOS keychain too, one item per account (account
+  are kept in the system's keychain too, one item per account (account
   `assistant-keys:<user id>`, the keys as a JSON object), never in the
   webview's storage. The SPA reads them when an account opens, writes them
   when one changes and deletes the item on sign-out with local data erased
   (`web/src/composables/useKeychainRef.ts`); keys an earlier version left in
   `localStorage` move to the keychain at the first launch. The main window
   may read, save and forget them (`assistant_keys_*` commands), a note
-  window only read them. Without a keychain (Windows and Linux for now,
-  #197) the commands answer `no_keychain` and the keys stay in the
+  window only read them. Without a keychain (a Linux session with no
+  Secret Service) the commands answer `no_keychain` and the keys stay in the
   webview's storage, as in the web app.
 - The AI assistant's calls to its provider (issue #136,
   `src-tauri/src/provider_api.rs`) leave from the native side too, through
@@ -68,9 +79,7 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   window, forgotten when its page reloads or it closes. This raises the bar, it is not a
   security boundary: a script injected into the webview could declare
   another base too.
-- On Windows and Linux the session cookie lives in memory only for now: the
-  app asks to sign in again at each launch (persistence there is out of
-  scope of #113). A token the server no longer accepts gets a
+- A token the server no longer accepts gets a
   `403 E_BAD_CSRF_TOKEN` carrying a fresh one, and the request is sent once
   more. No CORS opening, same cookies.
 - The app is built **for one server**: `VITE_SERVER_URL` at build time, else
@@ -200,8 +209,8 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   (`web/src/composables/useLocalApi.ts`): reads from Dexie, writes with
   their outbox entries like edits on screen, so a script works offline and
   its changes sync later. No answer within 15 s gives a 503. The token (32
-  random bytes, hex) is kept in the macOS keychain (item `local-api-token`),
-  in memory elsewhere for now; a new token counts from the next request on, without a restart. The
+  random bytes, hex) is kept in the system's keychain (item `local-api-token`),
+  in memory on a system without one; a new token counts from the next request on, without a restart. The
   `local_api_*` commands are granted to the main window only. Routes, the
   actions of the MCP tools (JSON, `{"error":{"code":…}}` on failure):
 
@@ -364,7 +373,15 @@ VITE_SERVER_URL=http://localhost:3333 pnpm desktop:build   # for another server
 
 pnpm --filter desktop test    # configuration tests (node --test)
 (cd desktop/src-tauri && cargo test)   # Rust unit tests (tray, global shortcuts, server requests, cookie jar, local server)
+(cd desktop/src-tauri && cargo test keychain -- --ignored)   # writes to this system's real keychain, then cleans up
 pnpm --filter desktop icons   # regenerate src-tauri/icons from the logo kit tile
+```
+
+Without a desktop session (a Linux container), the keychain test runs against
+a GNOME Keyring of its own:
+
+```bash
+dbus-run-session -- sh -c 'printf test | gnome-keyring-daemon --unlock --components=secrets >/dev/null && cargo test keychain -- --ignored'
 ```
 
 The installers are written to `desktop/src-tauri/target/release/bundle/`, each

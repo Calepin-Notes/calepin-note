@@ -2,9 +2,9 @@
 //! any plain file (issue #113).
 //!
 //! They live in memory while the app runs. The persistent ones (the session
-//! cookie lasts 90 days) are also written to a [`SecretStore`]: the macOS
-//! keychain, or nothing on the other systems for now (the session then ends
-//! with the app). The store is rewritten only when the cookies themselves
+//! cookie lasts 90 days) are also written to a [`SecretStore`]: the system's
+//! keychain (`keychain`), or nothing on a system without one (the session
+//! then ends with the app). The store is rewritten only when the cookies themselves
 //! change (sign-in, sign-out, a new session id), and once more on exit to
 //! keep their expiry fresh; it is emptied when no persistent cookie is left
 //! (sign-out, a session the server expired).
@@ -122,51 +122,8 @@ impl SessionJar {
     }
 }
 
-/// The macOS keychain: one generic password item, named after the app.
-#[cfg(target_os = "macos")]
-pub struct KeychainStore {
-    entry: keyring_core::Entry,
-}
-
-#[cfg(target_os = "macos")]
-impl KeychainStore {
-    /// The keychain item `account` of the app whose identifier is `service`.
-    pub fn new(service: &str, account: &str) -> Result<Self, String> {
-        let store: std::sync::Arc<keyring_core::CredentialStore> =
-            apple_native_keyring_store::keychain::Store::new().map_err(|e| e.to_string())?;
-        let entry = keyring_core::Entry::new_in_store(&store, service, account)
-            .map_err(|e| e.to_string())?;
-        Ok(Self { entry })
-    }
-}
-
-#[cfg(target_os = "macos")]
-impl SecretStore for KeychainStore {
-    fn load(&self) -> Option<String> {
-        match self.entry.get_password() {
-            Ok(secret) => Some(secret),
-            Err(keyring_core::Error::NoEntry) => None,
-            Err(error) => {
-                eprintln!("could not read a keychain item: {error}");
-                None
-            }
-        }
-    }
-
-    fn save(&self, secret: &str) -> Result<(), String> {
-        self.entry.set_password(secret).map_err(|e| e.to_string())
-    }
-
-    fn clear(&self) -> Result<(), String> {
-        match self.entry.delete_credential() {
-            Ok(()) | Err(keyring_core::Error::NoEntry) => Ok(()),
-            Err(error) => Err(error.to_string()),
-        }
-    }
-}
-
-/// No store: the cookies live as long as the app (systems other than
-/// macOS for now, or a keychain that cannot be opened).
+/// No store: the cookies live as long as the app (a system without a
+/// keychain, or one that cannot be opened).
 pub struct NoStore;
 
 impl SecretStore for NoStore {
@@ -183,28 +140,6 @@ impl SecretStore for NoStore {
 
 /// Account of the keychain item holding the server's cookies.
 pub const SESSION_ACCOUNT: &str = "session-cookies";
-
-/// The system's secret store for the secret `account` of the app
-/// `identifier` (the keychain item's service), `None` when this system has
-/// none the app can use (systems other than macOS for now, or a keychain
-/// that cannot be opened).
-pub fn secure_store(identifier: &str, account: &str) -> Option<Box<dyn SecretStore>> {
-    #[cfg(target_os = "macos")]
-    match KeychainStore::new(identifier, account) {
-        Ok(store) => return Some(Box::new(store)),
-        Err(error) => eprintln!("no keychain for {account}: {error}"),
-    }
-    let _ = (identifier, account);
-    None
-}
-
-/// The store of this system for the secret `account` of the app
-/// `identifier`: `SESSION_ACCOUNT`, or the local HTTP server's token
-/// (`local_api::TOKEN_ACCOUNT`); without a secure store the secret lasts as
-/// long as the app.
-pub fn system_store(identifier: &str, account: &str) -> Box<dyn SecretStore> {
-    secure_store(identifier, account).unwrap_or_else(|| Box::new(NoStore))
-}
 
 #[cfg(test)]
 mod tests {

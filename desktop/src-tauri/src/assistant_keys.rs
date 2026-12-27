@@ -1,5 +1,5 @@
 //! The AI assistant's provider keys (SPEC §8.7, §8.10, issue #111), kept in
-//! the macOS keychain instead of the webview's storage.
+//! the system's keychain (`keychain`) instead of the webview's storage.
 //!
 //! One keychain item per account of the app ([`account`]), holding the keys
 //! as the SPA sends them (a JSON object, one key per provider): the SPA
@@ -8,14 +8,15 @@
 //! (`web/src/composables/useKeychainRef.ts`). Nothing here talks to a
 //! provider: the calls still leave from the SPA.
 //!
-//! Without a secure store (systems other than macOS for now, issue #197,
-//! or a keychain that cannot be opened) every command fails with
+//! Without a secure store (a Linux session with no Secret Service, or a
+//! keychain that cannot be opened) every command fails with
 //! [`NO_KEYCHAIN`]; the SPA then keeps the keys in its storage, as the web
 //! app does.
 
 use tauri::Manager;
 
-use crate::session_jar::{secure_store, SecretStore};
+use crate::keychain::secure_store;
+use crate::session_jar::SecretStore;
 
 /// Error of every command when this system has no secure store.
 pub const NO_KEYCHAIN: &str = "no_keychain";
