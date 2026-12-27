@@ -1,6 +1,7 @@
 mod assistant_keys;
 #[cfg(desktop)]
 mod deep_link;
+mod keychain;
 mod labels;
 mod local_api;
 mod note_window;
@@ -124,7 +125,7 @@ pub fn run() {
                 server_api::remove_legacy_cookie_file(&cache_dir);
             }
             app.manage(server_api(app.handle())?);
-            app.manage(local_api::LocalApi::new(session_jar::system_store(
+            app.manage(local_api::LocalApi::new(keychain::system_store(
                 &app.config().identifier,
                 local_api::TOKEN_ACCOUNT,
             )));
@@ -218,7 +219,7 @@ fn server_api(app: &tauri::AppHandle) -> Result<server_api::ServerApi, String> {
     server_api::ServerApi::new(
         origin,
         &user_agent,
-        session_jar::system_store(&config.identifier, session_jar::SESSION_ACCOUNT),
+        keychain::system_store(&config.identifier, session_jar::SESSION_ACCOUNT),
     )
 }
 
