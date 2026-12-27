@@ -13,8 +13,8 @@
 //! The SPA starts and stops the server ([`local_api_start`],
 //! [`local_api_stop`]): it runs while the user is signed in with the setting
 //! on. A page that reloads stops it too (src/lib.rs); the SPA starts it
-//! again once mounted. The token is made here, kept in the macOS keychain
-//! (in memory on the other systems for now) and only given to the main
+//! again once mounted. The token is made here, kept in the system's keychain
+//! (in memory on a system without one) and only given to the main
 //! window, which shows it in the settings. A new token is checked from the
 //! next request on: the server keeps running (restarting it would race
 //! the old listener for the port).

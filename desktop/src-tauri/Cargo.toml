@@ -31,7 +31,9 @@ axum = { version = "0.8", default-features = false, features = ["http1", "tokio"
 # Its token.
 getrandom = "0.3"
 cookie_store = { version = "0.22", default-features = false, features = ["serde", "serde_json"] }
-# Fingerprints of the local plugins' files (src/plugins.rs).
+keyring-core = "1"
+# Fingerprints of the local plugins' files (src/plugins.rs), and of the
+# secrets cut into several Windows credentials (src/keychain.rs).
 sha2 = "0.11"
 # Paths of the plugins' files in the URLs of the `userfiles` scheme.
 percent-encoding = "2"
@@ -49,11 +51,16 @@ opt-level = "s"
 panic = "abort"
 strip = true
 
+# The system's keychain (src/keychain.rs): session cookie, local server token
+# and AI assistant keys between two launches. One store crate per system.
 [target.'cfg(target_os = "macos")'.dependencies]
-# The session cookie between two launches, in the macOS keychain
-# (src/session_jar.rs). Other systems keep it in memory only for now.
-keyring-core = "1"
 apple-native-keyring-store = { version = "1", features = ["keychain"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-native-keyring-store = { version = "1", default-features = false }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus-secret-service-keyring-store = { version = "2", features = ["crypto-rust"] }
 
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
 # System-wide shortcuts: show/hide the window, quick note.
