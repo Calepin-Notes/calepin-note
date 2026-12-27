@@ -226,3 +226,65 @@ test.group('Account: first-launch assistant', (group) => {
     response.assertStatus(401)
   })
 })
+
+test.group('Account last version seen', (group) => {
+  setupHttpGroup(group)
+
+  test('records the version and gives it back on the profile', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+
+    const response = await client
+      .patch('/api/account')
+      .json({ lastSeenVersion: '0.4.0' })
+      .loginAs(user)
+
+    response.assertStatus(200)
+    assert.equal((response.body() as { data: AuthUser }).data.lastSeenVersion, '0.4.0')
+    const me = await client.get('/api/auth/me').loginAs(user)
+    assert.equal((me.body() as { data: AuthUser }).data.lastSeenVersion, '0.4.0')
+  })
+
+  test('keeps the newer version when an older device answers', async ({ client, assert }) => {
+    const user = await UserFactory.merge({ lastSeenVersion: '0.5.0' }).create()
+
+    const response = await client
+      .patch('/api/account')
+      .json({ lastSeenVersion: '0.4.0' })
+      .loginAs(user)
+
+    response.assertStatus(200)
+    assert.equal((response.body() as { data: AuthUser }).data.lastSeenVersion, '0.5.0')
+  })
+
+  test('refuses what is not a version and stores nothing', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+
+    for (const lastSeenVersion of ['v0.4.0', '0.4', 'latest', `1.0.${'9'.repeat(300)}`, 4]) {
+      const response = await client
+        .patch('/api/account')
+        .json({ lastSeenVersion, theme: 'nord' } as object)
+        .loginAs(user)
+      response.assertStatus(422)
+    }
+
+    const stored = await User.findOrFail(user.id)
+    assert.isNull(stored.lastSeenVersion)
+    assert.isNull(stored.theme)
+  })
+
+  test("never changes another user's version", async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    const other = await UserFactory.create()
+
+    await client.patch('/api/account').json({ lastSeenVersion: '0.4.0' }).loginAs(user)
+
+    const stored = await User.findOrFail(other.id)
+    assert.isNull(stored.lastSeenVersion)
+  })
+
+  test('requires a session', async ({ client }) => {
+    const response = await client.patch('/api/account').json({ lastSeenVersion: '0.4.0' })
+
+    response.assertStatus(401)
+  })
+})

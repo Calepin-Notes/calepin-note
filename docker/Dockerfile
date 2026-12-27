@@ -17,8 +17,11 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=secret,id=build_ca,required=false with-build-ca pnpm fetch
 COPY . .
 RUN NODE_ENV=development pnpm install --offline --frozen-lockfile
+# Version of the release (X.Y.Z), which the web app announces after an update
+# ("What's new"). Empty for a build that is not a release: nothing is announced.
+ARG APP_VERSION=
 RUN pnpm --filter @calepin/shared build \
-  && pnpm --filter web exec vite build \
+  && APP_VERSION="$APP_VERSION" pnpm --filter web exec vite build \
   && pnpm --filter server build \
   && pnpm --filter site build
 # Production dependencies of the server only. The shared package is

@@ -14,7 +14,14 @@ import {
   parseVersion,
   release,
 } from './release.mjs'
-import config, { LEGAL_NOTICE_FILES, checkLegalNotice, legalPlaceholders } from './release_config.mjs'
+import config, {
+  LEGAL_NOTICE_FILES,
+  WHATS_NEW_FILE,
+  checkLegalNotice,
+  checkWhatsNew,
+  legalPlaceholders,
+  whatsNewVersions,
+} from './release_config.mjs'
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8')
 
@@ -88,6 +95,22 @@ test('checkLegalNotice names the pages left to fill in', () => {
 
   assert.match(checkLegalNotice({ show }), /web\/src\/legal\/fr\/notice\.md\)/)
   assert.equal(checkLegalNotice({ show: () => 'Filled in' }), null)
+})
+
+test('whatsNewVersions reads the entries of the real file', () => {
+  const versions = whatsNewVersions(read(WHATS_NEW_FILE))
+
+  assert.ok(versions.length > 0)
+  assert.equal(versions.length, read(WHATS_NEW_FILE).match(/^ {4}version: /gm).length)
+})
+
+test('checkWhatsNew asks for an entry newer than the latest tag', () => {
+  const show = () => "  {\n    version: '0.4.0',\n    date: '2026-12-28',\n  },"
+
+  assert.equal(checkWhatsNew({ show, tags: () => ['v0.3.0', 'v0.2.2'] }), null)
+  assert.equal(checkWhatsNew({ show, tags: () => [] }), null)
+  assert.match(checkWhatsNew({ show, tags: () => ['v0.4.0', 'v0.3.0'] }), /since v0\.4\.0: add an entry to web/)
+  assert.match(checkWhatsNew({ show: () => '', tags: () => [] }), /since the start/)
 })
 
 test('parseArguments reads the version and the flags', () => {
@@ -229,6 +252,12 @@ test('the release workflow deploys and publishes only what the verify job accept
 
 test('the release workflow builds the desktop app with the version of the tag', () => {
   assert.match(workflowJobs().desktop, /APP_VERSION: \$\{\{ needs\.verify\.outputs\.version \}\}/)
+})
+
+test('the release workflow gives the web app of the image the version of the tag', () => {
+  assert.match(workflowJobs().image, /build-args: \|\n\s+APP_VERSION=\$\{\{ needs\.verify\.outputs\.version \}\}/)
+  assert.match(read('docker/Dockerfile'), /^ARG APP_VERSION=$/m)
+  assert.match(read('docker/Dockerfile'), /APP_VERSION="\$APP_VERSION" pnpm --filter web exec vite build/)
 })
 
 test('the release workflow deploys with scripts/deploy.sh from the checkout of the tag, the host key checked', () => {

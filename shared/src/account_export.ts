@@ -37,6 +37,7 @@ export interface AccountExportProfile {
   plan: Plan
   two_factor_enabled: boolean
   onboarding_completed_at: IsoDateTime | null
+  last_seen_version: string | null
   created_at: IsoDateTime
 }
 

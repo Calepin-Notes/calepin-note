@@ -72,6 +72,26 @@ test.group('AccountService.update', (group) => {
     assert.equal(stored.onboardingCompletedAt?.toMillis(), completedAt.toMillis())
   })
 
+  test('records the last version seen, and nothing else', async ({ assert }) => {
+    const user = await UserFactory.create()
+
+    await makeAccountService().service.update(user, { lastSeenVersion: '0.4.0' })
+
+    const stored = await User.findOrFail(user.id)
+    assert.equal(stored.lastSeenVersion, '0.4.0')
+    assert.isNull(stored.onboardingCompletedAt)
+  })
+
+  test('moves the last version seen forward, never back', async ({ assert }) => {
+    const user = await UserFactory.merge({ lastSeenVersion: '0.9.0' }).create()
+
+    await makeAccountService().service.update(user, { lastSeenVersion: '0.10.0' })
+    await makeAccountService().service.update(user, { lastSeenVersion: '0.4.0' })
+
+    const stored = await User.findOrFail(user.id)
+    assert.equal(stored.lastSeenVersion, '0.10.0')
+  })
+
   test('leaves the assistant mark alone when it is not given', async ({ assert }) => {
     const user = await UserFactory.create()
 

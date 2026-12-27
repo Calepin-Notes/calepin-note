@@ -16,6 +16,7 @@ export const accountUser: AuthUser = {
   themeStepSeen: true,
   twoFactorEnabled: false,
   onboardingCompleted: true,
+  lastSeenVersion: null,
   plan: 'free',
   createdAt: '2026-12-12T00:00:00.000Z',
 }

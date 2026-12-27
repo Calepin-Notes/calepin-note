@@ -1,10 +1,22 @@
 import vine from '@vinejs/vine'
-import { isTimeZone, locales, maxTimeZoneLength, themeFamilies } from '@calepin/shared'
+import {
+  isAppVersion,
+  isTimeZone,
+  locales,
+  maxTimeZoneLength,
+  themeFamilies,
+} from '@calepin/shared'
 import { emailField, newPasswordField, passwordToCheckField } from '#validators/rules/credentials'
 
 const timeZoneRule = vine.createRule((value, _options, field) => {
   if (!isTimeZone(value)) {
     field.report('The {{ field }} field must be a valid IANA time zone', 'timeZone', field)
+  }
+})
+
+const appVersionRule = vine.createRule((value, _options, field) => {
+  if (!isAppVersion(value)) {
+    field.report('The {{ field }} field must be a version like 1.2.3', 'appVersion', field)
   }
 })
 
@@ -23,6 +35,7 @@ export const updateAccountValidator = vine.create({
   currentPassword: passwordToCheckField().optional().requiredIfAnyExists(['email', 'password']),
   themeStepSeen: vine.literal(true).optional(),
   onboardingCompleted: vine.literal(true).optional(),
+  lastSeenVersion: vine.string().use(appVersionRule()).optional(),
 })
 
 /** `POST /api/account/email/confirm`: the token of the link sent to the new address. */

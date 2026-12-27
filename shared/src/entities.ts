@@ -126,6 +126,11 @@ export interface AuthUser {
    * It can still be opened again from the help.
    */
   onboardingCompleted: boolean
+  /**
+   * Last version of the app whose news the account has seen, on any device
+   * (SPEC §8.9); `null` until one is recorded.
+   */
+  lastSeenVersion: string | null
   /** Whether two-factor authentication is on (SPEC §8.8). The secret never leaves the server. */
   twoFactorEnabled: boolean
   plan: Plan

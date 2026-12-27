@@ -64,7 +64,7 @@ Le premier déploiement fait passer le serveur de l'image construite sur place �
 
 ## 2. Publier
 
-1. Fusionnez dans `main` tout ce qui doit partir, avec son changelog.
+1. Fusionnez dans `main` tout ce qui doit partir, avec son changelog et ses nouveautés : une entrée dans `web/src/whats_new/releases.ts`, numérotée comme la version à venir, avec sa date et 2 à 5 phrases courtes en français et en anglais, écrites pour les utilisateurs. L'application l'annonce une fois après la mise à jour. Une entrée dont le numéro dépasse celui de la version publiée reste cachée.
 2. Lancez, depuis n'importe quelle branche :
 
    ```bash
@@ -81,10 +81,11 @@ Le premier déploiement fait passer le serveur de l'image construite sur place �
    - un numéro qui n'est pas plus grand que le dernier tag `vX.Y.Z` ;
    - un tag qui existe déjà ;
    - une version sans aucun commit depuis la précédente ;
-   - des mentions légales qui contiennent encore des `[à compléter]`. `--skip-legal-check` lève ce contrôle pour un serveur qui n'est pas encore ouvert au public.
+   - des mentions légales qui contiennent encore des `[à compléter]`. `--skip-legal-check` lève ce contrôle pour un serveur qui n'est pas encore ouvert au public ;
+   - une version sans nouveautés : aucune entrée plus récente que le dernier tag. `--skip-whats-new` lève ce contrôle pour une version de corrections, qui n'annonce rien.
 
    Il affiche ensuite le commit visé, un aperçu des notes, et demande confirmation (`--yes` pour ne pas la demander). Les commits locaux qui ne sont pas sur `origin/main` ne partent pas, et le script le signale.
-   `scripts/release.mjs` et `scripts/release_notes.mjs` sont communs à plusieurs dépôts. Ce qui est propre à celui-ci (contrôle des mentions légales, langue des notes) est dans `scripts/release_config.mjs`.
+   `scripts/release.mjs` et `scripts/release_notes.mjs` sont communs à plusieurs dépôts. Ce qui est propre à celui-ci (contrôles des mentions légales et des nouveautés, langue des notes) est dans `scripts/release_config.mjs`.
 3. Suivez le run dans **Actions › Release**. Comptez 15 à 30 minutes, surtout à cause du build macOS.
 4. Partagez le lien de la release, ou `https://github.com/calepin-notes/calepin-note/releases/latest`, avec la [procédure d'installation](desktop-release.md#2-installer-lapplication-à-envoyer-aux-testeurs) pour les testeurs.
 

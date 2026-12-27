@@ -23,6 +23,7 @@ export default class AuthUserTransformer extends BaseTransformer<User> {
       theme: this.resource.theme ?? null,
       themeStepSeen: Boolean(this.resource.themeStepSeenAt),
       onboardingCompleted: Boolean(this.resource.onboardingCompletedAt),
+      lastSeenVersion: this.resource.lastSeenVersion ?? null,
       twoFactorEnabled: this.resource.isTwoFactorEnabled,
       plan: this.resource.plan,
       createdAt: this.resource.createdAt.toISO()!,

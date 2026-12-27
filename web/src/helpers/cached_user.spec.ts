@@ -19,6 +19,7 @@ const user: AuthUser = {
   theme: 'calepin',
   themeStepSeen: true,
   onboardingCompleted: true,
+  lastSeenVersion: '0.4.0',
   twoFactorEnabled: false,
   plan: 'free',
   createdAt: '2026-01-01T00:00:00.000Z',
@@ -123,4 +124,12 @@ describe('isSessionChangeElsewhere', () => {
   test('an unreadable profile counts as a change', () => {
     expect(isSessionChangeElsewhere('u1', event(CACHED_USER_KEY, '{oops'))).toBe(true)
   })
+})
+
+test('a profile cached before the news of each version existed has seen none', () => {
+  const older: Partial<AuthUser> = { ...user }
+  delete older.lastSeenVersion
+  localStorage.setItem(CACHED_USER_KEY, JSON.stringify(older))
+
+  expect(readCachedUser(localStorage)?.lastSeenVersion).toBeNull()
 })
