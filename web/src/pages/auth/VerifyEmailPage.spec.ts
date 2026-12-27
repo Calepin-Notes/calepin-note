@@ -21,6 +21,7 @@ const verified: AuthUser = {
   themeStepSeen: false,
   twoFactorEnabled: false,
   onboardingCompleted: false,
+  lastSeenVersion: null,
   plan: 'free',
   createdAt: '2026-12-10T00:00:00.000Z',
 }

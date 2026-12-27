@@ -1,4 +1,4 @@
-import { isLocale, isThemeFamily, plans, type AuthUser } from '@calepin/shared'
+import { isAppVersion, isLocale, isThemeFamily, plans, type AuthUser } from '@calepin/shared'
 
 /**
  * The signed-in profile is cached so the app opens offline (SPEC §2: the
@@ -33,6 +33,8 @@ function withThemeFields(user: AuthUser): AuthUser {
     verificationExempt: raw.verificationExempt === true,
     // Cached before the first-launch assistant existed: an existing account.
     onboardingCompleted: typeof raw.onboardingCompleted === 'boolean' ? raw.onboardingCompleted : true,
+    // Cached before the news of each version existed: none seen yet.
+    lastSeenVersion: isAppVersion(raw.lastSeenVersion) ? raw.lastSeenVersion : null,
     // Cached before two-factor authentication existed: off until the server says otherwise.
     twoFactorEnabled: raw.twoFactorEnabled === true,
   }

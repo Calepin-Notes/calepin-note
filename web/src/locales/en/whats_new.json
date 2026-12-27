@@ -1,0 +1,17 @@
+{
+  "whatsNew": {
+    "title": "What's new",
+    "release": "Version {version} · {date}",
+    "empty": "Nothing to show for this version yet.",
+    "close": "Close",
+    "notice": {
+      "updated": "{name} was updated ({version})",
+      "show": "See what's new",
+      "dismiss": "Dismiss"
+    },
+    "help": {
+      "description": "What the latest versions change.",
+      "open": "See what's new"
+    }
+  }
+}

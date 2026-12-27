@@ -196,6 +196,8 @@ dc up -d --build
 dc up -d --no-deps --force-recreate caddy   # relit docker/Caddyfile
 ```
 
+Une image construite ainsi n'a pas de numéro de version : l'application n'annonce pas ses nouveautés après la mise à jour. Pour l'annoncer, donnez-le : `APP_VERSION=0.4.0 dc up -d --build`.
+
 Une fois passé aux releases, le clone suit les tags (`git checkout` détaché) : `git pull` ne s'applique plus, utilisez `scripts/deploy.sh` (voir [`release.md`](release.md) § 4).
 
 Les migrations s'appliquent toutes seules (service `migrate`) avant le redémarrage de l'application. Si la mise à jour change la version de `@adonisjs/queue` (voir le changelog), mettez aussi à jour ses tables : `dc stop worker`, puis `dc run --rm worker node ace queue:migrate --force`, puis `dc up -d`.

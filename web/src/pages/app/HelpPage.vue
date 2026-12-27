@@ -7,13 +7,14 @@ import { mainContentId } from '@/helpers/skip_link'
 import { guideAnchors, guideIds } from '@/onboarding/guides'
 import { useOnboardingStore } from '@/stores/onboarding'
 import { useTourStore } from '@/stores/tour'
+import { useWhatsNewStore } from '@/stores/whats_new'
 import BaseButton from '@/components/base/BaseButton.vue'
 import HelpGuide from '@/components/help/HelpGuide.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 
 /**
  * Help (SPEC §8.9): opens the first-launch assistant or the tour again,
- * both on the notes screen, and shows the guides ("Plan with your agent",
+ * both on the notes screen, opens the news of the versions, and shows the guides ("Plan with your agent",
  * "One place for the context of your projects").
  * Rendered inside the signed-in layout: the library and sync keep running.
  */
@@ -22,6 +23,7 @@ const route = useRoute()
 const router = useRouter()
 const onboarding = useOnboardingStore()
 const tour = useTourStore()
+const whatsNew = useWhatsNewStore()
 
 /** Relaunching never changes what the account recorded. */
 async function relaunchAssistant(): Promise<void> {
@@ -79,6 +81,13 @@ onMounted(goToAskedGuide)
           </BaseButton>
           <BaseButton variant="secondary" data-testid="help-restart-tour" @click="restartTour">
             {{ t('help.start.restartTour') }}
+          </BaseButton>
+        </div>
+      </SettingsSection>
+      <SettingsSection :title="t('whatsNew.title')" :description="t('whatsNew.help.description')">
+        <div>
+          <BaseButton variant="secondary" data-testid="help-whats-new" @click="whatsNew.show()">
+            {{ t('whatsNew.help.open') }}
           </BaseButton>
         </div>
       </SettingsSection>

@@ -5,12 +5,31 @@
  */
 
 import { BaseModel, column } from '@adonisjs/lucid/orm'
-import type { AgentAction, AttachmentMimeType, RevisionAuthorKind, NoteStatus, SyncMutationResult, Locale, Plan, ThemeFamily } from '@calepin/shared'
+import type {
+  AgentAction,
+  AttachmentMimeType,
+  RevisionAuthorKind,
+  NoteStatus,
+  SyncMutationResult,
+  Locale,
+  Plan,
+  ThemeFamily,
+} from '@calepin/shared'
 import { DateTime } from 'luxon'
 import type { UserTokenType } from '#constants/user_tokens'
 
 export class AgentActivitySchema extends BaseModel {
-  static $columns = ['action', 'createdAt', 'id', 'noteId', 'syncSeq', 'tokenId', 'tokenName', 'tool', 'userId'] as const
+  static $columns = [
+    'action',
+    'createdAt',
+    'id',
+    'noteId',
+    'syncSeq',
+    'tokenId',
+    'tokenName',
+    'tool',
+    'userId',
+  ] as const
   $columns = AgentActivitySchema.$columns
   @column()
   declare action: AgentAction
@@ -33,7 +52,21 @@ export class AgentActivitySchema extends BaseModel {
 }
 
 export class AttachmentSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'filename', 'id', 'mimeType', 'noteId', 'revision', 'sha256', 'sizeBytes', 'syncSeq', 'unreferencedSince', 'updatedAt', 'userId'] as const
+  static $columns = [
+    'createdAt',
+    'deletedAt',
+    'filename',
+    'id',
+    'mimeType',
+    'noteId',
+    'revision',
+    'sha256',
+    'sizeBytes',
+    'syncSeq',
+    'unreferencedSince',
+    'updatedAt',
+    'userId',
+  ] as const
   $columns = AttachmentSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -64,7 +97,18 @@ export class AttachmentSchema extends BaseModel {
 }
 
 export class AuthAccessTokenSchema extends BaseModel {
-  static $columns = ['abilities', 'createdAt', 'expiresAt', 'hash', 'id', 'lastUsedAt', 'name', 'tokenableId', 'type', 'updatedAt'] as const
+  static $columns = [
+    'abilities',
+    'createdAt',
+    'expiresAt',
+    'hash',
+    'id',
+    'lastUsedAt',
+    'name',
+    'tokenableId',
+    'type',
+    'updatedAt',
+  ] as const
   $columns = AuthAccessTokenSchema.$columns
   @column()
   declare abilities: string
@@ -89,7 +133,17 @@ export class AuthAccessTokenSchema extends BaseModel {
 }
 
 export class NoteRevisionSchema extends BaseModel {
-  static $columns = ['author', 'authorKind', 'body', 'createdAt', 'id', 'noteId', 'revision', 'title', 'userId'] as const
+  static $columns = [
+    'author',
+    'authorKind',
+    'body',
+    'createdAt',
+    'id',
+    'noteId',
+    'revision',
+    'title',
+    'userId',
+  ] as const
   $columns = NoteRevisionSchema.$columns
   @column()
   declare author: string
@@ -112,7 +166,17 @@ export class NoteRevisionSchema extends BaseModel {
 }
 
 export class NoteTagSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'id', 'noteId', 'revision', 'syncSeq', 'tagId', 'updatedAt', 'userId'] as const
+  static $columns = [
+    'createdAt',
+    'deletedAt',
+    'id',
+    'noteId',
+    'revision',
+    'syncSeq',
+    'tagId',
+    'updatedAt',
+    'userId',
+  ] as const
   $columns = NoteTagSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -135,7 +199,20 @@ export class NoteTagSchema extends BaseModel {
 }
 
 export class NotebookSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'icon', 'id', 'isDefault', 'name', 'parentId', 'position', 'revision', 'syncSeq', 'updatedAt', 'userId'] as const
+  static $columns = [
+    'createdAt',
+    'deletedAt',
+    'icon',
+    'id',
+    'isDefault',
+    'name',
+    'parentId',
+    'position',
+    'revision',
+    'syncSeq',
+    'updatedAt',
+    'userId',
+  ] as const
   $columns = NotebookSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -164,7 +241,22 @@ export class NotebookSchema extends BaseModel {
 }
 
 export class NoteSchema extends BaseModel {
-  static $columns = ['agentUnread', 'body', 'createdAt', 'deletedAt', 'id', 'notebookId', 'pinned', 'revision', 'status', 'syncSeq', 'title', 'trashedAt', 'updatedAt', 'userId'] as const
+  static $columns = [
+    'agentUnread',
+    'body',
+    'createdAt',
+    'deletedAt',
+    'id',
+    'notebookId',
+    'pinned',
+    'revision',
+    'status',
+    'syncSeq',
+    'title',
+    'trashedAt',
+    'updatedAt',
+    'userId',
+  ] as const
   $columns = NoteSchema.$columns
   @column()
   declare agentUnread: boolean
@@ -197,7 +289,21 @@ export class NoteSchema extends BaseModel {
 }
 
 export class QueueJobSchema extends BaseModel {
-  static $columns = ['acquiredAt', 'data', 'dedupAt', 'dedupId', 'dedupTtl', 'error', 'executeAt', 'finishedAt', 'id', 'queue', 'score', 'status', 'workerId'] as const
+  static $columns = [
+    'acquiredAt',
+    'data',
+    'dedupAt',
+    'dedupId',
+    'dedupTtl',
+    'error',
+    'executeAt',
+    'finishedAt',
+    'id',
+    'queue',
+    'score',
+    'status',
+    'workerId',
+  ] as const
   $columns = QueueJobSchema.$columns
   @column()
   declare acquiredAt: bigint | number | null
@@ -228,7 +334,22 @@ export class QueueJobSchema extends BaseModel {
 }
 
 export class QueueScheduleSchema extends BaseModel {
-  static $columns = ['createdAt', 'cronExpression', 'everyMs', 'fromDate', 'id', 'lastRunAt', 'name', 'nextRunAt', 'payload', 'runCount', 'runLimit', 'status', 'timezone', 'toDate'] as const
+  static $columns = [
+    'createdAt',
+    'cronExpression',
+    'everyMs',
+    'fromDate',
+    'id',
+    'lastRunAt',
+    'name',
+    'nextRunAt',
+    'payload',
+    'runCount',
+    'runLimit',
+    'status',
+    'timezone',
+    'toDate',
+  ] as const
   $columns = QueueScheduleSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -285,7 +406,18 @@ export class SessionSchema extends BaseModel {
 }
 
 export class SharedNoteSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'id', 'noteId', 'publicSlug', 'revision', 'revokedAt', 'syncSeq', 'updatedAt', 'userId'] as const
+  static $columns = [
+    'createdAt',
+    'deletedAt',
+    'id',
+    'noteId',
+    'publicSlug',
+    'revision',
+    'revokedAt',
+    'syncSeq',
+    'updatedAt',
+    'userId',
+  ] as const
   $columns = SharedNoteSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -325,7 +457,17 @@ export class SyncMutationSchema extends BaseModel {
 }
 
 export class TagSchema extends BaseModel {
-  static $columns = ['color', 'createdAt', 'deletedAt', 'id', 'name', 'revision', 'syncSeq', 'updatedAt', 'userId'] as const
+  static $columns = [
+    'color',
+    'createdAt',
+    'deletedAt',
+    'id',
+    'name',
+    'revision',
+    'syncSeq',
+    'updatedAt',
+    'userId',
+  ] as const
   $columns = TagSchema.$columns
   @column()
   declare color: string
@@ -348,7 +490,18 @@ export class TagSchema extends BaseModel {
 }
 
 export class TemplateSchema extends BaseModel {
-  static $columns = ['body', 'catalogKey', 'createdAt', 'deletedAt', 'id', 'revision', 'syncSeq', 'title', 'updatedAt', 'userId'] as const
+  static $columns = [
+    'body',
+    'catalogKey',
+    'createdAt',
+    'deletedAt',
+    'id',
+    'revision',
+    'syncSeq',
+    'title',
+    'updatedAt',
+    'userId',
+  ] as const
   $columns = TemplateSchema.$columns
   @column()
   declare body: string
@@ -373,7 +526,16 @@ export class TemplateSchema extends BaseModel {
 }
 
 export class UserTokenSchema extends BaseModel {
-  static $columns = ['createdAt', 'expiresAt', 'id', 'newEmail', 'tokenHash', 'type', 'usedAt', 'userId'] as const
+  static $columns = [
+    'createdAt',
+    'expiresAt',
+    'id',
+    'newEmail',
+    'tokenHash',
+    'type',
+    'usedAt',
+    'userId',
+  ] as const
   $columns = UserTokenSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -394,7 +556,27 @@ export class UserTokenSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['createdAt', 'deletedAt', 'email', 'emailVerifiedAt', 'id', 'locale', 'onboardingCompletedAt', 'password', 'plan', 'planExpiresAt', 'recoveryCodes', 'storageUsedBytes', 'theme', 'themeStepSeenAt', 'timeZone', 'totpLastStep', 'totpSecret', 'updatedAt'] as const
+  static $columns = [
+    'createdAt',
+    'deletedAt',
+    'email',
+    'emailVerifiedAt',
+    'id',
+    'lastSeenVersion',
+    'locale',
+    'onboardingCompletedAt',
+    'password',
+    'plan',
+    'planExpiresAt',
+    'recoveryCodes',
+    'storageUsedBytes',
+    'theme',
+    'themeStepSeenAt',
+    'timeZone',
+    'totpLastStep',
+    'totpSecret',
+    'updatedAt',
+  ] as const
   $columns = UserSchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
@@ -406,6 +588,8 @@ export class UserSchema extends BaseModel {
   declare emailVerifiedAt: DateTime | null
   @column({ isPrimary: true })
   declare id: string
+  @column()
+  declare lastSeenVersion: string | null
   @column()
   declare locale: Locale
   @column.dateTime()

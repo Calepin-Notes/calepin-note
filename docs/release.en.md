@@ -64,7 +64,7 @@ The first deployment moves the server from the image built on site to the regist
 
 ## 2. Releasing
 
-1. Merge into `main` everything that should ship, with its changelog.
+1. Merge into `main` everything that should ship, with its changelog and its news: an entry in `web/src/whats_new/releases.ts`, numbered as the version to come, with its date and 2 to 5 short sentences in French and English, written for the users. The app announces it once after the update. An entry numbered higher than the version released stays hidden.
 2. Run, from any branch:
 
    ```bash
@@ -81,10 +81,11 @@ The first deployment moves the server from the image built on site to the regist
    - a number that is not higher than the latest `vX.Y.Z` tag;
    - a tag that already exists;
    - a version without any commit since the previous one;
-   - a legal notice that still holds `[to be completed]` placeholders. `--skip-legal-check` lifts this check for a server not yet open to the public.
+   - a legal notice that still holds `[to be completed]` placeholders. `--skip-legal-check` lifts this check for a server not yet open to the public;
+   - a version without news: no entry newer than the latest tag. `--skip-whats-new` lifts this check for a release of fixes, which announces nothing.
 
    It then shows the commit and a preview of the notes, and asks for confirmation (`--yes` skips the question). Local commits that are not on `origin/main` are not released, and the script says so.
-   `scripts/release.mjs` and `scripts/release_notes.mjs` are shared by several repositories. What is specific to this one (legal notice check, language of the notes) is in `scripts/release_config.mjs`.
+   `scripts/release.mjs` and `scripts/release_notes.mjs` are shared by several repositories. What is specific to this one (legal notice and news checks, language of the notes) is in `scripts/release_config.mjs`.
 3. Follow the run in **Actions › Release**. Allow 15 to 30 minutes, mostly for the macOS build.
 4. Share the release link, or `https://github.com/calepin-notes/calepin-note/releases/latest`, with the [install guide](desktop-release.en.md#2-installing-the-app-send-this-to-testers) for testers.
 

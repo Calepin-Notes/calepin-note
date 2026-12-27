@@ -101,7 +101,7 @@ Tous les identifiants sont des UUID v7 générés côté client.
 
 **Tables techniques**
 
-- `users` : `email` (unique), `password` (haché), `email_verified_at`, `locale`, `time_zone`, `theme` (thème de couleurs choisi, nul tant qu'aucun ne l'est), `theme_step_seen_at` (étape « Personnalisez » vue ou passée), `onboarding_completed_at` (assistant de premier lancement terminé ou passé), `plan` (`free` par défaut), `plan_expires_at`, `storage_used_bytes`, `totp_secret` (chiffré), `recovery_codes` (hachés), `deleted_at`
+- `users` : `email` (unique), `password` (haché), `email_verified_at`, `locale`, `time_zone`, `theme` (thème de couleurs choisi, nul tant qu'aucun ne l'est), `theme_step_seen_at` (étape « Personnalisez » vue ou passée), `onboarding_completed_at` (assistant de premier lancement terminé ou passé), `last_seen_version` (dernière version dont les nouveautés ont été vues, ne recule jamais), `plan` (`free` par défaut), `plan_expires_at`, `storage_used_bytes`, `totp_secret` (chiffré), `recovery_codes` (hachés), `deleted_at`
 - `access_tokens` (jetons pour le MCP, rattachés à un utilisateur, avec nom et portée `read` ou `read_write`)
 - Côté client : `outbox`, `sync_state` (curseur `last_seq`), `conflicts`. La base Dexie est nommée d'après l'identifiant de l'utilisateur, pour que deux comptes sur le même appareil ne se mélangent jamais ; à la déconnexion, proposer d'effacer les données locales.
 
@@ -252,6 +252,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 - Raccourcis personnalisables par contexte (éditeur, liste de notes, application), y compris les séquences de plusieurs touches. Liste consultable dans l'application.
 - Mode Vim en option (extension Vim de CodeMirror), avec numéros de ligne relatifs.
 - Assistant de premier lancement : création de carnets de départ, connexion d'un agent IA, courte visite. Relançable depuis l'aide.
+- Nouveautés : après une mise à jour, une petite carte sur l'écran des notes annonce la nouvelle version, une seule fois par compte (web et bureau, tous appareils confondus). Elle ouvre une fenêtre avec les nouveautés de chaque version, en textes courts écrits pour les utilisateurs, en français et en anglais ; la même fenêtre se rouvre depuis l'aide. La carte reste jusqu'à ce qu'on la ferme ou qu'on ouvre les nouveautés, jamais par-dessus l'assistant ou la visite. Un nouveau compte part de la version courante : les versions passées ne lui sont pas annoncées.
 - Thèmes : thèmes par variables CSS, chacun en clair et en sombre, le mode suivant celui du système ou forcé. Six thèmes de couleurs : Calepin (par défaut), Graphite, Nord, Solarized, Catppuccin et Gruvbox.
   - Le thème de couleurs est gardé sur le compte et suit l'utilisateur sur tous ses appareils ; la copie locale sert au premier affichage et hors ligne. Le mode (système, clair ou sombre) reste propre à chaque appareil.
   - Sélecteur visuel, le même dans Réglages > Apparence et à la première entrée : une carte par thème, miniature d'une note dessinée avec les couleurs du thème, et une carte par mode (« Comme le système » montre les deux moitiés). Un clic applique aussitôt le choix.

@@ -27,6 +27,7 @@ const user: AuthUser = {
   theme: null,
   themeStepSeen: false,
   onboardingCompleted: false,
+  lastSeenVersion: null,
   twoFactorEnabled: false,
   plan: 'free',
   createdAt: '2026-01-01T00:00:00.000Z',
@@ -96,7 +97,24 @@ describe('pending account update', () => {
   })
 })
 
+test('keeps the version seen waiting and drops what is not a version', () => {
+  writePendingAccountUpdate(localStorage, 'u1', { lastSeenVersion: '0.4.0' })
+  expect(readPendingAccountUpdate(localStorage, 'u1')).toEqual({ lastSeenVersion: '0.4.0' })
+
+  localStorage.setItem(pendingAccountUpdateKey('u1'), JSON.stringify({ lastSeenVersion: 'latest' }))
+  expect(readPendingAccountUpdate(localStorage, 'u1')).toEqual({})
+})
+
+test('the version seen moves forward on the profile, never back', () => {
+  const seen = { ...user, lastSeenVersion: '0.5.0' }
+
+  expect(applyAccountPreferences(seen, { lastSeenVersion: '0.6.0' }).lastSeenVersion).toBe('0.6.0')
+  expect(applyAccountPreferences(seen, { lastSeenVersion: '0.4.0' }).lastSeenVersion).toBe('0.5.0')
+  expect(applyAccountPreferences(seen, { theme: 'nord' }).lastSeenVersion).toBe('0.5.0')
+})
+
 test('tells whether there is something to record', () => {
+  expect(hasAccountPreferences({ lastSeenVersion: '0.4.0' })).toBe(true)
   expect(hasAccountPreferences({ locale: 'fr' })).toBe(true)
   expect(hasAccountPreferences({})).toBe(false)
   expect(hasAccountPreferences({ theme: 'calepin' })).toBe(true)
@@ -134,6 +152,8 @@ test('compares preferences by value', () => {
   expect(sameAccountPreferences({ theme: 'nord' }, { theme: 'nord', themeStepSeen: true })).toBe(false)
   expect(sameAccountPreferences({ locale: 'fr' }, { locale: 'fr' })).toBe(true)
   expect(sameAccountPreferences({ locale: 'fr' }, { locale: 'en' })).toBe(false)
+  expect(sameAccountPreferences({ lastSeenVersion: '0.4.0' }, { lastSeenVersion: '0.4.0' })).toBe(true)
+  expect(sameAccountPreferences({ lastSeenVersion: '0.4.0' }, {})).toBe(false)
 })
 
 describe('needsThemeStep', () => {

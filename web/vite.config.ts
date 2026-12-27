@@ -4,7 +4,12 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { contentSecurityPolicy, parseCspOrigins, serializeContentSecurityPolicy } from '@calepin/shared'
+import {
+  contentSecurityPolicy,
+  isAppVersion,
+  parseCspOrigins,
+  serializeContentSecurityPolicy,
+} from '@calepin/shared'
 import { brandPlugin } from './build/brand_plugin.ts'
 import { pwaOptions } from './build/pwa_config.ts'
 
@@ -18,6 +23,18 @@ const brandCss = fileURLToPath(new URL('./src/styles/brand.generated.css', impor
 const desktopOutDir = fileURLToPath(new URL('../desktop/dist', import.meta.url))
 const webOutDir = fileURLToPath(new URL('../server/public', import.meta.url))
 
+/**
+ * Version of the release this build belongs to (`APP_VERSION`: Docker build
+ * argument, or environment of the desktop build), empty for any other build.
+ */
+function releaseVersion(): string {
+  const version = process.env.APP_VERSION?.trim() ?? ''
+  if (version !== '' && !isAppVersion(version)) {
+    throw new Error(`APP_VERSION must be a version like 1.2.3: ${version}`)
+  }
+  return version
+}
+
 export default defineConfig(({ mode }) => {
   const desktop = mode === DESKTOP_MODE
   return {
@@ -28,6 +45,7 @@ export default defineConfig(({ mode }) => {
       // The desktop app ships its own files: no service worker, no manifest.
       VitePWA({ ...pwaOptions(), disable: desktop }),
     ],
+    define: { __APP_VERSION__: JSON.stringify(releaseVersion()) },
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },

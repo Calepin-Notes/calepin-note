@@ -29,6 +29,7 @@ const user: AuthUser = {
   theme: 'calepin',
   themeStepSeen: true,
   onboardingCompleted: true,
+  lastSeenVersion: null,
   twoFactorEnabled: false,
   plan: 'free',
   createdAt: '2026-12-08T00:00:00.000Z',
@@ -1004,9 +1005,9 @@ describe('account settings', () => {
     const store = useAuthStore()
     await store.load()
 
-    await expect(store.changePassword({ currentPassword: 'wrong', password: 'new-password-1' })).rejects.toThrow(
-      'E_WRONG_PASSWORD'
-    )
+    await expect(
+      store.changePassword({ currentPassword: 'wrong', password: 'new-password-1' })
+    ).rejects.toThrow('E_WRONG_PASSWORD')
   })
 
   test('shows the new address once the link is opened in a signed-in tab', async () => {

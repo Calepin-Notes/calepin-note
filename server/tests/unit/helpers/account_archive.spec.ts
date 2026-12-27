@@ -60,6 +60,7 @@ function snapshot(): AccountExportSnapshot {
       plan: 'free',
       two_factor_enabled: false,
       onboarding_completed_at: null,
+      last_seen_version: null,
       created_at: base.created_at,
     },
     notebooks: [notebook('work', 'Work'), notebook('empty', 'Empty', 'work')],

@@ -279,6 +279,11 @@ export const useAuthStore = defineStore('auth', () => {
     updatePreferences({ onboardingCompleted: true })
   }
 
+  /** The news of this version of the app were seen, or need not be (SPEC §8.9): on every device. */
+  function recordSeenVersion(version: string): void {
+    updatePreferences({ lastSeenVersion: version })
+  }
+
   /**
    * Records the device time zone on the account when it differs (the MCP
    * server writes template dates in it). Best effort: retried at the next
@@ -511,6 +516,7 @@ export const useAuthStore = defineStore('auth', () => {
     finishPendingLogout,
     finishThemeStep,
     completeOnboarding,
+    recordSeenVersion,
     recordPreferences,
   }
 })

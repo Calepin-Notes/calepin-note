@@ -46,6 +46,21 @@ test('gives the desktop shell its own development port', () => {
   expect(DESKTOP_DEV_PORT).not.toBe(5173)
 })
 
+test('gives the app the version of its release, none otherwise', () => {
+  vi.stubEnv('APP_VERSION', '')
+  expect(configFor('production').define?.__APP_VERSION__).toBe('""')
+
+  vi.stubEnv('APP_VERSION', '1.2.3')
+  expect(configFor('production').define?.__APP_VERSION__).toBe('"1.2.3"')
+  expect(configFor(DESKTOP_MODE).define?.__APP_VERSION__).toBe('"1.2.3"')
+})
+
+test('refuses to build with something else than a version', () => {
+  vi.stubEnv('APP_VERSION', 'v1.2.3')
+
+  expect(() => configFor('production')).toThrow('APP_VERSION must be a version like 1.2.3')
+})
+
 test('serves the preview build under the production Content-Security-Policy', () => {
   const headers = configFor('production').preview?.headers as Record<string, string>
 

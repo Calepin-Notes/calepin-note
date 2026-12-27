@@ -88,7 +88,8 @@ export default defineConfig({
       // Always a fresh build: a stale one would test old code.
       command: 'pnpm exec vite build && pnpm exec vite preview',
       // The preview document gets the production Content-Security-Policy.
-      env: { CSP_CONNECT_EXTRA: cspConnectExtra },
+      // Built like a release, later than every entry of "What's new" (whats_new.spec.ts).
+      env: { CSP_CONNECT_EXTRA: cspConnectExtra, APP_VERSION: '99.0.0' },
       url: 'http://localhost:4173',
       reuseExistingServer: false,
       timeout: 300_000,
