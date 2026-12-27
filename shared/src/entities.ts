@@ -4,21 +4,19 @@
  * the web client agree on their shape from day one.
  */
 
-import type { ThemeFamily } from "./brand.js";
+import type { ThemeFamily } from './brand.js'
 
 /** Languages of the interface, in the order the menus list them: the default one first. */
-export const locales = ["en", "fr"] as const;
-export type Locale = (typeof locales)[number];
+export const locales = ['en', 'fr'] as const
+export type Locale = (typeof locales)[number]
 /** Shown until a visitor chooses another one, whatever the browser's or the system's languages. */
-export const defaultLocale: Locale = "en";
+export const defaultLocale: Locale = 'en'
 
 /** Query parameter asking the app for a language: `?lang=fr` on the links of the French site. */
-export const localeQueryKey = "lang";
+export const localeQueryKey = 'lang'
 
 export function isLocale(value: unknown): value is Locale {
-  return (
-    typeof value === "string" && (locales as readonly string[]).includes(value)
-  );
+  return typeof value === 'string' && (locales as readonly string[]).includes(value)
 }
 
 /**
@@ -26,35 +24,29 @@ export function isLocale(value: unknown): value is Locale {
  * the free plan only; a paid plan is added here, in a migration updating the
  * constraint, and in the server plan catalogue (`PlanService`).
  */
-export const plans = ["free"] as const;
-export type Plan = (typeof plans)[number];
+export const plans = ['free'] as const
+export type Plan = (typeof plans)[number]
 /** Plan of every new account, and of an account whose paid plan expired. */
-export const freePlan: Plan = "free";
+export const freePlan: Plan = 'free'
 
 /** ISO 8601 timestamp string as sent over the wire. */
-export type IsoDateTime = string;
+export type IsoDateTime = string
 /** UUID v7 string. */
-export type Uuid = string;
+export type Uuid = string
 
 /** Fields shared by every synced entity. `user_id` is always set by the server. */
 export interface SyncedEntityBase {
-  id: Uuid;
-  user_id: Uuid;
-  revision: number;
-  sync_seq: number;
-  created_at: IsoDateTime;
-  updated_at: IsoDateTime;
-  deleted_at: IsoDateTime | null;
+  id: Uuid
+  user_id: Uuid
+  revision: number
+  sync_seq: number
+  created_at: IsoDateTime
+  updated_at: IsoDateTime
+  deleted_at: IsoDateTime | null
 }
 
-export const noteStatuses = [
-  "none",
-  "active",
-  "on_hold",
-  "completed",
-  "dropped",
-] as const;
-export type NoteStatus = (typeof noteStatuses)[number];
+export const noteStatuses = ['none', 'active', 'on_hold', 'completed', 'dropped'] as const
+export type NoteStatus = (typeof noteStatuses)[number]
 
 /**
  * Longest values accepted by the server for synced fields (characters).
@@ -69,78 +61,78 @@ export const entityFieldLimits = {
   tagColor: 32,
   title: 1000,
   body: 5_000_000,
-} as const;
+} as const
 
 export interface Notebook extends SyncedEntityBase {
-  name: string;
-  parent_id: Uuid | null;
-  position: number;
-  icon: string | null;
-  is_default: boolean;
+  name: string
+  parent_id: Uuid | null
+  position: number
+  icon: string | null
+  is_default: boolean
 }
 
 export interface Note extends SyncedEntityBase {
-  title: string;
-  body: string;
-  status: NoteStatus;
-  pinned: boolean;
-  notebook_id: Uuid;
-  trashed_at: IsoDateTime | null;
-  agent_unread: boolean;
+  title: string
+  body: string
+  status: NoteStatus
+  pinned: boolean
+  notebook_id: Uuid
+  trashed_at: IsoDateTime | null
+  agent_unread: boolean
 }
 
 export interface Tag extends SyncedEntityBase {
-  name: string;
-  color: string;
+  name: string
+  color: string
 }
 
 export interface NoteTag extends SyncedEntityBase {
-  note_id: Uuid;
-  tag_id: Uuid;
+  note_id: Uuid
+  tag_id: Uuid
 }
 
 /** Shape of a gallery key: lowercase words joined by hyphens (`bug-report`). */
-export const catalogKeyPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+export const catalogKeyPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
 export interface Template extends SyncedEntityBase {
-  title: string;
-  body: string;
+  title: string
+  body: string
   /**
    * Key of the built-in gallery entry this template was copied from
    * (SPEC §8.6), kept when the copy is edited; `null` for the user's own.
    */
-  catalog_key: string | null;
+  catalog_key: string | null
 }
 
 /** Public user profile returned by `GET /api/auth/me`. */
 export interface AuthUser {
-  id: Uuid;
-  email: string;
-  emailVerified: boolean;
+  id: Uuid
+  email: string
+  emailVerified: boolean
   /**
    * The operator exempts this address from e-mail verification where a
    * feature waits for it (the theme step of the first entry).
    */
-  verificationExempt: boolean;
-  locale: Locale;
+  verificationExempt: boolean
+  locale: Locale
   /** IANA time zone, used by the server to render templates (MCP). */
-  timeZone: string;
+  timeZone: string
   /** Color theme chosen for the account (SPEC §8.9); `null` until one is chosen. */
-  theme: ThemeFamily | null;
+  theme: ThemeFamily | null
   /** Whether the theme step of the first entry was already shown (or skipped). */
-  themeStepSeen: boolean;
+  themeStepSeen: boolean
   /**
    * Whether the first-launch assistant (SPEC §8.9) was finished or skipped.
    * It can still be opened again from the help.
    */
-  onboardingCompleted: boolean;
+  onboardingCompleted: boolean
   /**
    * Last version of the app whose news the account has seen, on any device
    * (SPEC §8.9); `null` until one is recorded.
    */
-  lastSeenVersion: string | null;
+  lastSeenVersion: string | null
   /** Whether two-factor authentication is on (SPEC §8.8). The secret never leaves the server. */
-  twoFactorEnabled: boolean;
-  plan: Plan;
-  createdAt: IsoDateTime;
+  twoFactorEnabled: boolean
+  plan: Plan
+  createdAt: IsoDateTime
 }

@@ -1005,9 +1005,9 @@ describe('account settings', () => {
     const store = useAuthStore()
     await store.load()
 
-    await expect(
-      store.changePassword({ currentPassword: 'wrong', password: 'new-password-1' })
-    ).rejects.toThrow('E_WRONG_PASSWORD')
+    await expect(store.changePassword({ currentPassword: 'wrong', password: 'new-password-1' })).rejects.toThrow(
+      'E_WRONG_PASSWORD'
+    )
   })
 
   test('shows the new address once the link is opened in a signed-in tab', async () => {
