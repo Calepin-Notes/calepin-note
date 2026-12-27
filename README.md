@@ -54,9 +54,9 @@ pnpm test:e2e                             # Playwright
 - **Stockage persistant** : demandé au premier lancement ; le résultat, l'espace utilisé et le bouton « Exporter toutes les notes » sont dans **Réglages › Stockage et hors ligne**.
 - **Tester** : `pnpm test:e2e` (projet `pwa`) coupe le réseau, recharge l'application, crée et modifie une note, vérifie le rendu du code, des formules et des diagrammes, puis la synchronisation au retour du réseau.
 
-## Application de bureau (macOS)
+## Application de bureau (macOS ; Windows et Linux en bêta)
 
-La même application dans une fenêtre native (Tauri 2), installable depuis une image disque `.dmg`. Elle s'ouvre sans réseau ; les notes restent sur l'ordinateur et se synchronisent avec le serveur pour lequel l'application a été construite.
+La même application dans une fenêtre native (Tauri 2), installable depuis une image disque `.dmg` (macOS), un `-setup.exe` (Windows), un `.AppImage` ou un `.deb` (Linux). Elle s'ouvre sans réseau ; les notes restent sur l'ordinateur et se synchronisent avec le serveur pour lequel l'application a été construite.
 
 ```bash
 pnpm desktop:dev                                            # fenêtre de développement, serveur local (pnpm dev à côté)
@@ -64,15 +64,15 @@ pnpm desktop:build                                          # .dmg pour le domai
 VITE_SERVER_URL=http://localhost:3333 pnpm desktop:build    # .dmg pour un autre serveur
 ```
 
-Prérequis sur le Mac : outils en ligne de commande Xcode (`xcode-select --install`) et Rust (rustup). Le `.dmg` est écrit dans `desktop/src-tauri/target/release/bundle/dmg/`. Une release (`pnpm release`, voir [`docs/release.md`](docs/release.md)) construit le même fichier sur un runner macOS et le publie.
+Prérequis sur le Mac : outils en ligne de commande Xcode (`xcode-select --install`) et Rust (rustup). Le `.dmg` est écrit dans `desktop/src-tauri/target/release/bundle/dmg/`. Une release (`pnpm release`, voir [`docs/release.md`](docs/release.md)) construit les installateurs des trois systèmes et les publie.
 
 **Premier lancement d'un `.dmg` téléchargé** : l'application n'est pas encore signée par un compte Apple Developer, macOS la bloque donc une fois. Ouvrir l'application, fermer l'avertissement, puis aller dans **Réglages Système › Confidentialité et sécurité** et cliquer sur **« Ouvrir quand même »**. Si macOS la déclare « endommagée » : `xattr -dr com.apple.quarantine "/Applications/Calepin Notes.app"`.
 
-Limites actuelles : Apple Silicon uniquement, pas de mise à jour automatique (réinstaller le `.dmg`), pas de temps réel entre appareils (synchronisation périodique). Détails et fonctionnement : `desktop/README.md`.
+Limites actuelles : pas de mise à jour automatique (réinstaller le `.dmg`), pas de temps réel entre appareils (synchronisation périodique). Détails et fonctionnement : `desktop/README.md`.
 
 ## Site de présentation
 
-`site/` est un site statique Astro, en anglais (`/`) et en français (`/fr/`), avec une page sur les agents IA (`/agents/`, `/fr/agents/`) : bouton « Télécharger pour macOS » (toujours le `.dmg` de la dernière release, sous le nom fixe `brand.desktopDownloadName`) et lien vers la version web. Les domaines, le nom du produit et les couleurs viennent de `shared/src/brand.ts` : le site est sur `brand.domain`, l'application sur `brand.appDomain`.
+`site/` est un site statique Astro, en anglais (`/`) et en français (`/fr/`), avec une page sur les agents IA (`/agents/`, `/fr/agents/`) : boutons de téléchargement (toujours les installateurs de la dernière release, sous les noms fixes de `brand.desktopDownloads`) et lien vers la version web. Les domaines, le nom du produit et les couleurs viennent de `shared/src/brand.ts` : le site est sur `brand.domain`, l'application sur `brand.appDomain`.
 
 La section « Thèmes » recolore toute la page avec les thèmes de l'app, en clair ou en sombre, sans script : des boutons radio lus par la feuille de styles (`:has(…:checked)`), générée depuis `brand.ts` par `site/build/brand_theme.ts`. Le site s'ouvre toujours sur le thème Calepin clair, et le choix n'est pas gardé d'une page à l'autre.
 

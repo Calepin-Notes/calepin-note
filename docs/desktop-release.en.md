@@ -42,17 +42,17 @@ Send testers the link and part 2 below.
 
 ### Current limits
 
-- **Apple Silicon only** (M1 and later). Intel Macs are not supported (#117).
+- **One `.dmg` per processor**: `_aarch64.dmg` for Apple silicon (M1 and later), `_x64.dmg` for Intel Macs. A local build targets the Mac's own processor; for the other one, `rustup target add x86_64-apple-darwin` then `pnpm desktop:build --target x86_64-apple-darwin` (file in `target/x86_64-apple-darwin/release/bundle/dmg/`).
 - **No automatic update** (#116): to update, download the new `.dmg` and replace the app. Notes are kept.
 - **Keychain**: each build has a different signature, so macOS may ask for the keychain password again after an update.
 
 ## 2. Installing the app (send this to testers)
 
-> You need a Mac with Apple silicon (M1 or later) and an account on the server.
+> You need a Mac on macOS 12 or later and an account on the server.
 
 ### Install
 
-1. Download the `.dmg` file and open it.
+1. Download the `.dmg` file of your Mac and open it: `_aarch64` for Apple silicon (M1 or later), `_x64` for an Intel processor (Apple menu › About This Mac).
 2. Drag the app to the **Applications** folder.
 3. Eject the disk (icon in the Finder) and delete the `.dmg` if you like.
 
@@ -84,3 +84,18 @@ Download the new `.dmg`, quit the app (menu bar icon › Quit, or Cmd+Q), then d
 ### Close or quit
 
 Closing the window does not quit the app: it stays in the menu bar, ready to use. To quit, use the menu bar icon › Quit, or Cmd+Q.
+
+## 3. Windows and Linux (beta, send this to testers)
+
+The files are on the release page, next to the `.dmg`. These versions have not been tried out the way the macOS one has.
+
+### Windows
+
+You need 64-bit Windows 10 or 11. Open the `-setup.exe` file: the app installs for your account, without administrator rights. The installer is not signed: if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**. If WebView2 is missing (it comes with Windows 11), the installer downloads it. To update, run the new installer.
+
+### Linux
+
+You need a 64-bit (x86-64) system, Ubuntu 22.04, Debian 12 or later.
+
+- **`.deb`**: `sudo apt install ./<file>.deb`. To update, do it again with the new file.
+- **`.AppImage`**: `chmod +x <file>.AppImage`, then open it. Nothing is installed; to update, replace the file. If it does not open and mentions FUSE, install `libfuse2` (`libfuse2t64` since Ubuntu 24.04).

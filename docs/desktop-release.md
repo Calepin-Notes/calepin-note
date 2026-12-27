@@ -42,17 +42,17 @@ Envoyez aux testeurs le lien et la partie 2 ci-dessous.
 
 ### Limites actuelles
 
-- **Apple Silicon uniquement** (M1 et suivants). Les Mac Intel ne sont pas pris en charge (#117).
+- **Un `.dmg` par processeur** : `_aarch64.dmg` pour les puces Apple (M1 et suivants), `_x64.dmg` pour les Mac Intel. Un build local vise le processeur du Mac ; pour l'autre, `rustup target add x86_64-apple-darwin` puis `pnpm desktop:build --target x86_64-apple-darwin` (fichier dans `target/x86_64-apple-darwin/release/bundle/dmg/`).
 - **Pas de mise à jour automatique** (#116) : pour mettre à jour, on télécharge le nouveau `.dmg` et on remplace l'application. Les notes sont conservées.
 - **Trousseau** : chaque build a une signature différente, donc macOS peut redemander le mot de passe du trousseau après une mise à jour.
 
 ## 2. Installer l'application (à envoyer aux testeurs)
 
-> Il faut un Mac avec une puce Apple (M1 ou plus récent) et un compte sur le serveur.
+> Il faut un Mac sous macOS 12 ou plus récent et un compte sur le serveur.
 
 ### Installer
 
-1. Téléchargez le fichier `.dmg` et ouvrez-le.
+1. Téléchargez le fichier `.dmg` de votre Mac et ouvrez-le : `_aarch64` pour une puce Apple (M1 ou plus récent), `_x64` pour un processeur Intel (menu Pomme › À propos de ce Mac).
 2. Glissez l'application dans le dossier **Applications**.
 3. Éjectez le disque (icône dans le Finder) et supprimez le `.dmg` si vous voulez.
 
@@ -84,3 +84,18 @@ Téléchargez le nouveau `.dmg`, quittez l'application (icône dans la barre des
 ### Fermer ou quitter
 
 Fermer la fenêtre ne quitte pas l'application : elle reste dans la barre des menus, prête à servir. Pour la quitter, utilisez l'icône de la barre des menus › Quitter, ou Cmd+Q.
+
+## 3. Windows et Linux (bêta, à envoyer aux testeurs)
+
+Les fichiers sont sur la page de la release, à côté du `.dmg`. Ces versions n'ont pas encore été éprouvées comme celle de macOS.
+
+### Windows
+
+Il faut Windows 10 ou 11, 64 bits. Ouvrez le fichier `-setup.exe` : l'application s'installe pour votre compte, sans droits d'administrateur. L'installateur n'est pas signé : si SmartScreen affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**. S'il manque WebView2 (fourni avec Windows 11), l'installateur le télécharge. Pour mettre à jour, lancez le nouvel installateur.
+
+### Linux
+
+Il faut un système 64 bits (x86-64), Ubuntu 22.04, Debian 12 ou plus récent.
+
+- **`.deb`** : `sudo apt install ./<fichier>.deb`. Pour mettre à jour, refaites-le avec le nouveau fichier.
+- **`.AppImage`** : `chmod +x <fichier>.AppImage`, puis ouvrez-le. Rien n'est installé ; pour mettre à jour, remplacez le fichier. S'il ne s'ouvre pas et parle de FUSE, installez `libfuse2` (`libfuse2t64` depuis Ubuntu 24.04).

@@ -28,9 +28,9 @@ const fr = {
     title: 'Vos notes Markdown, partout, même hors ligne.',
     lead: 'Écrivez en Markdown, retrouvez tout en un raccourci, continuez sans réseau : vos notes se synchronisent dès que vous êtes en ligne. Et vos agents IA y retrouvent le contexte de vos projets.',
     signUp: 'Créer un compte gratuit',
-    download: 'Télécharger pour macOS',
+    download: 'Télécharger l’app',
     openWeb: 'Ouvrir la version web',
-    requirements: 'macOS {macos} ou plus récent, Mac avec puce Apple (M1 ou plus récent).',
+    requirements: 'macOS {macos} ou plus récent. Windows et Linux en bêta.',
   },
   mock: {
     sidebar: {
@@ -192,6 +192,9 @@ const fr = {
   },
   desktop: {
     title: "L'app Mac",
+    appleSilicon: 'Mac avec puce Apple',
+    intel: 'Mac Intel',
+    requirements: 'macOS {macos} ou plus récent. Puce Apple : M1 ou plus récent. Pour savoir : menu Pomme › À propos de ce Mac.',
     text: 'Une fenêtre à part, une icône dans la barre des menus, un raccourci global pour noter une idée sans quitter ce que vous faites.',
     firstLaunchTitle: 'Premier lancement',
     firstLaunch: [
@@ -201,6 +204,19 @@ const fr = {
       'Les lancements suivants se font normalement.',
     ],
     allReleases: 'Toutes les versions',
+  },
+  otherSystems: {
+    title: 'Windows et Linux (bêta)',
+    text: 'La même application, en version de test : dites-nous ce qui ne va pas.',
+    windows: 'Windows (.exe)',
+    appImage: 'Linux (AppImage)',
+    deb: 'Debian, Ubuntu (.deb)',
+    firstLaunchTitle: 'Premier lancement',
+    firstLaunch: [
+      'Windows : l’installateur n’est pas encore signé. Si SmartScreen s’affiche, cliquez sur Informations complémentaires, puis sur Exécuter quand même.',
+      'AppImage : rendez le fichier exécutable (Propriétés › Permissions), puis ouvrez-le.',
+      '.deb : ouvrez-le avec votre logithèque. Il faut Ubuntu 22.04, Debian 12 ou plus récent.',
+    ],
   },
   web: {
     title: 'Ou directement dans le navigateur',
@@ -228,7 +244,7 @@ const fr = {
       },
       {
         question: 'Et sur Windows, Linux ou téléphone ?',
-        answer: 'L’app de bureau existe pour macOS pour l’instant. Partout ailleurs, la version web s’installe comme une app depuis le navigateur et marche hors ligne.',
+        answer: 'L’app de bureau existe aussi pour Windows et Linux, en bêta. Sur téléphone, la version web s’installe comme une app depuis le navigateur et marche hors ligne.',
       },
       {
         question: 'Pourquoi macOS bloque-t-il l’app au premier lancement ?',
@@ -272,9 +288,9 @@ const en: Messages = {
     title: 'Your Markdown notes, everywhere, even offline.',
     lead: 'Write in Markdown, find anything with one shortcut, keep going without a network: your notes sync as soon as you are back online. And your AI agents find the context of your projects there.',
     signUp: 'Create a free account',
-    download: 'Download for macOS',
+    download: 'Download the app',
     openWeb: 'Open the web app',
-    requirements: 'macOS {macos} or later, Mac with Apple silicon (M1 or later).',
+    requirements: 'macOS {macos} or later. Windows and Linux in beta.',
   },
   mock: {
     sidebar: {
@@ -436,6 +452,9 @@ const en: Messages = {
   },
   desktop: {
     title: 'The Mac app',
+    appleSilicon: 'Mac with Apple silicon',
+    intel: 'Intel Mac',
+    requirements: 'macOS {macos} or later. Apple silicon: M1 or later. To find out: Apple menu › About This Mac.',
     text: 'A window of its own, an icon in the menu bar, a global shortcut to jot down an idea without leaving what you are doing.',
     firstLaunchTitle: 'First launch',
     firstLaunch: [
@@ -445,6 +464,19 @@ const en: Messages = {
       'Later launches work normally.',
     ],
     allReleases: 'All versions',
+  },
+  otherSystems: {
+    title: 'Windows and Linux (beta)',
+    text: 'The same app, as a test version: tell us what goes wrong.',
+    windows: 'Windows (.exe)',
+    appImage: 'Linux (AppImage)',
+    deb: 'Debian, Ubuntu (.deb)',
+    firstLaunchTitle: 'First launch',
+    firstLaunch: [
+      'Windows: the installer is not signed yet. If SmartScreen shows up, click More info, then Run anyway.',
+      'AppImage: make the file executable (Properties › Permissions), then open it.',
+      '.deb: open it with your software center. It needs Ubuntu 22.04, Debian 12 or later.',
+    ],
   },
   web: {
     title: 'Or right in the browser',
@@ -472,7 +504,7 @@ const en: Messages = {
       },
       {
         question: 'What about Windows, Linux or phones?',
-        answer: 'The desktop app is macOS only for now. Everywhere else, the web app installs like an app from the browser and works offline.',
+        answer: 'The desktop app also exists for Windows and Linux, in beta. On a phone, the web app installs like an app from the browser and works offline.',
       },
       {
         question: 'Why does macOS block the app on first launch?',

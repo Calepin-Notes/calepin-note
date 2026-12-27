@@ -4,15 +4,23 @@ import { siteLinks, sitePath } from './links'
 const brand = {
   appDomain: 'app.example.com',
   repository: 'owner/repo',
-  desktopDownloadName: 'App-macOS.dmg',
+  desktopDownloads: { macos: 'App.dmg', macosIntel: 'App-Intel.dmg', windows: 'App.exe', appImage: 'App.AppImage', deb: 'App.deb' },
 } as const
 
 test('opens the web app on its own domain', () => {
   expect(siteLinks(brand, 'en').app).toBe('https://app.example.com/')
 })
 
-test('downloads the disk image of the latest release under its fixed name', () => {
-  expect(siteLinks(brand, 'en').download).toBe('https://github.com/owner/repo/releases/latest/download/App-macOS.dmg')
+test('downloads the installers of the latest release under their fixed names', () => {
+  const latest = 'https://github.com/owner/repo/releases/latest/download'
+
+  expect(siteLinks(brand, 'en').downloads).toEqual({
+    macos: `${latest}/App.dmg`,
+    macosIntel: `${latest}/App-Intel.dmg`,
+    windows: `${latest}/App.exe`,
+    appImage: `${latest}/App.AppImage`,
+    deb: `${latest}/App.deb`,
+  })
 })
 
 test('links the legal pages served by the app', () => {

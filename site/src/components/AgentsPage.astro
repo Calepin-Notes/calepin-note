@@ -16,7 +16,7 @@ import { invertedButton, invertedOutlineButton, notOnPhones, pastels, primaryBut
 import { connectExamples, ruleExample, scriptExample } from '../i18n/agent_examples'
 import { agentsPageMessages } from '../i18n/agents_page'
 import { format, messages } from '../i18n/messages'
-import { siteLinks, type Locale } from '../links'
+import { siteLinks, sitePath, type Locale } from '../links'
 
 interface Props {
   locale: Locale
@@ -204,7 +204,7 @@ const intro = 'reveal mx-auto mt-4 max-w-2xl text-center text-lg leading-relaxed
 
     <ClosingBand title={t.cta.title} text={t.cta.text}>
       <a href={links.signUp} class={invertedButton}>{t.hero.signUp}</a>
-      <a href={links.download} class={`${invertedOutlineButton} ${notOnPhones}`}>{messages[locale].hero.download}</a>
+      <a href={`${sitePath(locale, 'home')}#download`} class={`${invertedOutlineButton} ${notOnPhones}`}>{messages[locale].hero.download}</a>
     </ClosingBand>
   </main>
 

@@ -44,8 +44,13 @@ describe("brand", () => {
     expect(brand.mailFrom.address).toBe(`no-reply@${brand.domain}`);
   });
 
-  test("names the desktop download as a macOS disk image, without spaces", () => {
-    expect(brand.desktopDownloadName).toMatch(/^[\w.-]+\.dmg$/);
+  test("names each desktop download after its system, without spaces", () => {
+    expect(brand.desktopDownloads.macos).toMatch(/^[\w.-]+\.dmg$/);
+    expect(brand.desktopDownloads.macosIntel).toMatch(/^[\w.-]+\.dmg$/);
+    expect(brand.desktopDownloads.macosIntel).not.toBe(brand.desktopDownloads.macos);
+    expect(brand.desktopDownloads.windows).toMatch(/^[\w.-]+\.exe$/);
+    expect(brand.desktopDownloads.appImage).toMatch(/^[\w.-]+\.AppImage$/);
+    expect(brand.desktopDownloads.deb).toMatch(/^[\w.-]+\.deb$/);
     expect(brand.repository).toMatch(/^[\w.-]+\/[\w.-]+$/);
   });
 

@@ -231,13 +231,31 @@ export function deepLinkConfig(brand) {
   return { desktop: { schemes: [brand.urlScheme] } }
 }
 
-/** The whole tauri.conf.json. */
-export function buildTauriConfig(brand, { serverUrl, version, dev = false }) {
+/** Installers built on each system (`process.platform`); none can be built for another one. */
+const BUNDLE_TARGETS = {
+  // For the processor of the Mac, or the one `--target` names (Intel, issue #117).
+  darwin: ['dmg'],
+  win32: ['nsis'],
+  linux: ['appimage', 'deb'],
+}
+
+export function bundleTargets(platform) {
+  const targets = BUNDLE_TARGETS[platform]
+  if (!targets) throw new Error(`The desktop app has no installer for this system: ${platform}`)
+  return targets
+}
+
+/** The whole tauri.conf.json, for a build on `platform`. */
+export function buildTauriConfig(brand, { serverUrl, version, dev = false, platform = process.platform }) {
   return {
     $schema: '../node_modules/@tauri-apps/cli/config.schema.json',
     productName: brand.name,
     identifier: brand.desktopIdentifier,
     version,
+    // The program's file, `desktop` in Cargo.toml: on Linux it is a command
+    // in /usr/bin, on Windows the name in the task manager. The macOS bundle
+    // keeps the one it was first published with.
+    ...(platform === 'darwin' ? {} : { mainBinaryName: brand.slug }),
     build: {
       frontendDist: '../dist',
       devUrl: `http://localhost:${DEV_PORT}`,
@@ -267,14 +285,22 @@ export function buildTauriConfig(brand, { serverUrl, version, dev = false }) {
     },
     bundle: {
       active: true,
-      // Apple Silicon disk image only for now (issues #117, #118).
-      targets: ['dmg'],
+      targets: bundleTargets(platform),
+      publisher: brand.name,
+      homepage: `https://${brand.domain}`,
+      category: 'Productivity',
+      shortDescription: brand.tagline.en,
       icon: ['icons/32x32.png', 'icons/128x128.png', 'icons/128x128@2x.png', 'icons/icon.icns', 'icons/icon.ico'],
       macOS: {
         // No Apple Developer account yet (issue #115): ad hoc signature,
         // which Apple Silicon requires to run an app at all.
         signingIdentity: '-',
         minimumSystemVersion: brand.desktopMinimumSystemVersion,
+      },
+      windows: {
+        // For the current user, without administrator rights, in the
+        // system's language (English first, as everywhere). Not signed.
+        nsis: { installMode: 'currentUser', languages: ['English', 'French'] },
       },
     },
   }

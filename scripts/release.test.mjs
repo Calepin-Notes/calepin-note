@@ -245,17 +245,35 @@ test('the release workflow keeps untrusted values out of its shell scripts', () 
   for (const body of runs) assert.doesNotMatch(body, /\$\{\{/)
 })
 
-test('the release workflow replaces the file of an existing release instead of failing', () => {
-  assert.match(workflowJobs().release, /gh release upload "\$TAG" dmg\/\*\.dmg --clobber/)
+test('the release workflow replaces the files of an existing release instead of failing', () => {
+  assert.match(workflowJobs().release, /gh release upload "\$TAG" installers\/\* --clobber/)
 })
 
-test('the release job also publishes the disk image under the fixed name the site links', () => {
-  const name = read('shared/src/brand.ts').match(/desktopDownloadName: "([^"]+)"/)?.[1]
+test('the release job also publishes each installer under the fixed name the site links', () => {
+  const brand = read('shared/src/brand.ts')
   const release = workflowJobs().release
 
-  assert.ok(name)
-  assert.match(release, new RegExp(`DOWNLOAD_NAME: ${name.replaceAll('.', '\\.')}\\n`))
-  assert.match(release, /cp dmg\/\*\.dmg "dmg\/\$DOWNLOAD_NAME"/)
+  for (const [key, variable, pattern] of [
+    ['macos', 'MACOS_NAME', '*_aarch64.dmg'],
+    ['macosIntel', 'MACOS_INTEL_NAME', '*_x64.dmg'],
+    ['windows', 'WINDOWS_NAME', '*-setup.exe'],
+    ['appImage', 'APPIMAGE_NAME', '*.AppImage'],
+    ['deb', 'DEB_NAME', '*.deb'],
+  ]) {
+    const name = brand.match(new RegExp(`${key}: "([^"]+)"`))?.[1]
+    assert.ok(name, key)
+    assert.ok(release.includes(`${variable}: ${name}\n`), name)
+    assert.ok(release.includes(`cp installers/${pattern} "installers/$${variable}"`), pattern)
+  }
+})
+
+test('the release workflow builds the installers of every system', () => {
+  const { desktop } = workflowJobs()
+
+  assert.match(desktop, /system: macos, runner: macos-latest, target: aarch64-apple-darwin/)
+  assert.match(desktop, /system: macos-intel, runner: macos-latest, target: x86_64-apple-darwin/)
+  assert.match(desktop, /system: windows, runner: windows-latest/)
+  assert.match(desktop, /system: linux, runner: ubuntu-22\.04/)
 })
 
 test('the release job writes the notes with the shared script, since the last published release', () => {

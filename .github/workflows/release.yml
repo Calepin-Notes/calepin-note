@@ -6,8 +6,9 @@ name: Release
 #   image   -> production image pushed to ghcr.io/<owner>/<repo>:X.Y.Z
 #   deploy  -> server updated over SSH (scripts/deploy.sh), then /health
 #              and the marketing site checked
-#   desktop -> macOS .dmg built with version X.Y.Z, in parallel with the above
-#   release -> GitHub release published with the .dmg, once the server runs X.Y.Z
+#   desktop -> installers of version X.Y.Z (macOS .dmg, Windows setup .exe, Linux
+#              .AppImage and .deb), in parallel with the above
+#   release -> GitHub release published with the installers, once the server runs X.Y.Z
 # Tests are not run again: the pull requests merged into main already ran them
 # (.claude/rules/ci-minutes.md). Settings and first set-up: docs/release.md.
 on:
@@ -151,9 +152,20 @@ jobs:
 
   desktop:
     needs: verify
-    # Apple Silicon runner; Intel and universal builds wait for issue #117.
-    runs-on: macos-latest
-    timeout-minutes: 30
+    strategy:
+      # One failing system does not stop the others: re-run it alone.
+      fail-fast: false
+      matrix:
+        include:
+          # Two disk images, both built on Apple silicon: one per processor.
+          - { system: macos, runner: macos-latest, target: aarch64-apple-darwin }
+          - { system: macos-intel, runner: macos-latest, target: x86_64-apple-darwin }
+          - { system: windows, runner: windows-latest }
+          # The oldest Ubuntu with WebKitGTK 4.1: the app then runs on it and on
+          # anything newer (glibc).
+          - { system: linux, runner: ubuntu-22.04 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
@@ -164,20 +176,31 @@ jobs:
       - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
         with:
           toolchain: stable
+          targets: ${{ matrix.target }}
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: desktop/src-tauri
+          key: ${{ matrix.system }}
+      - name: Install the Linux build libraries
+        if: matrix.system == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev librsvg2-dev patchelf xdg-utils
       - run: pnpm install --frozen-lockfile
-      - name: Build the disk image
-        run: pnpm desktop:build
+      - name: Build the installers
+        run: pnpm desktop:build ${{ matrix.target && format('--target {0}', matrix.target) }}
         env:
           APP_VERSION: ${{ needs.verify.outputs.version }}
           # Empty: the production domain of the brand file.
           VITE_SERVER_URL: ${{ vars.APP_URL }}
       - uses: actions/upload-artifact@v4
         with:
-          name: desktop-macos-dmg
-          path: desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          name: desktop-${{ matrix.system }}
+          path: |
+            desktop/src-tauri/target/*/release/bundle/dmg/*.dmg
+            desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+            desktop/src-tauri/target/release/bundle/deb/*.deb
           if-no-files-found: error
           retention-days: 14
 
@@ -195,31 +218,44 @@ jobs:
           fetch-depth: 0
       - uses: actions/download-artifact@v4
         with:
-          name: desktop-macos-dmg
-          path: dmg
+          pattern: desktop-*
+          path: downloaded
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.ref_name }}
-          # brand.desktopDownloadName of shared/src/brand.ts (kept in step by scripts/release.test.mjs).
-          DOWNLOAD_NAME: Calepin-Notes-macOS.dmg
+          # brand.desktopDownloads of shared/src/brand.ts (kept in step by scripts/release.test.mjs).
+          MACOS_NAME: Calepin-Notes-macOS.dmg
+          MACOS_INTEL_NAME: Calepin-Notes-macOS-Intel.dmg
+          WINDOWS_NAME: Calepin-Notes-Windows-setup.exe
+          APPIMAGE_NAME: Calepin-Notes-Linux.AppImage
+          DEB_NAME: Calepin-Notes-Linux.deb
         run: |
-          # Also under a fixed name: releases/latest/download/$DOWNLOAD_NAME, linked
-          # by the marketing site, then always serves the latest disk image.
-          cp dmg/*.dmg "dmg/$DOWNLOAD_NAME"
+          # Each artifact keeps the folder of its bundle: one flat folder.
+          mkdir installers
+          find downloaded -type f -exec mv -t installers {} +
+          # Also under fixed names: releases/latest/download/<name>, linked by the
+          # marketing site, then always serves the latest installer. A missing or
+          # second file of a kind stops the release here.
+          cp installers/*_aarch64.dmg "installers/$MACOS_NAME"
+          cp installers/*_x64.dmg "installers/$MACOS_INTEL_NAME"
+          cp installers/*-setup.exe "installers/$WINDOWS_NAME"
+          cp installers/*.AppImage "installers/$APPIMAGE_NAME"
+          cp installers/*.deb "installers/$DEB_NAME"
           # A run started again for the same tag replaces the files of its release.
           if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" dmg/*.dmg --clobber
+            gh release upload "$TAG" installers/* --clobber
             exit 0
           fi
           # The latest published release, not the latest tag: a version that
           # failed to deploy has no release, its commits belong in these notes.
           PREVIOUS="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')"
           {
-            echo "macOS (Apple Silicon): download the \`.dmg\` below. The app is not signed yet:"
+            echo "Installers below: \`_aarch64.dmg\` (Apple silicon) or \`_x64.dmg\` (Intel) for macOS, \`-setup.exe\` for Windows,"
+            echo "\`.AppImage\` or \`.deb\` for Linux. The app is not signed yet:"
             echo "first launch explained in [docs/desktop-release.md](https://github.com/$GH_REPO/blob/$TAG/docs/desktop-release.md#2-installer-lapplication-à-envoyer-aux-testeurs)."
             echo
             node scripts/release_notes.mjs "$PREVIOUS" "$TAG" "$TAG"
           } > notes.md
-          gh release create "$TAG" dmg/*.dmg --verify-tag --title "$TAG" --notes-file notes.md
+          gh release create "$TAG" installers/* --verify-tag --title "$TAG" --notes-file notes.md
