@@ -77,7 +77,7 @@ test('shows pending changes, then synced, and the edit survives a reload and rea
 
   await expect(syncState(page)).toHaveText(/pending change/)
   await expect(syncState(page)).toHaveText('Synced', syncTimeout)
-  await expect(page.getByTestId('sync-indicator')).toContainText('Last synced:')
+  await expect(page.getByTestId('sync-indicator')).toContainText('Last sync:')
   await page.reload()
   await noteList(page).getByRole('button', { name: 'Synced note' }).click()
   await expect(content(page)).toHaveText('Written here')
