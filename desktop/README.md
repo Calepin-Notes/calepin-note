@@ -399,7 +399,8 @@ The installers are written to `desktop/src-tauri/target/release/bundle/`, each
 system building its own (`bundleTargets` in `scripts/tauri_config.mjs`): `.dmg`
 on macOS, NSIS `-setup.exe` on Windows (per user, English and French, unsigned),
 `.AppImage` and `.deb` on Linux. On Linux the build needs
-`libwebkit2gtk-4.1-dev librsvg2-dev patchelf xdg-utils`; the app then needs a
+`libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils`
+(the second one for the tray icon: the bundler stops without it); the app then needs a
 glibc at least as recent as the build machine's, so releases are built on the
 oldest supported Ubuntu (22.04).
 
