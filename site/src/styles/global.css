@@ -26,7 +26,7 @@
 }
 
 /*
- * Animations, in CSS only (the site has no script).
+ * Animations, in CSS only.
  *
  * Each animated mockup sits in a `.loop`, which runs one clock: `--t` counts
  * the seconds of a 12 s cycle (0 to 12), and `--fade` drops from 1 to 0 at the

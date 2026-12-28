@@ -1,5 +1,6 @@
 // Run after `astro build`: the built site must hold to the Content-Security-Policy
-// Caddy gives it (docker/Caddyfile): no script, no inline style, no `data:` URL.
+// Caddy gives it (docker/Caddyfile): scripts from the site's own files only,
+// no inline script or style, no `data:` URL.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,7 +10,12 @@ export function policyViolations(name, content) {
   const found = []
   if (content.includes('data:')) found.push('a data: URL')
   if (name.endsWith('.html')) {
-    if (/<script\b/i.test(content)) found.push('a script')
+    // One leading slash: `//host/a.js` is another site.
+    const scripts = [...content.matchAll(/<script\b([^>]*)>([^<]*)/gi)]
+    if (scripts.some(([, attributes, body]) => !/\ssrc="\/(?!\/)/i.test(attributes) || body.trim() !== '')) {
+      found.push('a script that is not a file of the site')
+    }
+    if (/<[^>]+\son[a-z]+=/i.test(content)) found.push('an event handler attribute')
     if (/<style\b/i.test(content)) found.push('a <style> element')
     if (/\sstyle=/i.test(content)) found.push('a style attribute')
   }

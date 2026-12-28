@@ -38,10 +38,11 @@
 }
 
 # Static marketing site (site/, issue #252), published into /srv/site/current
-# by the `site` service. No script, no inline style, nothing fetched elsewhere.
+# by the `site` service. Scripts from its own files only (copy
+# buttons), nothing inline, nothing fetched elsewhere.
 {$SITE_DOMAIN} {
 	import security_headers
-	header Content-Security-Policy "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 	# English at `/` for everyone, French at `/fr/` through the language link.
 	# Former addresses: English was at `/en/`, and `/?lang=fr` kept French.

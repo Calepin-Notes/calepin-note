@@ -78,6 +78,8 @@ Limites actuelles : pas de temps réel entre appareils (synchronisation périodi
 
 La section « Thèmes » recolore toute la page avec les thèmes de l'app, en clair ou en sombre, sans script : des boutons radio lus par la feuille de styles (`:has(…:checked)`), générée depuis `brand.ts` par `site/build/brand_theme.ts`. Le site s'ouvre toujours sur le thème Calepin clair, et le choix n'est pas gardé d'une page à l'autre.
 
+La page sur les agents a le seul script du site : les boutons « Copier » des blocs de code (`site/src/scripts/copy_code.ts`), servi comme fichier du site. La Content-Security-Policy n'autorise rien d'autre (`script-src 'self'`) et `site/scripts/check_dist.mjs` fait échouer le build sur un script en ligne ou externe.
+
 ```bash
 pnpm --filter site dev       # http://localhost:4321
 pnpm --filter site build     # site/dist
