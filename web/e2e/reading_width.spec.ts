@@ -19,6 +19,11 @@ const width = async (locator: Locator) => (await locator.boundingBox())?.width ?
 
 const paragraph =
   'Comfortable reading sits between sixty and eighty characters on a line, and a note is mostly read again after it was written, so the text keeps that measure whatever the screen. '
+/**
+ * A 14px JetBrains Mono character is 8.4px wide, or 8px where the browser rounds
+ * it to whole pixels (Linux, as in CI): 80 characters a line become 84, 60 become 63.
+ */
+const editorLimits = { medium: 84, narrow: 63 }
 const body = `${paragraph.repeat(4)}\n\n\`\`\`ts\nconst answer = 42\n\`\`\`\n`
 
 /** Signs in and waits for the library: a note is created in the Inbox. */
@@ -48,7 +53,7 @@ for (const viewport of [
 
       const written = content(page).locator('.cm-line').first()
       await expect.poll(() => charactersPerLine(written)).toBeGreaterThan(70)
-      await expect.poll(() => charactersPerLine(written)).toBeLessThanOrEqual(80)
+      await expect.poll(() => charactersPerLine(written)).toBeLessThanOrEqual(editorLimits.medium)
 
       await page.getByRole('button', { name: 'Preview only' }).click()
       const text = preview(page).locator('p').first()
@@ -70,7 +75,7 @@ test.describe('on a wide screen', () => {
     await page.getByRole('button', { name: 'Display options' }).click()
 
     await page.getByLabel('Reading width').selectOption('narrow')
-    await expect.poll(() => charactersPerLine(line)).toBeLessThanOrEqual(60)
+    await expect.poll(() => charactersPerLine(line)).toBeLessThanOrEqual(editorLimits.narrow)
 
     await page.getByLabel('Reading width').selectOption('full')
     await expect.poll(() => charactersPerLine(line)).toBeGreaterThan(120)
