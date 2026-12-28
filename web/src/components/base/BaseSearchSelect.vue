@@ -105,7 +105,7 @@ onBeforeUnmount(() => close())
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-labelledby="`${id}-label ${id}`"
-      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center justify-between gap-2 rounded-control border border-outline bg-white px-2.5 text-left text-ui max-md:pointer-coarse:text-base text-cocoa outline-none focus:border-coral disabled:cursor-not-allowed disabled:opacity-60"
+      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center justify-between gap-2 rounded-control border border-outline bg-white px-2.5 text-left text-ui max-md:pointer-coarse:text-base text-cocoa disabled:cursor-not-allowed disabled:opacity-60"
       @click="show"
     >
       <span class="truncate" :class="{ 'text-cocoa-soft': !model }">{{ current }}</span>
@@ -126,7 +126,7 @@ onBeforeUnmount(() => close())
         :aria-controls="`${id}-list`"
         :aria-activedescendant="matches.length > 0 ? `${id}-option-${active}` : undefined"
         :placeholder="t('common.filterPlaceholder')"
-        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-tile border border-outline px-2.5 text-ui outline-none focus:border-coral"
+        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-tile border border-outline px-2.5 text-ui"
         @keydown="onKeydown"
       />
       <ul :id="`${id}-list`" role="listbox" :aria-label="props.label" class="max-h-64 overflow-y-auto">

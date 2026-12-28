@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { CircleAlert } from 'lucide-vue-next'
 import { chordFromEvent } from '@/helpers/key_bindings'
 import { formatBinding, isApplePlatform } from '@/helpers/key_display'
 import { isComposingKey } from '@/helpers/keyboard'
@@ -62,16 +63,17 @@ onMounted(() => field.value?.focus())
       :placeholder="t('shortcuts.record.placeholder')"
       :aria-describedby="`${id}-help`"
       :aria-invalid="problem ? 'true' : undefined"
-      class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-outline bg-white px-3 font-mono text-sm text-cocoa outline-none focus:border-coral aria-[invalid=true]:border-coral-deep"
+      class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-outline bg-white px-3 font-mono text-sm text-cocoa aria-[invalid=true]:border-danger"
       @keydown="onKeydown"
     />
     <p
       :id="`${id}-help`"
-      class="text-sm"
-      :class="problem ? 'text-coral-deep' : 'text-cocoa-soft'"
+      class="flex items-start gap-1 text-sm"
+      :class="problem ? 'text-danger' : 'text-cocoa-soft'"
       role="status"
     >
-      {{ problem ?? t('shortcuts.record.help') }}
+      <CircleAlert v-if="problem" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span class="min-w-0">{{ problem ?? t('shortcuts.record.help') }}</span>
     </p>
     <div class="flex flex-wrap gap-2">
       <BaseButton :disabled="!binding || problem !== null" @click="emit('save', binding)">{{

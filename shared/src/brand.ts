@@ -238,11 +238,11 @@ export const themeCredits: Readonly<
 
 /**
  * Tokens a theme defines: the brand colors, plus `white` (cards, fields,
- * menus), `scrim` (the veil behind dialogs) and `selected` (the background
- * of the selected row in the sidebar and the note list), which only themes
- * need.
+ * menus), `scrim` (the veil behind dialogs), `selected` (the background
+ * of the selected row in the sidebar and the note list) and `danger` (invalid
+ * fields: border, icon and message), which only themes need.
  */
-export type ThemeToken = ColorToken | "white" | "scrim" | "selected";
+export type ThemeToken = ColorToken | "white" | "scrim" | "selected" | "danger";
 export type ThemePalette = Readonly<Record<ThemeToken, string>>;
 
 /** The reference identity, as designed in the brief. */
@@ -251,6 +251,7 @@ export const lightColors: ThemePalette = {
   white: "#FFFFFF",
   scrim: colors.cocoa,
   selected: colors.outline,
+  danger: "#B3204A", // raspberry: the hue of rose, deep enough for text
 };
 
 /**
@@ -275,6 +276,7 @@ export const darkColors: ThemePalette = {
   white: "#2A221A",
   scrim: "#0F0B07",
   selected: "#4A3B22",
+  danger: "#FF8FA3", // the same raspberry, light
 };
 
 /**
@@ -298,6 +300,7 @@ export const graphiteLightColors: ThemePalette = {
   white: "#FFFFFF", // editor, fields, menus
   scrim: "#000000",
   selected: "#E2E8F0", // slate-200
+  danger: "#B91C1C", // red-700
 };
 
 /** Graphite, dark: same roles on the neutral-900/950 surfaces. */
@@ -316,6 +319,7 @@ export const graphiteDarkColors: ThemePalette = {
   white: "#0A0A0A", // neutral-950, editor
   scrim: "#000000",
   selected: "#1E293B", // slate-800
+  danger: "#F87171", // red-400
 };
 
 /*
@@ -343,6 +347,7 @@ export const nordLightColors: ThemePalette = {
   white: "#ECEFF4", // nord6
   scrim: "#2E3440", // nord0
   selected: "#D8DEE9", // nord4
+  danger: "#9F5158", // nord11, adjusted (3.4:1 as is)
 };
 
 /** Nord, dark (Polar Night surfaces, Snow Storm text, Frost accent). */
@@ -361,6 +366,7 @@ export const nordDarkColors: ThemePalette = {
   white: "#2E3440", // nord0
   scrim: "#000000",
   selected: "#434C5E", // nord2
+  danger: "#D9A0A6", // nord11, adjusted (2.5:1 as is)
 };
 
 /**
@@ -382,6 +388,7 @@ export const solarizedLightColors: ThemePalette = {
   white: "#FDF6E3", // base3
   scrim: "#002B36", // base03
   selected: "#E0DDCD", // base2 mixed with base1
+  danger: "#C42D2A", // red, adjusted (3.8:1 as is)
 };
 
 /** Solarized, dark: base2 body text, secondary text a lighter base1. */
@@ -400,6 +407,7 @@ export const solarizedDarkColors: ThemePalette = {
   white: "#002B36", // base03
   scrim: "#000000",
   selected: "#113D48", // base02 mixed with base01
+  danger: "#E87876", // red, adjusted (2.8:1 as is)
 };
 
 /**
@@ -424,6 +432,7 @@ export const catppuccinLightColors: ThemePalette = {
   white: "#EFF1F5", // base
   scrim: "#4C4F69", // text
   selected: "#CCD0DA", // surface0
+  danger: "#C50E36", // red, adjusted (4.1:1 as is)
 };
 
 /** Catppuccin Mocha (dark). */
@@ -442,6 +451,7 @@ export const catppuccinDarkColors: ThemePalette = {
   white: "#1E1E2E", // base
   scrim: "#000000",
   selected: "#313244", // surface0
+  danger: "#F38BA8", // red
 };
 
 /** Gruvbox, light: every surface and text color is the palette's own. */
@@ -460,6 +470,7 @@ export const gruvboxLightColors: ThemePalette = {
   white: "#F9F5D7", // light0 hard
   scrim: "#282828", // dark0
   selected: "#EBDBB2", // light1
+  danger: "#9D0006", // faded red
 };
 
 /** Gruvbox, dark. */
@@ -478,6 +489,7 @@ export const gruvboxDarkColors: ThemePalette = {
   white: "#282828", // dark0
   scrim: "#000000",
   selected: "#3C3836", // dark1
+  danger: "#FC6857", // bright red, adjusted (3.8:1 as is)
 };
 
 export const themePalettes: Readonly<Record<ThemeName, ThemePalette>> = {

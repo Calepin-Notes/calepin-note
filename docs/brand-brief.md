@@ -133,6 +133,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   - Catppuccin Latte : le texte courant est un « text » assombri, et « text » sert de texte secondaire, pour que les teintes de syntaxe de l'éditeur (pastel mélangé au texte) gardent 4,5:1.
 - Anneau de focus : `coral-deep` opaque, 2 px (3 px sur le site) ; 3:1 au moins sur cream, white, butter et `selected` dans chaque thème. Jamais `coral` ni une couleur translucide. Sur un fond `coral-deep` (bandeau du site), il passe en cream.
 - La coloration du code (Shiki) garde les thèmes `github-light` et `github-dark` dans tous les thèmes de couleurs.
+- Jeton `danger` : champ invalide (bordure, message et icône, jamais la couleur seule). C'est le rouge de chaque palette, à 4,5:1 au moins sur cream, white et butter ; en Calepin, une framboise prise dans la teinte de rose (#B3204A en clair, #FF8FA3 en sombre), pour ne pas se confondre avec le corail de l'action.
 - Jeton `selected` : fond de la ligne sélectionnée dans la barre latérale et la liste de notes (outline en Calepin clair, slate-200 en Graphite clair). Seuls `cocoa` et `cocoa-soft` y portent du texte (4,5:1). Les dates et les repères d'état de la liste (note épinglée, carnet par défaut) sont en `cocoa-soft` partout : l'accent reste réservé aux actions et à la sélection.
 
 ## 5. Typographie

@@ -36,7 +36,7 @@ function onKeydown(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div role="search" class="flex items-center gap-1 rounded-control border border-outline bg-white px-2" data-testid="preview-search">
+  <div role="search" class="flex items-center gap-1 rounded-control border border-outline bg-white px-2 outline-offset-1 outline-coral-deep has-[input:focus-visible]:outline-2" data-testid="preview-search">
     <input
       ref="input"
       v-model="query"

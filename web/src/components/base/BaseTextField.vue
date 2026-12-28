@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
+import { CircleAlert } from 'lucide-vue-next'
 
 interface Props {
   label: string
@@ -46,15 +47,16 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
       :maxlength="props.maxlength"
       :aria-invalid="props.error ? 'true' : undefined"
       :aria-describedby="props.error || props.hint ? `${id}-help` : undefined"
-      class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-outline bg-white px-2.5 text-ui pointer-coarse:text-base text-cocoa outline-none focus:border-coral aria-[invalid=true]:border-coral-deep"
+      class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-outline bg-white px-2.5 text-ui pointer-coarse:text-base text-cocoa aria-[invalid=true]:border-danger"
     />
     <p
       v-if="props.error || props.hint"
       :id="`${id}-help`"
-      class="text-xs"
-      :class="props.error ? 'text-coral-deep' : 'text-cocoa-soft'"
+      class="flex items-start gap-1 text-xs"
+      :class="props.error ? 'text-danger' : 'text-cocoa-soft'"
     >
-      {{ props.error ?? props.hint }}
+      <CircleAlert v-if="props.error" class="size-4 shrink-0" aria-hidden="true" />
+      <span class="min-w-0">{{ props.error ?? props.hint }}</span>
     </p>
   </div>
 </template>
