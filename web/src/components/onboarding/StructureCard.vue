@@ -38,7 +38,7 @@ const notebooks = computed(() => notebookNames(props.pack.notebooks))
 <template>
   <div
     class="flex flex-col gap-2 rounded-card border bg-white p-3"
-    :class="checked ? 'border-coral-deep' : 'border-outline'"
+    :class="checked ? 'border-cocoa' : 'border-outline'"
     :data-testid="`structure-${props.pack.id}`"
   >
     <label class="flex cursor-pointer items-start gap-3 pointer-coarse:min-h-11">
