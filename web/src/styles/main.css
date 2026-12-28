@@ -130,14 +130,23 @@
     outline-offset: 1px;
   }
 
+  /*
+   * Reading widths, about 60 (narrow) and 80 characters a line (medium, the
+   * default). `--reading-width` is the text column, measured on the editor's
+   * monospace (0.525rem a character at 14px, plus the 8px around a line);
+   * `--reading-prose` holds as many characters of the preview's Inter.
+   */
   .reading-narrow {
-    --reading-width: 42rem;
+    --reading-width: 32rem;
+    --reading-prose: 25.5rem;
   }
   .reading-medium {
-    --reading-width: 56rem;
+    --reading-width: 42.5rem;
+    --reading-prose: 34rem;
   }
   .reading-full {
     --reading-width: none;
+    --reading-prose: none;
   }
   /* A slide of the presentation mode: the preview's rendering, in large type. */
   .presentation-slide {
@@ -157,6 +166,11 @@
 
     & > * + * {
       margin-top: 0.9em;
+    }
+    /* Text stops at the prose width; code, tables, images, math and diagrams keep the column. */
+    & > p:not(:has(img, .katex-display)),
+    & > :is(h1, h2, h3, h4, h5, h6, ul, ol, dl, blockquote, section, .markdown-alert) {
+      max-width: var(--reading-prose, none);
     }
     & h1,
     & h2,
