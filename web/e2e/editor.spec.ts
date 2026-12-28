@@ -87,6 +87,26 @@ test('side by side mode and formatting from the floating toolbar', async ({ page
   await expect(preview(page).locator('strong')).toHaveText('make this bold')
 })
 
+test('side by side, a wide table scrolls in its pane and leaves the editor its half', async ({ page }) => {
+  await createNote(page, 'Wide table')
+  const table = [' a long column |', ' --- |', ' some words |']
+    .map((cell) => `|${cell.repeat(20)}`)
+    .join('\n')
+  await write(page, table)
+  await page.keyboard.press('ControlOrMeta+p')
+
+  await expect(preview(page).getByRole('table')).toBeVisible()
+  const [editorWidth = 0, previewWidth = 0] = await Promise.all(
+    [content(page), preview(page)].map(async (pane) => (await pane.boundingBox())?.width)
+  )
+  expect(Math.abs(editorWidth - previewWidth)).toBeLessThan(60)
+  expect(
+    await preview(page)
+      .getByRole('table')
+      .evaluate((element) => element.scrollWidth - element.clientWidth)
+  ).toBeGreaterThan(0)
+})
+
 test('reaches the formatting toolbar from the keyboard', async ({ page }) => {
   await createNote(page, 'Keyboard')
   await write(page, 'slanted')
