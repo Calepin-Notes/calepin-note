@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue'
 import { Check, Ellipsis } from 'lucide-vue-next'
+import { menuSections } from '@/helpers/menu_sections'
 import { useRovingFocus } from '@/composables/useRovingFocus'
 
 export interface MenuItem {
@@ -14,6 +15,8 @@ export interface MenuItem {
    * become radio items and the chosen one carries a check mark.
    */
   checked?: boolean
+  /** Name of the group the item is in, shown once above neighbours that share it. */
+  group?: string
 }
 
 interface Props {
@@ -40,6 +43,7 @@ const props = withDefaults(defineProps<Props>(), {
   align: 'right',
 })
 const emit = defineEmits<{ select: [key: string] }>()
+const sections = computed(() => menuSections(props.items))
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
@@ -132,29 +136,41 @@ defineExpose({ show })
       :id="menuId"
       role="menu"
       class="absolute z-20 mt-1 min-w-48 max-md:max-h-96 max-md:overflow-y-auto rounded-control border border-outline bg-white p-1 shadow-float"
-      :class="props.align === 'left' ? 'left-0' : 'right-0'"
+      :class="[props.align === 'left' ? 'left-0' : 'right-0', { 'w-max max-w-72': $slots.header }]"
     >
       <!-- Text about the menu (whose account…): not an item, so the trigger's label should tell it too. -->
       <li
         v-if="$slots.header"
         role="none"
-        class="mb-1 max-w-72 border-b border-outline px-2 py-1.5 text-xs wrap-anywhere text-cocoa-soft"
+        class="mb-1 border-b border-outline px-2 py-1.5 text-xs wrap-anywhere text-cocoa-soft"
       >
         <slot name="header" />
       </li>
-      <li v-for="item in props.items" :key="item.key" role="none">
-        <button
-          type="button"
-          :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'"
-          :aria-checked="item.checked"
-          :aria-disabled="item.disabled ? 'true' : undefined"
-          class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-tile px-2 text-left text-ui hover:bg-butter focus:bg-butter focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
-          :class="item.danger ? 'text-danger' : 'text-cocoa'"
-          @click="choose(item)"
-        >
-          <span class="flex-1">{{ item.label }}</span>
-          <Check v-if="item.checked" class="size-4 shrink-0" aria-hidden="true" />
-        </button>
+      <li
+        v-for="(section, index) in sections"
+        :key="index"
+        role="none"
+        :class="{ 'mt-1 border-t border-outline pt-1': index > 0 }"
+      >
+        <p v-if="section.label" class="px-2 py-1 text-xs font-semibold text-cocoa-soft" aria-hidden="true">
+          {{ section.label }}
+        </p>
+        <ul :role="section.label ? 'group' : 'none'" :aria-label="section.label ?? undefined">
+          <li v-for="item in section.items" :key="item.key" role="none">
+            <button
+              type="button"
+              :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'"
+              :aria-checked="item.checked"
+              :aria-disabled="item.disabled ? 'true' : undefined"
+              class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-tile px-2 text-left text-ui hover:bg-butter focus:bg-butter focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+              :class="item.danger ? 'text-danger' : 'text-cocoa'"
+              @click="choose(item)"
+            >
+              <span class="flex-1">{{ item.label }}</span>
+              <Check v-if="item.checked" class="size-4 shrink-0" aria-hidden="true" />
+            </button>
+          </li>
+        </ul>
       </li>
     </ul>
   </div>

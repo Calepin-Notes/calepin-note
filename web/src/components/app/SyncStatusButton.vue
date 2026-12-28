@@ -10,11 +10,21 @@ import BasePopover from '@/components/base/BasePopover.vue'
 import SyncIndicator from './SyncIndicator.vue'
 
 /**
- * Sync status in the phone's header (issue #56): the state as an icon,
- * which opens the full indicator. A warning mark tells, panel closed, that
+ * Sync status where there is no room for the full indicator (the phone's
+ * header, issue #56, and the folded sidebar, #310): the state as an icon,
+ * which opens it. A warning mark tells, panel closed, that
  * conflicts, unsynced items or refused images wait. The troubles are
  * announced from here, so the panel's own live region stays silent.
  */
+interface Props {
+  /**
+   * Side of the button the panel is aligned on; without it, the panel fills
+   * the bar that holds the button (the phone's header).
+   */
+  align?: 'left' | 'right'
+}
+
+const props = withDefaults(defineProps<Props>(), { align: undefined })
 const { t } = useI18n()
 const sync = useSyncStore()
 const attachments = useAttachmentsStore()
@@ -39,8 +49,13 @@ const label = computed(() =>
 </script>
 
 <template>
-  <div data-testid="phone-sync">
-    <BasePopover ref="popover" :label="label" anchor="container">
+  <div data-testid="sync-status">
+    <BasePopover
+      ref="popover"
+      :label="label"
+      :anchor="props.align ? 'button' : 'container'"
+      :align="props.align"
+    >
       <template #icon>
         <span class="relative">
           <component
@@ -53,7 +68,7 @@ const label = computed(() =>
             v-if="needsAttention"
             class="absolute -top-1.5 -right-2 size-3.5 rounded-pill bg-cream text-warning"
             aria-hidden="true"
-            data-testid="phone-sync-attention"
+            data-testid="sync-status-attention"
           />
         </span>
       </template>

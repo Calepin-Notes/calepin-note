@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ArrowLeft, Flame, ListChecks, NotebookPen, Trophy } from 'lucide-vue-next'
+import { Flame, ListChecks, NotebookPen, Trophy } from 'lucide-vue-next'
 import { useActivityStats } from '@/composables/useActivityStats'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { activitySeries, type ActivitySeries } from '@/helpers/activity_stats'
 import { mainContentId } from '@/helpers/skip_link'
+import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
-import BaseButton from '@/components/base/BaseButton.vue'
 import BaseRadioGroup from '@/components/base/BaseRadioGroup.vue'
 import SettingsSection from '@/components/settings/SettingsSection.vue'
 import ActivityHeatmap from '@/components/stats/ActivityHeatmap.vue'
@@ -40,16 +40,10 @@ const noticeText = computed(() =>
   <main
     :id="mainContentId"
     tabindex="-1"
-    class="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2"
+    class="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2 md:scroll-pt-14 md:pointer-coarse:scroll-pt-18"
     data-testid="stats-page"
   >
-    <div class="flex flex-wrap items-center gap-3">
-      <BaseButton variant="secondary" :to="{ name: 'home' }">
-        <ArrowLeft class="size-4" aria-hidden="true" />
-        {{ t('stats.backToNotes') }}
-      </BaseButton>
-      <h1 class="font-display text-lg font-semibold text-cocoa">{{ t('stats.title') }}</h1>
-    </div>
+    <AppPageHeader :title="t('stats.title')" :back-label="t('stats.backToNotes')" />
     <p v-if="loading" class="text-cocoa-soft">{{ t('common.loading') }}</p>
     <div v-else class="flex max-w-4xl flex-col gap-3">
       <p class="text-sm text-cocoa-soft">{{ t('stats.description') }}</p>

@@ -72,6 +72,11 @@ const choiceItems = computed(() =>
     checked: key === menuChoice.value,
   }))
 )
+/** A named group above other items. */
+const groupedItems = computed(() => [
+  ...choiceItems.value.map((item) => ({ ...item, group: t('design.menuChoiceLabel') })),
+  ...menuItems.value,
+])
 const sampleTags = pastelTokens.map((color) =>
   buildTag({ userId: 'demo', id: color, now: '2026-01-01T00:00:00.000Z' }, color, color)
 )
@@ -147,6 +152,7 @@ const sampleTags = pastelTokens.map((color) =>
       <div class="flex flex-wrap gap-3">
         <BaseButton>{{ t('design.primary') }}</BaseButton>
         <BaseButton variant="secondary">{{ t('design.secondary') }}</BaseButton>
+        <BaseButton variant="danger">{{ t('design.danger') }}</BaseButton>
         <BaseButton loading>{{ t('design.primary') }}</BaseButton>
         <BaseButton disabled>{{ t('design.disabled') }}</BaseButton>
         <BaseButton variant="secondary" to="/design-system">{{ t('design.buttonLink') }}</BaseButton>
@@ -207,6 +213,7 @@ const sampleTags = pastelTokens.map((color) =>
         >
           <template #trigger>{{ choiceItems.find((item) => item.checked)?.label }}</template>
         </BaseMenu>
+        <BaseMenu :label="t('design.menuLabel')" :items="groupedItems" align="left" />
         <BasePopover :label="t('design.popoverLabel')">
           <template #icon><Settings2 class="size-4" aria-hidden="true" /></template>
           <BaseToggle v-model="checked" :label="t('design.toggle')" />
@@ -248,6 +255,7 @@ const sampleTags = pastelTokens.map((color) =>
       </BaseDialog>
       <ConfirmDialog
         v-model:open="dialogOpen"
+        danger
         :title="t('design.dialogTitle')"
         :body="t('design.dialogBody')"
         :confirm-label="t('design.confirm')"
