@@ -123,5 +123,6 @@ test.describe('on a phone', () => {
     const box = await status.boundingBox()
     expect(box?.height).toBe(44)
     expect(box?.width).toBe(179)
+    await expectSameFields(page)
   })
 })
