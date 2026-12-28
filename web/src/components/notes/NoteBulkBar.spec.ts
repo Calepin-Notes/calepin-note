@@ -144,6 +144,16 @@ test('deletes the checked notes forever after confirmation', async () => {
   await eventually(() => expect(useNotesStore().all.map((note) => note.id)).toEqual([otherId]))
 })
 
+test('names the note when only one is checked', async () => {
+  await useNotesStore().update(checkedIds[0] ?? '', { title: 'Old plans' })
+  const wrapper = await mountInTrash()
+  useNavigationStore().toggleChecked(checkedIds[1] ?? '')
+
+  await buttonByText(wrapper, 'Delete forever').trigger('click')
+
+  await eventually(() => expect(wrapper.text()).toContain('“Old plans” will be permanently deleted.'))
+})
+
 test('keeps the notes when deletion is cancelled', async () => {
   const wrapper = await mountInTrash()
 

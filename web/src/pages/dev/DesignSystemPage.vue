@@ -114,6 +114,7 @@ const sampleTags = pastelTokens.map((color) =>
       <div class="flex flex-wrap gap-3">
         <BaseButton>{{ t('design.primary') }}</BaseButton>
         <BaseButton variant="secondary">{{ t('design.secondary') }}</BaseButton>
+        <BaseButton variant="danger">{{ t('design.danger') }}</BaseButton>
         <BaseButton loading>{{ t('design.primary') }}</BaseButton>
         <BaseButton disabled>{{ t('design.disabled') }}</BaseButton>
         <BaseButton variant="secondary" to="/design-system">{{ t('design.buttonLink') }}</BaseButton>
@@ -222,6 +223,7 @@ const sampleTags = pastelTokens.map((color) =>
       </BaseDialog>
       <ConfirmDialog
         v-model:open="dialogOpen"
+        danger
         :title="t('design.dialogTitle')"
         :body="t('design.dialogBody')"
         :confirm-label="t('design.confirm')"

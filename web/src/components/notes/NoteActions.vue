@@ -50,6 +50,7 @@ const editorActions = useEditorMenuActions()
 /** `v-model` in the template needs the ref itself. */
 const optionsOpen = editorActions.optionsOpen
 const confirmDelete = ref(false)
+const noteTitle = computed(() => props.note.title.trim() || t('notes.list.untitled'))
 const historyOpen = ref(false)
 const menu = ref<InstanceType<typeof BaseMenu> | null>(null)
 /** A note in the trash cannot be shared: its dialog never opens. */
@@ -128,8 +129,9 @@ watch(
   <BaseMenu ref="menu" :label="t('editor.header.actions')" :items="items" @select="select" />
   <ConfirmDialog
     v-model:open="confirmDelete"
+    danger
     :title="t('notes.confirm.deleteForeverTitle')"
-    :body="t('notes.confirm.deleteForeverBody', 1)"
+    :body="t('notes.confirm.deleteForeverBody', { title: noteTitle }, 1)"
     :confirm-label="t('notes.confirm.deleteForever')"
     :cancel-label="t('notes.confirm.cancel')"
     @confirm="notes.deleteForever([props.note.id])"

@@ -105,11 +105,13 @@ test('restores a trashed note', async () => {
 })
 
 test('deletes a trashed note forever after confirmation', async () => {
+  await useNotesStore().update(noteId, { title: 'Old plans' })
   await useNotesStore().trash([noteId])
   await eventually(() => expect(current().trashed_at).not.toBeNull())
   const wrapper = mountWithStores(NoteActions, { note: await full() })
   await choose(wrapper, 'Delete forever')
-  expect(wrapper.text()).toContain('This note will be permanently deleted.')
+  expect(wrapper.text()).toContain('“Old plans” will be permanently deleted.')
+  expect(dialogButton(wrapper, 'Delete forever').classes()).toContain('bg-danger')
   await dialogButton(wrapper, 'Delete forever').trigger('click')
   await eventually(() => expect(useNotesStore().byId.has(noteId)).toBe(false))
 })
