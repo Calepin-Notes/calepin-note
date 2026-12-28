@@ -22,4 +22,5 @@ Première partie de #296 : les rôles manquants, sans renommer les jetons exista
 
 - `shared/src/brand.spec.ts` : contrastes, teintes, distinction avec l'accent, teinte rouge, verte ou ambre dans chaque thème.
 - `web/src/styles/statuses.spec.ts` : aucun composant ne dit un statut avec un pastel ou l'accent.
+- `web/src/pages/dev/DesignSystemPage.spec.ts` : libellés des statuts dans le catalogue.
 - `web/e2e/status_colors.spec.ts` : couleurs affichées dans les 12 thèmes.
