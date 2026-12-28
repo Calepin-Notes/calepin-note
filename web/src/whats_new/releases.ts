@@ -18,6 +18,20 @@ export interface WhatsNewRelease {
  */
 export const whatsNewReleases: readonly WhatsNewRelease[] = [
   {
+    version: '0.5.0',
+    date: '2026-12-28',
+    items: {
+      en: [
+        'The desktop app now updates itself: a new version downloads in the background and installs when you quit.',
+        'On Linux, the .deb package is the exception: download each new version yourself. The AppImage updates itself.',
+      ],
+      fr: [
+        'L’application de bureau se met désormais à jour seule : la nouvelle version se télécharge en arrière-plan et s’installe quand vous quittez.',
+        'Sous Linux, le paquet .deb fait exception : téléchargez vous-même chaque nouvelle version. L’AppImage se met à jour seule.',
+      ],
+    },
+  },
+  {
     version: '0.4.0',
     date: '2026-12-28',
     items: {
