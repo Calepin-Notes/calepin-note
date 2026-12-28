@@ -167,7 +167,7 @@
       "delete": "Supprimer",
       "deleteForever": "Supprimer définitivement",
       "deleteForeverTitle": "Supprimer définitivement ?",
-      "deleteForeverBody": "Cette note sera supprimée définitivement. | Ces {n} notes seront supprimées définitivement.",
+      "deleteForeverBody": "« {title} » sera supprimée définitivement. | Ces {n} notes seront supprimées définitivement.",
       "emptyTrashTitle": "Vider la corbeille ?",
       "emptyTrashBody": "Toutes les notes de la corbeille seront supprimées définitivement."
     },

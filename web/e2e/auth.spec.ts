@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { waitForMailLink } from './mailpit'
-import { signOut, skipOnboarding } from './session'
+import { accountButton, signOut, skipOnboarding } from './session'
 
 test('sign up, confirm the e-mail, sign out and sign back in', async ({ page }) => {
   const email = `e2e-${Date.now()}@example.test`
@@ -11,7 +11,7 @@ test('sign up, confirm the e-mail, sign out and sign back in', async ({ page }) 
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Create my account' }).click()
 
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(accountButton(page, email)).toBeVisible()
   await expect(page.getByText(/Confirm your email address/)).toBeVisible()
 
   const link = await waitForMailLink(email, '/verify-email')
@@ -25,11 +25,11 @@ test('sign up, confirm the e-mail, sign out and sign back in', async ({ page }) 
   await expect(page).toHaveURL('/')
   // Then the first-launch assistant, once (e2e/onboarding.spec.ts).
   await skipOnboarding(page)
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(accountButton(page, email)).toBeVisible()
   await expect(page.getByText(/Confirm your email address/)).toBeHidden()
 
   await page.reload()
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(accountButton(page, email)).toBeVisible()
 
   await signOut(page)
 
@@ -40,7 +40,7 @@ test('sign up, confirm the e-mail, sign out and sign back in', async ({ page }) 
 
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(accountButton(page, email)).toBeVisible()
 })
 
 test('reset a forgotten password', async ({ page }) => {
@@ -71,7 +71,7 @@ test('reset a forgotten password', async ({ page }) => {
   // The reset link confirmed the address: first entry of a verified account, theme step.
   await expect(page).toHaveURL('/welcome')
   await page.getByRole('button', { name: 'Next' }).click()
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(accountButton(page, email)).toBeVisible()
 })
 
 test('protected pages redirect to sign in', async ({ page }) => {
@@ -79,7 +79,9 @@ test('protected pages redirect to sign in', async ({ page }) => {
   await expect(page).toHaveURL(/\/login\?redirect=/)
 })
 
-test('a French browser gets the app in English, and the language chosen stays after a reload', async ({ browser }) => {
+test('a French browser gets the app in English, and the language chosen stays after a reload', async ({
+  browser,
+}) => {
   const context = await browser.newContext({ locale: 'fr-FR', serviceWorkers: 'block' })
   const page = await context.newPage()
   await page.goto('/register')

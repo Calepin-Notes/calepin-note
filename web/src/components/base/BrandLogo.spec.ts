@@ -42,3 +42,11 @@ test('shows the inverse logo and symbol on the dark theme', async () => {
   expect(lightLogo).not.toBe(logoInverseUrl)
   expect(lightSymbol).not.toBe(symbolInverseUrl)
 })
+
+test('is smaller in the sidebar, with the same file', () => {
+  const full = mount(BrandLogo).get('img')
+  const small = mount(BrandLogo, { props: { small: true } }).get('img')
+
+  expect(small.attributes('src')).toBe(full.attributes('src'))
+  expect(small.classes()).toContain('h-8')
+})
