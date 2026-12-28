@@ -71,15 +71,16 @@ for (const viewport of [
 
       await expectSameFields(page)
 
-      const headers = ['Notebooks', 'Status', 'Tags', 'AI agents'].map((name) =>
+      const header = (name: string) =>
         sidebar(page).getByRole('heading', { name, exact: true }).getByRole('button')
-      )
-      const expected = await styles(headers[0]!, textStyle)
-      const edge = (await headers[0]!.boundingBox())?.x
-      for (const header of headers) {
-        await expect(header.locator('svg')).toBeVisible()
-        expect(await styles(header, textStyle)).toEqual(expected)
-        expect((await header.boundingBox())?.x).toBe(edge)
+      const notebooks = header('Notebooks')
+      await expect(notebooks.locator('svg')).toBeVisible()
+      const expected = await styles(notebooks, textStyle)
+      const edge = (await notebooks.boundingBox())?.x
+      for (const other of ['Status', 'Tags', 'AI agents'].map(header)) {
+        await expect(other.locator('svg')).toBeVisible()
+        expect(await styles(other, textStyle)).toEqual(expected)
+        expect((await other.boundingBox())?.x).toBe(edge)
       }
     })
   })
