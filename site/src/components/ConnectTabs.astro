@@ -1,0 +1,60 @@
+---
+/**
+ * How to connect each agent, one at a time. The tabs are native radio buttons
+ * read by the stylesheet, like the theme picker: they work without a script.
+ */
+import { mcpConnectTargets, type McpConnectTarget } from '@calepin/shared'
+import CodeBlock from './CodeBlock.astro'
+import { connectExamples } from '../i18n/agent_examples'
+import type { agentsPageMessages } from '../i18n/agents_page'
+
+interface Props {
+  texts: (typeof agentsPageMessages)['fr']['connect']
+  copy: (typeof agentsPageMessages)['fr']['copy']
+}
+
+const { texts, copy } = Astro.props
+// Whole class names: Tailwind reads them in the source, where `_` would mean a space.
+const shown: Record<McpConnectTarget, string> = {
+  claude_code: 'group-has-[#connect-claude-code:checked]:block',
+  codex: 'group-has-[#connect-codex:checked]:block',
+  json: 'group-has-[#connect-json:checked]:block',
+}
+---
+
+<div class="group mx-auto mt-10 max-w-3xl" data-testid="connect-tabs">
+  <fieldset class="min-w-0">
+    <legend class="sr-only">{texts.choose}</legend>
+    <div class="flex flex-wrap justify-center gap-2">
+      {
+        mcpConnectTargets.map((target, index) => (
+          <label class="inline-flex min-h-11 cursor-pointer items-center rounded-pill border-2 border-outline px-5 text-sm font-semibold transition-colors hover:border-cocoa-soft has-checked:border-cocoa has-checked:bg-cocoa has-checked:text-cream has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-coral">
+            <input
+              type="radio"
+              name="connect"
+              id={`connect-${target.replace('_', '-')}`}
+              value={target}
+              checked={index === 0}
+              autocomplete="off"
+              class="sr-only"
+            />
+            {texts.items[target].title}
+          </label>
+        ))
+      }
+    </div>
+  </fieldset>
+  {
+    mcpConnectTargets.map((target) => (
+      <div class:list={['mt-5 hidden', shown[target]]} data-testid={`connect-panel-${target}`}>
+        <CodeBlock
+          title={texts.items[target].where}
+          code={connectExamples[target]}
+          language={target === 'json' ? 'json' : 'shell'}
+          copy={copy}
+        />
+        <p class="mt-4 text-center text-sm leading-relaxed text-cocoa-soft">{texts.items[target].text}</p>
+      </div>
+    ))
+  }
+</div>

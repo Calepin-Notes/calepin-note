@@ -296,6 +296,7 @@ async function checkMarketingSite() {
   expect(home.body.includes('https://app.'), 'the site links the web app')
   const policy = home.headers['content-security-policy'] ?? ''
   expect(policy.includes("default-src 'none'") && policy.includes("style-src 'self'"), 'the site has its own Content-Security-Policy')
+  expect(policy.includes("script-src 'self';"), 'the site runs scripts from its own files only')
   expect(home.headers['referrer-policy'] === 'strict-origin-when-cross-origin', 'the site has the security headers')
 
   expect(home.body.includes('<html lang="en"'), 'the site is in English at /')

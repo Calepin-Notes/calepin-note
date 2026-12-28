@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import {
   brand,
@@ -8,6 +9,7 @@ import {
   type ThemeFamily,
   type ThemeName,
 } from '@calepin/shared/brand'
+import { mcpConnectSnippets } from '@calepin/shared'
 import { violations } from './axe'
 
 /**
@@ -192,4 +194,95 @@ test('a phone is offered the sign-up, not the desktop app', async ({ page }) => 
 
   await expect(page.getByTestId('sign-up')).toBeVisible()
   await expect(page.getByTestId('download')).toBeHidden()
+})
+
+/** The Content-Security-Policy Caddy gives the site: the preview server sends none. */
+const sitePolicy = /default-src 'none'; script-src[^"]+/.exec(
+  readFileSync(new URL('../../docker/Caddyfile', import.meta.url), 'utf8')
+)?.[0]
+
+const servedAsInProduction = (page: Page) =>
+  page.route('**/agents/', async (route) => {
+    const response = await route.fetch()
+    if (!sitePolicy) throw new Error('no policy with a script-src in the Caddyfile')
+    await route.fulfill({
+      response,
+      headers: { ...response.headers(), 'content-security-policy': sitePolicy },
+    })
+  })
+
+test('a visitor picks their agent and copies the exact text to paste', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await servedAsInProduction(page)
+  const snippets = mcpConnectSnippets({ origin: `https://${brand.appDomain}`, secret: 'cpn_…' })
+  await page.goto('/agents/')
+  const tabs = page.getByTestId('connect-tabs')
+
+  for (const [name, target] of [
+    ['Claude Code', 'claude_code'],
+    ['Codex', 'codex'],
+    ['Other MCP clients', 'json'],
+  ] as const) {
+    await tabs.locator('label', { hasText: name }).click()
+    await expect(tabs.getByRole('radio', { name })).toBeChecked()
+    await expect(tabs.locator('pre:visible')).toHaveCount(1)
+
+    const panel = page.getByTestId(`connect-panel-${target}`)
+    await panel.getByRole('button', { name: 'Copy' }).click()
+
+    await expect(panel.getByRole('button', { name: 'Copied' })).toBeVisible()
+    await expect(panel.getByRole('status')).toHaveText('Copied')
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(snippets[target])
+    expect(await violations(page)).toEqual([])
+  }
+})
+
+test('selecting a command by hand copies the same text as the button', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const snippets = mcpConnectSnippets({ origin: `https://${brand.appDomain}`, secret: 'cpn_…' })
+  await page.goto('/agents/')
+  const tabs = page.getByTestId('connect-tabs')
+
+  for (const [name, target] of [
+    ['Claude Code', 'claude_code'],
+    ['Codex', 'codex'],
+    ['Other MCP clients', 'json'],
+  ] as const) {
+    await tabs.locator('label', { hasText: name }).click()
+    await page
+      .getByTestId(`connect-panel-${target}`)
+      .locator('code')
+      .evaluate((code) => window.getSelection()?.selectAllChildren(code))
+    await page.keyboard.press('ControlOrMeta+C')
+    const copied = await page.evaluate(() => navigator.clipboard.readText())
+    expect(copied.trimEnd()).toBe(snippets[target])
+  }
+})
+
+test('a refused clipboard leaves the command selected', async ({ page }) => {
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new Error('refused'))
+  })
+  await page.goto('/fr/agents/')
+  const panel = page.getByTestId('connect-panel-claude_code')
+
+  await panel.getByRole('button', { name: 'Copier' }).click()
+
+  await expect(panel.getByRole('status')).toHaveText('Sélectionné, à copier au clavier')
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toContain('claude mcp add')
+})
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+
+  test('the tabs still work, and no dead copy button shows', async ({ page }) => {
+    await page.goto('/agents/')
+    const tabs = page.getByTestId('connect-tabs')
+
+    await tabs.locator('label', { hasText: 'Codex' }).click()
+
+    await expect(page.getByTestId('connect-panel-codex')).toBeVisible()
+    await expect(page.getByTestId('connect-panel-claude_code')).toBeHidden()
+    await expect(page.locator('[data-copy]:visible')).toHaveCount(0)
+  })
 })

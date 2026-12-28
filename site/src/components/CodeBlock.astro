@@ -1,17 +1,60 @@
 ---
-/** Text to read or copy as is (command, configuration, rule): long lines wrap, never scroll sideways. */
+/**
+ * Text to read or copy as is (command, configuration, rule), on a dark panel in
+ * every theme: long lines wrap under a hanging indent, never scroll sideways.
+ * With `copy`, a button puts the code on the clipboard (`src/scripts/copy_code.ts`).
+ */
+import { Check, Copy } from '@lucide/astro'
+import { codeWords, type CodeLanguage, type CodeTokenKind } from './code_tokens'
+
 interface Props {
   title: string
   code: string
+  language: CodeLanguage
+  /** Texts of the copy button; none for an example that is of no use as is. */
+  copy?: { label: string; done: string; failed: string }
   class?: string
 }
 
-const { title, code, class: className = '' } = Astro.props
-// Each word in its own box: a line breaks at spaces, never inside `--header`.
-const parts = code.split(/(\s+)/)
+const { title, code, language, copy, class: className = '' } = Astro.props
+const lines = code.split('\n')
+const colors: Record<CodeTokenKind, string> = {
+  plain: '',
+  string: 'text-mint',
+  key: 'text-lavender',
+  option: 'text-lavender',
+  placeholder: 'text-sun',
+}
 ---
 
-<figure class:list={['overflow-hidden rounded-[18px] border-2 border-outline bg-cream', className]}>
-  <figcaption class="border-b-2 border-outline bg-butter px-4 py-2 text-sm font-semibold">{title}</figcaption>
-  <pre class="p-4 font-mono text-[13px] leading-6 wrap-anywhere whitespace-pre-wrap"><code>{parts.map((part) => (/\S/.test(part) ? <span class="inline-block max-w-full">{part}</span> : part))}</code></pre>
+<figure
+  data-code-block
+  class:list={['overflow-hidden rounded-[18px] bg-cocoa text-cream shadow-xl shadow-cocoa/15', className]}
+>
+  <figcaption class="flex min-h-14 items-center justify-between gap-3 border-b border-cream/15 py-1.5 pr-2 pl-5 text-sm font-semibold">
+    {title}
+    {
+      copy && (
+        <button
+          type="button"
+          hidden
+          data-copy={copy.label}
+          data-copied={copy.done}
+          data-failed={copy.failed}
+          class="group inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[12px] px-3 transition-colors hover:bg-cream/10 data-done:text-mint [&[hidden]]:hidden"
+        >
+          <Copy aria-hidden="true" class="size-4 group-data-done:hidden" />
+          <Check aria-hidden="true" class="hidden size-4 group-data-done:block" />
+          <span data-copy-label>{copy.label}</span>
+        </button>
+      )
+    }
+  </figcaption>
+  {/* Each word in its own box: a line breaks at spaces, never inside `--header`. */}
+  <pre class="px-5 py-4 font-mono text-[13px] leading-6 wrap-anywhere whitespace-pre-wrap [font-variant-ligatures:none] sm:text-sm sm:leading-7"><code>{lines.map((line, index) => <span class="block pl-6 -indent-6">{codeWords(line, language).map((word) => (word[0]?.text.trim() ? <span class="inline-block max-w-full indent-0">{word.map(({ text, kind }) => <span class={colors[kind] || undefined}>{text}</span>)}</span> : word.map(({ text }) => text)))}{index < lines.length - 1 && '\n'}</span>)}</code></pre>
+  {copy && <span role="status" class="sr-only" />}
 </figure>
+
+<script>
+  import '../scripts/copy_code'
+</script>

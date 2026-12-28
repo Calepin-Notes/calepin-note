@@ -9,9 +9,22 @@ test('reports a data: URL in a stylesheet', () => {
   expect(policyViolations('a.css', 'src:url(data:font/woff2;base64,AA)')).toEqual(['a data: URL'])
 })
 
-test('reports scripts and inline styles in a page', () => {
+test('accepts a script loaded from a file of the site', () => {
+  expect(policyViolations('index.html', '<script type="module" src="/_astro/copy.js"></script>')).toEqual([])
+})
+
+test('reports a script from elsewhere and an event handler attribute', () => {
+  for (const address of ['https://example.com/a.js', '//example.com/a.js']) {
+    expect(policyViolations('index.html', `<script src="${address}"></script>`)).toEqual([
+      'a script that is not a file of the site',
+    ])
+  }
+  expect(policyViolations('index.html', '<p class="a" onclick="x()">')).toEqual(['an event handler attribute'])
+})
+
+test('reports inline scripts and styles in a page', () => {
   expect(policyViolations('index.html', '<script>x()</script><style>a{}</style><p style="color:red">')).toEqual([
-    'a script',
+    'a script that is not a file of the site',
     'a <style> element',
     'a style attribute',
   ])
