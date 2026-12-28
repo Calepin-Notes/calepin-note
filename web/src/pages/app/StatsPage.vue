@@ -36,10 +36,11 @@ const noticeText = computed(() =>
 </script>
 
 <template>
+  <!-- `relative`: keeps the visually hidden texts (absolute) inside this scroller, not stretching the window. -->
   <main
     :id="mainContentId"
     tabindex="-1"
-    class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2"
+    class="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2"
     data-testid="stats-page"
   >
     <div class="flex flex-wrap items-center gap-3">
