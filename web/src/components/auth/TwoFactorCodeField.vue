@@ -28,8 +28,7 @@ function focus(): void {
 
 /** After a refusal: the focus is back in the field, and the next code typed replaces this one. */
 function askAgain(): void {
-  field.value?.focus()
-  field.value?.select()
+  field.value?.askAgain()
 }
 
 /** The other kind of code starts empty, with the focus back in the field. */

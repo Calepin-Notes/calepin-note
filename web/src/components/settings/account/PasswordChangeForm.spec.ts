@@ -54,6 +54,7 @@ test('says when the current password is wrong, and forgets it', async () => {
   expect(wrapper.text()).toContain('Your current password is incorrect.')
   expect(currentField(wrapper).element.value).toBe('')
   expect(newField(wrapper).element.value).toBe('my-new-password')
+  expect(document.activeElement).toBe(currentField(wrapper).element)
 })
 
 test('shows the rule a too short new password breaks', async () => {
@@ -65,4 +66,5 @@ test('shows the rule a too short new password breaks', async () => {
   await fill(wrapper, 'my-old-password', 'short')
 
   expect(wrapper.text()).toContain('Must be at least 10 characters.')
+  expect(document.activeElement).toBe(newField(wrapper).element)
 })
