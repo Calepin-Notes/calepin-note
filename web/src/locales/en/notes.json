@@ -102,15 +102,12 @@
         "title": "Title"
       },
       "count": "No notes | {n} note | {n} notes",
-      "empty": "No notes here yet.",
-      "emptyTrash": "The trash is empty.",
       "untitled": "Untitled",
       "selectAll": "Select all notes",
       "select": "Select {title}",
       "pinned": "Pinned",
       "openPath": "Show notebook {path}",
       "emptyTrashAction": "Empty trash",
-      "emptyConflicts": "No conflicts to resolve.",
       "agentUnread": "Written by an agent",
       "sortedBy": "Sort by: {mode}",
       "startSelection": "Select notes",
@@ -138,7 +135,6 @@
     },
     "editor": {
       "label": "Note",
-      "empty": "Select a note or create a new one.",
       "title": "Title",
       "body": "Content",
       "bodyPlaceholder": "Write in Markdown…",
@@ -198,6 +194,40 @@
       "resolve": "Mark as resolved",
       "originalMissing": "The original no longer exists.",
       "originalTrashed": "The original note is in the trash."
+    },
+    "empty": {
+      "create": "Create a note",
+      "import": "Import notes",
+      "showAll": "Clear the search",
+      "all": {
+        "text": "No notes here yet.",
+        "hint": "Every note you write or import shows here."
+      },
+      "notebook": {
+        "text": "This notebook is empty.",
+        "hint": "Notes created here go into it. You can also move notes here."
+      },
+      "tag": {
+        "text": "No notes with this tag.",
+        "hint": "A note created here gets the tag."
+      },
+      "status": {
+        "text": "No notes with this status.",
+        "hint": "A note created here gets the status."
+      },
+      "trash": {
+        "text": "The trash is empty.",
+        "hint": "Notes you move to the trash wait here: restore them, or delete them forever."
+      },
+      "conflicts": {
+        "text": "No conflicts to resolve.",
+        "hint": "When a note changes in two places at once, the second version is kept here."
+      },
+      "editor": {
+        "text": "No note is open.",
+        "hint": "Pick a note in the list, or write a new one.",
+        "hintReadOnly": "Pick a note in the list to read it."
+      }
     }
   }
 }

@@ -3,7 +3,7 @@ import { TEST_USER_ID } from '@/db/test_database'
 import { defineComponent, h, type Component } from 'vue'
 import { getActivePinia } from 'pinia'
 import { expect } from 'vitest'
-import { mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
+import { mount, RouterLinkStub, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import type { Note, Tag } from '@calepin/shared'
 import type { ConflictEntry } from '@/db/database'
 import { buildNote, buildTag } from '@/helpers/entities'
@@ -49,6 +49,7 @@ export function testPlugins() {
 
 /**
  * Mounts a component with i18n and the active Pinia, attached to the document.
+ * No router: links are stubs.
  */
 export function mountWithStores<C extends Component>(
   component: C,
@@ -57,7 +58,7 @@ export function mountWithStores<C extends Component>(
   return track(
     mount(component as Component, {
       props,
-      global: { plugins: testPlugins() },
+      global: { plugins: testPlugins(), stubs: { RouterLink: RouterLinkStub } },
       attachTo: document.body,
     }) as VueWrapper
   )

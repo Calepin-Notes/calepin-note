@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, toRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { NoteView } from '@/helpers/note_filters'
 import type { DraggedNote } from '@/helpers/drag'
 import { notebookPathLabels } from '@/helpers/notebook_tree'
 import { useNoteActions } from '@/composables/useNoteActions'
@@ -19,6 +18,7 @@ import { useLibraryStore } from '@/stores/library'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import NoteBulkBar from './NoteBulkBar.vue'
+import NoteListEmpty from './NoteListEmpty.vue'
 import NoteListItem from './NoteListItem.vue'
 import NoteListToolbar from './NoteListToolbar.vue'
 
@@ -36,11 +36,6 @@ const library = useLibraryStore()
 const search = useSearchStore()
 const { newNote, emptyTrash } = useNoteActions()
 const confirmEmptyTrash = ref(false)
-/** Empty-list message of the views that have their own. */
-const emptyKeys: Partial<Record<NoteView['kind'], string>> = {
-  trash: 'notes.list.emptyTrash',
-  conflicts: 'notes.list.emptyConflicts',
-}
 
 const list = computed(() => navigation.visibleNotes)
 const ids = computed(() => list.value.map((note) => note.id))
@@ -58,12 +53,6 @@ const rendered = computed(() =>
     return note ? [{ row, note }] : []
   })
 )
-const emptyMessage = computed(() => {
-  if (search.pending) return t('notes.search.searching')
-  return search.active
-    ? t('notes.search.noResults', { query: search.query.trim() })
-    : t(emptyKeys[navigation.view.kind] ?? 'notes.list.empty')
-})
 const highlight = computed(() => (search.active ? search.highlights : null))
 /** Snippets of the rendered results, computed when they or the query change, not on every render. */
 const snippets = computed(() =>
@@ -131,9 +120,7 @@ function dragNotesFor(id: string): DraggedNote[] {
       />
       <span class="text-xs text-cocoa-soft">{{ t('notes.list.selectAll') }}</span>
     </div>
-    <p v-if="list.length === 0" class="px-3 py-2 text-cocoa-soft" data-testid="note-list-empty">
-      {{ emptyMessage }}
-    </p>
+    <NoteListEmpty v-if="list.length === 0" class="px-3 py-2" />
     <!-- Virtualized (SPEC §12): only the rows in view are rendered, between
          two spacers; each row tells its place in the whole list. -->
     <div

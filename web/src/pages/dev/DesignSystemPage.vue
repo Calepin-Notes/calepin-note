@@ -18,6 +18,7 @@ import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
+import BaseEmptyState from '@/components/base/BaseEmptyState.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BaseMenu from '@/components/base/BaseMenu.vue'
 import BasePopover from '@/components/base/BasePopover.vue'
@@ -215,6 +216,17 @@ const sampleTags = pastelTokens.map((color) =>
         :confirm-label="t('design.confirm')"
         :cancel-label="t('design.cancel')"
       />
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-2xl font-extrabold">{{ t('design.emptyStates') }}</h2>
+      <BaseEmptyState :text="t('design.emptyText')" />
+      <BaseEmptyState :text="t('design.emptyText')" :hint="t('design.emptyHint')">
+        <BaseButton>{{ t('design.emptyAction') }}</BaseButton>
+      </BaseEmptyState>
+      <BaseEmptyState centered :text="t('design.emptyText')" :hint="t('design.emptyHint')">
+        <BaseButton variant="secondary">{{ t('design.emptyAction') }}</BaseButton>
+      </BaseEmptyState>
     </section>
 
     <section class="flex flex-col gap-4">
