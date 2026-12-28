@@ -178,6 +178,63 @@ test('the public page of a signed-in owner shows the note only, and a malformed 
   await page.context().close()
 })
 
+/** Left edge and width of the title, the date and the body of the public page, in whole pixels. */
+function columnEdges(visitor: Page): Promise<{ left: number; width: number }[]> {
+  return publicPage(visitor)
+    .locator('article > *')
+    .evaluateAll((parts) =>
+      parts.map((part) => {
+        const { left, width } = part.getBoundingClientRect()
+        return { left: Math.round(left), width: Math.round(width) }
+      })
+    )
+}
+
+const pageWidth = (visitor: Page) => visitor.evaluate(() => document.documentElement.scrollWidth)
+
+test('the public page keeps the title, the date and the body in one column, on a laptop and on a phone', async ({
+  browser,
+}) => {
+  const page = await openSignedIn(browser)
+  const longLine = `const command = "${'word '.repeat(40)}"`
+  // Many columns: a cell shrinks to its padding before the table overflows.
+  const columns = 20
+  const table = [' name |', ' --- |', ' cell |'].map((cell) => `|${cell.repeat(columns)}`).join('\n')
+  await createNote(page, 'Wide blocks', `Short text.\n\n\`\`\`js\n${longLine}\n\`\`\`\n\n${table}\n`)
+  const wideUrl = await share(page)
+  await shareDialog(page).getByRole('button', { name: 'Close' }).click()
+  await createNote(page, 'Short note', 'Short text.')
+  const shortUrl = await share(page)
+  await shareDialog(page).getByRole('button', { name: 'Close' }).click()
+  await createNote(page, `https://example.test/${'path'.repeat(20)}`, 'Unbroken title.')
+  const longTitleUrl = await share(page)
+  await page.context().close()
+
+  // A laptop: the text starts under the title, however short its lines are.
+  const visitor = await openAsVisitor(browser, shortUrl)
+  await visitor.setViewportSize({ width: 1280, height: 800 })
+  await expect(publicBody(visitor)).toContainText('Short text.')
+  const [title, ...others] = await columnEdges(visitor)
+  expect(others).toEqual([title, title])
+
+  // A phone: the page stays still, the code and the table scroll in place.
+  await visitor.setViewportSize({ width: 390, height: 844 })
+  await visitor.goto(wideUrl)
+  await expect(publicBody(visitor).getByRole('table')).toBeVisible()
+  expect(await pageWidth(visitor)).toBe(390)
+  for (const selector of ['pre', 'table']) {
+    const block = publicBody(visitor).locator(selector)
+    await block.evaluate((element) => element.scrollTo({ left: 60 }))
+    expect(await block.evaluate((element) => element.scrollLeft)).toBe(60)
+  }
+
+  // A title without a space is cut into lines.
+  await visitor.goto(longTitleUrl)
+  await expect(publicBody(visitor)).toContainText('Unbroken title.')
+  expect(await pageWidth(visitor)).toBe(390)
+  await visitor.context().close()
+})
+
 test('the public page opens in English, keeps the language chosen and can be retried after a network error', async ({
   browser,
 }) => {
