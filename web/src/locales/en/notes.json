@@ -171,7 +171,7 @@
       "delete": "Delete",
       "deleteForever": "Delete forever",
       "deleteForeverTitle": "Delete forever?",
-      "deleteForeverBody": "This note will be permanently deleted. | These {n} notes will be permanently deleted.",
+      "deleteForeverBody": "“{title}” will be permanently deleted. | These {n} notes will be permanently deleted.",
       "emptyTrashTitle": "Empty the trash?",
       "emptyTrashBody": "Every note in the trash will be permanently deleted."
     },

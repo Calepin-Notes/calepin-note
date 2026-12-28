@@ -16,11 +16,13 @@ import { useWhatsNewStore } from '@/stores/whats_new'
 import NoteList from '@/components/notes/NoteList.vue'
 import NewNoteFab from '@/components/notes/NewNoteFab.vue'
 import NotePanel from '@/components/notes/NotePanel.vue'
+import SidebarHeader from '@/components/sidebar/SidebarHeader.vue'
 import AppSidebar from '@/components/sidebar/AppSidebar.vue'
 import TemplatePicker from '@/components/templates/TemplatePicker.vue'
 import ColumnHeaderButton from './ColumnHeaderButton.vue'
 import ColumnResizer from './ColumnResizer.vue'
 import CommandPalette from './CommandPalette.vue'
+import FoldedSidebarControls from './FoldedSidebarControls.vue'
 import AppTour from '@/components/onboarding/AppTour.vue'
 import OnboardingWizard from '@/components/onboarding/OnboardingWizard.vue'
 import WhatsNewNotice from '@/components/whats_new/WhatsNewNotice.vue'
@@ -72,8 +74,8 @@ const skipTarget = (column: ShellColumn) =>
 
 /**
  * Distraction-free mode belongs to the editor: on a phone it ends as the
- * stack leaves the editor, else it would keep hiding the app header (and
- * its account and sign-out buttons) over the list and the sidebar.
+ * stack leaves the editor, else it would keep hiding the phone's header (and
+ * its account menu) over the list and the sidebar.
  */
 watch(
   () => editor.focusMode && isPhone.value && stack.pane.value !== 'editor',
@@ -92,10 +94,11 @@ watch(
     <aside
       v-if="showsSidebar"
       v-bind="skipTarget('sidebar')"
-      class="flex min-h-0 shrink-0 flex-col overflow-y-auto bg-butter px-2 py-2 max-md:flex-1 max-md:py-1 md:w-(--width)"
+      class="flex min-h-0 shrink-0 flex-col bg-butter px-2 py-2 max-md:flex-1 max-md:overflow-y-auto max-md:py-1 md:w-(--width)"
       :style="{ '--width': `${layout.columns.sidebar.width}px` }"
       data-testid="sidebar-column"
     >
+      <SidebarHeader v-if="!isPhone" />
       <AppSidebar />
     </aside>
     <ColumnResizer
@@ -114,7 +117,10 @@ watch(
       :style="{ '--width': `${layout.columns.list.width}px` }"
       data-testid="list-column"
     >
-      <ColumnHeaderButton v-if="!isPhone" class="mx-2" column="sidebar" :stacked="false" />
+      <div v-if="!isPhone" class="mx-2 flex items-center gap-0.5">
+        <ColumnHeaderButton column="sidebar" :stacked="false" />
+        <FoldedSidebarControls v-if="!showsSidebar" />
+      </div>
       <!-- Phone: the back button opens the title's row, saving a row. -->
       <NoteList>
         <template v-if="isPhone" #header-start>
@@ -137,7 +143,10 @@ watch(
       class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 bg-white px-3 py-2 max-md:pt-1 md:px-4"
       data-testid="editor-column"
     >
-      <ColumnHeaderButton v-if="!isPhone && !editor.focusMode" column="list" :stacked="false" />
+      <div v-if="!isPhone && !editor.focusMode" class="flex items-center gap-0.5">
+        <ColumnHeaderButton column="list" :stacked="false" />
+        <FoldedSidebarControls v-if="!showsSidebar && !showsList" />
+      </div>
       <!-- Phone: the back button opens the editor's header row, saving a row. -->
       <NotePanel>
         <template v-if="isPhone" #header-start>

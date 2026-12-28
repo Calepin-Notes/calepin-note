@@ -30,6 +30,10 @@ const moveTarget = ref('')
 const statusTarget = ref('')
 const tagName = ref('')
 const confirmDelete = ref(false)
+/** Names the note when only one is checked. */
+const firstTitle = computed(
+  () => notes.byId.get(ids.value[0] ?? '')?.title.trim() || t('notes.list.untitled')
+)
 
 const moveOptions = computed(() => notebookOptions(notebooks.all))
 const statusOptions = computed(() =>
@@ -107,8 +111,9 @@ async function addTag() {
     </div>
     <ConfirmDialog
       v-model:open="confirmDelete"
+      danger
       :title="t('notes.confirm.deleteForeverTitle')"
-      :body="t('notes.confirm.deleteForeverBody', ids.length)"
+      :body="t('notes.confirm.deleteForeverBody', { title: firstTitle }, ids.length)"
       :confirm-label="t('notes.confirm.deleteForever')"
       :cancel-label="t('notes.confirm.cancel')"
       @confirm="notes.deleteForever(ids)"

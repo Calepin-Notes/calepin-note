@@ -2,7 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath, URL } from 'node:url'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { strFromU8, unzipSync } from 'fflate'
-import { signIn, signUp } from './session'
+import { accountButton, signIn, signUp } from './session'
 import { openSettingsTab } from './settings'
 
 /**
@@ -54,7 +54,7 @@ async function openControlledApp(browser: Browser): Promise<{ context: BrowserCo
 async function reloadOffline(context: BrowserContext, page: Page): Promise<void> {
   await context.setOffline(true)
   await page.reload()
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(accountButton(page, email)).toBeVisible()
   await expect(notebookTree(page).getByText('Inbox')).toBeVisible()
 }
 
@@ -193,7 +193,7 @@ test('offers to reload when a new version is deployed, and reloads on demand onl
 
     await expect(banner).not.toContainText('A new version is available.')
     await expect.poll(sameDocument).toBe(false)
-    await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+    await expect(accountButton(page, email)).toBeVisible()
     await noteList(page).getByRole('button', { name: title }).click()
     await expect(content(page)).toHaveText('Saved before the reload')
   } finally {

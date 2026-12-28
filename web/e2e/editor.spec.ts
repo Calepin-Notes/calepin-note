@@ -153,7 +153,7 @@ test('note and editor shortcuts do nothing on the settings page', async ({ page 
   await page.keyboard.press('ControlOrMeta+Shift+d')
   await page.keyboard.press('ControlOrMeta+d')
 
-  await expect(page.getByRole('banner')).toBeVisible()
+  await expect(page.getByTestId('page-header')).toBeVisible()
   await page.getByRole('link', { name: 'Back to notes' }).click()
   await page.reload()
   await expect(noteList(page).getByRole('button', { name: title })).toHaveCount(1)

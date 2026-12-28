@@ -2,7 +2,6 @@
 import { computed, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute, useRouter } from 'vue-router'
-import { LogOut } from 'lucide-vue-next'
 import { deleteLocalDatabase } from '@/db/session'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
@@ -15,9 +14,9 @@ import { useLocalApi } from '@/composables/useLocalApi'
 import { useEditorStore } from '@/stores/editor'
 import { signOutKey } from '@/composables/useSignOut'
 import { useScreen } from '@/composables/useScreen'
-import { useSyncPlacement } from '@/composables/useSyncPlacement'
 import { paneFromQuery } from '@/helpers/phone_stack'
 import { PRESENTATION_ROUTE } from '@/helpers/presentation'
+import AccountMenu from '@/components/app/AccountMenu.vue'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
 import AttachmentNotice from '@/components/app/AttachmentNotice.vue'
@@ -26,11 +25,8 @@ import PluginNotice from '@/components/plugins/PluginNotice.vue'
 import PhoneHeader from '@/components/app/PhoneHeader.vue'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
 import TrashNotice from '@/components/notes/TrashNotice.vue'
-import SyncIndicator from '@/components/app/SyncIndicator.vue'
 import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
-import BaseButton from '@/components/base/BaseButton.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
-import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
 import SkipLink from '@/components/base/SkipLink.vue'
 import WhatsNewDialog from '@/components/whats_new/WhatsNewDialog.vue'
 
@@ -49,10 +45,15 @@ const editor = useEditorStore()
  * the page, so that Tab never reaches a hidden control (sign out…).
  */
 const presenting = computed(() => route.name === PRESENTATION_ROUTE)
-/** Focus mode only hides the header on the notes screen, never on settings. */
-const hidesHeader = computed(() => presenting.value || (editor.focusMode && route.name === 'home'))
 const { isPhone } = useScreen()
-const syncPlacement = useSyncPlacement()
+/**
+ * Only a phone has an app header (issue #310): elsewhere the sidebar, or the
+ * page's own header, holds the account menu and the sync status. Focus mode
+ * hides it on the notes screen, never on settings.
+ */
+const showsPhoneHeader = computed(
+  () => isPhone.value && !presenting.value && !(editor.focusMode && route.name === 'home')
+)
 /** Phone: the e-mail banner may be dismissed, until the app is opened again. */
 const bannerDismissed = ref(false)
 /** On a phone, past the sidebar step, the room goes to the notes (SPEC §8.1). */
@@ -63,7 +64,6 @@ const showsEmailBanner = computed(() => {
 
 const { loadFailed, retrying, open: openLibrary, retry, close: closeLocalSession } = useLocalSession()
 
-/** No page then, so no settings either: signing out is offered in the header. */
 const libraryFailed = computed(() => loadFailed.value || library.failed)
 
 onMounted(openLibrary)
@@ -79,7 +79,7 @@ function openLogout() {
   errorKey.value = null
   logoutOpen.value = true
 }
-// The button is in the settings, « Account » tab.
+// The account menu and the settings, « Account » tab.
 provide(signOutKey, openLogout)
 
 /**
@@ -130,28 +130,14 @@ watch(
 <template>
   <div v-if="auth.user" class="flex h-dvh flex-col p-safe-edge">
     <SkipLink v-if="!presenting" />
-    <PhoneHeader
-      v-if="isPhone && !hidesHeader"
-      :email="auth.user.email"
-      :searchable="route.name === 'home' && library.ready"
-      @logout="openLogout"
-    />
+    <PhoneHeader v-if="showsPhoneHeader" :searchable="route.name === 'home' && library.ready" />
+    <!-- No page, so no sidebar nor page header: the way out of the account stays. -->
     <header
-      v-else-if="!hidesHeader"
-      class="flex flex-wrap items-center justify-between gap-3 border-b border-outline bg-cream px-3 py-1"
+      v-else-if="libraryFailed && !isPhone && !presenting"
+      class="flex items-center justify-between border-b border-outline bg-cream px-3 py-1"
     >
       <BrandLogo />
-      <div class="flex flex-wrap items-center gap-3">
-        <SyncIndicator v-if="!syncPlacement.inSidebar.value" />
-        <span class="text-xs break-all text-cocoa-soft">{{
-          t('app.shell.signedInAs', { email: auth.user.email })
-        }}</span>
-        <LocaleSwitcher />
-        <BaseButton v-if="libraryFailed" variant="secondary" @click="openLogout">
-          <LogOut class="size-4" aria-hidden="true" />
-          {{ t('auth.logout') }}
-        </BaseButton>
-      </div>
+      <AccountMenu />
     </header>
     <!-- Room on every side of the alerts; no alert, no room (`empty:` ignores Vue's placeholders). -->
     <div
