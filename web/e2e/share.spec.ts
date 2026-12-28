@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { brand } from '@calepin/shared/brand'
 import { violations } from './axe'
+import { brand } from '@calepin/shared/brand'
 import { attachmentStatus, expectImageShown, pastePng } from './image'
 import { signIn, signUp } from './session'
 
