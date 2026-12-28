@@ -509,7 +509,7 @@
     white-space: pre-wrap;
   }
   .diagram-error {
-    color: var(--color-coral-deep);
+    color: var(--color-danger);
     font-size: 0.9em;
   }
 }

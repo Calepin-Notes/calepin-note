@@ -37,7 +37,7 @@ const missingImages = computed(() => notice.value?.missingImages ?? 0)
       <div class="flex flex-wrap items-center gap-3">
         <div>
           <p>{{ t('export.failure') }}</p>
-          <details v-if="notice.detail" class="group text-xs text-cocoa-soft">
+          <details v-if="notice.detail" class="group text-xs">
             <summary class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer list-none items-center gap-1">
               <ChevronRight class="size-3 transition-transform group-open:rotate-90" aria-hidden="true" />
               {{ t('export.details') }}

@@ -45,7 +45,7 @@ const usageText = computed(() =>
           <component
             :is="icons[state]"
             class="size-4 shrink-0"
-            :class="state === 'granted' ? 'text-cocoa-soft' : 'text-coral-deep'"
+            :class="state === 'granted' ? 'text-cocoa-soft' : 'text-warning'"
             aria-hidden="true"
           />
           <span data-testid="storage-persistence-state">{{

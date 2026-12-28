@@ -79,7 +79,7 @@ export const colors = {
 
 export type ColorToken = keyof typeof colors;
 
-/** Pastels used to classify notebooks and tags. */
+/** Pastels used to classify notebooks and tags, never to tell a status (`statusTokens`). */
 export const pastelTokens = [
   "mint",
   "lavender",
@@ -239,11 +239,32 @@ export const themeCredits: Readonly<
 /**
  * Tokens a theme defines: the brand colors, plus `white` (cards, fields,
  * menus), `scrim` (the veil behind dialogs), `selected` (the background
- * of the selected row in the sidebar and the note list) and `danger` (invalid
- * fields: border, icon and message), which only themes need.
+ * of the selected row in the sidebar and the note list) and the status roles
+ * (`statusTokens`), which only themes need.
  */
-export type ThemeToken = ColorToken | "white" | "scrim" | "selected" | "danger";
+export type ThemeToken =
+  | ColorToken
+  | "white"
+  | "scrim"
+  | "selected"
+  | StatusToken;
 export type ThemePalette = Readonly<Record<ThemeToken, string>>;
+
+/**
+ * What happened, whatever the theme: `danger` (invalid field, failure,
+ * destructive action), `success` (done, added) and `warning` (something
+ * needs attention, nothing is lost). Text, icons and borders; never the
+ * accent nor a pastel, which only classify.
+ */
+export const statusTokens = ["danger", "success", "warning"] as const;
+export type StatusToken = (typeof statusTokens)[number];
+
+/**
+ * Share of a status color in its tint, `<status>-tint`: the background of an
+ * alert, a badge or a diff line. Translucent, over any surface; it carries
+ * `cocoa` text only.
+ */
+export const statusTintShare = 0.16;
 
 /** The reference identity, as designed in the brief. */
 export const lightColors: ThemePalette = {
@@ -252,6 +273,8 @@ export const lightColors: ThemePalette = {
   scrim: colors.cocoa,
   selected: colors.outline,
   danger: "#B3204A", // raspberry: the hue of rose, deep enough for text
+  success: "#1F7A5C", // the hue of mint, deep enough for text
+  warning: "#8A5A00", // the hue of sun, deep enough for text
 };
 
 /**
@@ -277,6 +300,8 @@ export const darkColors: ThemePalette = {
   scrim: "#0F0B07",
   selected: "#4A3B22",
   danger: "#FF8FA3", // the same raspberry, light
+  success: "#8FD9BC", // the light theme's mint
+  warning: "#F6C445", // the light theme's sun
 };
 
 /**
@@ -301,6 +326,8 @@ export const graphiteLightColors: ThemePalette = {
   scrim: "#000000",
   selected: "#E2E8F0", // slate-200
   danger: "#B91C1C", // red-700
+  success: "#157D3C", // green-700, adjusted (4.6:1 as is)
+  warning: "#B05109", // amber-700, adjusted (4.6:1 as is)
 };
 
 /** Graphite, dark: same roles on the neutral-900/950 surfaces. */
@@ -320,6 +347,8 @@ export const graphiteDarkColors: ThemePalette = {
   scrim: "#000000",
   selected: "#1E293B", // slate-800
   danger: "#F87171", // red-400
+  success: "#4ADE80", // green-400
+  warning: "#FBBF24", // amber-400
 };
 
 /*
@@ -348,6 +377,8 @@ export const nordLightColors: ThemePalette = {
   scrim: "#2E3440", // nord0
   selected: "#D8DEE9", // nord4
   danger: "#9F5158", // nord11, adjusted (3.4:1 as is)
+  success: "#5B6A4E", // nord14, adjusted (1.6:1 as is)
+  warning: "#736344", // nord13, adjusted (1.3:1 as is)
 };
 
 /** Nord, dark (Polar Night surfaces, Snow Storm text, Frost accent). */
@@ -367,6 +398,8 @@ export const nordDarkColors: ThemePalette = {
   scrim: "#000000",
   selected: "#434C5E", // nord2
   danger: "#D9A0A6", // nord11, adjusted (2.5:1 as is)
+  success: "#A3BE8C", // nord14
+  warning: "#EBCB8B", // nord13
 };
 
 /**
@@ -389,6 +422,8 @@ export const solarizedLightColors: ThemePalette = {
   scrim: "#002B36", // base03
   selected: "#E0DDCD", // base2 mixed with base1
   danger: "#C42D2A", // red, adjusted (3.8:1 as is)
+  success: "#606E00", // green, adjusted (2.6:1 as is)
+  warning: "#846400", // yellow, adjusted (2.6:1 as is)
 };
 
 /** Solarized, dark: base2 body text, secondary text a lighter base1. */
@@ -408,6 +443,8 @@ export const solarizedDarkColors: ThemePalette = {
   scrim: "#000000",
   selected: "#113D48", // base02 mixed with base01
   danger: "#E87876", // red, adjusted (2.8:1 as is)
+  success: "#97A826", // green, adjusted (4:1 as is)
+  warning: "#C09B26", // yellow, adjusted (4:1 as is)
 };
 
 /**
@@ -433,6 +470,8 @@ export const catppuccinLightColors: ThemePalette = {
   scrim: "#4C4F69", // text
   selected: "#CCD0DA", // surface0
   danger: "#C50E36", // red, adjusted (4.1:1 as is)
+  success: "#2D701E", // green, adjusted (2.6:1 as is)
+  warning: "#8A5812", // yellow, adjusted (2:1 as is)
 };
 
 /** Catppuccin Mocha (dark). */
@@ -452,6 +491,8 @@ export const catppuccinDarkColors: ThemePalette = {
   scrim: "#000000",
   selected: "#313244", // surface0
   danger: "#F38BA8", // red
+  success: "#A6E3A1", // green
+  warning: "#F9E2AF", // yellow
 };
 
 /** Gruvbox, light: every surface and text color is the palette's own. */
@@ -471,6 +512,8 @@ export const gruvboxLightColors: ThemePalette = {
   scrim: "#282828", // dark0
   selected: "#EBDBB2", // light1
   danger: "#9D0006", // faded red
+  success: "#396B4D", // faded aqua, adjusted (3.9:1 as is)
+  warning: "#86570F", // faded yellow, adjusted (3:1 as is)
 };
 
 /** Gruvbox, dark. */
@@ -490,6 +533,8 @@ export const gruvboxDarkColors: ThemePalette = {
   scrim: "#000000",
   selected: "#3C3836", // dark1
   danger: "#FC6857", // bright red, adjusted (3.8:1 as is)
+  success: "#8EC07C", // bright aqua: bright green is a yellow
+  warning: "#FABD2F", // bright yellow
 };
 
 export const themePalettes: Readonly<Record<ThemeName, ThemePalette>> = {
@@ -522,14 +567,19 @@ export const themeColors = Object.fromEntries(
   ]),
 ) as Readonly<Record<ThemeName, { background: string; theme: string }>>;
 
-/** `--color-<token>` custom properties of a theme. */
+/** `--color-<token>` custom properties of a theme, tints of the statuses included. */
 export function themeCssVariables(theme: ThemeName): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(themePalettes[theme]).map(([token, value]) => [
+  const palette = themePalettes[theme];
+  return Object.fromEntries([
+    ...Object.entries(palette).map(([token, value]) => [
       `--color-${token}`,
       value,
     ]),
-  );
+    ...statusTokens.map((status) => [
+      `--color-${status}-tint`,
+      `color-mix(in srgb, ${palette[status]} ${statusTintShare * 100}%, transparent)`,
+    ]),
+  ]);
 }
 
 /**

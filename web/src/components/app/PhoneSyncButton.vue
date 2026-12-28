@@ -46,12 +46,12 @@ const label = computed(() =>
           <component
             :is="syncStateIcons[sync.state]"
             class="size-5"
-            :class="{ 'text-coral-deep': sync.state === 'error', 'motion-safe:animate-pulse': sync.syncing }"
+            :class="{ 'text-danger': sync.state === 'error', 'motion-safe:animate-pulse': sync.syncing }"
             aria-hidden="true"
           />
           <TriangleAlert
             v-if="needsAttention"
-            class="absolute -top-1.5 -right-2 size-3.5 rounded-pill bg-cream text-coral-deep"
+            class="absolute -top-1.5 -right-2 size-3.5 rounded-pill bg-cream text-warning"
             aria-hidden="true"
             data-testid="phone-sync-attention"
           />
