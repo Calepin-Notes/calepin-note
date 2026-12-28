@@ -222,12 +222,12 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 
 ### 8.6 Modèles de notes
 
-- Sélecteur par Ctrl/Cmd+T, par le bouton « Nouvelle note » ou par un bouton sur une note vide, avec recherche et aperçu. Depuis « Nouvelle note », la note vide est le premier choix ; sans aucun modèle, le bouton crée une note vide directement.
+- Sélecteur par Ctrl/Cmd+T, par le menu du bouton « Nouvelle note » ou par un bouton sur une note vide, avec recherche et aperçu. « Nouvelle note » crée tout de suite une note vide, avec ou sans modèles : les modèles sont derrière la flèche placée à côté (sur téléphone, l'icône des modèles en tête de la liste).
 - Entrée « Modèles » dans la barre latérale, qui ouvre la gestion des modèles.
 - Modèles personnalisés avec une syntaxe de gabarit sans exécution de code, pouvant préremplir titre (avec dates), tags, carnet et statut.
 - Un bloc d'instructions destiné aux agents IA est retiré des notes créées à partir du modèle.
 - Modèles et carnets de départ fournis, au contenu rédigé par nous.
-- Galerie de modèles livrée avec l'application, en lecture seule, classée par thème (travail et réunions, développement logiciel, personnel et journal, études et apprentissage, écriture et contenu, vie pratique, freelance et business), en français et en anglais, avec recherche et aperçu. « Ajouter à mes modèles » copie une entrée dans les modèles de l'utilisateur, synchronisés et modifiables, sans carnet imposé ; les entrées déjà copiées sont marquées « Ajouté ». Les agents ne voient que les modèles de l'utilisateur. Le sélecteur propose aussi la galerie, par thème, après les modèles de l'utilisateur : l'utiliser crée la note sans copier le modèle. Le bouton « Nouvelle note » a une flèche qui ouvre un menu pour créer la note depuis un modèle ou depuis la galerie. Un réglage retire la galerie du sélecteur et de ce menu ; elle reste dans la gestion des modèles. Une commande de la palette ouvre la galerie. L'assistant de premier lancement prend les modèles de ses structures dans la galerie, rangés dans les carnets de la structure, et propose d'ajouter aussi ceux des thèmes choisis ; ces modèles sont marqués « Ajouté ».
+- Galerie de modèles livrée avec l'application, en lecture seule, classée par thème (travail et réunions, développement logiciel, personnel et journal, études et apprentissage, écriture et contenu, vie pratique, freelance et business), en français et en anglais, avec recherche et aperçu. « Ajouter à mes modèles » copie une entrée dans les modèles de l'utilisateur, synchronisés et modifiables, sans carnet imposé ; les entrées déjà copiées sont marquées « Ajouté ». Les agents ne voient que les modèles de l'utilisateur. Le sélecteur propose aussi la galerie, par thème, après les modèles de l'utilisateur : l'utiliser crée la note sans copier le modèle. La flèche du bouton « Nouvelle note » ouvre un menu pour créer la note depuis un modèle ou depuis la galerie. Un réglage retire la galerie du sélecteur et de ce menu ; elle reste dans la gestion des modèles. Une commande de la palette ouvre la galerie. L'assistant de premier lancement prend les modèles de ses structures dans la galerie, rangés dans les carnets de la structure, et propose d'ajouter aussi ceux des thèmes choisis ; ces modèles sont marqués « Ajouté ».
 
 ### 8.7 Agents IA
 
@@ -290,19 +290,19 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 
 **Couleurs (à déclarer comme jetons dans la configuration Tailwind et dans `shared/brand.ts`)**
 
-| Jeton | Hex | Usage |
-|---|---|---|
-| `coral` | #E8573A | action principale, sélection, accent |
+| Jeton        | Hex     | Usage                                        |
+| ------------ | ------- | -------------------------------------------- |
+| `coral`      | #E8573A | action principale, sélection, accent         |
 | `coral-deep` | #C4442B | fonds portant du texte clair, texte d'accent |
-| `sun` | #F6C445 | accent secondaire |
-| `mint` | #8FD9BC | pastel de classement |
-| `lavender` | #C9BEF2 | pastel de classement |
-| `rose` | #F6CAD6 | pastel de classement |
-| `butter` | #FCF1CC | fonds doux, barre latérale |
-| `outline` | #F5DF9B | bordures |
-| `cream` | #FFFBF2 | fond principal |
-| `cocoa` | #2A1F14 | texte |
-| `cocoa-soft` | #6A5A3E | texte secondaire |
+| `sun`        | #F6C445 | accent secondaire                            |
+| `mint`       | #8FD9BC | pastel de classement                         |
+| `lavender`   | #C9BEF2 | pastel de classement                         |
+| `rose`       | #F6CAD6 | pastel de classement                         |
+| `butter`     | #FCF1CC | fonds doux, barre latérale                   |
+| `outline`    | #F5DF9B | bordures                                     |
+| `cream`      | #FFFBF2 | fond principal                               |
+| `cocoa`      | #2A1F14 | texte                                        |
+| `cocoa-soft` | #6A5A3E | texte secondaire                             |
 
 - Jamais de texte clair de petite taille sur `coral` : contraste insuffisant, utiliser `coral-deep`.
 - Tout texte respecte un contraste d'au moins 4,5:1.

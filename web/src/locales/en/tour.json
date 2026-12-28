@@ -9,7 +9,7 @@
     "steps": {
       "newNote": {
         "title": "New note",
-        "body": "Creates a note in the notebook shown. With templates, it lets you pick one first."
+        "body": "Creates an empty note in the notebook shown. To start from a template, use the templates menu."
       },
       "newNotebook": {
         "title": "New notebook",
