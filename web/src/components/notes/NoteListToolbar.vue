@@ -33,12 +33,16 @@ const count = computed(() => navigation.visibleNotes.length)
 
 <template>
   <div class="flex flex-col gap-2 md:gap-1">
-    <!-- Computer and tablet: the column's buttons and "New note" share a row; it wraps in a narrow list. -->
+    <!--
+      Computer and tablet: the column's buttons and "New note" share a row; it wraps in a narrow list.
+      The button waits for the notebooks to be read from the device: a click would do nothing.
+    -->
     <div v-if="!isPhone" class="-mx-1 flex flex-wrap items-center gap-1" data-testid="list-header">
       <slot name="start" />
       <div v-if="canCreate" class="ml-auto flex items-center gap-px" data-tour="new-note">
         <BaseButton
           class="rounded-r-none focus-visible:relative focus-visible:z-10"
+          :disabled="!navigation.newNoteNotebook"
           data-testid="new-note"
           @click="emit('create')"
         >
