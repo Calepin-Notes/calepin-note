@@ -21,6 +21,7 @@ import ConflictBanner from './ConflictBanner.vue'
 import NoteFields from './NoteFields.vue'
 import NotePanelEmpty from './NotePanelEmpty.vue'
 import PhoneNoteDetails from './PhoneNoteDetails.vue'
+import TrashedNoteBanner from './TrashedNoteBanner.vue'
 
 /**
  * Open note: header, title, notebook, status, tags, then the Markdown body
@@ -54,8 +55,8 @@ watch(
   }
 )
 
-/** A phone tells the date in the details, and keeps this line for what matters more. */
-const showsDate = computed(() => !isPhone.value || readOnly.value)
+/** A phone tells the date in the details; in the trash, the banner has its own. */
+const showsDate = computed(() => !isPhone.value && !readOnly.value)
 const showsShared = computed(() =>
   Boolean(note.value && !note.value.trashed_at && shares.isShared(note.value.id))
 )
@@ -80,6 +81,7 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
     <EditorHeader :note="note" :body="draft.body.value">
       <template #start><slot name="header-start" /></template>
     </EditorHeader>
+    <TrashedNoteBanner v-if="note.trashed_at" :note-id="note.id" :trashed-at="note.trashed_at" />
     <ConflictBanner v-if="conflict" :conflict="conflict" />
     <ExportNotice :scopes="['note']" />
     <!-- Same width and left edge as the text below. -->
@@ -90,9 +92,7 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
     >
       <p v-if="showsDate || showsShared" class="flex flex-wrap items-center gap-2 text-xs text-cocoa-soft">
         <template v-if="showsDate">{{
-          note.trashed_at
-            ? t('notes.editor.trashed', { date: format(note.trashed_at) })
-            : t('notes.editor.updated', { date: format(note.updated_at, 'dateTime') })
+          t('notes.editor.updated', { date: format(note.updated_at, 'dateTime') })
         }}</template>
         <SharedBadge v-if="showsShared" />
       </p>

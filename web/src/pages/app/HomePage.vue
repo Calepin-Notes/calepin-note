@@ -24,6 +24,7 @@ import CopyNotice from '@/components/app/CopyNotice.vue'
 import PluginNotice from '@/components/plugins/PluginNotice.vue'
 import PhoneHeader from '@/components/app/PhoneHeader.vue'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
+import TrashNotice from '@/components/notes/TrashNotice.vue'
 import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import SkipLink from '@/components/base/SkipLink.vue'
@@ -155,6 +156,7 @@ watch(
     <p v-else-if="!library.ready" class="m-3 text-cocoa-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />
     <CopyNotice />
+    <TrashNotice />
     <PluginNotice />
     <AttachmentNotice />
     <WhatsNewDialog />

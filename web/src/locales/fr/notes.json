@@ -156,6 +156,10 @@
       "history": "Historique des révisions",
       "details": "Détails"
     },
+    "trashNotice": {
+      "moved": "Note mise à la corbeille | {n} notes mises à la corbeille",
+      "undo": "Annuler"
+    },
     "confirm": {
       "cancel": "Annuler",
       "save": "Enregistrer",

@@ -156,6 +156,10 @@
       "history": "Revision history",
       "details": "Details"
     },
+    "trashNotice": {
+      "moved": "Note moved to trash | {n} notes moved to trash",
+      "undo": "Undo"
+    },
     "confirm": {
       "cancel": "Cancel",
       "save": "Save",
