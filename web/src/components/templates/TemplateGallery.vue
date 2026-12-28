@@ -91,7 +91,7 @@ async function add(entry: CatalogTemplate): Promise<void> {
         :key="filter.key ?? 'all'"
         type="button"
         :aria-pressed="theme === filter.key"
-        class="min-h-7 pointer-coarse:min-h-11 rounded-pill border border-outline px-3 text-sm font-semibold text-cocoa hover:bg-butter aria-pressed:border-coral aria-pressed:bg-butter"
+        class="min-h-7 pointer-coarse:min-h-11 rounded-pill border border-cocoa-soft/75 px-3 text-sm font-semibold text-cocoa hover:bg-butter aria-pressed:border-coral aria-pressed:bg-butter"
         @click="theme = filter.key"
       >
         {{ filter.label }}
@@ -129,11 +129,19 @@ async function add(entry: CatalogTemplate): Promise<void> {
           </div>
           <p class="text-sm text-cocoa-soft">{{ entry.description }}</p>
           <div class="mt-auto flex flex-wrap gap-2">
-            <BaseButton variant="secondary" :aria-describedby="`${uid}-entry-${entry.key}`" @click="preview(entry)">
+            <BaseButton
+              variant="secondary"
+              :aria-describedby="`${uid}-entry-${entry.key}`"
+              @click="preview(entry)"
+            >
               <Eye class="size-4" aria-hidden="true" />
               {{ t('templates.gallery.preview') }}
             </BaseButton>
-            <BaseButton variant="secondary" :aria-describedby="`${uid}-entry-${entry.key}`" @click="add(entry)">
+            <BaseButton
+              variant="secondary"
+              :aria-describedby="`${uid}-entry-${entry.key}`"
+              @click="add(entry)"
+            >
               <Plus class="size-4" aria-hidden="true" />
               {{ t('templates.gallery.add') }}
             </BaseButton>

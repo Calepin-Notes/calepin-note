@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import { LogOut } from 'lucide-vue-next'
@@ -13,6 +13,7 @@ import { useLocalSession } from '@/composables/useLocalSession'
 import { useDeepLinkNote } from '@/composables/useDeepLinkNote'
 import { useLocalApi } from '@/composables/useLocalApi'
 import { useEditorStore } from '@/stores/editor'
+import { signOutKey } from '@/composables/useSignOut'
 import { useScreen } from '@/composables/useScreen'
 import { useSyncPlacement } from '@/composables/useSyncPlacement'
 import { paneFromQuery } from '@/helpers/phone_stack'
@@ -61,6 +62,9 @@ const showsEmailBanner = computed(() => {
 
 const { loadFailed, retrying, open: openLibrary, retry, close: closeLocalSession } = useLocalSession()
 
+/** No page then, so no settings either: signing out is offered in the header. */
+const libraryFailed = computed(() => loadFailed.value || library.failed)
+
 onMounted(openLibrary)
 // Desktop app: `calepin://note/<id>` links open their note here (SPEC §8.10).
 useDeepLinkNote()
@@ -74,6 +78,8 @@ function openLogout() {
   errorKey.value = null
   logoutOpen.value = true
 }
+// The button is in the settings, « Account » tab.
+provide(signOutKey, openLogout)
 
 /**
  * Signs out (offline too: the server session is closed later), saves the
@@ -140,21 +146,26 @@ watch(
           t('app.shell.signedInAs', { email: auth.user.email })
         }}</span>
         <LocaleSwitcher />
-        <BaseButton variant="secondary" @click="openLogout">
+        <BaseButton v-if="libraryFailed" variant="secondary" @click="openLogout">
           <LogOut class="size-4" aria-hidden="true" />
           {{ t('auth.logout') }}
         </BaseButton>
       </div>
     </header>
-    <SyncProblemAlert v-if="!presenting" class="mx-3 mt-2" @reconnect="reconnect" />
-    <EmailVerificationBanner
-      v-if="showsEmailBanner"
-      :email="auth.user.email"
-      :compact="isPhone"
-      class="mx-3 mt-2 max-md:mx-2 max-md:mt-1 max-md:mb-1"
-      @dismiss="bannerDismissed = true"
-    />
-    <LibraryLoadError v-if="loadFailed || library.failed" class="m-3" :pending="retrying" @retry="retry" />
+    <!-- Room on every side of the alerts; no alert, no room (`empty:` ignores Vue's placeholders). -->
+    <div
+      class="flex shrink-0 flex-col gap-2 px-3 py-2 empty:hidden max-md:gap-1 max-md:px-2 max-md:py-1"
+      data-testid="app-alerts"
+    >
+      <SyncProblemAlert v-if="!presenting" @reconnect="reconnect" />
+      <EmailVerificationBanner
+        v-if="showsEmailBanner"
+        :email="auth.user.email"
+        :compact="isPhone"
+        @dismiss="bannerDismissed = true"
+      />
+    </div>
+    <LibraryLoadError v-if="libraryFailed" class="m-3" :pending="retrying" @retry="retry" />
     <p v-else-if="!library.ready" class="m-3 text-cocoa-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />
     <CopyNotice />

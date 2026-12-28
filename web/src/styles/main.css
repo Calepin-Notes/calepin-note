@@ -52,6 +52,11 @@
     outline-offset: 1px;
   }
 
+  /* Tailwind resets buttons to the arrow; a disabled one keeps it, or its own `cursor-*` utility. */
+  button:not(:disabled, [aria-disabled='true']) {
+    cursor: pointer;
+  }
+
   /* Thin scrollbars: a 6px cocoa thumb at 20%, no track. */
   * {
     scrollbar-width: thin;

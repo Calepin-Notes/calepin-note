@@ -31,7 +31,10 @@ test('a tab stays open after a reload and the back button returns to the previou
   await expect(page.getByRole('heading', { name: 'AI assistant' })).toBeVisible()
 
   await page.reload()
-  await expect(tabs(page).getByRole('link', { name: 'AI and agents' })).toHaveAttribute('aria-current', 'page')
+  await expect(tabs(page).getByRole('link', { name: 'AI and agents' })).toHaveAttribute(
+    'aria-current',
+    'page'
+  )
   await expect(page.getByRole('heading', { name: 'AI assistant' })).toBeVisible()
 
   await page.goBack()
@@ -68,4 +71,45 @@ test('what was typed in a tab is still there after a visit to another tab', asyn
   await tabs(page).getByRole('link', { name: 'Account' }).click()
 
   await expect(page.getByLabel('New email address')).toHaveValue('kept@example.test')
+})
+
+test('the tab links stay in view while a long tab scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 })
+  await signUp(page, 'settings-tabs-sticky')
+  await openSettingsTab(page, 'Notes')
+  await expect(page.getByRole('heading', { name: 'Storage and offline' })).toBeVisible()
+
+  await page.getByTestId('settings-page').hover()
+  await page.mouse.wheel(0, 5000)
+
+  await expect(page.getByRole('heading', { name: 'Storage and offline' })).not.toBeInViewport()
+  await expect(tabs(page).getByRole('link', { name: 'Account' })).toBeInViewport({ ratio: 1 })
+  await expect(tabs(page).getByRole('link', { name: 'About' })).toBeInViewport({ ratio: 1 })
+})
+
+test('an active button shows the hand cursor, a disabled one does not', async ({ page }) => {
+  await signUp(page, 'settings-buttons-cursor')
+  await openSettingsTab(page, 'Notes')
+  const button = page.getByRole('button', { name: 'Export everything' })
+  await expect(button).toHaveCSS('cursor', 'pointer')
+
+  await button.evaluate((element: HTMLButtonElement) => (element.disabled = true))
+
+  await expect(button).toHaveCSS('cursor', 'not-allowed')
+})
+
+test('the e-mail banner keeps a gap above the page, even scrolled', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 500 })
+  await signUp(page, 'settings-banner-gap')
+  await openSettingsTab(page, 'Notes')
+  await page.getByTestId('settings-page').hover()
+  await page.mouse.wheel(0, 5000)
+
+  const banner = page.getByRole('status').filter({ hasText: 'Confirm your email' })
+  const bottom = await banner.evaluate((element) => element.getBoundingClientRect().bottom)
+  const contentTop = await page
+    .getByTestId('settings-page')
+    .evaluate((element) => element.getBoundingClientRect().top)
+
+  expect(contentTop - bottom).toBeGreaterThanOrEqual(8)
 })

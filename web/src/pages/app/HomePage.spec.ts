@@ -19,6 +19,7 @@ import { ApiError } from '@/api/errors'
 import { buildNote } from '@/helpers/entities'
 import { localDatabaseName } from '@/helpers/local_database'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
+import SignOutSection from '@/components/settings/account/SignOutSection.vue'
 import AppShell from '@/components/app/AppShell.vue'
 import { PERSIST_REQUESTED_KEY } from '@/helpers/storage_persistence'
 import HomePage from './HomePage.vue'
@@ -74,7 +75,11 @@ function mountPage() {
     routes: [
       // HomePage is the signed-in layout: its RouterView shows the notes screen.
       { path: '/', name: 'home', component: AppShell },
-      { path: '/settings', name: 'settings', component: { render: () => h('p', 'Settings stub') } },
+      {
+        path: '/settings',
+        name: 'settings',
+        component: { render: () => [h('p', 'Settings stub'), h(SignOutSection)] },
+      },
       { path: '/stats', name: 'stats', component: { render: () => null } },
       { path: '/help', name: 'help', component: { render: () => null } },
       { path: '/present/:id', name: 'present', component: { render: () => h('p', 'Presentation stub') } },
@@ -91,11 +96,15 @@ async function mountReady() {
   return page
 }
 
+/** The way a user signs out: the button of the settings. */
+async function openLogoutDialog(page: ReturnType<typeof mountPage>) {
+  await router.push({ name: 'settings' })
+  await flushPromises()
+  await page.get('[data-testid="settings-sign-out"]').trigger('click')
+}
+
 async function signOutWith(page: ReturnType<typeof mountPage>, wipe: boolean) {
-  await page
-    .findAll('header button')
-    .find((candidate) => candidate.text() === 'Sign out')
-    ?.trigger('click')
+  await openLogoutDialog(page)
   const dialogButton = (text: string) =>
     page.findAll('dialog button').find((candidate) => candidate.text() === text)
   if (!wipe) return dialogButton('Sign out')?.trigger('click')
@@ -126,6 +135,20 @@ test('shows an error with a retry button when the library cannot be opened', asy
   expect(page.text()).not.toContain('Loading…')
 })
 
+test('the header offers to sign out only when the library cannot be opened', async () => {
+  vi.spyOn(useLibraryStore(), 'start').mockRejectedValueOnce(new Error('blocked'))
+  const page = mountPage()
+  await flushPromises()
+  const signOutButton = () => page.findAll('header button').find((button) => button.text() === 'Sign out')
+
+  await signOutButton()?.trigger('click')
+  expect(page.getComponent(LogoutDialog).props('open')).toBe(true)
+
+  await retryButton(page).trigger('click')
+  await eventually(() => expect(page.find('[data-testid="sidebar-column"]').exists()).toBe(true))
+  expect(signOutButton()).toBeUndefined()
+})
+
 test('retrying opens the library after a failure', async () => {
   vi.spyOn(useLibraryStore(), 'start').mockRejectedValueOnce(new Error('blocked'))
   const page = mountPage()
@@ -151,10 +174,7 @@ test('shows a failed sign-out inside the dialog', async () => {
   vi.spyOn(useAuthStore(), 'logout').mockRejectedValueOnce(new Error('boom'))
   const page = mountPage()
   await eventually(() => expect(page.find('[data-testid="sidebar-column"]').exists()).toBe(true))
-  await page
-    .findAll('header button')
-    .find((candidate) => candidate.text() === 'Sign out')
-    ?.trigger('click')
+  await openLogoutDialog(page)
 
   await page
     .findAll('dialog button')
@@ -199,10 +219,7 @@ test('signing out stops syncing before closing the library', async () => {
   })
   const page = mountPage()
   await eventually(() => expect(page.find('[data-testid="sidebar-column"]').exists()).toBe(true))
-  await page
-    .findAll('header button')
-    .find((candidate) => candidate.text() === 'Sign out')
-    ?.trigger('click')
+  await openLogoutDialog(page)
 
   await page
     .findAll('dialog button')
@@ -468,4 +485,12 @@ test('takes the header, skip link and banners out of the page during a presentat
   expect(page.text()).not.toContain('Sign out')
   expect(page.find('a[href="#main-content"]').exists()).toBe(false)
   expect(page.text()).not.toContain('alice@example.test')
+})
+
+test('without an alert, their block holds only placeholders, so that `empty:hidden` applies', async () => {
+  const page = await mountReady()
+
+  const nodes = [...page.get('[data-testid="app-alerts"]').element.childNodes]
+
+  expect(nodes.every((node) => node.nodeType === Node.COMMENT_NODE)).toBe(true)
 })
