@@ -180,6 +180,11 @@
       color: var(--color-coral-deep);
       text-decoration: underline;
     }
+    /* Accent text is under 4.5:1 on these surfaces in several themes: the underline alone says it is a link. */
+    & :is(th, mark, .inline-code, .markdown-alert) a,
+    & a :is(mark, .inline-code) {
+      color: var(--color-cocoa);
+    }
     & ul {
       list-style: disc;
       padding-left: 1.5em;
@@ -283,7 +288,8 @@
   }
 
   .markdown-alert {
-    border-left: 4px solid var(--alert-color);
+    /* Half cocoa: a pastel alone is under 3:1 on the page. */
+    border-left: 4px solid var(--alert-bar, color-mix(in srgb, var(--alert-color) 50%, var(--color-cocoa)));
     background: color-mix(in srgb, var(--alert-color) 18%, transparent);
     border-radius: 0 var(--radius-control) var(--radius-control) 0;
     padding: 0.6em 1em;
@@ -307,6 +313,7 @@
   }
   .markdown-alert-caution {
     --alert-color: var(--color-coral);
+    --alert-bar: var(--color-coral);
   }
 
   .code-block {
@@ -453,6 +460,7 @@
 ::highlight(preview-search),
 ::highlight(note-search) {
   background-color: color-mix(in srgb, var(--color-sun) 60%, transparent);
+  color: var(--color-cocoa);
 }
 ::highlight(preview-search-current) {
   background-color: var(--color-coral-deep);

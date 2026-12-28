@@ -143,13 +143,14 @@ defineExpose({ show })
         <slot name="header" />
       </li>
       <li v-for="item in props.items" :key="item.key" role="none">
+        <!-- On the butter of the current row, coral-deep is under 4.5:1 in several themes. -->
         <button
           type="button"
           :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'"
           :aria-checked="item.checked"
           :aria-disabled="item.disabled ? 'true' : undefined"
           class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-tile px-2 text-left text-ui hover:bg-butter focus:bg-butter focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
-          :class="item.danger ? 'text-coral-deep' : 'text-cocoa'"
+          :class="item.danger ? 'text-coral-deep hover:text-cocoa focus:text-cocoa' : 'text-cocoa'"
           @click="choose(item)"
         >
           <span class="flex-1">{{ item.label }}</span>

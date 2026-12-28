@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { brand, colors } from '@calepin/shared'
+import { brand, colors, contrastRatio } from '@calepin/shared'
 import { EXPORT_CONTENT_SECURITY_POLICY, exportStylesheet, htmlDocument } from './html_document'
 
 const input = { title: 'Plan <Q3> & "more"', lang: 'fr', body: '<p>Hello</p>' }
@@ -29,6 +29,13 @@ test('embeds a style sheet built from the brand colors only', () => {
   const hexes = css.match(/#[0-9a-f]{3,8}\b/gi) ?? []
   const palette = new Set(Object.values(colors).map((value) => value.toLowerCase()))
   expect(hexes.every((hex) => palette.has(hex.toLowerCase()))).toBe(true)
+})
+
+test('writes links in the text color where the accent is under 4.5:1 (butter, sun)', () => {
+  expect(contrastRatio(colors['coral-deep'], colors.butter)).toBeLessThan(4.5)
+  expect(exportStylesheet()).toContain(
+    `mark a,.markdown-alert a,:not(pre)>code a,a code{color:${colors.cocoa}}`
+  )
 })
 
 test('loads no external resource', () => {
