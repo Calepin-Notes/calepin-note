@@ -27,6 +27,9 @@ test('shows the hint, or the error instead with aria-invalid', () => {
   expect(withError.text()).toContain('Bad')
   expect(withError.text()).not.toContain('Help')
   expect(withError.get('input').attributes('aria-invalid')).toBe('true')
+  // Never color alone: the message comes with an icon, which the hint has not.
+  expect(withError.find('p svg').exists()).toBe(true)
+  expect(withHint.find('p svg').exists()).toBe(false)
 })
 
 test('passes a length limit to the input', () => {

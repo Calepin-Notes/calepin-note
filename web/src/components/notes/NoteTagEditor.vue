@@ -85,7 +85,7 @@ async function submit() {
         :aria-expanded="expanded"
         :aria-controls="listId"
         :aria-activedescendant="highlighted >= 0 ? `${listId}-${highlighted}` : undefined"
-        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-outline bg-white px-3 text-sm outline-none focus:border-coral"
+        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-outline bg-white px-3 text-sm"
         @input="openList"
         @focus="listOpen = true"
         @blur="closeList"

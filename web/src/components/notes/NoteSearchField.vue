@@ -44,7 +44,7 @@ watch(() => search.focusPending, takeRequestedFocus, { flush: 'post' })
 <template>
   <div
     role="search"
-    class="flex items-center gap-1 rounded-control border border-outline bg-white pl-2.5 focus-within:border-coral"
+    class="flex items-center gap-1 rounded-control border border-outline bg-white pl-2.5 outline-offset-1 outline-coral-deep has-[input:focus-visible]:outline-2"
     data-testid="note-search"
     data-tour="search"
   >

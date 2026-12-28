@@ -83,7 +83,7 @@ watch(active, async (index) => {
   >
     <div v-if="palette.open" class="flex flex-col gap-2">
       <div
-        class="flex items-center gap-2 rounded-control border border-outline bg-white px-3 focus-within:border-coral"
+        class="flex items-center gap-2 rounded-control border border-outline bg-white px-3 outline-offset-1 outline-coral-deep has-[input:focus-visible]:outline-2"
       >
         <Search class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />
         <input

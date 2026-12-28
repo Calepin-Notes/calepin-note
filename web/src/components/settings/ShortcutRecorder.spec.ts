@@ -70,6 +70,7 @@ test('names a conflict and refuses to save it', async () => {
 
   expect(wrapper.text()).toContain('Already used')
   expect(wrapper.get('input').attributes('aria-invalid')).toBe('true')
+  expect(wrapper.find('[role=status] svg').exists()).toBe(true)
   expect(saveButton(wrapper)?.attributes('disabled')).toBeDefined()
   wrapper.unmount()
 })

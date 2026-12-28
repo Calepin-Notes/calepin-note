@@ -277,6 +277,18 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
   });
 
+  // Invalid fields: message, icon and border (3:1 is enough for the last two).
+  test("keeps danger text at 4.5:1 on every surface", () => {
+    const ratios = surfaces.map((surface) =>
+      contrastRatio(palette.danger, palette[surface]),
+    );
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test("tells danger apart from the accent", () => {
+    expect([palette.coral, palette["coral-deep"]]).not.toContain(palette.danger);
+  });
+
   test("keeps coral at 3:1 against the page (focus ring, selection)", () => {
     expect(contrastRatio(palette.coral, palette.cream)).toBeGreaterThanOrEqual(
       3,

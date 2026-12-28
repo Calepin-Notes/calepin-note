@@ -34,7 +34,7 @@ const id = useId()
       :required="props.required"
       :maxlength="props.maxlength"
       :aria-describedby="props.hint ? `${id}-help` : undefined"
-      class="w-full min-w-0 rounded-control border border-outline bg-white px-2.5 py-1.5 text-ui pointer-coarse:text-base text-cocoa outline-none focus:border-coral"
+      class="w-full min-w-0 rounded-control border border-outline bg-white px-2.5 py-1.5 text-ui pointer-coarse:text-base text-cocoa"
     ></textarea>
     <p v-if="props.hint" :id="`${id}-help`" class="text-xs text-cocoa-soft">{{ props.hint }}</p>
   </div>
