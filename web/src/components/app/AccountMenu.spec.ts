@@ -1,10 +1,24 @@
-import { expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { testI18n } from '@/test/i18n'
+import { i18n, setLocale } from '@/i18n'
+import { signOutKey } from '@/composables/useSignOut'
+import { useAuthStore } from '@/stores/auth'
+import { newAccount } from '@/test/onboarding'
 import AccountMenu from './AccountMenu.vue'
 
-function mountMenu(email = 'alice@example.test') {
+beforeEach(() => {
+  localStorage.clear()
+  setActivePinia(createPinia())
+  setLocale('en')
+})
+afterEach(() => setLocale('en'))
+
+function mountMenu({
+  email = 'alice@example.test',
+  align,
+}: { email?: string; align?: 'left' | 'right' } = {}) {
   const empty = { render: () => null }
   const router = createRouter({
     history: createMemoryHistory(),
@@ -13,12 +27,17 @@ function mountMenu(email = 'alice@example.test') {
       { path: '/settings/:tab', name: 'settings', component: empty },
     ],
   })
-  const wrapper = mount(AccountMenu, { props: { email }, global: { plugins: [testI18n(), router] } })
-  return { wrapper, router }
+  if (email) useAuthStore().user = newAccount({ email })
+  const signOut = vi.fn()
+  const wrapper = mount(AccountMenu, {
+    props: { align },
+    global: { plugins: [i18n, router], provide: { [signOutKey as symbol]: signOut } },
+  })
+  return { wrapper, router, signOut }
 }
 
 const item = (wrapper: ReturnType<typeof mountMenu>['wrapper'], text: string) => {
-  const found = wrapper.findAll('[role="menuitem"]').find((candidate) => candidate.text() === text)
+  const found = wrapper.findAll('[role^="menuitem"]').find((candidate) => candidate.text() === text)
   if (!found) throw new Error(`No item ${text}`)
   return found
 }
@@ -34,6 +53,18 @@ test('shows the initial, and names the account on the button and in the menu', a
   expect(wrapper.get('[role="menu"]').text()).toContain('Signed in as alice@example.test')
 })
 
+test('tells the language in use and changes it', async () => {
+  const { wrapper } = mountMenu()
+  await wrapper.get('button').trigger('click')
+  expect(wrapper.get('[role="group"]').attributes('aria-label')).toBe('Language')
+  expect(item(wrapper, 'English').attributes('aria-checked')).toBe('true')
+
+  await item(wrapper, 'Français').trigger('click')
+
+  expect(i18n.global.locale.value).toBe('fr')
+  expect(wrapper.get('button').attributes('aria-label')).toBe('Compte : alice@example.test')
+})
+
 test('goes to the settings', async () => {
   const { wrapper, router } = mountMenu()
   await wrapper.get('button').trigger('click')
@@ -45,14 +76,21 @@ test('goes to the settings', async () => {
 })
 
 test('asks to sign out', async () => {
-  const { wrapper } = mountMenu()
+  const { wrapper, signOut } = mountMenu()
   await wrapper.get('button').trigger('click')
 
   await item(wrapper, 'Sign out').trigger('click')
 
-  expect(wrapper.emitted('logout')).toHaveLength(1)
+  expect(signOut).toHaveBeenCalledOnce()
 })
 
-test('does not fail without an address', () => {
-  expect(mountMenu('').wrapper.get('button').text()).toBe('')
+test('opens to the right of its button near the left edge', async () => {
+  const { wrapper } = mountMenu({ align: 'left' })
+  await wrapper.get('button').trigger('click')
+
+  expect(wrapper.get('[role="menu"]').classes()).toContain('left-0')
+})
+
+test('does not fail without an account', () => {
+  expect(mountMenu({ email: '' }).wrapper.get('button').text()).toBe('')
 })

@@ -4,6 +4,7 @@
     "buttons": "Boutons",
     "primary": "Action principale",
     "secondary": "Action secondaire",
+    "danger": "Supprimer",
     "disabled": "Désactivé",
     "fields": "Champs",
     "sampleLabel": "Libellé",

@@ -166,6 +166,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 ### 8.1 Mise en page
 
 - Trois colonnes redimensionnables et repliables : barre latérale (toutes les notes, modèles, arbre des carnets, statuts, tags, activité des agents), liste de notes, éditeur.
+- Pas de ligne d'en-tête de l'application sur ordinateur et tablette : le logo et le menu de compte (e-mail, langue, réglages, déconnexion) sont en haut de la barre latérale. Barre latérale repliée, le menu de compte et l'état de la synchronisation passent en haut de la première colonne visible ; les pages sans barre latérale (réglages, aide, statistiques) les portent dans leur première ligne.
 - En-tête de l'éditeur : précédent et suivant, boutons de mode d'affichage, plan de la note, mode sans distraction, menu d'actions (bouton « ⋯ » ou Ctrl/Cmd+J).
 - Mode sans distraction (Ctrl/Cmd+Maj+D) : masque la barre latérale et la liste.
 - Téléphone : une colonne à la fois, navigation par pile, barre d'édition au-dessus du clavier (lien, surlignage, commandes slash, outils de tableau).

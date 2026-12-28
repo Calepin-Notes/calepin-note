@@ -126,6 +126,7 @@ function onSaved(id: string) {
   />
   <ConfirmDialog
     v-model:open="deleting.open"
+    danger
     :title="t('notes.notebook.deleteTitle')"
     :body="t('notes.notebook.deleteBody', { name: deletingName })"
     :confirm-label="t('notes.confirm.delete')"

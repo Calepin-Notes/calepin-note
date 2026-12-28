@@ -9,10 +9,10 @@ beforeEach(async () => {
 afterEach(cleanUpLibraryTest)
 
 test('holds the logo, the sync status, the search and the account', async () => {
-  const wrapper = mountWithStores(PhoneHeader, { email: 'alice@example.test', searchable: true })
+  const wrapper = mountWithStores(PhoneHeader, { searchable: true })
 
   expect(wrapper.find('header img').exists()).toBe(true)
-  expect(wrapper.find('[data-testid="phone-sync"]').exists()).toBe(true)
+  expect(wrapper.find('[data-testid="sync-status"]').exists()).toBe(true)
   expect(wrapper.find('[data-testid="account-menu"]').exists()).toBe(true)
   await wrapper.get('button[aria-label="Search and commands"]').trigger('click')
 
@@ -20,7 +20,7 @@ test('holds the logo, the sync status, the search and the account', async () => 
 })
 
 test('has no search away from the notes screen, where the palette lives', () => {
-  const wrapper = mountWithStores(PhoneHeader, { email: 'alice@example.test', searchable: false })
+  const wrapper = mountWithStores(PhoneHeader, { searchable: false })
 
   expect(wrapper.find('button[aria-label="Search and commands"]').exists()).toBe(false)
 })
