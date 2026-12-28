@@ -163,11 +163,11 @@ defineExpose({ scrollToLine, scrollToHeading, topLine, openSearch: () => (search
     </div>
     <div
       ref="scroller"
-      class="min-h-0 flex-1 overflow-y-auto"
+      class="min-h-0 flex-1 overflow-y-auto pl-(--reading-inset)"
       tabindex="0"
       @scroll.passive="emit('scroll', topLine())"
     >
-      <p v-if="isEmpty" class="ml-(--reading-inset) pt-3 text-sm text-cocoa-soft">
+      <p v-if="isEmpty" class="pt-3 text-sm text-cocoa-soft">
         {{ t('editor.preview.empty') }}
       </p>
       <!-- eslint-disable vue/no-v-html -- rendered by markdown-it and sanitized by DOMPurify -->

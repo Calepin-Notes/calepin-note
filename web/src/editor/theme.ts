@@ -15,25 +15,29 @@ const editorTheme = EditorView.theme({
     backgroundColor: 'transparent',
   },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.6' },
+  '.cm-scroller': {
+    fontFamily: 'var(--font-mono)',
+    lineHeight: '1.6',
+    paddingLeft: 'var(--reading-inset, 0px)',
+  },
   '.cm-content': {
     padding: '0.5rem 0',
     caretColor: 'var(--color-coral)',
     maxWidth: 'var(--reading-width, none)',
-    margin: '0 auto 0 var(--reading-inset, auto)',
+    margin: '0 auto 0 0',
   },
   // CodeMirror's own start padding (6px) goes where the text shares its left edge with the note's title.
   '.cm-line': { paddingLeft: 'var(--reading-line-start, 6px)' },
-  // The line numbers fill the margin left of the text, which stays in place when there is room.
+  // The line numbers stand in the margin: 3rem of it, or what there is, so the text stays in place.
+  '.cm-scroller:has(> .cm-gutters)': { paddingLeft: 'max(0px, var(--reading-inset, 0px) - 3rem)' },
   '.cm-gutters': {
     justifyContent: 'flex-end',
-    minWidth: 'var(--reading-inset, 0px)',
+    minWidth: 'min(3rem, var(--reading-inset, 0px))',
     paddingRight: 'calc(6px - var(--reading-line-start, 6px))',
     backgroundColor: 'transparent',
     border: 'none',
     color: 'var(--color-cocoa-soft)',
   },
-  '.cm-gutters + .cm-content': { marginLeft: '0' },
   '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--color-cocoa)' },
   // As specific as CodeMirror's light base rule, which would win otherwise.
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection':

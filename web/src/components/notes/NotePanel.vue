@@ -72,7 +72,7 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
   <p v-if="!note" class="m-auto text-cocoa-soft">{{ t('notes.editor.empty') }}</p>
   <article
     v-else
-    class="flex min-h-0 flex-1 flex-col gap-2 max-md:gap-1"
+    class="reading-aligned flex min-h-0 flex-1 flex-col gap-2 max-md:gap-1"
     data-testid="note-panel"
     :data-saved="draft.saved.value"
   >

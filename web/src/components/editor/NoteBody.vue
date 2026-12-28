@@ -125,7 +125,7 @@ watch(
         `reading-${editor.preferences.readingWidth}`,
         { 'reading-split border-outline md:border-l md:pl-3': editor.mode === 'split' },
       ]"
-      class="reading-pane md:basis-1/2"
+      class="md:basis-1/2"
       @toggle-task="onToggleTask"
       @delete-image="onDeleteImage"
       @open-link="onOpenLink"

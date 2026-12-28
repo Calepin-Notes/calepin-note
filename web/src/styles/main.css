@@ -147,18 +147,18 @@
 
   /*
    * One left edge for the title, the fields and the text of the open note.
-   * `--reading-inset` centers the text in its pane; it is measured on the
-   * pane (`cqi`), not on the scrolling box, whose scrollbar would shift it.
+   * `--reading-inset` centers the text: the start padding of the box that
+   * scrolls it. A percentage padding is measured on the parent, so the
+   * scrollbar does not shift the text.
    */
-  .reading-pane {
-    container-type: inline-size;
-  }
   .reading-narrow,
   .reading-medium {
-    --reading-inset: max(0px, (100cqi - var(--reading-width)) / 2);
+    --reading-inset: max(0px, (100% - var(--reading-width)) / 2);
+    --reading-start: 0px;
   }
   .reading-full {
     --reading-inset: 0px;
+    --reading-start: 0px;
   }
   .reading-column {
     width: 100%;
@@ -171,16 +171,14 @@
     margin-inline: 0;
   }
   @media (width >= 48rem) {
-    .reading-narrow,
-    .reading-medium,
-    .reading-full {
+    .reading-aligned {
       --reading-line-start: 0px;
     }
   }
 
   .markdown-preview {
     max-width: var(--reading-width, none);
-    margin-inline: var(--reading-inset, auto) auto;
+    margin-inline: var(--reading-start, auto) auto;
     padding-block: 0.5rem 2rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
