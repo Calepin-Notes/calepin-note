@@ -133,7 +133,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   - Catppuccin Latte : le texte courant est un « text » assombri, et « text » sert de texte secondaire, pour que les teintes de syntaxe de l'éditeur (pastel mélangé au texte) gardent 4,5:1.
 - Anneau de focus : `coral-deep` opaque, 2 px (3 px sur le site) ; 3:1 au moins sur cream, white, butter et `selected` dans chaque thème. Jamais `coral` ni une couleur translucide. Sur un fond `coral-deep` (bandeau du site), il passe en cream.
 - La coloration du code (Shiki) garde les thèmes `github-light` et `github-dark` dans tous les thèmes de couleurs.
-- Jeton `danger` : champ invalide (bordure, message et icône, jamais la couleur seule). C'est le rouge de chaque palette, à 4,5:1 au moins sur cream, white et butter ; en Calepin, une framboise prise dans la teinte de rose (#B3204A en clair, #FF8FA3 en sombre), pour ne pas se confondre avec le corail de l'action.
+- Jeton `danger` : bouton qui confirme une suppression, et champ invalide (bordure, message et icône, jamais la couleur seule). C'est le rouge de chaque palette, à 4,5:1 au moins sur cream, white et butter ; en Calepin, une framboise prise dans la teinte de rose (#B3204A en clair, #FF8FA3 en sombre), pour ne pas se confondre avec le corail de l'action.
 - Jeton `selected` : fond de la ligne sélectionnée dans la barre latérale et la liste de notes (outline en Calepin clair, slate-200 en Graphite clair). Seuls `cocoa` et `cocoa-soft` y portent du texte (4,5:1). Les dates et les repères d'état de la liste (note épinglée, carnet par défaut) sont en `cocoa-soft` partout : l'accent reste réservé aux actions et à la sélection.
 
 ## 5. Typographie
@@ -152,9 +152,9 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 
 - Densité : rayon de 7 px pour les contrôles (boutons, champs, menus), 12 px pour les grands blocs (cartes, fenêtres), bordures de 1 px.
 - Cartes : fond blanc, bordure de 1 px en outline, rayon de 12 px. Pas d'ombre ; menus et infobulles flottants avec une ombre légère.
-- Mise en page : trois colonnes accolées (barre latérale, liste, éditeur) séparées par un filet de 1 px.
+- Mise en page : trois colonnes accolées (barre latérale, liste, éditeur) séparées par un filet de 1 px. Au milieu du filet, une prise de 4 × 32 px en `cocoa-soft` montre qu'il se déplace ; au survol, au glissement et au focus, prise et filet (3 px) passent en `coral-deep`.
 - Ligne sélectionnée (barre latérale, liste de notes) : fond `selected`.
-- Boutons : rayon de 7 px, 28 px de haut. Principal : fond coral-deep, texte cream. Secondaire : fond blanc, bordure cocoa-soft à 75 % (3:1 au minimum dans tous les thèmes : le fond blanc s'y confond parfois avec la page), texte cocoa. Curseur en main sur tout bouton actif.
+- Boutons : rayon de 7 px, 28 px de haut. Principal : fond coral-deep, texte cream. Danger (`variant="danger"`) : fond `danger`, texte cream (4,5:1 au moins dans les 12 thèmes), pour confirmer une suppression et rien d'autre. Secondaire : fond blanc, bordure cocoa-soft à 75 % (3:1 au minimum dans tous les thèmes : le fond blanc s'y confond parfois avec la page), texte cocoa. Curseur en main sur tout bouton actif.
 - Texte indicatif des champs : `cocoa-soft`, jamais le texte à 50 %.
 - Tuiles pastel : petite pastille, rayon de 6 px, fond pastel, placé à gauche du titre d'une note ou d'un carnet.
 - Badges : pilule, texte mono de 11 px, fond butter et texte cocoa, ou fond cocoa et texte cream pour la mise en avant.

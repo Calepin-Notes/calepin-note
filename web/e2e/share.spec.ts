@@ -107,7 +107,7 @@ test('shares a note by a public link that a visitor without session can read, th
   ).toHaveAttribute('href', `https://${brand.domain}/`)
   await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
   // No app chrome, no account data.
-  await expect(visitor.getByText('Signed in as')).toHaveCount(0)
+  await expect(visitor.getByTestId('account-menu')).toHaveCount(0)
   await expect(visitor.getByTestId('note-list')).toHaveCount(0)
   await expect(visitor.getByTestId('sidebar-column')).toHaveCount(0)
   await expect(visitor.getByRole('button', { name: 'Sign out' })).toHaveCount(0)
@@ -173,7 +173,7 @@ test('the public page of a signed-in owner shows the note only, and a malformed 
   await page.goto(url)
   await expect(page.getByRole('heading', { level: 1, name: 'Read by its owner' })).toBeVisible()
   await expect(publicBody(page)).toContainText('Public text.')
-  await expect(page.getByText('Signed in as')).toHaveCount(0)
+  await expect(page.getByTestId('account-menu')).toHaveCount(0)
   await expect(page.getByTestId('note-list')).toHaveCount(0)
 
   await page.goto('/s/not-a-real-link')

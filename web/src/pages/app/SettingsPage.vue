@@ -2,11 +2,15 @@
 import { computed, defineAsyncComponent, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
-import { ArrowLeft } from 'lucide-vue-next'
 import { isDesktop } from '@/api/server_url'
 import { mainContentId } from '@/helpers/skip_link'
-import { availableSettingsTabs, DEFAULT_SETTINGS_TAB, isSettingsTab, type SettingsTab } from '@/helpers/settings_tabs'
-import BaseButton from '@/components/base/BaseButton.vue'
+import {
+  availableSettingsTabs,
+  DEFAULT_SETTINGS_TAB,
+  isSettingsTab,
+  type SettingsTab,
+} from '@/helpers/settings_tabs'
+import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import SettingsTabNav from '@/components/settings/SettingsTabNav.vue'
 
 /**
@@ -41,16 +45,10 @@ const current = computed<SettingsTab>(() =>
   <main
     :id="mainContentId"
     tabindex="-1"
-    class="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2"
+    class="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 py-2 md:scroll-pt-14 md:pointer-coarse:scroll-pt-18"
     data-testid="settings-page"
   >
-    <div class="flex flex-wrap items-center gap-3">
-      <BaseButton variant="secondary" :to="{ name: 'home' }">
-        <ArrowLeft class="size-4" aria-hidden="true" />
-        {{ t('settings.backToNotes') }}
-      </BaseButton>
-      <h1 class="font-display text-lg font-semibold text-cocoa">{{ t('settings.title') }}</h1>
-    </div>
+    <AppPageHeader :title="t('settings.title')" :back-label="t('settings.backToNotes')" />
     <div class="flex max-w-5xl flex-col gap-3 md:flex-row md:items-start md:gap-6">
       <SettingsTabNav :tabs="tabs" :current="current" />
       <div class="flex min-w-0 max-w-3xl flex-1 flex-col gap-3" :data-testid="`settings-panel-${current}`">
