@@ -305,6 +305,11 @@ test('the release workflow builds the installers of every system', () => {
   assert.match(desktop, /system: linux, runner: ubuntu-22\.04/)
 })
 
+test('the release workflow installs the tray library the Linux bundles are built with', () => {
+  // Without it the app compiles, then the bundler stops: "Can't detect any appindicator library".
+  assert.match(workflowJobs().desktop, /apt-get install -y .*\blibayatana-appindicator3-dev\b/)
+})
+
 test('the release job writes the notes with the shared script, since the last published release', () => {
   const release = workflowJobs().release
 
