@@ -16,7 +16,7 @@
     "colors": "Colors",
     "statuses": "Statuses",
     "statusesHint": "What happened, whatever the theme. Cocoa text on the tint, the color in the icon and the border.",
-    "status": {
+    "statusRoles": {
       "danger": "Failure, invalid, destructive",
       "success": "Done, added",
       "warning": "Needs attention"
