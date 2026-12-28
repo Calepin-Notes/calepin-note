@@ -179,6 +179,7 @@ function dragNotesFor(id: string): DraggedNote[] {
     <NoteBulkBar v-if="checkedCount > 0 && isPhone" class="shrink-0 border-t border-outline" />
     <ConfirmDialog
       v-model:open="confirmEmptyTrash"
+      danger
       :title="t('notes.confirm.emptyTrashTitle')"
       :body="t('notes.confirm.emptyTrashBody')"
       :confirm-label="t('notes.confirm.deleteForever')"
