@@ -16,7 +16,11 @@ function rgb(hex: string): string {
 async function createNote(page: Page, title: string): Promise<void> {
   await page.getByRole('button', { name: 'New note', exact: true }).click()
   const panel = page.getByTestId('note-panel')
-  await panel.getByRole('textbox', { name: 'Title' }).fill(title)
+  const titleField = panel.getByRole('textbox', { name: 'Title' })
+  // The new note is open, not the previous one still, which would be renamed.
+  await expect(titleField).toHaveValue('')
+  await expect(titleField).toBeFocused()
+  await titleField.fill(title)
   await expect(noteList(page).getByRole('button', { name: title })).toBeVisible()
   await expect(panel).toHaveAttribute('data-saved', 'true')
 }
