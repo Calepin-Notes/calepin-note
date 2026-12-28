@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { waitForMailLink } from './mailpit'
-import { E2E_PASSWORD, signIn, signOut, signUp, skipOnboarding } from './session'
+import { accountButton, E2E_PASSWORD, signIn, signOut, signUp, skipOnboarding } from './session'
 
 /**
  * Account settings (SPEC §9, phase 13): the language belongs to the account,
@@ -39,7 +39,7 @@ test('the language chosen in the settings follows the account, after a reload an
   await otherPage.getByLabel('Email').fill(email)
   await otherPage.getByLabel('Password').fill(E2E_PASSWORD)
   await otherPage.getByRole('button', { name: 'Sign in' }).click()
-  await expect(otherPage.getByText(`Connecté en tant que ${email}`)).toBeVisible()
+  await expect(otherPage.getByRole('button', { name: `Compte : ${email}` })).toBeVisible()
   await other.close()
 })
 
@@ -70,7 +70,7 @@ test('a new password keeps this session, signs the others out and is the one to 
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(newPassword)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(accountButton(page, email)).toBeVisible()
 })
 
 test('a wrong current password changes nothing', async ({ page }) => {
@@ -85,7 +85,9 @@ test('a wrong current password changes nothing', async ({ page }) => {
   await expect(form.getByText('Your current password is incorrect.')).toBeVisible()
 })
 
-test('a new e-mail address takes effect once its link is opened, and the old one is told', async ({ page }) => {
+test('a new e-mail address takes effect once its link is opened, and the old one is told', async ({
+  page,
+}) => {
   const oldEmail = await signUp(page, 'email-old')
   const newEmail = oldEmail.replace('email-old', 'email-new')
   await openSettings(page)
@@ -106,8 +108,8 @@ test('a new e-mail address takes effect once its link is opened, and the old one
   await expect(page).toHaveURL('/welcome')
   await page.getByRole('button', { name: 'Skip' }).click()
   await skipOnboarding(page)
-  await expect(page.getByText(`Signed in as ${newEmail}`)).toBeVisible()
+  await expect(accountButton(page, newEmail)).toBeVisible()
   await page.reload()
-  await expect(page.getByText(`Signed in as ${newEmail}`)).toBeVisible()
+  await expect(accountButton(page, newEmail)).toBeVisible()
   expect(await waitForMailLink(oldEmail, '/forgot-password')).toBe('/forgot-password')
 })
