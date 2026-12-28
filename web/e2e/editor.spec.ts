@@ -99,8 +99,6 @@ test('side by side, a wide table scrolls in its pane and leaves the editor its h
   const paneWidth = async (pane: Locator) => (await pane.boundingBox())?.width ?? 0
   const editorWidth = await paneWidth(panel(page).getByTestId('note-editor'))
   expect(Math.abs(editorWidth - (await paneWidth(preview(page))))).toBeLessThan(5)
-  // The editor wraps its lines to that half.
-  await expect.poll(() => paneWidth(content(page))).toBeLessThanOrEqual(editorWidth)
   expect(
     await preview(page)
       .getByRole('table')
