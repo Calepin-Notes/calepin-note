@@ -12,11 +12,16 @@ import NoteSearchField from './NoteSearchField.vue'
 import NoteSortMenu from './NoteSortMenu.vue'
 import NewNoteMenu from '@/components/templates/NewNoteMenu.vue'
 
+/**
+ * Top of the note list: the view's title, "New note" and its templates, the
+ * search and the sort. Slot `start`: the buttons placed first (what the
+ * column to the left needs, or the phone's back button).
+ */
 const emit = defineEmits<{ create: []; emptyTrash: [] }>()
 const { t } = useI18n()
 const navigation = useNavigationStore()
 const title = useViewTitle()
-/** A phone creates notes from the floating button: only the templates stay here. */
+/** A phone creates notes from the floating button, and one row holds the rest: only the templates stay here. */
 const { isPhone } = useScreen()
 
 const inTrash = computed(() => navigation.view.kind === 'trash')
@@ -27,9 +32,24 @@ const count = computed(() => navigation.visibleNotes.length)
 </script>
 
 <template>
-  <div class="flex flex-col gap-2">
-    <div class="flex items-center gap-2 max-md:gap-0">
+  <div class="flex flex-col gap-2 md:gap-1">
+    <!-- Computer and tablet: the column's buttons and "New note" share a row; it wraps in a narrow list. -->
+    <div v-if="!isPhone" class="-mx-1 flex flex-wrap items-center gap-1" data-testid="list-header">
       <slot name="start" />
+      <div v-if="canCreate" class="ml-auto flex items-center gap-px" data-tour="new-note">
+        <BaseButton
+          class="rounded-r-none focus-visible:relative focus-visible:z-10"
+          data-testid="new-note"
+          @click="emit('create')"
+        >
+          <SquarePen class="size-4" aria-hidden="true" />
+          {{ t('notes.list.newNote') }}
+        </BaseButton>
+        <NewNoteMenu />
+      </div>
+    </div>
+    <div class="flex items-center gap-2 max-md:gap-0">
+      <slot v-if="isPhone" name="start" />
       <div class="min-w-0 flex-1">
         <h2 class="truncate text-base font-semibold" data-testid="list-title">{{ title }}</h2>
         <p class="text-xs text-cocoa-soft" data-testid="list-count">
@@ -44,17 +64,7 @@ const count = computed(() => navigation.visibleNotes.length)
       >
         {{ t('notes.list.selectionDone') }}
       </BaseButton>
-      <div v-else-if="canCreate" class="flex items-center" :data-tour="isPhone ? undefined : 'new-note'">
-        <BaseIconButton
-          v-if="!isPhone"
-          :label="t('notes.list.newNote')"
-          data-testid="new-note"
-          @click="emit('create')"
-        >
-          <SquarePen class="size-4" aria-hidden="true" />
-        </BaseIconButton>
-        <NewNoteMenu />
-      </div>
+      <NewNoteMenu v-else-if="canCreate && isPhone" />
       <BaseButton
         v-else-if="inTrash && count > 0"
         variant="secondary"

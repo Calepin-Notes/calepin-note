@@ -5,7 +5,7 @@ import { mount } from '@vue/test-utils'
 import { useEditorStore } from '@/stores/editor'
 import { testI18n } from '@/test/i18n'
 import { stubScreen } from '@/test/media'
-import { usePhoneEditorActions } from './usePhoneEditorActions'
+import { useEditorMenuActions } from './useEditorMenuActions'
 
 beforeEach(() => {
   localStorage.clear()
@@ -13,13 +13,13 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-function actionsOn(width: number): ReturnType<typeof usePhoneEditorActions> {
+function actionsOn(width: number): ReturnType<typeof useEditorMenuActions> {
   stubScreen(width)
-  let actions: ReturnType<typeof usePhoneEditorActions> | null = null
+  let actions: ReturnType<typeof useEditorMenuActions> | null = null
   mount(
     defineComponent({
       setup() {
-        actions = usePhoneEditorActions()
+        actions = useEditorMenuActions()
         return () => null
       },
     }),
@@ -29,11 +29,11 @@ function actionsOn(width: number): ReturnType<typeof usePhoneEditorActions> {
   return actions
 }
 
-const label = (actions: ReturnType<typeof usePhoneEditorActions>, key: string) =>
+const label = (actions: ReturnType<typeof useEditorMenuActions>, key: string) =>
   actions.items.value.find((item) => item.key === key)?.label
 
-test('adds nothing to the menu of a wider screen', () => {
-  expect(actionsOn(1280).items.value).toEqual([])
+test('only adds the display options to the menu of a wider screen', () => {
+  expect(actionsOn(1280).items.value).toEqual([{ key: 'options', label: 'Display options' }])
 })
 
 test('disables the previous and next notes without any', () => {

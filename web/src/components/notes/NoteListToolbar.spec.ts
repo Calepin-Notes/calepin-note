@@ -43,7 +43,7 @@ test('emits create from the New note button', async () => {
 
   await wrapper.get('[data-testid="new-note"]').trigger('click')
 
-  expect(wrapper.get('[data-testid="new-note"]').attributes('aria-label')).toBe('New note')
+  expect(wrapper.get('[data-testid="new-note"]').text()).toBe('New note')
   expect(wrapper.emitted('create')).toHaveLength(1)
 })
 

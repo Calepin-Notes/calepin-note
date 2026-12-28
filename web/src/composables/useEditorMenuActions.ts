@@ -5,10 +5,11 @@ import { useEditorStore } from '@/stores/editor'
 import { useScreen } from './useScreen'
 
 /**
- * Buttons of the editor's header that a phone has no room for (issue #55):
- * items of the note's actions menu. None on a wider screen.
+ * Actions of the editor in the note's actions menu: the display options, a
+ * rare choice (issue #313), and, on a phone, the buttons its header has no
+ * room for (issue #55).
  */
-export function usePhoneEditorActions(): {
+export function useEditorMenuActions(): {
   items: ComputedRef<MenuItem[]>
   /** Runs an item of this menu; `false` when the key is not one of them. */
   run: (key: string) => boolean
@@ -28,8 +29,8 @@ export function usePhoneEditorActions(): {
     options: () => (optionsOpen.value = true),
   }
 
-  const items = computed<MenuItem[]>(() =>
-    isPhone.value
+  const items = computed<MenuItem[]>(() => [
+    ...(isPhone.value
       ? [
           { key: 'previousNote', label: t('editor.header.back'), disabled: !editor.canGoBack },
           { key: 'nextNote', label: t('editor.header.forward'), disabled: !editor.canGoForward },
@@ -41,10 +42,10 @@ export function usePhoneEditorActions(): {
             key: 'focusMode',
             label: t(editor.focusMode ? 'editor.phone.leaveFocusMode' : 'editor.phone.focusMode'),
           },
-          { key: 'options', label: t('editor.options.label') },
         ]
-      : []
-  )
+      : []),
+    { key: 'options', label: t('editor.options.label') },
+  ])
 
   function run(key: string): boolean {
     const action = actions[key]

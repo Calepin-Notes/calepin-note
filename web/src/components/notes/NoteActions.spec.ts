@@ -88,12 +88,12 @@ test('duplicates the note and opens the copy', async () => {
   expect(useNavigationStore().openNoteId).not.toBe(noteId)
 })
 
-test('offers only restore and delete forever for a trashed note', async () => {
+test('offers restore, the display options and delete forever for a trashed note', async () => {
   await useNotesStore().trash([noteId])
   await eventually(() => expect(current().trashed_at).not.toBeNull())
   const wrapper = mountWithStores(NoteActions, { note: await full() })
   await wrapper.get('button[aria-haspopup]').trigger('click')
-  expect(itemLabels(wrapper)).toEqual(['Restore', 'Delete forever'])
+  expect(itemLabels(wrapper)).toEqual(['Restore', 'Display options', 'Delete forever'])
 })
 
 test('restores a trashed note', async () => {
@@ -128,6 +128,7 @@ test('opens when the actions shortcut is requested', async () => {
       'Export as Markdown',
       'Export as HTML',
       'Copy ID',
+      'Display options',
       'Move to trash',
     ])
   )
@@ -291,8 +292,7 @@ test("saves the draft before a plugin's note action reads the note", async () =>
   stop()
 })
 
-test('a phone opens the display options from the menu', async () => {
-  stubScreen(390)
+test('opens the display options from the menu', async () => {
   const wrapper = mountWithStores(NoteActions, { note: await full() })
 
   await choose(wrapper, 'Display options')
