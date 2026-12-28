@@ -20,6 +20,8 @@ import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BaseMenu from '@/components/base/BaseMenu.vue'
+import BaseNotice from '@/components/base/BaseNotice.vue'
+import BaseNoticeButton from '@/components/base/BaseNoticeButton.vue'
 import BasePopover from '@/components/base/BasePopover.vue'
 import BaseToggle from '@/components/base/BaseToggle.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
@@ -44,6 +46,7 @@ const themeTokens = Object.keys(lightColors) as ThemeToken[]
 const checked = ref(true)
 const dialogOpen = ref(false)
 const wideDialogOpen = ref(false)
+const noticeShown = ref(false)
 const selectOptions = computed(() => [
   { value: 'a', label: t('design.optionA') },
   { value: 'b', label: t('design.optionB') },
@@ -229,6 +232,20 @@ const sampleTags = pastelTokens.map((color) =>
         :confirm-label="t('design.confirm')"
         :cancel-label="t('design.cancel')"
       />
+    </section>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-2xl font-extrabold">{{ t('design.notices') }}</h2>
+      <div>
+        <BaseButton variant="secondary" @click="noticeShown = !noticeShown">{{
+          t('design.toggleNotice')
+        }}</BaseButton>
+      </div>
+      <BaseNotice :text="noticeShown ? t('design.noticeText') : ''">
+        <template #action>
+          <BaseNoticeButton @click="noticeShown = false">{{ t('design.noticeAction') }}</BaseNoticeButton>
+        </template>
+      </BaseNotice>
     </section>
 
     <section class="flex flex-col gap-4">

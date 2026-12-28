@@ -5,6 +5,7 @@ import ClosingBand from './ClosingBand.astro'
 import Faq from './Faq.astro'
 import FeatureIcon from './FeatureIcon.astro'
 import ThemePicker from './ThemePicker.astro'
+import MotionToggle from './MotionToggle.astro'
 import Scene from './Scene.astro'
 import SiteFooter from './SiteFooter.astro'
 import SiteHeader from './SiteHeader.astro'
@@ -34,50 +35,56 @@ const requirements = format(t.hero.requirements, brand)
   <SiteHeader locale={locale} page="home" />
 
   <main id="main">
-    <section class="mx-auto max-w-6xl overflow-x-clip px-5 pt-12 pb-20 md:pt-20">
-      <div class="mx-auto max-w-3xl text-center">
-        <p class="inline-block rounded-pill bg-butter px-4 py-1 text-sm font-semibold">{t.hero.eyebrow}</p>
-        <h1 class="mt-6 text-4xl leading-tight font-black text-balance sm:text-5xl md:text-6xl">{t.hero.title}</h1>
-        <p class="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-cocoa-soft">{t.hero.lead}</p>
-        <div class="mt-8 flex flex-wrap justify-center gap-3">
-          <a href={links.signUp} class={primary} data-testid="sign-up">{t.hero.signUp}</a>
-          <a href="#download" class={`${secondary} ${notOnPhones}`} data-testid="download">
-            <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
-            {t.hero.download}
-          </a>
+    <div class="relative">
+      <MotionToggle locale={locale} />
+      <section class="mx-auto max-w-6xl overflow-x-clip px-5 pt-12 pb-20 md:pt-20">
+        <div class="mx-auto max-w-3xl text-center">
+          <p class="inline-block rounded-pill bg-butter px-4 py-1 text-sm font-semibold">{t.hero.eyebrow}</p>
+          <h1 class="mt-6 text-4xl leading-tight font-black text-balance sm:text-5xl md:text-6xl">{t.hero.title}</h1>
+          <p class="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-cocoa-soft">{t.hero.lead}</p>
+          <div class="mt-8 flex flex-wrap justify-center gap-3">
+            <a href={links.signUp} class={primary} data-testid="sign-up">{t.hero.signUp}</a>
+            <a href="#download" class={`${secondary} ${notOnPhones}`} data-testid="download">
+              <svg aria-hidden="true" viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14" /></svg>
+              {t.hero.download}
+            </a>
+          </div>
+          <p class={`mt-4 text-sm text-cocoa-soft ${notOnPhones}`}>{requirements}</p>
         </div>
-        <p class={`mt-4 text-sm text-cocoa-soft ${notOnPhones}`}>{requirements}</p>
-      </div>
-      <div aria-hidden="true" class="rise mx-auto mt-16 max-w-5xl">
-        <HeroScene mock={t.mock} />
-      </div>
-    </section>
+        <div aria-hidden="true" class="rise mx-auto mt-16 max-w-5xl">
+          <HeroScene mock={t.mock} />
+        </div>
+      </section>
 
-    <div id="scenes" class="scroll-mt-20 overflow-x-clip">
-      <Scene {...scenes.write} tint="mint">
-        <WriteScene mock={scenes.write.mock} />
-      </Scene>
-      <div class="bg-butter">
-        <Scene {...scenes.offline} tint="sun" reverse>
-          <OfflineScene mock={scenes.offline.mock} />
+      <div id="scenes" class="scroll-mt-20 overflow-x-clip">
+        <Scene {...scenes.write} tint="mint">
+          <WriteScene mock={scenes.write.mock} />
         </Scene>
-      </div>
-      <Scene {...scenes.agents} tint="lavender" link={{ href: sitePath(locale, 'agents'), label: t.agentsLink }}>
-        <AgentScene agents={scenes.agents.mock} notes={t.mock.notes} />
-      </Scene>
-      <div class="bg-butter">
-        <Scene {...scenes.devices} tint="rose" reverse>
-          <DevicesScene mock={scenes.devices.mock} />
+        <div class="bg-butter">
+          <Scene {...scenes.offline} tint="sun" reverse>
+            <OfflineScene mock={scenes.offline.mock} />
+          </Scene>
+        </div>
+        <Scene {...scenes.agents} tint="lavender" link={{ href: sitePath(locale, 'agents'), label: t.agentsLink }}>
+          <AgentScene agents={scenes.agents.mock} notes={t.mock.notes} />
         </Scene>
-      </div>
-      <Scene {...scenes.keyboard} tint="mint">
-        <KeyboardScene mock={scenes.keyboard.mock} />
-      </Scene>
-      <div class="bg-butter">
-        <Scene {...scenes.share} tint="lavender" reverse>
-          <ShareScene mock={scenes.share.mock} appDomain={brand.appDomain} />
+        <div class="bg-butter">
+          <Scene {...scenes.devices} tint="rose" reverse>
+            <DevicesScene mock={scenes.devices.mock} />
+          </Scene>
+        </div>
+        <Scene {...scenes.keyboard} tint="mint">
+          <KeyboardScene mock={scenes.keyboard.mock} />
         </Scene>
+        <div class="bg-butter">
+          <Scene {...scenes.share} tint="lavender" reverse>
+            <ShareScene mock={scenes.share.mock} appDomain={brand.appDomain} />
+          </Scene>
+        </div>
       </div>
+    </div>
+
+    <div class="overflow-x-clip">
       <Scene id="themes" {...scenes.themes} tint="rose" interactive>
         <ThemePicker texts={scenes.themes.mock} />
       </Scene>

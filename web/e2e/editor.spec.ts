@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { signIn, signUp } from './session'
 
 let email: string
@@ -85,6 +85,25 @@ test('side by side mode and formatting from the floating toolbar', async ({ page
     'true'
   )
   await expect(preview(page).locator('strong')).toHaveText('make this bold')
+})
+
+test('side by side, a wide table scrolls in its pane and leaves the editor its half', async ({ page }) => {
+  await createNote(page, 'Wide table')
+  const table = [' a long column |', ' --- |', ' some words |']
+    .map((cell) => `|${cell.repeat(20)}`)
+    .join('\n')
+  await write(page, table)
+  await page.keyboard.press('ControlOrMeta+p')
+
+  await expect(preview(page).getByRole('table')).toBeVisible()
+  const paneWidth = async (pane: Locator) => (await pane.boundingBox())?.width ?? 0
+  const editorWidth = await paneWidth(panel(page).getByTestId('note-editor'))
+  expect(Math.abs(editorWidth - (await paneWidth(preview(page))))).toBeLessThan(5)
+  expect(
+    await preview(page)
+      .getByRole('table')
+      .evaluate((element) => element.scrollWidth - element.clientWidth)
+  ).toBeGreaterThan(0)
 })
 
 test('reaches the formatting toolbar from the keyboard', async ({ page }) => {

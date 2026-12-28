@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { brand } from '@calepin/shared/brand'
 import { slugFromRoute } from '@/helpers/shared_notes'
+import { siteHref } from '@/helpers/site_link'
 import { mainContentId } from '@/helpers/skip_link'
+import { useAppLocale } from '@/composables/useAppLocale'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNoIndexPage } from '@/composables/useNoIndexPage'
 import { usePublicSharedNote } from '@/composables/usePublicSharedNote'
@@ -23,6 +25,7 @@ import { LazySharedNoteBody } from '@/components/lazy'
  */
 const route = useRoute()
 const { t } = useI18n()
+const locale = useAppLocale()
 const { format } = useDateFormat()
 const slug = computed(() => slugFromRoute(route.params.slug))
 const { state, note, load } = usePublicSharedNote(slug)
@@ -35,7 +38,12 @@ const problemKeys = {
   network: { title: 'share.public.errorTitle', body: 'share.public.errorBody' },
 } as const
 
-useNoIndexPage(computed(() => (state.value === 'notFound' ? t('share.public.notFoundTitle') : title.value)))
+/** The product's name goes with the note's: this page is often the first a reader sees of it. */
+const documentTitle = computed(() => {
+  const shown = state.value === 'notFound' ? t('share.public.notFoundTitle') : title.value
+  return shown === null ? null : `${shown} · ${brand.name}`
+})
+useNoIndexPage(documentTitle)
 </script>
 
 <template>
@@ -53,8 +61,8 @@ useNoIndexPage(computed(() => (state.value === 'notFound' ? t('share.public.notF
           }}</time>
         </p>
         <p v-if="isEmpty" class="text-cocoa-soft">{{ t('share.public.empty') }}</p>
-        <!-- Full width: its auto margins would otherwise size it by its longest line in this flex column. -->
-        <LazySharedNoteBody v-else class="w-full" :source="note.body" :slug="slug" />
+        <!-- A reading size, larger than the app's. Full width: its auto margins would otherwise size it by its longest line in this flex column. -->
+        <LazySharedNoteBody v-else class="w-full text-base" :source="note.body" :slug="slug" />
       </article>
       <section
         v-else-if="problem"
@@ -67,10 +75,13 @@ useNoIndexPage(computed(() => (state.value === 'notFound' ? t('share.public.notF
       </section>
     </main>
     <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-outline px-4 py-3">
-      <p class="flex items-center gap-2 text-xs text-cocoa-soft">
+      <a
+        :href="siteHref(locale)"
+        class="flex items-center gap-2 text-xs text-cocoa-soft hover:text-cocoa pointer-coarse:min-h-11"
+      >
         <BrandLogo compact />
-        {{ t('share.public.footer', { name: brand.name }) }}
-      </p>
+        <span class="underline underline-offset-2">{{ t('share.public.footer', { name: brand.name }) }}</span>
+      </a>
       <LocaleSwitcher />
     </footer>
   </div>

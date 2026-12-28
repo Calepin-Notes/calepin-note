@@ -1,3 +1,5 @@
+import { focusIsLost } from './focus'
+
 /**
  * Skip link (WCAG 2.4.1): the first control of a page jumps over the
  * header and the navigation to the main content, which carries this id.
@@ -16,6 +18,11 @@ export function focusMainContent(root: ParentNode = document): boolean {
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1')
   target.focus()
   return true
+}
+
+/** After an action whose control left the page: the focus goes to the main content, not nowhere. */
+export function focusMainIfLost(): void {
+  if (focusIsLost(document)) focusMainContent()
 }
 
 /** Columns of the notes screen (the phone stack's steps). */
