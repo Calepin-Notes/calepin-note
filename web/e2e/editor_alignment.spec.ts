@@ -70,7 +70,6 @@ for (const viewport of [
       const notebook = panel(page).getByRole('button', { name: /^Notebook/ })
       const status = panel(page).getByRole('combobox', { name: 'Status' })
       expect(await left(notebook)).toBe(edge)
-      expect(await left(panel(page).getByRole('combobox', { name: 'Tags' }))).toBe(edge)
       expect(await width(notebook)).toBeLessThanOrEqual(224)
       expect(await width(status)).toBeLessThanOrEqual(224)
 

@@ -11,9 +11,11 @@ import TagChip from './TagChip.vue'
 interface Props {
   noteId: string
   disabled?: boolean
+  /** The tags and the field share a line, and the label is for screen readers (issue #308). */
+  inline?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { disabled: false })
+const props = withDefaults(defineProps<Props>(), { disabled: false, inline: false })
 const { t } = useI18n()
 const tags = useTagsStore()
 const query = ref('')
@@ -57,8 +59,18 @@ async function submit() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-1">
-    <label :for="inputId" class="text-xs font-semibold text-cocoa-soft">{{ t('notes.editor.tags') }}</label>
+  <div
+    class="flex"
+    :class="
+      props.inline ? 'min-h-7 flex-wrap items-center gap-1.5 pointer-coarse:min-h-11' : 'flex-col gap-1'
+    "
+  >
+    <label
+      :for="inputId"
+      class="text-xs font-semibold text-cocoa-soft"
+      :class="{ 'sr-only': props.inline }"
+      >{{ t('notes.editor.tags') }}</label
+    >
     <ul v-if="applied.length > 0" class="flex flex-wrap gap-1.5" data-testid="note-tags">
       <li v-for="tag in applied" :key="tag.id">
         <TagChip :tag="tag">
@@ -74,7 +86,7 @@ async function submit() {
         </TagChip>
       </li>
     </ul>
-    <div v-if="!props.disabled" class="relative">
+    <div v-if="!props.disabled" class="relative" :class="{ 'min-w-28 flex-1': props.inline }">
       <input
         :id="inputId"
         v-model="query"
@@ -99,7 +111,7 @@ async function submit() {
         :id="listId"
         role="listbox"
         :aria-label="t('notes.editor.tagSuggestions')"
-        class="absolute z-10 mt-1 w-full rounded-control border border-outline bg-white p-1"
+        class="absolute z-10 mt-1 w-full min-w-48 rounded-control border border-outline bg-white p-1"
       >
         <li
           v-for="(tag, index) in suggestions"
