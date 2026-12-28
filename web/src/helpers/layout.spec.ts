@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
-import { clampWidth, columnBounds, defaultLayout, initialLayout, parseLayout, screenClass } from './layout'
+import {
+  clampWidth,
+  columnBounds,
+  defaultLayout,
+  initialLayout,
+  parseLayout,
+  screenClass,
+  sidebarFitsLogo,
+} from './layout'
 
 test('clamps widths to the column bounds', () => {
   expect(clampWidth('sidebar', 10)).toBe(columnBounds.sidebar.min)
@@ -44,4 +52,9 @@ test('derives the first-visit layout from the screen', () => {
     sidebar: { width: columnBounds.sidebar.initial, collapsed: true },
     list: { width: columnBounds.list.initial, collapsed: false },
   })
+})
+
+test('the sidebar holds the full logo at its first width, not at its narrowest', () => {
+  expect(sidebarFitsLogo(columnBounds.sidebar.initial)).toBe(true)
+  expect(sidebarFitsLogo(columnBounds.sidebar.min)).toBe(false)
 })
