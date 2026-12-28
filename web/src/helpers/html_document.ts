@@ -28,6 +28,7 @@ export function exportStylesheet(): string {
     `body{margin:0 auto;max-width:48rem;padding:2rem 1.5rem;background:${colors.cream};color:${colors.cocoa};font-family:${fontStacks.body};line-height:1.6}`,
     `h1,h2,h3,h4,h5,h6{font-family:${fontStacks.display};line-height:1.25}`,
     `a{color:${colors['coral-deep']}}`,
+    `mark a,.markdown-alert a,:not(pre)>code a,a code{color:${colors.cocoa}}`,
     `code,pre,kbd{font-family:${fontStacks.mono};font-size:.9em}`,
     `:not(pre)>code{background:${colors.butter};border-radius:${radii.tile};padding:.1em .35em}`,
     `pre{background:${colors.butter};border:2px solid ${colors.outline};border-radius:${radii.code};padding:1rem;overflow:auto}`,

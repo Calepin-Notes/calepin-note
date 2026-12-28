@@ -30,7 +30,7 @@ const { needRefresh, offlineReady, reloading, failed, reload, dismissOfflineRead
       <BaseButton :loading="reloading" @click="reload()">
         {{ reloading ? t('pwa.update.reloading') : t('pwa.update.reload') }}
       </BaseButton>
-      <span v-if="failed" class="basis-full text-coral-deep" data-testid="app-update-error">
+      <span v-if="failed" class="basis-full font-semibold" data-testid="app-update-error">
         {{ t('pwa.update.failed') }}
       </span>
     </div>
