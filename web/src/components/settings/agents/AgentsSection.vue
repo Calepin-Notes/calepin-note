@@ -63,6 +63,7 @@ onMounted(load)
     <TokenCreateDialog v-model:open="creating" :create="create" />
     <ConfirmDialog
       v-model:open="confirmOpen"
+      danger
       :title="t('settings.agents.revokeTitle', { name: revokingName })"
       :body="t('settings.agents.revokeBody')"
       :confirm-label="t('settings.agents.revoke')"
