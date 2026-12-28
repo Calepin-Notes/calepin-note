@@ -26,6 +26,13 @@ test('gives both locales the same content', () => {
   expect(shape(agentsPageMessages.en)).toEqual(shape(agentsPageMessages.fr))
 })
 
+test('gives each template its own icon, the same in both locales', () => {
+  const icons = agentsPageMessages.fr.templates.items.map((item) => item.icon)
+
+  expect(new Set(icons).size).toBe(icons.length)
+  expect(agentsPageMessages.en.templates.items.map((item) => item.icon)).toEqual(icons)
+})
+
 test('lists exactly the MCP tools of the server, the read ones under read access', () => {
   expect(readTools.length).toBeGreaterThan(0)
   for (const locale of locales) {

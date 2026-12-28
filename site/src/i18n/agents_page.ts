@@ -1,4 +1,5 @@
 import type { Locale } from '../links'
+import type { FeatureIconName } from './messages'
 import { frenchSpacing } from './typography'
 
 /**
@@ -70,12 +71,12 @@ const fr = {
     title: 'Des modèles écrits pour les agents',
     text: 'Chaque modèle contient des instructions destinées à l’agent, retirées de la note créée. Ajoutez-les depuis la galerie, puis adaptez-les à votre façon de travailler.',
     items: [
-      { title: 'Contexte du projet', text: 'Ce qu’est le projet, où sont les choses, ses conventions. La première note qu’un agent lit.' },
-      { title: 'Plan d’implémentation', text: 'Exigences, état actuel et phases, que vous relisez avant la première ligne de code.' },
-      { title: 'Notes de recherche', text: 'Ce qui a été lu, ce qui est établi et ce qui reste incertain.' },
-      { title: 'Passation de session', text: 'Où en est le travail en fin de session, pour qui le reprend.' },
-      { title: 'Tâche pour un agent', text: 'Le brief que vous rédigez, et le compte rendu que l’agent y ajoute.' },
-    ],
+      { icon: 'context', title: 'Contexte du projet', text: 'Ce qu’est le projet, où sont les choses, ses conventions. La première note qu’un agent lit.' },
+      { icon: 'plan', title: 'Plan d’implémentation', text: 'Exigences, état actuel et phases, que vous relisez avant la première ligne de code.' },
+      { icon: 'research', title: 'Notes de recherche', text: 'Ce qui a été lu, ce qui est établi et ce qui reste incertain.' },
+      { icon: 'handoff', title: 'Passation de session', text: 'Où en est le travail en fin de session, pour qui le reprend.' },
+      { icon: 'task', title: 'Tâche pour un agent', text: 'Le brief que vous rédigez, et le compte rendu que l’agent y ajoute.' },
+    ] satisfies { icon: FeatureIconName; title: string; text: string }[],
   },
   workflow: {
     title: 'Une tâche, du plan à la passation',
@@ -307,11 +308,11 @@ const en: AgentsPageMessages = {
     title: 'Templates written for agents',
     text: 'Each template holds instructions for the agent, removed from the note it creates. Add them from the gallery, then adapt them to the way you work.',
     items: [
-      { title: 'Project context', text: 'What the project is, where things are, its conventions. The first note an agent reads.' },
-      { title: 'Implementation plan', text: 'Requirements, current state and phases, which you review before the first line of code.' },
-      { title: 'Research notes', text: 'What was read, what is established and what stays uncertain.' },
-      { title: 'Session handoff', text: 'Where the work stands at the end of a session, for whoever picks it up.' },
-      { title: 'Task for an agent', text: 'The brief you write, and the report the agent adds to it.' },
+      { icon: 'context', title: 'Project context', text: 'What the project is, where things are, its conventions. The first note an agent reads.' },
+      { icon: 'plan', title: 'Implementation plan', text: 'Requirements, current state and phases, which you review before the first line of code.' },
+      { icon: 'research', title: 'Research notes', text: 'What was read, what is established and what stays uncertain.' },
+      { icon: 'handoff', title: 'Session handoff', text: 'Where the work stands at the end of a session, for whoever picks it up.' },
+      { icon: 'task', title: 'Task for an agent', text: 'The brief you write, and the report the agent adds to it.' },
     ],
   },
   workflow: {

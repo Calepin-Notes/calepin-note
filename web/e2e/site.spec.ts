@@ -134,14 +134,16 @@ test('no page scrolls sideways, from phones to laptops', async ({ page }) => {
   }
 })
 
-test('every feature of the home page is illustrated by its own icon', async ({ page }) => {
-  for (const [path, title] of [
-    ['/', 'And everything else, already there'],
-    ['/fr/', 'Et tout le reste, déjà là'],
+test('every feature and every agent template is illustrated by its own icon', async ({ page }) => {
+  for (const [path, title, count] of [
+    ['/', 'And everything else, already there', 8],
+    ['/fr/', 'Et tout le reste, déjà là', 8],
+    ['/agents/', 'Templates written for agents', 5],
+    ['/fr/agents/', 'Des modèles écrits pour les agents', 5],
   ] as const) {
     await page.goto(path)
     const cards = page.getByRole('region', { name: title }).getByRole('listitem')
-    await expect(cards).toHaveCount(8)
+    await expect(cards).toHaveCount(count)
 
     const drawings = new Set<string>()
     for (const item of await cards.all()) {
@@ -149,7 +151,7 @@ test('every feature of the home page is illustrated by its own icon', async ({ p
       await expect(icon).toBeVisible()
       drawings.add(await icon.innerHTML())
     }
-    expect(drawings.size).toBe(8)
+    expect(drawings.size).toBe(count)
   }
 })
 
