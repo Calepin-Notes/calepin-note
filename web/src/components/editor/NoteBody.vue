@@ -109,6 +109,7 @@ watch(
       :body="props.body"
       :read-only="props.readOnly"
       :preferences="editor.preferences"
+      :class="{ 'reading-split': editor.mode === 'split' }"
       class="md:basis-1/2"
       @change="emit('change', $event)"
       @scroll="onScroll"
@@ -122,7 +123,7 @@ watch(
       :highlight-terms="search.active ? search.highlights.body : []"
       :class="[
         `reading-${editor.preferences.readingWidth}`,
-        { 'border-outline md:border-l md:pl-3': editor.mode === 'split' },
+        { 'reading-split border-outline md:border-l md:pl-3': editor.mode === 'split' },
       ]"
       class="md:basis-1/2"
       @toggle-task="onToggleTask"
