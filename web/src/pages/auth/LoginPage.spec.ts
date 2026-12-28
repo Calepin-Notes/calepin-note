@@ -24,6 +24,7 @@ const user: AuthUser = {
   themeStepSeen: true,
   twoFactorEnabled: true,
   onboardingCompleted: true,
+  lastSeenVersion: null,
   plan: 'free',
   createdAt: '2026-12-10T00:00:00.000Z',
 }

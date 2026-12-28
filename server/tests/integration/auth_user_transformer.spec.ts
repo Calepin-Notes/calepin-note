@@ -25,6 +25,7 @@ test.group('AuthUserTransformer', (group) => {
       'email',
       'emailVerified',
       'id',
+      'lastSeenVersion',
       'locale',
       'onboardingCompleted',
       'plan',
@@ -37,6 +38,14 @@ test.group('AuthUserTransformer', (group) => {
     assert.equal(output.locale, 'fr')
     assert.equal(output.timeZone, 'UTC')
     assert.isTrue(output.emailVerified)
+  })
+
+  test('gives the last version seen, null until one is recorded', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const upToDate = await UserFactory.merge({ lastSeenVersion: '0.4.0' }).create()
+
+    assert.isNull(new AuthUserTransformer(user).toObject().lastSeenVersion)
+    assert.equal(new AuthUserTransformer(upToDate).toObject().lastSeenVersion, '0.4.0')
   })
 
   test('reports no theme and an unseen theme step for a new account', async ({ assert }) => {

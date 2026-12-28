@@ -30,6 +30,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
 import SkipLink from '@/components/base/SkipLink.vue'
+import WhatsNewDialog from '@/components/whats_new/WhatsNewDialog.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -159,6 +160,7 @@ watch(
     <CopyNotice />
     <PluginNotice />
     <AttachmentNotice />
+    <WhatsNewDialog />
     <LogoutDialog v-model:open="logoutOpen" :pending="pending" :error-key="errorKey" @logout="logout" />
   </div>
 </template>

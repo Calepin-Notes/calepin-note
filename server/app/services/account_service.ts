@@ -3,7 +3,7 @@ import { DateTime } from 'luxon'
 import hash from '@adonisjs/core/services/hash'
 import limiter from '@adonisjs/limiter/services/main'
 import type User from '#models/user'
-import type { UpdateAccountInput } from '@calepin/shared'
+import { latestAppVersion, type UpdateAccountInput } from '@calepin/shared'
 import EmailChangeService from '#services/email_change_service'
 import UserSessions from '#services/user_sessions'
 import { WrongPasswordError } from '#exceptions/auth_errors'
@@ -29,7 +29,8 @@ export default class AccountService {
    * the color theme and the language, shared by the user's devices (the
    * e-mails use the language too); the marks, set once and never moved,
    * that the theme step was shown and that the first-launch assistant was
-   * finished or skipped. A new e-mail address or password needs the
+   * finished or skipped; the last version whose news were seen, which
+   * never goes back. A new e-mail address or password needs the
    * current password; every check runs before anything is written. A new
    * address is only asked for (a link goes to it); a new password closes
    * the account's other sessions.
@@ -56,6 +57,9 @@ export default class AccountService {
     if (input.locale !== undefined) user.locale = input.locale
     if (input.themeStepSeen) user.themeStepSeenAt ??= DateTime.now()
     if (input.onboardingCompleted) user.onboardingCompletedAt ??= DateTime.now()
+    if (input.lastSeenVersion !== undefined) {
+      user.lastSeenVersion = latestAppVersion(user.lastSeenVersion ?? null, input.lastSeenVersion)
+    }
   }
 
   /**

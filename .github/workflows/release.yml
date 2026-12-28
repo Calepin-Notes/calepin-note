@@ -88,6 +88,9 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # The web app announces its own version after an update.
+          build-args: |
+            APP_VERSION=${{ needs.verify.outputs.version }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 

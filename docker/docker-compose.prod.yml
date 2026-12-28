@@ -43,6 +43,9 @@ services:
     build:
       context: ..
       dockerfile: docker/Dockerfile
+      args:
+        # Version announced by the app after an update; the release image has its own.
+        APP_VERSION: ${APP_VERSION:-}
     command: ['node', 'ace', 'migration:run', '--force']
     restart: 'no'
     depends_on:

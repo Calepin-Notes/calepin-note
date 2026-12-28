@@ -12,6 +12,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { useOnboardingStore } from '@/stores/onboarding'
 import { useTourStore } from '@/stores/tour'
+import { useWhatsNewStore } from '@/stores/whats_new'
 import HelpPage from './HelpPage.vue'
 
 let wrapper: VueWrapper
@@ -67,6 +68,15 @@ test('restarting the tour goes to the notes and starts it at the first step', as
   expect(router.currentRoute.value.name).toBe('home')
   expect(useTourStore().active).toBe(true)
   expect(useTourStore().index).toBe(0)
+})
+
+test('opens the news of the versions, without leaving the page', async () => {
+  await mountPage()
+
+  await wrapper.get('[data-testid="help-whats-new"]').trigger('click')
+
+  expect(useWhatsNewStore().open).toBe(true)
+  expect(router.currentRoute.value.name).toBe('help')
 })
 
 test('shows the guide "Plan with your agent", rendered', async () => {

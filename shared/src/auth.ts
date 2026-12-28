@@ -58,6 +58,11 @@ export interface UpdateAccountInput {
    * skipped, and does not open by itself again on any device.
    */
   onboardingCompleted?: true
+  /**
+   * Version of the app whose news were seen (SPEC §8.9). Never goes back:
+   * a device still on an older version leaves a newer one in place.
+   */
+  lastSeenVersion?: string
 }
 
 /** Body of `POST /api/account/email/confirm`: the token of the link sent to the new address. */

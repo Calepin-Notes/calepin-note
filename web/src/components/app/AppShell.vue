@@ -12,6 +12,7 @@ import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
 import { useNavigationStore } from '@/stores/navigation'
 import { useOnboardingStore } from '@/stores/onboarding'
+import { useWhatsNewStore } from '@/stores/whats_new'
 import NoteList from '@/components/notes/NoteList.vue'
 import NewNoteFab from '@/components/notes/NewNoteFab.vue'
 import NotePanel from '@/components/notes/NotePanel.vue'
@@ -22,6 +23,7 @@ import ColumnResizer from './ColumnResizer.vue'
 import CommandPalette from './CommandPalette.vue'
 import AppTour from '@/components/onboarding/AppTour.vue'
 import OnboardingWizard from '@/components/onboarding/OnboardingWizard.vue'
+import WhatsNewNotice from '@/components/whats_new/WhatsNewNotice.vue'
 
 /**
  * Three resizable, collapsible columns: sidebar, note list, note (SPEC §8.1).
@@ -29,8 +31,8 @@ import OnboardingWizard from '@/components/onboarding/OnboardingWizard.vue'
  * The keyboard shortcuts, the command palette and the template picker live
  * here, with the notes screen: other pages of the signed-in layout (settings)
  * never trigger them. So do the first-launch assistant, opened once per
- * account on the first entry here (SPEC §8.9), the tour of this screen and
- * the "New note" item of the desktop tray icon (SPEC §8.10).
+ * account on the first entry here (SPEC §8.9), the tour of this screen, the
+ * notice after an update and the "New note" item of the desktop tray icon (SPEC §8.10).
  */
 const { t } = useI18n()
 useKeyboardShortcuts()
@@ -41,7 +43,11 @@ const editor = useEditorStore()
 const { isPhone } = useScreen()
 const stack = usePhoneStack(isPhone)
 const onboarding = useOnboardingStore()
-onMounted(() => onboarding.openIfNeeded())
+const whatsNew = useWhatsNewStore()
+onMounted(() => {
+  whatsNew.start()
+  onboarding.openIfNeeded()
+})
 
 /** Distraction-free mode hides both columns without forgetting their state (SPEC §8.1). */
 const showsSidebar = computed(() =>
@@ -54,6 +60,10 @@ const showsEditor = computed(() => !isPhone.value || stack.pane.value === 'edito
 /** Phone: the "New note" button floats over the notebooks and the list. */
 const showsNewNote = computed(
   () => isPhone.value && !showsEditor.value && !navigation.selecting && allowsNewNotes(navigation.view)
+)
+/** The notice after an update waits outside distraction-free mode and, on a phone, outside the note. */
+const showsWhatsNew = computed(
+  () => !editor.focusMode && !navigation.selecting && !(isPhone.value && showsEditor.value)
 )
 /** Where the skip link lands: the id and a programmatic focus stop for that column only. */
 const mainColumn = computed(() => mainContentColumn(isPhone.value ? stack.pane.value : null, showsList.value))
@@ -136,6 +146,7 @@ watch(
       </NotePanel>
     </section>
     <NewNoteFab v-if="showsNewNote" />
+    <WhatsNewNotice v-if="showsWhatsNew" />
     <CommandPalette />
     <TemplatePicker />
     <OnboardingWizard />

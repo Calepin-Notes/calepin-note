@@ -1,4 +1,11 @@
-import { isLocale, isThemeFamily, type AuthUser, type UpdateAccountInput } from '@calepin/shared'
+import {
+  isAppVersion,
+  isLocale,
+  isThemeFamily,
+  latestAppVersion,
+  type AuthUser,
+  type UpdateAccountInput,
+} from '@calepin/shared'
 
 /**
  * Account preferences changed on this device and not yet recorded on the
@@ -44,7 +51,7 @@ export function adoptsDeviceTheme(
 /** The preferences a device records on its own; the time zone is sent at once. */
 export type AccountPreferences = Pick<
   UpdateAccountInput,
-  'theme' | 'locale' | 'themeStepSeen' | 'onboardingCompleted'
+  'theme' | 'locale' | 'themeStepSeen' | 'onboardingCompleted' | 'lastSeenVersion'
 >
 
 function parsePreferences(value: unknown): AccountPreferences {
@@ -55,6 +62,7 @@ function parsePreferences(value: unknown): AccountPreferences {
   if (isLocale(raw.locale)) preferences.locale = raw.locale
   if (raw.themeStepSeen === true) preferences.themeStepSeen = true
   if (raw.onboardingCompleted === true) preferences.onboardingCompleted = true
+  if (isAppVersion(raw.lastSeenVersion)) preferences.lastSeenVersion = raw.lastSeenVersion
   return preferences
 }
 
@@ -63,7 +71,8 @@ export function hasAccountPreferences(preferences: AccountPreferences): boolean 
     preferences.theme !== undefined ||
     preferences.locale !== undefined ||
     preferences.themeStepSeen === true ||
-    preferences.onboardingCompleted === true
+    preferences.onboardingCompleted === true ||
+    preferences.lastSeenVersion !== undefined
   )
 }
 
@@ -98,6 +107,8 @@ export function applyAccountPreferences(user: AuthUser, preferences: AccountPref
     themeStepSeen: user.themeStepSeen || preferences.themeStepSeen === true,
     // Only ever set: a profile without the field (an older server) keeps none.
     ...(preferences.onboardingCompleted === true ? { onboardingCompleted: true } : {}),
+    // Never goes back, like on the server.
+    lastSeenVersion: latestAppVersion(user.lastSeenVersion ?? null, preferences.lastSeenVersion ?? null),
   }
 }
 
@@ -106,7 +117,8 @@ export function sameAccountPreferences(left: AccountPreferences, right: AccountP
     left.theme === right.theme &&
     left.locale === right.locale &&
     (left.themeStepSeen === true) === (right.themeStepSeen === true) &&
-    (left.onboardingCompleted === true) === (right.onboardingCompleted === true)
+    (left.onboardingCompleted === true) === (right.onboardingCompleted === true) &&
+    left.lastSeenVersion === right.lastSeenVersion
   )
 }
 

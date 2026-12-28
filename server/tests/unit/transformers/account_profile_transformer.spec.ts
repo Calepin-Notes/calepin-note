@@ -16,6 +16,7 @@ test.group('AccountProfileTransformer', () => {
       createdAt,
       emailVerifiedAt: createdAt.plus({ minutes: 5 }),
       onboardingCompletedAt: null,
+      lastSeenVersion: '0.4.0',
     }).make()
 
     assert.deepEqual(new AccountProfileTransformer(user).toObject(), {
@@ -28,6 +29,7 @@ test.group('AccountProfileTransformer', () => {
       plan: 'free',
       two_factor_enabled: false,
       onboarding_completed_at: null,
+      last_seen_version: '0.4.0',
       created_at: '2026-03-04T05:06:07.089Z',
     })
   })
@@ -39,6 +41,7 @@ test.group('AccountProfileTransformer', () => {
 
     assert.isNull(output.theme)
     assert.isNull(output.email_verified_at)
+    assert.isNull(output.last_seen_version)
   })
 
   test('never exposes the password, the two-factor secret nor the recovery codes', async ({
