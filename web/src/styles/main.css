@@ -345,9 +345,9 @@
   }
 
   .markdown-alert {
-    /* Half cocoa: a pastel alone is under 3:1 on the page. */
-    border-left: 4px solid var(--alert-bar, color-mix(in srgb, var(--alert-color) 50%, var(--color-cocoa)));
-    background: color-mix(in srgb, var(--alert-color) 18%, transparent);
+    /* One color per kind (`alertTokens`), 3:1 on the page as is. */
+    border-left: 4px solid var(--alert-color);
+    background: color-mix(in srgb, var(--alert-color) 16%, transparent);
     border-radius: 0 var(--radius-control) var(--radius-control) 0;
     padding: 0.6em 1em;
 
@@ -358,19 +358,20 @@
   .markdown-alert-title {
     font-weight: 700;
   }
-  .markdown-alert-note,
-  .markdown-alert-important {
-    --alert-color: var(--color-lavender);
+  .markdown-alert-note {
+    --alert-color: var(--color-info);
   }
   .markdown-alert-tip {
-    --alert-color: var(--color-mint);
+    --alert-color: var(--color-success);
+  }
+  .markdown-alert-important {
+    --alert-color: var(--color-important);
   }
   .markdown-alert-warning {
-    --alert-color: var(--color-sun);
+    --alert-color: var(--color-warning);
   }
   .markdown-alert-caution {
-    --alert-color: var(--color-coral);
-    --alert-bar: var(--color-coral);
+    --alert-color: var(--color-danger);
   }
 
   .code-block {

@@ -139,6 +139,8 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   - `warning` : demande une attention, rien n'est perdu (conflit, envoi refusé, stockage non garanti). En Calepin, la teinte de sun (#8A5A00 en clair, #F6C445 en sombre).
   - Teintes `danger-tint`, `success-tint`, `warning-tint` : la couleur à 16 % sur la surface, pour le fond d'une alerte, d'un badge ou d'une ligne de comparaison. Elles ne portent que du texte `cocoa` ; la couleur du statut va dans l'icône et la bordure.
   - Les pastels ne disent jamais un statut : ils ne servent qu'à classer (carnets, tags, statut d'une note).
+- Alertes Markdown : une couleur par type, la même teinte dans tous les thèmes (`alertTokens`). Note en `info` (bleu), Astuce en `success`, Important en `important` (violet), Avertissement en `warning`, Attention en `danger`. Barre latérale dans la couleur pleine (3:1 au moins sur cream et white), fond à 16 %, texte `cocoa`, et toujours le nom du type en titre.
+  - `info` et `important` ne servent qu'à ces alertes. En Calepin, `info` est le seul bleu de l'identité (#2F6DA8 en clair, #8EC1F0 en sombre) : aucun autre élément ne le prend. `important` suit la teinte de lavender (#6B4FC0 en clair, #C9BEF2 en sombre).
 - Jeton `selected` : fond de la ligne sélectionnée dans la barre latérale et la liste de notes (outline en Calepin clair, slate-200 en Graphite clair). Seuls `cocoa` et `cocoa-soft` y portent du texte (4,5:1). Les dates et les repères d'état de la liste (note épinglée, carnet par défaut) sont en `cocoa-soft` partout : l'accent reste réservé aux actions et à la sélection.
 
 ## 5. Typographie

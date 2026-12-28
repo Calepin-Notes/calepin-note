@@ -1,4 +1,4 @@
-import { brand, colors, fontStacks, radii } from '@calepin/shared'
+import { alertTokens, brand, colors, fontStacks, lightColors, radii } from '@calepin/shared'
 import { escapeHtml } from './code_html'
 
 /**
@@ -40,7 +40,10 @@ export function exportStylesheet(): string {
     `img,svg{max-width:100%;height:auto}`,
     `mark{background:${colors.sun};color:${colors.cocoa}}`,
     `hr{border:0;border-top:2px solid ${colors.outline}}`,
-    `.markdown-alert{margin:1rem 0;padding:.5rem 1rem;border-left:4px solid ${colors.lavender};border-radius:${radii.tile};background:${colors.butter}}`,
+    `.markdown-alert{margin:1rem 0;padding:.5rem 1rem;border-left:4px solid ${colors.outline};border-radius:${radii.tile};background:${colors.butter}}`,
+    ...Object.entries(alertTokens).map(
+      ([kind, token]) => `.markdown-alert-${kind}{border-left-color:${lightColors[token]}}`
+    ),
     `.markdown-alert-title{font-weight:600}`,
     `.task-list-item{list-style:none}`,
     `.katex-display{display:block;margin:1rem 0;text-align:center;overflow-x:auto}`,

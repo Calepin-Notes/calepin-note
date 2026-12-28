@@ -21,6 +21,8 @@
       "success": "Fait, ajouté",
       "warning": "Demande votre attention"
     },
+    "noteAlerts": "Alertes d’une note",
+    "noteAlertsHint": "Une couleur par type, la même teinte dans tous les thèmes : la barre en plein, le fond à 16 %.",
     "alerts": "Messages",
     "info": "Message d'information",
     "error": "Message d'erreur",
