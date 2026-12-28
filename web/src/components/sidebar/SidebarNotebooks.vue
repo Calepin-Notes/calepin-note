@@ -95,7 +95,6 @@ function onSaved(id: string) {
         <Plus class="size-4" aria-hidden="true" />
       </BaseIconButton>
     </template>
-    <ExportNotice :scopes="['notebook']" />
     <ul
       ref="treeRoot"
       role="tree"
@@ -117,7 +116,8 @@ function onSaved(id: string) {
     <p :id="hintId" class="sr-only">{{ t('notes.notebook.treeHint') }}</p>
     <p class="sr-only" role="status" data-testid="notebook-tree-status">{{ reorder.announcement.value }}</p>
   </SidebarSection>
-  <!-- Outside the section: the dialogs also open while it is folded. -->
+  <!-- Outside the section: the notice and the dialogs also show while it is folded. -->
+  <ExportNotice :scopes="['notebook']" />
   <NotebookDialog
     v-model:open="dialog.open"
     :notebook-id="dialog.notebookId"
