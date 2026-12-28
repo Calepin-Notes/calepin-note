@@ -354,6 +354,9 @@ importers:
       '@fontsource/nunito':
         specifier: ^5.3.1
         version: 5.3.1
+      '@lucide/astro':
+        specifier: ^1.96.0
+        version: 1.96.0(astro@7.5.2(@types/node@26.6.11)(@typescript-eslint/types@8.74.0)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
       astro:
         specifier: ^7.5.2
         version: 7.5.2(@types/node@26.6.11)(@typescript-eslint/types@8.74.0)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
@@ -2407,6 +2410,11 @@ packages:
 
   '@lezer/yaml@1.0.4':
     resolution: {integrity: sha512-2lrrHqxalACEbxIbsjhqGpSW8kWpUKuY6RHgnSAFZa6qK62wvnPxA8hGOwOoDbwHcOFs5M4o27mjGu+P7TvBmw==}
+
+  '@lucide/astro@1.96.0':
+    resolution: {integrity: sha512-mY9kn0rCleaZFQgTI0PAY2oN4KqVHrDbFjCxP0GvxipcU8y5EE/5XJrUm/M+EDoiShCgJpkJxWPpFWfY0EjH3A==}
+    peerDependencies:
+      astro: ^4 || ^5 || ^6 || ^7
 
   '@lukeed/ms@2.0.2':
     resolution: {integrity: sha512-9I2Zn6+NJLfaGoz9jN3lpwDgAYvfGeNYdbAIjJOqzs4Tpc+VU3Jqq4IofSUBKajiDS8k9fZIg18/z13mpk1bsA==}
@@ -10419,6 +10427,10 @@ snapshots:
       '@lezer/common': 1.5.7
       '@lezer/highlight': 1.2.5
       '@lezer/lr': 1.4.13
+
+  '@lucide/astro@1.96.0(astro@7.5.2(@types/node@26.6.11)(@typescript-eslint/types@8.74.0)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))':
+    dependencies:
+      astro: 7.5.2(@types/node@26.6.11)(@typescript-eslint/types@8.74.0)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1)
 
   '@lukeed/ms@2.0.2': {}
 

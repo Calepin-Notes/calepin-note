@@ -1,0 +1,37 @@
+---
+import {
+  ArrowDownUp,
+  ChartColumn,
+  LayoutTemplate,
+  NotebookTabs,
+  Presentation,
+  Puzzle,
+  RotateCcwClock,
+  ShieldCheck,
+} from '@lucide/astro'
+import type { FeatureIconName } from '../i18n/messages'
+
+interface Props {
+  name: FeatureIconName
+  /** Background of the tile. */
+  class?: string
+}
+
+const icons = {
+  templates: LayoutTemplate,
+  notebooks: NotebookTabs,
+  history: RotateCcwClock,
+  transfer: ArrowDownUp,
+  security: ShieldCheck,
+  statistics: ChartColumn,
+  presentation: Presentation,
+  plugins: Puzzle,
+} satisfies Record<FeatureIconName, unknown>
+
+const { name, class: background } = Astro.props
+const Icon = icons[name]
+---
+
+<span class:list={['grid size-8 place-items-center rounded-[10px]', background]} aria-hidden="true" data-testid="feature-icon">
+  <Icon class="size-5" />
+</span>

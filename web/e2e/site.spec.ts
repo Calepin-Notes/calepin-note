@@ -134,6 +134,25 @@ test('no page scrolls sideways, from phones to laptops', async ({ page }) => {
   }
 })
 
+test('every feature of the home page is illustrated by its own icon', async ({ page }) => {
+  for (const [path, title] of [
+    ['/', 'And everything else, already there'],
+    ['/fr/', 'Et tout le reste, déjà là'],
+  ] as const) {
+    await page.goto(path)
+    const cards = page.getByRole('region', { name: title }).getByRole('listitem')
+    await expect(cards).toHaveCount(8)
+
+    const drawings = new Set<string>()
+    for (const item of await cards.all()) {
+      const icon = item.getByTestId('feature-icon').locator('svg')
+      await expect(icon).toBeVisible()
+      drawings.add(await icon.innerHTML())
+    }
+    expect(drawings.size).toBe(8)
+  }
+})
+
 test('the page about AI agents is accessible', async ({ page }) => {
   await page.goto('/agents/')
   expect(await violations(page)).toEqual([])
