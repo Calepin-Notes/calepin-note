@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { signIn, signUp } from './session'
 
 let email: string
@@ -96,10 +96,11 @@ test('side by side, a wide table scrolls in its pane and leaves the editor its h
   await page.keyboard.press('ControlOrMeta+p')
 
   await expect(preview(page).getByRole('table')).toBeVisible()
-  const [editorWidth = 0, previewWidth = 0] = await Promise.all(
-    [content(page), preview(page)].map(async (pane) => (await pane.boundingBox())?.width)
-  )
-  expect(Math.abs(editorWidth - previewWidth)).toBeLessThan(60)
+  const paneWidth = async (pane: Locator) => (await pane.boundingBox())?.width ?? 0
+  const editorWidth = await paneWidth(panel(page).getByTestId('note-editor'))
+  expect(Math.abs(editorWidth - (await paneWidth(preview(page))))).toBeLessThan(5)
+  // The editor wraps its lines to that half.
+  await expect.poll(() => paneWidth(content(page))).toBeLessThanOrEqual(editorWidth)
   expect(
     await preview(page)
       .getByRole('table')
