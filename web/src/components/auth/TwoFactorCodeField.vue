@@ -26,6 +26,12 @@ function focus(): void {
   field.value?.focus()
 }
 
+/** After a refusal: the focus is back in the field, and the next code typed replaces this one. */
+function askAgain(): void {
+  field.value?.focus()
+  field.value?.select()
+}
+
 /** The other kind of code starts empty, with the focus back in the field. */
 async function toggle(): Promise<void> {
   mode.value = isRecovery.value ? 'code' : 'recovery'
@@ -34,7 +40,7 @@ async function toggle(): Promise<void> {
   focus()
 }
 
-defineExpose({ focus })
+defineExpose({ focus, askAgain })
 </script>
 
 <template>

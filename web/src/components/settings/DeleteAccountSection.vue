@@ -10,7 +10,7 @@ import { useFieldErrors } from '@/composables/useFieldErrors'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useOnline } from '@/composables/useOnline'
 import { useTwoFactorCode } from '@/composables/useTwoFactorCode'
-import { securityErrorKey } from '@/helpers/two_factor'
+import { isPasswordRefused, securityErrorKey } from '@/helpers/two_factor'
 import { deletedAccountQueryKey } from '@/helpers/account_deletion'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -38,6 +38,8 @@ const { mode: codeMode, text: codeText } = code
 const open = ref(false)
 const step = ref<'warning' | 'credentials'>('warning')
 const password = ref('')
+const passwordField = ref<InstanceType<typeof BaseTextField> | null>(null)
+const codeField = ref<InstanceType<typeof TwoFactorCodeField> | null>(null)
 const twoFactorEnabled = computed(() => auth.user?.twoFactorEnabled ?? false)
 const shownError = computed(() => securityErrorKey(errorKey.value))
 
@@ -61,14 +63,21 @@ function credentials(): DeleteAccountInput | null {
   return { password: password.value, ...body }
 }
 
+/** After a refusal, the focus is in the field to correct, its text selected. */
+function askAgain(): void {
+  if (!isPasswordRefused(errorKey.value, fieldErrors.value)) return codeField.value?.askAgain()
+  passwordField.value?.focus()
+  passwordField.value?.select()
+}
+
 async function confirmDeletion() {
   const input = credentials()
-  if (!input) return
+  if (!input) return askAgain()
   let purgeAt = ''
   const ok = await submit(async () => {
     purgeAt = await deletion.deleteAccount(input)
   })
-  if (!ok) return
+  if (!ok) return askAgain()
   open.value = false
   await router.push({ name: 'login', query: { [deletedAccountQueryKey]: purgeAt } })
 }
@@ -106,6 +115,7 @@ async function confirmDeletion() {
         </p>
         <BaseAlert v-if="shownError" tone="error">{{ t(shownError) }}</BaseAlert>
         <BaseTextField
+          ref="passwordField"
           v-model="password"
           :label="t('auth.fields.password')"
           type="password"
@@ -113,7 +123,12 @@ async function confirmDeletion() {
           required
           :error="fieldError('password')"
         />
-        <TwoFactorCodeField v-if="twoFactorEnabled" v-model="codeText" v-model:mode="codeMode" />
+        <TwoFactorCodeField
+          v-if="twoFactorEnabled"
+          ref="codeField"
+          v-model="codeText"
+          v-model:mode="codeMode"
+        />
       </template>
       <template #actions>
         <BaseButton variant="secondary" :disabled="pending" @click="open = false">

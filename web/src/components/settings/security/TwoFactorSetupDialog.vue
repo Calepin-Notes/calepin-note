@@ -71,21 +71,25 @@ async function turnOn() {
   const body = code.input.value
   if (!body?.code) {
     errorKey.value = code.malformedKey.value
+    codeField.value?.askAgain()
     return
   }
   const typed = body.code
   const ok = await submit(async () => {
     recoveryCodes.value = await props.confirm(typed)
   })
-  if (!ok) return restartIfExpired()
+  if (!ok) return askAgain()
   enrolment.value = null
   await nextTick()
   codesPanel.value?.focus()
 }
 
-/** The server no longer waits for this secret: back to the password, its QR code gone. */
-async function restartIfExpired() {
-  if (errorKey.value !== setupExpiredKey) return
+/**
+ * The code is asked again. When the server no longer waits for this secret:
+ * back to the password, its QR code gone.
+ */
+async function askAgain() {
+  if (errorKey.value !== setupExpiredKey) return codeField.value?.askAgain()
   enrolment.value = null
   code.reset()
   await nextTick()

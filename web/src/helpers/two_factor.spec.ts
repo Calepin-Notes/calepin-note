@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { ApiError } from '@/api/errors'
 import {
+  isPasswordRefused,
   isTwoFactorChallenge,
   malformedCodeKey,
   recoveryCodesText,
@@ -48,6 +49,13 @@ test('words wrong credentials as a wrong password in the security settings', () 
   expect(securityErrorKey('common.errors.E_INVALID_CREDENTIALS')).toBe('settings.security.wrongPassword')
   expect(securityErrorKey('common.errors.network')).toBe('common.errors.network')
   expect(securityErrorKey(null)).toBeNull()
+})
+
+test('tells a refused password from a refused code', () => {
+  expect(isPasswordRefused('common.errors.E_INVALID_CREDENTIALS', {})).toBe(true)
+  expect(isPasswordRefused(null, { password: { rule: 'required' } })).toBe(true)
+  expect(isPasswordRefused('common.errors.E_TWO_FACTOR_INVALID_CODE', {})).toBe(false)
+  expect(isPasswordRefused(null, {})).toBe(false)
 })
 
 test('writes the recovery codes one per line under a heading', () => {
