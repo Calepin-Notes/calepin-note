@@ -210,6 +210,14 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     },
   );
 
+  // Every placeholder is cocoa-soft (web/src/styles/main.css): on fields, and on panels where a field is transparent.
+  test("keeps placeholders at 4.5:1 on every surface a field sits on", () => {
+    const ratios = surfaces.map((surface) =>
+      contrastRatio(palette["cocoa-soft"], palette[surface]),
+    );
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
+  });
+
   test("keeps coral-deep text at 4.5:1 on the page and on cards", () => {
     const ratios = (["cream", "white"] as const).map((surface) =>
       contrastRatio(palette["coral-deep"], palette[surface]),
