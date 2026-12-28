@@ -15,6 +15,13 @@ test('gives both locales the same number of features and first-launch steps', ()
   expect(messages.en.desktop.firstLaunch).toHaveLength(messages.fr.desktop.firstLaunch.length)
 })
 
+test('gives each feature its own icon, the same in both locales', () => {
+  const icons = messages.fr.features.items.map((item) => item.icon)
+
+  expect(new Set(icons).size).toBe(icons.length)
+  expect(messages.en.features.items.map((item) => item.icon)).toEqual(icons)
+})
+
 test('gives every scene the same points and mockup lines in both locales', () => {
   for (const [name, scene] of Object.entries(messages.fr.scenes)) {
     const english = messages.en.scenes[name as keyof typeof messages.fr.scenes]

@@ -1,6 +1,17 @@
 import type { Locale } from '../links'
 import { frenchSpacing } from './typography'
 
+/** Drawing of a feature, picked by `components/FeatureIcon.astro`. */
+export type FeatureIconName =
+  | 'templates'
+  | 'notebooks'
+  | 'history'
+  | 'transfer'
+  | 'security'
+  | 'statistics'
+  | 'presentation'
+  | 'plugins'
+
 /**
  * Texts of the site, per locale. `{name}` and `{macos}` are replaced by the
  * product name and the oldest macOS of the brand file (never written here).
@@ -172,15 +183,15 @@ const fr = {
   features: {
     title: 'Et tout le reste, déjà là',
     items: [
-      { title: 'Modèles de notes', text: 'Une galerie de modèles par thème : réunion, journal, projet, voyage…' },
-      { title: 'Carnets, tags et statuts', text: 'Carnets imbriqués, tags et statuts Actif, En attente, Terminé.' },
-      { title: 'Historique', text: 'Revenez à une version précédente d’une note.' },
-      { title: 'Import et export', text: 'Importez vos fichiers Markdown ou HTML, exportez tout en ZIP.' },
-      { title: 'Double authentification', text: 'Application TOTP et codes de secours pour votre compte.' },
-      { title: 'Statistiques', text: 'Votre activité d’écriture, jour après jour.' },
-      { title: 'Mode présentation', text: 'Une note devient un diaporama, en plein écran (Mac).' },
-      { title: 'Plugins', text: 'Vos propres commandes, styles et extensions de l’éditeur (Mac).' },
-    ],
+      { icon: 'templates', title: 'Modèles de notes', text: 'Une galerie de modèles par thème : réunion, journal, projet, voyage…' },
+      { icon: 'notebooks', title: 'Carnets, tags et statuts', text: 'Carnets imbriqués, tags et statuts Actif, En attente, Terminé.' },
+      { icon: 'history', title: 'Historique', text: 'Revenez à une version précédente d’une note.' },
+      { icon: 'transfer', title: 'Import et export', text: 'Importez vos fichiers Markdown ou HTML, exportez tout en ZIP.' },
+      { icon: 'security', title: 'Double authentification', text: 'Application TOTP et codes de secours pour votre compte.' },
+      { icon: 'statistics', title: 'Statistiques', text: 'Votre activité d’écriture, jour après jour.' },
+      { icon: 'presentation', title: 'Mode présentation', text: 'Une note devient un diaporama, en plein écran (Mac).' },
+      { icon: 'plugins', title: 'Plugins', text: 'Vos propres commandes, styles et extensions de l’éditeur (Mac).' },
+    ] satisfies { icon: FeatureIconName; title: string; text: string }[],
   },
   steps: {
     title: 'Prêt en trois étapes',
@@ -432,14 +443,14 @@ const en: Messages = {
   features: {
     title: 'And everything else, already there',
     items: [
-      { title: 'Note templates', text: 'A gallery of templates by theme: meeting, journal, project, trip…' },
-      { title: 'Notebooks, tags, statuses', text: 'Nested notebooks, tags and Active, On hold, Completed statuses.' },
-      { title: 'History', text: 'Go back to an earlier version of a note.' },
-      { title: 'Import and export', text: 'Import your Markdown or HTML files, export everything as a ZIP.' },
-      { title: 'Two-factor authentication', text: 'TOTP app and recovery codes for your account.' },
-      { title: 'Statistics', text: 'Your writing activity, day after day.' },
-      { title: 'Presentation mode', text: 'A note becomes a slideshow, full screen (Mac).' },
-      { title: 'Plugins', text: 'Your own commands, styles and editor extensions (Mac).' },
+      { icon: 'templates', title: 'Note templates', text: 'A gallery of templates by theme: meeting, journal, project, trip…' },
+      { icon: 'notebooks', title: 'Notebooks, tags, statuses', text: 'Nested notebooks, tags and Active, On hold, Completed statuses.' },
+      { icon: 'history', title: 'History', text: 'Go back to an earlier version of a note.' },
+      { icon: 'transfer', title: 'Import and export', text: 'Import your Markdown or HTML files, export everything as a ZIP.' },
+      { icon: 'security', title: 'Two-factor authentication', text: 'TOTP app and recovery codes for your account.' },
+      { icon: 'statistics', title: 'Statistics', text: 'Your writing activity, day after day.' },
+      { icon: 'presentation', title: 'Presentation mode', text: 'A note becomes a slideshow, full screen (Mac).' },
+      { icon: 'plugins', title: 'Plugins', text: 'Your own commands, styles and editor extensions (Mac).' },
     ],
   },
   steps: {
