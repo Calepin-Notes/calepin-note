@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { violations } from './axe'
+import { brand } from '@calepin/shared/brand'
 import { attachmentStatus, expectImageShown, pastePng } from './image'
 import { signIn, signUp } from './session'
 import { cutWords } from './text_lines'
@@ -99,7 +100,12 @@ test('shares a note by a public link that a visitor without session can read, th
   await expect(publicBody(visitor).locator('strong')).toHaveText('important')
   await expect(publicBody(visitor).getByRole('checkbox')).toBeDisabled()
   await expect(visitor.getByText(/Last updated on/)).toBeVisible()
-  await expect(visitor).toHaveTitle('Trip plan')
+  await expect(visitor).toHaveTitle(`Trip plan · ${brand.name}`)
+  // Read at 16 px here; the app keeps its own size.
+  await expect(publicBody(visitor).locator('p').first()).toHaveCSS('font-size', '16px')
+  await expect(
+    visitor.getByRole('contentinfo').getByRole('link', { name: `Shared with ${brand.name}` })
+  ).toHaveAttribute('href', `https://${brand.domain}/`)
   await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
   // No app chrome, no account data.
   await expect(visitor.getByTestId('account-menu')).toHaveCount(0)
@@ -316,6 +322,10 @@ test('the public page opens in English, keeps the language chosen and can be ret
   await visitor.reload()
   await expect(visitor.getByText(/Dernière mise à jour/)).toBeVisible()
   await expect(visitor.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(visitor.getByRole('contentinfo').getByRole('link')).toHaveAttribute(
+    'href',
+    `https://${brand.domain}/fr/`
+  )
   await context.close()
 })
 
