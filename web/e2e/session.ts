@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openSettingsTab } from './settings'
 
 export const E2E_PASSWORD = 'e2e-password-123'
 
@@ -61,9 +62,18 @@ async function retryThrottledSignIn(page: Page, signedIn: ReturnType<Page['getBy
 }
 
 /**
- * Signs out through the confirmation dialog, keeping or erasing local data.
+ * Signs out from the settings (« Account » tab) through the confirmation
+ * dialog, keeping or erasing local data.
  */
 export async function signOut(page: Page, { wipe = false } = {}): Promise<void> {
+  if (new URL(page.url()).pathname.startsWith('/settings')) {
+    await page
+      .getByRole('navigation', { name: 'Settings sections' })
+      .getByRole('link', { name: 'Account' })
+      .click()
+  } else {
+    await openSettingsTab(page, 'Account')
+  }
   await page.getByRole('button', { name: 'Sign out' }).click()
   const dialog = page.getByRole('dialog', { name: 'Sign out' })
   if (wipe) {

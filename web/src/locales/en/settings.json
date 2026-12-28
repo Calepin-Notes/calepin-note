@@ -161,6 +161,10 @@
         "done": "Your password was changed. Your other sessions were signed out."
       }
     },
+    "signOut": {
+      "title": "Sign out",
+      "description": "Your notes stay on this device, unless you choose to erase them."
+    },
     "localApi": {
       "title": "Local server",
       "description": "Lets your scripts and automations read and write your notes through a small HTTP API on this computer. It works offline: changes sync like edits made here.",

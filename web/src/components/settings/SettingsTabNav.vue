@@ -12,7 +12,8 @@ interface Props {
 
 /**
  * Links between the settings tabs (issue #235): a row that scrolls
- * sideways on a phone, a column beside the content on wider screens.
+ * sideways on a phone, a column beside the content on wider screens, which
+ * stays in view while the tab scrolls.
  * Links rather than an ARIA tab list: each tab is its own address, and
  * `RouterLink` marks the open one with `aria-current="page"`.
  */
@@ -33,7 +34,11 @@ const icons: Record<SettingsTab, Component> = {
 </script>
 
 <template>
-  <nav :aria-label="t('settings.tabs.nav')" class="shrink-0 md:w-48" data-testid="settings-tabs">
+  <nav
+    :aria-label="t('settings.tabs.nav')"
+    class="shrink-0 md:sticky md:top-0 md:w-48"
+    data-testid="settings-tabs"
+  >
     <ul
       ref="list"
       class="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 md:mx-0 md:flex-col md:overflow-visible md:px-0"

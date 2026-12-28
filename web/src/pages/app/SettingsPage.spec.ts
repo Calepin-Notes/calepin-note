@@ -5,6 +5,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { testI18n } from '@/test/i18n'
 import { eventually } from '@/test/library'
 import { useStorageStore } from '@/stores/storage'
+import { signOutKey } from '@/composables/useSignOut'
 import { resetTheme } from '@/composables/useTheme'
 import type { SettingsTab } from '@/helpers/settings_tabs'
 import SettingsPage from './SettingsPage.vue'
@@ -25,7 +26,9 @@ async function mountPage(pinia: Pinia = createPinia(), tab: SettingsTab = 'accou
     ],
   })
   await router.push({ name: 'settings', params: { tab } })
-  const wrapper = mount(SettingsPage, { global: { plugins: [testI18n(), pinia, router] } })
+  const wrapper = mount(SettingsPage, {
+    global: { plugins: [testI18n(), pinia, router], provide: { [signOutKey as symbol]: () => undefined } },
+  })
   // Each tab is loaded on its first visit.
   await eventually(() => expect(wrapper.find('h2').exists()).toBe(true))
   return { wrapper, router }
@@ -46,7 +49,7 @@ test('shows its title and a link per tab, without the desktop-only one on the we
 })
 
 test.each<[SettingsTab, string[]]>([
-  ['account', ['Account', 'Security', 'Delete account']],
+  ['account', ['Account', 'Security', 'Sign out', 'Delete account']],
   ['appearance', ['Appearance']],
   ['notes', ['Storage and offline', 'Import', 'Templates']],
   ['shortcuts', ['Keyboard shortcuts']],
