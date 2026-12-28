@@ -131,7 +131,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   - Solarized : le texte courant est base02 (base2 en sombre), car le texte prévu par la palette (base00, base0) reste sous 4,5:1 ;
   - Catppuccin Latte : le texte courant est un « text » assombri, et « text » sert de texte secondaire, pour que les teintes de syntaxe de l'éditeur (pastel mélangé au texte) gardent 4,5:1.
 - La coloration du code (Shiki) garde les thèmes `github-light` et `github-dark` dans tous les thèmes de couleurs.
-- Jeton `selected` : fond de la ligne sélectionnée dans la barre latérale et la liste de notes (outline en Calepin clair, slate-200 en Graphite clair). Seuls `cocoa` et `cocoa-soft` y portent du texte (4,5:1) ; `coral-deep` (la date de la liste) y passe en `cocoa-soft`.
+- Jeton `selected` : fond de la ligne sélectionnée dans la barre latérale et la liste de notes (outline en Calepin clair, slate-200 en Graphite clair). Seuls `cocoa` et `cocoa-soft` y portent du texte (4,5:1). Les dates et les repères d'état de la liste (note épinglée, carnet par défaut) sont en `cocoa-soft` partout : l'accent reste réservé aux actions et à la sélection.
 
 ## 5. Typographie
 
