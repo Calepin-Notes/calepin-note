@@ -162,3 +162,23 @@ test('shows the header slot above the items, not as an item', async () => {
   expect(wrapper.get('[role="menu"]').text()).toMatch(/^Signed in/)
   expect(wrapper.findAll('[role="menuitem"]')).toHaveLength(2)
 })
+
+test('names a group of items and separates it from the others', async () => {
+  const wrapper = mount(BaseMenu, {
+    props: {
+      label: 'Actions',
+      items: [
+        { key: 'en', label: 'English', group: 'Language', checked: true },
+        { key: 'fr', label: 'Français', group: 'Language', checked: false },
+        ...items,
+      ],
+    },
+  })
+
+  await wrapper.get('button').trigger('click')
+
+  expect(wrapper.findAll('[role="group"]')).toHaveLength(1)
+  expect(wrapper.get('[role="group"]').attributes('aria-label')).toBe('Language')
+  expect(wrapper.findAll('[role="group"] [role="menuitemradio"]')).toHaveLength(2)
+  expect(wrapper.findAll('[role="menuitem"]')).toHaveLength(2)
+})

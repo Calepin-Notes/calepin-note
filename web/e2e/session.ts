@@ -3,9 +3,9 @@ import { openSettingsTab } from './settings'
 
 export const E2E_PASSWORD = 'e2e-password-123'
 
-/** What names the signed-in account: a text of the header, or on a phone its menu button. */
-function signedInMark(page: Page, email: string) {
-  return page.getByText(`Signed in as ${email}`).or(page.getByRole('button', { name: `Account: ${email}` }))
+/** What names the signed-in account: the button of its menu. */
+export function accountButton(page: Page, email: string) {
+  return page.getByRole('button', { name: `Account: ${email}` })
 }
 
 /**
@@ -24,7 +24,7 @@ export async function signUp(page: Page, prefix = 'e2e'): Promise<string> {
     (response) => response.url().includes('/api/sync/push') && response.ok()
   )
   await page.getByRole('button', { name: 'Create my account' }).click()
-  await expect(signedInMark(page, email)).toBeVisible()
+  await expect(accountButton(page, email)).toBeVisible()
   await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
   await pushed
   return email
@@ -40,7 +40,7 @@ export async function signIn(page: Page, email: string, { goto = false } = {}): 
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(E2E_PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  const signedIn = signedInMark(page, email)
+  const signedIn = accountButton(page, email)
   const throttled = page.getByText('Too many attempts. Try again later.')
   await expect(signedIn.or(throttled)).toBeVisible()
   if (await signedIn.isVisible()) return

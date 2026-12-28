@@ -363,3 +363,25 @@ test('a phone has no new note button in the trash', async () => {
 test('a wide screen has no floating button', () => {
   expect(floatingButton(mountWithStores(AppShell)).exists()).toBe(false)
 })
+
+test('the account menu is in the first column shown, and hidden with the columns in distraction-free mode', async () => {
+  stubScreen(1280)
+  const wrapper = mountWithStores(AppShell)
+  const places = () =>
+    ['sidebar-column', 'list-column', 'editor-column'].filter((column) =>
+      wrapper.find(`[data-testid="${column}"] [data-testid="account-menu"]`).exists()
+    )
+  expect(places()).toEqual(['sidebar-column'])
+
+  useLayoutStore().toggle('sidebar')
+  await flushPromises()
+  expect(places()).toEqual(['list-column'])
+
+  useLayoutStore().toggle('list')
+  await flushPromises()
+  expect(places()).toEqual(['editor-column'])
+
+  useEditorStore().focusMode = true
+  await flushPromises()
+  expect(places()).toEqual([])
+})
