@@ -131,7 +131,6 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   - Solarized : le texte courant est base02 (base2 en sombre), car le texte prévu par la palette (base00, base0) reste sous 4,5:1 ;
   - Catppuccin Latte : le texte courant est un « text » assombri, et « text » sert de texte secondaire, pour que les teintes de syntaxe de l'éditeur (pastel mélangé au texte) gardent 4,5:1.
 - La coloration du code (Shiki) garde les thèmes `github-light` et `github-dark` dans tous les thèmes de couleurs.
-- Texte indicatif des champs : `cocoa-soft`, jamais le texte à 50 %.
 - Jeton `selected` : fond de la ligne sélectionnée dans la barre latérale et la liste de notes (outline en Calepin clair, slate-200 en Graphite clair). Seuls `cocoa` et `cocoa-soft` y portent du texte (4,5:1) ; `coral-deep` (la date de la liste) y passe en `cocoa-soft`.
 
 ## 5. Typographie
@@ -153,6 +152,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Mise en page : trois colonnes accolées (barre latérale, liste, éditeur) séparées par un filet de 1 px.
 - Ligne sélectionnée (barre latérale, liste de notes) : fond `selected`.
 - Boutons : rayon de 7 px, 28 px de haut. Principal : fond coral-deep, texte cream. Secondaire : fond blanc, bordure cocoa-soft à 75 % (3:1 au minimum dans tous les thèmes : le fond blanc s'y confond parfois avec la page), texte cocoa. Curseur en main sur tout bouton actif.
+- Texte indicatif des champs : `cocoa-soft`, jamais le texte à 50 %.
 - Tuiles pastel : petite pastille, rayon de 6 px, fond pastel, placé à gauche du titre d'une note ou d'un carnet.
 - Badges : pilule, texte mono de 11 px, fond butter et texte cocoa, ou fond cocoa et texte cream pour la mise en avant.
 - Icônes : au trait, extrémités arrondies, épaisseur de 2 px, couleur cocoa. Jamais d'emoji.
