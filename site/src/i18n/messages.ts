@@ -38,6 +38,7 @@ const fr = {
     themes: 'Thèmes',
     download: 'Télécharger',
     faq: 'Questions',
+    menu: 'Menu',
   },
   hero: {
     eyebrow: 'Notes Markdown · hors ligne · agents IA',
@@ -298,6 +299,7 @@ const en: Messages = {
     themes: 'Themes',
     download: 'Download',
     faq: 'Questions',
+    menu: 'Menu',
   },
   hero: {
     eyebrow: 'Markdown notes · offline · AI agents',

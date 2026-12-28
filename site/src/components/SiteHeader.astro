@@ -17,8 +17,14 @@ const links = siteLinks(brand, locale)
 const otherLocale: Locale = locale === 'fr' ? 'en' : 'fr'
 // The sections live on the home page: a bare anchor there, a full address elsewhere.
 const home = page === 'home' ? '' : sitePath(locale, 'home')
-// From `lg` only: with five entries the French menu is wider than a tablet.
-const item = 'hidden rounded-pill px-3 py-2 hover:bg-butter lg:inline-block'
+const sections = [
+  { href: `${home}#scenes`, label: t.scenes },
+  { href: sitePath(locale, 'agents'), label: t.agents, current: page === 'agents' },
+  { href: `${home}#themes`, label: t.themes },
+  { href: `${home}#download`, label: t.download },
+  { href: `${home}#faq`, label: t.faq },
+]
+const language = { href: sitePath(otherLocale, page), hreflang: otherLocale, lang: otherLocale, 'aria-label': t.languageLabel }
 ---
 
 <a
@@ -29,35 +35,64 @@ const item = 'hidden rounded-pill px-3 py-2 hover:bg-butter lg:inline-block'
 </a>
 
 <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur">
-  <div class="mx-auto flex max-w-6xl items-center justify-between gap-3 px-5 py-4">
+  <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-5 py-4 sm:gap-3">
     <a href={sitePath(locale, 'home')} class="shrink-0">
       <img src={logo.src} alt={brand.name} width="180" height="38" class="h-7 w-auto sm:h-9 dark:hidden" />
       <img src={logoInverse.src} alt={brand.name} width="180" height="38" class="hidden h-7 w-auto sm:h-9 dark:block" />
     </a>
-    <nav class="flex items-center gap-1 text-sm font-medium sm:gap-2">
-      <a href={`${home}#scenes`} class={item}>{t.scenes}</a>
-      <a
-        href={sitePath(locale, 'agents')}
-        aria-current={page === 'agents' ? 'page' : undefined}
-        class:list={[item, page === 'agents' && 'bg-butter']}
-      >
-        {t.agents}
-      </a>
-      <a href={`${home}#themes`} class={item}>{t.themes}</a>
-      <a href={`${home}#download`} class={item}>{t.download}</a>
-      <a href={`${home}#faq`} class={item}>{t.faq}</a>
-      <a
-        href={sitePath(otherLocale, page)}
-        hreflang={otherLocale}
-        lang={otherLocale}
-        aria-label={t.languageLabel}
-        class="rounded-pill px-3 py-2 hover:bg-butter"
-      >
-        {t.language}
-      </a>
-      <a href={links.app} class="rounded-pill border-2 border-outline px-3 py-2 whitespace-nowrap hover:bg-butter sm:px-4">
+    <nav class="flex items-center text-sm font-medium sm:gap-2">
+      {/* From `lg` only: with five entries the French row is wider than a tablet. Below, the menu has them. */}
+      {
+        sections.map(({ href, label, current }) => (
+          <a
+            href={href}
+            aria-current={current ? 'page' : undefined}
+            class:list={['hidden rounded-pill px-3 py-2 hover:bg-butter lg:inline-block', current && 'bg-butter']}
+          >
+            {label}
+          </a>
+        ))
+      }
+      <a {...language} class="rounded-pill px-3 py-2 hover:bg-butter max-sm:hidden">{t.language}</a>
+      <a href={links.app} class="rounded-pill border-2 border-outline px-2.5 py-2 whitespace-nowrap hover:bg-butter sm:px-4">
         {t.openApp}
       </a>
+      {/*
+        No script closes this menu after a link to a section of the page:
+        the sections scroll to below it instead (`src/styles/global.css`).
+      */}
+      <details class="group lg:hidden" data-testid="site-menu">
+        <summary
+          class="flex size-11 cursor-pointer list-none items-center justify-center rounded-pill hover:bg-butter [&::-webkit-details-marker]:hidden"
+        >
+          <span class="sr-only">{t.menu}</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="size-6 group-open:hidden" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" class="hidden size-6 group-open:block" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18" /></svg>
+        </summary>
+        <div
+          data-testid="site-menu-panel"
+          class="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto border-y-2 border-outline bg-cream"
+        >
+          <ul class="mx-auto flex max-w-6xl flex-col px-2 py-2 sm:flex-row sm:flex-wrap sm:justify-end sm:px-5">
+            {
+              sections.map(({ href, label, current }) => (
+                <li>
+                  <a
+                    href={href}
+                    aria-current={current ? 'page' : undefined}
+                    class:list={['flex min-h-11 items-center rounded-control px-3 hover:bg-butter', current && 'bg-butter']}
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))
+            }
+            <li class="sm:hidden">
+              <a {...language} class="flex min-h-11 items-center rounded-control px-3 hover:bg-butter">{t.language}</a>
+            </li>
+          </ul>
+        </div>
+      </details>
     </nav>
   </div>
 </header>

@@ -148,10 +148,61 @@ test('a visitor goes from the home page to the page about AI agents, and to its 
   await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
 })
 
+for (const width of [390, 768]) {
+  test(`at ${width} px, the menu leads to every section and to the page about AI agents`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 })
+    await page.goto('/')
+    const banner = page.getByRole('banner')
+    const menu = banner.getByTestId('site-menu')
+    await expect(banner.getByRole('link', { name: 'Download' })).toBeHidden()
+
+    // Opened from the keyboard.
+    await menu.locator('summary').focus()
+    await page.keyboard.press('Enter')
+    for (const name of ['Features', 'AI agents', 'Themes', 'Download', 'Questions']) {
+      await expect(menu.getByRole('link', { name })).toBeInViewport()
+    }
+    expect(await violations(page)).toEqual([])
+
+    // The menu stays open (no script closes it): the section lands below it.
+    await menu.getByRole('link', { name: 'Download' }).click()
+    await expect(page).toHaveURL('/#download')
+    const title = page.locator('#download h2').first()
+    await expect(title).toBeInViewport()
+    const panel = await menu.getByTestId('site-menu-panel').boundingBox()
+    const section = await title.boundingBox()
+    expect(section?.y).toBeGreaterThanOrEqual((panel?.y ?? 0) + (panel?.height ?? 0))
+
+    await menu.getByRole('link', { name: 'AI agents' }).click()
+    await expect(page).toHaveURL('/agents/')
+  })
+}
+
+test('on a phone, the page about AI agents has the same menu, in its language', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/fr/agents/')
+  const menu = page.getByRole('banner').getByTestId('site-menu')
+  await menu.locator('summary').click()
+
+  await expect(menu.getByRole('link', { name: 'Agents IA' })).toHaveAttribute('aria-current', 'page')
+  await menu.getByRole('link', { name: 'Télécharger' }).click()
+
+  await expect(page).toHaveURL('/fr/#download')
+  await expect(page.locator('#download h2').first()).toBeInViewport()
+})
+
+test('a wide screen shows the sections in the header, without a menu', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/')
+
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Download' })).toBeVisible()
+  await expect(page.getByTestId('site-menu')).toBeHidden()
+})
+
 test('no page scrolls sideways, from phones to laptops', async ({ page }) => {
   for (const path of ['/', '/fr/', '/agents/', '/fr/agents/']) {
     await page.goto(path)
-    for (const width of [375, 768, 820, 1024, 1280]) {
+    for (const width of [320, 375, 768, 820, 1024, 1280]) {
       await page.setViewportSize({ width, height: 800 })
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth
