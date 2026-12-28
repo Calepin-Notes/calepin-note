@@ -167,8 +167,11 @@
     & > * + * {
       margin-top: 0.9em;
     }
-    /* Text stops at the prose width; code, tables, images, math and diagrams keep the column. */
-    & > p:not(:has(img, .katex-display)),
+    /*
+     * Text stops at the prose width; code, tables, images, math and diagrams
+     * of the first level keep the column (in a list, they follow the list).
+     */
+    & > :is(p, div, details):not(:has(img, table, pre, .katex-display)),
     & > :is(h1, h2, h3, h4, h5, h6, ul, ol, dl, blockquote, section, .markdown-alert) {
       max-width: var(--reading-prose, none);
     }
