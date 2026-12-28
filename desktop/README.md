@@ -416,7 +416,9 @@ version of its tag (`APP_VERSION`), and publishes the installers.
 ## First launch of an unsigned build
 
 There is no Apple Developer account yet (#115): the app only has an ad hoc
-signature and is not notarized. A `.dmg` built on your own Mac opens normally.
+signature and is not notarized. The release signs and notarizes it once the
+Apple secrets are set (`docs/release.en.md`, `resolveAppleSigning` in
+`scripts/tauri_config.mjs`). A `.dmg` built on your own Mac opens normally.
 One that was **downloaded** is blocked by Gatekeeper on its first launch:
 
 1. Open the app once and dismiss the warning.
