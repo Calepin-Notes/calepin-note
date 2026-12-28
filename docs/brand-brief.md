@@ -152,7 +152,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 
 - Densité : rayon de 7 px pour les contrôles (boutons, champs, menus), 12 px pour les grands blocs (cartes, fenêtres), bordures de 1 px.
 - Cartes : fond blanc, bordure de 1 px en outline, rayon de 12 px. Pas d'ombre ; menus et infobulles flottants avec une ombre légère.
-- Mise en page : trois colonnes accolées (barre latérale, liste, éditeur) séparées par un filet de 1 px.
+- Mise en page : trois colonnes accolées (barre latérale, liste, éditeur) séparées par un filet de 1 px. Au milieu du filet, une prise de 4 × 32 px en `cocoa-soft` montre qu'il se déplace ; au survol, au glissement et au focus, prise et filet (3 px) passent en `coral-deep`.
 - Ligne sélectionnée (barre latérale, liste de notes) : fond `selected`.
 - Boutons : rayon de 7 px, 28 px de haut. Principal : fond coral-deep, texte cream. Secondaire : fond blanc, bordure cocoa-soft à 75 % (3:1 au minimum dans tous les thèmes : le fond blanc s'y confond parfois avec la page), texte cocoa. Curseur en main sur tout bouton actif.
 - Texte indicatif des champs : `cocoa-soft`, jamais le texte à 50 %.
