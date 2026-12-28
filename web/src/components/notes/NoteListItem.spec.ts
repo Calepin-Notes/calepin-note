@@ -111,13 +111,15 @@ test('fills the active row with the selected token, as a flat row with a hairlin
   expect(inactive.get('li').classes()).not.toContain('bg-selected')
 })
 
-test('shows the date in coral-deep on the list and in cocoa-soft on the selected row', () => {
-  const active = mountItem({ active: true })
-  const inactive = mountItem()
+test('shows the date and the pin in the secondary text color, selected or not', () => {
+  const active = mountItem({ active: true, note: summaryFixture({ pinned: true }) })
+  const inactive = mountItem({ note: summaryFixture({ pinned: true }) })
 
-  expect(active.get('time').classes()).toContain('text-cocoa-soft')
-  expect(active.get('time').classes()).not.toContain('text-coral-deep')
-  expect(inactive.get('time').classes()).toEqual(['text-coral-deep', 'group-hover:text-cocoa-soft'])
+  for (const row of [active, inactive]) {
+    expect(row.get('time').classes()).toEqual(['text-cocoa-soft'])
+    expect(row.get('[data-note-open] svg').classes()).toContain('text-cocoa-soft')
+    expect(row.html()).not.toContain('text-coral-deep')
+  }
 })
 
 test('sets the active note apart without relying on colour', () => {
