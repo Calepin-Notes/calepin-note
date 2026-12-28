@@ -112,6 +112,14 @@ async function signOutWith(page: ReturnType<typeof mountPage>, wipe: boolean) {
   await dialogButton('Erase for good')?.trigger('click')
 }
 
+async function chooseInAccountMenu(page: ReturnType<typeof mountPage>, name: string) {
+  await page.get('[data-testid="account-menu"] button').trigger('click')
+  await page
+    .findAll('[role="menuitem"]')
+    .find((item) => item.text() === name)
+    ?.trigger('click')
+}
+
 function retryButton(page: ReturnType<typeof mountPage>) {
   const button = page.findAll('button').find((candidate) => candidate.text() === 'Try again')
   if (!button) throw new Error('No retry button')
@@ -135,18 +143,16 @@ test('shows an error with a retry button when the library cannot be opened', asy
   expect(page.text()).not.toContain('Loading…')
 })
 
-test('the header offers to sign out only when the library cannot be opened', async () => {
+test('a header offers the account menu only when the library cannot be opened', async () => {
   vi.spyOn(useLibraryStore(), 'start').mockRejectedValueOnce(new Error('blocked'))
   const page = mountPage()
   await flushPromises()
-  const signOutButton = () => page.findAll('header button').find((button) => button.text() === 'Sign out')
-
-  await signOutButton()?.trigger('click')
+  await chooseInAccountMenu(page, 'Sign out')
   expect(page.getComponent(LogoutDialog).props('open')).toBe(true)
 
   await retryButton(page).trigger('click')
   await eventually(() => expect(page.find('[data-testid="sidebar-column"]').exists()).toBe(true))
-  expect(signOutButton()).toBeUndefined()
+  expect(page.find('header').exists()).toBe(false)
 })
 
 test('retrying opens the library after a failure', async () => {
@@ -333,14 +339,13 @@ test('another tab signing in as another account stops syncing here, keeps the ou
   db.close()
 })
 
-test('shows the settings page in the signed-in layout, keeping the header and the open library', async () => {
+test('shows the settings page in the signed-in layout, keeping the library open', async () => {
   const page = await mountReady()
 
   await router.push({ name: 'settings' })
 
   await eventually(() => expect(page.text()).toContain('Settings stub'))
   expect(page.find('[data-testid="sidebar-column"]').exists()).toBe(false)
-  expect(page.find('[data-testid="sync-indicator"]').exists()).toBe(true)
   expect(useLibraryStore().ready).toBe(true)
 })
 
@@ -377,7 +382,6 @@ test('editor and note shortcuts do nothing on the settings page', async () => {
   expect(useEditorStore().focusMode).toBe(false)
   expect(useEditorStore().mode).toBe(before)
   expect([focus, split]).toEqual([true, true])
-  expect(page.find('header').exists()).toBe(true)
 })
 
 test('editor shortcuts still work on the notes screen', async () => {
@@ -389,7 +393,7 @@ test('editor shortcuts still work on the notes screen', async () => {
   expect(useEditorStore().focusMode).toBe(true)
 })
 
-test('a phone keeps a one-row header: the account is behind its menu, the language in the settings', async () => {
+test('a phone keeps a one-row header: the account and the language are behind its menu', async () => {
   stubScreen(390)
   const page = await mountReady()
 
@@ -399,15 +403,11 @@ test('a phone keeps a one-row header: the account is behind its menu, the langua
   expect(page.find('header [data-testid="account-menu"]').exists()).toBe(true)
 })
 
-test('signs out from the account menu of a phone', async () => {
-  stubScreen(390)
+test.each([390, 1280])('signs out from the account menu, %i px wide', async (width) => {
+  stubScreen(width)
   const page = await mountReady()
-  await page.get('[data-testid="account-menu"] button').trigger('click')
 
-  await page
-    .findAll('[role="menuitem"]')
-    .find((item) => item.text() === 'Sign out')
-    ?.trigger('click')
+  await chooseInAccountMenu(page, 'Sign out')
 
   expect(page.getComponent(LogoutDialog).props('open')).toBe(true)
 })
@@ -437,7 +437,8 @@ test('the e-mail banner of a phone leaves the room to the note list', async () =
   await eventually(() => expect(banner(page).exists()).toBe(false))
 })
 
-test('keeps the header on the settings page even in focus mode', async () => {
+test('a phone keeps its header on the settings page even in focus mode', async () => {
+  stubScreen(390)
   const page = await mountReady()
   useEditorStore().toggleFocusMode()
 
@@ -453,24 +454,27 @@ test('a desktop shows the sync status at the bottom of the sidebar, and only the
 
   expect(page.find('[data-testid="sidebar-column"] [data-testid="sync-indicator"]').exists()).toBe(true)
   expect(page.findAll('[data-testid="sync-indicator"]')).toHaveLength(1)
-  expect(page.find('header [data-testid="sync-indicator"]').exists()).toBe(false)
+  expect(page.find('header').exists()).toBe(false)
 })
 
-test('the sync status goes back to the header when the sidebar is folded', async () => {
+test('the sync status and the account move to the note list when the sidebar is folded', async () => {
   stubScreen(1280)
   const page = await mountReady()
 
   useLayoutStore().toggle('sidebar')
 
-  await eventually(() => expect(page.find('header [data-testid="sync-indicator"]').exists()).toBe(true))
-  expect(page.findAll('[data-testid="sync-indicator"]')).toHaveLength(1)
+  await eventually(() =>
+    expect(page.find('[data-testid="list-column"] [data-testid="account-menu"]').exists()).toBe(true)
+  )
+  expect(page.findAll('[data-testid="account-menu"]')).toHaveLength(1)
+  expect(page.findAll('[data-testid="sync-announcement"]')).toHaveLength(1)
 })
 
 test('a phone keeps the sync status in the header on the sidebar step', async () => {
   stubScreen(390)
   const page = await mountReady()
 
-  expect(page.find('header [data-testid="phone-sync"]').exists()).toBe(true)
+  expect(page.find('header [data-testid="sync-status"]').exists()).toBe(true)
   expect(page.findAll('[data-testid="sync-announcement"]')).toHaveLength(1)
 })
 

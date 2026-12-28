@@ -7,9 +7,11 @@ interface Props {
   body: string
   confirmLabel: string
   cancelLabel: string
+  /** The action deletes something: danger button. `body` or `title` then names what is deleted. */
+  danger?: boolean
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { danger: false })
 const open = defineModel<boolean>('open', { required: true })
 const emit = defineEmits<{ confirm: [] }>()
 
@@ -24,7 +26,9 @@ function confirm() {
     <p class="text-sm text-cocoa-soft">{{ props.body }}</p>
     <template #actions>
       <BaseButton variant="secondary" @click="open = false">{{ props.cancelLabel }}</BaseButton>
-      <BaseButton @click="confirm">{{ props.confirmLabel }}</BaseButton>
+      <BaseButton :variant="props.danger ? 'danger' : 'primary'" @click="confirm">{{
+        props.confirmLabel
+      }}</BaseButton>
     </template>
   </BaseDialog>
 </template>
