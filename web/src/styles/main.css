@@ -47,8 +47,9 @@
     font-weight: 600;
   }
 
+  /* Opaque coral-deep: 3:1 at least on cream, white, butter and selected in every theme. */
   :focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--color-coral) 40%, transparent);
+    outline: 2px solid var(--color-coral-deep);
     outline-offset: 1px;
   }
 
@@ -88,7 +89,7 @@
     outline: none;
   }
   [role='treeitem']:focus-visible > [data-tree-row] {
-    outline: 2px solid color-mix(in srgb, var(--color-coral) 40%, transparent);
+    outline: 2px solid var(--color-coral-deep);
     outline-offset: -2px;
   }
 
@@ -294,7 +295,7 @@
         height: auto;
       }
       &:focus-visible {
-        outline: 2px solid var(--color-coral);
+        outline: 2px solid var(--color-coral-deep);
         outline-offset: 2px;
       }
       /* Waiting for the file, or not available offline. */

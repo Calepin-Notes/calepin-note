@@ -20,8 +20,13 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-coral);
+    outline: 3px solid var(--color-coral-deep);
     outline-offset: 2px;
+  }
+
+  /* The band closing a page is coral-deep itself. */
+  .bg-coral-deep :focus-visible {
+    outline-color: var(--color-cream);
   }
 }
 

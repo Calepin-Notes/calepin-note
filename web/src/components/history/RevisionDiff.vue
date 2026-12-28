@@ -58,7 +58,7 @@ const labels: Partial<Record<DiffLine['kind'], string>> = {
       v-if="lines.length > 0"
       :aria-label="t('sync.history.diffLabel')"
       tabindex="0"
-      class="max-h-96 overflow-auto rounded-control border border-outline bg-white py-2 font-mono text-xs outline-none focus-visible:border-coral"
+      class="max-h-96 overflow-auto rounded-control border border-outline bg-white py-2 font-mono text-xs"
     >
       <template
         v-for="item in items"
