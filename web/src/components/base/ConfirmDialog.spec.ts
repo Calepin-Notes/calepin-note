@@ -26,3 +26,14 @@ test('cancels without confirming', async () => {
 
   expect(wrapper.emitted('confirm')).toBeUndefined()
 })
+
+test.each([
+  [undefined, 'bg-coral-deep'],
+  [true, 'bg-danger'],
+])('with danger %s, confirms with a %s button', (danger, fill) => {
+  const wrapper = mount(ConfirmDialog, { props: { ...props, danger } })
+
+  const confirm = wrapper.findAll('button').find((b) => b.text() === 'Delete')
+
+  expect(confirm?.classes()).toContain(fill)
+})
