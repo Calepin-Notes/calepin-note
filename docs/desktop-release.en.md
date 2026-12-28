@@ -43,7 +43,7 @@ Send testers the link and part 2 below.
 ### Current limits
 
 - **One `.dmg` per processor**: `_aarch64.dmg` for Apple silicon (M1 and later), `_x64.dmg` for Intel Macs. A local build targets the Mac's own processor; for the other one, `rustup target add x86_64-apple-darwin` then `pnpm desktop:build --target x86_64-apple-darwin` (file in `target/x86_64-apple-darwin/release/bundle/dmg/`).
-- **No automatic update** (#116): to update, download the new `.dmg` and replace the app. Notes are kept.
+- **Automatic updates**: only for versions published with the [signing key](release.en.md#signing-key-of-the-updates). A version installed before that, and a local build, are updated by hand. So is the `.deb` (#284).
 - **Keychain**: each build has a different signature, so macOS may ask for the keychain password again after an update.
 
 ## 2. Installing the app (send this to testers)
@@ -79,7 +79,9 @@ The app keeps your session in the macOS keychain. After an update, macOS may ask
 
 ### Update
 
-Download the new `.dmg`, quit the app (menu bar icon › Quit, or Cmd+Q), then drag the new version to Applications and choose **Replace**. Your notes are not lost: they are on the server and in the app's data. You may have to do "Open Anyway" and allow the keychain again.
+The app updates itself: it downloads the new version while you work and installs it when you quit. You find it up to date at the next launch, without "Open Anyway" again. The app must be in Applications, not opened from the `.dmg` disk.
+
+To do it by hand: download the new `.dmg`, quit the app (menu bar icon › Quit, or Cmd+Q), then drag the new version to Applications and choose **Replace**. Your notes are not lost: they are on the server and in the app's data. You may have to do "Open Anyway" and allow the keychain again.
 
 ### Close or quit
 
@@ -91,11 +93,11 @@ The files are on the release page, next to the `.dmg`. These versions have not b
 
 ### Windows
 
-You need 64-bit Windows 10 or 11. Open the `-setup.exe` file: the app installs for your account, without administrator rights. The installer is not signed: if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**. If WebView2 is missing (it comes with Windows 11), the installer downloads it. To update, run the new installer.
+You need 64-bit Windows 10 or 11. Open the `-setup.exe` file: the app installs for your account, without administrator rights. The installer is not signed: if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**. If WebView2 is missing (it comes with Windows 11), the installer downloads it. The app then updates itself when you quit it; you can also run the new installer.
 
 ### Linux
 
 You need a 64-bit (x86-64) system, Ubuntu 22.04, Debian 12 or later.
 
 - **`.deb`**: `sudo apt install ./<file>.deb`. To update, do it again with the new file.
-- **`.AppImage`**: `chmod +x <file>.AppImage`, then open it. Nothing is installed; to update, replace the file. If it does not open and mentions FUSE, install `libfuse2` (`libfuse2t64` since Ubuntu 24.04).
+- **`.AppImage`**: `chmod +x <file>.AppImage`, then open it. Nothing is installed; the file is replaced by the new version when you quit the app. If it does not open and mentions FUSE, install `libfuse2` (`libfuse2t64` since Ubuntu 24.04).

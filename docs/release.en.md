@@ -14,7 +14,7 @@ The script tags the latest commit of `origin/main` and pushes the tag. The GitHu
 | `image` | Builds the production image and pushes it to `ghcr.io/calepin-notes/calepin-note`, tagged `X.Y.Z`, `X.Y` and `latest`. |
 | `deploy` | Connects to the server over SSH. There it checks out the tag and runs `scripts/deploy.sh`: backup, `docker compose pull`, restart, wait until the containers are healthy, then recreate Caddy so that it reads the `Caddyfile` of the release (a few seconds of downtime; if the server has its own proxy, carry the changes of the `Caddyfile` over to it yourself). It then checks `https://<domain>/health` and, if `SITE_DOMAIN` is set on the server, that the site answers an English and a French browser (`scripts/check-site.sh`). |
 | `desktop` | Builds the installers with version `X.Y.Z`, one runner per system: two macOS `.dmg` (Apple silicon and Intel), Windows `-setup.exe`, Linux `.AppImage` and `.deb`, for the server `APP_URL`. Runs at the same time as `image` and `deploy`. |
-| `release` | Publishes the GitHub release `vX.Y.Z` with the installers and notes written by `scripts/release_notes.mjs`: commits sorted by type and changelog entries added since the last published release. It only happens once the server runs the same version. Each installer is also published under a fixed name (`brand.desktopDownloads`, e.g. `Calepin-Notes-macOS.dmg`): the marketing site's buttons point to `releases/latest/download/<that name>`, so always to the latest version. |
+| `release` | Publishes the GitHub release `vX.Y.Z` with the installers and notes written by `scripts/release_notes.mjs`: commits sorted by type and changelog entries added since the last published release. It only happens once the server runs the same version. Each installer is also published under a fixed name (`brand.desktopDownloads`, e.g. `Calepin-Notes-macOS.dmg`): the marketing site's buttons point to `releases/latest/download/<that name>`, so always to the latest version. When the packages are signed, `scripts/desktop_updates.mjs` adds `latest.json`, which installed apps read to update themselves. |
 
 The marketing site (`site/`) is in the same image: the deployment updates it with the app.
 
@@ -55,12 +55,32 @@ In **Settings › Secrets and variables › Actions**:
 | `APP_URL` | variable | Public address of the app, e.g. `https://app.calepinnotes.com`. Used for the `/health` check and as the server the `.dmg` is built for (empty: the domain of the brand file). |
 | `IMAGE_PLATFORMS` | variable | Only for an ARM server: `linux/arm64`. The default is `linux/amd64`. |
 
-Put the variables at **repository** level: the `desktop` job reads `APP_URL` without the environment. Put the two secrets in the `production` environment (**Settings › Environments**), not at repository level: it hands them to the `deploy` job only. Also set it up as follows, which is recommended, since otherwise anyone who can push to the repository can deploy by pushing a tag:
+Put the variables at **repository** level: the `desktop` job reads `APP_URL` without the environment. Put the two `DEPLOY_*` secrets in the `production` environment (**Settings › Environments**), not at repository level: it hands them to the `deploy` job only. Also set it up as follows, which is recommended, since otherwise anyone who can push to the repository can deploy by pushing a tag:
 
 - **Required reviewers**: each deployment waits for your approval in the run's page. The image and the `.dmg` build in the meantime.
 - **Deployment branches and tags** › *Selected branches and tags*, with the tag rule `v*.*.*`: no other workflow or branch can read the SSH key.
 
 The first deployment moves the server from the image built on site to the registry's. `scripts/deploy.sh` adds `CALEPIN_IMAGE` and `CALEPIN_IMAGE_TAG` to `docker/.env.prod`, so a later manual `dc up -d` keeps the same image.
+
+### Signing key of the updates
+
+The desktop app only installs updates signed by you. Create the key once, on your computer, from the repository:
+
+```bash
+pnpm --filter desktop exec tauri signer generate -w ~/.tauri/calepin-notes.key
+```
+
+The command asks for a password and writes two files. Add, at **repository** level (the `desktop` job has no access to the `production` environment):
+
+| Name | Type | Value |
+| --- | --- | --- |
+| `TAURI_SIGNING_PRIVATE_KEY` | secret | Content of `~/.tauri/calepin-notes.key`. |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | secret | The password you chose. |
+| `DESKTOP_UPDATE_PUBLIC_KEY` | variable | Content of `~/.tauri/calepin-notes.key.pub`. |
+
+**Keep a copy of the key and its password outside GitHub** (password manager). If you lose either, installed apps can no longer update: they have to be reinstalled by hand.
+
+Without these settings the release is published as usual, but the apps do not update themselves. With only one of the two keys, the build stops. The first version published with the key is installed by hand; the next ones arrive on their own.
 
 ## 2. Releasing
 

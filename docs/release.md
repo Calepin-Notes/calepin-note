@@ -14,7 +14,7 @@ Le script pose le tag sur le dernier commit de `origin/main` et le pousse. Le wo
 | `image` | Construit l'image de production et la pousse sur `ghcr.io/calepin-notes/calepin-note`, avec les tags `X.Y.Z`, `X.Y` et `latest`. |
 | `deploy` | Se connecte au serveur en SSH. Il y fait un `git checkout` du tag et lance `scripts/deploy.sh` : sauvegarde, `docker compose pull`, redémarrage, attente que les conteneurs soient sains, puis recréation de Caddy pour qu'il lise le `Caddyfile` de la version (quelques secondes de coupure ; si le serveur a son propre proxy, reportez-y vous-même les changements du `Caddyfile`). Il vérifie ensuite `https://<domaine>/health`, puis, si `SITE_DOMAIN` est réglé sur le serveur, que le site répond à un navigateur anglais et à un navigateur français (`scripts/check-site.sh`). |
 | `desktop` | Construit les installateurs avec le numéro `X.Y.Z`, un runner par système : deux `.dmg` macOS (puce Apple et Intel), `-setup.exe` Windows, `.AppImage` et `.deb` Linux, pour le serveur `APP_URL`. Tourne en même temps que `image` et `deploy`. |
-| `release` | Publie la release GitHub `vX.Y.Z` avec les installateurs et des notes écrites par `scripts/release_notes.mjs` : commits classés par type et entrées du changelog ajoutées depuis la dernière release publiée. Elle n'arrive qu'une fois le serveur passé à la même version. Chaque installateur y est aussi publié sous un nom fixe (`brand.desktopDownloads`, par exemple `Calepin-Notes-macOS.dmg`) : les boutons du site de présentation pointent vers `releases/latest/download/<ce nom>`, donc toujours vers la dernière version. |
+| `release` | Publie la release GitHub `vX.Y.Z` avec les installateurs et des notes écrites par `scripts/release_notes.mjs` : commits classés par type et entrées du changelog ajoutées depuis la dernière release publiée. Elle n'arrive qu'une fois le serveur passé à la même version. Chaque installateur y est aussi publié sous un nom fixe (`brand.desktopDownloads`, par exemple `Calepin-Notes-macOS.dmg`) : les boutons du site de présentation pointent vers `releases/latest/download/<ce nom>`, donc toujours vers la dernière version. Si les paquets sont signés, `scripts/desktop_updates.mjs` ajoute `latest.json`, que lisent les applications installées pour se mettre à jour. |
 
 Le site de présentation (`site/`) est dans la même image : le déploiement le met à jour avec l'application.
 
@@ -55,12 +55,32 @@ Dans **Settings › Secrets and variables › Actions** :
 | `APP_URL` | variable | Adresse publique de l'application, par exemple `https://app.calepinnotes.com`. Elle sert au contrôle `/health` et désigne le serveur pour lequel le `.dmg` est construit (vide : le domaine du fichier de marque). |
 | `IMAGE_PLATFORMS` | variable | Seulement pour un serveur ARM : `linux/arm64`. La valeur par défaut est `linux/amd64`. |
 
-Mettez les variables au niveau du **dépôt** : le job `desktop` lit `APP_URL` sans passer par l'environnement. Mettez les deux secrets dans l'environnement `production` (**Settings › Environments**), pas au niveau du dépôt : il ne les donne qu'au job `deploy`. Configurez-le aussi ainsi, ce qui est recommandé, car toute personne qui peut pousser sur le dépôt peut sinon déployer en poussant un tag :
+Mettez les variables au niveau du **dépôt** : le job `desktop` lit `APP_URL` sans passer par l'environnement. Mettez les deux secrets `DEPLOY_*` dans l'environnement `production` (**Settings › Environments**), pas au niveau du dépôt : il ne les donne qu'au job `deploy`. Configurez-le aussi ainsi, ce qui est recommandé, car toute personne qui peut pousser sur le dépôt peut sinon déployer en poussant un tag :
 
 - **Required reviewers** : chaque déploiement attend votre approbation dans l'onglet du run. L'image et le `.dmg` se construisent en attendant.
 - **Deployment branches and tags** › *Selected branches and tags*, avec la règle de tag `v*.*.*` : aucun autre workflow, ni aucune branche, ne peut lire la clé SSH.
 
 Le premier déploiement fait passer le serveur de l'image construite sur place à celle du registre. `scripts/deploy.sh` ajoute `CALEPIN_IMAGE` et `CALEPIN_IMAGE_TAG` à `docker/.env.prod`, si bien qu'un `dc up -d` lancé plus tard à la main garde la même image.
+
+### Clé de signature des mises à jour
+
+L'application de bureau n'installe que des mises à jour signées par vous. Créez la clé une seule fois, sur votre ordinateur, depuis le dépôt :
+
+```bash
+pnpm --filter desktop exec tauri signer generate -w ~/.tauri/calepin-notes.key
+```
+
+La commande demande un mot de passe et écrit deux fichiers. Ajoutez au niveau du **dépôt** (le job `desktop` n'a pas accès à l'environnement `production`) :
+
+| Nom | Type | Valeur |
+| --- | --- | --- |
+| `TAURI_SIGNING_PRIVATE_KEY` | secret | Contenu de `~/.tauri/calepin-notes.key`. |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | secret | Le mot de passe choisi. |
+| `DESKTOP_UPDATE_PUBLIC_KEY` | variable | Contenu de `~/.tauri/calepin-notes.key.pub`. |
+
+**Gardez une copie de la clé et du mot de passe hors de GitHub** (gestionnaire de mots de passe). Si vous perdez l'un des deux, les applications déjà installées ne pourront plus se mettre à jour : il faudra les réinstaller à la main.
+
+Sans ces réglages, la release se publie normalement, mais les applications ne se mettent pas à jour. S'il manque une des deux clés, le build s'arrête. La première version publiée avec la clé s'installe à la main ; les suivantes arrivent seules.
 
 ## 2. Publier
 

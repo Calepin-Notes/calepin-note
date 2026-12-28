@@ -12,6 +12,8 @@ mod session_jar;
 #[cfg(desktop)]
 mod shortcuts;
 mod tray;
+#[cfg(desktop)]
+mod updates;
 mod user_files;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -113,6 +115,11 @@ pub fn run() {
             }
         })
         .setup(|app| {
+            // First: an update left by the last run starts the app again.
+            #[cfg(desktop)]
+            if let Err(error) = updates::start(app.handle()) {
+                eprintln!("no automatic update: {error}");
+            }
             // Earlier versions kept the session cookie in a plain file.
             if let Ok(cache_dir) = app.path().app_cache_dir() {
                 server_api::remove_legacy_cookie_file(&cache_dir);
@@ -178,6 +185,9 @@ pub fn run() {
             if let Some(local) = app.try_state::<local_api::LocalApi>() {
                 local.stop();
             }
+            // Last: on Windows it ends the process.
+            #[cfg(desktop)]
+            updates::install_on_exit(app);
         }
         // macOS: a click on the Dock icon brings the hidden window back.
         #[cfg(target_os = "macos")]

@@ -58,6 +58,8 @@ apple-native-keyring-store = { version = "1", features = ["keychain"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-native-keyring-store = { version = "1", default-features = false }
+# Whether the session is ending: no installer is started then (src/updates.rs).
+windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus-secret-service-keyring-store = { version = "2", features = ["crypto-rust"] }
@@ -72,3 +74,9 @@ tauri-plugin-single-instance = { version = "2", features = ["deep-link"] }
 # The app's URL scheme (brand.urlScheme): `calepin://note/<id>` opens a note
 # (src/deep_link.rs).
 tauri-plugin-deep-link = "2"
+# Silent updates, from the GitHub releases (src/updates.rs).
+tauri-plugin-updater = "2"
+
+[target.'cfg(unix)'.dependencies]
+# Whether the user may replace the app without a password (src/updates.rs).
+libc = "0.2"

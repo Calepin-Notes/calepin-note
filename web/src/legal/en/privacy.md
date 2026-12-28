@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 18 December 2026.
+Last updated: 26 December 2026.
 
 ## Data controller
 
@@ -35,6 +35,7 @@ Your AI provider key stays on your device: it is never sent to nor stored on our
 
 - Hosting: Hostinger International Ltd. (Cyprus); the server that stores your data is located in France.
 - Transactional e-mails (address verification, password reset, address change, account deletion): Resend (Plus Five Five, Inc., San Francisco, United States), which only receives your e-mail address and the content of these messages, and stores them in the United States. This transfer outside the European Union is covered by the European Commission's standard contractual clauses, included in Resend's data processing agreement, and by its certification under the EU–U.S. Data Privacy Framework.
+- Desktop app updates: the app asks GitHub (GitHub, Inc., United States), which hosts the new versions, whether there is one. GitHub then receives your IP address, but no data from your account or your notes.
 
 ## Retention
 

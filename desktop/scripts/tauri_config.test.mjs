@@ -18,6 +18,7 @@ import {
   noteCapability,
   resolveAppVersion,
   resolveServerUrl,
+  resolveUpdates,
 } from './tauri_config.mjs'
 
 const desktopDir = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -407,4 +408,47 @@ test('refuses a version that is not three numbers', () => {
   for (const configured of ['v1.4.0', '1.4', '1.4.0-beta.1', 'latest']) {
     assert.throws(() => resolveAppVersion({ configured, packageVersion: '0.1.0' }), /APP_VERSION must be a version/)
   }
+})
+
+test('updates itself only when built with both halves of the signing key', () => {
+  assert.deepEqual(resolveUpdates({ publicKey: ' pub ', privateKey: 'secret', dev: false }), { publicKey: 'pub' })
+  assert.equal(resolveUpdates({ publicKey: undefined, privateKey: undefined, dev: false }), null)
+  // GitHub gives an empty value for a secret that is not set.
+  assert.equal(resolveUpdates({ publicKey: '', privateKey: '', dev: false }), null)
+  assert.throws(() => resolveUpdates({ publicKey: 'pub', privateKey: '', dev: false }), /or neither/)
+  assert.throws(() => resolveUpdates({ publicKey: '', privateKey: 'secret', dev: false }), /or neither/)
+})
+
+test('never updates a development run', () => {
+  assert.equal(resolveUpdates({ publicKey: 'pub', privateKey: 'secret', dev: true }), null)
+})
+
+test('looks for signed updates in the latest release of the repository', () => {
+  const { updater } = config({ updates: { publicKey: 'pub' } }).plugins
+
+  assert.equal(updater.pubkey, 'pub')
+  assert.deepEqual(updater.endpoints, [`https://github.com/${brand.repository}/releases/latest/download/latest.json`])
+  assert.equal(updater.requireSignedVersion, true)
+})
+
+test('has no update feed by default', () => {
+  const built = config()
+
+  assert.equal('updater' in built.plugins, false)
+  assert.equal(built.bundle.createUpdaterArtifacts, false)
+})
+
+test('signs the packages of an app that updates itself, the macOS app included', () => {
+  const updates = { publicKey: 'pub' }
+
+  assert.equal(config({ updates }).bundle.createUpdaterArtifacts, true)
+  assert.deepEqual(config({ updates, platform: 'darwin' }).bundle.targets, ['app', 'dmg'])
+  assert.deepEqual(config({ updates, platform: 'win32' }).bundle.targets, ['nsis'])
+})
+
+test('gives the webview no say in the updates', () => {
+  const permissions = JSON.stringify([mainCapability(), noteCapability()])
+
+  assert.doesNotMatch(permissions, /updater/)
+  assert.match(read('desktop', 'src-tauri', 'src', 'updates.rs'), /const CONFIG: &str = "updater";/)
 })
