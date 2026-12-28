@@ -50,7 +50,10 @@ async function openAsVisitor(browser: Browser, url: string): Promise<Page> {
 
 async function createNote(page: Page, title: string, body: string): Promise<void> {
   await page.getByRole('button', { name: 'New note', exact: true }).click()
-  await panel(page).getByRole('textbox', { name: 'Title' }).fill(title)
+  // The new note is open: typed sooner, the title goes to the previous one.
+  const titleField = panel(page).getByRole('textbox', { name: 'Title' })
+  await expect(titleField).toBeFocused()
+  await titleField.fill(title)
   await content(page).click()
   await page.keyboard.insertText(body)
   await expect(noteList(page).getByRole('button', { name: title })).toBeVisible()
@@ -221,16 +224,13 @@ test('the public page keeps the title, the date and the body in one column, on a
   await visitor.setViewportSize({ width: 390, height: 844 })
   await visitor.goto(wideUrl)
   await expect(publicBody(visitor).getByRole('table')).toBeVisible()
+  // The highlighted code replaces the plain body when it is ready: measured after that.
+  await expect(publicBody(visitor).locator('pre .line > span').first()).toBeVisible()
   expect(await pageWidth(visitor)).toBe(390)
   for (const selector of ['pre', 'table']) {
-    // In one step: the highlighted code replaces the plain one when it is ready.
-    const scrolled = await publicBody(visitor)
-      .locator(selector)
-      .evaluate((element) => {
-        element.scrollTo({ left: 60 })
-        return element.scrollLeft
-      })
-    expect(scrolled).toBe(60)
+    const block = publicBody(visitor).locator(selector)
+    await block.evaluate((element) => element.scrollTo({ left: 60 }))
+    expect(await block.evaluate((element) => element.scrollLeft)).toBe(60)
   }
 
   // A title without a space is cut into lines.
