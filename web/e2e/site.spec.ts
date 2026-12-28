@@ -11,6 +11,7 @@ import {
 } from '@calepin/shared/brand'
 import { mcpConnectSnippets } from '@calepin/shared'
 import { violations } from './axe'
+import { drawnContrast, settledColors } from './contrast'
 
 /**
  * Theme picker of the marketing site (site/): the whole page takes the colors
@@ -104,6 +105,30 @@ test('the page is accessible in every theme', async ({ page }) => {
     }
   }
   expect(found).toEqual([])
+})
+
+test('the focus ring stands out on the page and on the closing band, in every theme', async ({ page }) => {
+  await page.goto('/')
+  await page.keyboard.press('Tab')
+  const onPage = page.getByTestId('sign-up')
+  const onBand = page.locator('.bg-coral-deep').getByRole('link').first()
+  const failing: string[] = []
+  for (const appearance of themeAppearances) {
+    await page.locator(`label:has(#appearance-${appearance})`).click()
+    for (const family of themeFamilies) {
+      await card(page, family).click()
+      await expectPageIn(page, themeOf(family, appearance))
+      for (const link of [onPage, onBand]) {
+        await page.keyboard.press('Tab')
+        await link.focus()
+        await expect(link).toHaveCSS('outline-style', 'solid')
+        await settledColors(page)
+        const ratio = await drawnContrast(link, { property: 'outline-color', from: 'parent' })
+        if (ratio < 3) failing.push(`${themeOf(family, appearance)}: ${ratio.toFixed(2)}`)
+      }
+    }
+  }
+  expect(failing).toEqual([])
 })
 
 test('a visitor goes from the home page to the page about AI agents, and to its translation', async ({
