@@ -47,6 +47,11 @@ export function securityErrorKey(errorKey: string | null): string | null {
   return errorKey === 'common.errors.E_INVALID_CREDENTIALS' ? 'settings.security.wrongPassword' : errorKey
 }
 
+/** Whether a refused form (password and code) must ask for the password again, rather than for the code. */
+export function isPasswordRefused(errorKey: string | null, fieldErrors: Record<string, unknown>): boolean {
+  return errorKey === 'common.errors.E_INVALID_CREDENTIALS' || 'password' in fieldErrors
+}
+
 /** Content of the downloaded text file: a heading, then one recovery code per line. */
 export function recoveryCodesText(codes: readonly string[], heading: string): string {
   return `${heading}\n\n${codes.join('\n')}\n`

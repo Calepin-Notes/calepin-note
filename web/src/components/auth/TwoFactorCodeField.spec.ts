@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
+import { expectAskedAgain } from '@/test/focus'
 import { testI18n } from '@/test/i18n'
 import type { TwoFactorCodeMode } from '@/helpers/two_factor'
 import TwoFactorCodeField from './TwoFactorCodeField.vue'
@@ -81,5 +82,15 @@ test('takes the focus when asked', () => {
   ;(wrapper.vm as unknown as { focus: () => void }).focus()
 
   expect(document.activeElement).toBe(wrapper.get('input').element)
+  wrapper.unmount()
+})
+
+test('asks again after a refusal: focus in the field, the refused code selected', async () => {
+  const wrapper = mountField()
+  await wrapper.get('input').setValue('000000')
+
+  ;(wrapper.vm as unknown as { askAgain: () => void }).askAgain()
+
+  expectAskedAgain(wrapper.get('input').element)
   wrapper.unmount()
 })
