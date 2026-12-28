@@ -223,9 +223,14 @@ test('the public page keeps the title, the date and the body in one column, on a
   await expect(publicBody(visitor).getByRole('table')).toBeVisible()
   expect(await pageWidth(visitor)).toBe(390)
   for (const selector of ['pre', 'table']) {
-    const block = publicBody(visitor).locator(selector)
-    await block.evaluate((element) => element.scrollTo({ left: 60 }))
-    expect(await block.evaluate((element) => element.scrollLeft)).toBe(60)
+    // In one step: the highlighted code replaces the plain one when it is ready.
+    const scrolled = await publicBody(visitor)
+      .locator(selector)
+      .evaluate((element) => {
+        element.scrollTo({ left: 60 })
+        return element.scrollLeft
+      })
+    expect(scrolled).toBe(60)
   }
 
   // A title without a space is cut into lines.
