@@ -113,7 +113,7 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
           </PastelTile>
         </template>
         <template v-if="notebook.is_default" #badge>
-          <span class="inline-flex shrink-0 text-coral-deep" :title="t('notes.notebook.isDefault')">
+          <span class="inline-flex shrink-0 text-cocoa-soft" :title="t('notes.notebook.isDefault')">
             <BadgeCheck class="size-3.5" aria-hidden="true" />
             <span :id="`${idPrefix}-badge`" class="sr-only">{{ t('notes.notebook.isDefault') }}</span>
           </span>

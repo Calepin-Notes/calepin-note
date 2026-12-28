@@ -250,6 +250,40 @@ export function resolveUpdates({ publicKey, privateKey, dev }) {
   return { publicKey: key }
 }
 
+/** What a Developer ID signature and its notarization need (docs/release.md), read by the Tauri CLI. */
+export const APPLE_SIGNING_VARIABLES = [
+  'APPLE_CERTIFICATE',
+  'APPLE_CERTIFICATE_PASSWORD',
+  'APPLE_API_ISSUER',
+  'APPLE_API_KEY',
+  'APPLE_API_KEY_PATH',
+]
+
+/**
+ * Whether the macOS app is signed with the Developer ID certificate and
+ * notarized (issue #115): all the variables above, or none for an ad hoc
+ * signature. Some of them is a mistake: Tauri would only warn that it skips
+ * the notarization, and macOS would block the published app.
+ */
+export function resolveAppleSigning(env) {
+  const missing = APPLE_SIGNING_VARIABLES.filter((name) => !(env[name] ?? '').trim())
+  if (missing.length === APPLE_SIGNING_VARIABLES.length) return false
+  if (missing.length > 0) {
+    throw new Error(`Apple signing is only partly set, missing: ${missing.join(', ')}. See docs/release.md`)
+  }
+  return true
+}
+
+/**
+ * `env` without its empty Apple variables: GitHub gives an empty value for a
+ * secret that is not set, which Tauri would take for a certificate.
+ */
+export function withoutEmptyAppleVariables(env) {
+  return Object.fromEntries(
+    Object.entries(env).filter(([name, value]) => !name.startsWith('APPLE_') || (value ?? '').trim() !== '')
+  )
+}
+
 /** Where the app looks for updates: the feed of the latest GitHub release. */
 function updaterConfig(brand, { publicKey }) {
   return {
@@ -277,10 +311,10 @@ export function bundleTargets(platform) {
   return targets
 }
 
-/** The whole tauri.conf.json, for a build on `platform`; `updates` comes from `resolveUpdates`. */
+/** The whole tauri.conf.json, for a build on `platform`; `updates` comes from `resolveUpdates`, `appleSigned` from `resolveAppleSigning`. */
 export function buildTauriConfig(
   brand,
-  { serverUrl, version, dev = false, platform = process.platform, updates = null }
+  { serverUrl, version, dev = false, platform = process.platform, updates = null, appleSigned = false }
 ) {
   return {
     $schema: '../node_modules/@tauri-apps/cli/config.schema.json',
@@ -332,9 +366,10 @@ export function buildTauriConfig(
       shortDescription: brand.tagline.en,
       icon: ['icons/32x32.png', 'icons/128x128.png', 'icons/128x128@2x.png', 'icons/icon.icns', 'icons/icon.ico'],
       macOS: {
-        // No Apple Developer account yet (issue #115): ad hoc signature,
-        // which Apple Silicon requires to run an app at all.
-        signingIdentity: '-',
+        // Without the Apple certificate: ad hoc signature, which Apple
+        // Silicon requires to run an app at all. With it, Tauri takes the
+        // identity of APPLE_CERTIFICATE, and refuses another one named here.
+        ...(appleSigned ? {} : { signingIdentity: '-' }),
         minimumSystemVersion: brand.desktopMinimumSystemVersion,
       },
       windows: {

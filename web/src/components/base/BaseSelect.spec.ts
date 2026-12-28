@@ -58,3 +58,10 @@ test('follows a value the parent accepts', async () => {
 
   expect(wrapper.get('select').element.value).toBe('b')
 })
+
+test('draws its own arrow in place of the one of the browser, like BaseSearchSelect', () => {
+  const wrapper = mount(BaseSelect, { props: { label: 'Pick', options, modelValue: 'a' } })
+
+  expect(wrapper.get('select').classes()).toContain('appearance-none')
+  expect(wrapper.get('svg').attributes('aria-hidden')).toBe('true')
+})

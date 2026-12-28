@@ -7,6 +7,7 @@ import { buildTree, canStepInTree, visibleTreeIds } from '@/helpers/notebook_tre
 import { useExport } from '@/composables/useExport'
 import { useNotebookReorder } from '@/composables/useNotebookReorder'
 import { treeItemFocusKey, useTreeKeyboard } from '@/composables/useTreeKeyboard'
+import { useLayoutStore } from '@/stores/layout'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { usePaletteStore } from '@/stores/palette'
@@ -17,7 +18,10 @@ import NotebookDialog from './NotebookDialog.vue'
 import NotebookTreeItem from './NotebookTreeItem.vue'
 import SidebarSection from './SidebarSection.vue'
 
+/** Names the folded state kept on the device. */
+const sectionId = 'notebooks'
 const { t } = useI18n()
+const layout = useLayoutStore()
 const navigation = useNavigationStore()
 const palette = usePaletteStore()
 const notebooks = useNotebooksStore()
@@ -65,12 +69,14 @@ function onAction(key: string, id: string) {
 }
 
 function onSaved(id: string) {
+  // A notebook created from a folded section shows in the tree.
+  if (layout.isSectionCollapsed(sectionId)) layout.toggleSection(sectionId)
   if (!dialog.value.notebookId) navigation.show({ kind: 'notebook', id })
 }
 </script>
 
 <template>
-  <SidebarSection :title="t('notes.sidebar.notebooks')">
+  <SidebarSection :title="t('notes.sidebar.notebooks')" :collapse-id="sectionId">
     <template #action>
       <BaseIconButton :label="t('notes.sidebar.searchNotebooks')" @click="palette.show('/')">
         <Search class="size-4" aria-hidden="true" />
@@ -89,7 +95,6 @@ function onSaved(id: string) {
         <Plus class="size-4" aria-hidden="true" />
       </BaseIconButton>
     </template>
-    <ExportNotice :scopes="['notebook']" />
     <ul
       ref="treeRoot"
       role="tree"
@@ -110,19 +115,21 @@ function onSaved(id: string) {
     </ul>
     <p :id="hintId" class="sr-only">{{ t('notes.notebook.treeHint') }}</p>
     <p class="sr-only" role="status" data-testid="notebook-tree-status">{{ reorder.announcement.value }}</p>
-    <NotebookDialog
-      v-model:open="dialog.open"
-      :notebook-id="dialog.notebookId"
-      :parent-id="dialog.parentId"
-      @saved="onSaved"
-    />
-    <ConfirmDialog
-      v-model:open="deleting.open"
-      :title="t('notes.notebook.deleteTitle')"
-      :body="t('notes.notebook.deleteBody', { name: deletingName })"
-      :confirm-label="t('notes.confirm.delete')"
-      :cancel-label="t('notes.confirm.cancel')"
-      @confirm="deleting.id && notebooks.remove(deleting.id)"
-    />
   </SidebarSection>
+  <!-- Outside the section: the notice and the dialogs also show while it is folded. -->
+  <ExportNotice :scopes="['notebook']" />
+  <NotebookDialog
+    v-model:open="dialog.open"
+    :notebook-id="dialog.notebookId"
+    :parent-id="dialog.parentId"
+    @saved="onSaved"
+  />
+  <ConfirmDialog
+    v-model:open="deleting.open"
+    :title="t('notes.notebook.deleteTitle')"
+    :body="t('notes.notebook.deleteBody', { name: deletingName })"
+    :confirm-label="t('notes.confirm.delete')"
+    :cancel-label="t('notes.confirm.cancel')"
+    @confirm="deleting.id && notebooks.remove(deleting.id)"
+  />
 </template>

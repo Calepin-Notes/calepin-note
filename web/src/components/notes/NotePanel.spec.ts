@@ -12,6 +12,7 @@ import { useLocalDatabase } from '@/db/session'
 import { eventually, storedNote } from '@/test/library'
 import { stubScreen } from '@/test/media'
 import type { NoteSummary } from '@/helpers/note_summary'
+import { useEditorStore } from '@/stores/editor'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
@@ -309,4 +310,18 @@ test('a phone still tells that the note is in the trash', async () => {
   const wrapper = await openNote()
 
   expect(wrapper.text()).toContain('In the trash since')
+})
+
+test('the title and the fields follow the reading width and the split mode of the text', async () => {
+  const wrapper = await openNote()
+  const heading = wrapper.get('[data-testid="note-heading"]')
+  expect(heading.classes()).toContain('reading-medium')
+  expect(heading.classes()).not.toContain('reading-split')
+
+  useEditorStore().setPreference('readingWidth', 'narrow')
+  useEditorStore().setMode('split')
+  await wrapper.vm.$nextTick()
+
+  expect(heading.classes()).toContain('reading-narrow')
+  expect(heading.classes()).toContain('reading-split')
 })

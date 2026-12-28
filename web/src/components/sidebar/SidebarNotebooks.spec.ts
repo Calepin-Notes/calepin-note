@@ -244,3 +244,18 @@ test('the search button opens the palette on notebooks', async () => {
   expect(usePaletteStore().open).toBe(true)
   expect(usePaletteStore().initialQuery).toBe('/')
 })
+
+test('folds from its title like the other sections, and unfolds on a new notebook', async () => {
+  const wrapper = mountWithStores(SidebarNotebooks)
+  const title = wrapper.get('h2 button')
+
+  await title.trigger('click')
+  expect(title.attributes('aria-expanded')).toBe('false')
+
+  await wrapper.get('button[aria-label="New notebook"]').trigger('click')
+  await wrapper.get('dialog input').setValue('Ideas')
+  await dialogButton(wrapper, 'Create').trigger('click')
+
+  await eventually(() => expect(rowNames(wrapper)).toContain('Ideas'))
+  expect(title.attributes('aria-expanded')).toBe('true')
+})

@@ -8,6 +8,7 @@
       "error": "Sync error",
       "syncing": "Syncing…",
       "lastSynced": "Last synced: {date}",
+      "lastSyncedShort": "Last sync: {date}",
       "neverSynced": "Not synced yet",
       "syncNow": "Sync now",
       "retry": "Retry",

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { useId } from 'vue'
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { locales, isLocale, setLocale } from '@/i18n'
+import BaseSelect from './BaseSelect.vue'
 
 const { t, locale } = useI18n()
-const id = useId()
+const options = computed(() => locales.map((code) => ({ value: code, label: t(`common.languages.${code}`) })))
 
-function onChange(event: Event) {
-  const value = (event.target as HTMLSelectElement).value
+function choose(value: string) {
   if (isLocale(value)) {
     setLocale(value)
   }
@@ -16,16 +16,13 @@ function onChange(event: Event) {
 
 <template>
   <div class="flex items-center gap-2 text-sm">
-    <label :for="id" class="text-cocoa-soft">{{ t('common.language') }}</label>
-    <select
-      :id="id"
-      :value="locale"
-      class="min-h-7 pointer-coarse:min-h-11 rounded-control border border-outline bg-white px-2 text-cocoa"
-      @change="onChange"
-    >
-      <option v-for="code in locales" :key="code" :value="code">
-        {{ t(`common.languages.${code}`) }}
-      </option>
-    </select>
+    <span class="text-cocoa-soft" aria-hidden="true">{{ t('common.language') }}</span>
+    <BaseSelect
+      :model-value="locale"
+      :label="t('common.language')"
+      :options="options"
+      hide-label
+      @update:model-value="choose"
+    />
   </div>
 </template>
