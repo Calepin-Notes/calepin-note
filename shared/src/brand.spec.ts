@@ -225,7 +225,34 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test("keeps coral-deep at 3:1 or more on butter (icons, large text)", () => {
+  // Accent text only sits on the page and on cards. Elsewhere it gives way to cocoa: rows
+  // under the cursor (butter), highlights, table heads, inline code and alerts of a note.
+  test("keeps cocoa text at 4.5:1 on highlights and alerts", () => {
+    const ratios = (["cream", "white"] as const).flatMap((surface) => [
+      ...[0.45, 0.5, 0.55, 0.6].map((share) =>
+        contrastRatio(palette.cocoa, mixHex(palette.sun, palette[surface], share)),
+      ),
+      ...(["lavender", "mint", "sun", "coral"] as const).map((tint) =>
+        contrastRatio(palette.cocoa, mixHex(palette[tint], palette[surface], 0.18)),
+      ),
+    ]);
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test("keeps the left bar of the alerts at 3:1 on the page and on cards", () => {
+    const bars = [
+      palette.coral,
+      ...(["lavender", "mint", "sun"] as const).map((pastel) =>
+        mixHex(palette[pastel], palette.cocoa, 0.5),
+      ),
+    ];
+    const ratios = (["cream", "white"] as const).flatMap((surface) =>
+      bars.map((bar) => contrastRatio(bar, palette[surface])),
+    );
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
+  });
+
+  test("keeps coral-deep at 3:1 or more on butter (icons)", () => {
     expect(
       contrastRatio(palette["coral-deep"], palette.butter),
     ).toBeGreaterThanOrEqual(3);

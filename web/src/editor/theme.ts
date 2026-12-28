@@ -3,6 +3,10 @@ import { EditorView } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 import type { Extension } from '@codemirror/state'
 
+/** Left bar of an alert, as in the preview: half cocoa, a pastel alone is under 3:1 on the page. */
+const alertBar = (pastel: 'lavender' | 'mint' | 'sun') =>
+  `color-mix(in srgb, var(--color-${pastel}) 50%, var(--color-cocoa))`
+
 /**
  * Editor look, from the design tokens (CSS variables), so a future theme
  * only redefines variables (SPEC §8 bis).
@@ -67,12 +71,12 @@ const editorTheme = EditorView.theme({
   '.cm-cursor': { borderLeftColor: 'var(--color-coral)', marginLeft: '0' },
   '.cm-nowrap': { whiteSpace: 'pre' },
   '.cm-task-done': { textDecoration: 'line-through', color: 'var(--color-cocoa-soft)' },
-  '.cm-alert': { borderLeft: '4px solid var(--alert-color)', paddingLeft: '0.75rem' },
-  '.cm-alert-note': { '--alert-color': 'var(--color-lavender)' },
-  '.cm-alert-tip': { '--alert-color': 'var(--color-mint)' },
-  '.cm-alert-important': { '--alert-color': 'var(--color-lavender)' },
-  '.cm-alert-warning': { '--alert-color': 'var(--color-sun)' },
-  '.cm-alert-caution': { '--alert-color': 'var(--color-coral)' },
+  '.cm-alert': { borderLeft: '4px solid var(--alert-bar)', paddingLeft: '0.75rem' },
+  '.cm-alert-note': { '--alert-bar': alertBar('lavender') },
+  '.cm-alert-tip': { '--alert-bar': alertBar('mint') },
+  '.cm-alert-important': { '--alert-bar': alertBar('lavender') },
+  '.cm-alert-warning': { '--alert-bar': alertBar('sun') },
+  '.cm-alert-caution': { '--alert-bar': 'var(--color-coral)' },
   '.cm-code-copy': {
     marginLeft: '0.5rem',
     padding: '0.125rem',
@@ -101,6 +105,8 @@ const editorTheme = EditorView.theme({
     fontSize: '0.8rem',
   },
   '.cm-searchMatch': { backgroundColor: 'color-mix(in srgb, var(--color-sun) 50%, transparent)' },
+  // A match may hold links or keywords: accent text is under 4.5:1 on it in several themes.
+  '.cm-searchMatch, .cm-searchMatch *': { color: 'var(--color-cocoa)' },
 })
 
 const markdownHighlight = HighlightStyle.define([

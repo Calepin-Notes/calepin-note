@@ -109,6 +109,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 | Texte cocoa sur mint, lavender, rose, sun | > 9:1 | Tout texte |
 
 - Règle : 4,5:1 au minimum pour le texte courant, 3:1 pour le grand texte et les éléments graphiques.
+- Texte d'accent : `coral-deep` seulement sur cream et white. Sur les autres surfaces (butter, surlignage, alerte, en-tête de tableau, code en ligne), le lien ou le mot mis en avant est en `cocoa`, souligné ou en gras.
 - Les pastels et le jaune ne portent jamais de texte clair. Ils portent du texte cocoa ou rien.
 - Une information ne repose jamais sur la couleur seule : ajouter un libellé ou une icône (par exemple pour les statuts de note).
 - Proportions indicatives d'un écran : environ 70 % crème et blanc, 15 % beurre, 10 % pastels, 5 % corail.
