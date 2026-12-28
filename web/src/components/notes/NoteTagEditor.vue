@@ -85,7 +85,7 @@ async function submit() {
         :aria-expanded="expanded"
         :aria-controls="listId"
         :aria-activedescendant="highlighted >= 0 ? `${listId}-${highlighted}` : undefined"
-        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-outline bg-white px-3 text-sm"
+        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-control bg-white px-3 text-sm"
         @input="openList"
         @focus="listOpen = true"
         @blur="closeList"
@@ -107,7 +107,7 @@ async function submit() {
           :key="tag.id"
           role="option"
           :aria-selected="index === highlighted"
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral-deep hover:bg-butter"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral-deep hover:bg-hover"
           @mousedown.prevent="add(tag.name)"
         >
           #<BaseFuzzyText :text="tag.name" :query="query" />

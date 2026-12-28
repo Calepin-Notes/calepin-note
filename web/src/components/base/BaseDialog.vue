@@ -38,7 +38,7 @@ useModalDialog(dialog, {
   <dialog
     ref="dialog"
     :aria-labelledby="titleId"
-    class="m-auto rounded-card border border-outline bg-cream p-4 text-cocoa backdrop:bg-scrim/30"
+    class="m-auto rounded-card border border-outline bg-cream p-4 text-cocoa backdrop:bg-veil"
     :class="widths[props.size]"
   >
     <form v-if="open" method="dialog" class="flex flex-col gap-3" @submit.prevent>

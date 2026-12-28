@@ -35,7 +35,7 @@ const actions: Record<string, () => unknown> = {
   >
     <template #trigger>
       <span
-        class="flex size-8 items-center justify-center rounded-pill border border-outline bg-butter font-display text-sm font-bold text-cocoa"
+        class="flex size-8 items-center justify-center rounded-pill border border-control bg-butter font-display text-sm font-bold text-cocoa"
         aria-hidden="true"
         >{{ initial }}</span
       >

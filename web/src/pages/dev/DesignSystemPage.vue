@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CircleAlert, CircleCheck, Pin, Settings2, TriangleAlert } from 'lucide-vue-next'
 import { noteStatuses } from '@calepin/shared'
-import { lightColors, pastelTokens, statusTokens, type ThemeToken } from '@calepin/shared/brand'
+import { lightColors, overlayNames, pastelTokens, statusTokens } from '@calepin/shared/brand'
 import BaseRadioGroup from '@/components/base/BaseRadioGroup.vue'
 import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import { buildTag } from '@/helpers/entities'
@@ -40,7 +40,7 @@ const sample = ref('')
 const pinned = ref(false)
 const choice = ref('a')
 /** Swatches read the variables: they show the theme in use. */
-const themeTokens = Object.keys(lightColors) as ThemeToken[]
+const themeTokens = [...Object.keys(lightColors), ...overlayNames]
 const statusSamples = { danger: CircleAlert, success: CircleCheck, warning: TriangleAlert }
 const statusClasses = {
   danger: 'border-danger bg-danger-tint',

@@ -12,7 +12,7 @@ test('renders a primary button by default', () => {
 
 test('renders the secondary variant', () => {
   const wrapper = mount(BaseButton, { props: { variant: 'secondary' } })
-  expect(wrapper.classes()).toContain('border-cocoa-soft/75')
+  expect(wrapper.classes()).toContain('border-control')
 })
 
 test('is disabled and busy while loading', () => {
@@ -50,7 +50,7 @@ test('renders a RouterLink with the button look when given a route', async () =>
   expect(wrapper.attributes('href')).toBe('/')
   expect(wrapper.attributes('type')).toBeUndefined()
   expect(wrapper.classes()).toEqual(
-    expect.arrayContaining(['border-cocoa-soft/75', 'min-h-7', 'pointer-coarse:min-h-11', 'rounded-control'])
+    expect.arrayContaining(['border-control', 'min-h-7', 'pointer-coarse:min-h-11', 'rounded-control'])
   )
   expect(router.currentRoute.value.name).toBe('home')
 })

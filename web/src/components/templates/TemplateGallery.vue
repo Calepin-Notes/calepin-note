@@ -91,7 +91,7 @@ async function add(entry: CatalogTemplate): Promise<void> {
         :key="filter.key ?? 'all'"
         type="button"
         :aria-pressed="theme === filter.key"
-        class="min-h-7 pointer-coarse:min-h-11 rounded-pill border border-cocoa-soft/75 px-3 text-sm font-semibold text-cocoa hover:bg-butter aria-pressed:border-coral aria-pressed:bg-butter"
+        class="min-h-7 pointer-coarse:min-h-11 rounded-pill border border-control px-3 text-sm font-semibold text-cocoa hover:bg-hover aria-pressed:border-coral aria-pressed:bg-selected"
         @click="theme = filter.key"
       >
         {{ filter.label }}

@@ -47,7 +47,7 @@ defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.sel
       :maxlength="props.maxlength"
       :aria-invalid="props.error ? 'true' : undefined"
       :aria-describedby="props.error || props.hint ? `${id}-help` : undefined"
-      class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-outline bg-white px-2.5 text-ui pointer-coarse:text-base text-cocoa aria-[invalid=true]:border-danger"
+      class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-control bg-white px-2.5 text-ui pointer-coarse:text-base text-cocoa aria-[invalid=true]:border-danger"
     />
     <p
       v-if="props.error || props.hint"

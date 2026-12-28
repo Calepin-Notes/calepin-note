@@ -8,9 +8,12 @@ import {
   density,
   graphiteDarkColors,
   graphiteLightColors,
+  appearanceOf,
   isDarkTheme,
   isThemeFamily,
   lightColors,
+  overlayColors,
+  overlayNames,
   pastelTokens,
   statusTintShare,
   statusTokens,
@@ -24,7 +27,7 @@ import {
   themePalettes,
   type ThemePalette,
 } from "./brand.js";
-import { contrastRatio } from "./helpers/contrast.js";
+import { contrastRatio, relativeLuminance } from "./helpers/contrast.js";
 
 /** `color-mix(in srgb, <color> <share>, <base>)`, as the browser computes it. */
 function mixHex(color: string, base: string, share: number): string {
@@ -66,7 +69,9 @@ describe("brand", () => {
   test("names each desktop download after its system, without spaces", () => {
     expect(brand.desktopDownloads.macos).toMatch(/^[\w.-]+\.dmg$/);
     expect(brand.desktopDownloads.macosIntel).toMatch(/^[\w.-]+\.dmg$/);
-    expect(brand.desktopDownloads.macosIntel).not.toBe(brand.desktopDownloads.macos);
+    expect(brand.desktopDownloads.macosIntel).not.toBe(
+      brand.desktopDownloads.macos,
+    );
     expect(brand.desktopDownloads.windows).toMatch(/^[\w.-]+\.exe$/);
     expect(brand.desktopDownloads.appImage).toMatch(/^[\w.-]+\.AppImage$/);
     expect(brand.desktopDownloads.deb).toMatch(/^[\w.-]+\.deb$/);
@@ -190,7 +195,9 @@ describe("brand", () => {
   test("emits the dark variables from the dark palette", () => {
     const vars = themeCssVariables("dark");
     expect(Object.keys(vars)).toHaveLength(
-      Object.keys(darkColors).length + statusTokens.length,
+      Object.keys(darkColors).length +
+        statusTokens.length +
+        overlayNames.length,
     );
     expect(vars["--color-cream"]).toBe(darkColors.cream);
   });
@@ -203,6 +210,17 @@ describe("brand", () => {
         );
       }
     }
+  });
+
+  test("emits the overlays of each theme, with a thicker veil in the dark ones", () => {
+    expect(themeCssVariables("light")).toMatchObject({
+      "--color-control": "color-mix(in srgb, #6A5A3E 75%, transparent)",
+      "--color-hover": "color-mix(in srgb, #2A1F14 5%, transparent)",
+      "--color-veil": "color-mix(in srgb, #2A1F14 40%, transparent)",
+    });
+    expect(themeCssVariables("nord-dark")["--color-veil"]).toBe(
+      "color-mix(in srgb, #000000 70%, transparent)",
+    );
   });
 
   test("takes the browser chrome color of each theme from its page background", () => {
@@ -229,7 +247,76 @@ describe("brand", () => {
 /** Contrasts of the brief (4.5:1 for text, 3:1 for UI shapes), for each theme. */
 describe.each(themeNames)("%s theme contrast", (theme) => {
   const palette: ThemePalette = themePalettes[theme];
-  const surfaces = ["cream", "white", "butter"] as const;
+  const dark = isDarkTheme(theme);
+  const surfaces = ["cream", "panel", "white", "butter"] as const;
+  const overlays = overlayColors(appearanceOf(theme));
+  const step = (first: string, second: string) => contrastRatio(first, second);
+  /** An overlay as painted on a color. */
+  const over = (name: keyof typeof overlays, behind: string) =>
+    mixHex(palette[overlays[name].token], behind, overlays[name].share);
+
+  // Sidebar (butter), note list (panel), editor (white): issue #315.
+  test("keeps a step between the three columns", () => {
+    expect(step(palette.butter, palette.panel)).toBeGreaterThanOrEqual(1.05);
+    expect(step(palette.panel, palette.white)).toBeGreaterThanOrEqual(1.05);
+    expect(step(palette.butter, palette.white)).toBeGreaterThanOrEqual(1.05);
+  });
+
+  test("stacks the surfaces in the order of its appearance, white above the page", () => {
+    const order = dark
+      ? (["panel", "white", "butter"] as const)
+      : (["butter", "panel", "white"] as const);
+    const lightness = order.map((token) => relativeLuminance(palette[token]));
+    expect(lightness).toEqual([...lightness].sort((a, b) => a - b));
+    // Calepin's cream is the identity's page, 1.03:1 from white; the note list has its own tone.
+    expect(relativeLuminance(palette.white)).toBeGreaterThan(
+      relativeLuminance(palette.cream),
+    );
+    expect(step(palette.cream, palette.white)).toBeGreaterThanOrEqual(
+      theme === "light" ? 1.03 : 1.05,
+    );
+  });
+
+  test("shows the row under the cursor on every surface, text included", () => {
+    for (const surface of surfaces) {
+      const hovered = over("hover", palette[surface]);
+      expect(step(hovered, palette[surface])).toBeGreaterThanOrEqual(1.07);
+      expect(contrastRatio(palette.cocoa, hovered)).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(palette["cocoa-soft"], hovered),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrastRatio(palette["coral-deep"], hovered),
+      ).toBeGreaterThanOrEqual(3);
+    }
+    // Destructive items of a menu.
+    expect(
+      contrastRatio(palette.danger, over("hover", palette.white)),
+    ).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test("tells the selected row from the others, the one under the cursor included", () => {
+    for (const surface of ["butter", "panel"] as const) {
+      expect(step(palette.selected, palette[surface])).toBeGreaterThanOrEqual(
+        1.15,
+      );
+      expect(
+        step(palette.selected, over("hover", palette[surface])),
+      ).toBeGreaterThanOrEqual(1.05);
+    }
+  });
+
+  // cocoa and cocoa-soft keep 4.5:1 on it, and coral-deep 3:1: tests of the selected row, below.
+  test("shows the text selected in the editor", () => {
+    expect(step(palette.selected, palette.white)).toBeGreaterThanOrEqual(1.25);
+  });
+
+  test("veils what is behind a dialog", () => {
+    const page = over("veil", palette.cream);
+    const text = over("veil", palette.cocoa);
+    if (dark) expect(contrastRatio(text, page)).toBeLessThan(3);
+    else expect(step(page, palette.cream)).toBeGreaterThanOrEqual(1.8);
+  });
 
   test.each(["cocoa", "cocoa-soft"] as const)(
     "keeps %s text at 4.5:1 on every surface",
@@ -250,7 +337,7 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
   });
 
   test("keeps coral-deep text at 4.5:1 on the page and on cards", () => {
-    const ratios = (["cream", "white"] as const).map((surface) =>
+    const ratios = (["cream", "panel", "white"] as const).map((surface) =>
       contrastRatio(palette["coral-deep"], palette[surface]),
     );
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
@@ -261,10 +348,16 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
   test("keeps cocoa text at 4.5:1 on highlights and alerts", () => {
     const ratios = (["cream", "white"] as const).flatMap((surface) => [
       ...[0.45, 0.5, 0.55, 0.6].map((share) =>
-        contrastRatio(palette.cocoa, mixHex(palette.sun, palette[surface], share)),
+        contrastRatio(
+          palette.cocoa,
+          mixHex(palette.sun, palette[surface], share),
+        ),
       ),
       ...(["lavender", "mint", "sun", "coral"] as const).map((tint) =>
-        contrastRatio(palette.cocoa, mixHex(palette[tint], palette[surface], 0.18)),
+        contrastRatio(
+          palette.cocoa,
+          mixHex(palette[tint], palette[surface], 0.18),
+        ),
       ),
     ]);
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
@@ -296,12 +389,15 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test.each(statusTokens)("keeps %s text at 4.5:1 on every surface", (status) => {
-    const ratios = surfaces.map((surface) =>
-      contrastRatio(palette[status], palette[surface]),
-    );
-    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
-  });
+  test.each(statusTokens)(
+    "keeps %s text at 4.5:1 on every surface",
+    (status) => {
+      const ratios = surfaces.map((surface) =>
+        contrastRatio(palette[status], palette[surface]),
+      );
+      expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 
   // Alerts, badges and diff lines: cocoa text, with the status in the icon and the border.
   test.each(statusTokens)(
@@ -379,13 +475,10 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     },
   );
 
-  // Secondary buttons: 75% cocoa-soft border, the only thing that draws them where `white` is the page's color.
-  test("keeps the border of secondary buttons at 3:1 on every surface", () => {
+  // Fields, secondary buttons and other controls: the border alone draws them where their fill is the surface's.
+  test("keeps the border of fields and controls at 3:1 on every surface", () => {
     const ratios = surfaces.map((surface) =>
-      contrastRatio(
-        mixHex(palette["cocoa-soft"], palette[surface], 0.75),
-        palette[surface],
-      ),
+      contrastRatio(over("control", palette[surface]), palette[surface]),
     );
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
   });

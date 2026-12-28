@@ -91,7 +91,7 @@ function onDragStart(event: DragEvent) {
   <li
     class="relative flex gap-1 border-b border-outline py-2 pr-3 transition-colors"
     :class="[
-      props.active ? 'bg-selected' : 'hover:bg-butter',
+      props.active ? 'bg-selected' : 'hover:bg-hover',
       props.selectable ? 'pl-1' : 'pl-3',
       { 'agent-blink': props.blinking },
     ]"

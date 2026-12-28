@@ -21,7 +21,7 @@ const { t } = useI18n()
 <template>
   <div
     class="flex min-h-7 pointer-coarse:min-h-11 items-center gap-0.5 rounded-control pr-0.5 transition-colors"
-    :class="props.active ? 'bg-selected text-cocoa' : 'text-cocoa hover:bg-selected/50'"
+    :class="props.active ? 'bg-selected text-cocoa' : 'text-cocoa hover:bg-hover'"
   >
     <slot name="before" />
     <button

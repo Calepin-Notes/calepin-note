@@ -53,7 +53,7 @@ function buildTooltip(view: EditorView, target: Target): HTMLElement {
     button.dataset.choice = choice
     button.setAttribute('aria-pressed', String(current === choice))
     button.className =
-      'min-h-7 pointer-coarse:min-h-11 cursor-pointer rounded-control px-2 hover:bg-butter aria-pressed:bg-selected aria-pressed:font-semibold'
+      'min-h-7 pointer-coarse:min-h-11 cursor-pointer rounded-control px-2 hover:bg-hover aria-pressed:bg-selected aria-pressed:font-semibold'
     // Keep the editor's selection and focus while clicking.
     button.addEventListener('mousedown', (event) => event.preventDefault())
     button.addEventListener('click', () => {

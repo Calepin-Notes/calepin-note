@@ -293,7 +293,7 @@ function choiceButton(view: EditorView, link: PastedLink, format: LinkFormat): H
   // No title to offer once the lookup came back empty.
   button.disabled = format === 'titled' && !link.pending && link.label === null
   button.className =
-    'min-h-7 pointer-coarse:min-h-11 cursor-pointer rounded-control px-2 hover:bg-butter aria-pressed:bg-selected aria-pressed:font-semibold disabled:cursor-not-allowed disabled:opacity-60'
+    'min-h-7 pointer-coarse:min-h-11 cursor-pointer rounded-control px-2 hover:bg-hover aria-pressed:bg-selected aria-pressed:font-semibold disabled:cursor-not-allowed disabled:opacity-60'
   // Keep the editor's selection and focus while clicking.
   button.addEventListener('mousedown', (event) => event.preventDefault())
   button.addEventListener('click', () => {

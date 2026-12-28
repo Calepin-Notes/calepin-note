@@ -49,7 +49,7 @@ function describe(entry: ActivityEntry): string {
       <li v-for="entry in lines" :key="entry.id">
         <button
           type="button"
-          class="flex min-h-7 pointer-coarse:min-h-11 w-full min-w-0 items-center gap-1.5 rounded-control pl-1.5 text-left text-xs transition-colors hover:bg-selected/50 disabled:cursor-default"
+          class="flex min-h-7 pointer-coarse:min-h-11 w-full min-w-0 items-center gap-1.5 rounded-control pl-1.5 text-left text-xs transition-colors hover:bg-hover disabled:cursor-default"
           :disabled="entry.noteTitle === null"
           @click="entry.noteId && navigation.open(entry.noteId)"
         >

@@ -29,11 +29,11 @@ const name = useId()
     <legend class="mb-1 text-xs font-semibold text-cocoa-soft" :class="{ 'sr-only': props.hideLegend }">
       {{ props.legend }}
     </legend>
-    <div class="flex flex-wrap gap-1 rounded-control border border-outline bg-white p-0.5 self-start">
+    <div class="flex flex-wrap gap-1 rounded-control border border-control bg-white p-0.5 self-start">
       <label
         v-for="option in props.options"
         :key="option.value"
-        class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-ui font-semibold text-cocoa-soft transition-colors hover:text-cocoa has-checked:bg-butter has-checked:text-cocoa has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-coral-deep"
+        class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-ui font-semibold text-cocoa-soft transition-colors hover:text-cocoa has-checked:bg-selected has-checked:text-cocoa has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-coral-deep"
         :class="{ 'cursor-not-allowed opacity-60': props.disabled }"
       >
         <input v-model="model" type="radio" class="sr-only" :name="name" :value="option.value" />

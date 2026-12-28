@@ -31,7 +31,7 @@ const variants: Record<NonNullable<Props['variant']>, string> = {
   // Hover keeps the fill under the text (a lighter fill drops below WCAG AA, 4.13:1) and adds an inner ring.
   primary: 'bg-coral-deep text-cream hover:inset-ring-2 hover:inset-ring-white/35',
   // Its fill can be the page's own color (Nord, Solarized…): the border alone draws it, at 3:1 or more (brand.spec.ts).
-  secondary: 'bg-white text-cocoa border border-cocoa-soft/75 hover:bg-butter',
+  secondary: 'bg-white text-cocoa border border-control hover:bg-hover',
 }
 </script>
 

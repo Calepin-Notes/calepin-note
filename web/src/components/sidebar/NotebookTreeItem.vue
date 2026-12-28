@@ -95,7 +95,7 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
             v-if="hasChildren"
             type="button"
             tabindex="-1"
-            class="relative inline-flex size-5 shrink-0 items-center justify-center rounded-tile text-cocoa-soft before:absolute before:-inset-1 hover:bg-white pointer-coarse:size-8 pointer-coarse:before:-inset-1.5"
+            class="relative inline-flex size-5 shrink-0 items-center justify-center rounded-tile text-cocoa-soft before:absolute before:-inset-1 hover:bg-hover pointer-coarse:size-8 pointer-coarse:before:-inset-1.5"
             :aria-label="
               expanded
                 ? t('notes.notebook.collapse', { name: notebook.name })
