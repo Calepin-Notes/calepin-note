@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import BaseNotice from '@/components/base/BaseNotice.vue'
 
 /**
  * A short message of a desktop app's plugin (`api.ui.notify`), or the news
@@ -20,13 +21,5 @@ const text = computed(() => {
 </script>
 
 <template>
-  <!-- Always rendered: a live region must exist before its text changes. -->
-  <p
-    role="status"
-    class="pointer-events-none fixed bottom-14 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-control px-3 py-1 text-ui shadow-float"
-    :class="text ? 'bg-cocoa text-cream' : 'sr-only'"
-    data-testid="plugin-notice"
-  >
-    {{ text }}
-  </p>
+  <BaseNotice :text="text" level="middle" data-testid="plugin-notice" />
 </template>

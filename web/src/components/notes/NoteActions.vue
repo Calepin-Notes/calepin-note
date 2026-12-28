@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Note } from '@calepin/shared'
 import { useExport } from '@/composables/useExport'
@@ -10,11 +10,13 @@ import { useEditorStore } from '@/stores/editor'
 import { useExportsStore } from '@/stores/exports'
 import { useNotesStore } from '@/stores/notes'
 import { useSharesStore } from '@/stores/shares'
+import { useTrashStore } from '@/stores/trash'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseMenu, { type MenuItem } from '@/components/base/BaseMenu.vue'
 import { useCopy } from '@/composables/useCopy'
 import { canShareNote } from '@/helpers/shared_notes'
+import { focusMainIfLost } from '@/helpers/skip_link'
 import { pluginNote } from '@/helpers/plugin_contributions'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import { useLibraryStore } from '@/stores/library'
@@ -41,6 +43,7 @@ const exports = useExportsStore()
 const shares = useSharesStore()
 const plugins = usePluginRegistryStore()
 const library = useLibraryStore()
+const trash = useTrashStore()
 const { duplicateNote, restoreNotes } = useNoteActions()
 const { exportNote } = useExport()
 const { saveNoteAsTemplate } = useNoteTemplates()
@@ -86,6 +89,12 @@ const items = computed<MenuItem[]>(() =>
       ]
 )
 
+async function moveToTrash(): Promise<void> {
+  await trash.trash([props.note.id])
+  await nextTick()
+  focusMainIfLost()
+}
+
 const actions: Record<string, () => unknown> = {
   restore: () => restoreNotes([props.note.id]),
   deleteForever: () => (confirmDelete.value = true),
@@ -96,7 +105,7 @@ const actions: Record<string, () => unknown> = {
   saveAsTemplate: () => saveNoteAsTemplate(props.note.id),
   exportMarkdown: () => exportNote(props.note.id, 'markdown'),
   exportHtml: () => exportNote(props.note.id, 'html'),
-  trash: () => notes.trash([props.note.id]),
+  trash: moveToTrash,
   copyId: () => copyId(props.note.id),
 }
 
