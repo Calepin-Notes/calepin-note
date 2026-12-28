@@ -151,7 +151,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Cartes : fond blanc, bordure de 1 px en outline, rayon de 12 px. Pas d'ombre ; menus et infobulles flottants avec une ombre légère.
 - Mise en page : trois colonnes accolées (barre latérale, liste, éditeur) séparées par un filet de 1 px.
 - Ligne sélectionnée (barre latérale, liste de notes) : fond `selected`.
-- Boutons : rayon de 7 px, 28 px de haut. Principal : fond coral-deep, texte cream. Secondaire : fond blanc, bordure outline, texte cocoa.
+- Boutons : rayon de 7 px, 28 px de haut. Principal : fond coral-deep, texte cream. Secondaire : fond blanc, bordure cocoa-soft à 75 % (3:1 au minimum dans tous les thèmes : le fond blanc s'y confond parfois avec la page), texte cocoa. Curseur en main sur tout bouton actif.
 - Tuiles pastel : petite pastille, rayon de 6 px, fond pastel, placé à gauche du titre d'une note ou d'un carnet.
 - Badges : pilule, texte mono de 11 px, fond butter et texte cocoa, ou fond cocoa et texte cream pour la mise en avant.
 - Icônes : au trait, extrémités arrondies, épaisseur de 2 px, couleur cocoa. Jamais d'emoji.

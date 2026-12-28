@@ -118,7 +118,7 @@ defineExpose({ show })
       :class="
         props.variant === 'icon'
           ? 'size-7 pointer-coarse:size-11'
-          : 'h-7 pointer-coarse:h-11 gap-1 border border-outline px-2 text-xs font-medium'
+          : 'h-7 pointer-coarse:h-11 gap-1 border border-cocoa-soft/75 px-2 text-xs font-medium'
       "
       @click="toggle()"
       @keydown.down="onTriggerArrow"

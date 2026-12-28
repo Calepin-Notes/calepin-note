@@ -266,6 +266,17 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     },
   );
 
+  // Secondary buttons: 75% cocoa-soft border, the only thing that draws them where `white` is the page's color.
+  test("keeps the border of secondary buttons at 3:1 on every surface", () => {
+    const ratios = surfaces.map((surface) =>
+      contrastRatio(
+        mixHex(palette["cocoa-soft"], palette[surface], 0.75),
+        palette[surface],
+      ),
+    );
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
+  });
+
   test("keeps coral at 3:1 against the page (focus ring, selection)", () => {
     expect(contrastRatio(palette.coral, palette.cream)).toBeGreaterThanOrEqual(
       3,
