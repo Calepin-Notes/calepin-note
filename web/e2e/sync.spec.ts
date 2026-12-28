@@ -52,6 +52,22 @@ async function noteAction(page: Page, name: string): Promise<void> {
   await page.getByRole('menuitem', { name }).click()
 }
 
+test('the sidebar shows the last sync whole, in English and in French', async ({ page }) => {
+  // An account of its own: the language is kept on the account.
+  await signUp(page, 'sync-line')
+  await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+  const detail = page.getByTestId('sync-state').locator('xpath=following-sibling::span')
+  const cutBy = () => detail.evaluate((element) => element.scrollWidth - element.clientWidth)
+
+  await expect(detail).toContainText(/\d{1,2}:\d{2}/)
+  expect(await cutBy()).toBe(0)
+
+  await page.getByLabel('Language').selectOption('fr')
+  await expect(syncState(page)).toHaveText('Synchronisé', syncTimeout)
+  await expect(detail).toContainText(/\d{1,2}:\d{2}/)
+  expect(await cutBy()).toBe(0)
+})
+
 test('shows pending changes, then synced, and the edit survives a reload and reaches another device', async ({
   browser,
 }) => {
@@ -61,7 +77,7 @@ test('shows pending changes, then synced, and the edit survives a reload and rea
 
   await expect(syncState(page)).toHaveText(/pending change/)
   await expect(syncState(page)).toHaveText('Synced', syncTimeout)
-  await expect(page.getByTestId('sync-indicator')).toContainText('Last synced:')
+  await expect(page.getByTestId('sync-indicator')).toContainText('Last sync:')
   await page.reload()
   await noteList(page).getByRole('button', { name: 'Synced note' }).click()
   await expect(content(page)).toHaveText('Written here')
@@ -240,7 +256,9 @@ test('a device whose browser reports offline while the server answers keeps the 
   })
   const page = await context.newPage()
   const inbox = page.getByRole('tree', { name: 'Notebooks' }).getByRole('treeitem', { name: /^Inbox\b/ })
-  const pulled = page.waitForResponse((response) => response.url().includes('/api/sync/pull') && response.ok())
+  const pulled = page.waitForResponse(
+    (response) => response.url().includes('/api/sync/pull') && response.ok()
+  )
   await signIn(page, email, { goto: true })
   await pulled
   await expect(syncState(page)).toHaveText('Synced', syncTimeout)
