@@ -1,7 +1,7 @@
 import type { Locale } from '../links'
 import { frenchSpacing } from './typography'
 
-/** Drawing of a feature, picked by `components/FeatureIcon.astro`. */
+/** Drawing of a feature or of a template, picked by `components/FeatureIcon.astro`. */
 export type FeatureIconName =
   | 'templates'
   | 'notebooks'
@@ -11,6 +11,11 @@ export type FeatureIconName =
   | 'statistics'
   | 'presentation'
   | 'plugins'
+  | 'context'
+  | 'plan'
+  | 'research'
+  | 'handoff'
+  | 'task'
 
 /**
  * Texts of the site, per locale. `{name}` and `{macos}` are replaced by the

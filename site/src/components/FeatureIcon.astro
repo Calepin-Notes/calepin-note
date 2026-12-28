@@ -1,8 +1,13 @@
 ---
 import {
   ArrowDownUp,
+  Bot,
   ChartColumn,
+  Compass,
+  Handshake,
   LayoutTemplate,
+  ListChecks,
+  Microscope,
   NotebookTabs,
   Presentation,
   Puzzle,
@@ -26,6 +31,11 @@ const icons = {
   statistics: ChartColumn,
   presentation: Presentation,
   plugins: Puzzle,
+  context: Compass,
+  plan: ListChecks,
+  research: Microscope,
+  handoff: Handshake,
+  task: Bot,
 } satisfies Record<FeatureIconName, unknown>
 
 const { name, class: background } = Astro.props
