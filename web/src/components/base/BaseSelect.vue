@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { nextTick, ref, useId } from 'vue'
+import { ChevronDown } from 'lucide-vue-next'
 
 export interface SelectOption {
   value: string
@@ -41,18 +42,25 @@ async function onChange(event: Event) {
     <label :for="id" class="text-xs font-semibold text-cocoa-soft" :class="{ 'sr-only': props.hideLabel }">{{
       props.label
     }}</label>
-    <select
-      :id="id"
-      ref="select"
-      :value="model"
-      :disabled="props.disabled"
-      class="min-h-7 pointer-coarse:min-h-11 min-w-0 rounded-control border border-outline bg-white px-2.5 text-ui text-cocoa outline-none focus:border-coral disabled:cursor-not-allowed disabled:opacity-60"
-      @change="onChange"
-    >
-      <option v-if="props.placeholder" value="" disabled>{{ props.placeholder }}</option>
-      <option v-for="option in props.options" :key="option.value" :value="option.value">
-        {{ option.label }}
-      </option>
-    </select>
+    <!-- The browser's own arrow and padding give way to those of BaseSearchSelect. -->
+    <div class="relative flex min-w-0">
+      <select
+        :id="id"
+        ref="select"
+        :value="model"
+        :disabled="props.disabled"
+        class="peer min-h-7 pointer-coarse:min-h-11 w-full min-w-0 appearance-none truncate rounded-control border border-outline bg-white pr-8 pl-2.5 text-ui text-cocoa outline-none focus:border-coral disabled:cursor-not-allowed disabled:opacity-60"
+        @change="onChange"
+      >
+        <option v-if="props.placeholder" value="" disabled>{{ props.placeholder }}</option>
+        <option v-for="option in props.options" :key="option.value" :value="option.value">
+          {{ option.label }}
+        </option>
+      </select>
+      <ChevronDown
+        class="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-cocoa-soft peer-disabled:opacity-60"
+        aria-hidden="true"
+      />
+    </div>
   </div>
 </template>
