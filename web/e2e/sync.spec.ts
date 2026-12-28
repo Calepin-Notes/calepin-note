@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { signIn, signOut, signUp } from './session'
+import { accountButton, signIn, signOut, signUp } from './session'
 
 let email: string
 
@@ -54,7 +54,7 @@ async function noteAction(page: Page, name: string): Promise<void> {
 
 test('the sidebar shows the last sync whole, in English and in French', async ({ page }) => {
   // An account of its own: the language is kept on the account.
-  await signUp(page, 'sync-line')
+  const email = await signUp(page, 'sync-line')
   await expect(syncState(page)).toHaveText('Synced', syncTimeout)
   const detail = page.getByTestId('sync-state').locator('xpath=following-sibling::span')
   const cutBy = () => detail.evaluate((element) => element.scrollWidth - element.clientWidth)
@@ -62,7 +62,8 @@ test('the sidebar shows the last sync whole, in English and in French', async ({
   await expect(detail).toContainText(/\d{1,2}:\d{2}/)
   expect(await cutBy()).toBe(0)
 
-  await page.getByLabel('Language').selectOption('fr')
+  await accountButton(page, email).click()
+  await page.getByRole('menuitemradio', { name: 'Français' }).click()
   await expect(syncState(page)).toHaveText('Synchronisé', syncTimeout)
   await expect(detail).toContainText(/\d{1,2}:\d{2}/)
   expect(await cutBy()).toBe(0)
@@ -219,7 +220,7 @@ test('signing in as another account in a second tab stops the first one, without
   const second = await first.context().newPage()
   await refusePush(second)
   await second.goto('/')
-  await expect(second.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(accountButton(second, email)).toBeVisible()
   await signOut(second)
   await expect(first).toHaveURL(/\/login/)
   await signIn(second, otherEmail)

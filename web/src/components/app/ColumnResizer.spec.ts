@@ -15,6 +15,13 @@ test('is an accessible separator', () => {
   expect(separator.attributes('aria-valuenow')).toBe('256')
 })
 
+test('shows a grip that screen readers skip, and says what it does on hover', () => {
+  const wrapper = mount(ColumnResizer, { props })
+
+  expect(wrapper.get('[data-testid="column-grip"]').attributes('aria-hidden')).toBe('true')
+  expect(wrapper.attributes('title')).toBe('Resize sidebar')
+})
+
 test('resizes with the arrow keys', async () => {
   const wrapper = mount(ColumnResizer, { props })
 

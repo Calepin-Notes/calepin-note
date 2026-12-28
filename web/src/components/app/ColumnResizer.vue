@@ -6,6 +6,13 @@ interface Props {
   max: number
 }
 
+/**
+ * Line between two columns, with a grip that shows it can be dragged. The
+ * line stays 1px wide in the layout: `before` is the mouse target, shifted to
+ * the right to leave the left column's scrollbar free, and `after` the
+ * thicker line of the active state. On a touch screen the 44px target is on
+ * the grip only: over the full height it would take taps from the lists.
+ */
 const props = defineProps<Props>()
 const emit = defineEmits<{ resize: [width: number] }>()
 const KEY_STEP = 16
@@ -58,12 +65,18 @@ function resizeBy(step: number) {
     :aria-valuenow="props.width"
     :aria-valuemin="props.min"
     :aria-valuemax="props.max"
-    class="relative hidden w-px shrink-0 cursor-col-resize touch-none items-stretch justify-center bg-outline transition-colors before:absolute before:inset-y-0 before:-inset-x-1 before:z-10 hover:bg-coral focus-visible:bg-coral md:flex"
+    :title="props.label"
+    class="group relative hidden w-px shrink-0 cursor-col-resize touch-none items-center justify-center bg-outline select-none before:absolute before:inset-y-0 before:-right-2 before:-left-0.5 before:z-10 after:absolute after:inset-y-0 after:-inset-x-px after:z-10 after:transition-colors hover:after:bg-coral-deep focus-visible:after:bg-coral-deep active:after:bg-coral-deep md:flex"
     @pointerdown="startDrag"
     @keydown.left.prevent="resizeBy(-KEY_STEP)"
     @keydown.right.prevent="resizeBy(KEY_STEP)"
     @keydown.home.prevent="resizeBy(props.min - props.width)"
     @keydown.end.prevent="resizeBy(props.max - props.width)"
   >
+    <span
+      aria-hidden="true"
+      data-testid="column-grip"
+      class="relative z-20 h-8 w-1 shrink-0 rounded-pill bg-cocoa-soft transition-colors group-hover:bg-coral-deep group-focus-visible:bg-coral-deep group-active:bg-coral-deep pointer-coarse:before:absolute pointer-coarse:before:-inset-x-5 pointer-coarse:before:-inset-y-1.5"
+    ></span>
   </div>
 </template>
