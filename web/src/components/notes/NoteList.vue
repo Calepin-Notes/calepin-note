@@ -34,7 +34,7 @@ const shares = useSharesStore()
 const agents = useAgentsStore()
 const library = useLibraryStore()
 const search = useSearchStore()
-const { newNote, emptyTrash } = useNoteActions()
+const { createNote, emptyTrash } = useNoteActions()
 const confirmEmptyTrash = ref(false)
 /** Empty-list message of the views that have their own. */
 const emptyKeys: Partial<Record<NoteView['kind'], string>> = {
@@ -118,7 +118,11 @@ function dragNotesFor(id: string): DraggedNote[] {
 
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
-    <NoteListToolbar class="px-3 pb-2 max-md:px-2" @create="newNote" @empty-trash="confirmEmptyTrash = true">
+    <NoteListToolbar
+      class="px-3 pb-2 max-md:px-2"
+      @create="createNote"
+      @empty-trash="confirmEmptyTrash = true"
+    >
       <template #start><slot name="header-start" /></template>
     </NoteListToolbar>
     <NoteBulkBar v-if="checkedCount > 0 && !isPhone" class="mx-2 mb-2" />
