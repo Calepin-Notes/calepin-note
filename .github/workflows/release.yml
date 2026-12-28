@@ -190,6 +190,19 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
       - run: pnpm install --frozen-lockfile
+      # Tauri reads the notarization key from a file. Without the secret
+      # nothing is written, and the app only gets an ad hoc signature.
+      - name: Write the Apple notarization key
+        if: startsWith(matrix.system, 'macos')
+        env:
+          PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: |
+          if [ -z "$PRIVATE_KEY" ]; then
+            echo "::warning::APPLE_API_PRIVATE_KEY is not set: macOS will block the first launch (docs/release.md)"
+            exit 0
+          fi
+          (umask 077 && printf '%s\n' "$PRIVATE_KEY" > "$RUNNER_TEMP/apple_api_key.p8")
+          echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/apple_api_key.p8" >> "$GITHUB_ENV"
       - name: Build the installers
         run: pnpm desktop:build ${{ matrix.target && format('--target {0}', matrix.target) }}
         env:
@@ -201,6 +214,27 @@ jobs:
           DESKTOP_UPDATE_PUBLIC_KEY: ${{ vars.DESKTOP_UPDATE_PUBLIC_KEY }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Developer ID signature and notarization (docs/release.md), for the
+          # macOS runners only. None of them: ad hoc signature; only some: the build stops.
+          APPLE_CERTIFICATE: ${{ startsWith(matrix.system, 'macos') && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ startsWith(matrix.system, 'macos') && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_API_ISSUER: ${{ startsWith(matrix.system, 'macos') && secrets.APPLE_API_ISSUER || '' }}
+          APPLE_API_KEY: ${{ startsWith(matrix.system, 'macos') && secrets.APPLE_API_KEY || '' }}
+      - name: Check that macOS accepts the app
+        if: startsWith(matrix.system, 'macos')
+        run: |
+          if [ -z "${APPLE_API_KEY_PATH:-}" ]; then
+            echo "::notice::Ad hoc signature: not checked"
+            exit 0
+          fi
+          rm -f "$APPLE_API_KEY_PATH"
+          # The app as users get it: inside the disk image.
+          volume="$RUNNER_TEMP/volume"
+          hdiutil attach -nobrowse -readonly -mountpoint "$volume" desktop/src-tauri/target/*/release/bundle/dmg/*.dmg
+          codesign --verify --deep --strict --verbose=2 "$volume"/*.app
+          xcrun stapler validate "$volume"/*.app
+          spctl --assess --type execute --verbose=4 "$volume"/*.app
+          hdiutil detach "$volume"
       - uses: actions/upload-artifact@v4
         with:
           name: desktop-${{ matrix.system }}
@@ -268,8 +302,8 @@ jobs:
           PREVIOUS="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')"
           {
             echo "Installers below: \`_aarch64.dmg\` (Apple silicon) or \`_x64.dmg\` (Intel) for macOS, \`-setup.exe\` for Windows,"
-            echo "\`.AppImage\` or \`.deb\` for Linux. The app is not signed yet:"
-            echo "first launch explained in [docs/desktop-release.md](https://github.com/$GH_REPO/blob/$TAG/docs/desktop-release.md#2-installer-lapplication-à-envoyer-aux-testeurs)."
+            echo "\`.AppImage\` or \`.deb\` for Linux."
+            echo "If your system blocks the first launch: [docs/desktop-release.md](https://github.com/$GH_REPO/blob/$TAG/docs/desktop-release.md#2-installer-lapplication-à-envoyer-aux-testeurs)."
             echo
             node scripts/release_notes.mjs "$PREVIOUS" "$TAG" "$TAG"
           } > notes.md

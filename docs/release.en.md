@@ -82,6 +82,30 @@ The command asks for a password and writes two files. Add, at **repository** lev
 
 Without these settings the release is published as usual, but the apps do not update themselves. With only one of the two keys, the build stops. The first version published with the key is installed by hand; the next ones arrive on their own.
 
+### Apple signature (macOS)
+
+Without it, macOS blocks the first launch of the downloaded app ("Apple could not verify…"). It takes a paid account in the [Apple Developer Program](https://developer.apple.com/programs/); a free account cannot notarize. With an individual enrollment, the signature carries your legal name, which anyone can read in the app.
+
+1. **Certificate**, on your Mac, as the *Account Holder*:
+   - Keychain Access › Certificate Assistant › **Request a Certificate From a Certificate Authority**, saved to disk;
+   - [Certificates, IDs & Profiles](https://developer.apple.com/account/resources/certificates/list) › **+** › **Developer ID Application**, with that file; download the `.cer` and open it;
+   - Keychain Access › login › **My Certificates**: right-click "Developer ID Application: …" › Export, as a `.p12`, with a password;
+   - copy it as base64: `openssl base64 -A -in certificate.p12 | pbcopy`.
+2. **Notarization key**: [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) › Users and Access › Integrations › **team** keys, **Developer** role. Note the *Issuer ID* and the *Key ID*, then download the `.p8` (possible only once).
+3. Add these five secrets at **repository** level:
+
+| Name | Type | Value |
+| --- | --- | --- |
+| `APPLE_CERTIFICATE` | secret | The `.p12` as base64. |
+| `APPLE_CERTIFICATE_PASSWORD` | secret | The password chosen when exporting. |
+| `APPLE_API_ISSUER` | secret | The *Issuer ID*. |
+| `APPLE_API_KEY` | secret | The *Key ID*. |
+| `APPLE_API_PRIVATE_KEY` | secret | Content of the `.p8` file, `BEGIN` and `END` lines included. |
+
+Keep a copy of the `.p12`, its password and the `.p8` outside GitHub (password manager).
+
+Both `.dmg` are then signed and the app notarized; the `desktop` job then checks that macOS accepts it, otherwise the release stops. With none of these secrets, the signature stays ad hoc and the release is published as before. With only some of them, the build stops and names what is missing (`APPLE_API_KEY_PATH` stands for the `APPLE_API_PRIVATE_KEY` secret). Notarization usually takes a few minutes, sometimes much longer for a new account: if the job times out, run it again.
+
 ## 2. Releasing
 
 1. Merge into `main` everything that should ship, with its changelog and its news: an entry in `web/src/whats_new/releases.ts`, numbered as the version to come, with its date and 2 to 5 short sentences in French and English, written for the users. The app announces it once after the update. An entry numbered higher than the version released stays hidden.

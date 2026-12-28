@@ -2,7 +2,7 @@
 
 Cette procédure produit le `.dmg` de l'application de bureau, le met en ligne et donne aux testeurs ce qu'il faut pour l'installer. English version: [`desktop-release.en.md`](desktop-release.en.md).
 
-L'application n'est **ni signée ni notarisée** : il n'y a pas encore de compte Apple Developer (#115). Elle s'installe quand même, mais macOS la bloque au premier lancement : la [partie 2](#2-installer-lapplication-à-envoyer-aux-testeurs) explique comment l'ouvrir.
+L'application n'est **ni signée ni notarisée** : il n'y a pas encore de compte Apple Developer (#115). La release est prête à le faire dès que les [secrets Apple](release.md#signature-apple-macos) sont en place. D'ici là, elle s'installe quand même, mais macOS la bloque au premier lancement : la [partie 2](#2-installer-lapplication-à-envoyer-aux-testeurs) explique comment l'ouvrir.
 
 ## 1. Publier une version (mainteneur)
 
