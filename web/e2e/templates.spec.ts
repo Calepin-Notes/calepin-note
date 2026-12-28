@@ -68,11 +68,10 @@ test('fills an empty note from a template and keeps it after a reload', async ({
   await page.getByRole('link', { name: 'Back to notes' }).click()
   const title = `Meeting ${await browserToday(page)}`
 
-  // With a template, "New note" opens the picker on the blank note: Enter creates it.
+  // "New note" makes an empty note at once, even with a template.
   await page.getByRole('button', { name: 'New note', exact: true }).click()
   const picker = page.getByRole('dialog', { name: 'Choose a template' })
-  await expect(picker.getByRole('option', { name: 'Blank note' })).toHaveAttribute('aria-selected', 'true')
-  await page.keyboard.press('Enter')
+  await expect(panel(page).getByRole('button', { name: 'Use a template' })).toBeVisible()
   await expect(picker).toBeHidden()
   await panel(page).getByRole('button', { name: 'Use a template' }).click()
   await picker.getByLabel('Search templates').fill('meet')
@@ -137,7 +136,7 @@ test('creates the missing notebook a template names and keeps it after a reload'
   await expect(noteList(page).getByRole('button', { name: 'Weekly review' })).toBeVisible()
 })
 
-test('New note offers the templates: the chosen one makes the note, kept after a reload', async ({
+test('New note makes an empty note at once, its arrow a note from a template, both kept after a reload', async ({
   page,
 }) => {
   await createTemplate(page, 'Button meeting', templateBody)
@@ -146,18 +145,18 @@ test('New note offers the templates: the chosen one makes the note, kept after a
   const before = await noteList(page).getByTestId('note-item').count()
 
   await page.getByRole('button', { name: 'New note', exact: true }).click()
-  const picker = page.getByRole('dialog', { name: 'Choose a template' })
-  await expect(picker.getByRole('button', { name: 'Create a blank note' })).toBeVisible()
-  await picker.getByRole('option', { name: 'Button meeting' }).click()
-  await picker.getByRole('button', { name: 'Use this template' }).click()
-
-  await expect(picker).toBeHidden()
-  await expectNoteFromTemplate(page, title)
   await expect(noteList(page).getByTestId('note-item')).toHaveCount(before + 1)
+  await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('')
+  await expect(page.getByRole('dialog', { name: 'Choose a template' })).toBeHidden()
+
+  await page.getByRole('button', { name: 'Create from a template' }).click()
+  await page.getByRole('menuitem', { name: 'Button meeting' }).click()
+  await expectNoteFromTemplate(page, title)
+  await expect(noteList(page).getByTestId('note-item')).toHaveCount(before + 2)
   await expect(panel(page)).toHaveAttribute('data-saved', 'true')
 
   await page.reload()
-  await expect(noteList(page).getByTestId('note-item')).toHaveCount(before + 1)
+  await expect(noteList(page).getByTestId('note-item')).toHaveCount(before + 2)
   await noteList(page).getByRole('button', { name: title }).first().click()
   await expectNoteFromTemplate(page, title)
 })

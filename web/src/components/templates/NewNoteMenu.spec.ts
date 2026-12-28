@@ -125,7 +125,6 @@ test('the gallery item opens the picker on the gallery', async () => {
   const templates = useTemplatesStore()
   expect(templates.pickerOpen).toBe(true)
   expect(templates.pickerStartsOnGallery).toBe(true)
-  expect(templates.pickerOffersBlank).toBe(false)
 })
 
 test('a template that cannot be used opens the picker with the reason', async () => {

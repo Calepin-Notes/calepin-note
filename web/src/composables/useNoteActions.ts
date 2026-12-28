@@ -4,7 +4,6 @@ import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
 import { useTagsStore } from '@/stores/tags'
-import { useTemplatesStore } from '@/stores/templates'
 
 /**
  * Note actions that depend on the current view or on translated text.
@@ -15,7 +14,6 @@ export function useNoteActions() {
   const navigation = useNavigationStore()
   const notes = useNotesStore()
   const tags = useTagsStore()
-  const templates = useTemplatesStore()
 
   /**
    * New note in the viewed notebook (otherwise the default notebook, or the
@@ -35,7 +33,11 @@ export function useNoteActions() {
     return note
   }
 
-  /** New note from the current view (see `createNoteInView`), then opened. */
+  /**
+   * The "New note" button, its shortcut and the tray (SPEC §8.6): a blank
+   * note from the current view (see `createNoteInView`), opened at once.
+   * Templates are behind the button's arrow and Ctrl/Cmd+T.
+   */
   async function createNote(): Promise<void> {
     const note = await createNoteInView()
     if (note) navigation.open(note.id)
@@ -48,15 +50,6 @@ export function useNoteActions() {
   async function createNoteInWindow(openWindow: (noteId: string) => Promise<void>): Promise<void> {
     const note = await createNoteInView()
     if (note) await openWindow(note.id)
-  }
-
-  /**
-   * The "New note" button (SPEC §8.6): with templates, the picker opens on
-   * the blank note, its first choice; without any, a blank note at once.
-   */
-  async function newNote(): Promise<void> {
-    if (templates.all.length === 0) return createNote()
-    templates.openPicker(null, { offersBlank: true })
   }
 
   /**
@@ -87,7 +80,6 @@ export function useNoteActions() {
     createNote,
     createNoteInView,
     createNoteInWindow,
-    newNote,
     duplicateNote,
     restoreNotes,
     emptyTrash,
