@@ -157,7 +157,6 @@ watch(
       class="flex shrink-0 flex-col gap-2 px-3 py-2 empty:hidden max-md:gap-1 max-md:px-2 max-md:py-1"
       data-testid="app-alerts"
     >
-      <SyncProblemAlert v-if="!presenting" @reconnect="reconnect" />
       <EmailVerificationBanner
         v-if="showsEmailBanner"
         :email="auth.user.email"
@@ -168,6 +167,7 @@ watch(
     <LibraryLoadError v-if="libraryFailed" class="m-3" :pending="retrying" @retry="retry" />
     <p v-else-if="!library.ready" class="m-3 text-cocoa-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />
+    <SyncProblemAlert v-if="!presenting" @reconnect="reconnect" />
     <CopyNotice />
     <PluginNotice />
     <AttachmentNotice />
