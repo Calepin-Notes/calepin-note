@@ -415,8 +415,8 @@ export const nordLightColors: ThemePalette = {
   scrim: "#2E3440", // nord0
   selected: "#CFD6E3", // nord4, adjusted
   danger: "#9F5158", // nord11, adjusted (3.4:1 as is)
-  success: "#5B6A4E", // nord14, adjusted (1.6:1 as is)
-  warning: "#736344", // nord13, adjusted (1.3:1 as is)
+  success: "#537037", // nord14, adjusted (1.6:1 as is)
+  warning: "#816423", // nord13, adjusted (1.3:1 as is)
 };
 
 /** Nord, dark (Polar Night surfaces, Snow Storm text, Frost accent). */
