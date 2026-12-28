@@ -2,8 +2,10 @@
 import { computed, toRef, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RefreshCw, TriangleAlert } from 'lucide-vue-next'
+import { formatIsoDay } from '@calepin/shared'
 import { syncStateIcons } from '@/helpers/sync_icons'
 import { useDateFormat } from '@/composables/useDateFormat'
+import { useMinuteClock } from '@/composables/useMinuteClock'
 import { useSyncAnnouncement } from '@/composables/useSyncAnnouncement'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { useLayoutStore } from '@/stores/layout'
@@ -22,7 +24,7 @@ import SyncFailures from './SyncFailures.vue'
  * to screen readers.
  */
 interface Props {
-  /** Narrow place (the sidebar): the status takes the row and its detail is cut. */
+  /** Narrow place (the sidebar): the status takes the row, with a short last sync (whole in its tooltip). */
   compact?: boolean
   /** The place that holds it announces the troubles itself (the phone's header). */
   silent?: boolean
@@ -37,6 +39,7 @@ const sync = useSyncStore()
 const attachments = useAttachmentsStore()
 const navigation = useNavigationStore()
 const layout = useLayoutStore()
+const now = useMinuteClock()
 
 const stateLabel = computed(() => t(`sync.indicator.${sync.state}`, sync.pendingCount))
 const uploadsText = computed(() =>
@@ -50,6 +53,13 @@ const detail = computed(() => {
   return last
     ? t('sync.indicator.lastSynced', { date: format(last, 'dateTime') })
     : t('sync.indicator.neverSynced')
+})
+/** The time alone on the day of the sync, else the day alone: both fit in the default sidebar. */
+const shownDetail = computed(() => {
+  const last = sync.lastSyncedAt
+  if (!props.compact || !last || sync.syncing || attachments.pendingCount > 0) return detail.value
+  const isToday = formatIsoDay(new Date(last)) === formatIsoDay(new Date(now.value))
+  return t('sync.indicator.lastSyncedShort', { date: format(last, isToday ? 'time' : 'short') })
 })
 const conflictsText = computed(() => t('sync.indicator.conflicts', sync.conflictCount))
 
@@ -97,7 +107,7 @@ function showConflicts(): void {
           class="font-mono text-xs text-cocoa-soft"
           :class="{ truncate: props.compact }"
           :title="props.compact ? detail : undefined"
-          >{{ detail }}</span
+          >{{ shownDetail }}</span
         >
       </span>
       <span

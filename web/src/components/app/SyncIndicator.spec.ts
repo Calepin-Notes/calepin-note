@@ -210,6 +210,25 @@ test('a compact indicator cuts its texts and keeps the detail as a tooltip', asy
   expect(detail?.getAttribute('title')).toBe(detail?.textContent)
 })
 
+test.each([
+  { day: 'the day of the sync', now: '2026-12-28T18:00:00', shown: 'Last sync: 2:05 PM' },
+  { day: 'a later day', now: '2026-12-29T00:01:00', shown: 'Last sync: 12/28/26' },
+])('a compact indicator shows a short last sync on $day, whole in the tooltip', async ({ now, shown }) => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(now) })
+  try {
+    const last = new Date('2026-12-28T14:05:00').toISOString()
+    vi.spyOn(useSyncStore(), 'lastSyncedAt', 'get').mockReturnValue(last)
+    const wrapper = mountWithStores(SyncIndicator, { compact: true })
+
+    const detail = wrapper.get('[data-testid="sync-state"]').element.nextElementSibling
+
+    expect(detail?.textContent).toBe(shown)
+    expect(detail?.getAttribute('title')).toBe('Last synced: Dec 28, 2026, 2:05 PM')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('a full indicator shows its texts whole, without a tooltip', async () => {
   const wrapper = mountWithStores(SyncIndicator)
 
