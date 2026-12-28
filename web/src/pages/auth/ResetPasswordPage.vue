@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { passwordRules } from '@calepin/shared'
 import { authApi } from '@/api/auth'
+import { useAskAgain } from '@/composables/useAskAgain'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 import AuthLayout from '@/components/auth/AuthLayout.vue'
@@ -15,8 +16,11 @@ import BaseTextField from '@/components/base/BaseTextField.vue'
 
 const { t } = useI18n()
 const route = useRoute()
-const { pending, errorKey, fieldErrors, submit } = useFormSubmit()
+const submission = useFormSubmit()
+const { pending, errorKey, fieldErrors, submit } = submission
 const fieldError = useFieldErrors(fieldErrors)
+const passwordField = ref<InstanceType<typeof BaseTextField> | null>(null)
+const askAgain = useAskAgain(submission, { fields: { password: passwordField }, otherwise: 'password' })
 
 const token = computed(() => (typeof route.query.token === 'string' ? route.query.token : ''))
 const password = ref('')
@@ -26,6 +30,7 @@ async function onSubmit() {
   done.value = await submit(async () => {
     await authApi.resetPassword({ token: token.value, password: password.value })
   })
+  if (!done.value) askAgain()
 }
 </script>
 
@@ -46,6 +51,7 @@ async function onSubmit() {
     <form v-else class="flex flex-col gap-3" novalidate @submit.prevent="onSubmit">
       <AuthFormError :message-key="errorKey" />
       <BaseTextField
+        ref="passwordField"
         v-model="password"
         :label="t('auth.fields.newPassword')"
         type="password"

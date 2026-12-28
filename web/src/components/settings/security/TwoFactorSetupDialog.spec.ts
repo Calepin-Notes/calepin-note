@@ -86,6 +86,7 @@ test('reports a wrong password as such and stays on the first step', async () =>
   await givePassword(wrapper, 'wrong')
 
   expect(wrapper.get('[role="alert"]').text()).toBe('Incorrect password.')
+  expect(document.activeElement).toBe(wrapper.get('input[type="password"]').element)
   expect(wrapper.find('[data-testid="two-factor-enrolment"]').exists()).toBe(false)
 })
 
