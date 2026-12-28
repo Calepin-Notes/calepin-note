@@ -14,9 +14,11 @@ interface Props {
    * ancestor (a full-width bar, so the panel stays on a narrow screen).
    */
   anchor?: 'button' | 'container'
+  /** Side of the button the panel is aligned on (`anchor: 'button'`). */
+  align?: 'left' | 'right'
 }
 
-const props = withDefaults(defineProps<Props>(), { anchor: 'button' })
+const props = withDefaults(defineProps<Props>(), { anchor: 'button', align: 'right' })
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
@@ -83,7 +85,7 @@ defineExpose({ show, close })
       role="dialog"
       :aria-label="props.label"
       class="absolute z-20 mt-1 flex w-72 flex-col gap-2 rounded-control border border-outline bg-white p-3 text-ui shadow-float"
-      :class="props.anchor === 'button' ? 'right-0' : 'right-2'"
+      :class="props.anchor === 'container' ? 'right-2' : props.align === 'left' ? 'left-0' : 'right-0'"
     >
       <slot />
     </div>

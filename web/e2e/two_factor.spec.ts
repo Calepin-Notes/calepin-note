@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { recoveryCodeCount, recoveryCodePattern, twoFactorErrorCodes } from '@calepin/shared'
 import { violations } from './axe'
-import { E2E_PASSWORD, signIn, signOut, signUp } from './session'
+import { accountButton, E2E_PASSWORD, signIn, signOut, signUp } from './session'
 import { freshTotpCode, wrongTotpCode } from './totp'
 
 /**
@@ -202,7 +202,7 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   const [first = '', second = '', third = ''] = codes
   await recoveryField.fill(first.toLowerCase().replace('-', ' '))
   await send(page, 'Verify')
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(accountButton(page, email)).toBeVisible()
 
   // The same recovery code is refused the next time; another one works.
   await signOut(page)
@@ -214,7 +214,7 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   await expectReadyForNextCode(recoveryField)
   await recoveryField.fill(second)
   await send(page, 'Verify')
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(accountButton(page, email)).toBeVisible()
 
   // New recovery codes, shown once, replace the previous ones.
   await openSettings(page)
