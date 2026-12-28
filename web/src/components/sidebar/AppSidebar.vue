@@ -14,7 +14,7 @@ import {
 } from 'lucide-vue-next'
 import { sameView } from '@/helpers/note_filters'
 import { DEFAULT_SETTINGS_TAB, settingsRoute } from '@/helpers/settings_tabs'
-import { useSyncPlacement } from '@/composables/useSyncPlacement'
+import { useScreen } from '@/composables/useScreen'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
@@ -31,7 +31,8 @@ const { t } = useI18n()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
 const plugins = usePluginRegistryStore()
-const { inSidebar: syncInSidebar } = useSyncPlacement()
+/** A phone tells the sync status in its header. */
+const { isPhone } = useScreen()
 const templatesRoute = settingsRoute('notes', 'templates')
 const settingsHomeRoute = settingsRoute(DEFAULT_SETTINGS_TAB)
 const linkClass =
@@ -129,7 +130,7 @@ const workspace = computed(() =>
           {{ t('help.open') }}
         </RouterLink>
       </li>
-      <li v-if="syncInSidebar" class="mt-1 border-t border-outline pt-1">
+      <li v-if="!isPhone" class="mt-1 border-t border-outline pt-1">
         <SyncIndicator compact />
       </li>
     </ul>

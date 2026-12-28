@@ -15,6 +15,12 @@ test('renders the secondary variant', () => {
   expect(wrapper.classes()).toContain('border-control')
 })
 
+test('renders the danger variant', () => {
+  const wrapper = mount(BaseButton, { props: { variant: 'danger' } })
+  expect(wrapper.classes()).toEqual(expect.arrayContaining(['bg-danger', 'text-cream']))
+  expect(wrapper.classes()).not.toContain('bg-coral-deep')
+})
+
 test('is disabled and busy while loading', () => {
   const wrapper = mount(BaseButton, { props: { loading: true, type: 'submit' } })
   expect(wrapper.attributes('disabled')).toBeDefined()

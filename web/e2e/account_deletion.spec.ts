@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { brand } from '@calepin/shared/brand'
-import { E2E_PASSWORD, signUp } from './session'
+import { accountButton, E2E_PASSWORD, signUp } from './session'
 
 /**
  * Account deletion (SPEC §9): deleted from the settings with the password,
@@ -58,15 +58,15 @@ test('delete the account, get refused a normal sign-in, cancel and find the note
   const pending = page.getByTestId('pending-deletion-step')
   await expect(page.getByRole('heading', { name: 'Account being deleted' })).toBeVisible()
   await expect(pending).toContainText('It will be erased for good on')
-  await expect(page.getByText(`Signed in as ${email}`)).toHaveCount(0)
+  await expect(accountButton(page, email)).toHaveCount(0)
   expect((await page.request.get('/api/auth/me')).status()).toBe(401)
 
   await pending.getByRole('button', { name: 'Cancel deletion' }).click()
 
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(accountButton(page, email)).toBeVisible()
   await expect(noteList(page).getByRole('button', { name: title })).toBeVisible()
   await page.reload()
-  await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
+  await expect(accountButton(page, email)).toBeVisible()
   await expect(noteList(page).getByRole('button', { name: title })).toBeVisible()
 })
 

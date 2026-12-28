@@ -36,7 +36,7 @@ const icons: Record<SettingsTab, Component> = {
 <template>
   <nav
     :aria-label="t('settings.tabs.nav')"
-    class="shrink-0 md:sticky md:top-0 md:w-48"
+    class="shrink-0 md:sticky md:top-14 md:w-48 md:pointer-coarse:top-18"
     data-testid="settings-tabs"
   >
     <ul

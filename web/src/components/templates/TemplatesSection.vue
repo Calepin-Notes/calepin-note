@@ -101,6 +101,7 @@ async function confirmDelete(): Promise<void> {
       <TemplateEditorDialog v-model:open="editorOpen" :template="editing" @save="save" />
       <ConfirmDialog
         v-model:open="confirmOpen"
+        danger
         :title="t('templates.settings.confirmDeleteTitle')"
         :body="t('templates.settings.confirmDeleteBody', { title: deleting?.title ?? '' })"
         :confirm-label="t('templates.settings.confirmDelete')"

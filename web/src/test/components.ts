@@ -1,6 +1,6 @@
 // Loaded first: the test database installs fake-indexeddb before Dexie is imported.
 import { TEST_USER_ID } from '@/db/test_database'
-import { defineComponent, h, type Component } from 'vue'
+import { defineComponent, h, type Component, type Plugin } from 'vue'
 import { getActivePinia } from 'pinia'
 import { expect } from 'vitest'
 import { mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
@@ -11,6 +11,7 @@ import { noteSummary, type NoteSummary } from '@/helpers/note_summary'
 import { useLibraryStore } from '@/stores/library'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { eventually, startTestLibrary } from './library'
+import { signOutKey } from '@/composables/useSignOut'
 import { testI18n } from './i18n'
 
 /**
@@ -40,11 +41,17 @@ export function cleanUpLibraryTest(): Promise<void> {
 }
 
 /**
- * Plugins of a component test: English i18n and the active (test) Pinia.
+ * What the signed-in layout gives its pages: the way to sign out.
+ */
+const signedInLayout: Plugin = { install: (app) => app.provide(signOutKey, () => undefined) }
+
+/**
+ * Plugins of a component test: English i18n, the active (test) Pinia and
+ * what the signed-in layout provides.
  */
 export function testPlugins() {
   const pinia = getActivePinia()
-  return pinia ? [testI18n(), pinia] : [testI18n()]
+  return [testI18n(), signedInLayout, ...(pinia ? [pinia] : [])]
 }
 
 /**
