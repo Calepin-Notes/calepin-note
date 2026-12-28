@@ -24,6 +24,14 @@
   }
 
   /*
+   * One placeholder color for every field. Tailwind's default, the text color
+   * at 50%, is under 4.5:1 in most themes.
+   */
+  ::placeholder {
+    color: var(--color-cocoa-soft);
+  }
+
+  /*
    * Phone: iOS Safari zooms the page into a field whose text is under 16px.
    * The size tokens are raised on the fields themselves, so the utilities
    * they carry follow.

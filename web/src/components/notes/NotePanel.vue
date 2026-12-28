@@ -103,7 +103,7 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
         :readonly="locked"
         :maxlength="fieldLimits.title"
         :placeholder="t('notes.list.untitled')"
-        class="w-full rounded-control bg-transparent font-display text-2xl font-bold placeholder:text-cocoa-soft"
+        class="w-full rounded-control bg-transparent font-display text-2xl font-bold"
         @input="draft.edit({ title: ($event.target as HTMLInputElement).value })"
       />
       <PhoneNoteDetails v-if="isPhone" :note="note" :read-only="readOnly" />
