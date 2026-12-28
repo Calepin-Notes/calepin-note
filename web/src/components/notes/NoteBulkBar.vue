@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { noteStatuses, type NoteStatus } from '@calepin/shared'
 import { notebookOptions } from '@/helpers/notebook_tree'
+import { focusMainIfLost } from '@/helpers/skip_link'
 import { useNoteActions } from '@/composables/useNoteActions'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
 import { useTagsStore } from '@/stores/tags'
+import { useTrashStore } from '@/stores/trash'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseSearchSelect from '@/components/base/BaseSearchSelect.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
@@ -19,6 +21,7 @@ const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
 const notes = useNotesStore()
 const tags = useTagsStore()
+const trash = useTrashStore()
 const { restoreNotes } = useNoteActions()
 
 const ids = computed(() => [...navigation.checkedIds])
@@ -41,6 +44,12 @@ async function move(notebookId: string) {
 async function setStatus(status: string) {
   if (status) await notes.setStatus(ids.value, status as NoteStatus)
   statusTarget.value = ''
+}
+
+async function moveToTrash() {
+  await trash.trash(ids.value)
+  await nextTick()
+  focusMainIfLost()
 }
 
 async function addTag() {
@@ -92,7 +101,7 @@ async function addTag() {
         <BaseTextField v-model="tagName" class="min-w-0 flex-1" :label="t('notes.bulk.addTag')" />
         <BaseButton type="submit" variant="secondary">{{ t('notes.bulk.apply') }}</BaseButton>
       </form>
-      <BaseButton variant="secondary" class="max-md:col-span-2" @click="notes.trash(ids)">{{
+      <BaseButton variant="secondary" class="max-md:col-span-2" @click="moveToTrash">{{
         t('notes.bulk.trash')
       }}</BaseButton>
     </div>

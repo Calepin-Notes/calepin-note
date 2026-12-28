@@ -4,6 +4,7 @@ import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { useNoteWindow } from '@/composables/useNoteWindow'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
+import { useTrashStore } from '@/stores/trash'
 import AttachmentNotice from '@/components/app/AttachmentNotice.vue'
 import CopyNotice from '@/components/app/CopyNotice.vue'
 import PluginNotice from '@/components/plugins/PluginNotice.vue'
@@ -23,6 +24,8 @@ const auth = useAuthStore()
 const library = useLibraryStore()
 const { loadFailed, retrying, retry, reconnect } = useNoteWindow()
 useKeyboardShortcuts(['note.newWindow'])
+// No list here to take a next note from: the trashed note stays, with its Restore button.
+useTrashStore().keepsNoteOpen = true
 </script>
 
 <template>
