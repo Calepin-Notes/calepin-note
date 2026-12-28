@@ -117,7 +117,7 @@ const sampleTags = pastelTokens.map((color) =>
             :class="statusTextClasses[status]"
             aria-hidden="true"
           />
-          {{ t(`design.status.${status}`) }}
+          {{ t(`design.statusRoles.${status}`) }}
         </li>
       </ul>
       <h3 class="font-semibold">{{ t('design.noteAlerts') }}</h3>
