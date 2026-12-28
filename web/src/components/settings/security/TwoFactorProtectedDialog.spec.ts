@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import type { TwoFactorProtectedInput } from '@calepin/shared'
 import { ApiError } from '@/api/errors'
 import { dialogButton, mountWithStores } from '@/test/components'
+import { expectAskedAgain } from '@/test/focus'
 import TwoFactorProtectedDialog from './TwoFactorProtectedDialog.vue'
 
 const action = vi.fn<(input: TwoFactorProtectedInput) => Promise<string[] | null>>()
@@ -95,6 +96,7 @@ test('asks again for an incomplete code without running the action', async () =>
 
   expect(action).not.toHaveBeenCalled()
   expect(wrapper.get('[role="alert"]').text()).toBe('Enter the 6 digits of the code.')
+  expectAskedAgain(wrapper.get<HTMLInputElement>('input[type="text"]').element)
 })
 
 test('reports a wrong password as such and stays open', async () => {
@@ -104,6 +106,7 @@ test('reports a wrong password as such and stays open', async () => {
   await fill(wrapper, 'wrong', '123456')
 
   expect(wrapper.get('[role="alert"]').text()).toBe('Incorrect password.')
+  expectAskedAgain(wrapper.get<HTMLInputElement>('input[type="password"]').element)
   expect(shown).toBe(true)
 })
 
@@ -114,6 +117,7 @@ test('reports a refused code and too many attempts', async () => {
 
   await fill(wrapper, 'secret-password', '000000')
   expect(wrapper.get('[role="alert"]').text()).toContain('This code is not valid')
+  expectAskedAgain(wrapper.get<HTMLInputElement>('input[type="text"]').element)
 
   await dialogButton(wrapper, 'Turn off').trigger('click')
   await flushPromises()

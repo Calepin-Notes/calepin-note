@@ -5,6 +5,7 @@ import { authApi } from '@/api/auth'
 import { ApiError } from '@/api/errors'
 import { useAuthStore } from '@/stores/auth'
 import { buttonByText, mountWithStores } from '@/test/components'
+import { expectAskedAgain } from '@/test/focus'
 import TwoFactorStep from './TwoFactorStep.vue'
 
 beforeEach(() => {
@@ -71,6 +72,7 @@ test('asks again for an incomplete code without calling the server', async () =>
 
   expect(complete).not.toHaveBeenCalled()
   expect(wrapper.get('[role="alert"]').text()).toBe('Enter the 6 digits of the code.')
+  expectAskedAgain(wrapper.get('input').element)
 })
 
 test('asks again for an empty field', async () => {
@@ -91,6 +93,7 @@ test('announces a refused code and stays on the step', async () => {
   await flushPromises()
 
   expect(wrapper.get('[role="alert"]').text()).toContain('This code is not valid')
+  expectAskedAgain(wrapper.get('input').element)
   expect(wrapper.emitted('done')).toBeUndefined()
   expect(wrapper.emitted('expired')).toBeUndefined()
 })
@@ -145,4 +148,17 @@ test('goes back without waiting for the answer of the server', async () => {
   await buttonByText(wrapper, 'Back').trigger('click')
 
   expect(wrapper.emitted('back')).toHaveLength(1)
+})
+
+test('asks again for a refused recovery code', async () => {
+  const { wrapper, complete } = mountStep()
+  complete.mockRejectedValue(new ApiError(401, 'E_TWO_FACTOR_INVALID_CODE'))
+
+  await buttonByText(wrapper, 'Use a recovery code').trigger('click')
+  await wrapper.get('input').setValue('K7QMX-4TPRD')
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+
+  expect(wrapper.text()).toContain('Recovery code')
+  expectAskedAgain(wrapper.get('input').element)
 })

@@ -28,8 +28,8 @@ const model = defineModel<string>({ required: true })
 const id = useId()
 const input = ref<HTMLInputElement | null>(null)
 
-/** For a form that puts the focus on this field when a step shows it. */
-defineExpose({ focus: () => input.value?.focus() })
+/** For a form that puts the focus on this field, or its text to be replaced when it is refused. */
+defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.select() })
 </script>
 
 <template>

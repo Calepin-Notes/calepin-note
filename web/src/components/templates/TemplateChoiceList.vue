@@ -64,7 +64,7 @@ const added = (choice: TemplateChoice) =>
           :key="choice.id"
           role="option"
           :aria-selected="indexOf(choice) === props.active"
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 font-semibold text-cocoa -outline-offset-2 hover:bg-butter aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 font-semibold text-cocoa -outline-offset-2 hover:bg-butter aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral-deep"
           @click="emit('highlight', indexOf(choice))"
           @dblclick="emit('use')"
         >

@@ -6,6 +6,7 @@ import { isBlankNote } from '@/helpers/note_text'
 import { useDateFormat } from '@/composables/useDateFormat'
 import { useNoteDraft } from '@/composables/useNoteDraft'
 import { useScreen } from '@/composables/useScreen'
+import { useEditorStore } from '@/stores/editor'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
@@ -28,6 +29,7 @@ import PhoneNoteDetails from './PhoneNoteDetails.vue'
 const { t } = useI18n()
 const { format } = useDateFormat()
 const { isPhone } = useScreen()
+const editor = useEditorStore()
 const navigation = useNavigationStore()
 const notes = useNotesStore()
 const sync = useSyncStore()
@@ -70,7 +72,7 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
   <p v-if="!note" class="m-auto text-cocoa-soft">{{ t('notes.editor.empty') }}</p>
   <article
     v-else
-    class="flex min-h-0 flex-1 flex-col gap-2 max-md:gap-1"
+    class="reading-aligned flex min-h-0 flex-1 flex-col gap-2 max-md:gap-1"
     data-testid="note-panel"
     :data-saved="draft.saved.value"
   >
@@ -79,28 +81,35 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
     </EditorHeader>
     <ConflictBanner v-if="conflict" :conflict="conflict" />
     <ExportNotice :scopes="['note']" />
-    <p v-if="showsDate || showsShared" class="flex flex-wrap items-center gap-2 text-xs text-cocoa-soft">
-      <template v-if="showsDate">{{
-        note.trashed_at
-          ? t('notes.editor.trashed', { date: format(note.trashed_at) })
-          : t('notes.editor.updated', { date: format(note.updated_at, 'dateTime') })
-      }}</template>
-      <SharedBadge v-if="showsShared" />
-    </p>
-    <label :for="titleId" class="sr-only">{{ t('notes.editor.title') }}</label>
-    <input
-      :id="titleId"
-      ref="titleInput"
-      :value="draft.title.value"
-      :readonly="locked"
-      :maxlength="fieldLimits.title"
-      :placeholder="t('notes.list.untitled')"
-      class="w-full rounded-control bg-transparent font-display text-2xl font-bold"
-      @input="draft.edit({ title: ($event.target as HTMLInputElement).value })"
-    />
-    <PhoneNoteDetails v-if="isPhone" :note="note" :read-only="readOnly" />
-    <NoteFields v-else :note="note" :read-only="readOnly" />
-    <EmptyNoteTemplateButton v-if="isEmpty && !readOnly" :note-id="note.id" />
+    <!-- Same width and left edge as the text below. -->
+    <div
+      class="reading-column flex flex-col gap-2 max-md:gap-1"
+      :class="[`reading-${editor.preferences.readingWidth}`, { 'reading-split': editor.mode === 'split' }]"
+      data-testid="note-heading"
+    >
+      <p v-if="showsDate || showsShared" class="flex flex-wrap items-center gap-2 text-xs text-cocoa-soft">
+        <template v-if="showsDate">{{
+          note.trashed_at
+            ? t('notes.editor.trashed', { date: format(note.trashed_at) })
+            : t('notes.editor.updated', { date: format(note.updated_at, 'dateTime') })
+        }}</template>
+        <SharedBadge v-if="showsShared" />
+      </p>
+      <label :for="titleId" class="sr-only">{{ t('notes.editor.title') }}</label>
+      <input
+        :id="titleId"
+        ref="titleInput"
+        :value="draft.title.value"
+        :readonly="locked"
+        :maxlength="fieldLimits.title"
+        :placeholder="t('notes.list.untitled')"
+        class="w-full rounded-control bg-transparent font-display text-2xl font-bold"
+        @input="draft.edit({ title: ($event.target as HTMLInputElement).value })"
+      />
+      <PhoneNoteDetails v-if="isPhone" :note="note" :read-only="readOnly" />
+      <NoteFields v-else :note="note" :read-only="readOnly" />
+      <EmptyNoteTemplateButton v-if="isEmpty && !readOnly" :note-id="note.id" />
+    </div>
     <NoteBody
       :note="note"
       :title="draft.title.value"

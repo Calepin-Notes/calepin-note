@@ -2,7 +2,7 @@
 
 This procedure builds the desktop app's `.dmg`, puts it online and gives testers what they need to install it. Version française : [`desktop-release.md`](desktop-release.md).
 
-The app is **neither signed nor notarized**: there is no Apple Developer account yet (#115). It installs anyway, but macOS blocks it on its first launch: [part 2](#2-installing-the-app-send-this-to-testers) explains how to open it.
+The app is **neither signed nor notarized**: there is no Apple Developer account yet (#115). The release is ready to do both once the [Apple secrets](release.en.md#apple-signature-macos) are set. Until then it installs anyway, but macOS blocks it on its first launch: [part 2](#2-installing-the-app-send-this-to-testers) explains how to open it.
 
 ## 1. Publishing a version (maintainer)
 

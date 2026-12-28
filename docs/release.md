@@ -82,6 +82,30 @@ La commande demande un mot de passe et écrit deux fichiers. Ajoutez au niveau d
 
 Sans ces réglages, la release se publie normalement, mais les applications ne se mettent pas à jour. S'il manque une des deux clés, le build s'arrête. La première version publiée avec la clé s'installe à la main ; les suivantes arrivent seules.
 
+### Signature Apple (macOS)
+
+Sans elle, macOS bloque le premier lancement de l'application téléchargée (« Apple could not verify… »). Il faut un compte payant au [programme Apple Developer](https://developer.apple.com/programs/) ; un compte gratuit ne permet pas la notarisation. Avec une inscription individuelle, la signature porte votre nom légal, que tout le monde peut lire dans l'application.
+
+1. **Certificat**, sur votre Mac, avec le compte titulaire (*Account Holder*) :
+   - Trousseaux d'accès › Assistant de certification › **Demander un certificat à une autorité de certificat**, enregistré sur le disque ;
+   - [Certificates, IDs & Profiles](https://developer.apple.com/account/resources/certificates/list) › **+** › **Developer ID Application**, avec ce fichier ; téléchargez le `.cer` et ouvrez-le ;
+   - Trousseaux d'accès › session › **Mes certificats** : clic droit sur « Developer ID Application: … » › Exporter, au format `.p12`, avec un mot de passe ;
+   - copiez-le en base64 : `openssl base64 -A -in certificat.p12 | pbcopy`.
+2. **Clé de notarisation** : [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) › Utilisateurs et accès › Intégrations › clés d'**équipe**, rôle **Developer**. Notez l'*Issuer ID* et le *Key ID*, puis téléchargez le `.p8` (une seule fois possible).
+3. Ajoutez ces cinq secrets au niveau du **dépôt** :
+
+| Nom | Type | Valeur |
+| --- | --- | --- |
+| `APPLE_CERTIFICATE` | secret | Le `.p12` en base64. |
+| `APPLE_CERTIFICATE_PASSWORD` | secret | Le mot de passe choisi à l'export. |
+| `APPLE_API_ISSUER` | secret | L'*Issuer ID*. |
+| `APPLE_API_KEY` | secret | Le *Key ID*. |
+| `APPLE_API_PRIVATE_KEY` | secret | Le contenu du fichier `.p8`, lignes `BEGIN` et `END` comprises. |
+
+Gardez une copie du `.p12`, de son mot de passe et du `.p8` hors de GitHub (gestionnaire de mots de passe).
+
+Les deux `.dmg` sont alors signés et l'application notarisée ; le job `desktop` vérifie ensuite que macOS l'accepte, sinon la release s'arrête. Sans aucun de ces secrets, la signature reste ad hoc et la release se publie comme avant. S'il en manque une partie, le build s'arrête et nomme ce qui manque (`APPLE_API_KEY_PATH` correspond au secret `APPLE_API_PRIVATE_KEY`). La notarisation dure en général quelques minutes, parfois bien plus pour un nouveau compte : si le job dépasse son délai, relancez-le.
+
 ## 2. Publier
 
 1. Fusionnez dans `main` tout ce qui doit partir, avec son changelog et ses nouveautés : une entrée dans `web/src/whats_new/releases.ts`, numérotée comme la version à venir, avec sa date et 2 à 5 phrases courtes en français et en anglais, écrites pour les utilisateurs. L'application l'annonce une fois après la mise à jour. Une entrée dont le numéro dépasse celui de la version publiée reste cachée.

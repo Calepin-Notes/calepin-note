@@ -34,6 +34,7 @@ async function onSubmit() {
   const body = input.value
   if (!body) {
     errorKey.value = malformedKey.value
+    field.value?.askAgain()
     return
   }
   let outcome = 'signed-in' as SignInOutcome
@@ -41,7 +42,8 @@ async function onSubmit() {
     outcome = await auth.completeTwoFactor(props.email, body)
   })
   if (ok) return outcome === 'pending-deletion' ? emit('pendingDeletion') : emit('done')
-  if (errorKey.value === expiredKey) emit('expired')
+  if (errorKey.value === expiredKey) return emit('expired')
+  field.value?.askAgain()
 }
 
 /** The server is told to forget the accepted password; the page does not wait for it. */

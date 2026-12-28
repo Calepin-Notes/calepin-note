@@ -105,7 +105,7 @@ onBeforeUnmount(() => close())
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-labelledby="`${id}-label ${id}`"
-      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center justify-between gap-2 rounded-control border border-outline bg-white px-2.5 text-left text-ui text-cocoa outline-none focus:border-coral disabled:cursor-not-allowed disabled:opacity-60"
+      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center justify-between gap-2 rounded-control border border-outline bg-white px-2.5 text-left text-ui max-md:pointer-coarse:text-base text-cocoa outline-none focus:border-coral disabled:cursor-not-allowed disabled:opacity-60"
       @click="show"
     >
       <span class="truncate" :class="{ 'text-cocoa-soft': !model }">{{ current }}</span>
@@ -137,7 +137,7 @@ onBeforeUnmount(() => close())
           role="option"
           :aria-selected="index === active"
           :aria-current="option.value === model ? 'true' : undefined"
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-2 text-ui text-cocoa -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral aria-[current=true]:font-semibold hover:bg-butter"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-2 text-ui text-cocoa -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral-deep aria-[current=true]:font-semibold hover:bg-butter"
           @mousedown.prevent="choose(option)"
         >
           <BaseFuzzyText :text="option.label" :query="query" />

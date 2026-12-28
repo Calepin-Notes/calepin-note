@@ -55,8 +55,9 @@
     font-weight: 600;
   }
 
+  /* Opaque coral-deep: 3:1 at least on cream, white, butter and selected in every theme. */
   :focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--color-coral) 40%, transparent);
+    outline: 2px solid var(--color-coral-deep);
     outline-offset: 1px;
   }
 
@@ -96,7 +97,7 @@
     outline: none;
   }
   [role='treeitem']:focus-visible > [data-tree-row] {
-    outline: 2px solid color-mix(in srgb, var(--color-coral) 40%, transparent);
+    outline: 2px solid var(--color-coral-deep);
     outline-offset: -2px;
   }
 
@@ -138,14 +139,23 @@
     outline-offset: 1px;
   }
 
+  /*
+   * Reading widths, about 60 (narrow) and 80 characters a line (medium, the
+   * default). `--reading-width` is the text column, measured on the editor's
+   * monospace (0.525rem a character at 14px, plus the 8px around a line);
+   * `--reading-prose` holds as many characters of the preview's Inter.
+   */
   .reading-narrow {
-    --reading-width: 42rem;
+    --reading-width: 32rem;
+    --reading-prose: 25.5rem;
   }
   .reading-medium {
-    --reading-width: 56rem;
+    --reading-width: 42.5rem;
+    --reading-prose: 34rem;
   }
   .reading-full {
     --reading-width: none;
+    --reading-prose: none;
   }
   /* A slide of the presentation mode: the preview's rendering, in large type. */
   .presentation-slide {
@@ -153,9 +163,40 @@
     font-size: clamp(1.25rem, 1rem + 1vw, 2rem);
   }
 
-  .markdown-preview {
+  /*
+   * One left edge for the title, the fields and the text of the open note.
+   * `--reading-inset` centers the text: the start padding of the box that
+   * scrolls it. A percentage padding is measured on the parent, so the
+   * scrollbar does not shift the text.
+   */
+  .reading-narrow,
+  .reading-medium {
+    --reading-inset: max(0px, (100% - var(--reading-width)) / 2);
+    --reading-start: 0px;
+  }
+  .reading-full {
+    --reading-inset: 0px;
+    --reading-start: 0px;
+  }
+  .reading-column {
+    width: 100%;
     max-width: var(--reading-width, none);
     margin-inline: auto;
+  }
+  /* Side by side, the text starts at the left of its pane, and so does the column. */
+  .reading-split {
+    --reading-inset: 0px;
+    margin-inline: 0;
+  }
+  @media (width >= 48rem) {
+    .reading-aligned {
+      --reading-line-start: 0px;
+    }
+  }
+
+  .markdown-preview {
+    max-width: var(--reading-width, none);
+    margin-inline: var(--reading-start, auto) auto;
     padding-block: 0.5rem 2rem;
     line-height: 1.5;
     overflow-wrap: anywhere;
@@ -165,6 +206,14 @@
 
     & > * + * {
       margin-top: 0.9em;
+    }
+    /*
+     * Text stops at the prose width; code, tables, images, math and diagrams
+     * of the first level keep the column (in a list, they follow the list).
+     */
+    & > :is(p, div, details):not(:has(img, table, pre, .katex-display)),
+    & > :is(h1, h2, h3, h4, h5, h6, ul, ol, dl, blockquote, section, .markdown-alert) {
+      max-width: var(--reading-prose, none);
     }
     & h1,
     & h2,
@@ -254,7 +303,7 @@
         height: auto;
       }
       &:focus-visible {
-        outline: 2px solid var(--color-coral);
+        outline: 2px solid var(--color-coral-deep);
         outline-offset: 2px;
       }
       /* Waiting for the file, or not available offline. */

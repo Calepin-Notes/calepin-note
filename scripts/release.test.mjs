@@ -318,6 +318,29 @@ test('the release job writes the notes with the shared script, since the last pu
   assert.match(release, /node scripts\/release_notes\.mjs "\$PREVIOUS" "\$TAG" "\$TAG"/)
 })
 
+test('the release workflow gives the Apple secrets to the macOS builds only', () => {
+  const { desktop } = workflowJobs()
+
+  for (const name of ['APPLE_CERTIFICATE', 'APPLE_CERTIFICATE_PASSWORD', 'APPLE_API_ISSUER', 'APPLE_API_KEY']) {
+    assert.ok(desktop.includes(`${name}: \${{ startsWith(matrix.system, 'macos') && secrets.${name} || '' }}\n`), name)
+  }
+  const key = desktop.slice(desktop.indexOf('- name: Write the Apple notarization key'))
+  assert.match(key, /^.*\n\s+if: startsWith\(matrix\.system, 'macos'\)\n/)
+  assert.match(key, /PRIVATE_KEY: \$\{\{ secrets\.APPLE_API_PRIVATE_KEY \}\}/)
+  assert.match(key, /APPLE_API_KEY_PATH=\$RUNNER_TEMP/)
+})
+
+test('the release workflow checks the signed app before its installers are kept', () => {
+  const { desktop } = workflowJobs()
+  const check = desktop.indexOf('- name: Check that macOS accepts the app')
+
+  assert.ok(check > desktop.indexOf('- name: Build the installers'))
+  assert.ok(check < desktop.indexOf('actions/upload-artifact'))
+  for (const command of ['codesign --verify', 'xcrun stapler validate', 'spctl --assess --type execute']) {
+    assert.ok(desktop.indexOf(command) > check, command)
+  }
+})
+
 test('the release workflow signs the updates and publishes their feed', () => {
   const { desktop, release } = workflowJobs()
 

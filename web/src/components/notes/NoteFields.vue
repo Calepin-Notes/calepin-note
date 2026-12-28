@@ -27,7 +27,7 @@ const statusChoices = computed(() =>
 </script>
 
 <template>
-  <div class="grid grid-cols-2 gap-2">
+  <div class="grid grid-cols-2 gap-2 md:max-w-md">
     <BaseSearchSelect
       :model-value="props.note.notebook_id"
       :label="t('notes.editor.notebook')"

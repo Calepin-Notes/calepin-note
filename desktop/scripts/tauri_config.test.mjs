@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { brand } from '@calepin/shared/brand'
 import {
+  APPLE_SIGNING_VARIABLES,
   DEV_PORT,
   DEV_SERVER_URL,
   MAIN_WINDOW,
@@ -17,8 +18,10 @@ import {
   mainCapability,
   noteCapability,
   resolveAppVersion,
+  resolveAppleSigning,
   resolveServerUrl,
   resolveUpdates,
+  withoutEmptyAppleVariables,
 } from './tauri_config.mjs'
 
 const desktopDir = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -251,6 +254,36 @@ test('bundles an ad hoc signed disk image for macOS 12 and later', () => {
   assert.deepEqual(bundle.targets, ['dmg'])
   assert.equal(bundle.macOS.signingIdentity, '-')
   assert.equal(bundle.macOS.minimumSystemVersion, brand.desktopMinimumSystemVersion)
+})
+
+test('leaves the identity to the Apple certificate when there is one', () => {
+  const { macOS } = config({ platform: 'darwin', appleSigned: true }).bundle
+
+  assert.equal('signingIdentity' in macOS, false)
+  assert.equal(macOS.minimumSystemVersion, brand.desktopMinimumSystemVersion)
+})
+
+test('signs with the Apple certificate only when everything it needs is set', () => {
+  const complete = Object.fromEntries(APPLE_SIGNING_VARIABLES.map((name) => [name, 'value']))
+  const empty = Object.fromEntries(APPLE_SIGNING_VARIABLES.map((name) => [name, '']))
+
+  assert.equal(resolveAppleSigning(complete), true)
+  assert.equal(resolveAppleSigning({}), false)
+  // GitHub gives an empty value for a secret that is not set.
+  assert.equal(resolveAppleSigning(empty), false)
+  for (const name of APPLE_SIGNING_VARIABLES) {
+    assert.throws(() => resolveAppleSigning({ ...complete, [name]: ' ' }), new RegExp(`missing: ${name}\\.`))
+  }
+})
+
+test('hides the empty Apple variables from Tauri, and nothing else', () => {
+  const env = { APPLE_CERTIFICATE: '', APPLE_API_KEY: 'id', TAURI_SIGNING_PRIVATE_KEY: '', PATH: '/bin' }
+
+  assert.deepEqual(withoutEmptyAppleVariables(env), {
+    APPLE_API_KEY: 'id',
+    TAURI_SIGNING_PRIVATE_KEY: '',
+    PATH: '/bin',
+  })
 })
 
 test('bundles a per-user installer in English and French for Windows', () => {

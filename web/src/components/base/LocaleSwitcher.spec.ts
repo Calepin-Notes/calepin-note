@@ -13,3 +13,11 @@ test('lists both languages and switches the interface language', async () => {
   expect(i18n.global.locale.value).toBe('fr')
   expect(document.documentElement.lang).toBe('fr')
 })
+
+test('labels the list for screen readers', () => {
+  i18n.global.locale.value = 'en'
+  const wrapper = mount(LocaleSwitcher, { global: { plugins: [i18n] } })
+
+  expect(wrapper.get('label').text()).toBe('Language')
+  expect(wrapper.get('label').attributes('for')).toBe(wrapper.get('select').attributes('id'))
+})

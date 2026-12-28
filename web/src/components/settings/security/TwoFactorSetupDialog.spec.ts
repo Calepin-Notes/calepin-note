@@ -3,6 +3,7 @@ import { flushPromises } from '@vue/test-utils'
 import type { TwoFactorSetupResponse } from '@calepin/shared'
 import { ApiError } from '@/api/errors'
 import { dialogButton, mountWithStores } from '@/test/components'
+import { expectAskedAgain } from '@/test/focus'
 import TwoFactorSetupDialog from './TwoFactorSetupDialog.vue'
 
 const enrolment: TwoFactorSetupResponse = {
@@ -110,6 +111,7 @@ test('asks again for an incomplete code without calling the server', async () =>
 
   expect(confirm).not.toHaveBeenCalled()
   expect(wrapper.get('[role="alert"]').text()).toBe('Enter the 6 digits of the code.')
+  expectAskedAgain(wrapper.get<HTMLInputElement>('[data-testid="two-factor-enrolment"] input').element)
 })
 
 test('keeps the secret on screen when the code is refused', async () => {
@@ -120,6 +122,7 @@ test('keeps the secret on screen when the code is refused', async () => {
   await giveCode(wrapper, '000000')
 
   expect(wrapper.get('[role="alert"]').text()).toContain('This code is not valid')
+  expectAskedAgain(wrapper.get<HTMLInputElement>('[data-testid="two-factor-enrolment"] input').element)
   expect(wrapper.get('[data-testid="copyable-value"]').text()).toBe(enrolment.secret)
   expect(wrapper.find('[data-testid="recovery-code"]').exists()).toBe(false)
 })

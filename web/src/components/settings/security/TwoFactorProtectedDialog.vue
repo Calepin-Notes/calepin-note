@@ -5,7 +5,7 @@ import type { TwoFactorProtectedInput } from '@calepin/shared'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useTwoFactorCode } from '@/composables/useTwoFactorCode'
-import { securityErrorKey } from '@/helpers/two_factor'
+import { isPasswordRefused, securityErrorKey } from '@/helpers/two_factor'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
@@ -42,6 +42,8 @@ const { mode: codeMode, text: codeText } = code
 
 const password = ref('')
 const recoveryCodes = ref<string[] | null>(null)
+const passwordField = ref<InstanceType<typeof BaseTextField> | null>(null)
+const codeField = ref<InstanceType<typeof TwoFactorCodeField> | null>(null)
 const codesPanel = ref<InstanceType<typeof RecoveryCodesPanel> | null>(null)
 
 const shownError = computed(() => securityErrorKey(errorKey.value))
@@ -56,17 +58,24 @@ watch(open, (isOpen) => {
   fieldErrors.value = {}
 })
 
+/** After a refusal, the focus is in the field to correct, its text selected. */
+function askAgain(): void {
+  if (!isPasswordRefused(errorKey.value, fieldErrors.value)) return codeField.value?.askAgain()
+  passwordField.value?.focus()
+  passwordField.value?.select()
+}
+
 async function run() {
   const body = code.input.value
   if (!body) {
     errorKey.value = code.malformedKey.value
-    return
+    return askAgain()
   }
   let created: string[] | null = null
   const ok = await submit(async () => {
     created = await props.action({ password: password.value, ...body })
   })
-  if (!ok) return
+  if (!ok) return askAgain()
   if (!created) {
     open.value = false
     return
@@ -85,6 +94,7 @@ async function run() {
       <p class="text-sm text-cocoa-soft">{{ props.intro }}</p>
       <BaseAlert v-if="shownError" tone="error">{{ t(shownError) }}</BaseAlert>
       <BaseTextField
+        ref="passwordField"
         v-model="password"
         :label="t('auth.fields.password')"
         type="password"
@@ -92,7 +102,7 @@ async function run() {
         required
         :error="fieldError('password')"
       />
-      <TwoFactorCodeField v-model="codeText" v-model:mode="codeMode" />
+      <TwoFactorCodeField ref="codeField" v-model="codeText" v-model:mode="codeMode" />
     </template>
     <template #actions>
       <BaseButton v-if="recoveryCodes" @click="open = false">

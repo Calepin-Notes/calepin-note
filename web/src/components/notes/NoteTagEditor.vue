@@ -57,8 +57,8 @@ async function submit() {
 </script>
 
 <template>
-  <div class="flex flex-col gap-1.5">
-    <label :for="inputId" class="text-sm font-semibold">{{ t('notes.editor.tags') }}</label>
+  <div class="flex flex-col gap-1">
+    <label :for="inputId" class="text-xs font-semibold text-cocoa-soft">{{ t('notes.editor.tags') }}</label>
     <ul v-if="applied.length > 0" class="flex flex-wrap gap-1.5" data-testid="note-tags">
       <li v-for="tag in applied" :key="tag.id">
         <TagChip :tag="tag">
@@ -107,7 +107,7 @@ async function submit() {
           :key="tag.id"
           role="option"
           :aria-selected="index === highlighted"
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral hover:bg-butter"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral-deep hover:bg-butter"
           @mousedown.prevent="add(tag.name)"
         >
           #<BaseFuzzyText :text="tag.name" :query="query" />

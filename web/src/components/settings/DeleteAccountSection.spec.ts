@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/auth'
 import { useAccountDeletionStore } from '@/stores/account_deletion'
 import { resetTheme } from '@/composables/useTheme'
 import { deviceTimeZone } from '@/helpers/time_zone'
+import { expectAskedAgain } from '@/test/focus'
 import DeleteAccountSection from './DeleteAccountSection.vue'
 
 const user: AuthUser = {
@@ -140,6 +141,7 @@ test('refuses a malformed code without calling the server', async () => {
 
   expect(remove).not.toHaveBeenCalled()
   expect(wrapper.get('dialog').text()).toContain('Enter the 6 digits of the code.')
+  expectAskedAgain(wrapper.get<HTMLInputElement>('dialog input[type="text"]').element)
 })
 
 test('shows a wrong password and stays on the page', async () => {
@@ -153,6 +155,7 @@ test('shows a wrong password and stays on the page', async () => {
   await flushPromises()
 
   expect(wrapper.get('dialog').text()).toContain('Incorrect password.')
+  expectAskedAgain(wrapper.get<HTMLInputElement>('input[type="password"]').element)
   expect(router.currentRoute.value.name).toBe('settings')
 })
 

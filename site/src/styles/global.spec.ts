@@ -68,3 +68,9 @@ test('types in whole steps, so a finished line is shown to its end', () => {
 test('uses no animation delay any more: a delay would offset an element from the shared clock', () => {
   for (const { name, source } of scenes) expect(source, name).not.toContain('animation-delay')
 })
+
+// shared/src/brand.spec.ts checks both tokens at 3:1 in every theme.
+test('draws the focus ring in coral-deep, and in cream on the coral-deep band', () => {
+  expect(css).toMatch(/:focus-visible \{\s*outline: 3px solid var\(--color-coral-deep\);/)
+  expect(css).toMatch(/\.bg-coral-deep :focus-visible \{\s*outline-color: var\(--color-cream\);/)
+})

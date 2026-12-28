@@ -9,7 +9,14 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { brand } from '@calepin/shared/brand'
-import { buildTauriConfig, resolveAppVersion, resolveServerUrl, resolveUpdates } from './tauri_config.mjs'
+import {
+  buildTauriConfig,
+  resolveAppVersion,
+  resolveAppleSigning,
+  resolveServerUrl,
+  resolveUpdates,
+  withoutEmptyAppleVariables,
+} from './tauri_config.mjs'
 
 const desktopDir = join(dirname(fileURLToPath(import.meta.url)), '..')
 const command = process.argv[2]
@@ -27,15 +34,17 @@ const updates = resolveUpdates({
   privateKey: process.env.TAURI_SIGNING_PRIVATE_KEY,
   dev,
 })
-const config = buildTauriConfig(brand, { serverUrl, version, dev, updates })
+const appleSigned = !dev && process.platform === 'darwin' && resolveAppleSigning(process.env)
+const config = buildTauriConfig(brand, { serverUrl, version, dev, updates, appleSigned })
 writeFileSync(join(desktopDir, 'src-tauri', 'tauri.conf.json'), `${JSON.stringify(config, null, 2)}\n`)
 console.log(`${brand.name} ${version} (${command}), server: ${serverUrl}, automatic updates: ${updates ? 'on' : 'off'}`)
+if (process.platform === 'darwin') console.log(`Apple signature and notarization: ${appleSigned ? 'on' : 'off (ad hoc)'}`)
 
 const result = spawnSync('pnpm', ['exec', 'tauri', command, ...process.argv.slice(3)], {
   cwd: desktopDir,
   stdio: 'inherit',
   // The web build reads the same URL: the app and its HTTP scope always agree.
-  env: { ...process.env, VITE_SERVER_URL: serverUrl },
+  env: { ...withoutEmptyAppleVariables(process.env), VITE_SERVER_URL: serverUrl },
   shell: process.platform === 'win32',
 })
 process.exit(result.status ?? 1)

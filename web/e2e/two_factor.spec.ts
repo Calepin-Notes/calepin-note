@@ -36,6 +36,17 @@ async function givePassword(page: Page, email: string): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Two-factor authentication' })).toBeVisible()
 }
 
+/** After a refused code, the field has the focus and its text selected: the next code replaces it. */
+async function expectReadyForNextCode(field: Locator): Promise<void> {
+  await expect(field).toBeFocused()
+  const { selected, value } = await field.evaluate((element) => {
+    const { selectionStart, selectionEnd, value } = element as HTMLInputElement
+    return { selected: value.slice(selectionStart ?? 0, selectionEnd ?? 0), value }
+  })
+  expect(value).not.toBe('')
+  expect(selected).toBe(value)
+}
+
 async function recoveryCodesOf(dialog: Locator): Promise<string[]> {
   const items = dialog.getByTestId('recovery-code')
   await expect(items).toHaveCount(recoveryCodeCount)
@@ -113,6 +124,7 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   await codeField.fill(await wrongTotpCode(secret))
   await send(setup, 'Turn on')
   await expect(setup.getByRole('alert')).toContainText('This code is not valid')
+  await expectReadyForNextCode(codeField)
   await codeField.fill(await freshTotpCode(secret))
   await setup.getByRole('button', { name: 'Turn on' }).click()
   const codes = await recoveryCodesOf(setup)
@@ -153,6 +165,7 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   await signInCode.fill(await wrongTotpCode(secret))
   await send(page, 'Verify')
   await expect(page.getByRole('alert')).toContainText('This code is not valid')
+  await expectReadyForNextCode(signInCode)
   await expect(page).toHaveURL(/\/login/)
   const current = await freshTotpCode(secret)
   // Typed as authenticator apps show it, in two groups.
@@ -198,6 +211,7 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   await recoveryField.fill(first)
   await send(page, 'Verify')
   await expect(page.getByRole('alert')).toContainText('This code is not valid')
+  await expectReadyForNextCode(recoveryField)
   await recoveryField.fill(second)
   await send(page, 'Verify')
   await expect(page.getByText(`Signed in as ${email}`)).toBeVisible()
@@ -208,7 +222,12 @@ test('turn on two-factor authentication, sign in with a code then recovery codes
   const regenerate = page.getByRole('dialog', { name: 'New recovery codes' })
   await regenerate.getByLabel('Password').fill(E2E_PASSWORD)
   await regenerate.getByRole('button', { name: 'Use a recovery code' }).click()
-  await regenerate.getByLabel('Recovery code').fill(third)
+  const regenerateCode = regenerate.getByLabel('Recovery code')
+  await regenerateCode.fill(first)
+  await send(regenerate, 'Create new codes')
+  await expect(regenerate.getByRole('alert')).toContainText('This code is not valid')
+  await expectReadyForNextCode(regenerateCode)
+  await regenerateCode.fill(third)
   expect(await violations(page)).toEqual([])
   await send(regenerate, 'Create new codes')
   const newCodes = await recoveryCodesOf(regenerate)

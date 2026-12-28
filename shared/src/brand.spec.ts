@@ -285,9 +285,23 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
   });
 
-  test("keeps coral at 3:1 against the page (focus ring, selection)", () => {
+  test("keeps coral at 3:1 against the page (selection)", () => {
     expect(contrastRatio(palette.coral, palette.cream)).toBeGreaterThanOrEqual(
       3,
     );
+  });
+
+  // Opaque coral-deep, in the app and on the site (web/src/styles/main.css, site/src/styles/global.css).
+  test("keeps the focus ring at 3:1 on every surface it is drawn on", () => {
+    const ratios = ([...surfaces, "selected"] as const).map((surface) =>
+      contrastRatio(palette["coral-deep"], palette[surface]),
+    );
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
+  });
+
+  test("keeps the focus ring at 3:1 on the site's closing band, coral-deep", () => {
+    expect(
+      contrastRatio(palette.cream, palette["coral-deep"]),
+    ).toBeGreaterThanOrEqual(3);
   });
 });

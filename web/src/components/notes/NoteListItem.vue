@@ -89,7 +89,7 @@ function onDragStart(event: DragEvent) {
 
 <template>
   <li
-    class="group relative flex gap-1 border-b border-outline py-2 pr-3 transition-colors"
+    class="relative flex gap-1 border-b border-outline py-2 pr-3 transition-colors"
     :class="[
       props.active ? 'bg-selected' : 'hover:bg-butter',
       props.selectable ? 'pl-1' : 'pl-3',
@@ -132,7 +132,7 @@ function onDragStart(event: DragEvent) {
         :aria-current="props.active ? 'true' : undefined"
         @click="emit('open')"
       >
-        <Pin v-if="props.note.pinned" class="size-3.5 shrink-0 text-coral-deep" aria-hidden="true" />
+        <Pin v-if="props.note.pinned" class="size-3.5 shrink-0 text-cocoa-soft" aria-hidden="true" />
         <HighlightedText class="truncate" :text="title" :terms="props.highlight?.title" />
         <span v-if="props.note.pinned" class="sr-only">{{ t('notes.list.pinned') }}</span>
         <span
@@ -145,13 +145,9 @@ function onDragStart(event: DragEvent) {
         </span>
       </button>
       <div class="flex items-center gap-1.5" :class="props.compact ? 'min-w-0' : 'flex-wrap text-xs'">
-        <!-- coral-deep is legible on the list only: on the selected or hovered
-             row (selected, butter) the date turns cocoa-soft (4.5:1). -->
         <time
-          :class="[
-            props.active ? 'text-cocoa-soft' : 'text-coral-deep group-hover:text-cocoa-soft',
-            { 'shrink-0 text-xs': props.compact },
-          ]"
+          class="text-cocoa-soft"
+          :class="{ 'shrink-0 text-xs': props.compact }"
           :datetime="props.note.updated_at"
           :title="format(props.note.updated_at, 'dateTime')"
           >{{ relative(props.note.updated_at, clock) }}</time

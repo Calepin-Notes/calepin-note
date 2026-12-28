@@ -44,14 +44,17 @@ useNoIndexPage(computed(() => (state.value === 'notFound' ? t('share.public.notF
     <main :id="mainContentId" tabindex="-1" class="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
       <p v-if="state === 'loading'" role="status" class="text-cocoa-soft">{{ t('share.public.loading') }}</p>
       <article v-else-if="note && slug" class="flex flex-col gap-2">
-        <h1 class="font-display text-3xl font-bold" data-testid="shared-note-title">{{ title }}</h1>
+        <h1 class="font-display text-3xl font-bold wrap-anywhere" data-testid="shared-note-title">
+          {{ title }}
+        </h1>
         <p class="text-xs text-cocoa-soft">
           <time :datetime="note.updated_at">{{
             t('share.public.updated', { date: format(note.updated_at, 'dateTime') })
           }}</time>
         </p>
         <p v-if="isEmpty" class="text-cocoa-soft">{{ t('share.public.empty') }}</p>
-        <LazySharedNoteBody v-else :source="note.body" :slug="slug" />
+        <!-- Full width: its auto margins would otherwise size it by its longest line in this flex column. -->
+        <LazySharedNoteBody v-else class="w-full" :source="note.body" :slug="slug" />
       </article>
       <section
         v-else-if="problem"
