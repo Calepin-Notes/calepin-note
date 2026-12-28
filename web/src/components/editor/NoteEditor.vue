@@ -199,7 +199,7 @@ defineExpose({ revealLines: editor.revealLines, topLine: editor.topLine })
     <TableToolbar v-if="showsTable" ref="tableToolbar" @run="run" @escape="editor.focus" />
     <div
       ref="host"
-      class="min-h-0 flex-1 overflow-hidden"
+      class="reading-pane min-h-0 flex-1 overflow-hidden"
       :style="{ paddingBottom: editBarRoom ? `${editBarRoom}px` : undefined }"
       @scroll.capture="onScroll"
     ></div>
