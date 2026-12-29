@@ -27,7 +27,7 @@ const editor = useEditorStore()
 const popover = ref<InstanceType<typeof BasePopover> | null>(null)
 const list = ref<HTMLElement | null>(null)
 /** Up, Down, Home and End move between the headings. */
-const onArrows = useRovingFocus(list, 'button', 'vertical')
+const onArrows = useRovingFocus(list, 'button', 'vertical', 'stop')
 
 const headings = computed(() => noteHeadings(props.body))
 const depths = computed(() => outlineDepths(headings.value))

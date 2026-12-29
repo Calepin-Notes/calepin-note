@@ -13,6 +13,8 @@ export interface PreviewLabels {
   zoomOut: string
   resetZoom: string
   fullscreen: string
+  /** Accessible name of a diagram's area, with the keys that move it. */
+  diagram: string
   /** Prefix of an attachment image's accessible name (« Ouvrir l'image »). */
   openImage: string
   alerts: Record<AlertType, string>

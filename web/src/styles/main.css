@@ -574,6 +574,10 @@
     touch-action: none;
     padding: 2.5rem 1rem 1rem;
   }
+  /* Inside: the edges of the preview would cut a ring drawn around it. */
+  .diagram-viewport:focus-visible {
+    outline-offset: -2px;
+  }
   .diagram-canvas {
     transform-origin: 0 0;
     display: flex;

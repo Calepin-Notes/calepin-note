@@ -12,6 +12,7 @@ const labels: PreviewLabels = {
   zoomOut: 'Zoom out',
   resetZoom: 'Reset',
   fullscreen: 'Full screen',
+  diagram: 'Diagram',
   openImage: 'Open image',
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
   githubSnippet: githubSnippetTestLabels,
@@ -69,6 +70,7 @@ test('draws Mermaid diagrams as inline SVG without the zoom toolbar', async () =
   expect(root.querySelector('svg[data-test="diagram"]')).not.toBeNull()
   expect(root.querySelector('.diagram-toolbar')).toBeNull()
   expect(root.querySelector('.diagram-source')).toBeNull()
+  expect(root.querySelector('[tabindex]')).toBeNull()
 })
 
 test('keeps the diagram source as code when Mermaid fails', async () => {

@@ -11,9 +11,19 @@ interface Props {
    * label and count get ids from this prefix, for the tree item's name.
    */
   treeIdPrefix?: string | null
+  /** Item of a list moved through with the arrows (`useRovingList`): its id there. */
+  rovingId?: string | null
+  /** Whether the button is a tab stop (`false` for the other items of such a list). */
+  tabbable?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { active: false, count: null, treeIdPrefix: null })
+const props = withDefaults(defineProps<Props>(), {
+  active: false,
+  count: null,
+  treeIdPrefix: null,
+  rovingId: null,
+  tabbable: true,
+})
 const emit = defineEmits<{ select: [] }>()
 const { t } = useI18n()
 </script>
@@ -29,7 +39,8 @@ const { t } = useI18n()
       class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-1.5 pl-1.5 text-left text-sm"
       :class="{ 'font-semibold': props.active }"
       :aria-current="props.active && !props.treeIdPrefix ? 'page' : undefined"
-      :tabindex="props.treeIdPrefix ? -1 : undefined"
+      :data-roving-id="props.rovingId ?? undefined"
+      :tabindex="props.treeIdPrefix || !props.tabbable ? -1 : undefined"
       @click="emit('select')"
     >
       <slot name="icon" />

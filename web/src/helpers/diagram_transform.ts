@@ -35,3 +35,41 @@ export function parseTransform(raw: string | undefined): DiagramTransform {
 export function serializeTransform(transform: DiagramTransform): string {
   return `${transform.scale},${transform.x},${transform.y}`
 }
+
+/** A key pressed on a diagram, with its modifiers. */
+export interface DiagramKey {
+  key: string
+  altKey?: boolean
+  ctrlKey?: boolean
+  metaKey?: boolean
+}
+
+/** Pixels an arrow key moves a diagram by. */
+const keyStep = 40
+export const zoomInFactor = 1.25
+export const zoomOutFactor = 0.8
+
+const keyChanges: Record<string, (transform: DiagramTransform) => DiagramTransform> = {
+  // The arrows move the view, as on a map: Right shows what is on the right.
+  ArrowLeft: (transform) => panBy(transform, keyStep, 0),
+  ArrowRight: (transform) => panBy(transform, -keyStep, 0),
+  ArrowUp: (transform) => panBy(transform, 0, keyStep),
+  ArrowDown: (transform) => panBy(transform, 0, -keyStep),
+  '+': (transform) => zoomBy(transform, zoomInFactor),
+  // The key of `+` on many keyboards, pressed without Shift.
+  '=': (transform) => zoomBy(transform, zoomInFactor),
+  '-': (transform) => zoomBy(transform, zoomOutFactor),
+  '0': () => identityTransform,
+}
+
+/**
+ * What a key does to a diagram: arrows move it, `+` and `-` zoom, `0` puts
+ * it back. `null` for any other key, or one held with Ctrl, Cmd or Alt (the
+ * browser's own zoom).
+ */
+export function diagramKeyChange(
+  event: DiagramKey
+): ((transform: DiagramTransform) => DiagramTransform) | null {
+  if (event.altKey || event.ctrlKey || event.metaKey) return null
+  return keyChanges[event.key] ?? null
+}

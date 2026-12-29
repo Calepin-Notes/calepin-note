@@ -65,6 +65,7 @@ function onClick(event: MouseEvent): void {
     class="markdown-preview is-static"
     data-testid="shared-note-body"
     @click="onClick"
+    @keydown="diagrams.onKeydown"
     @wheel="diagrams.onWheel"
     @pointerdown="diagrams.onPointerDown"
     v-html="html"

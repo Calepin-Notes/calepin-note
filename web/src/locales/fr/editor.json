@@ -132,6 +132,7 @@
       "zoomOut": "Dézoomer",
       "resetZoom": "Réinitialiser le zoom",
       "fullscreen": "Plein écran",
+      "diagram": "Diagramme : flèches pour déplacer, + et - pour zoomer, 0 pour réinitialiser",
       "diagramError": "Ce diagramme n’a pas pu être dessiné : {message}",
       "search": "Rechercher dans l’aperçu",
       "searchPrevious": "Résultat précédent",

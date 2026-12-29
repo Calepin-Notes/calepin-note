@@ -1,12 +1,15 @@
 import { nextTick, onScopeDispose, watch, type Ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import {
+  diagramKeyChange,
   identityTransform,
   panBy,
   parseTransform,
   serializeTransform,
   transformCss,
   zoomBy,
+  zoomInFactor,
+  zoomOutFactor,
   type DiagramTransform,
 } from '@/helpers/diagram_transform'
 import { cachedDiagram, renderDiagram } from '@/markdown/diagrams'
@@ -15,7 +18,8 @@ import { useTheme } from './useTheme'
 /**
  * Mermaid diagrams of the preview (SPEC §8.3): drawn after each render
  * (at once from the cache when possible), with zoom (buttons or
- * Ctrl/Cmd+wheel), drag to pan and full screen. Each render replaces the
+ * Ctrl/Cmd+wheel), drag to pan, full screen, and the same from the keyboard
+ * once the diagram has the focus (`diagramKeyChange`). Each render replaces the
  * preview's HTML, so zoom and pan are kept by diagram source and put back,
  * and `fullscreen` tells the preview to hold its renders meanwhile.
  * Diagrams follow the theme: they are drawn again when it changes (once
@@ -102,8 +106,8 @@ export function usePreviewDiagrams(
   }
 
   const actions: Record<string, (diagram: HTMLElement) => void> = {
-    'diagram-zoom-in': (diagram) => apply(diagram, (transform) => zoomBy(transform, 1.25)),
-    'diagram-zoom-out': (diagram) => apply(diagram, (transform) => zoomBy(transform, 0.8)),
+    'diagram-zoom-in': (diagram) => apply(diagram, (transform) => zoomBy(transform, zoomInFactor)),
+    'diagram-zoom-out': (diagram) => apply(diagram, (transform) => zoomBy(transform, zoomOutFactor)),
     'diagram-reset': (diagram) => apply(diagram, () => identityTransform),
     'diagram-fullscreen': (diagram) => void diagram.requestFullscreen?.().catch(() => undefined),
   }
@@ -124,10 +128,36 @@ export function usePreviewDiagrams(
     apply(diagram, (transform) => zoomBy(transform, event.deltaY < 0 ? 1.1 : 0.9))
   }
 
+  /** The diagram area the pointer focused, until it loses the focus. */
+  let pressed: HTMLElement | null = null
+
+  /**
+   * Keys of a diagram reached from the keyboard, or full screen; returns
+   * whether the key was used. A diagram only clicked leaves its keys to what
+   * is around it: the preview scrolls, a presentation changes slide.
+   */
+  function onKeydown(event: KeyboardEvent): boolean {
+    const target = event.target as HTMLElement
+    const diagram = target.closest<HTMLElement>('.diagram')
+    if (!diagram) return false
+    const reached = target.matches('.diagram-viewport') && target !== pressed
+    const change = reached || document.fullscreenElement === diagram ? diagramKeyChange(event) : null
+    if (!change) return false
+    event.preventDefault()
+    // A presentation listens on the window for the same arrows.
+    event.stopPropagation()
+    apply(diagram, change)
+    return true
+  }
+
   function onPointerDown(event: PointerEvent): void {
     const viewport = (event.target as HTMLElement).closest<HTMLElement>('.diagram-viewport')
     const diagram = viewport?.closest<HTMLElement>('.diagram')
     if (!viewport || !diagram || event.button !== 0) return
+    if (document.activeElement !== viewport) {
+      pressed = viewport
+      viewport.addEventListener('blur', () => (pressed = null), { once: true })
+    }
     let last = { x: event.clientX, y: event.clientY }
     viewport.setPointerCapture?.(event.pointerId)
     const move = (next: PointerEvent) => {
@@ -150,5 +180,5 @@ export function usePreviewDiagrams(
   document.addEventListener('fullscreenchange', onFullscreenChange)
   onScopeDispose(() => document.removeEventListener('fullscreenchange', onFullscreenChange))
 
-  return { onAction, onWheel, onPointerDown }
+  return { onAction, onKeydown, onWheel, onPointerDown }
 }

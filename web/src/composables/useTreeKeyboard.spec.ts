@@ -12,7 +12,7 @@ function buildTree(): HTMLElement {
   root.innerHTML = ['a', 'b', 'c']
     .map(
       (id) =>
-        `<li role="treeitem" tabindex="-1" data-tree-id="${id}" aria-level="1"${id === 'b' ? ' aria-expanded="false"' : ''}>${id}<button aria-haspopup="menu">menu</button></li>`
+        `<li role="treeitem" tabindex="-1" data-tree-id="${id}" data-tree-name="${id}" aria-level="1"${id === 'b' ? ' aria-expanded="false"' : ''}>${id}<button aria-haspopup="menu">menu</button></li>`
     )
     .join('')
   document.body.append(root)
@@ -30,7 +30,12 @@ function setup(activeId: string | null = null) {
     })
   )
   const row = (id: string) => element.querySelector<HTMLElement>(`[data-tree-id="${id}"]`) as HTMLElement
-  const press = (id: string, init: KeyboardEventInit) => result.onKeydown(keyOn(row(id), init))
+  function press(id: string, init: KeyboardEventInit): KeyboardEvent {
+    const event = keyOn(row(id), init)
+    vi.spyOn(event, 'stopPropagation')
+    result.onKeydown(event)
+    return event
+  }
   return { result, handlers, row, press }
 }
 
@@ -78,6 +83,33 @@ test('expands, selects and moves through the handlers', () => {
   expect(handlers.setExpanded).toHaveBeenCalledWith('b', true)
   expect(handlers.select).toHaveBeenCalledWith('c')
   expect(handlers.move).toHaveBeenCalledWith('c', -1)
+})
+
+test('expands every closed row of the level on asterisk', () => {
+  const { handlers, press } = setup()
+
+  press('a', { key: '*' })
+
+  expect(handlers.setExpanded.mock.calls).toEqual([['b', true]])
+})
+
+test('jumps to the row whose name is typed, and spends the key', () => {
+  const { row, press } = setup()
+
+  const event = press('a', { key: 'c' })
+
+  expect(document.activeElement).toBe(row('c'))
+  expect(event.defaultPrevented).toBe(true)
+  expect(event.stopPropagation).toHaveBeenCalledOnce()
+})
+
+test('leaves a letter no row starts with to the app shortcuts', () => {
+  const { press } = setup()
+
+  const event = press('a', { key: 'g' })
+
+  expect(event.defaultPrevented).toBe(false)
+  expect(event.stopPropagation).not.toHaveBeenCalled()
 })
 
 test('opens the row menu on Shift+F10', () => {

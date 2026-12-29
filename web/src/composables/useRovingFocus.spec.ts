@@ -25,3 +25,21 @@ test('leaves other keys alone', () => {
   useRovingFocus(ref(container), 'button', 'vertical')(event)
   expect(event.defaultPrevented).toBe(false)
 })
+
+test('stops at the ends of a list', () => {
+  const container = document.createElement('div')
+  container.innerHTML = '<button>a</button><button>b</button>'
+  document.body.append(container)
+  const last = container.querySelectorAll('button')[1]
+  last?.focus()
+
+  useRovingFocus(
+    ref(container),
+    'button',
+    'vertical',
+    'stop'
+  )(new KeyboardEvent('keydown', { key: 'ArrowDown' }))
+
+  expect(document.activeElement).toBe(last)
+  container.remove()
+})

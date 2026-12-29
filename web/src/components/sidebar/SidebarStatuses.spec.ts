@@ -80,3 +80,27 @@ test('folds from its title', async () => {
 
   expect(wrapper.get('h2 button').attributes('aria-expanded')).toBe('false')
 })
+
+test('is one tab stop, moved with the arrows', async () => {
+  const wrapper = mountWithStores(SidebarStatuses)
+  const stops = () =>
+    wrapper
+      .findAll('li button')
+      .flatMap((button, index) => (button.attributes('tabindex') === '-1' ? [] : [index]))
+  expect(stops()).toEqual([0])
+  wrapper.get<HTMLElement>('li button').element.focus()
+
+  await wrapper.get('li button').trigger('keydown', { key: 'ArrowDown' })
+
+  expect(document.activeElement).toBe(wrapper.findAll('li button')[1]?.element)
+  expect(stops()).toEqual([1])
+})
+
+test('gives the tab stop to the status shown', () => {
+  useNavigationStore().show({ kind: 'status', status: 'completed' })
+
+  const wrapper = mountWithStores(SidebarStatuses)
+
+  expect(wrapper.findAll('li button')[2]?.attributes('tabindex')).toBeUndefined()
+  expect(wrapper.findAll('li button')[0]?.attributes('tabindex')).toBe('-1')
+})

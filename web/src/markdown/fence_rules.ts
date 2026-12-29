@@ -75,7 +75,8 @@ function diagram(token: Token, env: RenderEnv): string {
   return (
     `<figure class="diagram" data-source-line="${sourceLine(token)}" ${trusted(env)}>` +
     `<div class="diagram-toolbar">${diagramToolbar(env.labels)}</div>` +
-    `<div class="diagram-viewport"><div class="diagram-canvas">` +
+    `<div class="diagram-viewport" tabindex="0" role="group" aria-label="${escapeHtml(env.labels.diagram)}">` +
+    `<div class="diagram-canvas">` +
     `<pre class="diagram-source">${escapeHtml(token.content)}</pre></div></div></figure>`
   )
 }

@@ -53,6 +53,7 @@ const labels = ref<PreviewLabels>({
   zoomOut: '-',
   resetZoom: '0',
   fullscreen: 'F',
+  diagram: '',
   openImage: 'O',
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
   githubSnippet: githubSnippetTestLabels,
