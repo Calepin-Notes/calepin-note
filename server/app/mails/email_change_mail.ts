@@ -2,6 +2,7 @@ import { BaseMail } from '@adonisjs/mail'
 import i18nManager from '@adonisjs/i18n/services/main'
 import { brand } from '@calepin/shared/brand'
 import type User from '#models/user'
+import { mailChrome } from '#helpers/mail_chrome'
 import { renderMailHtml, renderMailText, type MailContent } from '#helpers/mail_layout'
 
 /**
@@ -21,6 +22,7 @@ export default class EmailChangeMail extends BaseMail {
     const i18n = i18nManager.locale(this.user.locale)
     const t = (key: string) => i18n.t(`emails.emailChange.${key}`, { brand: brand.name })
     const content: MailContent = {
+      subject: t('subject'),
       locale: this.user.locale,
       heading: t('heading'),
       paragraphs: [t('intro'), t('expiry')],
@@ -29,8 +31,8 @@ export default class EmailChangeMail extends BaseMail {
     }
     this.message
       .to(this.newEmail)
-      .subject(t('subject'))
-      .html(renderMailHtml(content))
+      .subject(content.subject)
+      .html(renderMailHtml(content, mailChrome(i18n)))
       .text(renderMailText(content))
   }
 }

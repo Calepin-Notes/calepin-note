@@ -39,7 +39,7 @@ const { t } = useI18n()
       <slot name="badge" />
       <template v-if="props.count !== null">
         <span
-          class="ml-auto pr-1 text-xs text-ink-soft tabular-nums"
+          class="ml-auto pr-1 font-mono text-xs font-normal text-ink-soft tabular-nums"
           aria-hidden="true"
           data-testid="sidebar-count"
           >{{ props.count }}</span
