@@ -43,7 +43,7 @@ test('reads a timing that the minifier wrote without its leading zero', () => {
 })
 
 test('finds the preview image of a page, given with its whole address', () => {
-  const page = (address) => `<meta property="og:image" content="${address}">`
+  const page = (address: string) => `<meta property="og:image" content="${address}">`
 
   expect(previewImagePath(page('https://example.com/social/en.png'))).toBe('/social/en.png')
   expect(previewImagePath(page('/social/en.png'))).toBeNull()
