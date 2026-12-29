@@ -395,6 +395,28 @@ describe('finishing', () => {
     expect(await counts()).toEqual(before)
   })
 
+  // Regression (issue #142): the identifiers held the language, so French added a second set.
+  test('applied again in another language, it adds nothing', async () => {
+    const onboarding = await signedIn()
+    onboarding.toggleStructure('product')
+    onboarding.toggleStructure('agent-project')
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
+    const before = await db().outbox.count()
+
+    await onboarding.finish({ locale: 'fr', tour: false, defaultNotebookName: 'Notes' })
+
+    expect(await db().outbox.count()).toBe(before)
+  })
+
+  test('reads no note body to find the starter notes already there', async () => {
+    const onboarding = await signedIn()
+    const read = vi.spyOn(db().notes, 'toArray')
+
+    await onboarding.finish({ locale: 'en', tour: false, defaultNotebookName: 'Notes' })
+
+    expect(read).not.toHaveBeenCalled()
+  })
+
   test('creates again, once, a starter notebook deleted for good', async () => {
     const onboarding = await signedIn()
     onboarding.toggleStructure('learning')
@@ -428,6 +450,7 @@ describe('finishing', () => {
 })
 
 describe('agent step', () => {
+  beforeEach(() => void vi.spyOn(tokensApi, 'list').mockResolvedValue([]))
   const created = {
     token: {
       id: 7,
@@ -457,7 +480,7 @@ describe('agent step', () => {
     const create = vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
     const onboarding = await signedIn()
 
-    await onboarding.setUpAgent('My first agent')
+    await onboarding.setUpAgent('en')
 
     expect(create).toHaveBeenCalledWith({ name: 'My first agent', ability: 'read_write' })
     expect(onboarding.agentStatus).toBe('ready')
@@ -469,11 +492,11 @@ describe('agent step', () => {
     const create = vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
     const onboarding = await signedIn()
 
-    await Promise.all([onboarding.setUpAgent('My first agent'), onboarding.setUpAgent('My first agent')])
+    await Promise.all([onboarding.setUpAgent('en'), onboarding.setUpAgent('en')])
     onboarding.back()
     onboarding.next()
     onboarding.relaunch()
-    await onboarding.setUpAgent('My first agent')
+    await onboarding.setUpAgent('en')
 
     expect(create).toHaveBeenCalledOnce()
     expect(onboarding.agentToken?.secret).toBe('cpn_secret')
@@ -489,7 +512,7 @@ describe('agent step', () => {
       token_name: 'My first agent',
     })
 
-    await onboarding.setUpAgent('My first agent')
+    await onboarding.setUpAgent('en')
 
     expect(onboarding.agentConnected).toBe(false)
   })
@@ -497,7 +520,7 @@ describe('agent step', () => {
   test('shows the agent as connected at the first live signal of that token', async () => {
     vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
     const onboarding = await signedIn()
-    await onboarding.setUpAgent('My first agent')
+    await onboarding.setUpAgent('en')
     const agents = useAgentsStore()
 
     agents.receive({ type: 'agent_activity', action: 'read', note_id: null, token_name: 'another agent' })
@@ -510,7 +533,7 @@ describe('agent step', () => {
   test('shows the agent as connected once a pulled activity row names the token', async () => {
     vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
     const onboarding = await signedIn()
-    await onboarding.setUpAgent('My first agent')
+    await onboarding.setUpAgent('en')
 
     await db().agent_activity.bulkPut([activity(3)])
     await eventually(() => expect(useLibraryStore().agentActivity).toHaveLength(1))
@@ -525,7 +548,7 @@ describe('agent step', () => {
     vi.spyOn(tokensApi, 'create').mockReturnValue(new Promise((resolve) => (answer = resolve)))
     const onboarding = await signedIn()
 
-    const pending = onboarding.setUpAgent('My first agent')
+    const pending = onboarding.setUpAgent('en')
     await useLibraryStore().stop()
     answer(created)
     await pending
@@ -539,7 +562,7 @@ describe('agent step', () => {
     vi.spyOn(tokensApi, 'create').mockReturnValue(new Promise((resolve) => (answer = resolve)))
     const onboarding = await signedIn()
 
-    const pending = onboarding.setUpAgent('My first agent')
+    const pending = onboarding.setUpAgent('en')
     await useLibraryStore().stop()
     answer(created)
     await pending
@@ -551,20 +574,49 @@ describe('agent step', () => {
     vi.spyOn(tokensApi, 'create').mockRejectedValue(new ApiError(409, 'E_TOKEN_NAME_TAKEN'))
     const onboarding = await signedIn()
 
-    await onboarding.setUpAgent('My first agent')
+    await onboarding.setUpAgent('en')
 
     expect(onboarding.agentStatus).toBe('exists')
+    expect(onboarding.existingTokenName).toBe('My first agent')
     expect(onboarding.agentToken).toBeNull()
+  })
+
+  // Regression (issue #142): the name of the token follows the language.
+  test('a token made by the assistant in another language is reported, not doubled', async () => {
+    vi.mocked(tokensApi.list).mockResolvedValue([{ ...created.token, name: 'Mon premier agent' }])
+    const create = vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
+    const onboarding = await signedIn()
+
+    await onboarding.setUpAgent('en')
+
+    expect(onboarding.agentStatus).toBe('exists')
+    expect(onboarding.existingTokenName).toBe('Mon premier agent')
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  test('the tokens listed after sign-out create nothing for the next account', async () => {
+    let answer: (value: []) => void = () => undefined
+    vi.mocked(tokensApi.list).mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const create = vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
+    const onboarding = await signedIn()
+
+    const pending = onboarding.setUpAgent('en')
+    await useLibraryStore().stop()
+    answer([])
+    await pending
+
+    expect(create).not.toHaveBeenCalled()
+    expect(onboarding.agentStatus).toBe('idle')
   })
 
   test('a failure (offline) can be tried again', async () => {
     const create = vi.spyOn(tokensApi, 'create').mockRejectedValueOnce(new TypeError('Failed to fetch'))
     const onboarding = await signedIn()
 
-    await onboarding.setUpAgent('My first agent')
+    await onboarding.setUpAgent('en')
     expect(onboarding.agentStatus).toBe('failed')
     create.mockResolvedValue(created)
-    await onboarding.setUpAgent('My first agent')
+    await onboarding.setUpAgent('en')
 
     expect(onboarding.agentStatus).toBe('ready')
   })
@@ -575,7 +627,7 @@ describe('agent step', () => {
     onboarding.openIfNeeded()
     onboarding.toggleStructure('product')
     onboarding.projectName = 'Blog'
-    await onboarding.setUpAgent('My first agent')
+    await onboarding.setUpAgent('en')
 
     await useLibraryStore().stop()
 

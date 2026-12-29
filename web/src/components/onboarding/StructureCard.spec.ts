@@ -58,3 +58,25 @@ test('shows its field only once checked', () => {
   expect(mountCard(false, slots).find('#extra').exists()).toBe(false)
   expect(mountCard(true, slots).find('#extra').exists()).toBe(true)
 })
+
+// Regression (issue #142): a third level read "Design › Mockups", without the top one.
+test('names a notebook of the third level after all those above it', () => {
+  const nested = {
+    ...pack,
+    notebooks: [
+      {
+        key: 'a',
+        name: 'Blog',
+        children: [{ key: 'b', name: 'Design', children: [{ key: 'c', name: 'Mockups' }] }],
+      },
+    ],
+  }
+  const wrapper = mount(StructureCard, {
+    props: { pack: nested, title: 'x', description: 'y', icon: Package, checked: false },
+    global: { plugins: [testI18n()] },
+  })
+
+  expect(wrapper.get('[data-testid="structure-notebooks"]').text()).toBe(
+    'Blog, Blog › Design, Blog › Design › Mockups'
+  )
+})

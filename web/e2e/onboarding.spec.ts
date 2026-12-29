@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import { violations } from './axe'
 import { waitForMailLink } from './mailpit'
 import { signIn, signUp, skipOnboarding } from './session'
-import { expectPushed } from './synced'
+import { expectPushed, pendingChanges } from './synced'
 
 /**
  * First-launch assistant (SPEC §8.6, §8.9): the wizard opened once on the
@@ -115,12 +115,13 @@ test('a new account goes through the assistant: structures, agent, example, then
   const email = await enterAsNewAccount(page, 'onboarding-full')
 
   // Step 1, welcome: the wizard is a modal dialog with its progress.
-  await expect(wizard(page).getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Step 1 of 5')
+  await expect(wizard(page).getByRole('status')).toHaveText('Step 1 of 5')
   expect(await violations(page)).toEqual([])
   await next(page).click()
 
   // Step 2, starting structures: several can be picked; the project one is named.
-  await expect(heading(page, 'Pick a starting structure')).toBeVisible()
+  // The focus goes to the title of the new step, which is read.
+  await expect(heading(page, 'Pick a starting structure')).toBeFocused()
   const product = page.getByTestId('structure-product')
   const project = page.getByTestId('structure-agent-project')
   await expect(product.getByTestId('structure-notebooks')).toContainText('Product › Features')
@@ -179,9 +180,7 @@ test('a new account goes through the assistant: structures, agent, example, then
 
   // Step 5 leads into the tour; nothing was created before.
   await expect(heading(page, 'A short tour')).toBeVisible()
-  await expect(wizard(page).getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Step 5 of 5')
-  // "Next" left with its step: the main button has the focus, the keyboard goes on.
-  await expect(wizard(page).getByRole('button', { name: 'Start the tour' })).toBeFocused()
+  await expect(wizard(page).getByRole('status')).toHaveText('Step 5 of 5')
   expect(await violations(page)).toEqual([])
   await wizard(page).getByRole('button', { name: 'Start the tour' }).click()
   await expect(wizard(page)).toBeHidden()
@@ -204,6 +203,8 @@ test('a new account goes through the assistant: structures, agent, example, then
   await expect(tour(page)).toContainText('8 of 8')
   await tour(page).getByRole('button', { name: 'Done' }).click()
   await expect(tour(page)).toBeHidden()
+  // The wizard opened by itself, no control to go back to: the main content has the focus.
+  await expect(page.getByRole('main')).toBeFocused()
 
   // The starter content is there, and reaches the server.
   await expand(page, 'Product')
@@ -414,6 +415,160 @@ test('the Help page relaunches the assistant and restarts the tour; the tour can
   await palette.getByRole('combobox').fill('>relaunch the first-launch')
   await page.keyboard.press('Enter')
   await expect(heading(page, 'Welcome to Calepin Notes')).toBeVisible()
+})
+
+/** Switches the interface to French: closes the assistant, which is back at the next load. */
+async function reopenInFrench(page: Page): Promise<void> {
+  await page.keyboard.press('Escape')
+  await expect(wizard(page)).toBeHidden()
+  await page.getByRole('button', { name: /^Account:/ }).click()
+  const recorded = page.waitForResponse(
+    (response) => response.url().endsWith('/api/account') && response.ok()
+  )
+  await page.getByRole('menuitemradio', { name: 'Français' }).click()
+  await recorded
+  await page.reload()
+  await expect(heading(page, 'Bienvenue dans Calepin Notes')).toBeVisible()
+}
+
+/** Goes through the assistant with the product structure and the example, without the tour. */
+async function finishWithProduct(page: Page, labels: { next: string; finish: string }): Promise<void> {
+  const step = wizard(page).getByRole('button', { name: labels.next, exact: true })
+  await step.click()
+  await page.getByTestId('structure-product').getByRole('checkbox').check()
+  await step.click()
+  await step.click()
+  await step.click()
+  await wizard(page).getByRole('button', { name: labels.finish }).click()
+  await expect(wizard(page)).toBeHidden()
+}
+
+const english = { next: 'Next', finish: 'Finish without the tour' }
+const french = { next: 'Suivant', finish: 'Terminer sans la visite' }
+
+/** Every notebook of the tree, all of them unfolded. */
+async function expectNotebooks(page: Page, names: string[]): Promise<void> {
+  const items = tree(page).getByRole('treeitem')
+  const folded = tree(page).locator('[role="treeitem"][aria-expanded="false"]')
+  await expect(items.first()).toBeVisible()
+  await expect(async () => {
+    if ((await folded.count()) > 0) {
+      await folded.first().focus()
+      await page.keyboard.press('ArrowRight')
+    }
+    await expect(items).toHaveCount(names.length, { timeout: 1_000 })
+  }).toPass({ timeout: 15_000 })
+  for (const name of names) await expect(tree(page).getByText(name, { exact: true })).toBeVisible()
+}
+
+const productTree = ['Inbox', 'Product', 'Features', 'Bugs', 'Decisions', 'Release notes']
+
+test('in French, the assistant creates French content; finishing again in English adds nothing', async ({
+  page,
+}) => {
+  await enterAsNewAccount(page, 'onboarding-french')
+  await reopenInFrench(page)
+  expect(await violations(page)).toEqual([])
+
+  await finishWithProduct(page, french)
+
+  const frenchTree = ['Inbox', 'Produit', 'Fonctionnalités', 'Bugs', 'Décisions', 'Notes de version']
+  await expectNotebooks(page, frenchTree)
+  await page.getByRole('button', { name: /^Compte/ }).click()
+  await page.getByRole('menuitemradio', { name: 'English' }).click()
+  await page.keyboard.press('Escape')
+  await sidebar(page).getByRole('link', { name: 'Help' }).click()
+  await page.getByRole('button', { name: 'Relaunch the first-launch assistant' }).click()
+  // Still picked: the choices last as long as the page.
+  await finishWithProduct(page, english)
+
+  await expectNotebooks(page, frenchTree)
+  await page.reload()
+  await expectNoAssistant(page)
+  await expectNotebooks(page, frenchTree)
+  await expect(page.getByTestId('note-list').getByRole('listitem')).toHaveCount(1)
+})
+
+test('offline, the agent step says so, lets go on, and comes back with the network', async ({
+  page,
+  context,
+}) => {
+  await enterAsNewAccount(page, 'onboarding-offline')
+  await next(page).click()
+  await next(page).click()
+  const setUp = wizard(page).getByRole('button', { name: 'Set up your AI agent' })
+  await expect(setUp).toBeVisible()
+
+  await context.setOffline(true)
+
+  await expect(wizard(page).getByTestId('agent-offline')).toBeVisible()
+  await expect(setUp).toBeHidden()
+  await next(page).click()
+  await expect(heading(page, 'Plan with your agent')).toBeFocused()
+  await wizard(page).getByRole('button', { name: 'Back' }).click()
+  await context.setOffline(false)
+  await setUp.click()
+  await expect(wizard(page).getByTestId('agent-ready')).toBeVisible()
+})
+
+test('two devices finishing offline, in two languages, end with one set of notebooks', async ({
+  page,
+  context,
+  browser,
+}) => {
+  test.setTimeout(90_000)
+  const email = await enterAsNewAccount(page, 'onboarding-two')
+  const otherContext = await browser.newContext()
+  const other = await otherContext.newPage()
+  await signIn(other, email, { goto: true })
+  await expect(heading(other, 'Welcome to Calepin Notes')).toBeVisible()
+  await reopenInFrench(other)
+  await expectPushed(page)
+  await context.setOffline(true)
+  await otherContext.setOffline(true)
+
+  await finishWithProduct(page, english)
+  await finishWithProduct(other, french)
+  await expectNotebooks(page, productTree)
+
+  // The language of the account is French since: a reconnected device follows it.
+  await context.setOffline(false)
+  await expect.poll(() => pendingChanges(page), { timeout: 30_000 }).toBe(0)
+  await otherContext.setOffline(false)
+  await expect.poll(() => pendingChanges(other), { timeout: 30_000 }).toBe(0)
+
+  // The last one to sync names the set; both devices show the same.
+  const frenchTree = ['Inbox', 'Produit', 'Fonctionnalités', 'Bugs', 'Décisions', 'Notes de version']
+  await other.reload()
+  await expectNotebooks(other, frenchTree)
+  await page.reload()
+  await expect(tree(page).getByText('Produit', { exact: true })).toBeVisible({ timeout: 20_000 })
+  await expectNotebooks(page, frenchTree)
+  await otherContext.close()
+})
+
+test('on a tablet, the tour points at every control, inside the screen', async ({ page, browser }) => {
+  const email = await enterAsNewAccount(page, 'onboarding-tablet')
+  const tablet = await browser.newContext({ viewport: { width: 820, height: 1180 }, hasTouch: true })
+  const screen = await tablet.newPage()
+  await signIn(screen, email, { goto: true })
+  await expect(heading(screen, 'Welcome to Calepin Notes')).toBeVisible()
+  // Folded at first on a tablet: the tour unfolds it.
+  await expect(screen.getByTestId('sidebar-column')).toBeHidden()
+  for (let step = 0; step < 4; step++) await next(screen).tap()
+  await wizard(screen).getByRole('button', { name: 'Start the tour' }).tap()
+
+  const titles = ['New note', 'New notebook', 'Search', 'Statuses', 'Tags', 'Sync', 'AI agents', 'Settings']
+  for (const [index, title] of titles.entries()) {
+    await expect(tour(screen).getByRole('heading', { name: title })).toBeVisible()
+    await expect(tour(screen)).toContainText(`${index + 1} of ${titles.length}`)
+    await expect(tour(screen).getByTestId('popover-highlight')).toBeInViewport()
+    await expect(tour(screen).getByTestId('tour-next')).toBeInViewport({ ratio: 1 })
+    await tour(screen).getByTestId('tour-next').tap()
+  }
+
+  await expect(tour(screen)).toBeHidden()
+  await tablet.close()
 })
 
 test.describe('on a phone', () => {

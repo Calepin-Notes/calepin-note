@@ -1,5 +1,6 @@
 import { v5 as uuidv5 } from 'uuid'
 import {
+  locales,
   yamlQuote,
   type Locale,
   type Note,
@@ -18,6 +19,7 @@ import type {
 } from '@/onboarding/starter_content'
 import type { CatalogTemplate, CatalogTheme } from '@/templates_catalog/catalog'
 import { buildNote, buildNoteTag, buildNotebook, buildTag, buildTemplate, touch } from './entities'
+import { cleanNotebookName } from './field_limits'
 import { nextChildPosition, sameName } from './notebook_tree'
 import { findTagByName } from './tags'
 
@@ -29,10 +31,14 @@ import { findTagByName } from './tags'
  * a deterministic identifier (UUID v5 of its key, in the namespace of the
  * user's id), so two devices finishing the assistant offline write the same
  * rows and the sync merges them instead of adding a second "Features"
- * notebook. Before creating, an item already there is reused: by that
- * identifier, then by name (a notebook of the same name at the same place,
- * a tag or a template of the same name, a note of the same title in the
- * same notebook). A gallery template the user has not edited gets the
+ * notebook. The key holds no language: a French and an English device get
+ * one set, in the language of the last one to sync. Only the notes keep
+ * theirs, as two texts under one identifier would end in a conflict copy;
+ * a note already there in another language is still reused.
+ *
+ * Before creating, an item already there is reused: by that identifier, then
+ * by name (a notebook of the same name at the same place, a tag or a
+ * template of the same name, a note of the same title in the same notebook). A gallery template the user has not edited gets the
  * notebook of its structure; anything else is left as it is. An item the user deleted for good is created again under
  * a fresh identifier: its old one stays a deleted row.
  */
@@ -42,6 +48,21 @@ export type StarterEntity = 'notebooks' | 'tags' | 'templates' | 'notes' | 'note
 export interface StarterTokens {
   year: string
   project: string
+  /**
+   * What the keys hold for the project instead of its name: empty when the
+   * user typed none, as the proposed name changes with the language.
+   */
+  projectKey?: string
+}
+
+/** The tokens of today, for the project name typed (maybe none). */
+export function starterTokens(
+  projectName: string,
+  defaultProjectName: string,
+  year = new Date().getFullYear()
+): StarterTokens {
+  const typed = cleanNotebookName(projectName)
+  return { year: String(year), project: typed || defaultProjectName, projectKey: typed }
 }
 
 const tokenPattern = /"%(YEAR|PROJECT)%"|%(YEAR|PROJECT)%/g
@@ -67,7 +88,7 @@ export function fillStarterText(text: string, tokens: StarterTokens): string {
 
 /** Replaces the tokens of a notebook key, or of a path of keys. */
 function fillKey(key: string, tokens: StarterTokens): string {
-  return fillStarterText(key, { year: tokens.year, project: keyPart(tokens.project) })
+  return fillStarterText(key, { year: tokens.year, project: keyPart(tokens.projectKey ?? tokens.project) })
 }
 
 function fillNotebook(notebook: StarterNotebook, tokens: StarterTokens): StarterNotebook {
@@ -177,6 +198,11 @@ function flattenNotebooks(
   })
 }
 
+/** Notebook names with those above them ("Product › Bugs"), parents first. */
+export function notebookPaths(notebooks: readonly StarterNotebook[]): string[] {
+  return flattenNotebooks(notebooks, null).map(({ names }) => names.join(' › '))
+}
+
 /** What the plan is made from: stored rows are read in the writing transaction. */
 export interface StarterPlanInput {
   userId: string
@@ -209,12 +235,28 @@ interface IdScope {
   pack: Pick<FilledStarterPack, 'id'>
 }
 
+/** Entities whose identifier depends on the language (see the top of the file). */
+const translatedEntities: readonly StarterEntity[] = ['notes', 'note_tags']
+
 function itemKey({ input, pack }: IdScope, kind: StarterEntity, key: string): string {
-  return `${input.locale}/${pack.id}/${kind}/${key}`
+  const languageFree = `${pack.id}/${kind}/${key}`
+  return translatedEntities.includes(kind) ? `${input.locale}/${languageFree}` : languageFree
 }
 
 function deterministicId(context: IdScope, kind: StarterEntity, key: string): string {
   return starterId(context.input.userId, itemKey(context, kind, key))
+}
+
+/**
+ * Every identifier an item may already have: its own, and the ones derived
+ * with a language (another language's note, anything created before the
+ * identifiers were language-free).
+ */
+function knownIds(context: IdScope, kind: StarterEntity, key: string): ReadonlySet<string> {
+  const translated = locales.map((locale) =>
+    starterId(context.input.userId, `${locale}/${context.pack.id}/${kind}/${key}`)
+  )
+  return new Set([deterministicId(context, kind, key), ...translated])
 }
 
 /** Context of a new row: its deterministic id unless a deleted row holds it. */
@@ -274,8 +316,9 @@ function placeNotebook(placed: Placed<Notebook>, context: PlanContext, flat: Fla
   const parentId =
     flat.parentPath === null ? null : (placed.ids.get(packRef(context.pack, flat.parentPath)) ?? null)
   const id = deterministicId(context, 'notebooks', flat.path)
+  const known = knownIds(context, 'notebooks', flat.path)
   const found =
-    placed.all.find((item) => item.id === id) ??
+    placed.all.find((item) => known.has(item.id)) ??
     placed.all.find((item) => item.parent_id === parentId && sameName(item, flat.notebook.name))
   if (found) return reused(placed, ref, found.id)
   const position = nextChildPosition(placed.all, parentId)
@@ -286,7 +329,8 @@ function placeNotebook(placed: Placed<Notebook>, context: PlanContext, flat: Fla
 function placeTag(placed: Placed<Tag>, context: PlanContext, tag: StarterTag): Placed<Tag> {
   const ref = packRef(context.pack, tag.key)
   const id = deterministicId(context, 'tags', tag.key)
-  const found = placed.all.find((item) => item.id === id) ?? findTagByName(placed.all, tag.name)
+  const known = knownIds(context, 'tags', tag.key)
+  const found = placed.all.find((item) => known.has(item.id)) ?? findTagByName(placed.all, tag.name)
   if (found) return reused(placed, ref, found.id)
   return added(placed, ref, buildTag(entityContext(context, id), tag.name, tag.color))
 }
@@ -319,8 +363,9 @@ function placeTemplate(
   const id = deterministicId(context, 'templates', template.key)
   // A gallery theme adds nothing the gallery already shows as "Added", even renamed.
   const isCopy = (item: Template) => context.pack.id === galleryPackId && item.catalog_key === template.key
+  const known = knownIds(context, 'templates', template.key)
   const found = placed.all.find(
-    (item) => item.id === id || sameTitle(item.title, template.title) || isCopy(item)
+    (item) => known.has(item.id) || sameTitle(item.title, template.title) || isCopy(item)
   )
   const { title, body, key: catalogKey } = template
   // Added by a gallery theme before its structure: filed in the notebook of the structure.
@@ -362,9 +407,9 @@ function placeNote(
       : (targets.notebooks.ids.get(packRef(context.pack, note.notebook)) ?? null)
   if (notebookId === null) return placed
   const id = deterministicId(context, 'notes', note.key)
-  const known = [...context.input.existing.notes, ...placed.notes]
-  const exists = known.some(
-    (item) => item.id === id || (item.notebook_id === notebookId && sameTitle(item.title, note.title))
+  const known = knownIds(context, 'notes', note.key)
+  const exists = [...context.input.existing.notes, ...placed.notes].some(
+    (item) => known.has(item.id) || (item.notebook_id === notebookId && sameTitle(item.title, note.title))
   )
   if (exists) return placed
   const record = buildNote(entityContext(context, id), { notebookId, title: note.title, body: note.body })

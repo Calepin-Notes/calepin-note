@@ -1,18 +1,19 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
-import { tokenErrorCodes, type Locale } from '@calepin/shared'
+import { locales, tokenErrorCodes, type Locale } from '@calepin/shared'
 import { ApiError } from '@/api/errors'
+import { tokensApi } from '@/api/tokens'
 import { useAccessTokens } from '@/composables/useAccessTokens'
 import { needsOnboarding } from '@/helpers/account_update'
 import { tokenWasUsed, type TokenRef } from '@/helpers/agent_activity'
 import { newId } from '@/helpers/clock'
-import { cleanNotebookName } from '@/helpers/field_limits'
 import { isLastWizardStep, moveWizardStep, toggleInOrder, wizardStepAt } from '@/helpers/onboarding_wizard'
 import {
   fillStarterPack,
   galleryPack,
   planStarterContent,
   starterCandidateIds,
+  starterTokens,
   type FilledStarterPack,
 } from '@/helpers/starter_plan'
 import { withTimeout } from '@/helpers/timeout'
@@ -45,6 +46,9 @@ export interface AgentSetupToken extends TokenRef {
 
 /** How long the end of the assistant waits for the first pull before failing (ms). */
 export const initialSyncTimeoutMs = 20_000
+
+/** The names an assistant may have given its token, in any language of the interface. */
+const agentTokenNames = locales.map((locale) => starterContent[locale].agentTokenName)
 
 /** What ending the assistant needs from the screen. */
 export interface FinishOptions {
@@ -88,6 +92,8 @@ export const useOnboardingStore = defineStore('onboarding', () => {
 
   const agentStatus = ref<AgentSetupStatus>('idle')
   const agentToken = shallowRef<AgentSetupToken | null>(null)
+  /** Name of the token of an earlier run, when `agentStatus` is `exists`. */
+  const existingTokenName = ref('')
   const agentConnected = computed(
     () =>
       agentToken.value !== null &&
@@ -143,10 +149,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
   function chosenPacks(locale: Locale): FilledStarterPack[] {
     const content = starterContent[locale]
     const ids: StarterPackId[] = [...selected.value, ...(includesAgentExample.value ? [agentPlanningId] : [])]
-    const tokenValues = {
-      year: String(new Date().getFullYear()),
-      project: cleanNotebookName(projectName.value) || content.defaultProjectName,
-    }
+    const tokenValues = starterTokens(projectName.value, content.defaultProjectName)
     const catalog = templateCatalog[locale]
     return [
       ...ids.map((id) => fillStarterPack(content.packs[id], tokenValues, catalog)),
@@ -171,7 +174,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
         notebooks: existingNotebooks,
         tags: await tx.all('tags'),
         templates: await tx.all('templates'),
-        notes: await tx.all('notes'),
+        notes: await tx.noteSummaries(),
       }
       const deletedIds = new Set([
         ...(await tx.deletedIds('notebooks', candidates.notebooks)),
@@ -225,14 +228,21 @@ export const useOnboardingStore = defineStore('onboarding', () => {
 
   /**
    * Creates the token of the agent step, once: while one is being created
-   * or shown, nothing more is asked. A token of that name already on the
-   * account (an earlier run of the assistant) is not replaced.
+   * or shown, nothing more is asked. A token already on the account from an
+   * earlier run of the assistant, in this language or another, is not replaced.
    */
-  async function setUpAgent(name: string): Promise<void> {
+  async function setUpAgent(locale: Locale): Promise<void> {
     if (agentStatus.value === 'creating' || agentStatus.value === 'ready') return
     agentStatus.value = 'creating'
+    const name = starterContent[locale].agentTokenName
+    const userId = library.userId
     try {
-      const userId = library.userId
+      const earlier = (await tokensApi.list()).find((token) => agentTokenNames.includes(token.name))
+      if (library.userId !== userId) {
+        agentStatus.value = 'idle'
+        return
+      }
+      if (earlier) return reportExistingToken(earlier.name)
       const created = await tokens.create({ name, ability: 'read_write' })
       // Signed out meanwhile: the secret must not reach the next account. The
       // session is gone, so the token cannot be revoked from here: it stays
@@ -248,8 +258,14 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     } catch (error) {
       if (agentStatus.value !== 'creating') return
       const taken = error instanceof ApiError && error.code === tokenErrorCodes.tokenNameTaken
-      agentStatus.value = taken ? 'exists' : 'failed'
+      if (taken) return reportExistingToken(name)
+      agentStatus.value = 'failed'
     }
+  }
+
+  function reportExistingToken(name: string): void {
+    existingTokenName.value = name
+    agentStatus.value = 'exists'
   }
 
   function reset(): void {
@@ -263,6 +279,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     applyFailed.value = false
     agentStatus.value = 'idle'
     agentToken.value = null
+    existingTokenName.value = ''
   }
 
   // Sign-out or another account: choices and the token's secret go with it.
@@ -281,6 +298,7 @@ export const useOnboardingStore = defineStore('onboarding', () => {
     applyFailed,
     agentStatus,
     agentToken,
+    existingTokenName,
     agentConnected,
     openIfNeeded,
     relaunch,

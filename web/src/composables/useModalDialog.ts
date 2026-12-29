@@ -1,12 +1,14 @@
 import { onBeforeUnmount, onMounted, watch, type Ref } from 'vue'
 import { focusIsLost } from '@/helpers/focus'
+import { focusMainIfLost } from '@/helpers/skip_link'
 
 /**
  * Native modal `<dialog>` following an open state: the browser traps the
  * focus inside it and closes it on Escape. Closing it gives the focus back
  * to the control that had it before it opened (the trigger), even when the
  * browser did not (the dialog's content unmounted first, another dialog in
- * between).
+ * between). Without one (the dialog opened by itself, its trigger is gone),
+ * the focus goes to the main content rather than nowhere.
  */
 export interface ModalDialogOptions {
   /** Whether the dialog should be shown. */
@@ -30,6 +32,7 @@ export function useModalDialog(dialog: Ref<HTMLDialogElement | null>, options: M
     const target = returnTo
     returnTo = null
     if (target?.isConnected && focusIsLost(document)) target.focus()
+    focusMainIfLost()
   }
 
   async function show(element: HTMLDialogElement): Promise<void> {

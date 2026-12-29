@@ -6,11 +6,11 @@ import DesignGuidanceSection from './DesignGuidanceSection.vue'
 
 test('lists the progress bar, which follows its step', async () => {
   const wrapper = mount(DesignGuidanceSection, { global: { plugins: [testI18n()] } })
-  expect(wrapper.get('[role="progressbar"]').attributes('aria-valuetext')).toBe('Step 2 of 5')
+  expect(wrapper.get('[role="status"]').text()).toBe('Step 2 of 5')
 
   await buttonByText(wrapper, 'Next').trigger('click')
 
-  expect(wrapper.get('[role="progressbar"]').attributes('aria-valuenow')).toBe('3')
+  expect(wrapper.get('[role="status"]').text()).toBe('Step 3 of 5')
 })
 
 test('lists the anchored popover, opened on its anchor or centered, then closed', async () => {

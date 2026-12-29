@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { CircleCheck, LoaderCircle } from 'lucide-vue-next'
 import { brand } from '@calepin/shared/brand'
+import { useAppLocale } from '@/composables/useAppLocale'
 import { useOnline } from '@/composables/useOnline'
 import { useOnboardingStore } from '@/stores/onboarding'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -21,9 +22,9 @@ import GuideLink from './GuideLink.vue'
 const { t } = useI18n()
 const onboarding = useOnboardingStore()
 const online = useOnline()
+const locale = useAppLocale()
 
 const canSetUp = computed(() => onboarding.agentStatus === 'idle' || onboarding.agentStatus === 'creating')
-const tokenName = computed(() => t('onboarding.agent.tokenName'))
 </script>
 
 <template>
@@ -55,7 +56,7 @@ const tokenName = computed(() => t('onboarding.agent.tokenName'))
       </p>
     </div>
     <BaseAlert v-else-if="onboarding.agentStatus === 'exists'" data-testid="agent-exists">
-      {{ t('onboarding.agent.exists', { name: tokenName }) }}
+      {{ t('onboarding.agent.exists', { name: onboarding.existingTokenName }) }}
     </BaseAlert>
     <BaseAlert v-else-if="!online" data-testid="agent-offline">{{ t('onboarding.agent.offline') }}</BaseAlert>
     <template v-else>
@@ -67,7 +68,7 @@ const tokenName = computed(() => t('onboarding.agent.tokenName'))
           variant="secondary"
           :loading="onboarding.agentStatus === 'creating'"
           data-testid="agent-set-up"
-          @click="onboarding.setUpAgent(tokenName)"
+          @click="onboarding.setUpAgent(locale)"
         >
           {{ canSetUp ? t('onboarding.agent.setUp') : t('onboarding.agent.retry') }}
         </BaseButton>
