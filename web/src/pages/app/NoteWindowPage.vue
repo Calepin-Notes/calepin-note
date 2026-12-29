@@ -5,9 +5,6 @@ import { useNoteWindow } from '@/composables/useNoteWindow'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { useTrashStore } from '@/stores/trash'
-import AttachmentNotice from '@/components/app/AttachmentNotice.vue'
-import CopyNotice from '@/components/app/CopyNotice.vue'
-import PluginNotice from '@/components/plugins/PluginNotice.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
 import SyncIndicator from '@/components/app/SyncIndicator.vue'
 import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
@@ -44,8 +41,5 @@ useTrashStore().keepsNoteOpen = true
     </main>
     <TemplatePicker />
     <SyncProblemAlert @reconnect="reconnect" />
-    <CopyNotice />
-    <PluginNotice />
-    <AttachmentNotice />
   </div>
 </template>

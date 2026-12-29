@@ -1,4 +1,5 @@
-import { readonly, ref } from 'vue'
+import { i18n } from '@/i18n'
+import { useNoticesStore } from '@/stores/notices'
 
 /** How long the « copied » notice stays (ms). */
 export const copyNoticeMs = 2000
@@ -6,16 +7,12 @@ export const copyNoticeMs = 2000
 /** What was copied: names the notice (`app.copy.<kind>`). */
 export type CopyKind = 'id' | 'secret' | 'command' | 'setupKey' | 'recoveryCodes' | 'link' | 'rule'
 
-export type CopyNotice = CopyKind | 'failed'
-
-/** The last copy, shared by every copy action and the app's notice. */
-const notice = ref<CopyNotice | null>(null)
-let timer: ReturnType<typeof setTimeout> | null = null
-
-function show(next: CopyNotice): void {
-  notice.value = next
-  if (timer !== null) clearTimeout(timer)
-  timer = setTimeout(() => (notice.value = null), copyNoticeMs)
+function show(result: CopyKind | 'failed'): void {
+  useNoticesStore().show({
+    key: 'copy',
+    text: i18n.global.t(`app.copy.${result}`),
+    duration: copyNoticeMs,
+  })
 }
 
 /**
@@ -36,6 +33,5 @@ export function useCopy() {
   return {
     copy,
     copyId: (id: string) => copy(id, 'id'),
-    notice: readonly(notice),
   }
 }

@@ -5,6 +5,7 @@ import { ApiError } from '@/api/errors'
 import { freshTestDatabase, closeTestDatabase, TEST_USER_ID } from '@/db/test_database'
 import { useLocalDatabase } from '@/db/session'
 import { eventually } from '@/test/library'
+import { noticeOf } from '@/test/notices'
 import { fakeAttachmentServer, fakeCodec, imageFile, type FakeAttachmentServer } from '@/test/attachments'
 import { useAttachmentsStore } from './attachments'
 
@@ -12,6 +13,7 @@ import { useAttachmentsStore } from './attachments'
 vi.mock('@/helpers/data_uri', () => ({ blobToDataUri: vi.fn(async () => 'data:image/png;base64,QQ==') }))
 
 let server: FakeAttachmentServer
+const notice = () => noticeOf('attachment')
 
 beforeEach(async () => {
   setActivePinia(createPinia())
@@ -67,16 +69,14 @@ test('keeps adding the other files when one is refused, and says why', async () 
   ])
 
   expect(references).toHaveLength(1)
-  expect(store.notice).toEqual({ reason: 'not_image', filename: 'notes.pdf' })
-  store.dismissNotice()
-  expect(store.notice).toBeNull()
+  expect(notice()).toMatchObject({ text: 'notes.pdf is not an image.', tone: 'error', duration: null })
 })
 
 test('adds nothing before it is started', async () => {
   const store = useAttachmentsStore()
 
   expect(await store.addImages('n1', [imageFile('a.png'), imageFile('b.png')])).toEqual([])
-  expect(store.notice).toEqual({ reason: 'storage', filename: 'a.png' })
+  expect(notice()?.text).toBe('a.png could not be saved on this device.')
 })
 
 test('attaches one image and gives its id and reference, without a notice', async () => {
@@ -90,7 +90,7 @@ test('attaches one image and gives its id and reference, without a notice', asyn
     note_id: 'n1',
     upload_state: 'pending',
   })
-  expect(store.notice).toBeNull()
+  expect(notice()).toBeUndefined()
 })
 
 test('gives the reason one image was refused, without a notice', async () => {
@@ -102,7 +102,7 @@ test('gives the reason one image was refused, without a notice', async () => {
   expect(await store.attachImage('n1', imageFile('a.svg', 'image/svg+xml'))).toEqual({
     reason: 'unsupported',
   })
-  expect(store.notice).toBeNull()
+  expect(notice()).toBeUndefined()
 })
 
 test('refuses one image past the quota of the account when asked to check it', async () => {
@@ -306,7 +306,7 @@ test('says the file could not be saved when the device storage is full', async (
   const references = await store.addImages('n1', [imageFile('big.png')])
 
   expect(references).toEqual([])
-  expect(store.notice).toEqual({ reason: 'storage', filename: 'big.png' })
+  expect(notice()?.text).toBe('big.png could not be saved on this device.')
 })
 
 test('does not export a file whose type the server would not accept', async () => {
@@ -322,7 +322,7 @@ test('says the image could not be stored when the library is not started', async
   const references = await store.addImages('n1', [imageFile('cat.png')])
 
   expect(references).toEqual([])
-  expect(store.notice).toEqual({ reason: 'storage', filename: 'cat.png' })
+  expect(notice()?.text).toBe('cat.png could not be saved on this device.')
 })
 
 test('reads the files of an export from the device first, then from the server', async () => {

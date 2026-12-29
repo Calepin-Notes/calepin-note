@@ -7,6 +7,7 @@ import type { PluginNote } from '@/plugins/api'
 import { renderMarkdown } from '@/markdown/renderer'
 import { previewTestLabels } from '@/markdown/test_labels'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { noticeOf } from '@/test/notices'
 import { activateExample } from '@/test/plugins'
 import activate from '../../../../examples/plugins/note-stats/main.js'
 import { insertSnippet, snippets } from '../../../../examples/plugins/note-stats/snippets.js'
@@ -39,8 +40,8 @@ function editor(doc: string, selection = EditorSelection.single(doc.length)): Ed
 
 async function noticeText(): Promise<string | undefined> {
   await Promise.resolve()
-  const notice = usePluginRegistryStore().notice
-  return notice?.kind === 'message' ? notice.text : undefined
+  // After the plugin's name.
+  return noticeOf('plugin')?.text.replace(/^[^:]+: /, '')
 }
 
 test('counts nothing in an empty note', () => {

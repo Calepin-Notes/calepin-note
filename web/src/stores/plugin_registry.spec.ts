@@ -1,12 +1,14 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { EditorView } from '@codemirror/view'
+import { noticeOf } from '@/test/notices'
 import { testCodeMirror } from '@/test/plugins'
 import { createPluginApi } from '@/plugins/api'
-import { pluginNoticeMs, usePluginRegistryStore } from './plugin_registry'
+import { usePluginRegistryStore } from './plugin_registry'
 
 const info = { id: 'p', name: 'Plugin P', version: '1' }
 const owner = { id: 'p', name: 'Plugin P' }
+const notice = () => noticeOf('plugin')?.text
 
 beforeEach(() => {
   setActivePinia(createPinia())
@@ -62,16 +64,11 @@ test("tells the app's language", () => {
   expect(['fr', 'en']).toContain(api().locale())
 })
 
-test('shows a plugin notice, then hides it', async () => {
-  vi.useFakeTimers()
-  const registry = usePluginRegistryStore()
-
-  api().ui.notify('Done')
+test("shows a plugin's message as it is, with its name", async () => {
+  api().ui.notify('<b>Done</b>')
   await Promise.resolve()
 
-  expect(registry.notice).toEqual({ kind: 'message', plugin: 'Plugin P', text: 'Done' })
-  vi.advanceTimersByTime(pluginNoticeMs)
-  expect(registry.notice).toBeNull()
+  expect(notice()).toBe('Plugin P: <b>Done</b>')
 })
 
 test('reports what a callback throws instead of throwing it', async () => {
@@ -85,7 +82,7 @@ test('reports what a callback throws instead of throwing it', async () => {
   expect(result).toBeUndefined()
   expect(error).toHaveBeenCalledWith('plugin p failed', expect.any(Error))
   await Promise.resolve()
-  expect(registry.notice).toEqual({ kind: 'failed', plugin: 'Plugin P' })
+  expect(notice()).toBe('Plugin P could not finish that action.')
 })
 
 test('reports a rejected promise and resolves to undefined', async () => {
@@ -96,7 +93,7 @@ test('reports a rejected promise and resolves to undefined', async () => {
   await Promise.resolve()
 
   expect(result).toBeUndefined()
-  expect(registry.notice).toEqual({ kind: 'failed', plugin: 'Plugin P' })
+  expect(notice()).toBe('Plugin P could not finish that action.')
 })
 
 test('hands back what a callback returns', () => {
@@ -116,7 +113,7 @@ test('runs a plugin command through the guard', async () => {
 
   expect(() => registry.commands[0]?.run()).not.toThrow()
   await Promise.resolve()
-  expect(registry.notice).toEqual({ kind: 'failed', plugin: 'Plugin P' })
+  expect(notice()).toBe('Plugin P could not finish that action.')
 })
 
 test('changes no state while the caller computes: the notice comes after', async () => {
@@ -127,9 +124,9 @@ test('changes no state while the caller computes: the notice comes after', async
     throw new Error('broken')
   })
 
-  expect(registry.notice).toBeNull()
+  expect(notice()).toBeUndefined()
   await Promise.resolve()
-  expect(registry.notice).not.toBeNull()
+  expect(notice()).toBeDefined()
 })
 
 test('asks a failing enabled() once, then keeps its command off', async () => {

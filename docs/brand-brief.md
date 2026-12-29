@@ -174,6 +174,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Champs, listes déroulantes, groupes de choix : fond blanc, bordure `control` de 1 px (3:1 dans tous les thèmes).
 - Texte indicatif des champs : `ink-soft`, jamais le texte à 50 %.
 - Tuiles pastel : petite pastille, rayon de 6 px, fond pastel, placé à gauche du titre d'une note ou d'un carnet.
+- Messages courts (notices) : une seule file, en bas au centre de chaque écran, au-dessus du bouton « Nouvelle note » sur téléphone. Fond ink, texte page, rayon de 7 px, ombre légère. Un message part tout seul ; une erreur porte une icône et reste jusqu'à ce qu'on la ferme.
 - Badges : pilule, texte mono de 11 px, fond surface-muted et texte ink, ou fond ink et texte page pour la mise en avant.
 - Icônes : au trait, extrémités arrondies, épaisseur de 2 px, couleur ink. Jamais d'emoji.
 - Barre latérale : fond surface-muted, lignes de 28 px, élément actif sur fond `selected`.

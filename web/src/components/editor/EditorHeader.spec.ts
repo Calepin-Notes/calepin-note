@@ -4,6 +4,7 @@ import type { Note } from '@calepin/shared'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
 import { stubScreen } from '@/test/media'
+import { noticeOf } from '@/test/notices'
 import { useEditorStore } from '@/stores/editor'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
@@ -111,7 +112,7 @@ test("keeps the header working when a plugin's button throws", async () => {
   await wrapper.get('button[aria-label="Stamp"]').trigger('click')
   await nextTick()
 
-  expect(usePluginRegistryStore().notice).toEqual({ kind: 'failed', plugin: 'P' })
+  expect(noticeOf('plugin')?.text).toBe('P could not finish that action.')
   vi.restoreAllMocks()
 })
 

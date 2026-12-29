@@ -6,7 +6,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 
 /**
- * App-wide notices of the service worker: a new version waits (the user
+ * App-wide notices of the service worker, in the `NoticeStack`: a new version waits (the user
  * chooses when to reload), or the app was just cached for offline use.
  * The live region is always in the DOM so screen readers announce changes.
  */
@@ -15,12 +15,7 @@ const { needRefresh, offlineReady, reloading, failed, reload, dismissOfflineRead
 </script>
 
 <template>
-  <div
-    role="status"
-    aria-live="polite"
-    class="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex justify-center"
-    data-testid="app-update"
-  >
+  <div role="status" aria-live="polite" class="flex max-w-full justify-center" data-testid="app-update">
     <div
       v-if="needRefresh"
       class="pointer-events-auto flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface-muted py-1.5 pr-1.5 pl-3 text-ui text-ink shadow-float"

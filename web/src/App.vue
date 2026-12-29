@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { RouterView } from 'vue-router'
-import UpdateBanner from '@/components/app/UpdateBanner.vue'
+import NoticeStack from '@/components/app/NoticeStack.vue'
 </script>
 
 <template>
   <RouterView />
-  <UpdateBanner />
+  <NoticeStack />
 </template>
