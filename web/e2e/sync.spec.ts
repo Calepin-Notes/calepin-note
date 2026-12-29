@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { accountButton, signIn, signOut, signUp } from './session'
-import { expectPushed } from './synced'
+import { expectPushed, pendingChanges } from './synced'
 
 let email: string
 
@@ -205,6 +205,58 @@ test('an expired session asks to sign in again, keeps the change and pushes it a
   await page.reload()
   await noteList(page).getByRole('button', { name: title }).click()
   await expect(content(page)).toHaveText('kept on this device')
+  await page.context().close()
+})
+
+test("another account's session stops the sync, keeps the changes and gets none of them", async ({
+  browser,
+}) => {
+  const otherEmail = await signUpInNewContext(browser)
+  const page = await openSignedIn(browser)
+  const title = `Written under another session ${Date.now()}`
+  const other = await browser.newPage()
+  await signIn(other, otherEmail, { goto: true })
+  await expectPushed(other)
+  // The cookies change behind the app's back: the UI refuses a sign-in over an open session.
+  await page.context().addCookies(await other.context().cookies())
+
+  const refused = page.waitForResponse(
+    (response) => response.url().includes('/api/sync/') && response.status() === 409
+  )
+  await createNote(page, title, 'kept on this device')
+  expect(await (await refused).json()).toMatchObject({ code: 'E_SESSION_USER_MISMATCH' })
+  const problem = page.getByTestId('sync-problem')
+  await expect(problem).toContainText('Another account signed in in this browser', syncTimeout)
+  await expect(syncState(page)).toHaveText('Sync error')
+
+  // Stopped: a new write, which syncs 2 s later otherwise, sends nothing more.
+  const requests: string[] = []
+  page.on('request', (request) => {
+    if (request.url().includes('/api/sync/')) requests.push(request.url())
+  })
+  await replaceBody(page, 'changed after the stop')
+  await page.waitForTimeout(4_000)
+  expect(requests).toEqual([])
+  expect(await pendingChanges(page)).toBeGreaterThan(0)
+
+  // Nothing reached the account whose session it was.
+  await other.reload()
+  await expectPushed(other)
+  await expect(noteList(other).getByRole('button', { name: title })).toBeHidden()
+  await other.context().close()
+
+  // That session over, signing in again sends what was kept.
+  await problem.getByRole('button', { name: 'Sign in again' }).click()
+  await expect(page).toHaveURL(/\/login/)
+  await page.context().clearCookies()
+  // The reload brings the CSRF cookie of the new anonymous session.
+  await page.reload()
+  await signIn(page, email)
+  await expectPushed(page)
+  const device = await openSignedIn(browser)
+  await noteList(device).getByRole('button', { name: title }).click()
+  await expect(content(device)).toHaveText('changed after the stop')
+  await device.context().close()
   await page.context().close()
 })
 
