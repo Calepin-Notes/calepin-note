@@ -1,4 +1,5 @@
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
+import { violations } from './axe'
 import { accountButton, signIn, signOut, signUp } from './session'
 
 /**
@@ -103,6 +104,8 @@ test('shows the structure of the page while the first files load', async ({ page
   const startup = page.getByTestId('startup-screen')
   await expect(startup.getByRole('img', { name: 'Calepin Notes' })).toBeVisible()
   await expect(startup.getByTestId('startup-column')).toHaveCount(2)
+  await expect(page.getByRole('main')).toHaveCount(1)
+  expect(await violations(page)).toEqual([])
   release()
   await expect(page.getByTestId('list-column')).toBeVisible()
   await expect(startup).toHaveCount(0)

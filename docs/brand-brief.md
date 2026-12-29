@@ -197,6 +197,13 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Zones tactiles : 44 px au minimum sur écran tactile ; 28 px à la souris.
 - Espacements : multiples de 4 px ; 8 à 12 px entre éléments proches.
 
+### E-mails
+
+- Rendu clair uniquement (`color-scheme: light only`), couleurs de Calepin clair.
+- Polices nommées mais jamais chargées : la messagerie affiche sa police système, c'est prévu.
+- Logo : `web/public/email-logo.png`, le fichier `calepin-notes-logo.svg` du kit exporté en PNG sur fond blanc (les messageries n'affichent pas le SVG), à 190 px de large. Le nom du produit le remplace quand les images sont bloquées.
+- L'adresse du lien est toujours écrite sous le bouton.
+
 ## 7. Jetons prêts à copier (CSS)
 
 ```

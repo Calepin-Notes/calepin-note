@@ -5,6 +5,7 @@ import { defaultLocale, isLocale } from '@calepin/shared'
 import { brand } from '@calepin/shared/brand'
 import type User from '#models/user'
 import { formatPurgeDate } from '#helpers/account_deletion'
+import { mailChrome } from '#helpers/mail_chrome'
 import { renderMailHtml, renderMailText, type MailContent } from '#helpers/mail_layout'
 
 /**
@@ -27,6 +28,7 @@ export default class AccountDeletionMail extends BaseMail {
     const date = formatPurgeDate(this.purgeAt, locale, this.user.timeZone)
     const t = (key: string) => i18n.t(`emails.accountDeletion.${key}`, { brand: brand.name, date })
     const content: MailContent = {
+      subject: t('subject'),
       locale,
       heading: t('heading'),
       paragraphs: [t('intro'), t('purge'), t('cancel')],
@@ -35,8 +37,8 @@ export default class AccountDeletionMail extends BaseMail {
     }
     this.message
       .to(this.user.email)
-      .subject(t('subject'))
-      .html(renderMailHtml(content))
+      .subject(content.subject)
+      .html(renderMailHtml(content, mailChrome(i18n)))
       .text(renderMailText(content))
   }
 }
