@@ -34,7 +34,8 @@ test('a copy, a refused file and a move to the trash share one place without cov
   await signUp(page, 'notices')
   await page.getByRole('button', { name: 'New note', exact: true }).click()
   await dropFile(page)
-  await expect(page.getByRole('alert').getByTestId('attachment-notice')).toContainText('notes.pdf')
+  await expect(page.getByTestId('attachment-notice')).toContainText('notes.pdf')
+  await expect(page.getByRole('alert')).toContainText('notes.pdf')
 
   await noteAction(page, 'Move to trash')
 
