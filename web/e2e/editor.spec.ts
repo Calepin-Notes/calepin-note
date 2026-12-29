@@ -148,7 +148,9 @@ test('numbers the list written under a code block that holds another fence', asy
 
 test('leaves the code of a deeply nested item alone while its list is numbered', async ({ page }) => {
   await createNote(page, 'Nested code')
-  const code = ['```', '- [ ] sample in code', '5. x', '9. y', '```'].map((line) => `       ${line}`).join('\n')
+  const code = ['```', '- [ ] sample in code', '5. x', '9. y', '```']
+    .map((line) => `       ${line}`)
+    .join('\n')
   await write(page, `- [ ] sample of the note\n\n1. a\n   - b\n     - c\n\n${code}\n2. two\n3. four`)
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('End')
@@ -156,7 +158,9 @@ test('leaves the code of a deeply nested item alone while its list is numbered',
   await page.keyboard.press('Enter')
   await page.keyboard.type('three')
 
-  const lines = content(page).locator('.cm-line').filter({ hasText: /x|y|two|three|four/ })
+  const lines = content(page)
+    .locator('.cm-line')
+    .filter({ hasText: /x|y|two|three|four/ })
   const expected = ['       5. x', '       9. y', '2. two', '3. three', '4. four']
   await expect(lines).toHaveText(expected)
   await reopen(page, 'Nested code')
@@ -169,14 +173,16 @@ test('leaves the code of a deeply nested item alone while its list is numbered',
 
 test('a nested list keeps its numbers across a blank line', async ({ page }) => {
   await createNote(page, 'Loose list')
-  await write(page, '1. a\n   1. one\n\n   2. two\n   3. four')
+  await write(page, '1. a\n   1. one\n\n   1. two\n   1. four')
   await page.keyboard.press('ArrowUp')
   await page.keyboard.press('End')
 
   await page.keyboard.press('Enter')
   await page.keyboard.type('three')
 
-  const items = content(page).locator('.cm-line').filter({ hasText: /one|two|three|four/ })
+  const items = content(page)
+    .locator('.cm-line')
+    .filter({ hasText: /one|two|three|four/ })
   const expected = ['   1. one', '   2. two', '   3. three', '   4. four']
   await expect(items).toHaveText(expected)
   await reopen(page, 'Loose list')
