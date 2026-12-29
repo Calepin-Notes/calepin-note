@@ -31,6 +31,21 @@
 }
 
 /*
+ * The menu of narrow screens (`SiteHeader.astro`) stays open after a link to a
+ * section, since no script closes it: the section then stops below the menu,
+ * a column on phones, a row from `sm`. Unlayered, to win over `scroll-mt-20`.
+ */
+@media (width < 64rem) {
+  :root:has(#site-menu[open]) :target {
+    scroll-margin-top: 23rem;
+
+    @media (width >= 40rem) {
+      scroll-margin-top: 9rem;
+    }
+  }
+}
+
+/*
  * Animations, in CSS only.
  *
  * Each animated mockup sits in a `.loop`, which runs one clock: `--t` counts
