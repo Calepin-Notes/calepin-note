@@ -168,7 +168,7 @@ defineExpose({ show })
               :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'"
               :aria-checked="item.checked"
               :aria-disabled="item.disabled ? 'true' : undefined"
-              class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-tile px-2 text-left text-ui hover:bg-hover focus:bg-hover focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+              class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-tile px-2 text-left text-sm hover:bg-hover focus:bg-hover focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
               :class="item.danger ? 'text-danger' : 'text-ink'"
               @click="choose(item)"
             >

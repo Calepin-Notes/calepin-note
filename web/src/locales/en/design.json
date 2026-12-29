@@ -24,6 +24,8 @@
     },
     "noteAlerts": "Alerts of a note",
     "noteAlertsHint": "One color per kind, the same hue in every theme: the bar in full, the background at 16%.",
+    "codeColors": "Code blocks",
+    "codeColorsHint": "Colors of the words of a code block, from the palette of each theme, readable (4.5:1) on the background of the block.",
     "alerts": "Messages",
     "info": "Information message",
     "error": "Error message",
@@ -81,6 +83,13 @@
     "emptyStates": "Empty states",
     "emptyText": "No notes here yet.",
     "emptyHint": "Every note you write shows here.",
-    "emptyAction": "Create a note"
+    "emptyAction": "Create a note",
+    "text": "Text",
+    "titlePage": "Page title: account, shared note, legal pages",
+    "titleScreen": "Screen title: settings, help, activity",
+    "titleSection": "Section title: section, window, list",
+    "titleGroup": "Group title: inside a section",
+    "textBody": "Interface text, 14 px",
+    "textSmall": "Secondary text, 12 px"
   }
 }

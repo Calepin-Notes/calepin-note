@@ -45,7 +45,7 @@ async function onSubmit() {
 
 <template>
   <form class="flex flex-col gap-3" novalidate data-testid="password-change-form" @submit.prevent="onSubmit">
-    <h3 class="text-sm font-semibold text-ink">{{ t('settings.account.password.title') }}</h3>
+    <h3 class="text-title-group text-ink">{{ t('settings.account.password.title') }}</h3>
     <BaseAlert v-if="done">{{ t('settings.account.password.done') }}</BaseAlert>
     <AuthFormError :message-key="errorKey" />
     <BaseTextField

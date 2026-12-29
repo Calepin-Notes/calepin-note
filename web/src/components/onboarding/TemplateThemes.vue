@@ -28,7 +28,7 @@ const groups = computed(() =>
     :aria-describedby="`${uid}-hint`"
     data-testid="onboarding-template-themes"
   >
-    <legend class="text-ui font-semibold text-ink">{{ t('onboarding.structures.themes') }}</legend>
+    <legend class="text-sm font-semibold text-ink">{{ t('onboarding.structures.themes') }}</legend>
     <p :id="`${uid}-hint`" class="text-sm text-ink-soft">{{ t('onboarding.structures.themesHint') }}</p>
     <div class="grid gap-2 sm:grid-cols-2">
       <label
@@ -46,7 +46,7 @@ const groups = computed(() =>
           @change="onboarding.toggleTheme(theme)"
         />
         <span class="flex min-w-0 flex-col">
-          <span :id="`${uid}-${theme}`" class="text-ui font-semibold text-ink">{{ themeLabel(theme) }}</span>
+          <span :id="`${uid}-${theme}`" class="text-sm font-semibold text-ink">{{ themeLabel(theme) }}</span>
           <span :id="`${uid}-${theme}-templates`" class="text-sm text-ink-soft">
             {{ entries.map((entry) => entry.title).join(', ') }}
           </span>

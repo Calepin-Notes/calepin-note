@@ -14,9 +14,9 @@ const points = [
 
 <template>
   <div class="flex flex-col gap-3" data-testid="onboarding-step-welcome">
-    <p class="text-ui">{{ t('onboarding.welcome.intro') }}</p>
+    <p class="text-sm">{{ t('onboarding.welcome.intro') }}</p>
     <ul class="flex flex-col gap-2">
-      <li v-for="point in points" :key="point.key" class="flex items-start gap-2 text-ui">
+      <li v-for="point in points" :key="point.key" class="flex items-start gap-2 text-sm">
         <component :is="point.icon" class="mt-0.5 size-4 shrink-0 text-ink-soft" aria-hidden="true" />
         {{ t(`onboarding.welcome.points.${point.key}`) }}
       </li>

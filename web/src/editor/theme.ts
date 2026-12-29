@@ -19,7 +19,7 @@ const alertBars = Object.fromEntries(
 const editorTheme = EditorView.theme({
   '&': {
     height: '100%',
-    fontSize: 'var(--text-ui)',
+    fontSize: 'var(--text-sm)',
     color: 'var(--color-ink)',
     backgroundColor: 'transparent',
   },

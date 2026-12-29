@@ -376,7 +376,7 @@ export const graphiteLightColors: ThemePalette = {
   "accent-strong": "#1D4ED8", // blue-700, active primary
   sun: "#FDE68A", // amber-200
   mint: "#BBF7D0", // green-200
-  lavender: "#DDD6FE", // violet-200
+  lavender: "#C4B5FD", // violet-300: violet-200 is too close to rose-200
   rose: "#FECDD3", // rose-200
   "surface-muted": "#EFF0F2", // between gray-100 and gray-200, sidebar
   line: "#D4D4D4", // neutral-300
@@ -424,7 +424,10 @@ export const graphiteDarkColors: ThemePalette = {
  * contrasts; a value marked "adjusted" is the palette's color moved toward
  * black or white, just enough for 4.5:1 (text) or 3:1 (shapes). No palette
  * has pastels that carry text: the four classification tints mix an accent
- * with the page background ("mixed").
+ * with the page background ("mixed"). Where two of them came out too close, or
+ * where one left the hues of its name, hue and saturation are pushed apart at
+ * about the same lightness ("spread"), so that the four can be told apart
+ * (brand.spec.ts).
  */
 
 /** Nord, light (Snow Storm surfaces, Polar Night text, Frost accent). */
@@ -433,8 +436,8 @@ export const nordLightColors: ThemePalette = {
   "accent-strong": "#506E92", // nord10, adjusted (3.5:1 as is)
   sun: "#EBCB8B", // nord13
   mint: "#A3BE8C", // nord14
-  lavender: "#B690AF", // nord15, adjusted
-  rose: "#D18B74", // nord12, adjusted
+  lavender: "#B395B8", // nord15, spread: a violet, as is a pink
+  rose: "#D88B7E", // nord12, spread: a red, as is an orange
   "surface-muted": "#E5E9F0", // nord5, sidebar
   line: "#CFD6E3", // nord4, adjusted
   page: "#ECEFF4", // nord6
@@ -455,10 +458,10 @@ export const nordLightColors: ThemePalette = {
 export const nordDarkColors: ThemePalette = {
   accent: "#88C0D0", // nord8
   "accent-strong": "#88C0D0", // nord8: carries dark (page) text
-  sun: "#665E4F", // nord13 mixed with nord0
-  mint: "#566256", // nord14 mixed with nord0
-  lavender: "#64586C", // nord15 mixed with nord0
-  rose: "#684651", // nord11 mixed with nord0
+  sun: "#785B39", // nord13 mixed with nord0, spread
+  mint: "#3D665E", // nord14 mixed with nord0, spread
+  lavender: "#6B5C7B", // nord15 mixed with nord0, spread
+  rose: "#67424A", // nord11 mixed with nord0, spread
   "surface-muted": "#3B4252", // nord1, sidebar
   line: "#4C566A", // nord3
   page: "#2E3440", // nord0
@@ -484,8 +487,8 @@ export const solarizedLightColors: ThemePalette = {
   "accent-strong": "#1F71AC", // blue, adjusted (3.4:1 as is)
   sun: "#E0CA88", // yellow mixed with base3
   mint: "#A9D4C5", // cyan mixed with base3
-  lavender: "#C3C1D7", // violet mixed with base3
-  rose: "#ECA9BC", // magenta mixed with base3
+  lavender: "#C3BEE1", // violet mixed with base3, spread
+  rose: "#F2A6B6", // magenta mixed with base3, spread
   "surface-muted": "#EEE8D5", // base2, sidebar
   line: "#CECFC3", // base2 mixed with base1
   page: "#F6EFDC", // base3 mixed with base2
@@ -506,10 +509,10 @@ export const solarizedLightColors: ThemePalette = {
 export const solarizedDarkColors: ThemePalette = {
   accent: "#268BD2", // blue
   "accent-strong": "#439AD8", // blue, adjusted (4.1:1 as is)
-  sun: "#485120", // yellow mixed with base03
+  sun: "#4D4F1C", // yellow mixed with base03, spread
   mint: "#115A5D", // cyan mixed with base03
-  lavender: "#2B476F", // violet mixed with base03
-  rose: "#542F54", // magenta mixed with base03
+  lavender: "#354373", // violet mixed with base03, spread
+  rose: "#582D4F", // magenta mixed with base03, spread
   "surface-muted": "#073642", // base02, sidebar
   line: "#234A54", // base02 mixed with base01
   page: "#002B36", // base03
@@ -560,10 +563,10 @@ export const catppuccinLightColors: ThemePalette = {
 export const catppuccinDarkColors: ThemePalette = {
   accent: "#CBA6F7", // mauve
   "accent-strong": "#CBA6F7", // mauve: carries dark (page) text
-  sun: "#564F49", // yellow mixed with base
-  mint: "#43554A", // green mixed with base
-  lavender: "#4C4E6C", // lavender mixed with base
-  rose: "#5A4B5F", // pink mixed with base
+  sun: "#5D472C", // yellow mixed with base, spread
+  mint: "#2B5D56", // green mixed with base, spread
+  lavender: "#3F4A74", // lavender mixed with base, spread
+  rose: "#724D62", // pink mixed with base, spread
   "surface-muted": "#282939", // base mixed with surface0, sidebar
   line: "#45475A", // surface1
   page: "#11111B", // crust
@@ -584,10 +587,10 @@ export const catppuccinDarkColors: ThemePalette = {
 export const gruvboxLightColors: ThemePalette = {
   accent: "#D65D0E", // neutral orange
   "accent-strong": "#AF3A03", // faded orange
-  sun: "#E9C574", // neutral yellow mixed with light0
-  mint: "#B2C799", // neutral aqua mixed with light0
-  lavender: "#D6AAA7", // neutral purple mixed with light0
-  rose: "#E89F83", // neutral red mixed with light0
+  sun: "#ECC573", // neutral yellow mixed with light0, spread
+  mint: "#ADC79B", // neutral aqua mixed with light0, spread
+  lavender: "#C6AECA", // neutral purple mixed with light0, spread: as is a pink
+  rose: "#EB9C8F", // neutral red mixed with light0, spread
   "surface-muted": "#EBDBB2", // light1, sidebar
   line: "#D5C4A1", // light2
   page: "#F2E5BC", // light0 soft
@@ -608,9 +611,9 @@ export const gruvboxLightColors: ThemePalette = {
 export const gruvboxDarkColors: ThemePalette = {
   accent: "#FE8019", // bright orange
   "accent-strong": "#FE8019", // bright orange: carries dark (page) text
-  sun: "#675023", // neutral yellow mixed with dark0
-  mint: "#425742", // neutral aqua mixed with dark0
-  lavender: "#5F3F4E", // neutral purple mixed with dark0
+  sun: "#6E4E1B", // neutral yellow mixed with dark0, spread
+  mint: "#365847", // neutral aqua mixed with dark0, spread
+  lavender: "#56425A", // neutral purple mixed with dark0, spread
   rose: "#6A2624", // neutral red mixed with dark0
   "surface-muted": "#32302F", // dark0 soft, sidebar
   line: "#5B534D", // dark2 mixed with dark3
@@ -644,6 +647,142 @@ export const themePalettes: Readonly<Record<ThemeName, ThemePalette>> = {
 };
 
 /**
+ * Roles of the words of a highlighted code block (web/src/markdown/code_theme.ts
+ * maps the grammars onto them). Everything else, punctuation included, is
+ * `ink`; removed and added lines take `danger` and `success`.
+ */
+export const codeTokens = [
+  "keyword",
+  "string",
+  "constant",
+  "function",
+  "type",
+  "property",
+  "comment",
+] as const;
+export type CodeToken = (typeof codeTokens)[number];
+export type CodePalette = Readonly<Record<CodeToken, string>>;
+
+/**
+ * Colors of the code blocks, theme by theme, from the palette of the theme
+ * (same names, authors and licenses: `themeCredits`), close to the roles the
+ * palette's own editor themes give them. A code block sits on `surface`, whatever is around
+ * it: every color is at 4.5:1 on it, "adjusted" toward black or white, just
+ * enough, where the palette's own is not. Calepin light is also at 4.5:1 on
+ * `surface-muted`, the background of the code blocks of an exported file.
+ */
+export const codePalettes: Readonly<Record<ThemeName, CodePalette>> = {
+  light: {
+    keyword: "#BE422A", // accent-strong, adjusted (4.4:1 as is)
+    string: "#1F7A5C", // the hue of mint
+    constant: "#6B4FC0", // the hue of lavender
+    function: "#8A5A00", // the hue of sun
+    type: "#B3204A", // the hue of rose
+    property: "#2A1F14", // ink
+    comment: "#6A5A3E", // ink-soft
+  },
+  dark: {
+    keyword: "#FF8A6E", // accent-strong
+    string: "#8FD9BC", // the hue of mint
+    constant: "#C9BEF2", // the hue of lavender
+    function: "#F6C445", // the hue of sun
+    type: "#FF8FA3", // the hue of rose
+    property: "#F7EFE1", // ink
+    comment: "#CDBB98", // ink-soft
+  },
+  "graphite-light": {
+    keyword: "#7E22CE", // purple-700
+    string: "#15803D", // green-700
+    constant: "#B45309", // amber-700
+    function: "#1D4ED8", // blue-700
+    type: "#0F766E", // teal-700
+    property: "#BE123C", // rose-700
+    comment: "#606060", // ink-soft
+  },
+  "graphite-dark": {
+    keyword: "#C084FC", // purple-400
+    string: "#4ADE80", // green-400
+    constant: "#FBBF24", // amber-400
+    function: "#60A5FA", // blue-400
+    type: "#2DD4BF", // teal-400
+    property: "#FB7185", // rose-400
+    comment: "#A2A2A2", // ink-soft
+  },
+  "nord-light": {
+    keyword: "#547399", // nord10, adjusted (3.8:1 as is)
+    string: "#657657", // nord14, adjusted (1.9:1 as is)
+    constant: "#856980", // nord15, adjusted (2.7:1 as is)
+    function: "#547781", // nord8, adjusted (1.9:1 as is)
+    type: "#816423", // nord13, adjusted (1.5:1 as is): nord7 is too close to nord8
+    property: "#9A6453", // nord12, adjusted (2.7:1 as is)
+    comment: "#4C566A", // nord3
+  },
+  "nord-dark": {
+    keyword: "#8CA9C7", // nord9, adjusted (4.2:1 as is)
+    string: "#A3BE8C", // nord14
+    constant: "#BD9CB7", // nord15, adjusted (4.0:1 as is)
+    function: "#88C0D0", // nord8
+    type: "#EBCB8B", // nord13: nord7 is too close to nord8
+    property: "#D69783", // nord12, adjusted (4.0:1 as is)
+    comment: "#9FA7B6", // nord3 bright, adjusted (2.2:1 as is)
+  },
+  "solarized-light": {
+    keyword: "#687700", // green, adjusted (3.0:1 as is)
+    string: "#207C75", // cyan, adjusted (2.9:1 as is)
+    constant: "#C8337C", // magenta, adjusted (4.2:1 as is)
+    function: "#2073AE", // blue, adjusted (3.4:1 as is)
+    type: "#C14715", // orange, adjusted (4.3:1 as is)
+    property: "#6368B4", // violet, adjusted (4.1:1 as is)
+    comment: "#677171", // base1, adjusted (2.5:1 as is)
+  },
+  "solarized-dark": {
+    keyword: "#8B9E0D", // green, adjusted (4.3:1 as is)
+    string: "#33A59C", // cyan, adjusted (4.4:1 as is)
+    constant: "#E070A6", // magenta, adjusted (3.1:1 as is)
+    function: "#479CD9", // blue, adjusted (3.8:1 as is)
+    type: "#D97C55", // orange, adjusted (3.0:1 as is)
+    property: "#8C90D1", // violet, adjusted (3.2:1 as is)
+    comment: "#88989D", // base01, adjusted (2.6:1 as is)
+  },
+  "catppuccin-light": {
+    keyword: "#8839EF", // mauve
+    string: "#317B21", // green, adjusted (3.0:1 as is)
+    constant: "#B94908", // peach, adjusted (2.6:1 as is)
+    function: "#1D62EB", // blue, adjusted (4.3:1 as is)
+    type: "#955F13", // yellow, adjusted (2.3:1 as is)
+    property: "#5665BE", // lavender, adjusted (2.8:1 as is)
+    comment: "#686B7B", // overlay2, adjusted (3.5:1 as is)
+  },
+  "catppuccin-dark": {
+    keyword: "#CBA6F7", // mauve
+    string: "#A6E3A1", // green
+    constant: "#FAB387", // peach
+    function: "#89B4FA", // blue
+    type: "#F9E2AF", // yellow
+    property: "#B4BEFE", // lavender
+    comment: "#9399B2", // overlay2
+  },
+  "gruvbox-light": {
+    keyword: "#9D0006", // faded red
+    string: "#746F0D", // faded green, adjusted (4.3:1 as is)
+    constant: "#8F3F71", // faded purple
+    function: "#407755", // faded aqua, adjusted (4.4:1 as is)
+    type: "#946110", // faded yellow, adjusted (3.3:1 as is)
+    property: "#076678", // faded blue
+    comment: "#766A5E", // gray, adjusted (3.2:1 as is)
+  },
+  "gruvbox-dark": {
+    keyword: "#FB5844", // bright red, adjusted (4.3:1 as is)
+    string: "#B8BB26", // bright green
+    constant: "#D3869B", // bright purple
+    function: "#8EC07C", // bright aqua
+    type: "#FABD2F", // bright yellow
+    property: "#83A598", // bright blue
+    comment: "#9C8E81", // gray, adjusted (4.0:1 as is)
+  },
+};
+
+/**
  * Colors of the browser chrome (`<meta name="theme-color">`) for each
  * theme: its page background. The PWA manifest only has one pair and no
  * standard dark field: it keeps the light pair, the reference identity.
@@ -663,7 +802,10 @@ function translucent(color: string, share: number): string {
   return `color-mix(in srgb, ${color} ${Math.round(share * 100)}%, transparent)`;
 }
 
-/** `--color-<token>` custom properties of a theme, tints of the statuses and overlays included. */
+/**
+ * `--color-<token>` custom properties of a theme: tints of the statuses,
+ * overlays and colors of the code (`--color-code-<token>`) included.
+ */
 export function themeCssVariables(theme: ThemeName): Record<string, string> {
   const palette = themePalettes[theme];
   return Object.fromEntries([
@@ -681,6 +823,10 @@ export function themeCssVariables(theme: ThemeName): Record<string, string> {
         translucent(palette[token], share),
       ],
     ),
+    ...Object.entries(codePalettes[theme]).map(([token, value]) => [
+      `--color-code-${token}`,
+      value,
+    ]),
   ]);
 }
 
@@ -696,9 +842,8 @@ export function brandCssVariables(): Record<string, string> {
   for (const [name, value] of Object.entries(radii)) {
     vars[`--radius-${name}`] = value;
   }
-  vars["--text-ui"] = density.textUi;
-  vars["--text-ui--line-height"] = density.leadingUi;
-  vars["--leading-ui"] = density.leadingUi;
+  vars["--text-sm"] = density.textUi;
+  vars["--text-sm--line-height"] = density.leadingUi;
   vars["--default-border-width"] = density.borderWidth;
   return vars;
 }

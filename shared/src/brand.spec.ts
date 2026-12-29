@@ -3,6 +3,8 @@ import {
   alertTokens,
   brand,
   brandCssVariables,
+  codePalettes,
+  codeTokens,
   colors,
   darkColors,
   defaultThemeFamily,
@@ -26,6 +28,7 @@ import {
   themeFamilyOf,
   themeOf,
   themePalettes,
+  type PastelToken,
   type ThemePalette,
 } from "./brand.js";
 import { contrastRatio, relativeLuminance } from "./helpers/contrast.js";
@@ -198,8 +201,8 @@ describe("brand", () => {
 
   test("emits the density tokens (14px text on a 20px line, 1px borders)", () => {
     const vars = brandCssVariables();
-    expect(vars["--text-ui"]).toBe(density.textUi);
-    expect(vars["--leading-ui"]).toBe(density.leadingUi);
+    expect(vars["--text-sm"]).toBe(density.textUi);
+    expect(vars["--text-sm--line-height"]).toBe(density.leadingUi);
     expect(vars["--default-border-width"]).toBe("1px");
     expect(vars["--radius-control"]).toBe("7px");
   });
@@ -219,7 +222,8 @@ describe("brand", () => {
     expect(Object.keys(vars)).toHaveLength(
       Object.keys(darkColors).length +
         statusTokens.length +
-        overlayNames.length,
+        overlayNames.length +
+        codeTokens.length,
     );
     expect(vars["--color-page"]).toBe(darkColors.page);
   });
@@ -243,6 +247,26 @@ describe("brand", () => {
     expect(themeCssVariables("nord-dark")["--color-veil"]).toBe(
       "color-mix(in srgb, #000000 70%, transparent)",
     );
+  });
+
+  test("emits the colors of the code of each theme", () => {
+    for (const theme of themeNames) {
+      expect(Object.keys(codePalettes[theme])).toEqual([...codeTokens]);
+      for (const token of codeTokens) {
+        expect(codePalettes[theme][token]).toMatch(/^#[0-9A-F]{6}$/);
+        expect(themeCssVariables(theme)[`--color-code-${token}`]).toBe(
+          codePalettes[theme][token],
+        );
+      }
+    }
+  });
+
+  test("keeps the code of exported files at 4.5:1 on its background, surface-muted", () => {
+    const { danger, success, ink, "surface-muted": background } = lightColors;
+    const ratios = [...Object.values(codePalettes.light), danger, success, ink].map(
+      (color) => contrastRatio(color, background),
+    );
+    expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   });
 
   test("takes the browser chrome color of each theme from its page background", () => {
@@ -415,6 +439,36 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     ).toBeGreaterThanOrEqual(3);
   });
 
+  // Notebooks, tags and statuses of notes are told apart by them: issue #300. Calepin's own
+  // closest pair, lavender and rose, is 0.087 apart; no theme does worse.
+  test("tells the four pastels apart", () => {
+    const steps = pastelTokens.flatMap((pastel, index) =>
+      pastelTokens
+        .slice(index + 1)
+        .map((other) => ({
+          pair: `${pastel} / ${other}`,
+          distance: colorDistance(palette[pastel], palette[other]),
+        })),
+    );
+    expect(steps).toHaveLength(6);
+    expect(steps.filter(({ distance }) => distance < 0.085)).toEqual([]);
+  });
+
+  // Their names are stored with the tags, and agents choose a color by its name.
+  test("keeps each pastel in the hues of its name", () => {
+    const hues = {
+      mint: [80, 185],
+      lavender: [220, 295],
+      rose: [310, 370],
+      sun: [20, 65],
+    } as const satisfies Record<PastelToken, readonly [number, number]>;
+    const outside = pastelTokens.filter((pastel) => {
+      const [from, to] = hues[pastel];
+      return (hueOf(palette[pastel]) - from + 360) % 360 > to - from;
+    });
+    expect(outside).toEqual([]);
+  });
+
   test("keeps ink text at 4.5:1 on every pastel", () => {
     const ratios = pastelTokens.map((pastel) =>
       contrastRatio(palette.ink, palette[pastel]),
@@ -454,6 +508,34 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
       ).toBeGreaterThanOrEqual(3);
     },
   );
+
+  // The block has its own background, `surface` (web/src/styles/main.css): issue #129.
+  test("keeps every color of the code at 4.5:1 on a code block", () => {
+    const low = Object.entries({
+      ...codePalettes[theme],
+      deleted: palette.danger,
+      inserted: palette.success,
+    }).filter(([, color]) => contrastRatio(color, palette.surface) < 4.5);
+    expect(low).toEqual([]);
+  });
+
+  // Comments are in italics besides: they may come closer.
+  test("tells the colors of the code apart", () => {
+    const words = codeTokens.filter((token) => token !== "comment");
+    const close = words.flatMap((token, index) =>
+      words
+        .slice(index + 1)
+        .filter(
+          (other) =>
+            colorDistance(
+              codePalettes[theme][token],
+              codePalettes[theme][other],
+            ) < 0.04,
+        )
+        .map((other) => `${token} / ${other}`),
+    );
+    expect(close).toEqual([]);
+  });
 
   test("tells the statuses apart from the accent", () => {
     for (const status of statusTokens) {

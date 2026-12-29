@@ -40,7 +40,7 @@ function previewsOf(choice: ThemePreference): ThemeName[] {
 const card =
   'relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-card border border-control bg-surface transition-colors hover:border-ink-soft has-checked:border-ink has-checked:ring-1 has-checked:ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-strong'
 const caption =
-  'flex min-h-8 pointer-coarse:min-h-11 items-center justify-between gap-2 border-t border-line px-2.5 text-ui font-semibold text-ink'
+  'flex min-h-8 pointer-coarse:min-h-11 items-center justify-between gap-2 border-t border-line px-2.5 text-sm font-semibold text-ink'
 const legend = 'mb-1.5 text-xs font-semibold text-ink-soft'
 const grid = 'grid grid-cols-2 gap-2 sm:grid-cols-3'
 </script>

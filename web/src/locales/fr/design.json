@@ -24,6 +24,8 @@
     },
     "noteAlerts": "Alertes d’une note",
     "noteAlertsHint": "Une couleur par type, la même teinte dans tous les thèmes : la barre en plein, le fond à 16 %.",
+    "codeColors": "Blocs de code",
+    "codeColorsHint": "Couleurs des mots d’un bloc de code, prises dans la palette de chaque thème, lisibles (4,5:1) sur le fond du bloc.",
     "alerts": "Messages",
     "info": "Message d'information",
     "error": "Message d'erreur",
@@ -81,6 +83,13 @@
     "emptyStates": "États vides",
     "emptyText": "Pas encore de note ici.",
     "emptyHint": "Toutes les notes que vous écrivez s'affichent ici.",
-    "emptyAction": "Créer une note"
+    "emptyAction": "Créer une note",
+    "text": "Texte",
+    "titlePage": "Titre de page : compte, note partagée, pages légales",
+    "titleScreen": "Titre d’écran : réglages, aide, activité",
+    "titleSection": "Titre de section : section, fenêtre, liste",
+    "titleGroup": "Titre de groupe : dans une section",
+    "textBody": "Texte d’interface, 14 px",
+    "textSmall": "Texte secondaire, 12 px"
   }
 }

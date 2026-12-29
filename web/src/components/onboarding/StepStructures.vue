@@ -49,7 +49,7 @@ const structures = computed(() => {
 
 <template>
   <div class="flex flex-col gap-3" data-testid="onboarding-step-structures">
-    <p class="text-ui">{{ t('onboarding.structures.intro') }}</p>
+    <p class="text-sm">{{ t('onboarding.structures.intro') }}</p>
     <ul class="flex flex-col gap-2" :aria-label="t('onboarding.structures.list')">
       <li v-for="{ id, pack } in structures" :key="id">
         <StructureCard
