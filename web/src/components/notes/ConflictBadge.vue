@@ -1,17 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { TriangleAlert } from 'lucide-vue-next'
+import BaseBadge from '@/components/base/BaseBadge.vue'
 
 /** « Conflit » pill on a conflict copy (SPEC §6): icon and text, not color alone. */
 const { t } = useI18n()
 </script>
 
 <template>
-  <span
-    class="inline-flex items-center gap-1 rounded-pill bg-warning-tint px-1.5 font-mono text-xs text-ink"
-    data-testid="conflict-badge"
-  >
-    <TriangleAlert class="size-3" aria-hidden="true" />
+  <BaseBadge tone="warning" :icon="TriangleAlert" data-testid="conflict-badge">
     {{ t('notes.conflict.badge') }}
-  </span>
+  </BaseBadge>
 </template>
