@@ -193,6 +193,22 @@ test('keeps snippets in step with the index after an edit', async () => {
   await eventually(() => expect(note && search.snippetOf(note)).toBe('A zebra crossing'))
 })
 
+test.each([
+  ['"launch party"', 'The launch party is on, bring drinks'],
+  ['drinks "launch party"', 'The launch party is on, bring drinks'],
+  ['"launch **party"', 'The launch **party** is on, bring [drinks](https://example.com)'],
+])('shows a phrase cut by formatting as it reads: %s', async (query, snippet) => {
+  const body = 'The launch **party** is on, bring [drinks](https://example.com)'
+  await useNotesStore().update(ids.meeting ?? '', { body })
+  await eventually(() => expect(useNotesStore().byId.get(ids.meeting ?? '')?.excerpt).toContain('drinks'))
+  const search = useSearchStore()
+  search.query = query
+
+  await eventually(() => expect(search.matchingIds).toEqual(new Set([ids.meeting])))
+  const note = useNotesStore().byId.get(ids.meeting ?? '')
+  expect(note && search.snippetOf(note)).toBe(snippet)
+})
+
 /** Holds every body read of the library until `release` is called. */
 function gateReads(): () => void {
   const library = useLibraryStore()

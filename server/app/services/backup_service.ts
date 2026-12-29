@@ -16,11 +16,12 @@ import {
 import type { InTurnOutcome, OffsiteOutcome, RotationOutcome } from '#types/backups'
 import {
   BackupCommandError,
+  BackupInsideAttachmentsError,
   BackupNotFoundError,
   BackupRemoteMissingError,
   BackupUnsafeRootError,
 } from '#exceptions/backup_errors'
-import { isUnsafeRestoreRoot, resolveRealPath } from '#helpers/restore_root'
+import { isUnsafeRestoreRoot, isWithin, resolveRealPath } from '#helpers/restore_root'
 
 const run = promisify(execFile)
 
@@ -106,8 +107,11 @@ export default class BackupService {
    * second archive. A file removed in between stays in the backup unused;
    * a file added in between is in it too, so every attachment row of the
    * dump finds its file.
+   *
+   * Refused when the backups would lie among the attachment files (issue #430).
    */
   async create(now: Date = new Date()): Promise<string> {
+    await this.refuseBackupsInsideAttachments()
     await mkdir(this.directory, { recursive: true })
     await this.removeLeftovers(this.directory)
     const name = backupName(now)
@@ -140,6 +144,18 @@ export default class BackupService {
     }
     logger.info({ backup: name }, 'backup created')
     return name
+  }
+
+  /** Real paths are compared, as in `restore`: a symbolic link must not hide the layout. */
+  private async refuseBackupsInsideAttachments(): Promise<void> {
+    const root = this.attachments.root
+    const [directory, realRoot] = await Promise.all([
+      resolveRealPath(this.directory),
+      resolveRealPath(root),
+    ])
+    if (isWithin(directory, realRoot)) {
+      throw new BackupInsideAttachmentsError(this.directory, root)
+    }
   }
 
   /** Removes the local backups beyond the retention (`backup_retention.ts`). */
