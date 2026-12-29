@@ -9,18 +9,19 @@ import UpdateBanner from './UpdateBanner.vue'
 
 /**
  * The one place of the app's floating messages (issue #303): bottom center
- * of every screen, above the phone's "New note" button. The live regions
- * are always there, so that screen readers announce what comes into them;
- * errors go to the assertive one, first.
+ * of every screen, above the phone's "New note" button. Errors come first,
+ * each an alert of its own (announced as it appears, and nothing on the page
+ * passes for an alert before); the polite region is always there, so that
+ * screen readers announce what comes into it.
  */
 const { t } = useI18n()
 const store = useNoticesStore()
 
-const regions = computed(() =>
-  [
-    { role: 'alert', tone: 'error' },
-    { role: 'status', tone: 'info' },
-  ].map(({ role, tone }) => ({ role, notices: store.notices.filter((notice) => notice.tone === tone) }))
+const groups = computed(() =>
+  (['error', 'info'] as const).map((tone) => ({
+    tone,
+    notices: store.notices.filter((notice) => notice.tone === tone),
+  }))
 )
 
 /** The button used leaves the page with its notice: the focus must not get lost. */
@@ -39,14 +40,15 @@ async function close(notice: Notice, run?: () => unknown): Promise<void> {
   >
     <UpdateBanner />
     <div
-      v-for="region in regions"
-      :key="region.role"
-      :role="region.role"
+      v-for="group in groups"
+      :key="group.tone"
+      :role="group.tone === 'info' ? 'status' : undefined"
       class="flex max-w-full flex-col items-center"
     >
       <BaseNotice
-        v-for="notice in region.notices"
+        v-for="notice in group.notices"
         :key="notice.id"
+        :role="notice.tone === 'error' ? 'alert' : undefined"
         class="mt-2"
         :text="notice.text"
         :tone="notice.tone"

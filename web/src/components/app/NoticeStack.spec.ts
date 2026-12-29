@@ -13,11 +13,11 @@ afterEach(() => vi.useRealTimers())
 
 const mountStack = () => mount(NoticeStack, { global: { plugins: [testI18n()] }, attachTo: document.body })
 
-test('has its live regions before any message', () => {
+test('has its polite region before any message, and no empty alert', () => {
   const wrapper = mountStack()
 
   expect(wrapper.get('[role="status"]').text()).toBe('')
-  expect(wrapper.get('[role="alert"]').text()).toBe('')
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   wrapper.unmount()
 })
 
@@ -30,7 +30,7 @@ test('shows a message politely and an error at once, each named after its key', 
   await wrapper.vm.$nextTick()
 
   expect(wrapper.get('[role="status"] [data-testid="copy-notice"]').text()).toBe('<b>Copied</b>')
-  expect(wrapper.get('[role="alert"] [data-testid="export-notice"]').text()).toContain('Failed')
+  expect(wrapper.get('[role="alert"][data-testid="export-notice"]').text()).toContain('Failed')
   expect(wrapper.get('[data-testid="notice-detail"]').text()).toBe('disk full')
   wrapper.unmount()
 })
