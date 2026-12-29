@@ -1,22 +1,35 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { themeNames } from '@calepin/shared/brand'
 import { drawnContrast, settledColors } from './contrast'
 import { signUp } from './session'
+import { openSettingsTab } from './settings'
 
 /** Badge, search field and choice cards shared by every screen (issue #303). */
 
-test('every badge of the catalogue is readable in every theme', async ({ page }) => {
-  await page.goto('/design-system')
-  const badges = page.getByTestId('design-badges').locator('.rounded-pill')
-  await expect(badges).not.toHaveCount(0)
-
+async function expectReadable(page: Page, badges: readonly Locator[]): Promise<void> {
   for (const theme of themeNames) {
     await page.evaluate((name) => (document.documentElement.dataset.theme = name), theme)
     await settledColors(page)
-    for (const badge of await badges.all()) {
+    for (const badge of badges) {
       expect(await drawnContrast(badge, { property: 'color' }), theme).toBeGreaterThanOrEqual(4.5)
     }
   }
+}
+
+test('the badges of a note and of the settings are readable in every theme', async ({ page }) => {
+  await signUp(page, 'badges')
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  const panel = page.getByTestId('note-panel')
+  await panel.getByRole('combobox', { name: 'Tags' }).fill('draft')
+  await panel.getByRole('combobox', { name: 'Tags' }).press('Enter')
+  const tag = panel.getByTestId('note-tags').getByText('#draft')
+  await expectReadable(page, [tag])
+
+  await openSettingsTab(page, 'Notes')
+  await page.getByTestId('gallery-entry').first().getByRole('button', { name: 'Add' }).click()
+  const added = page.getByTestId('gallery-added').first()
+  await expect(added).toHaveText('Added')
+  await expectReadable(page, [added, page.getByTestId('storage-persistence-state')])
 })
 
 test('the note search shows its focus, empties with its button and keeps the focus', async ({ page }) => {
