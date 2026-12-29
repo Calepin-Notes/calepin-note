@@ -35,12 +35,14 @@ test('a refused note, notebook and tag are marked, also after a reload, until th
   await signUp(page, 'not-synced')
   await expectPushed(page)
   await refusePushes(page)
-  await createNotebook(page, 'Travel')
   await page.getByRole('button', { name: 'New note', exact: true }).click()
   await writeNote(page, 'Packing list')
   const tagField = panel(page).getByRole('combobox', { name: 'Tags' })
   await tagField.fill('summer')
   await tagField.press('Enter')
+  // Last: a note written in it would stay refused as long as it is.
+  await createNotebook(page, 'Travel')
+  await sidebar(page).getByTestId('notebook-tree').getByText('Inbox').click()
 
   const note = page.getByTestId('note-item').filter({ hasText: 'Packing list' })
   const notebook = sidebar(page).getByRole('treeitem', { name: /^Travel Not synced/ })
