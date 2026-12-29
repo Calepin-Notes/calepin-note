@@ -86,3 +86,25 @@ test('says the local storage failed after a local error, and retries', async () 
   expect(wrapper.text()).toContain('storage on this device')
   expect(wrapper.get('button').text()).toBe('Retry')
 })
+
+test('a server error can be hidden, until sync fails for another reason', async () => {
+  await failWith(new ApiError(500, 'E_UNKNOWN'))
+  const wrapper = mountWithStores(SyncProblemAlert)
+  const card = () => wrapper.find('[data-testid="sync-problem"]')
+  await eventually(() => expect(card().exists()).toBe(true))
+
+  await wrapper.get('button[aria-label="Hide this message"]').trigger('click')
+  expect(card().exists()).toBe(false)
+
+  vi.mocked(syncApi.pull).mockRejectedValue(new ApiError(401, 'E_UNAUTHORIZED_ACCESS'))
+  await useSyncStore().syncNow()
+  await eventually(() => expect(wrapper.text()).toContain('Your session has expired'))
+})
+
+test('an expired session cannot be hidden: signing in again is only offered here', async () => {
+  await failWith(new ApiError(401, 'E_UNAUTHORIZED_ACCESS'))
+  const wrapper = mountWithStores(SyncProblemAlert)
+  await eventually(() => expect(wrapper.find('[data-testid="sync-problem"]').exists()).toBe(true))
+
+  expect(wrapper.find('button[aria-label="Hide this message"]').exists()).toBe(false)
+})
