@@ -1,6 +1,6 @@
 {
   "assistant": {
-    "open": "Modifier avec l'IA (Ctrl/Cmd+Alt+A)",
+    "open": "Modifier avec l'IA",
     "prompt": {
       "label": "Modifier la sélection avec l'IA",
       "instruction": "Décrivez la modification",
@@ -92,6 +92,8 @@
         "cancel": "Annuler",
         "edit": "Modifier {name}",
         "remove": "Supprimer {name}",
+        "removeTitle": "Supprimer ce prompt ?",
+        "removeBody": "« {name} » sera supprimé de cet appareil.",
         "full": "Vous avez atteint la limite de {count} prompts."
       }
     }

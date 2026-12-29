@@ -433,3 +433,65 @@ test('a visitor who asked for reduced motion gets no animation, and no control f
     await expect(page.getByTestId('motion-toggle')).toBeHidden()
   }
 })
+
+for (const [path, locale] of [
+  ['/', 'en'],
+  ['/fr/', 'fr'],
+  ['/agents/', 'en'],
+  ['/fr/agents/', 'fr'],
+] as const) {
+  test(`${path} gives shared links a preview image in its language`, async ({ page, request }) => {
+    await page.goto(path)
+    const meta = (property: string) => page.locator(`meta[property="${property}"]`)
+
+    // The servers that draw previews need the whole address.
+    await expect(meta('og:image')).toHaveAttribute(
+      'content',
+      `https://${brand.domain}/social/${locale}.png`
+    )
+    await expect(meta('og:image:alt')).toHaveAttribute('content', new RegExp(brand.tagline[locale]))
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+      'content',
+      'summary_large_image'
+    )
+    const image = await request.get(`/social/${locale}.png`)
+    expect(image.ok()).toBe(true)
+    expect(image.headers()['content-type']).toBe('image/png')
+  })
+
+  test(`${path} hides the small texts of its mockups from screen readers, next to a text that is read`, async ({
+    page,
+  }) => {
+    await page.goto(path)
+
+    const tooSmall = await page.evaluate(() => {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      const found: string[] = []
+      while (walker.nextNode()) {
+        const parent = walker.currentNode.parentElement
+        const text = walker.currentNode.textContent?.trim()
+        if (!parent || !text || parent.closest('script, [aria-hidden="true"]')) continue
+        if (Number.parseFloat(getComputedStyle(parent).fontSize) < 12) found.push(text)
+      }
+      return found
+    })
+
+    expect(tooSmall).toEqual([])
+    // Every hidden mockup has its section's title and text beside it.
+    for (const mockup of await page.locator('section > [aria-hidden="true"]').all()) {
+      const section = mockup.locator('xpath=..')
+      await expect(section.getByRole('heading').first()).toBeVisible()
+      await expect(section.getByRole('paragraph').first()).toBeVisible()
+    }
+  })
+
+  test(`${path} has footer links at least 24px high`, async ({ page }) => {
+    await page.goto(path)
+    const links = page.getByRole('contentinfo').getByRole('link')
+
+    await expect(links).not.toHaveCount(0)
+    for (const link of await links.all()) {
+      expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(24)
+    }
+  })
+}

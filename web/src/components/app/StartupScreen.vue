@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { brand } from '@calepin/shared/brand'
 import { useScreen } from '@/composables/useScreen'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import StartupColumns from './StartupColumns.vue'
@@ -27,9 +28,10 @@ const { isPhone } = useScreen()
       </div>
       <StartupColumns />
     </template>
-    <div v-else class="m-auto flex flex-col items-center gap-3">
+    <main v-else class="m-auto flex flex-col items-center gap-3">
+      <h1 class="sr-only">{{ brand.name }}</h1>
       <BrandLogo />
       <p role="status" class="text-ink-soft">{{ t('common.loading') }}</p>
-    </div>
+    </main>
   </div>
 </template>

@@ -84,16 +84,23 @@ test('has no navigation for a single image', () => {
   expect(viewer.text()).not.toContain('1 of 1')
 })
 
+test('asks about "this image" when it has no description', async () => {
+  const viewer = mountViewer({ index: 1 })
+
+  await viewer.get('button:not([aria-label])').trigger('click')
+
+  expect(viewer.get('[role="alert"]').text()).toContain('Delete this image from the note')
+})
+
 test('asks for confirmation before deleting, then emits the id', async () => {
   const viewer = mountViewer({ index: 0 })
 
   await viewer.get('button:not([aria-label])').trigger('click')
   expect(viewer.emitted('delete')).toBeUndefined()
-  expect(viewer.get('[role="alert"]').text()).toContain('Delete this image')
-  await viewer
-    .findAll('button')
-    .find((button) => button.text() === 'Delete')
-    ?.trigger('click')
+  expect(viewer.get('[role="alert"]').text()).toContain('Delete the image “A cat”')
+  const confirm = viewer.findAll('button').find((button) => button.text() === 'Delete')
+  expect(confirm?.classes()).toContain('bg-danger')
+  await confirm?.trigger('click')
 
   expect(viewer.emitted('delete')).toEqual([['a']])
 })

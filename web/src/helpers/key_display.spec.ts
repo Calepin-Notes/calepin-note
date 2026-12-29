@@ -1,5 +1,12 @@
 import { expect, test } from 'vitest'
-import { codeMirrorKey, formatBinding, formatChord, isApplePlatform, isMacComputer } from './key_display'
+import {
+  ariaKeyShortcuts,
+  codeMirrorKey,
+  formatBinding,
+  formatChord,
+  isApplePlatform,
+  isMacComputer,
+} from './key_display'
 
 test('detects Apple platforms from client hints or the user agent', () => {
   expect(isApplePlatform({ userAgent: 'x', userAgentData: { platform: 'macOS' } })).toBe(true)
@@ -48,4 +55,16 @@ test('converts bindings to CodeMirror notation', () => {
   expect(codeMirrorKey('f2')).toBe('F2')
   expect(codeMirrorKey('mod+space')).toBe('Mod-Space')
   expect(codeMirrorKey('ctrl+mod+k')).toBe('Ctrl-Mod-k')
+})
+
+test('writes a binding for aria-keyshortcuts, in the names of the platform', () => {
+  expect(ariaKeyShortcuts('mod+shift+d', false)).toBe('Control+Shift+D')
+  expect(ariaKeyShortcuts('mod+shift+d', true)).toBe('Meta+Shift+D')
+  expect(ariaKeyShortcuts('alt+arrowup', false)).toBe('Alt+ArrowUp')
+  expect(ariaKeyShortcuts('mod+plus', false)).toBe('Control+Plus')
+})
+
+test('leaves out of aria-keyshortcuts what it cannot tell', () => {
+  expect(ariaKeyShortcuts('g n', false)).toBeUndefined()
+  expect(ariaKeyShortcuts(undefined, false)).toBeUndefined()
 })

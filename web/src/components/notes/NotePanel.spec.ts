@@ -57,7 +57,7 @@ function editorView(wrapper: ReturnType<typeof mountWithStores>): EditorView {
 }
 
 async function chooseDuplicate(wrapper: ReturnType<typeof mountWithStores>): Promise<void> {
-  await wrapper.get('button[aria-label="Note actions (Ctrl/Cmd+J)"]').trigger('click')
+  await wrapper.get('button[aria-label="Note actions"]').trigger('click')
   const item = wrapper.findAll('[role="menuitem"]').find((candidate) => candidate.text() === 'Duplicate')
   await item?.trigger('click')
 }
@@ -178,7 +178,7 @@ test('shows the preview instead of the editor in preview mode', async () => {
   await eventually(async () => expect(await storedBody()).toBe('# Heading'))
   const wrapper = await openNote()
 
-  await wrapper.get('button[aria-label="Preview only (Ctrl/Cmd+E)"]').trigger('click')
+  await wrapper.get('button[aria-label="Preview only"]').trigger('click')
 
   expect(wrapper.find('.cm-editor').exists()).toBe(false)
   await eventually(() => expect(wrapper.get('.markdown-preview h1').text()).toBe('Heading'))
@@ -188,7 +188,7 @@ test('checks a task from the preview', async () => {
   await useNotesStore().update(noteId, { body: '- [ ] milk' })
   await eventually(async () => expect(await storedBody()).toBe('- [ ] milk'))
   const wrapper = await openNote()
-  await wrapper.get('button[aria-label="Side by side (Ctrl/Cmd+P)"]').trigger('click')
+  await wrapper.get('button[aria-label="Side by side"]').trigger('click')
 
   await eventually(() => expect(wrapper.find('.markdown-preview input[type="checkbox"]').exists()).toBe(true))
   await wrapper.get('.markdown-preview input[type="checkbox"]').trigger('click')

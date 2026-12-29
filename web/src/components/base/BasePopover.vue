@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue'
+import { ariaKeyShortcuts, isApplePlatform } from '@/helpers/key_display'
+import BaseTooltip from './BaseTooltip.vue'
 
 /**
  * Icon button opening a small panel (settings, filters). The focus moves
@@ -9,6 +11,8 @@ import { nextTick, onBeforeUnmount, ref, useId } from 'vue'
 interface Props {
   /** Accessible name of the trigger button. */
   label: string
+  /** Keys that open the panel, shown in the button's tooltip. */
+  binding?: string | undefined
   /**
    * What the panel is aligned on: its button, or the nearest positioned
    * ancestor (a full-width bar, so the panel stays on a narrow screen).
@@ -18,7 +22,8 @@ interface Props {
   align?: 'left' | 'right'
 }
 
-const props = withDefaults(defineProps<Props>(), { anchor: 'button', align: 'right' })
+const props = withDefaults(defineProps<Props>(), { binding: undefined, anchor: 'button', align: 'right' })
+const keys = computed(() => ariaKeyShortcuts(props.binding, isApplePlatform(navigator)))
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
@@ -70,13 +75,14 @@ defineExpose({ show, close })
       ref="trigger"
       type="button"
       :aria-label="props.label"
-      :title="props.label"
+      :aria-keyshortcuts="keys"
       :aria-expanded="open"
       :aria-controls="open ? panelId : undefined"
       class="inline-flex size-7 pointer-coarse:size-11 items-center justify-center rounded-control text-ink-soft hover:bg-hover hover:text-ink"
       @click="toggle"
     >
       <slot name="icon" />
+      <BaseTooltip :anchor="trigger" :text="props.label" :binding="props.binding" :disabled="open" />
     </button>
     <div
       v-if="open"

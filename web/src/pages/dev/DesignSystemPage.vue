@@ -17,6 +17,7 @@ import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import { buildTag } from '@/helpers/entities'
 import { useNoticesStore } from '@/stores/notices'
 import BaseAlert from '@/components/base/BaseAlert.vue'
+import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
@@ -25,6 +26,8 @@ import BaseTextField from '@/components/base/BaseTextField.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
+import BaseChoiceCard from '@/components/base/BaseChoiceCard.vue'
+import BaseChoiceTile from '@/components/base/BaseChoiceTile.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseEmptyState from '@/components/base/BaseEmptyState.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
@@ -36,12 +39,14 @@ import BaseToggle from '@/components/base/BaseToggle.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseFuzzyText from '@/components/base/BaseFuzzyText.vue'
 import BaseKbd from '@/components/base/BaseKbd.vue'
+import BaseSearchField from '@/components/base/BaseSearchField.vue'
 import BaseSearchSelect from '@/components/base/BaseSearchSelect.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import PastelTile from '@/components/base/PastelTile.vue'
 import ConflictBadge from '@/components/notes/ConflictBadge.vue'
 import NoteStatusBadge from '@/components/notes/NoteStatusBadge.vue'
 import TagChip from '@/components/notes/TagChip.vue'
+import SharedBadge from '@/components/share/SharedBadge.vue'
 
 /**
  * Development catalogue of the base components (route /design-system).
@@ -62,6 +67,8 @@ const statusTextClasses = { danger: 'text-danger', success: 'text-success', warn
 /** Colors of the code blocks: the roles of the words, then the lines of a diff. */
 const codeRoles = [...codeTokens, 'deleted', 'inserted'] as const
 const checked = ref(true)
+const searched = ref('')
+const tileIcons = { a: Pin, b: Settings2 }
 const dialogOpen = ref(false)
 const wideDialogOpen = ref(false)
 const notices = useNoticesStore()
@@ -184,7 +191,9 @@ const sampleTags = pastelTokens.map((color) =>
         <BaseButton>{{ t('design.primary') }}</BaseButton>
         <BaseButton variant="secondary">{{ t('design.secondary') }}</BaseButton>
         <BaseButton variant="danger">{{ t('design.danger') }}</BaseButton>
+        <BaseButton variant="quiet">{{ t('design.quiet') }}</BaseButton>
         <BaseButton loading>{{ t('design.primary') }}</BaseButton>
+        <BaseButton variant="secondary" loading>{{ t('design.secondary') }}</BaseButton>
         <BaseButton disabled>{{ t('design.disabled') }}</BaseButton>
         <BaseButton variant="secondary" to="/design-system">{{ t('design.buttonLink') }}</BaseButton>
         <BaseLink to="/design-system">{{ t('design.secondary') }}</BaseLink>
@@ -201,6 +210,13 @@ const sampleTags = pastelTokens.map((color) =>
         inputmode="numeric"
         autocomplete="one-time-code"
       />
+      <BaseSearchField
+        v-model="searched"
+        :label="t('design.searchField')"
+        :placeholder="t('design.searchField')"
+        :clear-label="t('design.searchClear')"
+      />
+      <BaseSearchField v-model="searched" :label="t('design.searchField')" label-shown />
     </section>
 
     <section class="flex max-w-md flex-col gap-4">
@@ -227,8 +243,14 @@ const sampleTags = pastelTokens.map((color) =>
 
     <section class="flex flex-col gap-4">
       <h2 class="text-title-section">{{ t('design.iconButtons') }}</h2>
+      <p class="text-sm text-ink-soft">{{ t('design.tooltipHint') }}</p>
       <div class="flex items-center gap-3">
-        <BaseIconButton :label="t('design.pin')" :pressed="pinned" @click="pinned = !pinned">
+        <BaseIconButton
+          :label="t('design.pin')"
+          binding="mod+shift+p"
+          :pressed="pinned"
+          @click="pinned = !pinned"
+        >
           <Pin class="size-4" aria-hidden="true" />
         </BaseIconButton>
         <BaseMenu :label="t('design.menuLabel')" :items="menuItems" />
@@ -267,10 +289,16 @@ const sampleTags = pastelTokens.map((color) =>
       <div class="flex flex-wrap gap-2">
         <TagChip v-for="tag in sampleTags" :key="tag.id" :tag="tag" />
       </div>
-      <h3 class="text-title-group">{{ t('design.status') }}</h3>
-      <div class="flex flex-wrap gap-2">
+      <h3 class="text-title-group">{{ t('design.badges') }}</h3>
+      <p class="max-w-prose text-sm text-ink-soft">{{ t('design.badgesHint') }}</p>
+      <div class="flex flex-wrap gap-2" data-testid="design-badges">
+        <BaseBadge>{{ t('design.badgeNeutral') }}</BaseBadge>
+        <BaseBadge tone="surface">{{ t('design.badgeSurface') }}</BaseBadge>
+        <BaseBadge tone="success" :icon="CircleCheck">{{ t('design.badgeSuccess') }}</BaseBadge>
+        <BaseBadge tone="warning" :icon="TriangleAlert">{{ t('design.badgeWarning') }}</BaseBadge>
         <NoteStatusBadge v-for="status in noteStatuses" :key="status" :status="status" />
         <ConflictBadge />
+        <SharedBadge />
       </div>
     </section>
 
@@ -330,6 +358,50 @@ const sampleTags = pastelTokens.map((color) =>
       <div class="grid gap-6 sm:grid-cols-2">
         <BaseCard>{{ t('design.cardBody') }}</BaseCard>
         <BaseCard selected>{{ t('design.cardBody') }}</BaseCard>
+      </div>
+      <h3 class="text-title-group">{{ t('design.choices') }}</h3>
+      <p class="max-w-prose text-sm text-ink-soft">{{ t('design.choicesHint') }}</p>
+      <div class="grid gap-6 sm:grid-cols-2">
+        <BaseChoiceCard
+          v-model="checked"
+          :title="t('design.choiceTitle')"
+          :description="t('design.choiceDescription')"
+          :icon="Pin"
+        >
+          <template #details>
+            <p class="text-sm">{{ t('design.choiceDetails') }}</p>
+          </template>
+        </BaseChoiceCard>
+        <fieldset class="grid min-w-0 grid-cols-2 gap-2">
+          <legend class="sr-only">{{ t('design.sampleSelect') }}</legend>
+          <BaseChoiceTile
+            v-for="option in selectOptions"
+            :key="option.value"
+            v-model="choice"
+            name="design-tile"
+            :value="option.value"
+          >
+            <span class="p-3 text-sm font-semibold">{{ option.label }}</span>
+          </BaseChoiceTile>
+        </fieldset>
+        <fieldset class="flex min-w-0 gap-1">
+          <legend class="sr-only">{{ t('design.sampleSelect') }}</legend>
+          <BaseChoiceTile
+            v-for="option in selectOptions"
+            :key="option.value"
+            v-model="choice"
+            size="icon"
+            name="design-icon-tile"
+            :value="option.value"
+            :label="option.label"
+          >
+            <component
+              :is="tileIcons[option.value as keyof typeof tileIcons]"
+              class="size-5"
+              aria-hidden="true"
+            />
+          </BaseChoiceTile>
+        </fieldset>
       </div>
     </section>
 

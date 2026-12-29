@@ -4,14 +4,14 @@
     "modes": {
       "label": "Display mode",
       "editor": "Editor only",
-      "preview": "Preview only (Ctrl/Cmd+E)",
-      "split": "Side by side (Ctrl/Cmd+P)"
+      "preview": "Preview only",
+      "split": "Side by side"
     },
     "header": {
       "back": "Previous note",
       "forward": "Next note",
-      "focusMode": "Distraction-free mode (Ctrl/Cmd+Shift+D)",
-      "actions": "Note actions (Ctrl/Cmd+J)",
+      "focusMode": "Distraction-free mode",
+      "actions": "Note actions",
       "pin": "Pin to the top",
       "unpin": "Unpin",
       "duplicate": "Duplicate",
@@ -44,8 +44,8 @@
     },
     "toolbar": {
       "label": "Formatting (Alt+F10)",
-      "bold": "Bold (Ctrl/Cmd+B)",
-      "italic": "Italic (Ctrl/Cmd+I)",
+      "bold": "Bold",
+      "italic": "Italic",
       "code": "Code",
       "link": "Link",
       "highlight": "Highlight",
@@ -160,6 +160,7 @@
         "position": "{current} of {total}",
         "delete": "Delete the image",
         "deleteConfirm": "Delete this image from the note and from the server?",
+        "deleteConfirmNamed": "Delete the image “{name}” from the note and from the server?",
         "confirmDelete": "Delete",
         "cancel": "Cancel"
       },

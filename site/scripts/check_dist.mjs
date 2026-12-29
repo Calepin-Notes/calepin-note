@@ -1,7 +1,7 @@
 // Run after `astro build`: the built site must hold to the Content-Security-Policy
 // Caddy gives it (docker/Caddyfile): scripts from the site's own files only,
 // no inline script or style, no `data:` URL.
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -33,6 +33,12 @@ export function missingTimings(html, css) {
   return [...used].filter((value) => !defined.has(Number(value)))
 }
 
+/** Path on the site of the page's preview image, `null` when it has none or not an absolute one. */
+export function previewImagePath(html) {
+  const [, address] = /<meta property="og:image" content="([^"]*)"/.exec(html) ?? []
+  return address?.startsWith('https://') ? new URL(address).pathname : null
+}
+
 function filesOf(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) =>
     entry.isDirectory() ? filesOf(join(directory, entry.name)) : [join(directory, entry.name)]
@@ -47,6 +53,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   )
   if (problems.length > 0) {
     console.error(`The built site breaks its Content-Security-Policy:\n${problems.join('\n')}`)
+    process.exit(1)
+  }
+  const withoutPreview = files.filter((file) => {
+    if (!file.endsWith('.html')) return false
+    const path = previewImagePath(readFileSync(file, 'utf8'))
+    return path === null || !existsSync(join(dist, path))
+  })
+  if (withoutPreview.length > 0) {
+    console.error(`No preview image (og:image) in the built site for:\n${withoutPreview.join('\n')}`)
     process.exit(1)
   }
   const read = (extension) => files.filter((file) => file.endsWith(extension)).map((file) => readFileSync(file, 'utf8')).join('\n')
