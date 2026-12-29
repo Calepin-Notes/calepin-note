@@ -8,7 +8,7 @@ import { useTemplatesStore } from '@/stores/templates'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseMenu, { type MenuItem } from '@/components/base/BaseMenu.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
-import SettingsSection from '@/components/settings/SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 import TemplateEditorDialog from './TemplateEditorDialog.vue'
 import TemplateGallery from './TemplateGallery.vue'
 import TemplateSyntaxHelp from './TemplateSyntaxHelp.vue'
@@ -59,10 +59,7 @@ async function confirmDelete(): Promise<void> {
 
 <template>
   <div id="templates" ref="root" class="scroll-mt-4">
-    <SettingsSection
-      :title="t('templates.settings.title')"
-      :description="t('templates.settings.description')"
-    >
+    <BaseSection :title="t('templates.settings.title')" :description="t('templates.settings.description')">
       <div class="flex flex-col gap-3" data-testid="templates-settings">
         <p v-if="templates.all.length === 0" class="text-sm text-ink-soft">
           {{ t('templates.settings.empty') }}
@@ -108,6 +105,6 @@ async function confirmDelete(): Promise<void> {
         :cancel-label="t('templates.settings.cancel')"
         @confirm="confirmDelete"
       />
-    </SettingsSection>
+    </BaseSection>
   </div>
 </template>

@@ -1,8 +1,9 @@
-import { afterEach, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { createI18n } from 'vue-i18n'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { activityWeeks } from '@calepin/shared'
 import { messages } from '@/locales'
+import { stubScreen } from '@/test/media'
 import { activityStats, type ActivitySeries } from '@/helpers/activity_stats'
 import ActivityHeatmap from './ActivityHeatmap.vue'
 
@@ -10,7 +11,10 @@ import ActivityHeatmap from './ActivityHeatmap.vue'
 const today = '2026-12-10'
 let wrapper: VueWrapper
 
-afterEach(() => wrapper?.unmount())
+afterEach(() => {
+  wrapper?.unmount()
+  vi.unstubAllGlobals()
+})
 
 interface Options {
   notes?: [string, number][]
@@ -226,4 +230,66 @@ test('draws nothing but the frame without weeks', () => {
 
   expect(wrapper.findAll('tbody tr')).toHaveLength(0)
   expect(wrapper.find('td').exists()).toBe(false)
+})
+
+// Regression (issue #127): at midnight the grid moves by a week, not the day chosen.
+test('the chosen day stays the same when a new week shifts the grid', async () => {
+  mountHeatmap({ day: '2026-12-12' })
+  await cell('2026-12-02').trigger('click')
+
+  const { weeks } = activityStats({
+    noteCounts: new Map(),
+    taskCounts: new Map(),
+    today: '2026-12-13',
+    weekStart: 0,
+  })
+  await wrapper.setProps({ weeks, today: '2026-12-13' })
+
+  expect(wrapper.findAll('td[tabindex="0"]').map((day) => day.attributes('data-day'))).toEqual(['2026-12-02'])
+})
+
+describe('on a touch screen', () => {
+  const button = (name: string) => wrapper.get<HTMLButtonElement>(`button[aria-label="${name}"]`)
+  const scrolled = vi.fn()
+
+  function mountTouch(options: Options = {}) {
+    stubScreen(390, { coarse: true })
+    Element.prototype.scrollIntoView = scrolled
+    return mountHeatmap(options)
+  }
+
+  test('today is spelled out at once, and marked in the grid', () => {
+    mountTouch({ notes: [['2026-12-10', 1]] })
+
+    expect(detail()).toBe('December 10, 2026: 1 note created, no task checked')
+    expect(cell(today).attributes('data-shown')).toBe('true')
+    expect(button('Next day').element.disabled).toBe(true)
+  })
+
+  test('the buttons step day by day from the one tapped, across weeks', async () => {
+    mountTouch({ tasks: [['2026-12-05', 2]] })
+
+    await cell('2026-12-06').trigger('click')
+    await button('Previous day').trigger('click')
+
+    expect(detail()).toBe('December 5, 2026: no note created, 2 tasks checked')
+    expect(cell('2026-12-05').attributes('data-shown')).toBe('true')
+    expect(scrolled).toHaveBeenCalled()
+    await button('Next day').trigger('click')
+    expect(detail()).toContain('December 6, 2026')
+  })
+
+  test('the first day of the grid has none before it', async () => {
+    mountTouch()
+
+    await wrapper.get('td[data-day]').trigger('click')
+
+    expect(button('Previous day').element.disabled).toBe(true)
+  })
+})
+
+test('with a mouse, there are no step buttons', () => {
+  mountHeatmap()
+
+  expect(wrapper.find('[data-testid="heatmap-stepper"]').exists()).toBe(false)
 })

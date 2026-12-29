@@ -7,7 +7,7 @@ import { usePluginsStore } from '@/stores/plugins'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
-import SettingsSection from '../SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 import PluginRow from './PluginRow.vue'
 
 /**
@@ -73,7 +73,7 @@ function reload() {
 </script>
 
 <template>
-  <SettingsSection
+  <BaseSection
     v-if="plugins.available"
     :title="t('settings.plugins.title')"
     :description="t('settings.plugins.description')"
@@ -117,5 +117,5 @@ function reload() {
       :cancel-label="t('notes.confirm.cancel')"
       @confirm="approve"
     />
-  </SettingsSection>
+  </BaseSection>
 </template>

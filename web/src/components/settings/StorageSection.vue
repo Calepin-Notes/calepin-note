@@ -9,7 +9,7 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ExportAllButton from '@/components/export/ExportAllButton.vue'
 import ServerExportButton from '@/components/export/ServerExportButton.vue'
-import SettingsSection from './SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 
 /**
  * « Stockage et hors ligne » (SPEC §7): whether the browser keeps the local
@@ -35,7 +35,7 @@ const usageText = computed(() =>
 </script>
 
 <template>
-  <SettingsSection :title="t('settings.storage.title')" :description="t('settings.storage.description')">
+  <BaseSection :title="t('settings.storage.title')" :description="t('settings.storage.description')">
     <div data-testid="storage-persistence">
       <h3 class="text-title-group text-ink">{{ t('settings.storage.persistence.label') }}</h3>
       <p v-if="state === null" class="mt-1 text-sm text-ink-soft">{{ t('common.loading') }}</p>
@@ -79,5 +79,5 @@ const usageText = computed(() =>
         <ServerExportButton />
       </div>
     </div>
-  </SettingsSection>
+  </BaseSection>
 </template>

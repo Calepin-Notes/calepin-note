@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import ThemePicker from '@/components/theme/ThemePicker.vue'
-import SettingsSection from './SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 
 /**
  * « Apparence » (SPEC §8.9, §8 bis): the color theme, kept on the account,
@@ -11,11 +11,11 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <SettingsSection
+  <BaseSection
     :title="t('settings.appearance.title')"
     :description="t('settings.appearance.description')"
     data-testid="appearance-section"
   >
     <ThemePicker />
-  </SettingsSection>
+  </BaseSection>
 </template>

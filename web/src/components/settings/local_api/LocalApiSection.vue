@@ -7,7 +7,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import BaseToggle from '@/components/base/BaseToggle.vue'
-import SettingsSection from '../SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 import LocalApiToken from './LocalApiToken.vue'
 
 /**
@@ -45,7 +45,7 @@ const status = computed(() =>
 </script>
 
 <template>
-  <SettingsSection
+  <BaseSection
     v-if="localApi.available"
     :title="t('settings.localApi.title')"
     :description="t('settings.localApi.description')"
@@ -78,5 +78,5 @@ const status = computed(() =>
       </BaseAlert>
       <LocalApiToken v-if="localApi.settings.enabled" />
     </div>
-  </SettingsSection>
+  </BaseSection>
 </template>

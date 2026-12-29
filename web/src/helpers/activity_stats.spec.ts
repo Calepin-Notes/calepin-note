@@ -5,9 +5,11 @@ import {
   activityStats,
   classifyStatsError,
   dayIso,
+  hasDay,
   heatmapLevels,
   monthGroups,
   moveInHeatmap,
+  msUntilNextDay,
   notesByDay,
   positionOfDay,
   seriesCount,
@@ -261,4 +263,24 @@ test('says when it is updating or up to date, and nothing before', () => {
 test('a refresh cut short is told as partial, never as up to date', () => {
   expect(statsNotice('partial', false)).toEqual({ key: 'partial', tone: 'discreet' })
   expect(statsNotice('partial', true)).toEqual({ key: 'partial', tone: 'discreet' })
+})
+
+test('counts the time left before the next calendar day', () => {
+  expect(msUntilNextDay(new Date(2026, 11, 31, 23, 59, 59, 250))).toBe(750)
+  // From midnight itself: a whole day, never zero (a timer would spin).
+  const midnight = new Date(2026, 0, 1)
+  expect(msUntilNextDay(midnight)).toBe(new Date(2026, 0, 2).getTime() - midnight.getTime())
+})
+
+test('knows the days the grid holds, future ones left out', () => {
+  const { weeks } = activityStats({
+    noteCounts: new Map(),
+    taskCounts: new Map(),
+    today: '2026-12-10',
+    weekStart: 0,
+  })
+
+  expect(hasDay(weeks, '2026-12-10')).toBe(true)
+  expect(hasDay(weeks, '2026-12-11')).toBe(false)
+  expect(hasDay(weeks, '2020-01-01')).toBe(false)
 })

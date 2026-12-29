@@ -42,6 +42,8 @@ export const useStatsStore = defineStore('stats', () => {
   const fetchedAt = ref<string | null>(null)
   const today = ref<DayKey>(localDayKey(new Date()))
   let running: Promise<void> | null = null
+  /** A refresh asked for while one was running, to start after it. */
+  let waiting: Promise<void> | null = null
   /** Counts the account changes: a run started before one shows nothing after it. */
   let session = 0
 
@@ -133,6 +135,20 @@ export const useStatsStore = defineStore('stats', () => {
     return task
   }
 
+  /**
+   * Refreshes again for changes the server has just received: a refresh
+   * already running may have asked before them, so it is waited for. Calls
+   * made while one waits share it.
+   */
+  function reload(overrides: StatsLoadOverrides = {}): Promise<void> {
+    if (!running) return load(overrides)
+    waiting ??= running.then(() => {
+      waiting = null
+      return load(overrides)
+    })
+    return waiting
+  }
+
   // Another account (or none): nothing of the previous one stays in memory.
   watch(
     () => library.userId,
@@ -140,6 +156,7 @@ export const useStatsStore = defineStore('stats', () => {
       // A refresh still running is the previous account's: the next `load` starts its own.
       session += 1
       running = null
+      waiting = null
       checks.value = []
       loaded.value = false
       remote.value = 'idle'
@@ -147,5 +164,5 @@ export const useStatsStore = defineStore('stats', () => {
     }
   )
 
-  return { checks, loaded, remote, fetchedAt, today, load, refreshToday }
+  return { checks, loaded, remote, fetchedAt, today, load, reload, refreshToday }
 })
