@@ -8,7 +8,6 @@ import { useNoteActions } from '@/composables/useNoteActions'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
-import { useTagsStore } from '@/stores/tags'
 import { useTrashStore } from '@/stores/trash'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseSearchSelect from '@/components/base/BaseSearchSelect.vue'
@@ -20,9 +19,8 @@ const { t } = useI18n()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
 const notes = useNotesStore()
-const tags = useTagsStore()
 const trash = useTrashStore()
-const { restoreNotes } = useNoteActions()
+const { restoreNotes, moveNotes, setNotesStatus, tagNotes } = useNoteActions()
 
 const ids = computed(() => [...navigation.checkedIds])
 const inTrash = computed(() => navigation.view.kind === 'trash')
@@ -41,12 +39,12 @@ const statusOptions = computed(() =>
 )
 
 async function move(notebookId: string) {
-  if (notebookId) await notes.moveTo(ids.value, notebookId)
+  if (notebookId) await moveNotes(ids.value, notebookId)
   moveTarget.value = ''
 }
 
 async function setStatus(status: string) {
-  if (status) await notes.setStatus(ids.value, status as NoteStatus)
+  if (status) await setNotesStatus(ids.value, status as NoteStatus)
   statusTarget.value = ''
 }
 
@@ -57,7 +55,7 @@ async function moveToTrash() {
 }
 
 async function addTag() {
-  await tags.addToNotes(ids.value, tagName.value)
+  await tagNotes(ids.value, tagName.value)
   tagName.value = ''
 }
 </script>

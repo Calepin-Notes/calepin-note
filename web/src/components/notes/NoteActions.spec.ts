@@ -13,6 +13,7 @@ import { useNotesStore } from '@/stores/notes'
 import { useSharesStore } from '@/stores/shares'
 import { useTemplatesStore } from '@/stores/templates'
 import { useLibraryStore } from '@/stores/library'
+import { noticeOf } from '@/test/notices'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import { testCodeMirror } from '@/test/plugins'
 import { createPluginApi } from '@/plugins/api'
@@ -148,6 +149,18 @@ test('saves the note as a template', async () => {
       { title: 'Weekly', body: '# Week' },
     ])
   )
+  expect(noticeOf('template')?.text).toBe('“Weekly” is now in your templates.')
+})
+
+test('says so when the note to save as a template is gone', async () => {
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
+  await useNotesStore().trash([noteId])
+  await useNotesStore().deleteForever([noteId])
+
+  await choose(wrapper, 'Save as template')
+
+  await eventually(() => expect(noticeOf('template')?.tone).toBe('error'))
+  expect(useTemplatesStore().all).toEqual([])
 })
 
 test('opens the revision history in a dialog', async () => {

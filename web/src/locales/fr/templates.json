@@ -65,6 +65,8 @@
     },
     "emptyNote": "Utiliser un modèle",
     "saveAsTemplate": "Enregistrer comme modèle",
+    "saved": "« {title} » est maintenant dans vos modèles.",
+    "notSaved": "Cette note n’existe plus : aucun modèle n’a été créé.",
     "gallery": {
       "title": "Galerie de modèles",
       "description": "Des modèles prêts à l'emploi, classés par thème. Une fois ajouté, le modèle vous appartient : modifiez-le comme les autres.",

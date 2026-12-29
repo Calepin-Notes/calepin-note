@@ -8,6 +8,7 @@ import {
 } from '@calepin/shared'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
+import { useNoticesStore } from '@/stores/notices'
 import { useTemplatesStore } from '@/stores/templates'
 
 /**
@@ -98,11 +99,18 @@ export function useNoteTemplates() {
 
   /**
    * New template holding the note's body, named after the note. The open
-   * draft is saved first, so the template carries the last edits.
+   * draft is saved first, so the template carries the last edits. The note
+   * stays on screen: a notice says that the template is there (issue #33).
    */
   async function saveNoteAsTemplate(noteId: string): Promise<Template | null> {
     await library.flushPending()
-    return templates.createFromNote(noteId, t('notes.list.untitled'))
+    const template = await templates.createFromNote(noteId, t('notes.list.untitled'))
+    useNoticesStore().show(
+      template
+        ? { key: 'template', text: t('templates.saved', { title: template.title }) }
+        : { key: 'template', text: t('templates.notSaved'), tone: 'error' }
+    )
+    return template
   }
 
   return { render, applyTemplate, applyCatalogEntry, saveNoteAsTemplate }

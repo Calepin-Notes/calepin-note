@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { themeNames } from '@calepin/shared/brand'
 import { drawnContrast, settledColors } from './contrast'
 import { signUp } from './session'
+import { openSettingsTab } from './settings'
 
 /** Every short message comes at the same place, in one queue (issue #303). */
 
@@ -64,4 +65,26 @@ test('a notice and its button are readable in every theme', async ({ page }) => 
     await settledColors(page)
     expect(await drawnContrast(undo, { property: 'color' }), theme).toBeGreaterThanOrEqual(4.5)
   }
+})
+
+test('saving a note as a template and moving selected notes are said on screen, and kept', async ({
+  page,
+}) => {
+  await signUp(page, 'notices-actions')
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill('Weekly')
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+
+  await noteAction(page, 'Save as template')
+
+  const said = page.getByRole('status').getByTestId('template-notice')
+  await expect(said).toHaveText('“Weekly” is now in your templates.')
+
+  await page.getByTestId('note-list').getByRole('checkbox', { name: 'Select Weekly' }).check()
+  await page.getByTestId('bulk-bar').getByLabel('Set status').selectOption({ label: 'Active' })
+  await expect(page.getByTestId('notes-notice')).toHaveText('Status “Active” set on the note')
+
+  await openSettingsTab(page, 'Notes')
+  await page.reload()
+  await expect(page.getByTestId('templates-settings').getByTestId('template-row')).toContainText(['Weekly'])
 })

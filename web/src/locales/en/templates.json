@@ -65,6 +65,8 @@
     },
     "emptyNote": "Use a template",
     "saveAsTemplate": "Save as template",
+    "saved": "“{title}” is now in your templates.",
+    "notSaved": "This note is gone: no template was made.",
     "gallery": {
       "title": "Template gallery",
       "description": "Ready-made templates, sorted by theme. Once added, a template is yours: edit it like the others.",
