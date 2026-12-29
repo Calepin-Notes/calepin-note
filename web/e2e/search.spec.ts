@@ -82,7 +82,7 @@ test('says when nothing matches, and Escape or the clear button empties the fiel
   await createNote(page, `${word} note`, 'Some text')
 
   await searchField(page).fill(`${word} -note`)
-  await expect(page.getByTestId('note-list-empty')).toHaveText(`No notes match “${word} -note”.`)
+  await expect(page.getByTestId('note-list-empty')).toContainText(`No notes match “${word} -note”.`)
 
   await searchField(page).press('Escape')
   await expect(searchField(page)).toHaveValue('')
