@@ -74,7 +74,7 @@ async function exportEverything(page: Page): Promise<Download> {
   const download = await downloadOf(page, () =>
     page.getByRole('button', { name: 'Export everything' }).click()
   )
-  await expect(page.getByTestId('export-notice').getByRole('status')).toContainText(
+  await expect(page.getByRole('status').getByTestId('export-notice')).toContainText(
     download.suggestedFilename()
   )
   return download

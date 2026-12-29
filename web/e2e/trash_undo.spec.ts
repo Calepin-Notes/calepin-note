@@ -33,7 +33,7 @@ test('a trashed note gives way to the next one, and Undo brings it back', async 
 
   await notice(page).getByRole('button', { name: 'Undo' }).click()
 
-  await expect(notice(page)).toHaveText('')
+  await expect(notice(page)).toBeHidden()
   await expect(row(page, 'Second')).toBeVisible()
   await expect(title(page)).toHaveValue('Second')
   await page.reload()

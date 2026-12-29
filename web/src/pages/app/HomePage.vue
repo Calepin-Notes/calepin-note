@@ -21,13 +21,9 @@ import { PRESENTATION_ROUTE } from '@/helpers/presentation'
 import AccountMenu from '@/components/app/AccountMenu.vue'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
-import AttachmentNotice from '@/components/app/AttachmentNotice.vue'
-import CopyNotice from '@/components/app/CopyNotice.vue'
-import PluginNotice from '@/components/plugins/PluginNotice.vue'
 import PhoneHeader from '@/components/app/PhoneHeader.vue'
 import StartupScreen from '@/components/app/StartupScreen.vue'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
-import TrashNotice from '@/components/notes/TrashNotice.vue'
 import StartupColumns from '@/components/app/StartupColumns.vue'
 import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
@@ -167,10 +163,6 @@ watch(
     <p v-else-if="!library.ready" class="m-3 text-ink-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />
     <SyncProblemAlert v-if="!presenting" @reconnect="reconnect" />
-    <CopyNotice />
-    <TrashNotice />
-    <PluginNotice />
-    <AttachmentNotice />
     <WhatsNewDialog />
     <LogoutDialog v-model:open="logoutOpen" :pending="pending" :error-key="errorKey" @logout="logout" />
   </div>

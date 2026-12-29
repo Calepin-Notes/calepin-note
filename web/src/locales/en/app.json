@@ -9,6 +9,10 @@
       "loadError": "Your notes could not be opened on this device. Try again.",
       "retry": "Try again"
     },
+    "notices": {
+      "dismiss": "Dismiss",
+      "details": "Technical details"
+    },
     "copy": {
       "id": "ID copied",
       "secret": "Token copied",

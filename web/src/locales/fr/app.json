@@ -9,6 +9,10 @@
       "loadError": "Impossible d'ouvrir vos notes sur cet appareil. Réessayez.",
       "retry": "Réessayer"
     },
+    "notices": {
+      "dismiss": "Fermer",
+      "details": "Détails techniques"
+    },
     "copy": {
       "id": "Identifiant copié",
       "secret": "Jeton copié",

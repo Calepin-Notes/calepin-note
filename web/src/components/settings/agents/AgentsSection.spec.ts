@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
 import type { AccessTokenSummary } from '@calepin/shared'
 import { tokensApi } from '@/api/tokens'
@@ -16,6 +17,7 @@ const token = (id: number, overrides: Partial<AccessTokenSummary> = {}): AccessT
 })
 
 beforeEach(() => {
+  setActivePinia(createPinia())
   vi.restoreAllMocks()
 })
 afterEach(() => vi.unstubAllGlobals())

@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import { opensOnNotes } from '@/helpers/startup'
 import StartupScreen from '@/components/app/StartupScreen.vue'
-import UpdateBanner from '@/components/app/UpdateBanner.vue'
+import NoticeStack from '@/components/app/NoticeStack.vue'
 
 const route = useRoute()
 /** Until the first page is there: its files load, or the server is asked who is signed in. */
@@ -14,5 +14,5 @@ const columns = opensOnNotes(window.location.pathname, localStorage)
 <template>
   <StartupScreen v-if="starting" :columns="columns" />
   <RouterView v-else />
-  <UpdateBanner />
+  <NoticeStack />
 </template>

@@ -75,7 +75,7 @@ function onOpenChange(isOpen: boolean): void {
   >
     <template v-if="tour.step">{{ t(`tour.steps.${tour.step.id}.body`) }}</template>
     <template #actions>
-      <BaseButton variant="secondary" class="mr-auto" @click="tour.stop()">{{ t('tour.skip') }}</BaseButton>
+      <BaseButton variant="quiet" class="mr-auto" @click="tour.stop()">{{ t('tour.skip') }}</BaseButton>
       <BaseButton v-if="!tour.isFirst" variant="secondary" @click="back">
         {{ t('tour.back') }}
       </BaseButton>

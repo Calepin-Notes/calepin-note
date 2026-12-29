@@ -4,7 +4,6 @@ import { Download } from 'lucide-vue-next'
 import { useExport } from '@/composables/useExport'
 import { useExportsStore } from '@/stores/exports'
 import BaseButton from '@/components/base/BaseButton.vue'
-import ExportNotice from './ExportNotice.vue'
 
 /**
  * « Exporter tout » (SPEC §7): every note as Markdown with a YAML header,
@@ -21,6 +20,5 @@ const { exportAll } = useExport()
       <Download class="size-4" aria-hidden="true" />
       {{ exports.busy ? t('export.busy') : t('export.all.button') }}
     </BaseButton>
-    <ExportNotice :scopes="['all']" />
   </div>
 </template>

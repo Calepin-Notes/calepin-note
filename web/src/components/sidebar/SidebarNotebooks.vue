@@ -13,7 +13,6 @@ import { useNotebooksStore } from '@/stores/notebooks'
 import { usePaletteStore } from '@/stores/palette'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
-import ExportNotice from '@/components/export/ExportNotice.vue'
 import NotebookDialog from './NotebookDialog.vue'
 import NotebookTreeItem from './NotebookTreeItem.vue'
 import SidebarSection from './SidebarSection.vue'
@@ -116,8 +115,7 @@ function onSaved(id: string) {
     <p :id="hintId" class="sr-only">{{ t('notes.notebook.treeHint') }}</p>
     <p class="sr-only" role="status" data-testid="notebook-tree-status">{{ reorder.announcement.value }}</p>
   </SidebarSection>
-  <!-- Outside the section: the notice and the dialogs also show while it is folded. -->
-  <ExportNotice :scopes="['notebook']" />
+  <!-- Outside the section: the dialogs also show while it is folded. -->
   <NotebookDialog
     v-model:open="dialog.open"
     :notebook-id="dialog.notebookId"
