@@ -1,4 +1,4 @@
-import { isFenceLine } from './headings'
+import { fencedLines } from '@calepin/shared'
 
 /**
  * Keeps ordered lists numbered (SPEC §8.2): after an edit, each item of a
@@ -70,17 +70,31 @@ class ListCounters {
 }
 
 /**
+ * For each line, whether it belongs to a fenced code block. The fence of an
+ * item's code is indented with the item, by a tab too: up to three
+ * characters are taken off first.
+ */
+function codeLines(lines: readonly string[]): boolean[] {
+  return fencedLines(lines.map((text) => (indentOf(text) < 4 ? text.trimStart() : text)))
+}
+
+/**
  * Number expected for each ordered item, by line. A plain loop: the scan
- * carries the fence state and the counters from one line to the next.
+ * carries the counters from one line to the next.
  */
 function expectedNumbers(lines: readonly string[]): Map<number, number> {
   const expected = new Map<number, number>()
   const counters = new ListCounters()
-  let inFence = false
+  const inCode = codeLines(lines)
   for (const [line, text] of lines.entries()) {
-    if (isFenceLine(text.trimStart()) && indentOf(text) < 4) inFence = !inFence
-    if (inFence || breaksLists(text)) {
-      if (indentOf(text) === 0) counters.reset()
+    // Read the same in code: a non-indented line there is out of any item.
+    if (breaksLists(text)) {
+      counters.reset()
+      continue
+    }
+    if (inCode[line]) {
+      // Only the opening fence tells where the block sits among the lists.
+      if (!inCode[line - 1]) counters.closeDeeperThan(indentOf(text))
       continue
     }
     counters.closeDeeperThan(indentOf(text))

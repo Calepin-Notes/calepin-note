@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { headingsFromTokens, headingText, isFenceLine, slugCounter, slugify, type HeadingToken } from './headings'
+import { headingsFromTokens, headingText, slugCounter, slugify, type HeadingToken } from './headings'
 
 test('slugifies like GitHub, keeping accented letters', () => {
   expect(slugify(' Hello, World! ')).toBe('hello-world')
@@ -41,10 +41,4 @@ test('lists headings with level, unique slug and 1-based line', () => {
     { level: 2, text: 'Part', slug: 'part', line: 3 },
     { level: 3, text: 'Part', slug: 'part-1', line: 4 },
   ])
-})
-
-test('detects fence lines', () => {
-  expect(isFenceLine('```ts')).toBe(true)
-  expect(isFenceLine('~~~')).toBe(true)
-  expect(isFenceLine('    ```')).toBe(false)
 })

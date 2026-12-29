@@ -41,6 +41,26 @@ test('leaves fenced code alone', () => {
   expect(apply('```\n1. a\n1. b\n```\n1. c\n1. d')).toBe('```\n1. a\n1. b\n```\n1. c\n2. d')
 })
 
+test('numbers the list after a block whose code holds a fence of the other kind', () => {
+  expect(apply('`````\n~~~\n`````\n1. a\n1. b')).toBe('`````\n~~~\n`````\n1. a\n2. b')
+  expect(apply('````\n```\n1. x\n1. y\n````\n1. a\n1. b')).toBe('````\n```\n1. x\n1. y\n````\n1. a\n2. b')
+})
+
+test('continues a list after the code block of an item, blank lines in the code included', () => {
+  const list = (last: string) => `1. a\n   \`\`\`\n   ~~~\n\n   1. x\n   1. y\n   \`\`\`\n${last}. b`
+  expect(apply(list('1'))).toBe(list('2'))
+})
+
+test('a code block ends the lists nested deeper than its fence', () => {
+  const text = '1. a\n   1. b\n      1. c\n   ```\n   x\n   ```\n      5. d'
+  expect(apply(text)).toBe(text)
+})
+
+test('leaves the code of a fence indented with a tab alone', () => {
+  const text = '- a\n\t```\n\t1. x\n\t1. y\n\t```'
+  expect(apply(text)).toBe(text)
+})
+
 test('renumbers inside block quotes', () => {
   expect(apply('> 1. a\n> 1. b')).toBe('> 1. a\n> 2. b')
 })

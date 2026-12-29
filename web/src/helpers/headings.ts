@@ -33,9 +33,6 @@ export function slugCounter(): (text: string) => string {
   }
 }
 
-/** Whether a line opens or closes a fenced code block (the shared rule). */
-export { isFenceLine } from '@calepin/shared'
-
 /** The parts of a markdown-it token that heading extraction reads. */
 export interface HeadingToken {
   type: string

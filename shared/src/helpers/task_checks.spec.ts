@@ -3,7 +3,6 @@ import {
   countNewlyCheckedTasks,
   closesFence,
   fencedLines,
-  isFenceLine,
   openingFence,
   markdownTasks,
 } from "./task_checks.js";
@@ -31,10 +30,7 @@ test("returns no task for an empty body or plain lists", () => {
   expect(markdownTasks("- item\n- [link](x)")).toEqual([]);
 });
 
-test("recognizes fence lines and the lines they enclose", () => {
-  expect(isFenceLine("```ts")).toBe(true);
-  expect(isFenceLine("   ~~~")).toBe(true);
-  expect(isFenceLine("    ```")).toBe(false);
+test("flags the fences and the lines they enclose", () => {
   expect(fencedLines(["a", "```", "b", "```", "c"])).toEqual([
     false,
     true,
