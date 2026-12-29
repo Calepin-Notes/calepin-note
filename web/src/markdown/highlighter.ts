@@ -1,6 +1,6 @@
 import type { HighlighterCore, LanguageInput } from 'shiki/core'
 import { BoundedCache } from '@/helpers/bounded_cache'
-import { tokensToHtml } from '@/helpers/code_html'
+import { tokensToHtml, withoutFinalNewline } from '@/helpers/code_html'
 import { codeRole, codeTheme } from './code_theme'
 
 /**
@@ -55,7 +55,7 @@ async function highlightOne(
   grammar: LanguageInput
 ): Promise<void> {
   if (!instance.getLoadedLanguages().includes(lang)) await instance.loadLanguage(grammar)
-  const lines = instance.codeToTokensBase(code, { lang, theme: codeTheme })
+  const lines = instance.codeToTokensBase(withoutFinalNewline(code), { lang, theme: codeTheme })
   const tokens = lines.map((line) =>
     line.map(({ content, color, fontStyle }) => ({ content, role: codeRole(color), fontStyle }))
   )

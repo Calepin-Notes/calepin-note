@@ -163,7 +163,7 @@ defineExpose({ scrollToLine, scrollToHeading, topLine, openSearch: () => (search
     </div>
     <div
       ref="scroller"
-      class="min-h-0 flex-1 overflow-y-auto pl-(--reading-inset)"
+      class="preview-scroller min-h-0 flex-1 overflow-y-auto pl-(--reading-inset)"
       tabindex="0"
       @scroll.passive="emit('scroll', topLine())"
     >

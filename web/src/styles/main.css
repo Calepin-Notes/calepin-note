@@ -190,15 +190,18 @@
    * One left edge for the title, the fields and the text of the open note.
    * `--reading-inset` centers the text: the start padding of the box that
    * scrolls it. A percentage padding is measured on the parent, so the
-   * scrollbar does not shift the text.
+   * scrollbar does not shift the text. `--reading-margin` is the same room, at
+   * the end of the text, for what is inside that box.
    */
   .reading-narrow,
   .reading-medium {
     --reading-inset: max(0px, (100% - var(--reading-width)) / 2);
+    --reading-margin: max(0px, (100cqi - var(--reading-width)) / 2);
     --reading-start: 0px;
   }
   .reading-full {
     --reading-inset: 0px;
+    --reading-margin: 0px;
     --reading-start: 0px;
   }
   .reading-column {
@@ -209,6 +212,7 @@
   /* Side by side, the text starts at the left of its pane, and so does the column. */
   .reading-split {
     --reading-inset: 0px;
+    --reading-margin: 0px;
     margin-inline: 0;
   }
   @media (width >= theme(--breakpoint-md)) {
@@ -464,12 +468,28 @@
   .syntax-inserted {
     color: var(--color-success);
   }
+  /*
+   * The note preview keeps a button in its top right corner, over the text that
+   * scrolls. `--preview-corner` is its width: the buttons of the blocks stay
+   * clear of it, by what the margin beside the text does not already leave.
+   */
+  .preview-scroller {
+    container-type: inline-size;
+    --preview-corner: 2rem;
+
+    @media (pointer: coarse) {
+      --preview-corner: 3rem;
+    }
+  }
+  .markdown-preview {
+    --corner-room: calc(var(--preview-corner, 0px) - var(--reading-margin, 0px));
+  }
   .code-block-header {
     display: flex;
     align-items: center;
     gap: 0.75em;
     background: var(--color-surface-muted);
-    padding: 0.2em 0.5em 0.2em 1em;
+    padding: 0.2em max(0.5em, var(--corner-room, 0px)) 0.2em 1em;
     font-family: var(--font-mono);
     font-size: 0.8em;
   }
@@ -478,6 +498,7 @@
     font-weight: 600;
   }
   .code-block-lang {
+    flex-shrink: 0;
     color: var(--color-ink-soft);
   }
   /* GitHub code snippet: a code block whose title links to the file. */
@@ -503,7 +524,7 @@
   .github-snippet:not(:has(pre)) .code-block-header {
     flex-wrap: wrap;
     padding-block: 0.5em;
-    padding-right: 1em;
+    padding-right: max(1em, var(--corner-room, 0px));
   }
   .preview-button {
     display: inline-flex;
@@ -534,13 +555,14 @@
   }
 
   .diagram:fullscreen {
+    --corner-room: 0px;
     display: flex;
     flex-direction: column;
   }
   .diagram-toolbar {
     position: absolute;
     top: 0.25em;
-    right: 0.25em;
+    right: max(0.25em, var(--corner-room, 0px));
     z-index: 1;
     display: flex;
   }

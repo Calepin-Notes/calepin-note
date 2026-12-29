@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { plainCodeHtml } from '@/helpers/code_html'
 import { cachedHighlight, highlightBlocks, supportedLanguages } from './highlighter'
 
 test('supports more than 100 languages, aliases included', async () => {
@@ -29,4 +30,16 @@ test('leaves very long blocks plain', async () => {
   const code = 'x\n'.repeat(15_000)
   expect(await highlightBlocks([{ code, lang: 'ts' }])).toBe(false)
   expect(cachedHighlight(code, 'ts')).toBeNull()
+})
+
+test.each([
+  ['a final newline', 'let a = 1\nlet b = 2\n', 2],
+  ['no final newline', 'let a = 1\nlet b = 2', 2],
+  ['an empty last line', 'let a = 1\n\n', 2],
+  ['only a newline', '\n', 1],
+])('writes as many lines as the plain block with %s', async (_, code, count) => {
+  const lines = (html: string | null) => html?.match(/<span class="line">/g)?.length
+  await highlightBlocks([{ code, lang: 'js' }])
+  expect(lines(plainCodeHtml(code))).toBe(count)
+  expect(lines(cachedHighlight(code, 'js'))).toBe(count)
 })
