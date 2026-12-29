@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Folder, Hash, Heading, ListChecks, Puzzle, Search, Terminal } from 'lucide-vue-next'
+import { Folder, Hash, Heading, ListChecks, Puzzle, Terminal } from 'lucide-vue-next'
 import { isComposingKey } from '@/helpers/keyboard'
 import { parsePaletteQuery, searchPalette, type PaletteItem, type PaletteKind } from '@/helpers/palette'
 import { useActiveOption } from '@/composables/useActiveOption'
@@ -10,6 +10,7 @@ import { useModalDialog } from '@/composables/useModalDialog'
 import { usePaletteStore } from '@/stores/palette'
 import BaseFuzzyText from '@/components/base/BaseFuzzyText.vue'
 import BaseKbd from '@/components/base/BaseKbd.vue'
+import BaseSearchField from '@/components/base/BaseSearchField.vue'
 
 /**
  * Command palette (Ctrl/Cmd+K, SPEC §8.5): fuzzy search over commands,
@@ -21,7 +22,7 @@ const palette = usePaletteStore()
 const { items, choose } = useCommandPalette()
 const id = useId()
 const dialog = ref<HTMLDialogElement | null>(null)
-const input = ref<HTMLInputElement | null>(null)
+const input = ref<InstanceType<typeof BaseSearchField> | null>(null)
 const query = ref('')
 
 const results = computed(() => searchPalette(items.value, query.value))
@@ -82,25 +83,18 @@ watch(active, async (index) => {
     @click.self="palette.close()"
   >
     <div v-if="palette.open" class="flex flex-col gap-2">
-      <div
-        class="flex items-center gap-2 rounded-control border border-control bg-surface px-3 outline-offset-1 outline-accent-strong has-[input:focus-visible]:outline-2"
-      >
-        <Search class="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
-        <input
-          ref="input"
-          v-model="query"
-          role="combobox"
-          autocomplete="off"
-          aria-autocomplete="list"
-          aria-expanded="true"
-          :aria-label="t('commands.palette.search')"
-          :aria-controls="`${id}-list`"
-          :aria-activedescendant="results.length > 0 ? `${id}-option-${active}` : undefined"
-          :placeholder="t('commands.palette.placeholder')"
-          class="min-h-7 pointer-coarse:min-h-11 w-full bg-transparent text-sm pointer-coarse:text-base outline-none"
-          @keydown="onKeydown"
-        />
-      </div>
+      <BaseSearchField
+        ref="input"
+        v-model="query"
+        :label="t('commands.palette.search')"
+        :placeholder="t('commands.palette.placeholder')"
+        role="combobox"
+        aria-autocomplete="list"
+        aria-expanded="true"
+        :aria-controls="`${id}-list`"
+        :aria-activedescendant="results.length > 0 ? `${id}-option-${active}` : undefined"
+        @keydown="onKeydown"
+      />
       <ul
         :id="`${id}-list`"
         role="listbox"
