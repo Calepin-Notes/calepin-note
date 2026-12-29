@@ -1,7 +1,8 @@
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 import { mount } from '@vue/test-utils'
 import { testI18n } from '@/test/i18n'
-import { useCopy } from '@/composables/useCopy'
+import { noticeOf } from '@/test/notices'
 import * as download from '@/helpers/download'
 import RecoveryCodesPanel from './RecoveryCodesPanel.vue'
 
@@ -11,6 +12,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
+
+beforeEach(() => setActivePinia(createPinia()))
 
 function mountPanel(list: string[] = codes) {
   return mount(RecoveryCodesPanel, {
@@ -43,7 +46,7 @@ test('copies the codes, one per line', async () => {
   await button(wrapper, 'Copy').trigger('click')
 
   expect(writeText).toHaveBeenCalledExactlyOnceWith(codes.join('\n'))
-  await vi.waitFor(() => expect(useCopy().notice.value).toBe('recoveryCodes'))
+  await vi.waitFor(() => expect(noticeOf('copy')?.text).toBe('Recovery codes copied'))
   wrapper.unmount()
 })
 

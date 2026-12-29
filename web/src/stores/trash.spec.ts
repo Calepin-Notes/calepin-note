@@ -1,10 +1,11 @@
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test } from 'vitest'
 import { cleanUpLibraryTest, startLibraryWithInbox } from '@/test/components'
 import { eventually, storedNote } from '@/test/library'
+import { noticeOf } from '@/test/notices'
 import { useLibraryStore } from './library'
 import { useNavigationStore } from './navigation'
 import { useNotesStore } from './notes'
-import { trashNoticeMs, useTrashStore } from './trash'
+import { useTrashStore } from './trash'
 
 /** Ids in the order of the list. */
 let ids: string[]
@@ -17,12 +18,11 @@ beforeEach(async () => {
   await eventually(() => expect(navigation.visibleNotes).toHaveLength(3))
   ids = navigation.visibleNotes.map((note) => note.id)
 })
-afterEach(async () => {
-  vi.useRealTimers()
-  await cleanUpLibraryTest()
-})
+afterEach(cleanUpLibraryTest)
 
 const idAt = (index: number) => ids[index] ?? ''
+const trashNotice = () => noticeOf('trash')
+const undo = () => trashNotice()?.action?.run()
 
 test('opens the next note in place of the trashed one', async () => {
   const navigation = useNavigationStore()
@@ -80,12 +80,11 @@ test('undo restores every note and opens again the one that was open', async () 
   navigation.openNoteId = idAt(0)
   await trash.trash([idAt(0), idAt(1)])
 
-  await trash.undo()
+  await undo()
 
   expect((await storedNote(idAt(0)))?.trashed_at).toBeNull()
   expect((await storedNote(idAt(1)))?.trashed_at).toBeNull()
   expect(navigation.openNoteId).toBe(idAt(0))
-  expect(trash.notice).toBeNull()
 })
 
 test('undo leaves the open note alone when none of the trashed ones was open', async () => {
@@ -94,23 +93,18 @@ test('undo leaves the open note alone when none of the trashed ones was open', a
   navigation.openNoteId = idAt(0)
   await trash.trash([idAt(1)])
 
-  await trash.undo()
+  await undo()
 
   expect(navigation.openNoteId).toBe(idAt(0))
 })
 
-test('the notice goes after its delay, but not while the user is on it', async () => {
-  const trash = useTrashStore()
-  await trash.trash([idAt(0)])
-  vi.useFakeTimers()
+test('the notice counts the notes and offers to undo', async () => {
+  await useTrashStore().trash([idAt(0)])
+  expect(trashNotice()).toMatchObject({ text: 'Note moved to trash', action: { label: 'Undo' } })
 
-  trash.holdNotice()
-  vi.advanceTimersByTime(trashNoticeMs * 2)
-  expect(trash.notice?.ids).toEqual([idAt(0)])
+  await useTrashStore().trash([idAt(1), idAt(2)])
 
-  trash.releaseNotice()
-  vi.advanceTimersByTime(trashNoticeMs)
-  expect(trash.notice).toBeNull()
+  expect(trashNotice()?.text).toBe('2 notes moved to trash')
 })
 
 test('nothing to trash: no notice', async () => {
@@ -118,7 +112,7 @@ test('nothing to trash: no notice', async () => {
 
   await trash.trash([])
 
-  expect(trash.notice).toBeNull()
+  expect(trashNotice()).toBeUndefined()
 })
 
 test('signing out drops the notice', async () => {
@@ -127,5 +121,5 @@ test('signing out drops the notice', async () => {
 
   await useLibraryStore().stop()
 
-  await eventually(() => expect(trash.notice).toBeNull())
+  await eventually(() => expect(trashNotice()).toBeUndefined())
 })

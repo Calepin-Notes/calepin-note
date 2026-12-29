@@ -5,7 +5,7 @@ import { agentRulesSnippet } from '@calepin/shared'
 import { testPlugins } from '@/test/components'
 import { eventually, startTestLibrary } from '@/test/library'
 import { onboardingRouter } from '@/test/onboarding'
-import { useCopy } from '@/composables/useCopy'
+import { noticeOf } from '@/test/notices'
 import { useLibraryStore } from '@/stores/library'
 import { useNotebooksStore } from '@/stores/notebooks'
 import AgentRulesSection from './AgentRulesSection.vue'
@@ -86,7 +86,7 @@ test('copies the rule and links to its guide', async () => {
   await section.get('button[aria-label="Copy: Rule for the agent"]').trigger('click')
 
   expect(writeText).toHaveBeenCalledWith(agentRulesSnippet({ notebook: 'My website', notebookId: site.id }))
-  await vi.waitFor(() => expect(useCopy().notice.value).toBe('rule'))
+  await vi.waitFor(() => expect(noticeOf('copy')?.text).toBe('Rule copied'))
   expect(section.get('[data-testid="guide-link"]').attributes('href')).toBe('/help#guide-context')
 })
 

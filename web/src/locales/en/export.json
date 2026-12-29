@@ -16,8 +16,6 @@
     "success": "Export complete: {fileName}",
     "missingImages": "{count} image is not in the archive: its file was not found. If you were offline, export again once connected. | {count} images are not in the archive: their files were not found. If you were offline, export again once connected.",
     "failure": "The export failed. Try again.",
-    "details": "Technical details",
-    "dismiss": "Dismiss",
     "server": {
       "button": "Download full export (server)",
       "busy": "Preparing the export…",

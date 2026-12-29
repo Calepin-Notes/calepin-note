@@ -1,63 +1,80 @@
 import { beforeEach, expect, test } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
+import { noticeOf } from '@/test/notices'
 import { useExportsStore, type ExportOutcome } from './exports'
 
 beforeEach(() => setActivePinia(createPinia()))
 
-test('records a success with the downloaded file name', async () => {
+const notice = () => noticeOf('export')
+
+/** An export under way, and what ends it. */
+function pendingExport() {
+  let finish: (outcome: ExportOutcome) => void = () => undefined
+  const task = () => new Promise<ExportOutcome>((resolve) => (finish = resolve))
+  return { task, finish: (outcome: ExportOutcome) => finish(outcome) }
+}
+
+test('names the downloaded file, for a moment', async () => {
   const exports = useExportsStore()
-  await exports.run('all', async () => ({ fileName: 'archive.zip' }))
-  expect(exports.notice).toEqual({ scope: 'all', outcome: 'success', fileName: 'archive.zip' })
+
+  await exports.run(async () => ({ fileName: 'archive.zip' }))
+
+  expect(notice()).toMatchObject({ text: 'Export complete: archive.zip', tone: 'info' })
+  expect(notice()?.duration).not.toBeNull()
   expect(exports.busy).toBe(false)
 })
 
-test('records a failure with its reason instead of throwing', async () => {
-  const exports = useExportsStore()
-  await exports.run('note', () => Promise.reject(new Error('quota exceeded')))
-  expect(exports.notice).toEqual({ scope: 'note', outcome: 'failure', detail: 'quota exceeded' })
+test('shows a failure until closed, its reason apart, instead of throwing', async () => {
+  await useExportsStore().run(() => Promise.reject(new Error('quota exceeded')))
+
+  expect(notice()).toMatchObject({
+    text: 'The export failed. Try again.',
+    tone: 'error',
+    detail: 'quota exceeded',
+    duration: null,
+  })
 })
 
-test('records a failure when there was nothing to export', async () => {
-  const exports = useExportsStore()
-  await exports.run('note', async () => null)
-  expect(exports.notice).toEqual({ scope: 'note', outcome: 'failure' })
+test('shows a failure without a reason when there was nothing to export', async () => {
+  await useExportsStore().run(async () => null)
+
+  expect(notice()?.tone).toBe('error')
+  expect(notice()?.detail).toBeUndefined()
 })
 
 test('is busy while an export runs and ignores a second one', async () => {
   const exports = useExportsStore()
-  let finish: (outcome: ExportOutcome) => void = () => undefined
-  const first = exports.run('all', () => new Promise<ExportOutcome>((resolve) => (finish = resolve)))
+  const { task, finish } = pendingExport()
+  const first = exports.run(task)
   expect(exports.busy).toBe(true)
   let secondRan = false
-  await exports.run('note', async () => {
+
+  await exports.run(async () => {
     secondRan = true
     return { fileName: 'x' }
   })
   finish({ fileName: 'archive.zip' })
   await first
+
   expect(secondRan).toBe(false)
-  expect(exports.notice?.fileName).toBe('archive.zip')
+  expect(notice()?.text).toContain('archive.zip')
 })
 
 test('clears the previous notice when a new export starts', async () => {
   const exports = useExportsStore()
-  await exports.run('all', async () => ({ fileName: 'a.zip' }))
-  let finish: (outcome: ExportOutcome) => void = () => undefined
-  const running = exports.run('all', () => new Promise<ExportOutcome>((resolve) => (finish = resolve)))
-  expect(exports.notice).toBeNull()
+  await exports.run(async () => null)
+  const { task, finish } = pendingExport()
+
+  const running = exports.run(task)
+
+  expect(notice()).toBeUndefined()
   finish({ fileName: 'b.zip' })
   await running
 })
 
-test('dismiss clears the notice', async () => {
-  const exports = useExportsStore()
-  await exports.run('all', async () => ({ fileName: 'a.zip' }))
-  exports.dismiss()
-  expect(exports.notice).toBeNull()
-})
+test('says how many images are not in the archive, until closed', async () => {
+  await useExportsStore().run(async () => ({ fileName: 'a.zip', missingImages: 2 }))
 
-test('keeps the number of images left out of the archive', async () => {
-  const exports = useExportsStore()
-  await exports.run('all', async () => ({ fileName: 'a.zip', missingImages: 2 }))
-  expect(exports.notice).toEqual({ scope: 'all', outcome: 'success', fileName: 'a.zip', missingImages: 2 })
+  expect(notice()?.text).toContain('2 images are not in the archive')
+  expect(notice()?.duration).toBeNull()
 })

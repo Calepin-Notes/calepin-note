@@ -15,6 +15,7 @@ import {
 import BaseRadioGroup from '@/components/base/BaseRadioGroup.vue'
 import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import { buildTag } from '@/helpers/entities'
+import { useNoticesStore } from '@/stores/notices'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -70,7 +71,9 @@ const searched = ref('')
 const tileIcons = { a: Pin, b: Settings2 }
 const dialogOpen = ref(false)
 const wideDialogOpen = ref(false)
-const noticeShown = ref(false)
+const notices = useNoticesStore()
+/** Through the queue: at the bottom of the screen, like every message of the app. */
+const showNotice = () => notices.show({ key: 'design', text: t('design.noticeText') })
 const selectOptions = computed(() => [
   { value: 'a', label: t('design.optionA') },
   { value: 'b', label: t('design.optionB') },
@@ -338,16 +341,16 @@ const sampleTags = pastelTokens.map((color) =>
 
     <section class="flex flex-col gap-4">
       <h2 class="text-title-section">{{ t('design.notices') }}</h2>
-      <div>
-        <BaseButton variant="secondary" @click="noticeShown = !noticeShown">{{
-          t('design.toggleNotice')
-        }}</BaseButton>
-      </div>
-      <BaseNotice :text="noticeShown ? t('design.noticeText') : ''">
+      <p class="max-w-prose text-sm text-ink-soft">{{ t('design.noticesHint') }}</p>
+      <BaseNotice :text="t('design.noticeText')">
         <template #action>
-          <BaseNoticeButton @click="noticeShown = false">{{ t('design.noticeAction') }}</BaseNoticeButton>
+          <BaseNoticeButton>{{ t('design.noticeAction') }}</BaseNoticeButton>
         </template>
       </BaseNotice>
+      <BaseNotice :text="t('design.error')" tone="error" :detail="t('design.noticeDetail')" />
+      <div>
+        <BaseButton variant="secondary" @click="showNotice">{{ t('design.showNotice') }}</BaseButton>
+      </div>
     </section>
 
     <section class="flex flex-col gap-4">

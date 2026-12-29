@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
+import { noticeOf } from '@/test/notices'
 import { useExportsStore } from '@/stores/exports'
 import ExportAllButton from './ExportAllButton.vue'
 
@@ -22,7 +23,7 @@ test('downloads the archive and announces it', async () => {
   await wrapper.get('button').trigger('click')
 
   await eventually(() => expect(downloads).toHaveLength(1))
-  await eventually(() => expect(wrapper.get('[role="status"]').text()).toContain(downloads[0]))
+  await eventually(() => expect(noticeOf('export')?.text).toBe(`Export complete: ${downloads[0]}`))
 })
 
 test('shows a busy, disabled button while exporting', async () => {
@@ -33,18 +34,4 @@ test('shows a busy, disabled button while exporting', async () => {
   expect(button.text()).toBe('Exporting…')
   expect(button.attributes('aria-busy')).toBe('true')
   expect(button.attributes('disabled')).toBeDefined()
-})
-
-test('shows a failure of the full export', async () => {
-  useExportsStore().notice = { scope: 'all', outcome: 'failure', detail: 'disk full' }
-  const wrapper = mountWithStores(ExportAllButton)
-  await wrapper.vm.$nextTick()
-  expect(wrapper.get('[role="alert"] [data-testid="export-failure-detail"]').text()).toBe('disk full')
-})
-
-test('does not show notices of the note menu', async () => {
-  useExportsStore().notice = { scope: 'note', outcome: 'failure' }
-  const wrapper = mountWithStores(ExportAllButton)
-  await wrapper.vm.$nextTick()
-  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
 })
