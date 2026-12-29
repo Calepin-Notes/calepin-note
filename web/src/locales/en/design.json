@@ -4,6 +4,7 @@
     "buttons": "Buttons",
     "primary": "Primary action",
     "secondary": "Secondary action",
+    "quiet": "Quiet action",
     "danger": "Delete",
     "disabled": "Disabled",
     "fields": "Fields",

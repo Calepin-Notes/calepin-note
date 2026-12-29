@@ -84,7 +84,7 @@ function finish(withTour: boolean): Promise<boolean> {
     <BaseAlert v-if="onboarding.applyFailed" tone="error">{{ t('onboarding.applyFailed') }}</BaseAlert>
     <template #actions>
       <BaseButton
-        variant="secondary"
+        variant="quiet"
         class="mr-auto"
         data-testid="onboarding-skip"
         :disabled="onboarding.applying"
