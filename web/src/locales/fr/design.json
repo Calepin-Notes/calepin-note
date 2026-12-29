@@ -75,6 +75,10 @@
     "popoverTitle": "Bulle ancrée",
     "popoverCounter": "1 sur 3",
     "popoverBody": "Elle désigne un contrôle, le met en évidence et garde le focus jusqu'à sa fermeture (Échap fonctionne aussi).",
-    "popoverClose": "Fermer"
+    "popoverClose": "Fermer",
+    "emptyStates": "États vides",
+    "emptyText": "Pas encore de note ici.",
+    "emptyHint": "Toutes les notes que vous écrivez s'affichent ici.",
+    "emptyAction": "Créer une note"
   }
 }

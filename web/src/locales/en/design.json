@@ -75,6 +75,10 @@
     "popoverTitle": "Anchored popover",
     "popoverCounter": "1 of 3",
     "popoverBody": "It points at a control, highlights it and keeps the focus until it is closed (Escape works too).",
-    "popoverClose": "Close"
+    "popoverClose": "Close",
+    "emptyStates": "Empty states",
+    "emptyText": "No notes here yet.",
+    "emptyHint": "Every note you write shows here.",
+    "emptyAction": "Create a note"
   }
 }

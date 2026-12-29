@@ -19,6 +19,7 @@ import EmptyNoteTemplateButton from '@/components/templates/EmptyNoteTemplateBut
 import SharedBadge from '@/components/share/SharedBadge.vue'
 import ConflictBanner from './ConflictBanner.vue'
 import NoteFields from './NoteFields.vue'
+import NotePanelEmpty from './NotePanelEmpty.vue'
 import PhoneNoteDetails from './PhoneNoteDetails.vue'
 import TrashedNoteBanner from './TrashedNoteBanner.vue'
 
@@ -73,7 +74,7 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
 <template>
   <div v-if="!note" class="flex min-h-0 flex-1 flex-col">
     <div v-if="$slots['header-start']" class="flex items-center"><slot name="header-start" /></div>
-    <p class="m-auto text-cocoa-soft">{{ t('notes.editor.empty') }}</p>
+    <NotePanelEmpty />
   </div>
   <article
     v-else
