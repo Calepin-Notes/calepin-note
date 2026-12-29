@@ -24,13 +24,14 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (char) => entities[char] ?? char)
 }
 
-/** Lines of code without trailing newline. */
-function codeLines(code: string): string[] {
-  return code.replace(/\n$/, '').split('\n')
+/** The newline that ends the last line starts no new one. */
+export function withoutFinalNewline(code: string): string {
+  return code.replace(/\n$/, '')
 }
 
 export function plainCodeHtml(code: string): string {
-  return codeLines(code)
+  return withoutFinalNewline(code)
+    .split('\n')
     .map((line) => `<span class="line">${escapeHtml(line)}</span>`)
     .join('\n')
 }
