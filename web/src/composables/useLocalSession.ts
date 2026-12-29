@@ -28,6 +28,8 @@ export function useLocalSession() {
 
   const loadFailed = ref(false)
   const retrying = ref(false)
+  /** Bumped by `open` and `close`: an opening overtaken by a close goes no further. */
+  let run = 0
 
   /**
    * Opens the local database of the signed-in user and starts syncing it. A
@@ -37,17 +39,22 @@ export function useLocalSession() {
    * loading forever.
    */
   async function open(): Promise<void> {
-    if (!auth.user) return
+    const userId = auth.user?.id
+    if (!userId) return
+    const current = ++run
+    const overtaken = () => run !== current
     loadFailed.value = false
     try {
-      await library.start(auth.user.id)
-      await sync.start(auth.user.id)
-      agents.start(auth.user.id)
-      await attachments.start(auth.user.id)
+      await library.start(userId)
+      if (overtaken()) return
+      await sync.start(userId)
+      if (overtaken()) return
+      agents.start(userId)
+      await attachments.start(userId)
       await sync.waitForInitialSync()
-      if (library.ready) await notebooks.ensureDefault(t('notes.notebook.defaultName'))
+      if (library.ready && !overtaken()) await notebooks.ensureDefault(t('notes.notebook.defaultName'))
     } catch {
-      loadFailed.value = true
+      if (!overtaken()) loadFailed.value = true
     }
   }
 
@@ -67,6 +74,7 @@ export function useLocalSession() {
 
   /** Stops syncing and closes the local database (the outbox stays). */
   async function close(): Promise<void> {
+    run += 1
     agents.stop()
     await attachments.stop()
     await sync.stop()

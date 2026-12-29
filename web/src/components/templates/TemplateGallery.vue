@@ -73,7 +73,7 @@ async function add(entry: CatalogTemplate): Promise<void> {
     data-testid="template-gallery"
   >
     <div class="flex flex-col gap-1">
-      <h3 :id="`${uid}-title`" class="font-display text-base font-semibold text-ink">
+      <h3 :id="`${uid}-title`" class="text-title-section text-ink">
         {{ t('templates.gallery.title') }}
       </h3>
       <p class="text-sm text-ink-soft">{{ t('templates.gallery.description') }}</p>
@@ -106,7 +106,7 @@ async function add(entry: CatalogTemplate): Promise<void> {
       class="flex flex-col gap-2"
       :aria-labelledby="`${uid}-theme-${group.theme}`"
     >
-      <h4 :id="`${uid}-theme-${group.theme}`" class="text-sm font-semibold text-ink-soft">
+      <h4 :id="`${uid}-theme-${group.theme}`" class="text-title-group text-ink-soft">
         {{ themeLabel(group.theme) }}
       </h4>
       <ul class="grid gap-2 sm:grid-cols-2">

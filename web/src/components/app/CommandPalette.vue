@@ -97,7 +97,7 @@ watch(active, async (index) => {
           :aria-controls="`${id}-list`"
           :aria-activedescendant="results.length > 0 ? `${id}-option-${active}` : undefined"
           :placeholder="t('commands.palette.placeholder')"
-          class="min-h-7 pointer-coarse:min-h-11 w-full bg-transparent text-ui pointer-coarse:text-base outline-none"
+          class="min-h-7 pointer-coarse:min-h-11 w-full bg-transparent text-sm pointer-coarse:text-base outline-none"
           @keydown="onKeydown"
         />
       </div>

@@ -163,7 +163,7 @@ async function addSelected(): Promise<void> {
             :aria-expanded="matches.length > 0"
             :aria-controls="matches.length > 0 ? `${id}-list` : undefined"
             :aria-activedescendant="selected ? `${id}-option-${active}` : undefined"
-            class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-control bg-surface px-2.5 text-ui pointer-coarse:text-base text-ink"
+            class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-control bg-surface px-2.5 text-sm pointer-coarse:text-base text-ink"
             @keydown="onKeydown"
           />
         </div>
@@ -184,7 +184,7 @@ async function addSelected(): Promise<void> {
         :aria-label="t('templates.picker.preview')"
         data-testid="template-preview"
       >
-        <h3 class="font-display text-base font-semibold text-ink">{{ preview.title }}</h3>
+        <h3 class="text-title-section text-ink">{{ preview.title }}</h3>
         <LazyNotePreview :source="preview.body" read-only />
       </section>
     </div>

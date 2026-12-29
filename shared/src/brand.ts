@@ -842,9 +842,8 @@ export function brandCssVariables(): Record<string, string> {
   for (const [name, value] of Object.entries(radii)) {
     vars[`--radius-${name}`] = value;
   }
-  vars["--text-ui"] = density.textUi;
-  vars["--text-ui--line-height"] = density.leadingUi;
-  vars["--leading-ui"] = density.leadingUi;
+  vars["--text-sm"] = density.textUi;
+  vars["--text-sm--line-height"] = density.leadingUi;
   vars["--default-border-width"] = density.borderWidth;
   return vars;
 }
