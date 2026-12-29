@@ -1,3 +1,5 @@
+import { verticalScrollEdges, type VerticalScrollBox } from './scroll_edges'
+
 /**
  * Presentation mode of a note (SPEC §8.10, desktop app): the note shown as
  * slides, one at a time, full screen, driven from the keyboard.
@@ -79,4 +81,42 @@ export function slideAfter(
 /** A slide index kept within the slides (0 when there are none). */
 export function clampSlide(index: number, count: number): number {
   return Math.min(Math.max(index, 0), Math.max(count - 1, 0))
+}
+
+/** Part of the visible height a key scrolls: a page keeps a few lines of the one before. */
+const pageScroll = 0.85
+const lineScroll = 0.15
+
+/** Keys that go through a slide taller than the screen before changing slide. */
+const scrollKeys: Record<string, number> = {
+  ArrowDown: lineScroll,
+  PageDown: pageScroll,
+  ' ': pageScroll,
+  ArrowUp: -lineScroll,
+  PageUp: -pageScroll,
+}
+
+interface ScrollKey {
+  key: string
+  /** The key is held down. */
+  repeat: boolean
+}
+
+/**
+ * How far a key scrolls the slide, in pixels, or `null` when it changes
+ * slide: the key always does (Left, Right, Enter…), the slide fits, or its
+ * edge is reached. A key held down stops at that edge (0): reading on to the
+ * end of a slide does not run through the next ones.
+ */
+export function slideScrollStep({ key, repeat }: ScrollKey, box: VerticalScrollBox): number | null {
+  const step = (scrollKeys[key] ?? 0) * box.clientHeight
+  const { start, end } = verticalScrollEdges(box)
+  if (step === 0 || (!start && !end)) return null
+  if (step > 0 ? end : start) return Math.round(step)
+  return repeat ? 0 : null
+}
+
+/** How far the button under a slide that continues scrolls it. */
+export function slidePageStep(box: VerticalScrollBox): number {
+  return Math.round(pageScroll * box.clientHeight)
 }
