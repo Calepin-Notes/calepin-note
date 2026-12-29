@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { nextTick } from 'vue'
 import { TEST_USER_ID } from '@/db/test_database'
+import { useLocalDatabase } from '@/db/session'
 import { eventually, startTestLibrary } from '@/test/library'
 import { useLibraryStore } from './library'
 import { useNavigationStore } from './navigation'
@@ -164,4 +165,50 @@ test('keeps the previous note open while another one is read, but not as the cur
   expect(navigation.currentNote).toBeNull()
   await eventually(() => expect(navigation.currentNote?.id).toBe(second?.id))
   expect(navigation.openNote?.id).toBe(second?.id)
+})
+
+test('opens a new note at once, before it is written', async () => {
+  const navigation = useNavigationStore()
+  const previous = useNotesStore().all[0]
+  navigation.open(previous?.id ?? '')
+  await eventually(() => expect(navigation.currentNote?.id).toBe(previous?.id))
+  const requests = navigation.noteRequests
+
+  const { note, stored } = useNotesStore().begin(workId)
+  navigation.openNew(note, stored)
+
+  expect(navigation.currentNote).toEqual(note)
+  expect(navigation.noteRequests).toBe(requests + 1)
+  await stored
+  await useNotesStore().update(note.id, { title: 'Followed' })
+  await eventually(() => expect(navigation.currentNote?.title).toBe('Followed'))
+})
+
+test('keeps a new note open while its row is still missing, whatever the write takes', async () => {
+  const navigation = useNavigationStore()
+  const note = { ...(await useNotesStore().create(workId)), id: 'not-written-yet' }
+  let written = () => {}
+  const stored = new Promise<void>((resolve) => (written = resolve))
+
+  navigation.openNew(note, stored)
+  // The live query answers "no such row" meanwhile.
+  await new Promise((resolve) => setTimeout(resolve, 100))
+
+  expect(navigation.currentNote?.id).toBe(note.id)
+  await useLocalDatabase().notes.put({ ...note, title: 'Written' })
+  written()
+  await eventually(() => expect(navigation.currentNote?.title).toBe('Written'))
+  await useLocalDatabase().notes.delete(note.id)
+  await eventually(() => expect(navigation.currentNote).toBeNull())
+})
+
+test('goes back to the previous note when the new one cannot be written', async () => {
+  const navigation = useNavigationStore()
+  const previous = useNotesStore().all[0]
+  navigation.open(previous?.id ?? '')
+  const note = { ...(await useNotesStore().create(workId)), id: 'never-written' }
+
+  navigation.openNew(note, Promise.reject(new Error('quota')))
+
+  await eventually(() => expect(navigation.currentNote?.id).toBe(previous?.id))
 })

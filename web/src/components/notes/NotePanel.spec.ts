@@ -7,7 +7,9 @@ import {
   conflictFixture,
   mountWithStores,
   startLibraryWithInbox,
+  withSetup,
 } from '@/test/components'
+import { useNoteActions } from '@/composables/useNoteActions'
 import { useLocalDatabase } from '@/db/session'
 import { eventually, storedNote } from '@/test/library'
 import { stubScreen } from '@/test/media'
@@ -171,6 +173,30 @@ test('takes no typing while another note opens, until it is shown', async () => 
   await eventually(() => expect(titleInput(wrapper).element.value).toBe(''))
   expect(titleInput(wrapper).element.readOnly).toBe(false)
   expect(editorView(wrapper).state.readOnly).toBe(false)
+})
+
+test('a title typed right after "New note" goes to the new note, not to the previous one', async () => {
+  await useNotesStore().update(noteId, { title: 'Previous' })
+  const wrapper = await openNote()
+  await eventually(() => expect(titleInput(wrapper).element.value).toBe('Previous'))
+  const { result: actions } = withSetup(useNoteActions)
+
+  // Typed before the new note is written on the device (issue #409).
+  const created = actions.createNote()
+  await wrapper.vm.$nextTick()
+  const shown = titleInput(wrapper).element.value
+  await titleInput(wrapper).setValue('Typed at once')
+  await created
+
+  expect(shown).toBe('')
+  await eventually(() =>
+    expect(
+      useNotesStore()
+        .all.map((note) => note.title)
+        .toSorted()
+    ).toEqual(['Previous', 'Typed at once'])
+  )
+  expect(titleInput(wrapper).element.value).toBe('Typed at once')
 })
 
 test('shows the preview instead of the editor in preview mode', async () => {
