@@ -23,7 +23,7 @@ const { format } = useDateFormat()
         type="button"
         class="flex min-h-7 pointer-coarse:min-h-11 w-full flex-col rounded-control border px-3 py-2 text-left transition-colors"
         :class="
-          revision.id === props.selectedId ? 'border-coral bg-white' : 'border-transparent hover:bg-white'
+          revision.id === props.selectedId ? 'border-cocoa bg-selected' : 'border-transparent hover:bg-white'
         "
         :aria-pressed="revision.id === props.selectedId"
         @click="emit('select', revision.id)"

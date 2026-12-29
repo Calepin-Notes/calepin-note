@@ -9,9 +9,11 @@ import {
   solarizedLightColors,
   themeColors,
   themeFamilies,
+  themeNames,
   themeOf,
   themePalettes,
 } from '@calepin/shared/brand'
+import { drawnContrast, settledColors } from './contrast'
 import { waitForMailLink } from './mailpit'
 import { signIn, signUp } from './session'
 import { openSettingsTab } from './settings'
@@ -53,6 +55,36 @@ test.describe('in the settings', () => {
     await expect(appearance(page).getByRole('radio', { name: 'Dark' })).toBeChecked()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     expect(await pageBackground(page)).toBe(rgb(darkColors.cream))
+  })
+
+  test('the chosen theme and mode are framed in the text color, not like an invalid field, in every theme', async ({
+    page,
+  }) => {
+    await openAppearanceSettings(page)
+    await appearance(page).getByTestId('theme-card-nord').click()
+    await appearance(page).getByText('Light', { exact: true }).click()
+    await page.reload()
+
+    for (const testId of ['theme-card-nord', 'theme-mode-light']) {
+      const card = appearance(page).getByTestId(testId)
+      await expect(card.getByRole('radio')).toBeChecked()
+      await expect(card.locator('svg')).toBeVisible()
+      for (const theme of themeNames) {
+        await page.evaluate((name) => (document.documentElement.dataset.theme = name), theme)
+        await settledColors(page)
+        const { cocoa, danger } = themePalettes[theme]
+        await expect(card).toHaveCSS('border-top-color', rgb(cocoa))
+        expect(cocoa).not.toBe(danger)
+        await expect(card.locator('> span').last()).toHaveCSS(
+          'background-color',
+          rgb(themePalettes[theme].selected)
+        )
+        expect(
+          await drawnContrast(card, { property: 'border-top-color', from: 'parent' }),
+          theme
+        ).toBeGreaterThanOrEqual(3)
+      }
+    }
   })
 
   test('the Graphite color theme chosen in the settings applies at once and is kept after a reload', async ({
