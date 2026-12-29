@@ -17,7 +17,7 @@ import BaseEmptyState from '@/components/base/BaseEmptyState.vue'
 const { t } = useI18n()
 const navigation = useNavigationStore()
 const search = useSearchStore()
-const { newNote } = useNoteActions()
+const { createNote } = useNoteActions()
 
 /** Text and hint of each view, under `notes.empty`. */
 const keys: Record<NoteView['kind'], string> = {
@@ -54,7 +54,7 @@ const offersImport = computed(() => navigation.view.kind === 'all' || navigation
     data-testid="note-list-empty"
   >
     <template v-if="allowsNewNotes(navigation.view)" #default>
-      <BaseButton :disabled="!navigation.newNoteNotebook" @click="newNote">
+      <BaseButton :disabled="!navigation.newNoteNotebook" @click="createNote">
         <SquarePen class="size-4" aria-hidden="true" />
         {{ t('notes.empty.create') }}
       </BaseButton>

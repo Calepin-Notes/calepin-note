@@ -11,7 +11,7 @@ import BaseEmptyState from '@/components/base/BaseEmptyState.vue'
 /** The editor pane without an open note: pick one, or write one where the view allows it. */
 const { t } = useI18n()
 const navigation = useNavigationStore()
-const { newNote } = useNoteActions()
+const { createNote } = useNoteActions()
 
 const canCreate = computed(() => allowsNewNotes(navigation.view))
 /** Nothing to pick in an empty list: no hint then. */
@@ -24,7 +24,7 @@ const hint = computed(() => {
 <template>
   <BaseEmptyState centered :text="t('notes.empty.editor.text')" :hint="hint" data-testid="note-panel-empty">
     <template v-if="canCreate" #default>
-      <BaseButton variant="secondary" :disabled="!navigation.newNoteNotebook" @click="newNote">
+      <BaseButton variant="secondary" :disabled="!navigation.newNoteNotebook" @click="createNote">
         <SquarePen class="size-4" aria-hidden="true" />
         {{ t('notes.empty.create') }}
       </BaseButton>
