@@ -20,7 +20,14 @@ import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
 import { useSyncStore } from '@/stores/sync'
 import { useTemplatesStore } from '@/stores/templates'
+import { loadMath } from '@/markdown/math'
 import NotePanel from './NotePanel.vue'
+// The panes the panel loads on demand, loaded here before the first test: it
+// would pay for them within its own waits on a busy machine (issue #406).
+import '@/components/editor/NoteEditor.vue'
+import '@/components/preview/NotePreview.vue'
+
+await loadMath()
 
 let inboxId: string
 let noteId: string
