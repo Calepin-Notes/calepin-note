@@ -6,13 +6,11 @@ import { isComposingKey } from '@/helpers/keyboard'
 import { settingsRoute } from '@/helpers/settings_tabs'
 import { templateChoices, type TemplateChoice } from '@/helpers/template_choices'
 import { useActiveOption } from '@/composables/useActiveOption'
-import { useNoteActions } from '@/composables/useNoteActions'
 import {
   applyTemplateErrorKeys,
   useNoteTemplates,
   type ApplyTemplateResult,
 } from '@/composables/useNoteTemplates'
-import { useNavigationStore } from '@/stores/navigation'
 import { useTemplatesStore } from '@/stores/templates'
 import { templateCatalog } from '@/templates_catalog/catalog'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -24,8 +22,7 @@ import TemplateChoiceList from './TemplateChoiceList.vue'
 /**
  * Template picker (SPEC §8.6): search, list and preview of the rendered
  * note. Opened by Ctrl/Cmd+T (a new note) or by an empty note's button
- * (that note is filled), through `templates.openPicker`. Opened by the
- * "New note" button, it offers a blank note first. After the user's
+ * (that note is filled), through `templates.openPicker`. After the user's
  * templates come the gallery's, by theme, unless the user hid them: using
  * one creates the note without copying it, "Add to my templates" copies it.
  * The search field is a combobox: the focus stays in it, arrows move the
@@ -34,9 +31,7 @@ import TemplateChoiceList from './TemplateChoiceList.vue'
  */
 const { t, locale } = useI18n()
 const templates = useTemplatesStore()
-const navigation = useNavigationStore()
 const { render, applyTemplate, applyCatalogEntry } = useNoteTemplates()
-const { createNote } = useNoteActions()
 
 const query = ref('')
 const applying = ref(false)
@@ -60,7 +55,6 @@ const gallery = computed(() =>
 const hasChoices = computed(() => templates.all.length > 0 || gallery.value.length > 0)
 const choices = computed(() =>
   templateChoices({
-    blankTitle: templates.pickerOffersBlank ? t('templates.picker.blank') : null,
     templates: templates.all,
     gallery: gallery.value,
     query: query.value,
@@ -107,7 +101,7 @@ async function use(): Promise<void> {
   applying.value = true
   errorKey.value = null
   try {
-    errorKey.value = choice.kind === 'blank' ? await createBlank() : errorOf(await applyChoice(choice))
+    errorKey.value = errorOf(await applyChoice(choice))
   } catch {
     // A local database error: nothing was written, the user may try again.
     errorKey.value = 'templates.picker.errors.failed'
@@ -116,21 +110,13 @@ async function use(): Promise<void> {
   }
 }
 
-function applyChoice(choice: Exclude<TemplateChoice, { kind: 'blank' }>): Promise<ApplyTemplateResult> {
+function applyChoice(choice: TemplateChoice): Promise<ApplyTemplateResult> {
   return choice.kind === 'template' ? applyTemplate(choice.template.id) : applyCatalogEntry(choice.entry)
 }
 
 /** Message to show when the template could not be used. */
 function errorOf(result: ApplyTemplateResult): string | null {
   return result.status === 'applied' ? null : applyTemplateErrorKeys[result.status]
-}
-
-/** Creates and opens a blank note, like "New note" without templates. */
-async function createBlank(): Promise<string | null> {
-  if (!navigation.newNoteNotebook) return 'templates.picker.errors.noNotebook'
-  await createNote()
-  templates.closePicker()
-  return null
 }
 
 async function addSelected(): Promise<void> {
@@ -201,13 +187,6 @@ async function addSelected(): Promise<void> {
         <h3 class="font-display text-base font-semibold text-cocoa">{{ preview.title }}</h3>
         <LazyNotePreview :source="preview.body" read-only />
       </section>
-      <p
-        v-else-if="selected"
-        class="min-w-0 flex-1 rounded-control border border-outline bg-white p-3 text-sm text-cocoa-soft"
-        data-testid="template-blank-hint"
-      >
-        {{ t('templates.picker.blankHint') }}
-      </p>
     </div>
     <p class="sr-only" role="status" data-testid="template-picker-notice">{{ notice }}</p>
     <template #actions>
@@ -223,7 +202,7 @@ async function addSelected(): Promise<void> {
         {{ t('templates.gallery.add') }}
       </BaseButton>
       <BaseButton v-if="hasChoices" :disabled="!selected" :loading="applying" @click="use">
-        {{ selected?.kind === 'blank' ? t('templates.picker.createBlank') : t('templates.picker.use') }}
+        {{ t('templates.picker.use') }}
       </BaseButton>
     </template>
   </BaseDialog>

@@ -70,7 +70,7 @@ test('needs no store and names the document after the note, hidden from search e
   await mountPage()
 
   expect(getActivePinia()).toBeUndefined()
-  expect(document.title).toBe('Trip plan')
+  expect(document.title).toBe(`Trip plan · ${brand.name}`)
   expect(document.head.querySelector('meta[name="robots"]')?.getAttribute('content')).toBe(
     'noindex, nofollow'
   )
@@ -95,6 +95,22 @@ test('shows the brand in the footer and the language switcher', async () => {
   expect(mounted.get('footer').text()).toContain(`Shared with ${brand.name}`)
   expect(mounted.get('footer img').attributes('alt')).toBe(brand.name)
   expect(mounted.find('footer select').exists()).toBe(true)
+})
+
+test('leads to the site from the footer, in the language of the page', async () => {
+  vi.spyOn(sharesApi, 'publicNote').mockResolvedValue(note)
+  setLocale('en')
+  const mounted = await mountPage(`/s/${slug}`, i18n)
+  const link = mounted.get('footer a')
+  const english = link.attributes('href')
+
+  await mounted.get('footer select').setValue('fr')
+  const french = link.attributes('href')
+  setLocale('en')
+
+  expect(link.text()).toContain(brand.name)
+  expect(english).toBe(`https://${brand.domain}/`)
+  expect(french).toBe(`https://${brand.domain}/fr/`)
 })
 
 test('follows the language chosen by the visitor', async () => {
@@ -140,7 +156,7 @@ test('shows a friendly page for an unknown or revoked link', async () => {
     'This link does not exist or is no longer shared'
   )
   expect(mounted.find('[data-testid="shared-note-notFound"] button').exists()).toBe(false)
-  expect(document.title).toBe('This link does not exist or is no longer shared')
+  expect(document.title).toBe(`This link does not exist or is no longer shared · ${brand.name}`)
 })
 
 test('a malformed slug is the same page, without asking the server', async () => {

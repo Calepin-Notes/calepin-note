@@ -3,9 +3,8 @@ import type { CatalogTemplate, CatalogTheme } from '@/templates_catalog/catalog'
 import { fuzzyFilter } from './fuzzy'
 import { galleryEntryMatches, galleryThemes } from './template_gallery'
 
-/** A choice of the template picker: the blank note, a user template or a gallery entry. */
+/** A choice of the template picker: a user template or a gallery entry. */
 export type TemplateChoice =
-  | { kind: 'blank'; id: string; title: string }
   | { kind: 'template'; id: string; title: string; template: Template }
   | { kind: 'catalog'; id: string; title: string; entry: CatalogTemplate }
 
@@ -17,7 +16,6 @@ export interface TemplateChoiceGroup {
 }
 
 export interface TemplateChoiceInput {
-  blankTitle: string | null
   templates: readonly Template[]
   /** Gallery entries offered; empty when the gallery is hidden. */
   gallery: readonly CatalogTemplate[]
@@ -46,7 +44,7 @@ function galleryMatches(input: TemplateChoiceInput, entries: readonly CatalogTem
 /**
  * Choices of the picker matching `query` (fuzzy on the title; gallery
  * entries also by the words of their description or theme name), grouped:
- * the blank note and the user's templates first, then the gallery by theme.
+ * the user's templates first, then the gallery by theme.
  * Within a group the best matches come first; `flat` is the display order,
  * the one the arrow keys follow.
  */
@@ -54,15 +52,12 @@ export function templateChoices(input: TemplateChoiceInput): {
   groups: TemplateChoiceGroup[]
   flat: TemplateChoice[]
 } {
-  const own: TemplateChoice[] = [
-    ...(input.blankTitle === null ? [] : [{ kind: 'blank' as const, id: 'blank', title: input.blankTitle }]),
-    ...input.templates.map((template) => ({
-      kind: 'template' as const,
-      id: template.id,
-      title: template.title,
-      template,
-    })),
-  ]
+  const own = input.templates.map((template): TemplateChoice => ({
+    kind: 'template',
+    id: template.id,
+    title: template.title,
+    template,
+  }))
   const groups: TemplateChoiceGroup[] = [
     { id: 'own', theme: null, choices: fuzzyFilter(own, input.query, (choice) => choice.title) },
     ...galleryThemes(input.gallery).map((theme) => ({

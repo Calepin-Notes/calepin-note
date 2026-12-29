@@ -74,3 +74,16 @@ test('draws the focus ring in coral-deep, and in cream on the coral-deep band', 
   expect(css).toMatch(/:focus-visible \{\s*outline: 3px solid var\(--color-coral-deep\);/)
   expect(css).toMatch(/\.bg-coral-deep :focus-visible \{\s*outline-color: var\(--color-cream\);/)
 })
+
+test('pauses every endless animation of the site', () => {
+  const paused = css.slice(css.indexOf(':root:has(#motion-paused:checked)'), css.indexOf('@media (prefers-reduced-motion'))
+  const endless = [...css.matchAll(/\.([\w-]+) \{[^{}]*animation: [^;]*\binfinite\b/g)].map(([, name]) => name)
+  const components = readdirSync(new URL('../components/', import.meta.url), { recursive: true, encoding: 'utf8' })
+    .filter((path) => path.endsWith('.astro'))
+    .map((path) => readFileSync(new URL(`../components/${path}`, import.meta.url), 'utf8'))
+  // Tailwind's own (`animate-ping`, `animate-pulse`…) never end either.
+  const fromTailwind = components.flatMap((source) => source.match(/\banimate-[a-z]+/g) ?? [])
+
+  expect(endless).toEqual(['loop', 'caret', 'drift', 'drift-reverse'])
+  for (const name of [...endless, ...fromTailwind]) expect(paused, name).toMatch(new RegExp(`\\.${name}[,\\s]`))
+})

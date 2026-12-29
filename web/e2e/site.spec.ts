@@ -311,3 +311,74 @@ test.describe('without JavaScript', () => {
     await expect(page.locator('[data-copy]:visible')).toHaveCount(0)
   })
 })
+
+/** Animations that never end and are running now. */
+const endlessAnimations = (page: Page) =>
+  page.evaluate(
+    () =>
+      document
+        .getAnimations()
+        .filter(
+          ({ effect, playState }) => playState === 'running' && effect?.getTiming().iterations === Infinity
+        ).length
+  )
+
+test.describe('with animations', () => {
+  test.use({ contextOptions: { reducedMotion: 'no-preference' } })
+
+  for (const [path, name] of [
+    ['/', 'Pause the animations'],
+    ['/fr/', 'Mettre les animations en pause'],
+    ['/agents/', 'Pause the animations'],
+    ['/fr/agents/', 'Mettre les animations en pause'],
+  ] as const) {
+    test(`${path} stops its endless animations from the keyboard, and starts them again`, async ({
+      page,
+    }) => {
+      await page.goto(path)
+      const pause = page.getByRole('checkbox', { name })
+      await expect(page.getByTestId('motion-toggle')).toBeInViewport()
+      expect(await endlessAnimations(page)).toBeGreaterThan(0)
+
+      await pause.focus()
+      await page.keyboard.press('Space')
+
+      await expect(pause).toBeChecked()
+      expect(await endlessAnimations(page)).toBe(0)
+
+      await page.keyboard.press('Space')
+
+      await expect(pause).not.toBeChecked()
+      expect(await endlessAnimations(page)).toBeGreaterThan(0)
+    })
+  }
+
+  test('the pause control follows the animated scenes, shows them finished, and leaves with them', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    const control = page.getByTestId('motion-toggle')
+
+    await page.locator('#scenes section').nth(2).scrollIntoViewIfNeeded()
+    await expect(control).toBeInViewport()
+    await control.click()
+
+    await expect(page.getByRole('checkbox', { name: 'Pause the animations' })).toBeChecked()
+    // Every line of a scene is there: the clock rests past the end of its cycle.
+    for (const line of await page.locator('.appear').all()) await expect(line).toHaveCSS('opacity', '1')
+
+    await page.locator('#faq').scrollIntoViewIfNeeded()
+    await expect(control).not.toBeInViewport()
+  })
+})
+
+test('a visitor who asked for reduced motion gets no animation, and no control for them', async ({
+  page,
+}) => {
+  for (const path of ['/', '/agents/']) {
+    await page.goto(path)
+    expect(await endlessAnimations(page)).toBe(0)
+    await expect(page.getByTestId('motion-toggle')).toBeHidden()
+  }
+})
