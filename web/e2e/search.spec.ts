@@ -77,6 +77,31 @@ test('searches with a qualifier, a phrase and an exclusion, highlights, and work
   await expect(noteList(page)).toContainText(`${word} roadmap`)
 })
 
+test('finds a phrase cut by bold or a link in the list, and again after a reload', async ({ page }) => {
+  const word = uniqueWord()
+  await createNote(page, `${word} bold`, `The ${word} **party** is on`)
+  await createNote(page, `${word} link`, `The [${word}](https://example.com) party is on`)
+  await createNote(page, `${word} other`, `The ${word} of the party`)
+  const marks = noteList(page).getByTestId('note-excerpt').getByTestId('search-highlight')
+
+  await searchField(page).fill(`"${word} party"`)
+  await expect(page.getByTestId('note-item')).toHaveCount(2)
+  await expect(marks).toHaveText([`${word} party`, `${word} party`])
+
+  await searchField(page).fill(`"${word} **party"`)
+  await expect(page.getByTestId('note-item')).toHaveCount(1)
+  await expect(noteList(page)).toContainText(`${word} bold`)
+
+  await searchField(page).fill(`${word} -"${word} party"`)
+  await expect(page.getByTestId('note-item')).toHaveCount(1)
+  await expect(noteList(page)).toContainText(`${word} other`)
+
+  await page.reload()
+  await searchField(page).fill(`"${word} party"`)
+  await expect(page.getByTestId('note-item')).toHaveCount(2)
+  await expect(marks).toHaveText([`${word} party`, `${word} party`])
+})
+
 test('says when nothing matches, and Escape or the clear button empties the field', async ({ page }) => {
   const word = uniqueWord()
   await createNote(page, `${word} note`, 'Some text')
