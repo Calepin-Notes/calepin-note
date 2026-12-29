@@ -5,12 +5,13 @@ import { githubSnippetTestLabels } from '@/markdown/test_labels'
 import type { PreviewLabels } from '@/markdown/env'
 import { flushPromises } from '@vue/test-utils'
 import { loadGithubSnippets, retryGithubSnippets } from '@/markdown/github_snippets'
-import { highlightBlocks } from '@/markdown/highlighter'
+import { hasCutHighlights, highlightBlocks } from '@/markdown/highlighter'
 import type { PluginMarkdown } from '@/markdown/renderer'
 import { usePreviewHtml } from './usePreviewHtml'
 
 vi.mock('@/markdown/highlighter', () => ({
   cachedHighlight: vi.fn(() => null),
+  hasCutHighlights: vi.fn(() => false),
   highlightBlocks: vi.fn(async () => false),
 }))
 
@@ -94,6 +95,38 @@ test('renders once more after highlighting, never in a loop', async () => {
   expect(highlightBlocks).toHaveBeenCalledTimes(1)
   scope.stop()
   vi.mocked(highlightBlocks).mockResolvedValue(false)
+})
+
+test('tries again later the blocks a busy device left without colors, until none is left', async () => {
+  vi.useFakeTimers()
+  vi.mocked(highlightBlocks).mockClear().mockResolvedValue(true)
+  vi.mocked(hasCutHighlights).mockReturnValueOnce(true).mockReturnValue(false)
+  const scope = effectScope()
+  scope.run(() => usePreviewHtml(ref('```ts\nx\n```'), labels))
+
+  await vi.advanceTimersByTimeAsync(1_000)
+  expect(highlightBlocks).toHaveBeenCalledTimes(1)
+  await vi.advanceTimersByTimeAsync(60_000)
+
+  expect(highlightBlocks).toHaveBeenCalledTimes(2)
+  scope.stop()
+  vi.mocked(highlightBlocks).mockResolvedValue(false)
+  vi.useRealTimers()
+})
+
+test('a closed preview does not try again', async () => {
+  vi.useFakeTimers()
+  vi.mocked(highlightBlocks).mockClear()
+  vi.mocked(hasCutHighlights).mockReturnValue(true)
+  const scope = effectScope()
+  scope.run(() => usePreviewHtml(ref('```ts\nx\n```'), labels))
+
+  scope.stop()
+  await vi.advanceTimersByTimeAsync(60_000)
+
+  expect(highlightBlocks).toHaveBeenCalledTimes(1)
+  vi.mocked(hasCutHighlights).mockReturnValue(false)
+  vi.useRealTimers()
 })
 
 test('holds renders while paused, then catches up', async () => {

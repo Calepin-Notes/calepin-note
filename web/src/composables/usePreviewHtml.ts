@@ -7,9 +7,12 @@ import {
   onGithubSnippetsChange,
   retryGithubSnippets,
 } from '@/markdown/github_snippets'
-import { cachedHighlight, highlightBlocks } from '@/markdown/highlighter'
+import { cachedHighlight, hasCutHighlights, highlightBlocks } from '@/markdown/highlighter'
 import { renderMarkdown, type PluginMarkdown } from '@/markdown/renderer'
 import type { PreviewLabels } from '@/markdown/env'
+
+/** Pause before coloring again a block that a busy device left without colors, in ms. */
+const cutRetryDelay = 2_000
 
 /**
  * HTML of the preview, rendered from the note's Markdown after a short
@@ -45,14 +48,18 @@ export function usePreviewHtml(
   const { delay = 120, paused = ref(false), githubSnippets = ref(true), plugins = ref(null) } = options
   const html = ref('')
   let timer: ReturnType<typeof setTimeout> | undefined
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
   let generation = 0
   let held = false
 
   /**
    * Renders now, then once more when new highlighting is ready: only once,
-   * so a note whose blocks do not all fit in the cache cannot loop.
+   * so a note whose blocks do not all fit in the cache cannot loop. A block
+   * cut by a busy device is tried again later, unless the note changes first;
+   * the highlighter gives up on one that takes too long.
    */
   function render(afterHighlight = false): void {
+    clearTimeout(retryTimer)
     generation += 1
     const current = generation
     const result = renderMarkdown(source.value, {
@@ -68,7 +75,9 @@ export function usePreviewHtml(
     if (result.githubLinks.length > 0) void loadGithubSnippets(result.githubLinks).catch(() => undefined)
     void highlightBlocks(result.codeBlocks)
       .then((changed) => {
-        if (changed && current === generation) render(true)
+        if (current !== generation) return
+        if (changed) render(true)
+        if (hasCutHighlights(result.codeBlocks)) retryTimer = setTimeout(refresh, cutRetryDelay)
       })
       .catch(() => undefined)
   }
@@ -108,7 +117,10 @@ export function usePreviewHtml(
   watch([labels, githubSnippets, plugins], () => render())
   render()
   onScopeDispose(() => {
+    // Highlighting still running renders nothing more.
+    generation += 1
     clearTimeout(timer)
+    clearTimeout(retryTimer)
     stopListening()
     window.removeEventListener('online', onOnline)
   })
