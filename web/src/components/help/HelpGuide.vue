@@ -47,8 +47,9 @@ watch(
           {{ t('help.guide.retry') }}
         </BaseButton>
       </BaseAlert>
+      <!-- `w-full`: the auto side margins of the preview would size it by its longest line in this flex column. -->
       <!-- eslint-disable vue/no-v-html -- rendered by markdown-it and sanitized by DOMPurify -->
-      <div v-else class="markdown-preview" data-testid="help-guide" v-html="guide.html.value" />
+      <div v-else class="markdown-preview w-full" data-testid="help-guide" v-html="guide.html.value" />
       <!-- eslint-enable vue/no-v-html -->
     </SettingsSection>
   </div>
