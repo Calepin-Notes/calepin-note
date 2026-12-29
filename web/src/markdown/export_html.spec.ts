@@ -59,6 +59,17 @@ test('highlights code with Shiki colors', async () => {
   expect(root.querySelector('pre code span[class^="syntax-"]')).not.toBeNull()
 })
 
+test('tries once more a code block that a busy device left without colors', async () => {
+  let now = 0
+  // Each reading of the clock takes longer than the limit of a line, the first three times.
+  vi.spyOn(Date, 'now').mockImplementation(() => (now += now < 1_800 ? 600 : 0))
+
+  const html = await render('```ts\nexport class Slow {}\n```')
+
+  vi.mocked(Date.now).mockRestore()
+  expect(html).toContain('<span class="syntax-keyword">class</span>')
+})
+
 test('keeps math as MathML only, which needs no style sheet or font', async () => {
   const root = dom(await render('Inline $a^2$ and\n\n$$\nE = mc^2\n$$'))
   expect(root.querySelectorAll('math')).toHaveLength(2)

@@ -1,6 +1,20 @@
-import { expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { plainCodeHtml } from '@/helpers/code_html'
-import { cachedHighlight, highlightBlocks, supportedLanguages } from './highlighter'
+import { cachedHighlight, hasCutHighlights, highlightBlocks, supportedLanguages } from './highlighter'
+
+/** The clock stands still: how fast the machine is changes nothing. */
+beforeEach(() => {
+  vi.spyOn(Date, 'now').mockReturnValue(0)
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+/** The clock moves by `step` ms each time it is read, like on a device busy with something else. */
+function slowClock(step: number): void {
+  let now = 0
+  vi.spyOn(Date, 'now').mockImplementation(() => (now += step))
+}
 
 test('supports more than 100 languages, aliases included', async () => {
   const languages = await supportedLanguages()
@@ -42,4 +56,40 @@ test.each([
   await highlightBlocks([{ code, lang: 'js' }])
   expect(lines(plainCodeHtml(code))).toBe(count)
   expect(lines(cachedHighlight(code, 'js'))).toBe(count)
+})
+
+test('colors a block again when the time limit cut it', async () => {
+  const block = { code: 'export class Note {}\n', lang: 'ts' }
+  slowClock(600)
+  expect(await highlightBlocks([block])).toBe(true)
+  expect(cachedHighlight(block.code, block.lang)).not.toContain('syntax-keyword')
+  expect(hasCutHighlights([block])).toBe(true)
+
+  vi.spyOn(Date, 'now').mockReturnValue(0)
+  expect(await highlightBlocks([block])).toBe(true)
+
+  expect(cachedHighlight(block.code, block.lang)).toContain('<span class="syntax-keyword">class</span>')
+  expect(hasCutHighlights([block])).toBe(false)
+  expect(await highlightBlocks([block])).toBe(false)
+})
+
+test('gives up on a block that is always cut', async () => {
+  const block = { code: 'export class Always {}\n', lang: 'ts' }
+  slowClock(600)
+  let tries = 0
+  while (tries < 10 && (await highlightBlocks([block]))) tries += 1
+
+  expect(tries).toBe(2)
+  expect(hasCutHighlights([block])).toBe(false)
+  expect(cachedHighlight(block.code, block.lang)).toContain('export class Always {}')
+})
+
+test('never tries again a block that took seconds', async () => {
+  const block = { code: 'export class Costly {}\n', lang: 'ts' }
+  slowClock(5_000)
+
+  expect(await highlightBlocks([block])).toBe(true)
+
+  expect(hasCutHighlights([block])).toBe(false)
+  expect(await highlightBlocks([block])).toBe(false)
 })

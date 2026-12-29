@@ -87,3 +87,29 @@ test('a highlighted block numbers its own lines only, also after a reload', asyn
   await expect(panel.locator('.syntax-keyword').first()).toBeVisible()
   await expect(lines).toHaveText(['const first = 1', 'const second = 2'])
 })
+
+test('a block that a busy device left without colors gets them a moment later', async ({ page }) => {
+  // Shiki gives up on a line after 500 ms: while `slow`, each reading of the clock takes 600 ms.
+  await page.addInitScript(() => {
+    const now = Date.now.bind(Date)
+    let late = 0
+    Date.now = () => now() + (document.documentElement.dataset.slow ? (late += 600) : late)
+  })
+  await signUp(page, 'code-slow')
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  const panel = page.getByTestId('note-panel')
+  await panel.getByRole('textbox', { name: 'Title' }).fill('Slow')
+  await panel.getByRole('textbox', { name: 'Content' }).click()
+  await page.keyboard.insertText('```ts\nexport class Note {}\n```\n')
+  await expect(panel).toHaveAttribute('data-saved', 'true')
+
+  await page.evaluate(() => (document.documentElement.dataset.slow = 'true'))
+  await page.keyboard.press('ControlOrMeta+p')
+  await expect(panel.locator('.code-block .line')).toHaveText(['export class Note {}'])
+  await expect(panel.locator('.syntax-keyword')).toHaveCount(0)
+  await page.evaluate(() => delete document.documentElement.dataset.slow)
+
+  // Nothing is typed nor opened again.
+  await expect(panel.locator('.syntax-keyword').first()).toBeVisible()
+  await expect(panel.locator('.code-block .line')).toHaveText(['export class Note {}'])
+})

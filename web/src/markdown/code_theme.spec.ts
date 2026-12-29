@@ -1,11 +1,19 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { codeTokens } from '@calepin/shared/brand'
 import { exportStylesheet } from '@/helpers/html_document'
 import { codeRole, codeTheme } from './code_theme'
 import { cachedHighlight, highlightBlocks } from './highlighter'
+
+// Shiki stops coloring a line after a while: with the clock standing still, never here.
+beforeEach(() => {
+  vi.spyOn(Date, 'now').mockReturnValue(0)
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 
 const roles = [...codeTokens, 'deleted', 'inserted']
 

@@ -4,7 +4,7 @@ import type { GithubSnippetState } from '@/helpers/github_snippets'
 import type { PreviewLabels } from './env'
 import { renderDiagram } from './diagrams'
 import { cachedGithubSnippet, loadGithubSnippets } from './github_snippets'
-import { cachedHighlight, highlightBlocks } from './highlighter'
+import { cachedHighlight, hasCutHighlights, highlightBlocks } from './highlighter'
 import { loadMath } from './math'
 import { renderMarkdown, type PluginMarkdown } from './renderer'
 
@@ -115,6 +115,8 @@ export async function renderExportHtml(body: string, options: ExportHtmlOptions)
     rendered = render()
   }
   const highlighted = await highlightBlocks(rendered.codeBlocks).catch(() => false)
+  // A busy device may leave a block without colors, for good in the file: one more try.
+  if (hasCutHighlights(rendered.codeBlocks)) await highlightBlocks(rendered.codeBlocks)
   const html = highlighted ? render().html : rendered.html
   return staticExportHtml(html, options.drawDiagram, options.resolveImage)
 }
