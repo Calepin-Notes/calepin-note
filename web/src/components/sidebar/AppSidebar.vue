@@ -49,9 +49,11 @@ const workspace = computed(() =>
 </script>
 
 <template>
+  <!-- It scrolls up to the edges of the column, whose padding it takes over: a focus ring is drawn
+       outside its control, and what scrolls cuts it at its own edge (issue #353). -->
   <nav
     :aria-label="t('notes.sidebar.label')"
-    class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto max-md:gap-1"
+    class="-mx-2 -mt-1 -mb-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pt-1 pb-2 max-md:-mb-1 max-md:gap-1 max-md:pb-1"
   >
     <div
       v-if="workspace"
