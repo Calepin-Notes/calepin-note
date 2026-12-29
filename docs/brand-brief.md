@@ -111,6 +111,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Règle : 4,5:1 au minimum pour le texte courant, 3:1 pour le grand texte et les éléments graphiques.
 - Texte d'accent : `accent-strong` seulement sur page et surface. Sur les autres surfaces (surface-muted, surlignage, alerte, en-tête de tableau, code en ligne), le lien ou le mot mis en avant est en `ink`, souligné ou en gras.
 - Les pastels et le jaune ne portent jamais de texte clair. Ils portent du texte ink ou rien.
+- Les quatre pastels de classement d'un thème se distinguent à l'œil : distance perceptuelle OKLab de 0,085 au moins entre deux d'entre eux (la paire la plus proche de Calepin, lavender et rose, est à 0,087), et chacun reste dans la famille de son nom, que les agents choisissent pour un tag (menthe verte, lavande violette, rose, soleil jaune ou ambre). Testé pour les 12 thèmes dans `brand.spec.ts`.
 - Une information ne repose jamais sur la couleur seule : ajouter un libellé ou une icône (par exemple pour les statuts de note).
 - Proportions indicatives d'un écran : environ 70 % crème et blanc, 15 % beurre, 10 % pastels, 5 % corail.
 - Mode sombre (validé en phase 8) : dérivé des mêmes jetons, redéfinis sous `[data-theme='dark']` (`darkColors` dans `shared/src/brand.ts`). Fonds cacao chauds, jamais de noir pur ; les pastels deviennent des teintes profondes qui portent du texte crème clair ; `accent-strong` devient un corail clair pour le texte d'accent. Les mêmes seuils de contraste s'appliquent, vérifiés par les tests de `brand.spec.ts`. Le mode clair reste l'identité de référence (manifeste, exports).
@@ -128,11 +129,14 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Règles communes aux palettes ouvertes (`themeCredits` et les palettes dans `shared/src/brand.ts`) :
   - chaque jeton prend la couleur de la palette qui tient son rôle (fond de page, barre latérale, texte, accent) ;
   - quand cette couleur n'atteint pas le seuil de contraste, elle est rapprochée du noir ou du blanc, juste assez, et la valeur est marquée « adjusted » ;
-  - aucune palette n'a de pastels portant du texte : les quatre teintes de classement mélangent un accent de la palette avec le fond de page (« mixed ») ;
+  - aucune palette n'a de pastels portant du texte : les quatre teintes de classement mélangent un accent de la palette avec le fond de page (« mixed ») ; quand deux d'entre elles se confondent, ou qu'une teinte sort de la famille de son nom, elles sont écartées en teinte et en saturation, à clarté presque égale (« spread ») ;
   - Solarized : le texte courant est base02 (base2 en sombre), car le texte prévu par la palette (base00, base0) reste sous 4,5:1 ;
   - Catppuccin Latte : le texte courant est un « text » assombri, et « text » sert de texte secondaire, pour que les teintes de syntaxe de l'éditeur (pastel mélangé au texte) gardent 4,5:1.
 - Anneau de focus : `accent-strong` opaque, 2 px (3 px sur le site) ; 3:1 au moins sur page, panel, surface, surface-muted et `selected` dans chaque thème. Jamais `accent` ni une couleur translucide. Sur un fond `accent-strong` (bandeau du site), il prend la couleur `page`.
-- La coloration du code (Shiki) garde les thèmes `github-light` et `github-dark` dans tous les thèmes de couleurs.
+- Coloration du code (`codePalettes` dans `shared/src/brand.ts`) : chaque thème a ses couleurs, prises dans sa propre palette, sous la même licence (tableau ci-dessus). Sept rôles : mot-clé, chaîne, constante, fonction, type, propriété, commentaire (en italique) ; le reste est en `ink`, les lignes retirées et ajoutées en `danger` et `success`.
+  - 4,5:1 au moins pour chaque couleur sur le fond du bloc, `surface` partout dans l'application, testé dans les 12 thèmes. Une couleur trop pâle est marquée « adjusted », comme les autres.
+  - En Calepin : corail pour les mots-clés, puis les teintes de mint, lavender, sun et rose, assez foncées pour du texte.
+  - Les exports et la page publique d'une note partagée gardent les couleurs claires de Calepin, quel que soit le thème ; les e-mails n'ont pas de code coloré.
 - Statuts : trois rôles que chaque thème définit, pris dans sa propre palette et jamais égaux à l'accent. À 4,5:1 au moins sur page, panel, surface et surface-muted, et toujours avec un libellé ou une icône.
   - `danger` : champ invalide, échec, action destructive et bouton qui la confirme. C'est le rouge de la palette ; en Calepin, une framboise prise dans la teinte de rose (#B3204A en clair, #FF8FA3 en sombre), pour ne pas se confondre avec le corail de l'action.
   - `success` : fait, ajouté. En Calepin, la teinte de mint (#1F7A5C en clair, #8FD9BC en sombre).
@@ -178,7 +182,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Badges : pilule, texte mono de 11 px, fond surface-muted et texte ink, ou fond ink et texte page pour la mise en avant.
 - Icônes : au trait, extrémités arrondies, épaisseur de 2 px, couleur ink. Jamais d'emoji.
 - Barre latérale : fond surface-muted, lignes de 28 px, élément actif sur fond `selected`.
-- Blocs de code : fond surface-muted, rayon de 7 px, JetBrains Mono.
+- Blocs de code : fond surface (surface-muted dans les exports), en-tête surface-muted, rayon de 7 px, JetBrains Mono.
 - Zones tactiles : 44 px au minimum sur écran tactile ; 28 px à la souris.
 - Espacements : multiples de 4 px ; 8 à 12 px entre éléments proches.
 

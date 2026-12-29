@@ -30,12 +30,7 @@ async function lowContrast(page: Page, selector: string): Promise<string[]> {
   for (const theme of themeNames) {
     await page.evaluate((name) => (document.documentElement.dataset.theme = name), theme)
     await settledColors(page)
-    const results = await new AxeBuilder({ page })
-      .include(selector)
-      // The syntax colors of code blocks (Shiki) are another matter: issue #129.
-      .exclude('.code-block pre')
-      .withRules(['color-contrast'])
-      .analyze()
+    const results = await new AxeBuilder({ page }).include(selector).withRules(['color-contrast']).analyze()
     for (const node of results.violations.flatMap((violation) => violation.nodes)) {
       const ratio = /contrast of ([\d.]+)/.exec(node.failureSummary ?? '')?.[1]
       found.push(`${theme} ${ratio}: ${node.html.slice(0, 90)}`)
