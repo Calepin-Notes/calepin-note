@@ -70,7 +70,7 @@ test.describe('at 1280×800', () => {
 
 test('the note list can be shown again without an open note', async ({ page }) => {
   await signIn(page, email, { goto: true })
-  await expect(page.getByText('Select a note or create a new one.')).toBeVisible()
+  await expect(page.getByText('No note is open.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Hide note list' }).click()
   await expect(page.getByTestId('list-column')).toBeHidden()

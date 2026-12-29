@@ -102,15 +102,12 @@
         "title": "Titre"
       },
       "count": "Aucune note | {n} note | {n} notes",
-      "empty": "Pas encore de note ici.",
-      "emptyTrash": "La corbeille est vide.",
       "untitled": "Sans titre",
       "selectAll": "Sélectionner toutes les notes",
       "select": "Sélectionner {title}",
       "pinned": "Épinglée",
       "openPath": "Afficher le carnet {path}",
       "emptyTrashAction": "Vider la corbeille",
-      "emptyConflicts": "Aucun conflit à résoudre.",
       "agentUnread": "Écrite par un agent",
       "sortedBy": "Trier par : {mode}",
       "startSelection": "Sélectionner des notes",
@@ -138,7 +135,6 @@
     },
     "editor": {
       "label": "Note",
-      "empty": "Sélectionnez une note ou créez-en une.",
       "title": "Titre",
       "body": "Contenu",
       "bodyPlaceholder": "Écrivez en Markdown…",
@@ -202,6 +198,40 @@
       "resolve": "Marquer comme résolu",
       "originalMissing": "L'originale n'existe plus.",
       "originalTrashed": "La note originale est dans la corbeille."
+    },
+    "empty": {
+      "create": "Créer une note",
+      "import": "Importer des notes",
+      "showAll": "Effacer la recherche",
+      "all": {
+        "text": "Pas encore de note ici.",
+        "hint": "Toutes les notes que vous écrivez ou importez s'affichent ici."
+      },
+      "notebook": {
+        "text": "Ce carnet est vide.",
+        "hint": "Les notes créées ici y sont rangées. Vous pouvez aussi y déplacer des notes."
+      },
+      "tag": {
+        "text": "Aucune note avec ce tag.",
+        "hint": "Une note créée ici reçoit le tag."
+      },
+      "status": {
+        "text": "Aucune note avec ce statut.",
+        "hint": "Une note créée ici reçoit le statut."
+      },
+      "trash": {
+        "text": "La corbeille est vide.",
+        "hint": "Les notes mises à la corbeille attendent ici : restaurez-les ou supprimez-les définitivement."
+      },
+      "conflicts": {
+        "text": "Aucun conflit à résoudre.",
+        "hint": "Quand une note change à deux endroits à la fois, la seconde version est gardée ici."
+      },
+      "editor": {
+        "text": "Aucune note ouverte.",
+        "hint": "Choisissez une note dans la liste ou écrivez-en une.",
+        "hintReadOnly": "Choisissez une note dans la liste pour la lire."
+      }
     }
   }
 }

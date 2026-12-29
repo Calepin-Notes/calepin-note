@@ -73,7 +73,7 @@ async function openNote(ready = '.cm-editor') {
 test('shows an empty state without an open note', () => {
   const wrapper = mountWithStores(NotePanel)
 
-  expect(wrapper.text()).toBe('Select a note or create a new one.')
+  expect(wrapper.text()).toContain('No note is open.')
   expect(wrapper.find('[data-testid="note-panel"]').exists()).toBe(false)
 })
 
