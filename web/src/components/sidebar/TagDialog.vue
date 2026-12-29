@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { pastelTokens, type PastelToken } from '@calepin/shared/brand'
 import { useTagsStore } from '@/stores/tags'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
+import BaseRadioGroup from '@/components/base/BaseRadioGroup.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
+import PastelTile from '@/components/base/PastelTile.vue'
 import { fieldLimits } from '@/helpers/field_limits'
+import { isPastel } from '@/helpers/pastel'
 
 interface Props {
   tagId: string | null
@@ -16,14 +20,20 @@ const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const tags = useTagsStore()
 const name = ref('')
+const color = ref<PastelToken>('mint')
 const error = ref<string | null>(null)
 const confirmingDelete = ref(false)
+const colorOptions = computed(() =>
+  pastelTokens.map((value) => ({ value, label: t(`notes.tag.colors.${value}`) }))
+)
 
 watch(
   open,
   (isOpen) => {
     if (!isOpen) return
-    name.value = (props.tagId ? tags.byId.get(props.tagId)?.name : '') ?? ''
+    const tag = props.tagId ? tags.byId.get(props.tagId) : undefined
+    name.value = tag?.name ?? ''
+    color.value = isPastel(tag?.color) ? tag.color : 'mint'
     error.value = null
     confirmingDelete.value = false
   },
@@ -32,7 +42,7 @@ watch(
 
 async function save() {
   if (!props.tagId) return
-  if (!(await tags.rename(props.tagId, name.value))) {
+  if (!(await tags.edit(props.tagId, { name: name.value, color: color.value }))) {
     error.value = t('notes.tag.taken')
     return
   }
@@ -54,6 +64,9 @@ async function remove() {
       :maxlength="fieldLimits.tagName"
       required
     />
+    <BaseRadioGroup v-model="color" :legend="t('notes.tag.color')" :options="colorOptions">
+      <template #icon="{ option }"><PastelTile :color="option.value" size="dot" /></template>
+    </BaseRadioGroup>
     <p v-if="confirmingDelete" class="text-sm text-danger">{{ t('notes.tag.deleteBody') }}</p>
     <template #actions>
       <BaseButton v-if="!confirmingDelete" variant="secondary" @click="confirmingDelete = true">{{

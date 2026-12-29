@@ -87,6 +87,13 @@
       "actions": "Actions pour le tag {name}",
       "editTitle": "Modifier le tag",
       "name": "Nom",
+      "color": "Couleur",
+      "colors": {
+        "mint": "Menthe",
+        "lavender": "Lavande",
+        "rose": "Rose",
+        "sun": "Soleil"
+      },
       "taken": "Un autre tag porte déjà ce nom.",
       "delete": "Supprimer le tag",
       "deleteBody": "Ce tag sera retiré de toutes les notes.",

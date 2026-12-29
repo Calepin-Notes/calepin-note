@@ -41,6 +41,15 @@ test('disables every option', () => {
   expect(mountGroup({ disabled: true }).get('fieldset').attributes()).toHaveProperty('disabled')
 })
 
+test('draws the icon slot before each label', () => {
+  const wrapper = mount(BaseRadioGroup, {
+    props: { legend: 'Pick one', options, modelValue: 'a' },
+    slots: { icon: '<template #icon="{ option }"><i>{{ option.value }}</i></template>' },
+  })
+
+  expect(wrapper.findAll('label i').map((icon) => icon.text())).toEqual(['a', 'b'])
+})
+
 test('renders nothing to choose from an empty list', () => {
   expect(mountGroup({ options: [] }).findAll('input')).toHaveLength(0)
 })
