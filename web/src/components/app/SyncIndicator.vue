@@ -76,7 +76,7 @@ function focusSyncButton(): void {
 function showConflicts(): void {
   if (navigation.workspaceId) navigation.leaveWorkspace()
   navigation.show({ kind: 'conflicts' })
-  if (layout.columns.list.collapsed) layout.toggle('list')
+  layout.show('list')
   emit('leave')
 }
 </script>

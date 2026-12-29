@@ -4,6 +4,7 @@ import {
   columnBounds,
   defaultLayout,
   initialLayout,
+  narrowColumnMax,
   parseLayout,
   screenClass,
   sidebarFitsLogo,
@@ -57,4 +58,11 @@ test('derives the first-visit layout from the screen', () => {
 test('the sidebar holds the full logo at its first width, not at its narrowest', () => {
   expect(sidebarFitsLogo(columnBounds.sidebar.initial)).toBe(true)
   expect(sidebarFitsLogo(columnBounds.sidebar.min)).toBe(false)
+})
+
+test('a narrow window keeps room for the note next to its column', () => {
+  expect(narrowColumnMax('list', 700)).toBe(360)
+  expect(narrowColumnMax('list', 600)).toBe(260)
+  expect(narrowColumnMax('list', 999)).toBe(columnBounds.list.max)
+  expect(narrowColumnMax('list', 400)).toBe(columnBounds.list.min)
 })

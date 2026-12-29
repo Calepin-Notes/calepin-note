@@ -15,10 +15,9 @@ import { useShortcutsStore } from '@/stores/shortcuts'
 import { useSyncStore } from '@/stores/sync'
 import { useTemplatesStore } from '@/stores/templates'
 import { desktopWindows } from '@/helpers/desktop_window'
-import { PRESENTATION_ROUTE } from '@/helpers/presentation'
 import { withoutTakenBindings } from '@/helpers/shortcuts'
-import { useLibraryStore } from '@/stores/library'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
+import { useDesktopNoteActions } from './useDesktopNoteActions'
 import { useNoteActions } from './useNoteActions'
 import { useTheme } from './useTheme'
 
@@ -33,7 +32,7 @@ export function useCommands() {
   const shortcuts = useShortcutsStore()
   const { createNote, createNoteInWindow, duplicateNote } = useNoteActions()
   const windows = desktopWindows()
-  const library = useLibraryStore()
+  const { presentNote } = useDesktopNoteActions(windows)
   const plugins = usePluginRegistryStore()
   const builtIn: AppCommand[] = appCommands({
     editor: useEditorStore(),
@@ -53,11 +52,6 @@ export function useCommands() {
     presentNote: windows ? presentNote : undefined,
     duplicateNote,
   })
-  /** Saves the open draft, then shows the note as slides. */
-  async function presentNote(id: string): Promise<void> {
-    await library.flushPending()
-    await router.push({ name: PRESENTATION_ROUTE, params: { id } })
-  }
 
   /** Plugin commands lose a default key the app already uses: the app's shortcuts win. */
   const app = computed<AppCommand[]>(() => [

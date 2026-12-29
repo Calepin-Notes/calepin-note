@@ -6,6 +6,12 @@ const pwaSpecs = /(?:offline|attachments_offline)\.spec\.ts$/
 /** The marketing site (site/), a static build of its own. */
 const siteSpecs = /\/site\.spec\.ts$/
 
+/** The desktop app's own build, in a browser whose native side is played by e2e/desktop_app.ts. */
+const desktopSpecs = /\/desktop_[a-z_]+\.spec\.ts$/
+
+/** Its files, kept away from desktop/dist (the installers' build). */
+const desktopOutDir = 'node_modules/.cache/desktop-e2e'
+
 /**
  * The device preset claims to be Windows. Keep the real user agent instead: the
  * app picks Ctrl or Cmd from it, and `ControlOrMeta` follows the host.
@@ -29,6 +35,7 @@ const cspConnectExtra = 'https://llm.example.test'
  * Project "chromium" blocks the service worker, so each test reaches the
  * network; project "pwa" keeps it for the offline specs.
  * Project "site" runs on the built marketing site (port 4321).
+ * Project "desktop" runs on the desktop build of the SPA (port 4174).
  */
 export default defineConfig({
   testDir: './e2e',
@@ -47,13 +54,18 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: [pwaSpecs, siteSpecs],
+      testIgnore: [pwaSpecs, siteSpecs, desktopSpecs],
       use: { ...desktopChrome, baseURL: 'http://localhost:4173', serviceWorkers: 'block' },
     },
     {
       name: 'pwa',
       testMatch: pwaSpecs,
       use: { ...desktopChrome, baseURL: 'http://localhost:4173' },
+    },
+    {
+      name: 'desktop',
+      testMatch: desktopSpecs,
+      use: { ...desktopChrome, baseURL: 'http://localhost:4174' },
     },
     {
       name: 'site',
@@ -91,6 +103,12 @@ export default defineConfig({
       // Built like a release, later than every entry of "What's new" (whats_new.spec.ts).
       env: { CSP_CONNECT_EXTRA: cspConnectExtra, APP_VERSION: '99.0.0' },
       url: 'http://localhost:4173',
+      reuseExistingServer: false,
+      timeout: 300_000,
+    },
+    {
+      command: `pnpm exec vite build --mode desktop --outDir ${desktopOutDir} && pnpm exec vite preview --mode desktop --port 4174 --outDir ${desktopOutDir}`,
+      url: 'http://localhost:4174',
       reuseExistingServer: false,
       timeout: 300_000,
     },

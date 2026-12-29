@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { brand } from '@calepin/shared/brand'
 import { sidebarFitsLogo } from '@/helpers/layout'
 import { startupPane } from '@/helpers/startup'
+import { useColumnWidths } from '@/composables/useColumnWidths'
 import { useScreen } from '@/composables/useScreen'
 import { useLayoutStore } from '@/stores/layout'
 import BrandLogo from '@/components/base/BrandLogo.vue'
@@ -16,11 +17,12 @@ import BrandLogo from '@/components/base/BrandLogo.vue'
 const { t } = useI18n()
 const layout = useLayoutStore()
 const { isPhone } = useScreen()
-const compact = computed(() => !sidebarFitsLogo(layout.columns.sidebar.width))
+const { columnWidth } = useColumnWidths()
+const compact = computed(() => !sidebarFitsLogo(columnWidth('sidebar')))
 const pane = startupPane(window.location.search)
-const showsSidebar = computed(() => (isPhone.value ? pane === 'sidebar' : !layout.columns.sidebar.collapsed))
-const showsList = computed(() => (isPhone.value ? pane === 'list' : !layout.columns.list.collapsed))
-const width = (column: 'sidebar' | 'list') => ({ '--width': `${layout.columns[column].width}px` })
+const showsSidebar = computed(() => (isPhone.value ? pane === 'sidebar' : !layout.isCollapsed('sidebar')))
+const showsList = computed(() => (isPhone.value ? pane === 'list' : !layout.isCollapsed('list')))
+const width = (column: 'sidebar' | 'list') => ({ '--width': `${columnWidth(column)}px` })
 </script>
 
 <template>

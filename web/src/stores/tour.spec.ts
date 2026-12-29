@@ -9,6 +9,7 @@ import { useTourStore } from './tour'
 beforeEach(() => startTestLibrary())
 afterEach(async () => {
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   await useLibraryStore().stop()
 })
 
@@ -111,4 +112,20 @@ test('leaves the columns already shown as they are', () => {
 
   expect(layout.columns.sidebar.collapsed).toBe(false)
   expect(layout.columns.list.collapsed).toBe(false)
+})
+
+test('in a narrow desktop window, reveals the column of each step', () => {
+  vi.stubEnv('MODE', 'desktop')
+  stubScreen(700)
+  const layout = useLayoutStore()
+  const tour = useTourStore()
+  tour.start()
+
+  tour.revealColumns()
+  expect(layout.isCollapsed('list')).toBe(false)
+  tour.next()
+  tour.revealColumns()
+
+  expect(tour.step?.pane).toBe('sidebar')
+  expect(layout.isCollapsed('sidebar')).toBe(false)
 })
