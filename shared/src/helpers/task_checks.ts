@@ -1,3 +1,5 @@
+import { fencedLines } from './code_fences.js'
+
 /**
  * Tasks of a Markdown body (`- [ ] …`) and what one version of a note
  * checked compared with the previous one (SPEC §8.4, activity statistics).
@@ -10,52 +12,7 @@ export interface MarkdownTask {
   done: boolean
 }
 
-const fence = /^ {0,3}(`{3,}|~{3,})/
 const taskLine = /^\s*(?:>\s*)*(?:[-*+]|\d{1,9}[.)])\s+\[([ xX])\]\s*(.*)$/
-
-const closingFence = /^ {0,3}(`{3,}|~{3,})[ \t]*$/
-
-/** The fence that opened a code block: its character and how many of them. */
-export interface OpenFence {
-  char: string
-  length: number
-}
-
-/**
- * The fence a line opens, `null` when it opens none. As in CommonMark, the
- * info string of a backtick fence holds no backtick (it is inline code then).
- */
-export function openingFence(line: string): OpenFence | null {
-  const match = fence.exec(line)
-  const marker = match?.[1] ?? ''
-  const char = marker.charAt(0)
-  if (!match || (char === '`' && line.slice(match[0].length).includes('`'))) return null
-  return { char, length: marker.length }
-}
-
-/**
- * Whether a line closes the block opened by `open` (CommonMark): the same
- * character, at least as many of them, and nothing after but spaces. A `~~~`
- * line inside a backtick block is code, not a fence.
- */
-export function closesFence(line: string, open: OpenFence): boolean {
-  const marker = closingFence.exec(line)?.[1] ?? ''
-  return marker.charAt(0) === open.char && marker.length >= open.length
-}
-
-/** For each line, whether it belongs to a fenced code block (its fences included). */
-export function fencedLines(lines: readonly string[]): boolean[] {
-  return lines.reduce<{ open: OpenFence | null; flags: boolean[] }>(
-    (scan, text) => {
-      const opened = scan.open ? null : openingFence(text)
-      // Appended in place: copying the list on every line would be quadratic on long notes.
-      scan.flags.push(scan.open !== null || opened !== null)
-      const open = scan.open && closesFence(text, scan.open) ? null : (scan.open ?? opened)
-      return { open, flags: scan.flags }
-    },
-    { open: null, flags: [] }
-  ).flags
-}
 
 /** Tasks of a Markdown body, outside fenced code blocks. */
 export function markdownTasks(body: string): MarkdownTask[] {
