@@ -209,8 +209,8 @@ describe("brand", () => {
     expect(vars["--radius-control"]).toBe("7px");
   });
 
-  test("puts the logo on the deep coral of the reference palette, in dark Calepin only", () => {
-    expect(logoTileColor).toBe(lightColors["accent-strong"]);
+  test("puts the logo on the butter of the reference palette, in dark Calepin only", () => {
+    expect(logoTileColor).toBe(lightColors["surface-muted"]);
     expect(brandCssVariables()["--color-logo-tile"]).toBe(logoTileColor);
     expect(themeNames.filter(hasLogoTile)).toEqual(["dark"]);
     // No theme redefines it: the tile keeps its color when the page turns dark.

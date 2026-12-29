@@ -51,7 +51,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Utiliser les fichiers du kit tels quels. Ne jamais redessiner, déformer, recolorer ni faire pivoter le logo.
 - Version standard sur fond crème, blanc ou beurre. Version inversée sur fond corail profond uniquement.
 - Exception, dans les thèmes optionnels seulement (section 4) : le logo actuel se pose sur les fonds du thème, fichiers du kit inchangés, version standard en clair et version inversée en sombre. Il n'est jamais recoloré aux couleurs du thème. Aucune exception pour Calepin.
-- En Calepin sombre, le logo se pose sur une tuile corail profond (#C4442B, la valeur de référence d'`accent-strong` : `logoTileColor` dans `shared/src/brand.ts`), en version inversée. La valeur est fixe : le `accent-strong` du mode sombre est un corail clair, fait pour le texte. Coins arrondis du rayon `control`.
+- En Calepin sombre, le logo se pose sur une tuile beurre (#FCF1CC, la valeur de référence de `surface-muted` : `logoTileColor` dans `shared/src/brand.ts`), en version standard (décision du 29 décembre 2026). La valeur est fixe : le `surface-muted` du mode sombre est un brun. Coins arrondis du rayon `control`.
   - La tuile contient la zone de protection : un tiers de la hauteur du symbole, libre sur les quatre côtés.
   - Logo complet à 140 px de large au moins dans la tuile, sinon le symbole seul (barre latérale étroite, téléphone).
   - Pas de tuile en Calepin clair ni dans les thèmes optionnels.

@@ -831,13 +831,13 @@ export function themeCssVariables(theme: ThemeName): Record<string, string> {
 }
 
 /**
- * Coral of the tile the inverse logo stands on: always the reference value,
- * since the dark theme's own `accent-strong` is a light coral meant for text.
+ * Butter of the tile the standard logo stands on: always the reference value,
+ * since the dark theme's own `surface-muted` is a brown.
  */
-export const logoTileColor = colors["accent-strong"];
+export const logoTileColor = lightColors["surface-muted"];
 
 /**
- * Whether the logo stands on its coral tile (brand brief, section 3): in dark
+ * Whether the logo stands on its butter tile (brand brief, section 3): in dark
  * Calepin only, whose brown grounds suit neither version of the logo. The
  * optional themes show it straight on their own grounds.
  */

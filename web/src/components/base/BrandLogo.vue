@@ -18,8 +18,8 @@ const props = withDefaults(defineProps<Props>(), { compact: false, small: false 
 const { theme } = useTheme()
 
 /**
- * The brief allows the inverse logo on the deep coral only: dark Calepin puts
- * it on a tile, whose padding completes the clear space around the logo (a
+ * The brief allows neither version of the logo on dark Calepin's grounds: the
+ * standard one stands there on a butter tile, whose padding completes the clear space around the logo (a
  * third of the symbol's height; the full logo's file already has a part of it).
  */
 const onTile = computed(() => hasLogoTile(theme.value))
@@ -32,9 +32,9 @@ const height = computed(() => {
   return props.small ? 'h-8' : 'h-10'
 })
 
-/** The kit's inverse files (page name) on the dark themes, as they are. */
+/** The kit's files, as they are: the inverse ones (page name) straight on a dark ground only. */
 const source = computed(() => {
-  const dark = isDarkTheme(theme.value)
+  const dark = isDarkTheme(theme.value) && !onTile.value
   if (props.compact) return dark ? symbolInverseUrl : symbolUrl
   return dark ? logoInverseUrl : logoUrl
 })

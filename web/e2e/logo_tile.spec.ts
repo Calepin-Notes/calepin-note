@@ -3,7 +3,7 @@ import { logoTileColor } from '@calepin/shared/brand'
 import { signIn, signUp } from './session'
 import { openSettingsTab } from './settings'
 
-/** Dark Calepin puts the logo on a tile of the deep coral, the only ground the brief allows it (issue #377). */
+/** Dark Calepin puts the logo on a butter tile, a ground the brief allows the standard version (issue #377). */
 let email: string
 
 /** One account for the file (registration is rate limited), signed up on a desktop-sized page. */

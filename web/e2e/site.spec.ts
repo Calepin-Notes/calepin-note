@@ -505,7 +505,7 @@ for (const [path, width] of [
   ['/fr/', 768],
   ['/fr/', 1024],
 ] as const) {
-  test(`dark Calepin puts the logo on its coral tile, inside the header of ${path} at ${width} px`, async ({
+  test(`dark Calepin puts the logo on its butter tile, inside the header of ${path} at ${width} px`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 800 })
@@ -520,7 +520,7 @@ for (const [path, width] of [
     await expect(tile).toHaveCSS('background-color', rgb(logoTileColor))
     const logo = page.getByRole('banner').getByRole('img', { name: brand.name })
     await expect(logo).toHaveCount(1)
-    await expect(logo).toHaveAttribute('src', /inverse/)
+    await expect(logo).not.toHaveAttribute('src', /inverse/)
     const drawn = (await logo.boundingBox())?.width ?? 0
     // The full logo is never under 140 px: a phone shows the symbol alone.
     if (width < 640) expect(drawn).toBeLessThan(40)
