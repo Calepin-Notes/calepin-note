@@ -24,6 +24,7 @@ Référence visuelle : `docs/brand-brief.md` et SPEC §8 bis. Jetons de couleur 
 
 ## Catalogue obligatoire
 
+- La section « Dans tous les thèmes » montre une famille de composants dans les 12 thèmes à la fois : y ajouter le nouveau composant (`DesignSample.vue`), sauf s'il s'ouvre par-dessus la page.
 - Tout composant ajouté dans `web/src/components/base/` est ajouté à la page catalogue du design system (route de développement `/design-system`) avec ses variantes pertinentes (props, slots, états `disabled`, `invalid`…) et un exemple nominal.
 - Tout composant générique a au moins un test Vitest (`test()`).
 - Tâche non terminée tant que les tests et `pnpm typecheck` ne passent pas. Après une modification de jetons, vérifier le catalogue.

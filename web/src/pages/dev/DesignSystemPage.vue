@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import DesignGuidanceSection from './DesignGuidanceSection.vue'
+import DesignThemesSection from './DesignThemesSection.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, CircleAlert, CircleCheck, Pin, Settings2, TriangleAlert } from 'lucide-vue-next'
@@ -22,6 +23,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseLink from '@/components/base/BaseLink.vue'
 import SkipLink from '@/components/base/SkipLink.vue'
+import BaseTextArea from '@/components/base/BaseTextArea.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import LocaleSwitcher from '@/components/base/LocaleSwitcher.vue'
@@ -210,6 +212,7 @@ const sampleTags = pastelTokens.map((color) =>
         inputmode="numeric"
         autocomplete="one-time-code"
       />
+      <BaseTextArea v-model="sample" :label="t('design.textArea')" :hint="t('design.sampleHint')" />
       <BaseSearchField
         v-model="searched"
         :label="t('design.searchField')"
@@ -406,5 +409,6 @@ const sampleTags = pastelTokens.map((color) =>
       <BaseAlert dense>{{ t('design.info') }}</BaseAlert>
     </section>
     <DesignGuidanceSection />
+    <DesignThemesSection />
   </main>
 </template>
