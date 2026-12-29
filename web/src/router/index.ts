@@ -1,10 +1,22 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import {
+  createRouter,
+  createWebHistory,
+  type RouteLocationNormalized,
+  type RouteLocationRaw,
+  type RouteRecordRaw,
+} from 'vue-router'
 import { sharedNotePathPrefix } from '@calepin/shared'
 import { useAuthStore } from '@/stores/auth'
 import { themeStepQuery, themeStepRedirect } from '@/helpers/account_update'
+import { sameAddress } from '@/helpers/redirect'
 import { NOTE_WINDOW_PATH, NOTE_WINDOW_ROUTE } from '@/helpers/note_window'
 import { PRESENTATION_PATH, PRESENTATION_ROUTE } from '@/helpers/presentation'
-import { availableSettingsTabs, DEFAULT_SETTINGS_TAB, settingsTabForHash, SETTINGS_TABS } from '@/helpers/settings_tabs'
+import {
+  availableSettingsTabs,
+  DEFAULT_SETTINGS_TAB,
+  settingsTabForHash,
+  SETTINGS_TABS,
+} from '@/helpers/settings_tabs'
 import { isDesktop } from '@/api/server_url'
 
 declare module 'vue-router' {
@@ -136,23 +148,49 @@ export const router = createRouter({
   routes,
 })
 
-router.beforeEach(async (to) => {
-  if (to.meta.public) return true
+/** Where the account shown now (or its absence) sends `to` instead; `null` to stay. */
+function accountRedirect(to: RouteLocationNormalized): RouteLocationRaw | null {
   const auth = useAuthStore()
-  await auth.load().catch(() => undefined)
   if (to.meta.requiresAuth && !auth.isAuthenticated) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
   if (to.meta.guestOnly && auth.isAuthenticated) {
     return { name: 'home' }
   }
-  if (auth.user && to.meta.requiresAuth) {
-    const redirect = themeStepRedirect(auth.user, to.name)
-    if (redirect === 'welcome') return { name: 'welcome', query: themeStepQuery(to.fullPath) }
-    if (redirect) return { name: redirect }
-  }
+  if (!auth.user || !to.meta.requiresAuth) return null
+  const redirect = themeStepRedirect(auth.user, to.name)
+  if (redirect === 'welcome') return { name: 'welcome', query: themeStepQuery(to.fullPath) }
+  return redirect && { name: redirect }
+}
+
+/**
+ * The profile of the device opened the page (issue #325); the server has
+ * now answered: the theme step may be due, or already done on another
+ * device. A session it refused is left by the pages that hold the local
+ * data (`useLocalSession`), which close it first; the theme step has none.
+ */
+async function followSessionCheck(): Promise<void> {
+  const auth = useAuthStore()
+  await auth.whenSessionChecked()
+  await router.isReady()
+  const current = router.currentRoute.value
+  if (!auth.user && current.name !== 'welcome') return
+  if (accountRedirect(current)) await router.replace(sameAddress(current))
+}
+
+router.beforeEach(async (to) => {
+  if (to.meta.public) return true
+  const auth = useAuthStore()
+  const starting = !auth.loaded
+  await auth.load().catch(() => undefined)
+  if (starting) void followSessionCheck()
+  const redirect = accountRedirect(to)
+  if (redirect) return redirect
   const hiddenSettingsTab =
     to.name === 'settings' && !availableSettingsTabs(isDesktop()).some((tab) => tab === to.params.tab)
   if (hiddenSettingsTab) return { name: 'settings', params: { tab: DEFAULT_SETTINGS_TAB } }
   return true
 })
+
+// The server may have refused the profile of the device while the page's files loaded.
+router.beforeResolve((to) => (to.meta.public ? true : (accountRedirect(to) ?? true)))

@@ -201,8 +201,8 @@ describe("brand", () => {
 
   test("emits the density tokens (14px text on a 20px line, 1px borders)", () => {
     const vars = brandCssVariables();
-    expect(vars["--text-ui"]).toBe(density.textUi);
-    expect(vars["--leading-ui"]).toBe(density.leadingUi);
+    expect(vars["--text-sm"]).toBe(density.textUi);
+    expect(vars["--text-sm--line-height"]).toBe(density.leadingUi);
     expect(vars["--default-border-width"]).toBe("1px");
     expect(vars["--radius-control"]).toBe("7px");
   });

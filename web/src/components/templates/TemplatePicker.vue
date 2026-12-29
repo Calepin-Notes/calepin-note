@@ -179,7 +179,7 @@ async function addSelected(): Promise<void> {
         :aria-label="t('templates.picker.preview')"
         data-testid="template-preview"
       >
-        <h3 class="font-display text-base font-semibold text-ink">{{ preview.title }}</h3>
+        <h3 class="text-title-section text-ink">{{ preview.title }}</h3>
         <LazyNotePreview :source="preview.body" read-only />
       </section>
     </div>

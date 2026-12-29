@@ -29,7 +29,7 @@ const groups = computed(() =>
     :aria-describedby="`${uid}-hint`"
     data-testid="onboarding-template-themes"
   >
-    <legend class="text-ui font-semibold text-ink">{{ t('onboarding.structures.themes') }}</legend>
+    <legend class="text-sm font-semibold text-ink">{{ t('onboarding.structures.themes') }}</legend>
     <p :id="`${uid}-hint`" class="text-sm text-ink-soft">{{ t('onboarding.structures.themesHint') }}</p>
     <div class="grid gap-2 sm:grid-cols-2">
       <BaseChoiceCard

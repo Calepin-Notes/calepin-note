@@ -93,6 +93,13 @@
     "choicesHint": "Une carte à cocher, ou une image à choisir dans un groupe. Choisi : un cadre encre, avec une coche ou le fond de sélection.",
     "choiceTitle": "Journal",
     "choiceDescription": "Une note par jour, par mois",
-    "choiceDetails": "Ce que le choix crée, hors du libellé."
+    "choiceDetails": "Ce que le choix crée, hors du libellé.",
+    "text": "Texte",
+    "titlePage": "Titre de page : compte, note partagée, pages légales",
+    "titleScreen": "Titre d’écran : réglages, aide, activité",
+    "titleSection": "Titre de section : section, fenêtre, liste",
+    "titleGroup": "Titre de groupe : dans une section",
+    "textBody": "Texte d’interface, 14 px",
+    "textSmall": "Texte secondaire, 12 px"
   }
 }
