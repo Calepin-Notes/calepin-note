@@ -18,6 +18,7 @@ interface ItemProps {
   highlight?: HighlightTerms | null
   snippet?: string | null
   blinking?: boolean
+  notSynced?: boolean
   shared?: boolean
   compact?: boolean
   selectable?: boolean
@@ -376,4 +377,12 @@ test('compact: the tags and the status follow on their own line', () => {
 
   expect(wrapper.text()).toContain('Active')
   expect(wrapper.text()).toContain('idea')
+})
+
+test.each([false, true])('says the server refused the note (compact: %s)', (compact) => {
+  const refused = mountItem({ notSynced: true, compact })
+  const synced = mountItem({ compact })
+
+  expect(refused.get('[data-testid="not-synced-badge"]').text()).toBe('Not synced')
+  expect(synced.find('[data-testid="not-synced-badge"]').exists()).toBe(false)
 })

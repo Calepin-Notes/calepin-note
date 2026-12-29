@@ -11,6 +11,7 @@ test('shows the status and the tags', () => {
   const wrapper = mountBadges({
     status: 'active',
     tags: [tagFixture({ name: 'idea' })],
+    notSynced: false,
     conflict: false,
     shared: false,
   })
@@ -20,5 +21,13 @@ test('shows the status and the tags', () => {
 })
 
 test('shows nothing for a plain note', () => {
-  expect(mountBadges({ status: 'none', tags: [], conflict: false, shared: false }).text()).toBe('')
+  expect(
+    mountBadges({ status: 'none', tags: [], notSynced: false, conflict: false, shared: false }).text()
+  ).toBe('')
+})
+
+test('says the note is not synced when the server refused it', () => {
+  const wrapper = mountBadges({ status: 'none', tags: [], notSynced: true, conflict: false, shared: false })
+
+  expect(wrapper.text()).toBe('Not synced')
 })

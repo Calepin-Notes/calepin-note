@@ -6,6 +6,7 @@ import { useExportsStore } from '@/stores/exports'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
+import { useSyncStore } from '@/stores/sync'
 import NotebookTreeItem from './NotebookTreeItem.vue'
 
 let inboxId: string
@@ -266,4 +267,18 @@ test('disables Move up on the first sibling and Move down on the last one', asyn
       .map((item) => item.text())
   expect(await disabledOf(first, 'Inbox')).toEqual(['Move up'])
   expect(await disabledOf(last, 'Work')).toEqual(['Move down'])
+})
+
+test('marks a notebook the server refused, in its name too, and only that one', async () => {
+  useSyncStore().failures = [{ entity: 'notebooks', id: workId, reason: 'invalid', name: 'Work' }]
+
+  const refused = mountItem(workId)
+  const synced = mountItem(inboxId)
+
+  const badge = refused.get('[data-testid="not-synced-badge"]')
+  expect(badge.text()).toBe('Not synced')
+  expect(refused.get('[role="treeitem"]').attributes('aria-labelledby')?.split(' ')).toContain(
+    badge.attributes('id')
+  )
+  expect(synced.find('[data-testid="not-synced-badge"]').exists()).toBe(false)
 })

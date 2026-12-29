@@ -6,7 +6,9 @@ import { sameView } from '@/helpers/note_filters'
 import { countTagUses } from '@/helpers/tags'
 import { useNavigationStore } from '@/stores/navigation'
 import { usePaletteStore } from '@/stores/palette'
+import { useSyncStore } from '@/stores/sync'
 import { useTagsStore } from '@/stores/tags'
+import NotSyncedBadge from '@/components/app/NotSyncedBadge.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BaseMenu from '@/components/base/BaseMenu.vue'
 import { useCopy } from '@/composables/useCopy'
@@ -20,6 +22,7 @@ const { t } = useI18n()
 const navigation = useNavigationStore()
 const tags = useTagsStore()
 const palette = usePaletteStore()
+const sync = useSyncStore()
 const { copyId } = useCopy()
 const editedTagId = ref<string | null>(null)
 const dialogOpen = ref(false)
@@ -85,6 +88,7 @@ const actions: Record<string, (id: string) => void> = {
           @select="navigation.show({ kind: 'tag', id: tag.id })"
         >
           <template #icon><PastelTile :color="tag.color" size="dot" /></template>
+          <template #badge><NotSyncedBadge v-if="sync.isRefused('tags', tag.id)" icon-only /></template>
           <template #after>
             <BaseMenu
               :label="t('notes.tag.actions', { name: tag.name })"

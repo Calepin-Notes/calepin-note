@@ -63,6 +63,7 @@
       "retry": "Réessayer"
     },
     "failures": {
+      "badge": "Non synchronisé",
       "count": "Aucun élément non synchronisé | {n} élément n'a pas pu être synchronisé | {n} éléments n'ont pas pu être synchronisés",
       "explanation": "Le serveur les a refusés : ils restent sur cet appareil uniquement. Les modifier les renvoie.",
       "kinds": {

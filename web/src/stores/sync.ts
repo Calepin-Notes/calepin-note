@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import { liveQuery, type Subscription } from 'dexie'
-import { formatDayStamp, type Note } from '@calepin/shared'
+import { formatDayStamp, type Note, type SyncEntity } from '@calepin/shared'
 import { syncTransportFor } from '@/api/sync'
 import type { ConflictEntry, LocalDatabase } from '@/db/database'
 import { useLocalDatabase } from '@/db/session'
@@ -115,6 +115,7 @@ export const useSyncStore = defineStore('sync', () => {
   const conflicts = shallowRef<ConflictEntry[]>([])
   /** Entities the server refused, kept on this device only. */
   const failures = shallowRef<SyncFailureItem[]>([])
+  const failureKeys = computed(() => new Set(failures.value.map((item) => `${item.entity}:${item.id}`)))
   let engine: SyncEngine | null = null
   let db: LocalDatabase | null = null
   let subscriptions: Subscription[] = []
@@ -136,6 +137,11 @@ export const useSyncStore = defineStore('sync', () => {
   const conflictCount = computed(() => conflicts.value.length)
   /** Copy note id → conflict (badge in the list, banner in the note). */
   const conflictByCopyId = computed(() => new Map(conflicts.value.map((entry) => [entry.copy_id, entry])))
+
+  /** Whether the server refused this entity: it is on this device only (badge of the list and the sidebar). */
+  function isRefused(entity: SyncEntity, id: string): boolean {
+    return failureKeys.value.has(`${entity}:${id}`)
+  }
 
   function watchLocalState(opened: LocalDatabase): void {
     subscriptions = [
@@ -242,6 +248,7 @@ export const useSyncStore = defineStore('sync', () => {
     conflicts,
     conflictByCopyId,
     failures,
+    isRefused,
     errorReason,
     lastSyncedAt,
     start,
