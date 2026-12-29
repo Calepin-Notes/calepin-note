@@ -83,6 +83,8 @@ function expectedNumbers(lines: readonly string[]): Map<number, number> {
       counters.reset()
       continue
     }
+    // A blank line ends no list: the next line's indentation tells.
+    if (text.trim() === '') continue
     // The opening fence tells where the block sits among the lists, or is on the line of an item.
     if (roles[line] === 'content' || roles[line] === 'closing') continue
     counters.closeDeeperThan(indentOf(text))
