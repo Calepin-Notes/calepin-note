@@ -32,7 +32,7 @@ async function dismiss(): Promise<void> {
   >
     <div
       v-if="whatsNew.announced"
-      class="pointer-events-auto flex max-w-sm items-start gap-2 rounded-card border border-line bg-page py-2 pr-1 pl-3 text-ui text-ink shadow-float"
+      class="pointer-events-auto flex max-w-sm items-start gap-2 rounded-card border border-line bg-page py-2 pr-1 pl-3 text-sm text-ink shadow-float"
     >
       <Sparkles class="mt-1 size-4 shrink-0 text-accent-strong" aria-hidden="true" />
       <div class="flex min-w-0 flex-col items-start gap-2 py-0.5">

@@ -36,7 +36,7 @@ const usageText = computed(() =>
 <template>
   <SettingsSection :title="t('settings.storage.title')" :description="t('settings.storage.description')">
     <div data-testid="storage-persistence">
-      <h3 class="text-sm font-semibold text-ink">{{ t('settings.storage.persistence.label') }}</h3>
+      <h3 class="text-title-group text-ink">{{ t('settings.storage.persistence.label') }}</h3>
       <p v-if="state === null" class="mt-1 text-sm text-ink-soft">{{ t('common.loading') }}</p>
       <template v-else>
         <p
@@ -67,13 +67,13 @@ const usageText = computed(() =>
       </template>
     </div>
     <div>
-      <h3 class="text-sm font-semibold text-ink">{{ t('settings.storage.usage.label') }}</h3>
+      <h3 class="text-title-group text-ink">{{ t('settings.storage.usage.label') }}</h3>
       <p class="mt-1 font-mono text-sm text-ink-soft" data-testid="storage-usage">
         {{ state === null ? t('common.loading') : usageText }}
       </p>
     </div>
     <div>
-      <h3 class="text-sm font-semibold text-ink">{{ t('settings.storage.export.label') }}</h3>
+      <h3 class="text-title-group text-ink">{{ t('settings.storage.export.label') }}</h3>
       <p class="mt-1 max-w-prose text-sm text-ink-soft">{{ t('settings.storage.export.help') }}</p>
       <div class="mt-3">
         <ExportAllButton />

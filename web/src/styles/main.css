@@ -7,6 +7,25 @@
  */
 @theme {
   --shadow-float: 0 2px 4px rgb(0 0 0 / 12%), 0 2px 10px rgb(0 0 0 / 8%);
+
+  /*
+   * Title levels (brand brief §5), each with its line height and weight:
+   * `text-title-page` for the pages outside the app (account, shared note,
+   * legal), `text-title-screen` for a screen of the app, `text-title-section`
+   * for a section or a window, `text-title-group` inside a section.
+   */
+  --text-title-page: 2rem;
+  --text-title-page--line-height: 1.25;
+  --text-title-page--font-weight: 800;
+  --text-title-screen: 1.125rem;
+  --text-title-screen--line-height: calc(1.75 / 1.125);
+  --text-title-screen--font-weight: 800;
+  --text-title-section: 1rem;
+  --text-title-section--line-height: 1.5;
+  --text-title-section--font-weight: 800;
+  --text-title-group: var(--text-sm);
+  --text-title-group--line-height: var(--text-sm--line-height);
+  --text-title-group--font-weight: 800;
 }
 
 @layer base {
@@ -19,8 +38,8 @@
 
   /* On body, not html: rem stays 16px, so sizes and touch targets keep their scale. */
   body {
-    font-size: var(--text-ui);
-    line-height: var(--leading-ui);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
   }
 
   /*
@@ -41,7 +60,6 @@
     select,
     textarea,
     .cm-editor {
-      --text-ui: 1rem;
       --text-sm: 1rem;
       --text-xs: 1rem;
       font-size: 1rem;
@@ -50,9 +68,10 @@
 
   h1,
   h2,
-  h3 {
+  h3,
+  h4 {
     font-family: var(--font-display);
-    font-weight: 600;
+    font-weight: 800;
   }
 
   /* Opaque accent-strong: 3:1 at least on page, surface, surface-muted and selected in every theme. */

@@ -29,7 +29,7 @@ useAnchorScroll('shortcuts', root)
       </div>
       <p v-if="groups.length === 0" class="text-sm text-ink-soft">{{ t('common.noMatch') }}</p>
       <section v-for="group in groups" :key="group.context" :aria-labelledby="`shortcuts-${group.context}`">
-        <h3 :id="`shortcuts-${group.context}`" class="text-sm font-semibold text-ink">
+        <h3 :id="`shortcuts-${group.context}`" class="text-title-group text-ink">
           {{ t(`shortcuts.contexts.${group.context}`) }}
         </h3>
         <p class="text-sm text-ink-soft">{{ t(`shortcuts.contextHelp.${group.context}`) }}</p>

@@ -38,6 +38,19 @@ test('opens the local database, syncs it and gives it its default notebook', asy
   await eventually(() => expect(useNotebooksStore().defaultNotebook).not.toBeNull())
 })
 
+test('an opening overtaken by a close starts nothing more, and is no failure', async () => {
+  const startSync = vi.spyOn(useSyncStore(), 'start')
+  const { result } = withSetup(useLocalSession)
+
+  const opening = result.open()
+  await result.close()
+  await opening
+
+  expect(startSync).not.toHaveBeenCalled()
+  expect(result.loadFailed.value).toBe(false)
+  expect(useLibraryStore().ready).toBe(false)
+})
+
 test('does nothing signed out', async () => {
   useAuthStore().user = null
   const { result } = withSetup(useLocalSession)

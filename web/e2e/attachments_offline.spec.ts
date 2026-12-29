@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { attachmentStatus, expectImageShown, pastePng } from './image'
 import { signIn, signUp } from './session'
+import { expectPushed } from './synced'
 
 /**
  * Images pasted while offline (SPEC §8, phase 9): stored on the device and
@@ -50,7 +51,7 @@ test('an image pasted offline is shown, survives a reload, uploads once online a
   await panel(page).getByRole('textbox', { name: 'Title' }).fill(title)
   await expect(noteList(page).getByRole('button', { name: title })).toBeVisible()
   await expect(panel(page)).toHaveAttribute('data-saved', 'true')
-  await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+  await expectPushed(page)
 
   await context.setOffline(true)
   await expect(syncState(page)).toHaveText('Offline', syncTimeout)
