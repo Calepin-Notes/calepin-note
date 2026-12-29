@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
+import { brand } from '@calepin/shared/brand'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { useNoteWindow } from '@/composables/useNoteWindow'
 import { useAuthStore } from '@/stores/auth'
@@ -33,14 +34,17 @@ useTrashStore().keepsNoteOpen = true
     <header class="flex items-center justify-end gap-3 border-b border-line bg-page px-3 py-1">
       <SyncIndicator />
     </header>
-    <LibraryLoadError v-if="loadFailed || library.failed" class="m-3" :pending="retrying" @retry="retry" />
-    <p v-else-if="!library.ready" class="m-3 text-ink-soft">{{ t('common.loading') }}</p>
     <main
-      v-else
+      v-if="library.ready && !loadFailed && !library.failed"
       :aria-label="t('notes.editor.label')"
       class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 px-3 py-2 md:px-4"
     >
       <NotePanel />
+    </main>
+    <main v-else class="m-3">
+      <h1 class="sr-only">{{ brand.name }}</h1>
+      <LibraryLoadError v-if="loadFailed || library.failed" :pending="retrying" @retry="retry" />
+      <p v-else class="text-ink-soft">{{ t('common.loading') }}</p>
     </main>
     <TemplatePicker />
     <SyncProblemAlert @reconnect="reconnect" />
