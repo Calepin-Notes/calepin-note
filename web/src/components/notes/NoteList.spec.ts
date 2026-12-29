@@ -341,7 +341,7 @@ test('says the search is running, not that nothing matches, while the index is r
   await eventually(() => expect(wrapper.findAll('[data-testid="note-item"]')).toHaveLength(1))
 })
 
-test('New note opens the template picker instead of creating a note when templates exist', async () => {
+test('New note creates an empty note at once, even when templates exist', async () => {
   const templates = useTemplatesStore()
   await templates.create('Daily', '# Day')
   await eventually(() => expect(templates.all).toHaveLength(1))
@@ -352,8 +352,8 @@ test('New note opens the template picker instead of creating a note when templat
 
   await newNote?.trigger('click')
 
-  expect([templates.pickerOpen, templates.pickerOffersBlank]).toEqual([true, true])
-  expect(useNotesStore().all).toEqual([])
+  await eventually(() => expect(useNotesStore().all).toMatchObject([{ title: '', excerpt: '' }]))
+  expect(templates.pickerOpen).toBe(false)
 })
 
 test('marks the notes that have an active public link, and only those', async () => {

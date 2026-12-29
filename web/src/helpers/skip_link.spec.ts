@@ -1,5 +1,5 @@
 import { afterEach, expect, test } from 'vitest'
-import { focusMainContent, mainContentColumn, mainContentId } from './skip_link'
+import { focusMainContent, focusMainIfLost, mainContentColumn, mainContentId } from './skip_link'
 
 afterEach(() => document.body.replaceChildren())
 
@@ -24,6 +24,19 @@ test('reports a page without main content', () => {
   document.body.innerHTML = '<p>nothing</p>'
 
   expect(focusMainContent()).toBe(false)
+})
+
+test('takes the focus only when it was lost', () => {
+  document.body.innerHTML = '<main>content</main><button>kept</button>'
+  const button = document.querySelector('button')
+  button?.focus()
+
+  focusMainIfLost()
+  expect(document.activeElement).toBe(button)
+
+  button?.remove()
+  focusMainIfLost()
+  expect(document.activeElement?.tagName).toBe('MAIN')
 })
 
 test('jumps to the step shown on a phone', () => {

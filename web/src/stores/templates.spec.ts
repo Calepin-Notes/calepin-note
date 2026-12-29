@@ -209,16 +209,16 @@ test('saves a note as a template, naming an untitled one', async () => {
   expect(await templates.createFromNote('missing', 'Untitled')).toBeNull()
 })
 
-test('opens the picker with or without the blank note, and forgets it on close', () => {
+test('opens the picker on the gallery when asked, and forgets it on close', () => {
   const templates = useTemplatesStore()
 
   templates.openPicker()
-  expect(templates.pickerOffersBlank).toBe(false)
-  templates.openPicker(null, { offersBlank: true })
-  expect([templates.pickerOpen, templates.pickerOffersBlank]).toEqual([true, true])
+  expect(templates.pickerStartsOnGallery).toBe(false)
+  templates.openPicker(null, { startsOnGallery: true })
+  expect([templates.pickerOpen, templates.pickerStartsOnGallery]).toEqual([true, true])
   templates.closePicker()
 
-  expect([templates.pickerOpen, templates.pickerOffersBlank]).toEqual([false, false])
+  expect([templates.pickerOpen, templates.pickerStartsOnGallery]).toEqual([false, false])
 })
 
 test('a template created by hand has no gallery key', async () => {

@@ -3,9 +3,10 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { TwoFactorProtectedInput } from '@calepin/shared'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { useAskAgain } from '@/composables/useAskAgain'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useTwoFactorCode } from '@/composables/useTwoFactorCode'
-import { isPasswordRefused, securityErrorKey } from '@/helpers/two_factor'
+import { securityErrorKey } from '@/helpers/two_factor'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
@@ -35,7 +36,8 @@ interface Props {
 const props = defineProps<Props>()
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
-const { pending, errorKey, fieldErrors, submit } = useFormSubmit()
+const submission = useFormSubmit()
+const { pending, errorKey, fieldErrors, submit } = submission
 const fieldError = useFieldErrors(fieldErrors)
 const code = useTwoFactorCode()
 const { mode: codeMode, text: codeText } = code
@@ -58,12 +60,11 @@ watch(open, (isOpen) => {
   fieldErrors.value = {}
 })
 
-/** After a refusal, the focus is in the field to correct, its text selected. */
-function askAgain(): void {
-  if (!isPasswordRefused(errorKey.value, fieldErrors.value)) return codeField.value?.askAgain()
-  passwordField.value?.focus()
-  passwordField.value?.select()
-}
+const askAgain = useAskAgain(submission, {
+  fields: { password: passwordField, code: codeField },
+  codes: { E_INVALID_CREDENTIALS: 'password' },
+  otherwise: 'code',
+})
 
 async function run() {
   const body = code.input.value

@@ -284,6 +284,8 @@
       border-collapse: collapse;
       display: block;
       overflow-x: auto;
+      /* The note cuts any word to fit; here it would shrink the columns to a few letters. */
+      overflow-wrap: break-word;
     }
     & th,
     & td {

@@ -28,9 +28,8 @@ const gallery = [
 const ids = (result: ReturnType<typeof templateChoices>) =>
   result.groups.map((group) => [group.id, group.choices.map((choice) => choice.id)])
 
-test('offers the blank note, the user templates, then the gallery by theme', () => {
+test('offers the user templates, then the gallery by theme', () => {
   const result = templateChoices({
-    blankTitle: 'Blank note',
     templates: mine,
     gallery,
     query: '',
@@ -38,13 +37,12 @@ test('offers the blank note, the user templates, then the gallery by theme', () 
   })
 
   expect(ids(result)).toEqual([
-    ['own', ['blank', 't1', 't2']],
+    ['own', ['t1', 't2']],
     ['gallery-work', ['catalog:meeting-notes']],
     ['gallery-dev', ['catalog:bug']],
     ['gallery-life', ['catalog:recipe']],
   ])
   expect(result.flat.map((choice) => choice.id)).toEqual([
-    'blank',
     't1',
     't2',
     'catalog:meeting-notes',
@@ -54,7 +52,7 @@ test('offers the blank note, the user templates, then the gallery by theme', () 
 })
 
 test('the search covers the user templates and the gallery, groups without match dropped', () => {
-  const result = templateChoices({ blankTitle: null, templates: mine, gallery, query: 'meet', themeLabel })
+  const result = templateChoices({ templates: mine, gallery, query: 'meet', themeLabel })
 
   expect(ids(result)).toEqual([
     ['own', ['t2']],
@@ -63,20 +61,20 @@ test('the search covers the user templates and the gallery, groups without match
 })
 
 test('without gallery entries, only the user templates are offered', () => {
-  const result = templateChoices({ blankTitle: null, templates: mine, gallery: [], query: '', themeLabel })
+  const result = templateChoices({ templates: mine, gallery: [], query: '', themeLabel })
 
   expect(ids(result)).toEqual([['own', ['t1', 't2']]])
 })
 
 test('without user templates, the gallery comes first', () => {
-  const result = templateChoices({ blankTitle: null, templates: [], gallery, query: 'rec', themeLabel })
+  const result = templateChoices({ templates: [], gallery, query: 'rec', themeLabel })
 
   expect(result.flat.map((choice) => choice.kind)).toEqual(['catalog'])
   expect(result.flat[0]?.kind === 'catalog' && result.flat[0].entry.key).toBe('recipe')
 })
 
 test('nothing to offer gives no group', () => {
-  expect(templateChoices({ blankTitle: null, templates: [], gallery: [], query: '', themeLabel })).toEqual({
+  expect(templateChoices({ templates: [], gallery: [], query: '', themeLabel })).toEqual({
     groups: [],
     flat: [],
   })
@@ -84,14 +82,12 @@ test('nothing to offer gives no group', () => {
 
 test('a gallery entry is also found by the words of its description or theme name', () => {
   const byDescription = templateChoices({
-    blankTitle: null,
     templates: mine,
     gallery,
     query: 'ingredients',
     themeLabel,
   })
   const byTheme = templateChoices({
-    blankTitle: null,
     templates: mine,
     gallery,
     query: 'everyday',
@@ -109,7 +105,6 @@ test('title matches come before the entries found by their description', () => {
   ]
 
   const result = templateChoices({
-    blankTitle: null,
     templates: [],
     gallery: withDescription,
     query: 'call',
