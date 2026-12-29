@@ -208,6 +208,22 @@ test('export a note as Markdown and as standalone HTML', async ({ page }) => {
   await opened.close()
 })
 
+test('a note that starts with its own title exports it once as HTML', async ({ page }) => {
+  const title = `Weekly plan ${unique()}`
+  await createNote(page, title, `# ${title}\n\nShip it`)
+  await page.reload()
+  await page.getByTestId('note-list').getByRole('button', { name: title }).click()
+  await panel(page).getByRole('button', { name: 'Note actions' }).click()
+
+  const html = await downloadOf(page, () => page.getByRole('menuitem', { name: 'Export as HTML' }).click())
+
+  const { opened } = await openExportedFile(page.context().browser(), html)
+  await expect(opened).toHaveTitle(title)
+  await expect(opened.getByRole('heading', { name: title })).toHaveCount(1)
+  await expect(opened.getByText('Ship it')).toBeVisible()
+  await opened.close()
+})
+
 /**
  * Opens a downloaded HTML file from disk in a fresh page, recording every
  * Content Security Policy violation and every dialog (a script that ran).

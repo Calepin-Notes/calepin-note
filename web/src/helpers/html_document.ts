@@ -53,6 +53,21 @@ export function exportStylesheet(): string {
   ].join('\n')
 }
 
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+/**
+ * Whether a rendered body starts with the title as its own `#` heading,
+ * formatting and kind of white space aside: the title is not repeated then.
+ */
+export function startsWithTitle(body: string, title: string): boolean {
+  const template = document.createElement('template')
+  template.innerHTML = body
+  const first = [...template.content.childNodes].find(
+    (node) => node instanceof Element || (node instanceof Text && node.data.trim() !== '')
+  )
+  return first?.nodeName === 'H1' && oneLine(first.textContent ?? '') === oneLine(title)
+}
+
 /**
  * The whole document. The title is escaped; the body is inserted as is (it
  * comes out of the preview's sanitizer).
@@ -72,7 +87,7 @@ export function htmlDocument(input: HtmlDocumentInput): string {
     '</head>',
     '<body>',
     '<article>',
-    `<h1>${title}</h1>`,
+    ...(startsWithTitle(input.body, input.title) ? [] : [`<h1>${title}</h1>`]),
     input.body,
     '</article>',
     '</body>',

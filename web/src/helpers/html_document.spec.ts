@@ -1,6 +1,11 @@
 import { expect, test } from 'vitest'
 import { alertTokens, brand, codePalettes, colors, contrastRatio, lightColors } from '@calepin/shared'
-import { EXPORT_CONTENT_SECURITY_POLICY, exportStylesheet, htmlDocument } from './html_document'
+import {
+  EXPORT_CONTENT_SECURITY_POLICY,
+  exportStylesheet,
+  htmlDocument,
+  startsWithTitle,
+} from './html_document'
 
 const input = { title: 'Plan <Q3> & "more"', lang: 'fr', body: '<p>Hello</p>' }
 
@@ -16,6 +21,29 @@ test('inserts the rendered body inside the article', () => {
   expect(htmlDocument(input)).toContain(
     '<article>\n<h1>Plan &lt;Q3&gt; &amp; &quot;more&quot;</h1>\n<p>Hello</p>\n</article>'
   )
+})
+
+test('does not repeat a title the body starts with', () => {
+  const body = '<h1 id="user-content-plan">Plan</h1>\n<p>Hello</p>'
+  const html = htmlDocument({ ...input, title: 'Plan', body })
+
+  expect(html).toContain('<title>Plan</title>')
+  expect(html).toContain(`<article>\n${body}\n</article>`)
+  expect(html.match(/<h1/g)).toHaveLength(1)
+})
+
+test('recognizes the title whatever its formatting, white space and entities', () => {
+  expect(startsWithTitle('<h1>The <strong>big</strong>\nplan</h1>', ' The big  plan ')).toBe(true)
+  expect(startsWithTitle('\n<!-- draft -->\n<h1>A &amp; B</h1>', 'A & B')).toBe(true)
+})
+
+test('keeps the title above any other start', () => {
+  expect(startsWithTitle('<h1>Another plan</h1>', 'Plan')).toBe(false)
+  expect(startsWithTitle('<h2>Plan</h2>', 'Plan')).toBe(false)
+  expect(startsWithTitle('<p>Intro</p><h1>Plan</h1>', 'Plan')).toBe(false)
+  expect(startsWithTitle('Intro <h1>Plan</h1>', 'Plan')).toBe(false)
+  expect(startsWithTitle('<p><img src="x.png" alt=""></p><h1>Plan</h1>', 'Plan')).toBe(false)
+  expect(startsWithTitle('', 'Plan')).toBe(false)
 })
 
 test('names the product as the generator, from brand.ts', () => {
