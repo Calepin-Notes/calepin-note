@@ -92,6 +92,8 @@
         "cancel": "Cancel",
         "edit": "Edit {name}",
         "remove": "Delete {name}",
+        "removeTitle": "Delete this prompt?",
+        "removeBody": "“{name}” will be deleted from this device.",
         "full": "You have reached the limit of {count} prompts."
       }
     }
