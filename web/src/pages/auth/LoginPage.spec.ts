@@ -161,6 +161,7 @@ test('shows wrong credentials on the password step', async () => {
   await submitPassword(wrapper)
 
   expect(wrapper.get('[role="alert"]').text()).toBe('Incorrect email or password.')
+  expect(document.activeElement).toBe(wrapper.get('input[type="password"]').element)
   expect(wrapper.find('[data-testid="two-factor-step"]').exists()).toBe(false)
   wrapper.unmount()
 })

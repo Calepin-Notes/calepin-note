@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { accountDeletionErrorCodes, twoFactorErrorCodes } from '@calepin/shared'
 import { useRoute, useRouter } from 'vue-router'
 import { type SignInOutcome, useAuthStore } from '@/stores/auth'
+import { useAskAgain } from '@/composables/useAskAgain'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 import { safeRedirect } from '@/helpers/redirect'
@@ -22,8 +23,15 @@ const { t } = useI18n()
 const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
-const { pending, errorKey, fieldErrors, submit } = useFormSubmit()
+const submission = useFormSubmit()
+const { pending, errorKey, fieldErrors, submit } = submission
 const fieldError = useFieldErrors(fieldErrors)
+const emailField = ref<InstanceType<typeof BaseTextField> | null>(null)
+const passwordField = ref<InstanceType<typeof BaseTextField> | null>(null)
+const askAgain = useAskAgain(submission, {
+  fields: { email: emailField, password: passwordField },
+  otherwise: 'password',
+})
 
 const { format } = useDateFormat()
 
@@ -47,7 +55,7 @@ async function onSubmit() {
   const ok = await submit(async () => {
     outcome = await auth.login(form)
   })
-  if (!ok) return
+  if (!ok) return askAgain()
   if (outcome === 'signed-in') return enterApp()
   // The password did its part: it is not kept while the code is typed.
   form.password = ''
@@ -102,6 +110,7 @@ function restoreExpired() {
       </BaseAlert>
       <AuthFormError :message-key="errorKey" />
       <BaseTextField
+        ref="emailField"
         v-model="form.email"
         :label="t('auth.fields.email')"
         type="email"
@@ -110,6 +119,7 @@ function restoreExpired() {
         :error="fieldError('email')"
       />
       <BaseTextField
+        ref="passwordField"
         v-model="form.password"
         :label="t('auth.fields.password')"
         type="password"

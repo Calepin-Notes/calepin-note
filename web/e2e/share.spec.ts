@@ -1,7 +1,9 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { violations } from './axe'
+import { brand } from '@calepin/shared/brand'
 import { attachmentStatus, expectImageShown, pastePng } from './image'
 import { signIn, signUp } from './session'
+import { cutWords } from './text_lines'
 
 /**
  * Sharing a note by public link (SPEC §8.8): the owner creates and revokes
@@ -98,7 +100,12 @@ test('shares a note by a public link that a visitor without session can read, th
   await expect(publicBody(visitor).locator('strong')).toHaveText('important')
   await expect(publicBody(visitor).getByRole('checkbox')).toBeDisabled()
   await expect(visitor.getByText(/Last updated on/)).toBeVisible()
-  await expect(visitor).toHaveTitle('Trip plan')
+  await expect(visitor).toHaveTitle(`Trip plan · ${brand.name}`)
+  // Read at 16 px here; the app keeps its own size.
+  await expect(publicBody(visitor).locator('p').first()).toHaveCSS('font-size', '16px')
+  await expect(
+    visitor.getByRole('contentinfo').getByRole('link', { name: `Shared with ${brand.name}` })
+  ).toHaveAttribute('href', `https://${brand.domain}/`)
   await expect(visitor.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex, nofollow')
   // No app chrome, no account data.
   await expect(visitor.getByTestId('account-menu')).toHaveCount(0)
@@ -240,6 +247,52 @@ test('the public page keeps the title, the date and the body in one column, on a
   await visitor.context().close()
 })
 
+/** The words of the table are whole, and it scrolls inside a page that does not. */
+async function expectTableScrollsWhole(page: Page, table: Locator): Promise<void> {
+  await expect(table).toBeVisible()
+  expect(await cutWords(table.locator('th, td'))).toEqual([])
+  expect(await table.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeGreaterThan(0)
+  await table.evaluate((element) => element.scrollTo({ left: 40 }))
+  expect(await table.evaluate((element) => element.scrollLeft)).toBe(40)
+  expect(await pageWidth(page)).toBe(390)
+}
+
+test('on a phone, the words of a table stay whole and it scrolls in place, in the app and on the public page', async ({
+  browser,
+}) => {
+  const page = await openSignedIn(browser)
+  const columns = [' a long column |', ' --- |', ' some words |'].map((cell) => `|${cell.repeat(6)}`)
+  const address = `https://example.test/${'path'.repeat(20)}`
+  await createNote(
+    page,
+    'Tables',
+    `${columns.join('\n')}\n\n| Name | Address |\n| --- | --- |\n| Docs | ${address} |\n\nOutside: ${address}\n`
+  )
+  const url = await share(page)
+  await shareDialog(page).getByRole('button', { name: 'Close' }).click()
+
+  // A phone shows one level at a time: the notes, then the note.
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: /^All notes/ }).click()
+  await noteList(page).getByRole('button', { name: 'Tables' }).click()
+  await panel(page).getByRole('button', { name: 'Preview', exact: true }).click()
+  const visitor = await openAsVisitor(browser, url)
+  await visitor.setViewportSize({ width: 390, height: 844 })
+
+  for (const [shown, body] of [
+    [page, panel(page).getByTestId('note-preview')],
+    [visitor, publicBody(visitor)],
+  ] as const) {
+    await expect(body.getByRole('table')).toHaveCount(2)
+    await expectTableScrollsWhole(shown, body.getByRole('table').first())
+    await expectTableScrollsWhole(shown, body.getByRole('table').last())
+    // Outside a table, an address without a space is still cut into lines.
+    expect(await cutWords(body.locator('p').last())).toEqual([address])
+  }
+  await page.context().close()
+  await visitor.context().close()
+})
+
 test('the public page opens in English, keeps the language chosen and can be retried after a network error', async ({
   browser,
 }) => {
@@ -269,6 +322,10 @@ test('the public page opens in English, keeps the language chosen and can be ret
   await visitor.reload()
   await expect(visitor.getByText(/Dernière mise à jour/)).toBeVisible()
   await expect(visitor.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect(visitor.getByRole('contentinfo').getByRole('link')).toHaveAttribute(
+    'href',
+    `https://${brand.domain}/fr/`
+  )
   await context.close()
 })
 

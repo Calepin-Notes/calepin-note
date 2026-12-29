@@ -39,8 +39,6 @@ export const useTemplatesStore = defineStore('templates', () => {
   const pickerOpen = ref(false)
   /** Empty note the picker fills; `null`: the chosen template creates a note. */
   const pickerNoteId = ref<string | null>(null)
-  /** The picker also offers a blank note, as its first choice (the "New note" button). */
-  const pickerOffersBlank = ref(false)
   /** The picker opens on the first gallery entry (the "New note" menu's gallery item). */
   const pickerStartsOnGallery = ref(false)
   /** Message the picker opens with: why a template chosen elsewhere (the "New note" menu) was not used. */
@@ -59,20 +57,14 @@ export const useTemplatesStore = defineStore('templates', () => {
 
   /**
    * Opens the template picker, to fill the empty note `noteId` or, without
-   * it, to create a new note; `offersBlank` adds the blank note to the choices,
-   * `startsOnGallery` highlights the first gallery entry, `errorKey` is the
-   * message it opens with.
+   * it, to create a new note; `startsOnGallery` highlights the first gallery
+   * entry, `errorKey` is the message it opens with.
    */
   function openPicker(
     noteId: string | null = null,
-    {
-      offersBlank = false,
-      startsOnGallery = false,
-      errorKey = null,
-    }: { offersBlank?: boolean; startsOnGallery?: boolean; errorKey?: string | null } = {}
+    { startsOnGallery = false, errorKey = null }: { startsOnGallery?: boolean; errorKey?: string | null } = {}
   ): void {
     pickerNoteId.value = noteId
-    pickerOffersBlank.value = offersBlank
     pickerStartsOnGallery.value = startsOnGallery
     pickerErrorKey.value = errorKey
     pickerOpen.value = true
@@ -81,7 +73,6 @@ export const useTemplatesStore = defineStore('templates', () => {
   function closePicker(): void {
     pickerOpen.value = false
     pickerNoteId.value = null
-    pickerOffersBlank.value = false
     pickerStartsOnGallery.value = false
     pickerErrorKey.value = null
   }
@@ -257,7 +248,6 @@ export const useTemplatesStore = defineStore('templates', () => {
     byId,
     pickerOpen,
     pickerNoteId,
-    pickerOffersBlank,
     pickerStartsOnGallery,
     pickerErrorKey,
     galleryRequest,

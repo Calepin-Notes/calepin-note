@@ -10,7 +10,7 @@ import { useNavigationStore } from '@/stores/navigation'
  * notebooks are read from the device: a tap would do nothing.
  */
 const { t } = useI18n()
-const { newNote } = useNoteActions()
+const { createNote } = useNoteActions()
 const navigation = useNavigationStore()
 </script>
 
@@ -23,7 +23,7 @@ const navigation = useNavigationStore()
     :title="t('notes.list.newNote')"
     data-testid="new-note"
     data-tour="new-note"
-    @click="newNote"
+    @click="createNote"
   >
     <SquarePen class="size-6" aria-hidden="true" />
   </button>

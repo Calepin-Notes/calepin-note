@@ -3,6 +3,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { twoFactorErrorCodes, type TwoFactorSetupResponse } from '@calepin/shared'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { useAskAgain } from '@/composables/useAskAgain'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useTwoFactorCode } from '@/composables/useTwoFactorCode'
 import { securityErrorKey } from '@/helpers/two_factor'
@@ -31,7 +32,8 @@ interface Props {
 const props = defineProps<Props>()
 const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
-const { pending, errorKey, fieldErrors, submit } = useFormSubmit()
+const submission = useFormSubmit()
+const { pending, errorKey, fieldErrors, submit } = submission
 const fieldError = useFieldErrors(fieldErrors)
 const code = useTwoFactorCode()
 const { mode: codeMode, text: codeText } = code
@@ -57,11 +59,16 @@ watch(open, (isOpen) => {
   fieldErrors.value = {}
 })
 
+const askPasswordAgain = useAskAgain(submission, {
+  fields: { password: passwordField },
+  otherwise: 'password',
+})
+
 async function start() {
   const ok = await submit(async () => {
     enrolment.value = await props.setup(password.value)
   })
-  if (!ok) return
+  if (!ok) return askPasswordAgain()
   password.value = ''
   await nextTick()
   codeField.value?.focus()
