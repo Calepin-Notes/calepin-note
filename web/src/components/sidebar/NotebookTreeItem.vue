@@ -11,6 +11,8 @@ import { useTreeItemFocus } from '@/composables/useTreeKeyboard'
 import { useNavigationStore } from '@/stores/navigation'
 import { useExportsStore } from '@/stores/exports'
 import { useNotebooksStore } from '@/stores/notebooks'
+import { useSyncStore } from '@/stores/sync'
+import NotSyncedBadge from '@/components/app/NotSyncedBadge.vue'
 import BaseMenu from '@/components/base/BaseMenu.vue'
 import PastelTile from '@/components/base/PastelTile.vue'
 import SidebarItem from './SidebarItem.vue'
@@ -28,6 +30,7 @@ const { t } = useI18n()
 const navigation = useNavigationStore()
 const notebooks = useNotebooksStore()
 const exports = useExportsStore()
+const sync = useSyncStore()
 const drop = useNotebookDrop(() => props.node.notebook.id)
 const tabbable = useTreeItemFocus(() => props.node.notebook.id)
 const idPrefix = useId()
@@ -37,9 +40,15 @@ const hasChildren = computed(() => props.node.children.length > 0)
 const expanded = computed(() => hasChildren.value && navigation.isExpanded(notebook.value.id))
 const count = computed(() => countInScope(notebooks.noteCounts, navigation.scopeOf(notebook.value.id)))
 const active = computed(() => sameView(navigation.view, { kind: 'notebook', id: notebook.value.id }))
-/** The tree item's name: the notebook, its default badge, its count (not its children's). */
+const refused = computed(() => sync.isRefused('notebooks', notebook.value.id))
+/** The tree item's name: the notebook, its badges (default, not synced), its count (not its children's). */
 const labelledBy = computed(() =>
-  [`${idPrefix}-label`, notebook.value.is_default ? `${idPrefix}-badge` : null, `${idPrefix}-count`]
+  [
+    `${idPrefix}-label`,
+    notebook.value.is_default ? `${idPrefix}-badge` : null,
+    refused.value ? `${idPrefix}-refused` : null,
+    `${idPrefix}-count`,
+  ]
     .filter(Boolean)
     .join(' ')
 )
@@ -113,11 +122,16 @@ const zoneClasses = { before: 'border-t-accent', after: 'border-b-accent', insid
             <component :is="notebookIconComponent(notebook.icon)" class="size-3" />
           </PastelTile>
         </template>
-        <template v-if="notebook.is_default" #badge>
-          <span class="inline-flex shrink-0 text-ink-soft" :title="t('notes.notebook.isDefault')">
+        <template #badge>
+          <span
+            v-if="notebook.is_default"
+            class="inline-flex shrink-0 text-ink-soft"
+            :title="t('notes.notebook.isDefault')"
+          >
             <BadgeCheck class="size-3.5" aria-hidden="true" />
             <span :id="`${idPrefix}-badge`" class="sr-only">{{ t('notes.notebook.isDefault') }}</span>
           </span>
+          <NotSyncedBadge v-if="refused" :id="`${idPrefix}-refused`" icon-only />
         </template>
         <template #after>
           <BaseMenu

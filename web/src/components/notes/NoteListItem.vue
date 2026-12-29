@@ -26,6 +26,8 @@ interface Props {
    * their Markdown with Option/Alt held once their bodies are read.
    */
   dragNotes: readonly DraggedNote[]
+  /** The server refused the note: it is on this device only. */
+  notSynced?: boolean
   /** The note is an unresolved conflict copy. */
   conflict?: boolean
   /** The note has an active public link. */
@@ -46,6 +48,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  notSynced: false,
   conflict: false,
   shared: false,
   highlight: null,
@@ -69,6 +72,7 @@ const title = computed(() => props.note.title.trim() || t('notes.list.untitled')
 /** A phone's row has a third line only when there is something to tell. */
 const hasMarks = computed(
   () =>
+    props.notSynced ||
     props.conflict ||
     props.shared ||
     props.note.status !== 'none' ||
@@ -160,6 +164,7 @@ function onDragStart(event: DragEvent) {
           v-if="!props.compact"
           :status="props.note.status"
           :tags="props.tags"
+          :not-synced="props.notSynced"
           :conflict="props.conflict"
           :shared="props.shared"
         />
@@ -169,6 +174,7 @@ function onDragStart(event: DragEvent) {
         <NoteBadges
           :status="props.note.status"
           :tags="props.tags"
+          :not-synced="props.notSynced"
           :conflict="props.conflict"
           :shared="props.shared"
         />

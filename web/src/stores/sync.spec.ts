@@ -205,9 +205,12 @@ test('lists entities the server refused, with their name, until they are deleted
   await eventually(() =>
     expect(sync.failures).toEqual([{ entity: 'notes', id: 'n1', reason: 'invalid', name: 'Plan' }])
   )
+  expect(sync.isRefused('notes', 'n1')).toBe(true)
+  expect(sync.isRefused('tags', 'n1')).toBe(false)
   await db.notes.put({ ...note, deleted_at: now })
 
   await eventually(() => expect(sync.failures).toEqual([]))
+  expect(sync.isRefused('notes', 'n1')).toBe(false)
 })
 
 test('a cycle after writes waits for the running one, then runs a new one', async () => {

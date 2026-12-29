@@ -63,6 +63,7 @@
       "retry": "Try again"
     },
     "failures": {
+      "badge": "Not synced",
       "count": "No items could not be synced | {n} item could not be synced | {n} items could not be synced",
       "explanation": "The server refused them: they stay on this device only. Editing them sends them again.",
       "kinds": {

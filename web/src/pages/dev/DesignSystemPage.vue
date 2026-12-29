@@ -45,6 +45,7 @@ import BaseSearchField from '@/components/base/BaseSearchField.vue'
 import BaseSearchSelect from '@/components/base/BaseSearchSelect.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import PastelTile from '@/components/base/PastelTile.vue'
+import NotSyncedBadge from '@/components/app/NotSyncedBadge.vue'
 import ConflictBadge from '@/components/notes/ConflictBadge.vue'
 import NoteStatusBadge from '@/components/notes/NoteStatusBadge.vue'
 import TagChip from '@/components/notes/TagChip.vue'
@@ -304,6 +305,8 @@ const sampleTags = pastelTokens.map((color) =>
         <BaseBadge tone="warning" :icon="TriangleAlert">{{ t('design.badgeWarning') }}</BaseBadge>
         <NoteStatusBadge v-for="status in noteStatuses" :key="status" :status="status" />
         <ConflictBadge />
+        <NotSyncedBadge />
+        <NotSyncedBadge icon-only />
         <SharedBadge />
       </div>
     </section>

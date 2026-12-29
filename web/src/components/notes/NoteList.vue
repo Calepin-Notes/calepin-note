@@ -154,6 +154,7 @@ function dragNotesFor(id: string): DraggedNote[] {
           :selectable="selectable"
           :checked="navigation.checkedIds.has(note.id)"
           :drag-notes="dragNotesFor(note.id)"
+          :not-synced="sync.isRefused('notes', note.id)"
           :conflict="sync.conflictByCopyId.has(note.id)"
           :shared="note.trashed_at === null && shares.isShared(note.id)"
           :highlight="highlight"

@@ -5,6 +5,7 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
 import { usePaletteStore } from '@/stores/palette'
+import { useSyncStore } from '@/stores/sync'
 import { useTagsStore } from '@/stores/tags'
 import SidebarTags from './SidebarTags.vue'
 
@@ -135,4 +136,19 @@ test('is one tab stop, the menu of its row being reachable from there', async ()
 
   expect(document.activeElement).toBe(wrapper.findAll('[data-roving-id]')[1]?.element)
   expect(stops()).toEqual(['work', 'Actions for tag work'])
+})
+
+test('marks a tag the server refused, and only that one', async () => {
+  const note = await useNotesStore().create(inboxId)
+  const tags = useTagsStore()
+  await tags.addToNotes([note.id], 'ideas')
+  await tags.addToNotes([note.id], 'work')
+  await eventually(() => expect(tags.all).toHaveLength(2))
+  const refused = tags.all.find((tag) => tag.name === 'work')
+  useSyncStore().failures = [{ entity: 'tags', id: refused?.id ?? '', reason: 'invalid', name: 'work' }]
+
+  const rows = mountWithStores(SidebarTags).findAll('li')
+
+  const marked = rows.filter((row) => row.find('[data-testid="not-synced-badge"]').exists())
+  expect(marked.map((row) => row.get('.truncate').text())).toEqual(['work'])
 })
