@@ -33,12 +33,10 @@ test('switches the display mode and shows which one is active', async () => {
   const wrapper = mountHeader()
   expect(wrapper.get('button[aria-label="Editor only"]').attributes('aria-pressed')).toBe('true')
 
-  await wrapper.get('button[aria-label="Side by side (Ctrl/Cmd+P)"]').trigger('click')
+  await wrapper.get('button[aria-label="Side by side"]').trigger('click')
 
   expect(useEditorStore().mode).toBe('split')
-  expect(wrapper.get('button[aria-label="Side by side (Ctrl/Cmd+P)"]').attributes('aria-pressed')).toBe(
-    'true'
-  )
+  expect(wrapper.get('button[aria-label="Side by side"]').attributes('aria-pressed')).toBe('true')
 })
 
 test('goes back to the previously opened note', async () => {
@@ -58,11 +56,9 @@ test('goes back to the previously opened note', async () => {
 
 test('toggles distraction-free mode', async () => {
   const wrapper = mountHeader()
-  await wrapper.get('button[aria-label="Distraction-free mode (Ctrl/Cmd+Shift+D)"]').trigger('click')
+  await wrapper.get('button[aria-label="Distraction-free mode"]').trigger('click')
   expect(useEditorStore().focusMode).toBe(true)
-  expect(
-    wrapper.get('button[aria-label="Distraction-free mode (Ctrl/Cmd+Shift+D)"]').attributes('aria-pressed')
-  ).toBe('true')
+  expect(wrapper.get('button[aria-label="Distraction-free mode"]').attributes('aria-pressed')).toBe('true')
 })
 
 test('keeps the display options in the actions menu', async () => {
@@ -123,7 +119,7 @@ test('a phone keeps the preview, the outline and the actions', async () => {
   expect(wrapper.findAll('button').map((button) => button.attributes('aria-label'))).toEqual([
     'Preview',
     'Note outline',
-    'Note actions (Ctrl/Cmd+J)',
+    'Note actions',
   ])
 })
 

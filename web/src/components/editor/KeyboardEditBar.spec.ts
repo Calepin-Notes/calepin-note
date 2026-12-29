@@ -110,7 +110,7 @@ test('offers the AI assistant first when it is on', async () => {
   })
   const first = wrapper.get('[role="toolbar"][aria-label="Editing"]').findAll('button')[0]
 
-  expect(first?.attributes('aria-label')).toBe('Edit with AI (Ctrl/Cmd+Alt+A)')
+  expect(first?.attributes('aria-label')).toBe('Edit with AI')
   await first?.trigger('click')
 
   expect(wrapper.emitted('run')?.[0]?.[0]).toBe(openAssistant)
@@ -119,7 +119,7 @@ test('offers the AI assistant first when it is on', async () => {
 test('has no AI assistant button while it is off', () => {
   const wrapper = mountBar()
 
-  expect(wrapper.find('button[aria-label="Edit with AI (Ctrl/Cmd+Alt+A)"]').exists()).toBe(false)
+  expect(wrapper.find('button[aria-label="Edit with AI"]').exists()).toBe(false)
 })
 
 test('the AI assistant button is disabled without a selected passage', () => {
@@ -128,7 +128,7 @@ test('the AI assistant button is disabled without a selected passage', () => {
     global: { plugins: [testI18n()] },
   })
 
-  const button = wrapper.get('button[aria-label="Edit with AI (Ctrl/Cmd+Alt+A)"]')
+  const button = wrapper.get('button[aria-label="Edit with AI"]')
 
   expect(button.attributes('disabled')).toBeDefined()
 })

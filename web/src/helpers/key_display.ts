@@ -67,6 +67,32 @@ export function formatBinding(binding: string, apple: boolean): string[] {
   return binding.split(' ').map((chord) => formatChord(chord, apple))
 }
 
+const ariaModifiers: Record<Modifier, string> = {
+  ctrl: 'Control',
+  mod: 'Control',
+  alt: 'Alt',
+  shift: 'Shift',
+}
+
+/**
+ * A binding in the notation of `aria-keyshortcuts` (`Control+Shift+D`).
+ * `undefined` without one, and for a sequence of keys, which the attribute
+ * cannot tell.
+ */
+export function ariaKeyShortcuts(binding: string | undefined, apple: boolean): string | undefined {
+  if (!binding || binding.includes(' ')) return undefined
+  const parts = binding.split('+')
+  const names = apple ? { ...ariaModifiers, mod: 'Meta' } : ariaModifiers
+  const modifiers = parts.slice(0, -1).map((part) => names[part as Modifier] ?? part)
+  return [...modifiers, ariaKeyName(parts.at(-1) ?? '')].join('+')
+}
+
+/** Name of a key as `KeyboardEvent.key` gives it, which the attribute expects. */
+function ariaKeyName(key: string): string {
+  if (key === 'plus') return 'Plus'
+  return key.length === 1 ? key.toUpperCase() : codeMirrorKeyName(key)
+}
+
 /** `mod` is CodeMirror's `Mod-` (Cmd on Apple platforms, Ctrl elsewhere); `ctrl` its `Ctrl-`. */
 const codeMirrorModifiers: Record<Modifier, string> = {
   ctrl: 'Ctrl',

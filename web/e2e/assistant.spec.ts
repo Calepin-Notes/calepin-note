@@ -30,7 +30,7 @@ const section = (page: Page) => page.getByTestId('assistant-section')
 const ghost = (page: Page) => page.getByTestId('assistant-ghost')
 const prompt = (page: Page) => page.getByRole('dialog', { name: 'Edit the selection with AI' })
 const proposal = (page: Page) => page.getByTestId('assistant-proposal')
-const assistantButton = (page: Page) => page.getByRole('button', { name: 'Edit with AI (Ctrl/Cmd+Alt+A)' })
+const assistantButton = (page: Page) => page.getByRole('button', { name: 'Edit with AI' })
 
 const cors = {
   'access-control-allow-origin': '*',
