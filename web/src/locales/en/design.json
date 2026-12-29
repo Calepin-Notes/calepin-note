@@ -104,6 +104,18 @@
     "titleSection": "Section title: section, window, list",
     "titleGroup": "Group title: inside a section",
     "textBody": "Interface text, 14 px",
-    "textSmall": "Secondary text, 12 px"
+    "textSmall": "Secondary text, 12 px",
+    "textArea": "Text on several lines",
+    "everyTheme": "In every theme",
+    "everyThemeHint": "The same components in the twelve themes at once.",
+    "components": "Components",
+    "samples": {
+      "buttons": "Buttons",
+      "fields": "Fields",
+      "choices": "Choices",
+      "badges": "Badges",
+      "messages": "Messages",
+      "cards": "Cards"
+    }
   }
 }
