@@ -193,9 +193,65 @@ test('the skip link is the first stop and jumps past the header and the sidebar'
   await expect(skip).toBeInViewport()
   await page.keyboard.press('Enter')
 
-  await expect(page.getByTestId('list-column')).toBeFocused()
+  await expect(page.getByRole('main')).toBeFocused()
+  await expect(page.getByTestId('editor-column')).toBeFocused()
   await page.keyboard.press('Tab')
-  await expect(page.getByTestId('list-column').locator(':focus')).toHaveCount(1)
+  await expect(page.getByRole('main').locator(':focus')).toHaveCount(1)
+})
+
+/** Text of the level-1 headings of the screen, without those a note's own text renders. */
+const screenTitles = (page: Page) =>
+  page
+    .getByRole('heading', { level: 1 })
+    .and(page.locator(':not(.markdown-preview *)'))
+    .allTextContents()
+    .then((titles) => titles.map((title) => title.trim()))
+
+test('the notes screen has one main region, the note, and one title that follows it', async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  await expect(page.getByRole('main', { name: 'Note' })).toBeVisible()
+  expect(await screenTitles(page)).toEqual(['Calepin Notes'])
+  await expect(page.getByRole('region', { name: 'Note list' })).toBeVisible()
+
+  await openRichNote(page)
+  expect(await screenTitles(page)).toEqual(['Checked'])
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill('Renamed')
+  await expect.poll(() => screenTitles(page)).toEqual(['Renamed'])
+})
+
+test('a note window and a presentation have a main region, a title and no violation', async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  await expect(treeItem(page, 'Inbox')).toBeVisible()
+  await page.goto('/note-window')
+  await expect(page).toHaveURL(/\/note-window\/[0-9a-f-]+$/)
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill('Kick-off')
+  await panel(page).getByRole('textbox', { name: 'Content' }).click()
+  await page.keyboard.insertText('## Agenda\n\nBudget\n')
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+  expect(await screenTitles(page)).toEqual(['Kick-off'])
+  expect(await violations(page)).toEqual([])
+
+  await page.goto(page.url().replace('/note-window/', '/present/'))
+  await expect(page.getByTestId('presentation-slide')).toBeVisible()
+  expect(await screenTitles(page)).toEqual(['Presentation of Kick-off'])
+  expect(await violations(page)).toEqual([])
+
+  await page.goto('/present/00000000-0000-7000-8000-000000000000')
+  await expect(page.getByRole('main')).toContainText('This note no longer exists.')
+  expect(await violations(page)).toEqual([])
+})
+
+test('the live regions of the notes screen are silent at rest, but the e-mail banner', async ({ page }) => {
+  await signIn(page, email, { goto: true })
+  await openRichNote(page)
+
+  const texts = await page
+    .locator('[role="status"], [role="alert"], [aria-live]:not([aria-live="off"])')
+    .evaluateAll((regions) => regions.map((region) => region.textContent?.trim()))
+
+  expect(texts.length).toBeGreaterThan(1)
+  // The banner keeps its region: it says whether the link was sent again.
+  expect(texts.filter(Boolean)).toEqual([expect.stringContaining('Confirm your email address')])
 })
 
 test('reorders notebooks from the keyboard alone, and the order survives a reload', async ({ page }) => {
