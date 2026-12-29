@@ -70,13 +70,9 @@ async function addTag() {
   >
     <div class="flex items-center justify-between gap-2">
       <p class="font-mono text-xs font-medium">{{ t('notes.bulk.selected', ids.length) }}</p>
-      <button
-        type="button"
-        class="min-h-7 pointer-coarse:min-h-11 text-xs text-ink-soft underline"
-        @click="navigation.setAllChecked(false)"
-      >
-        {{ t('notes.bulk.clear') }}
-      </button>
+      <BaseButton variant="quiet" @click="navigation.setAllChecked(false)">{{
+        t('notes.bulk.clear')
+      }}</BaseButton>
     </div>
     <template v-if="inTrash">
       <div class="flex flex-wrap gap-2">
