@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+  alertTokens,
   brand,
   brandCssVariables,
   colors,
@@ -34,6 +35,27 @@ function mixHex(color: string, base: string, share: number): string {
     Math.round(value * share + (channels(base)[index] ?? 0) * (1 - share)),
   );
   return `#${mixed.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Distance between two colors as the eye sees them (OKLab): about 0.02 is the smallest visible step. */
+function colorDistance(first: string, second: string): number {
+  const oklab = (hex: string): number[] => {
+    const [red = 0, green = 0, blue = 0] = [1, 3, 5]
+      .map((start) => parseInt(hex.slice(start, start + 2), 16) / 255)
+      .map((part) =>
+        part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4,
+      );
+    const long = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
+    const medium = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
+    const short = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
+    return [
+      0.2104542553 * long + 0.793617785 * medium - 0.0040720468 * short,
+      1.9779984951 * long - 2.428592205 * medium + 0.4505937099 * short,
+      0.0259040371 * long + 0.7827717662 * medium - 0.808675766 * short,
+    ];
+  };
+  const other = oklab(second);
+  return Math.hypot(...oklab(first).map((part, index) => part - (other[index] ?? 0)));
 }
 
 /** Hue of a `#RRGGBB` color, in degrees. */
@@ -263,24 +285,38 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
       ...[0.45, 0.5, 0.55, 0.6].map((share) =>
         contrastRatio(palette.cocoa, mixHex(palette.sun, palette[surface], share)),
       ),
-      ...(["lavender", "mint", "sun", "coral"] as const).map((tint) =>
-        contrastRatio(palette.cocoa, mixHex(palette[tint], palette[surface], 0.18)),
+      ...Object.values(alertTokens).map((token) =>
+        contrastRatio(palette.cocoa, mixHex(palette[token], palette[surface], statusTintShare)),
       ),
     ]);
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   });
 
   test("keeps the left bar of the alerts at 3:1 on the page and on cards", () => {
-    const bars = [
-      palette.coral,
-      ...(["lavender", "mint", "sun"] as const).map((pastel) =>
-        mixHex(palette[pastel], palette.cocoa, 0.5),
-      ),
-    ];
     const ratios = (["cream", "white"] as const).flatMap((surface) =>
-      bars.map((bar) => contrastRatio(bar, palette[surface])),
+      Object.values(alertTokens).map((token) =>
+        contrastRatio(palette[token], palette[surface]),
+      ),
     );
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
+  });
+
+  // The sober palettes (Nord, Solarized) sit just above.
+  test("gives each kind of alert a color of its own", () => {
+    const bars = Object.values(alertTokens).map((token) => palette[token]);
+    const steps = bars.flatMap((bar, index) =>
+      bars.slice(index + 1).map((other) => colorDistance(bar, other)),
+    );
+    expect(steps).toHaveLength(10);
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0.06);
+  });
+
+  test("keeps the hue of the notes, blue, and of the important alerts, violet", () => {
+    // From the blue-green of Gruvbox to the pink of its purple.
+    expect(hueOf(palette.info)).toBeGreaterThanOrEqual(155);
+    expect(hueOf(palette.info)).toBeLessThanOrEqual(225);
+    expect(hueOf(palette.important)).toBeGreaterThanOrEqual(230);
+    expect(hueOf(palette.important)).toBeLessThanOrEqual(345);
   });
 
   test("keeps coral-deep at 3:1 or more on butter (icons)", () => {

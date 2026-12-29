@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, CircleAlert, CircleCheck, Pin, Settings2, TriangleAlert } from 'lucide-vue-next'
 import { noteStatuses } from '@calepin/shared'
-import { lightColors, pastelTokens, statusTokens, type ThemeToken } from '@calepin/shared/brand'
+import { alertTokens, lightColors, pastelTokens, statusTokens, type ThemeToken } from '@calepin/shared/brand'
 import BaseRadioGroup from '@/components/base/BaseRadioGroup.vue'
 import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import { buildTag } from '@/helpers/entities'
@@ -129,6 +129,19 @@ const sampleTags = pastelTokens.map((color) =>
           {{ t(`design.statusRoles.${status}`) }}
         </li>
       </ul>
+      <h3 class="font-semibold">{{ t('design.noteAlerts') }}</h3>
+      <p class="max-w-prose text-sm text-cocoa-soft">{{ t('design.noteAlertsHint') }}</p>
+      <div class="flex max-w-md flex-col gap-3">
+        <div
+          v-for="(token, kind) in alertTokens"
+          :key="kind"
+          class="markdown-alert"
+          :class="`markdown-alert-${kind}`"
+        >
+          <p class="markdown-alert-title">{{ t(`editor.alerts.${kind}`) }}</p>
+          <p class="font-mono text-xs">{{ token }}</p>
+        </div>
+      </div>
       <AppearanceSection />
     </section>
 

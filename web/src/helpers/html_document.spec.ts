@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { brand, colors, contrastRatio } from '@calepin/shared'
+import { alertTokens, brand, colors, contrastRatio, lightColors } from '@calepin/shared'
 import { EXPORT_CONTENT_SECURITY_POLICY, exportStylesheet, htmlDocument } from './html_document'
 
 const input = { title: 'Plan <Q3> & "more"', lang: 'fr', body: '<p>Hello</p>' }
@@ -27,8 +27,16 @@ test('embeds a style sheet built from the brand colors only', () => {
   expect(css).toContain(colors.cream)
   expect(css).toContain(colors.cocoa)
   const hexes = css.match(/#[0-9a-f]{3,8}\b/gi) ?? []
-  const palette = new Set(Object.values(colors).map((value) => value.toLowerCase()))
+  const palette = new Set(Object.values(lightColors).map((value) => value.toLowerCase()))
   expect(hexes.every((hex) => palette.has(hex.toLowerCase()))).toBe(true)
+})
+
+test('gives each kind of alert the bar color it has in the preview', () => {
+  const css = exportStylesheet()
+  for (const [kind, token] of Object.entries(alertTokens)) {
+    expect(css).toContain(`.markdown-alert-${kind}{border-left-color:${lightColors[token]}}`)
+    expect(contrastRatio(lightColors[token], colors.cream)).toBeGreaterThanOrEqual(3)
+  }
 })
 
 test('writes links in the text color where the accent is under 4.5:1 (butter, sun)', () => {

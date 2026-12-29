@@ -239,15 +239,17 @@ export const themeCredits: Readonly<
 /**
  * Tokens a theme defines: the brand colors, plus `white` (cards, fields,
  * menus), `scrim` (the veil behind dialogs), `selected` (the background
- * of the selected row in the sidebar and the note list) and the status roles
- * (`statusTokens`), which only themes need.
+ * of the selected row in the sidebar and the note list), the status roles
+ * (`statusTokens`) and the notice roles (`noticeTokens`), which only themes
+ * need.
  */
 export type ThemeToken =
   | ColorToken
   | "white"
   | "scrim"
   | "selected"
-  | StatusToken;
+  | StatusToken
+  | (typeof noticeTokens)[number];
 export type ThemePalette = Readonly<Record<ThemeToken, string>>;
 
 /**
@@ -258,6 +260,22 @@ export type ThemePalette = Readonly<Record<ThemeToken, string>>;
  */
 export const statusTokens = ["danger", "success", "warning"] as const;
 export type StatusToken = (typeof statusTokens)[number];
+
+/**
+ * What a passage of a note is, when it is no status: `info` (blue, good to
+ * know) and `important` (violet, not to be missed). Side bars and tints of
+ * the Markdown alerts only: the app says nothing of its own with them.
+ */
+export const noticeTokens = ["info", "important"] as const;
+
+/** Color of each kind of Markdown alert: one hue per kind, the same in every theme. */
+export const alertTokens = {
+  note: "info",
+  tip: "success",
+  important: "important",
+  warning: "warning",
+  caution: "danger",
+} as const satisfies Record<string, ThemeToken>;
 
 /**
  * Share of a status color in its tint, `<status>-tint`: the background of an
@@ -275,6 +293,8 @@ export const lightColors: ThemePalette = {
   danger: "#B3204A", // raspberry: the hue of rose, deep enough for text
   success: "#1F7A5C", // the hue of mint, deep enough for text
   warning: "#8A5A00", // the hue of sun, deep enough for text
+  info: "#2F6DA8", // a blue the brand has nowhere else, soft like its pastels
+  important: "#6B4FC0", // the hue of lavender, deep enough for text
 };
 
 /**
@@ -302,6 +322,8 @@ export const darkColors: ThemePalette = {
   danger: "#FF8FA3", // the same raspberry, light
   success: "#8FD9BC", // the light theme's mint
   warning: "#F6C445", // the light theme's sun
+  info: "#8EC1F0", // the same blue, light
+  important: "#C9BEF2", // the light theme's lavender
 };
 
 /**
@@ -328,6 +350,8 @@ export const graphiteLightColors: ThemePalette = {
   danger: "#B91C1C", // red-700
   success: "#157D3C", // green-700, adjusted (4.6:1 as is)
   warning: "#B05109", // amber-700, adjusted (4.6:1 as is)
+  info: "#0369A1", // sky-700
+  important: "#7E22CE", // purple-700
 };
 
 /** Graphite, dark: same roles on the neutral-900/950 surfaces. */
@@ -349,6 +373,8 @@ export const graphiteDarkColors: ThemePalette = {
   danger: "#F87171", // red-400
   success: "#4ADE80", // green-400
   warning: "#FBBF24", // amber-400
+  info: "#38BDF8", // sky-400
+  important: "#C084FC", // purple-400
 };
 
 /*
@@ -379,6 +405,8 @@ export const nordLightColors: ThemePalette = {
   danger: "#9F5158", // nord11, adjusted (3.4:1 as is)
   success: "#537037", // nord14, adjusted (1.6:1 as is)
   warning: "#816423", // nord13, adjusted (1.3:1 as is)
+  info: "#4B6A90", // nord10, adjusted
+  important: "#825B7C", // nord15, adjusted
 };
 
 /** Nord, dark (Polar Night surfaces, Snow Storm text, Frost accent). */
@@ -400,6 +428,8 @@ export const nordDarkColors: ThemePalette = {
   danger: "#D9A0A6", // nord11, adjusted (2.5:1 as is)
   success: "#A3BE8C", // nord14
   warning: "#EBCB8B", // nord13
+  info: "#9DB6CF", // nord9, adjusted
+  important: "#BEA5D2", // nord15, adjusted
 };
 
 /**
@@ -424,6 +454,8 @@ export const solarizedLightColors: ThemePalette = {
   danger: "#C42D2A", // red, adjusted (3.8:1 as is)
   success: "#606E00", // green, adjusted (2.6:1 as is)
   warning: "#846400", // yellow, adjusted (2.6:1 as is)
+  info: "#1E6CA4", // blue, adjusted
+  important: "#5D61A9", // violet, adjusted
 };
 
 /** Solarized, dark: base2 body text, secondary text a lighter base1. */
@@ -445,6 +477,8 @@ export const solarizedDarkColors: ThemePalette = {
   danger: "#E87876", // red, adjusted (2.8:1 as is)
   success: "#97A826", // green, adjusted (4:1 as is)
   warning: "#C09B26", // yellow, adjusted (4:1 as is)
+  info: "#5AA7DD", // blue, adjusted
+  important: "#989CD6", // violet, adjusted
 };
 
 /**
@@ -472,6 +506,8 @@ export const catppuccinLightColors: ThemePalette = {
   danger: "#C50E36", // red, adjusted (4.1:1 as is)
   success: "#2D701E", // green, adjusted (2.6:1 as is)
   warning: "#8A5812", // yellow, adjusted (2:1 as is)
+  info: "#1A5AD8", // blue, adjusted
+  important: "#7E35DE", // mauve, adjusted
 };
 
 /** Catppuccin Mocha (dark). */
@@ -493,6 +529,8 @@ export const catppuccinDarkColors: ThemePalette = {
   danger: "#F38BA8", // red
   success: "#A6E3A1", // green
   warning: "#F9E2AF", // yellow
+  info: "#89B4FA", // blue
+  important: "#CBA6F7", // mauve
 };
 
 /** Gruvbox, light: every surface and text color is the palette's own. */
@@ -514,6 +552,8 @@ export const gruvboxLightColors: ThemePalette = {
   danger: "#9D0006", // faded red
   success: "#396B4D", // faded aqua, adjusted (3.9:1 as is)
   warning: "#86570F", // faded yellow, adjusted (3:1 as is)
+  info: "#076678", // faded blue
+  important: "#8F3F71", // faded purple
 };
 
 /** Gruvbox, dark. */
@@ -535,6 +575,8 @@ export const gruvboxDarkColors: ThemePalette = {
   danger: "#FC6857", // bright red, adjusted (3.8:1 as is)
   success: "#8EC07C", // bright aqua: bright green is a yellow
   warning: "#FABD2F", // bright yellow
+  info: "#83A598", // bright blue
+  important: "#D3869B", // bright purple
 };
 
 export const themePalettes: Readonly<Record<ThemeName, ThemePalette>> = {

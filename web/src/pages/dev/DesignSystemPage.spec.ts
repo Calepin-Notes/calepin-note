@@ -18,3 +18,10 @@ test('says what each status means', () => {
     expect(wrapper.text()).not.toContain(`design.statusRoles.${status}`)
   }
 })
+
+test('shows an alert of each kind, with its name', () => {
+  const wrapper = shallowMount(DesignSystemPage, { global: { plugins: [testI18n()] } })
+
+  const titles = wrapper.findAll('.markdown-alert-title').map((title) => title.text())
+  expect(titles).toEqual(['Note', 'Tip', 'Important', 'Warning', 'Caution'])
+})

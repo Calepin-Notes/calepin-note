@@ -22,6 +22,8 @@
       "success": "Done, added",
       "warning": "Needs attention"
     },
+    "noteAlerts": "Alerts of a note",
+    "noteAlertsHint": "One color per kind, the same hue in every theme: the bar in full, the background at 16%.",
     "alerts": "Messages",
     "info": "Information message",
     "error": "Error message",
