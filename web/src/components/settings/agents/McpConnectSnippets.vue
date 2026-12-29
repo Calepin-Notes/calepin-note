@@ -36,7 +36,7 @@ const snippet = computed(
       data-testid="connect-target"
     />
     <CopyableValue :label="t(`settings.agents.snippets.${target}`)" :value="snippet" kind="command" />
-    <p class="text-xs text-cocoa-soft" data-testid="connect-hint">
+    <p class="text-xs text-ink-soft" data-testid="connect-hint">
       {{ t(`settings.agents.snippetHints.${target}`) }}
     </p>
   </div>

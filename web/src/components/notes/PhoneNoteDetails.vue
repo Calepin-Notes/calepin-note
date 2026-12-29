@@ -42,7 +42,7 @@ const summary = computed(() =>
   <div class="flex flex-col gap-2" data-testid="note-details">
     <button
       type="button"
-      class="flex min-h-11 w-full min-w-0 items-center gap-1 text-left text-xs text-cocoa-soft"
+      class="flex min-h-11 w-full min-w-0 items-center gap-1 text-left text-xs text-ink-soft"
       :aria-expanded="layout.noteDetailsOpen"
       :aria-controls="layout.noteDetailsOpen ? contentId : undefined"
       @click="layout.noteDetailsOpen = !layout.noteDetailsOpen"
@@ -57,7 +57,7 @@ const summary = computed(() =>
     </button>
     <div v-if="layout.noteDetailsOpen" :id="contentId" class="flex flex-col gap-2">
       <NoteFields :note="props.note" :read-only="props.readOnly" />
-      <p class="text-xs text-cocoa-soft">
+      <p class="text-xs text-ink-soft">
         {{ t('notes.editor.updated', { date: format(props.note.updated_at, 'dateTime') }) }}
       </p>
     </div>

@@ -23,16 +23,16 @@ const { format } = useDateFormat()
         type="button"
         class="flex min-h-7 pointer-coarse:min-h-11 w-full flex-col rounded-control border px-3 py-2 text-left transition-colors"
         :class="
-          revision.id === props.selectedId ? 'border-cocoa bg-selected' : 'border-transparent hover:bg-hover'
+          revision.id === props.selectedId ? 'border-ink bg-selected' : 'border-transparent hover:bg-hover'
         "
         :aria-pressed="revision.id === props.selectedId"
         @click="emit('select', revision.id)"
       >
         <span class="font-semibold">{{ t('sync.history.revision', { n: revision.revision }) }}</span>
-        <time class="font-mono text-xs text-cocoa-soft" :datetime="revision.created_at">{{
+        <time class="font-mono text-xs text-ink-soft" :datetime="revision.created_at">{{
           format(revision.created_at, 'dateTime')
         }}</time>
-        <span class="text-xs text-cocoa-soft">{{
+        <span class="text-xs text-ink-soft">{{
           isOwnRevision(revision)
             ? t('sync.history.byAuthor', { author: t('sync.history.you') })
             : t('sync.history.byAgent', { name: revision.author })

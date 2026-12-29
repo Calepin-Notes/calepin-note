@@ -17,12 +17,14 @@ test('no field is drawn with the hairline color, under 3:1', () => {
     [...text.matchAll(/<(?:input|select|textarea)\b[^>]*>/g)].map(([tag]) => ({ path, tag }))
   )
 
-  expect(fields.filter(({ tag }) => /\bborder-outline\b/.test(tag)).map(({ path }) => path)).toEqual([])
+  expect(fields.filter(({ tag }) => /\bborder-line\b/.test(tag)).map(({ path }) => path)).toEqual([])
   expect(fields.filter(({ tag }) => /\bborder-control\b/.test(tag)).length).toBeGreaterThan(3)
 })
 
 test('rows and buttons under the cursor share one hover color', () => {
-  expect(using(/(?<!has-)hover:bg-(?:butter|cream|white|selected)(?![\w/-])|hover:bg-selected\//)).toEqual([])
+  expect(
+    using(/(?<!has-)hover:bg-(?:surface-muted|page|surface|selected)(?![\w/-])|hover:bg-selected\//)
+  ).toEqual([])
   expect(using(/hover:bg-hover/).length).toBeGreaterThan(5)
 })
 

@@ -11,8 +11,8 @@
 
 @layer base {
   html {
-    background-color: var(--color-cream);
-    color: var(--color-cocoa);
+    background-color: var(--color-page);
+    color: var(--color-ink);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
   }
@@ -28,7 +28,7 @@
    * at 50%, is under 4.5:1 in most themes.
    */
   ::placeholder {
-    color: var(--color-cocoa-soft);
+    color: var(--color-ink-soft);
   }
 
   /*
@@ -55,9 +55,9 @@
     font-weight: 600;
   }
 
-  /* Opaque coral-deep: 3:1 at least on cream, white, butter and selected in every theme. */
+  /* Opaque accent-strong: 3:1 at least on page, surface, surface-muted and selected in every theme. */
   :focus-visible {
-    outline: 2px solid var(--color-coral-deep);
+    outline: 2px solid var(--color-accent-strong);
     outline-offset: 1px;
   }
 
@@ -66,10 +66,10 @@
     cursor: pointer;
   }
 
-  /* Thin scrollbars: a 6px cocoa thumb at 20%, no track. */
+  /* Thin scrollbars: a 6px ink thumb at 20%, no track. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--color-cocoa) 20%, transparent) transparent;
+    scrollbar-color: color-mix(in srgb, var(--color-ink) 20%, transparent) transparent;
   }
   ::-webkit-scrollbar {
     width: 6px;
@@ -79,7 +79,7 @@
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--color-cocoa) 20%, transparent);
+    background: color-mix(in srgb, var(--color-ink) 20%, transparent);
     border-radius: var(--radius-pill);
   }
 }
@@ -97,7 +97,7 @@
     outline: none;
   }
   [role='treeitem']:focus-visible > [data-tree-row] {
-    outline: 2px solid var(--color-coral-deep);
+    outline: 2px solid var(--color-accent-strong);
     outline-offset: -2px;
   }
 
@@ -112,15 +112,19 @@
     width: 0.75rem;
     height: 0.75rem;
     border-radius: 0.1875rem;
-    background-color: var(--color-butter);
-    box-shadow: inset 0 0 0 1px var(--color-outline);
+    background-color: var(--color-surface-muted);
+    box-shadow: inset 0 0 0 1px var(--color-line);
   }
   .activity-cell[data-level='1'],
   .activity-cell[data-level='2'],
   .activity-cell[data-level='3'],
   .activity-cell[data-level='4'] {
-    background-color: color-mix(in srgb, var(--color-coral-deep) var(--activity-fill), var(--color-white));
-    box-shadow: inset 0 0 0 1px var(--color-coral-deep);
+    background-color: color-mix(
+      in srgb,
+      var(--color-accent-strong) var(--activity-fill),
+      var(--color-surface)
+    );
+    box-shadow: inset 0 0 0 1px var(--color-accent-strong);
   }
   .activity-cell[data-level='1'] {
     --activity-fill: 22%;
@@ -135,7 +139,7 @@
     --activity-fill: 100%;
   }
   td.activity-cell:focus-visible {
-    outline: 2px solid var(--color-cocoa);
+    outline: 2px solid var(--color-ink);
     outline-offset: 1px;
   }
 
@@ -234,13 +238,13 @@
       font-size: 1.2em;
     }
     & a {
-      color: var(--color-coral-deep);
+      color: var(--color-accent-strong);
       text-decoration: underline;
     }
     /* Accent text is under 4.5:1 on these surfaces in several themes: the underline alone says it is a link. */
     & :is(th, mark, .inline-code, .markdown-alert) a,
     & a :is(mark, .inline-code) {
-      color: var(--color-cocoa);
+      color: var(--color-ink);
     }
     & ul {
       list-style: disc;
@@ -258,21 +262,21 @@
       margin-left: -1.25em;
     }
     & .task-list-item-checkbox {
-      accent-color: var(--color-coral-deep);
+      accent-color: var(--color-accent-strong);
       margin-right: 0.5em;
     }
     & .task-list-item:has(> .task-list-item-checkbox:checked) > label,
     & .task-list-item:has(> label > .task-list-item-checkbox:checked) {
       text-decoration: line-through;
-      color: var(--color-cocoa-soft);
+      color: var(--color-ink-soft);
     }
     & blockquote {
-      border-left: 4px solid var(--color-outline);
+      border-left: 4px solid var(--color-line);
       padding-left: 1em;
-      color: var(--color-cocoa-soft);
+      color: var(--color-ink-soft);
     }
     & hr {
-      border-color: var(--color-outline);
+      border-color: var(--color-line);
     }
     & mark {
       background: color-mix(in srgb, var(--color-sun) 55%, transparent);
@@ -289,11 +293,11 @@
     }
     & th,
     & td {
-      border: 1px solid var(--color-outline);
+      border: 1px solid var(--color-line);
       padding: 0.35em 0.75em;
     }
     & th {
-      background: var(--color-butter);
+      background: var(--color-surface-muted);
     }
     & img {
       max-width: 100%;
@@ -310,7 +314,7 @@
         height: auto;
       }
       &:focus-visible {
-        outline: 2px solid var(--color-coral-deep);
+        outline: 2px solid var(--color-accent-strong);
         outline-offset: 2px;
       }
       /* Waiting for the file, or not available offline. */
@@ -318,16 +322,16 @@
         display: inline-block;
         min-width: 8rem;
         min-height: 3rem;
-        border: 1px dashed var(--color-cocoa-soft);
-        background: var(--color-butter);
-        color: var(--color-cocoa-soft);
+        border: 1px dashed var(--color-ink-soft);
+        background: var(--color-surface-muted);
+        color: var(--color-ink-soft);
         cursor: default;
       }
     }
     & .inline-code {
       font-family: var(--font-mono);
       font-size: 0.9em;
-      background: var(--color-butter);
+      background: var(--color-surface-muted);
       border-radius: 6px;
       padding: 0.1em 0.35em;
     }
@@ -336,13 +340,13 @@
       width: 0.8em;
       height: 0.8em;
       margin-right: 0.3em;
-      border: 1px solid var(--color-cocoa-soft);
+      border: 1px solid var(--color-ink-soft);
       border-radius: 3px;
       vertical-align: -0.05em;
     }
     & .footnotes {
       font-size: 0.9em;
-      color: var(--color-cocoa-soft);
+      color: var(--color-ink-soft);
     }
   }
 
@@ -377,7 +381,7 @@
   }
 
   .code-block {
-    border: 1px solid var(--color-outline);
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-code);
     overflow: hidden;
 
@@ -401,7 +405,7 @@
       width: 3em;
       padding-right: 1em;
       text-align: right;
-      color: var(--color-cocoa-soft);
+      color: var(--color-ink-soft);
       user-select: none;
     }
   }
@@ -417,7 +421,7 @@
     display: flex;
     align-items: center;
     gap: 0.75em;
-    background: var(--color-butter);
+    background: var(--color-surface-muted);
     padding: 0.2em 0.5em 0.2em 1em;
     font-family: var(--font-mono);
     font-size: 0.8em;
@@ -427,7 +431,7 @@
     font-weight: 600;
   }
   .code-block-lang {
-    color: var(--color-cocoa-soft);
+    color: var(--color-ink-soft);
   }
   /* GitHub code snippet: a code block whose title links to the file. */
   .code-block .github-snippet-link {
@@ -446,7 +450,7 @@
   .github-snippet-repo,
   .github-snippet-note {
     font-weight: 400;
-    color: var(--color-cocoa-soft);
+    color: var(--color-ink-soft);
   }
   /* Loading or failed: the header alone, with room for the message. */
   .github-snippet:not(:has(pre)) .code-block-header {
@@ -461,19 +465,19 @@
     min-width: 1.75rem;
     min-height: 1.75rem;
     border-radius: var(--radius-control);
-    color: var(--color-cocoa-soft);
+    color: var(--color-ink-soft);
 
     &:hover {
-      color: var(--color-cocoa);
+      color: var(--color-ink);
       background: var(--color-hover);
     }
   }
 
   .diagram {
     position: relative;
-    border: 1px solid var(--color-outline);
+    border: 1px solid var(--color-line);
     border-radius: var(--radius-card);
-    background: var(--color-cream);
+    background: var(--color-page);
   }
   @media (pointer: coarse) {
     .preview-button {
@@ -520,11 +524,11 @@
 ::highlight(preview-search),
 ::highlight(note-search) {
   background-color: color-mix(in srgb, var(--color-sun) 60%, transparent);
-  color: var(--color-cocoa);
+  color: var(--color-ink);
 }
 ::highlight(preview-search-current) {
-  background-color: var(--color-coral-deep);
-  color: var(--color-cream);
+  background-color: var(--color-accent-strong);
+  color: var(--color-page);
 }
 
 /*

@@ -17,7 +17,7 @@ function skip(event: MouseEvent): void {
 <template>
   <a
     :href="`#${mainContentId}`"
-    class="sr-only z-50 rounded-control bg-coral-deep px-3 py-2 text-sm font-semibold text-cream focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+    class="sr-only z-50 rounded-control bg-accent-strong px-3 py-2 text-sm font-semibold text-page focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
     data-testid="skip-link"
     @click="skip"
   >

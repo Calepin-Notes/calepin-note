@@ -32,7 +32,7 @@ function retry(): void {
     :label="t('sync.uploads.failed', attachments.failedUploads.length)"
     data-testid="failed-uploads"
   >
-    <p class="text-cocoa-soft">{{ t('sync.uploads.explanation') }}</p>
+    <p class="text-ink-soft">{{ t('sync.uploads.explanation') }}</p>
     <!-- Focusable: a long list scrolls, with the keyboard too. -->
     <ul
       class="flex max-h-60 flex-col gap-1 overflow-y-auto"

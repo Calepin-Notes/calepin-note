@@ -24,7 +24,7 @@ test('the button confirming a deletion is a readable danger button in every them
     const [fill, danger, accent] = await confirm.evaluate((button) => {
       const probe = document.createElement('i')
       button.append(probe)
-      const resolved = ['--color-danger', '--color-coral-deep'].map((token) => {
+      const resolved = ['--color-danger', '--color-accent-strong'].map((token) => {
         probe.style.backgroundColor = `var(${token})`
         return getComputedStyle(probe).backgroundColor
       })

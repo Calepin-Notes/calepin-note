@@ -90,8 +90,8 @@ async function confirmDeletion() {
     :description="t('accountDeletion.section.description')"
   >
     <div class="flex flex-col gap-3" data-testid="delete-account-section">
-      <p class="text-sm text-cocoa-soft">{{ t('accountDeletion.section.explanation') }}</p>
-      <p class="text-sm text-cocoa-soft">
+      <p class="text-sm text-ink-soft">{{ t('accountDeletion.section.explanation') }}</p>
+      <p class="text-sm text-ink-soft">
         {{ t('accountDeletion.section.grace', { days: accountDeletionGraceDays }) }}
       </p>
       <BaseAlert v-if="!online">{{ t('accountDeletion.section.offline') }}</BaseAlert>
@@ -107,7 +107,7 @@ async function confirmDeletion() {
         {{ t('accountDeletion.dialog.warning', { days: accountDeletionGraceDays }) }}
       </BaseAlert>
       <template v-if="step === 'credentials'">
-        <p class="text-sm text-cocoa-soft">
+        <p class="text-sm text-ink-soft">
           {{
             twoFactorEnabled
               ? t('accountDeletion.dialog.credentialsIntroTwoFactor')

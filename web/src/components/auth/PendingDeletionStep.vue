@@ -45,10 +45,10 @@ onMounted(() => restoreButton.value?.$el?.focus?.())
 
 <template>
   <div class="flex flex-col gap-3" data-testid="pending-deletion-step">
-    <p class="text-sm text-cocoa">
+    <p class="text-sm text-ink">
       {{ t('accountDeletion.pending.body', { date: format(props.purgeAt, 'dateLong') }) }}
     </p>
-    <p class="text-sm text-cocoa-soft">{{ t('accountDeletion.pending.question') }}</p>
+    <p class="text-sm text-ink-soft">{{ t('accountDeletion.pending.question') }}</p>
     <AuthFormError :message-key="errorKey" />
     <BaseButton ref="restoreButton" block :loading="pending" @click="restore">
       {{ t('accountDeletion.pending.restore') }}

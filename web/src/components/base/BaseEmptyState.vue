@@ -15,11 +15,11 @@ const props = withDefaults(defineProps<Props>(), { hint: undefined, centered: fa
 
 <template>
   <div
-    class="flex flex-col gap-3 text-cocoa-soft"
+    class="flex flex-col gap-3 text-ink-soft"
     :class="{ 'm-auto max-w-sm items-center text-center': props.centered }"
   >
     <div class="flex flex-col gap-1">
-      <p class="font-semibold text-cocoa" data-testid="empty-state-text">{{ props.text }}</p>
+      <p class="font-semibold text-ink" data-testid="empty-state-text">{{ props.text }}</p>
       <p v-if="props.hint" class="text-sm">{{ props.hint }}</p>
     </div>
     <div v-if="$slots.default" class="flex flex-wrap gap-2" :class="{ 'justify-center': props.centered }">

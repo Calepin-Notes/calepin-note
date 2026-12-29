@@ -19,7 +19,7 @@ const success = computed(() => (fileName.value ? t('export.success', { fileName:
 
 <template>
   <div class="flex flex-col items-start gap-3">
-    <p class="max-w-prose text-sm text-cocoa-soft">{{ t('export.server.hint') }}</p>
+    <p class="max-w-prose text-sm text-ink-soft">{{ t('export.server.hint') }}</p>
     <BaseButton variant="secondary" :loading="busy" data-testid="export-server" @click="download">
       <CloudDownload class="size-4" aria-hidden="true" />
       {{ busy ? t('export.server.busy') : t('export.server.button') }}

@@ -39,25 +39,25 @@ const stateText = computed(() => {
 
 <template>
   <li
-    class="flex flex-col gap-1 border-t border-outline pt-3 first:border-t-0 first:pt-0"
+    class="flex flex-col gap-1 border-t border-line pt-3 first:border-t-0 first:pt-0"
     :data-testid="`plugin-${pluginKey(props.entry)}`"
   >
     <p class="flex flex-wrap items-baseline gap-x-2">
-      <span class="font-semibold text-cocoa">{{ name }}</span>
-      <span v-if="manifest" class="text-sm text-cocoa-soft">
+      <span class="font-semibold text-ink">{{ name }}</span>
+      <span v-if="manifest" class="text-sm text-ink-soft">
         {{ t('settings.plugins.version', { version: manifest.version }) }}
       </span>
-      <span v-if="manifest?.author" class="text-sm text-cocoa-soft">
+      <span v-if="manifest?.author" class="text-sm text-ink-soft">
         {{ t('settings.plugins.byAuthor', { author: manifest.author }) }}
       </span>
     </p>
-    <p v-if="manifest?.description" class="text-sm text-cocoa-soft">{{ manifest.description }}</p>
+    <p v-if="manifest?.description" class="text-sm text-ink-soft">{{ manifest.description }}</p>
     <BaseToggle
       v-if="canTogglePlugin(props.entry)"
       v-model="approved"
       :label="t('settings.plugins.toggle', { name })"
     />
-    <p class="text-sm text-cocoa" data-testid="plugin-state">{{ stateText }}</p>
+    <p class="text-sm text-ink" data-testid="plugin-state">{{ stateText }}</p>
     <div v-if="canForgetPlugin(props.entry)">
       <BaseButton variant="secondary" @click="emit('forget')">{{
         t('settings.plugins.forget', { name })

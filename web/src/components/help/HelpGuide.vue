@@ -38,7 +38,7 @@ watch(
       :title="guide.title.value || t('help.guide.title')"
       :description="t(`help.guide.descriptions.${props.guide}`)"
     >
-      <p v-if="guide.state.value === 'loading'" class="text-sm text-cocoa-soft">
+      <p v-if="guide.state.value === 'loading'" class="text-sm text-ink-soft">
         {{ t('common.loading') }}
       </p>
       <BaseAlert v-else-if="guide.state.value === 'failed'" tone="error">

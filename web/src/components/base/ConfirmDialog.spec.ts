@@ -28,7 +28,7 @@ test('cancels without confirming', async () => {
 })
 
 test.each([
-  [undefined, 'bg-coral-deep'],
+  [undefined, 'bg-accent-strong'],
   [true, 'bg-danger'],
 ])('with danger %s, confirms with a %s button', (danger, fill) => {
   const wrapper = mount(ConfirmDialog, { props: { ...props, danger } })

@@ -16,9 +16,9 @@ test('declares every light token in the Tailwind theme and clears the default pa
   ).toBe(true)
 })
 
-test('takes white from the brand file instead of a literal', () => {
+test('takes the surface color from the brand file instead of a literal', () => {
   expect(renderBrandTheme()).not.toContain('#ffffff')
-  expect(renderBrandTheme()).toContain(`--color-white: ${lightColors.white};`)
+  expect(renderBrandTheme()).toContain(`--color-surface: ${lightColors.surface};`)
 })
 
 // The light theme too: an element can preview it inside a dark page.
@@ -48,7 +48,7 @@ test('follows a dark system scheme until the app sets the theme attribute', () =
   const css = renderBrandTheme()
   const fallback = blockAfter(css, ':root:not([data-theme]) {')
   expect(css).toContain('@media (prefers-color-scheme: dark)')
-  expect(fallback).toContain(`--color-cream: ${darkColors.cream};`)
+  expect(fallback).toContain(`--color-page: ${darkColors.page};`)
 })
 
 test('declares a Tailwind dark variant bound to every dark theme', () => {

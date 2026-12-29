@@ -8,6 +8,6 @@ const { t } = useI18n()
 <template>
   <div class="flex flex-col gap-3" data-testid="onboarding-step-tour">
     <p class="text-ui">{{ t('onboarding.tour.intro') }}</p>
-    <p class="text-sm text-cocoa-soft">{{ t('onboarding.tour.summary') }}</p>
+    <p class="text-sm text-ink-soft">{{ t('onboarding.tour.summary') }}</p>
   </div>
 </template>

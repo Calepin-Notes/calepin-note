@@ -21,6 +21,6 @@ const value = computed({
 <template>
   <div class="flex flex-col gap-1" data-testid="account-language">
     <BaseSelect v-model="value" :label="t('settings.account.language.label')" :options="options" />
-    <p class="text-xs text-cocoa-soft">{{ t('settings.account.language.help') }}</p>
+    <p class="text-xs text-ink-soft">{{ t('settings.account.language.help') }}</p>
   </div>
 </template>

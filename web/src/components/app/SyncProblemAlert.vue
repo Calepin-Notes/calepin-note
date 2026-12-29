@@ -58,7 +58,7 @@ async function hide(): Promise<void> {
   <!-- The alert's tint is translucent: the card gives it an opaque ground. -->
   <div
     v-if="problem && !hidden"
-    class="fixed right-4 bottom-36 left-4 z-40 rounded-control bg-cream shadow-float md:left-auto md:max-w-sm lg:bottom-28"
+    class="fixed right-4 bottom-36 left-4 z-40 rounded-control bg-page shadow-float md:left-auto md:max-w-sm lg:bottom-28"
   >
     <BaseAlert tone="error">
       <div class="flex items-start gap-2" data-testid="sync-problem">

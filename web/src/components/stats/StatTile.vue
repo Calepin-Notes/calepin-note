@@ -16,13 +16,13 @@ const props = defineProps<Props>()
 </script>
 
 <template>
-  <li class="flex items-center gap-3 rounded-card border border-outline bg-white p-3" data-testid="stat-tile">
+  <li class="flex items-center gap-3 rounded-card border border-line bg-surface p-3" data-testid="stat-tile">
     <PastelTile :color="props.color"><slot /></PastelTile>
     <p class="flex min-w-0 flex-col">
-      <span class="font-display text-lg font-semibold text-cocoa tabular-nums" data-testid="stat-value">{{
+      <span class="font-display text-lg font-semibold text-ink tabular-nums" data-testid="stat-value">{{
         props.value
       }}</span>
-      <span class="text-xs text-cocoa-soft">{{ props.label }}</span>
+      <span class="text-xs text-ink-soft">{{ props.label }}</span>
     </p>
   </li>
 </template>

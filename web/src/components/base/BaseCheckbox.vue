@@ -15,7 +15,7 @@ const model = defineModel<boolean>({ required: true })
       type="checkbox"
       :aria-label="props.label"
       :indeterminate="props.indeterminate"
-      class="size-4 cursor-pointer accent-coral-deep"
+      class="size-4 cursor-pointer accent-accent-strong"
     />
   </label>
 </template>

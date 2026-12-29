@@ -27,7 +27,7 @@ const { t } = useI18n()
     :data-theme="props.theme"
     data-testid="theme-preview"
     aria-hidden="true"
-    class="flex min-w-0 flex-col gap-1 overflow-hidden bg-white px-2.5 py-2 text-[0.6875rem] leading-4 text-cocoa"
+    class="flex min-w-0 flex-col gap-1 overflow-hidden bg-surface px-2.5 py-2 text-[0.6875rem] leading-4 text-ink"
   >
     <p class="truncate font-display text-xs font-extrabold">{{ t('theme.sample.heading') }}</p>
     <p class="truncate">
@@ -35,10 +35,10 @@ const { t } = useI18n()
       {{ ' ' }}
       <em>{{ t('theme.sample.italic') }}</em>
       {{ ' ' }}
-      <code class="rounded-sm bg-butter px-1 font-mono">{{ t('theme.sample.code') }}</code>
+      <code class="rounded-sm bg-surface-muted px-1 font-mono">{{ t('theme.sample.code') }}</code>
       {{ ' ' }}
-      <span class="text-coral-deep underline">{{ t('theme.sample.link') }}</span>
+      <span class="text-accent-strong underline">{{ t('theme.sample.link') }}</span>
     </p>
-    <p class="truncate border-l-2 border-coral pl-1.5 text-cocoa-soft">{{ t('theme.sample.quote') }}</p>
+    <p class="truncate border-l-2 border-accent pl-1.5 text-ink-soft">{{ t('theme.sample.quote') }}</p>
   </div>
 </template>

@@ -113,7 +113,7 @@ onMounted(() => {
         </caption>
         <thead>
           <tr>
-            <th scope="col" class="sticky left-0 bg-white">
+            <th scope="col" class="sticky left-0 bg-surface">
               <span class="sr-only">{{ t('stats.heatmap.weekday') }}</span>
             </th>
             <th
@@ -121,7 +121,7 @@ onMounted(() => {
               :key="month.month"
               scope="colgroup"
               :colspan="month.span"
-              class="h-4 p-0 text-left text-xs leading-none font-normal whitespace-nowrap text-cocoa-soft"
+              class="h-4 p-0 text-left text-xs leading-none font-normal whitespace-nowrap text-ink-soft"
             >
               <!-- Zero-width box: a name wider than its columns must not stretch them. -->
               <span v-if="month.labelled" class="block w-0" aria-hidden="true">{{ month.short }}</span>
@@ -133,7 +133,7 @@ onMounted(() => {
           <tr v-for="row in rows" :key="row.weekday">
             <th
               scope="row"
-              class="sticky left-0 bg-white py-0 pr-1.5 pl-0 text-left text-xs leading-none font-normal text-cocoa-soft"
+              class="sticky left-0 bg-surface py-0 pr-1.5 pl-0 text-left text-xs leading-none font-normal text-ink-soft"
             >
               <span aria-hidden="true">{{ row.short }}</span>
               <span class="sr-only">{{ row.long }}</span>
@@ -156,7 +156,7 @@ onMounted(() => {
         </tbody>
       </table>
     </div>
-    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-cocoa-soft">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-ink-soft">
       <p class="min-h-4" aria-hidden="true" data-testid="activity-heatmap-detail">
         {{ detail ?? t('stats.heatmap.hint') }}
       </p>

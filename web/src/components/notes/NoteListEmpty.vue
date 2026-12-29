@@ -34,7 +34,7 @@ const offersImport = computed(() => navigation.view.kind === 'all' || navigation
 </script>
 
 <template>
-  <p v-if="search.pending" class="text-cocoa-soft" data-testid="note-list-empty">
+  <p v-if="search.pending" class="text-ink-soft" data-testid="note-list-empty">
     {{ t('notes.search.searching') }}
   </p>
   <BaseEmptyState

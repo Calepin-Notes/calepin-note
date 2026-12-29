@@ -115,14 +115,14 @@ function dragNotesFor(id: string): DraggedNote[] {
       <template #start><slot name="header-start" /></template>
     </NoteListToolbar>
     <NoteBulkBar v-if="checkedCount > 0 && !isPhone" class="mx-2 mb-2" />
-    <div v-if="list.length > 0 && selectable" class="flex items-center gap-1 border-y border-outline pl-1">
+    <div v-if="list.length > 0 && selectable" class="flex items-center gap-1 border-y border-line pl-1">
       <BaseCheckbox
         :model-value="allChecked"
         :indeterminate="checkedCount > 0 && !allChecked"
         :label="t('notes.list.selectAll')"
         @update:model-value="navigation.setAllChecked"
       />
-      <span class="text-xs text-cocoa-soft">{{ t('notes.list.selectAll') }}</span>
+      <span class="text-xs text-ink-soft">{{ t('notes.list.selectAll') }}</span>
     </div>
     <NoteListEmpty v-if="list.length === 0" class="px-3 py-2" />
     <!-- Virtualized (SPEC §12): only the rows in view are rendered, between
@@ -130,7 +130,7 @@ function dragNotesFor(id: string): DraggedNote[] {
     <div
       v-else
       ref="scroller"
-      class="min-h-24 flex-1 overflow-y-auto max-md:border-t max-md:border-outline max-md:pb-20"
+      class="min-h-24 flex-1 overflow-y-auto max-md:border-t max-md:border-line max-md:pb-20"
       data-testid="note-list-scroller"
     >
       <ul
@@ -167,7 +167,7 @@ function dragNotesFor(id: string): DraggedNote[] {
       </ul>
     </div>
     <!-- Phone: under the list, so that checking a note never moves the rows. -->
-    <NoteBulkBar v-if="checkedCount > 0 && isPhone" class="shrink-0 border-t border-outline" />
+    <NoteBulkBar v-if="checkedCount > 0 && isPhone" class="shrink-0 border-t border-line" />
     <ConfirmDialog
       v-model:open="confirmEmptyTrash"
       danger

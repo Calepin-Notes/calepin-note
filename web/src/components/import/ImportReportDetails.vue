@@ -12,7 +12,7 @@ defineProps<Props>()
 </script>
 
 <template>
-  <details class="group text-xs text-cocoa-soft">
+  <details class="group text-xs text-ink-soft">
     <summary
       class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer list-none items-center gap-1"
       :data-testid="testId"

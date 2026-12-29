@@ -11,7 +11,7 @@ const templates = readdirSync(source, { recursive: true, encoding: 'utf8' })
 
 // Calepin's accent is a red, close to an invalid field: a chosen card read as an error (issue #328).
 test('no chosen card or option is framed in the accent color', () => {
-  const accentBorder = /(?<![\w-])(?:has-checked:|aria-pressed:)?(?:border|ring)-coral(?:-deep)?(?![\w-])/
+  const accentBorder = /(?<![\w-])(?:has-checked:|aria-pressed:)?(?:border|ring)-accent(?:-strong)?(?![\w-])/
   const allowed = [
     // The bar of a quote, in the sample of a theme.
     join('components', 'theme', 'ThemePreview.vue'),

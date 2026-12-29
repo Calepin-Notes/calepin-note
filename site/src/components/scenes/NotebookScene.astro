@@ -9,7 +9,7 @@ interface Props {
 
 const { mock } = Astro.props
 const starts = ['[--at:0.4]', '[--at:1.4]', '[--at:2.4]', '[--at:3.4]', '[--at:4.4]']
-const tints = ['bg-rose', 'bg-mint', 'bg-sun', 'bg-lavender', 'bg-outline']
+const tints = ['bg-rose', 'bg-mint', 'bg-sun', 'bg-lavender', 'bg-line']
 ---
 
 <AppWindow title={mock.notebook}>
@@ -20,7 +20,7 @@ const tints = ['bg-rose', 'bg-mint', 'bg-sun', 'bg-lavender', 'bg-outline']
           <div class="flex items-center justify-between gap-3 rounded-card px-3 py-2.5">
             <span class="min-w-0">
               <span class="block truncate font-semibold">{note.title}</span>
-              <span class="text-[12px] text-cocoa-soft">{note.status}</span>
+              <span class="text-[12px] text-ink-soft">{note.status}</span>
             </span>
             <span class:list={['shrink-0 rounded-pill px-2 py-0.5 text-[11px]', tints[index]]}>{note.tag}</span>
           </div>

@@ -58,7 +58,7 @@ const menuItems = computed(() => [
     ? []
     : [{ key: 'delete', label: t('notes.notebook.delete'), danger: true }]),
 ])
-const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside: 'border-coral' } as const
+const zoneClasses = { before: 'border-t-accent', after: 'border-b-accent', inside: 'border-accent' } as const
 </script>
 
 <template>
@@ -95,7 +95,7 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
             v-if="hasChildren"
             type="button"
             tabindex="-1"
-            class="relative inline-flex size-5 shrink-0 items-center justify-center rounded-tile text-cocoa-soft before:absolute before:-inset-1 hover:bg-hover pointer-coarse:size-8 pointer-coarse:before:-inset-1.5"
+            class="relative inline-flex size-5 shrink-0 items-center justify-center rounded-tile text-ink-soft before:absolute before:-inset-1 hover:bg-hover pointer-coarse:size-8 pointer-coarse:before:-inset-1.5"
             :aria-label="
               expanded
                 ? t('notes.notebook.collapse', { name: notebook.name })
@@ -113,7 +113,7 @@ const zoneClasses = { before: 'border-t-coral', after: 'border-b-coral', inside:
           </PastelTile>
         </template>
         <template v-if="notebook.is_default" #badge>
-          <span class="inline-flex shrink-0 text-cocoa-soft" :title="t('notes.notebook.isDefault')">
+          <span class="inline-flex shrink-0 text-ink-soft" :title="t('notes.notebook.isDefault')">
             <BadgeCheck class="size-3.5" aria-hidden="true" />
             <span :id="`${idPrefix}-badge`" class="sr-only">{{ t('notes.notebook.isDefault') }}</span>
           </span>

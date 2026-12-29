@@ -50,19 +50,19 @@ const labels: Partial<Record<DiffLine['kind'], string>> = {
 
 <template>
   <div class="flex min-w-0 flex-col gap-2" data-testid="revision-diff">
-    <p class="flex flex-wrap gap-3 font-mono text-xs text-cocoa-soft">
-      <span class="rounded-tile bg-danger-tint px-2 text-cocoa">{{ t('sync.history.legendRemoved') }}</span>
-      <span class="rounded-tile bg-success-tint px-2 text-cocoa">{{ t('sync.history.legendAdded') }}</span>
+    <p class="flex flex-wrap gap-3 font-mono text-xs text-ink-soft">
+      <span class="rounded-tile bg-danger-tint px-2 text-ink">{{ t('sync.history.legendRemoved') }}</span>
+      <span class="rounded-tile bg-success-tint px-2 text-ink">{{ t('sync.history.legendAdded') }}</span>
     </p>
     <p v-if="titleChanged" class="text-sm" data-testid="revision-title">
       {{ t('sync.history.titleChanged', { title: props.revision.title || t('notes.list.untitled') }) }}
     </p>
-    <p v-if="!changed" class="text-sm text-cocoa-soft">{{ t('sync.history.noChanges') }}</p>
+    <p v-if="!changed" class="text-sm text-ink-soft">{{ t('sync.history.noChanges') }}</p>
     <ol
       v-if="lines.length > 0"
       :aria-label="t('sync.history.diffLabel')"
       tabindex="0"
-      class="max-h-96 overflow-auto rounded-control border border-outline bg-white py-2 font-mono text-xs"
+      class="max-h-96 overflow-auto rounded-control border border-line bg-surface py-2 font-mono text-xs"
     >
       <template
         v-for="item in items"
@@ -71,7 +71,7 @@ const labels: Partial<Record<DiffLine['kind'], string>> = {
         <li v-if="item.kind === 'fold'" class="px-3">
           <button
             type="button"
-            class="my-0.5 min-h-7 pointer-coarse:min-h-11 w-full rounded-tile bg-butter px-2 text-left text-cocoa-soft hover:text-cocoa"
+            class="my-0.5 min-h-7 pointer-coarse:min-h-11 w-full rounded-tile bg-surface-muted px-2 text-left text-ink-soft hover:text-ink"
             :aria-expanded="opened.has(item.start)"
             data-testid="diff-fold"
             @click="toggle(item.start)"

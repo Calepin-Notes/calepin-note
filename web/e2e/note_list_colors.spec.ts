@@ -47,7 +47,7 @@ for (const viewport of [
       await createNote(page, 'Other')
       await createNote(page, 'Selected')
 
-      await expectSecondary(page, lightColors['cocoa-soft'])
+      await expectSecondary(page, lightColors['ink-soft'])
 
       await openSettingsTab(page, 'Appearance')
       await page.getByTestId('appearance-section').getByText('Nord', { exact: true }).click()
@@ -55,7 +55,7 @@ for (const viewport of [
       await page.goto('/')
       await noteList(page).getByRole('button', { name: 'Selected' }).click()
 
-      await expectSecondary(page, nordLightColors['cocoa-soft'])
+      await expectSecondary(page, nordLightColors['ink-soft'])
     })
   })
 }
@@ -72,6 +72,6 @@ test.describe('on a phone', () => {
 
     await page.reload()
 
-    await expect(row(page, 'Pocket').locator('time')).toHaveCSS('color', rgb(lightColors['cocoa-soft']))
+    await expect(row(page, 'Pocket').locator('time')).toHaveCSS('color', rgb(lightColors['ink-soft']))
   })
 })

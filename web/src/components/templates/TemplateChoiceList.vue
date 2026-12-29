@@ -48,7 +48,7 @@ const added = (choice: TemplateChoice) =>
         :id="`${props.baseId}-${group.id}`"
         role="presentation"
         aria-hidden="true"
-        class="block px-3 pt-2 pb-1 text-xs font-semibold text-cocoa-soft"
+        class="block px-3 pt-2 pb-1 text-xs font-semibold text-ink-soft"
         >{{ heading(group) }}</span
       >
       <ul
@@ -63,11 +63,11 @@ const added = (choice: TemplateChoice) =>
           :key="choice.id"
           role="option"
           :aria-selected="indexOf(choice) === props.active"
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 font-semibold text-cocoa -outline-offset-2 hover:bg-hover aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral-deep"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 font-semibold text-ink -outline-offset-2 hover:bg-hover aria-selected:bg-surface-muted aria-selected:outline-2 aria-selected:outline-accent-strong"
           @click="emit('highlight', indexOf(choice))"
           @dblclick="emit('use')"
         >
-          <component :is="icon(choice)" class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />
+          <component :is="icon(choice)" class="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
           <span class="truncate">{{ choice.title }}</span>
           <span
             v-if="added(choice)"

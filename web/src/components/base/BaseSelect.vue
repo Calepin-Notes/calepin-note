@@ -39,7 +39,7 @@ async function onChange(event: Event) {
 
 <template>
   <div class="flex min-w-0 flex-col gap-1">
-    <label :for="id" class="text-xs font-semibold text-cocoa-soft" :class="{ 'sr-only': props.hideLabel }">{{
+    <label :for="id" class="text-xs font-semibold text-ink-soft" :class="{ 'sr-only': props.hideLabel }">{{
       props.label
     }}</label>
     <!-- The browser's own arrow and padding give way to those of BaseSearchSelect. -->
@@ -49,7 +49,7 @@ async function onChange(event: Event) {
         ref="select"
         :value="model"
         :disabled="props.disabled"
-        class="peer min-h-7 pointer-coarse:min-h-11 w-full min-w-0 appearance-none truncate rounded-control border border-control bg-white pr-8 pl-2.5 text-ui text-cocoa disabled:cursor-not-allowed disabled:opacity-60"
+        class="peer min-h-7 pointer-coarse:min-h-11 w-full min-w-0 appearance-none truncate rounded-control border border-control bg-surface pr-8 pl-2.5 text-ui text-ink disabled:cursor-not-allowed disabled:opacity-60"
         @change="onChange"
       >
         <option v-if="props.placeholder" value="" disabled>{{ props.placeholder }}</option>
@@ -58,7 +58,7 @@ async function onChange(event: Event) {
         </option>
       </select>
       <ChevronDown
-        class="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-cocoa-soft peer-disabled:opacity-60"
+        class="pointer-events-none absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-ink-soft peer-disabled:opacity-60"
         aria-hidden="true"
       />
     </div>

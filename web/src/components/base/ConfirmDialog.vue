@@ -23,7 +23,7 @@ function confirm() {
 
 <template>
   <BaseDialog v-model:open="open" :title="props.title">
-    <p class="text-sm text-cocoa-soft">{{ props.body }}</p>
+    <p class="text-sm text-ink-soft">{{ props.body }}</p>
     <template #actions>
       <BaseButton variant="secondary" @click="open = false">{{ props.cancelLabel }}</BaseButton>
       <BaseButton :variant="props.danger ? 'danger' : 'primary'" @click="confirm">{{

@@ -19,7 +19,7 @@ const id = useId()
 <template>
   <div class="flex flex-col gap-1">
     <label
-      class="inline-flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-ui text-cocoa"
+      class="inline-flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-ui text-ink"
       :class="{ 'cursor-not-allowed opacity-60': props.disabled }"
     >
       <input
@@ -27,10 +27,10 @@ const id = useId()
         type="checkbox"
         :disabled="props.disabled"
         :aria-describedby="props.hint ? `${id}-hint` : undefined"
-        class="size-4 cursor-pointer accent-coral-deep"
+        class="size-4 cursor-pointer accent-accent-strong"
       />
       {{ props.label }}
     </label>
-    <p v-if="props.hint" :id="`${id}-hint`" class="text-xs text-cocoa-soft">{{ props.hint }}</p>
+    <p v-if="props.hint" :id="`${id}-hint`" class="text-xs text-ink-soft">{{ props.hint }}</p>
   </div>
 </template>

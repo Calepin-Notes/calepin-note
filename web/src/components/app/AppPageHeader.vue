@@ -23,14 +23,14 @@ const { isPhone } = useScreen()
 
 <template>
   <div
-    class="flex flex-wrap items-center gap-3 md:sticky md:top-0 md:z-20 md:-mx-3 md:-mt-2 md:bg-cream md:px-3 md:py-2"
+    class="flex flex-wrap items-center gap-3 md:sticky md:top-0 md:z-20 md:-mx-3 md:-mt-2 md:bg-page md:px-3 md:py-2"
     data-testid="page-header"
   >
     <BaseButton variant="secondary" :to="{ name: 'home' }">
       <ArrowLeft class="size-4" aria-hidden="true" />
       {{ props.backLabel }}
     </BaseButton>
-    <h1 class="font-display text-lg font-semibold text-cocoa">{{ props.title }}</h1>
+    <h1 class="font-display text-lg font-semibold text-ink">{{ props.title }}</h1>
     <div v-if="!isPhone" class="ml-auto flex items-center gap-2">
       <SyncIndicator />
       <AccountMenu />

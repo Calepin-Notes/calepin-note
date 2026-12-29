@@ -47,11 +47,11 @@ const icons: Record<SettingsTab, Component> = {
       <li v-for="tab in props.tabs" :key="tab" class="shrink-0">
         <RouterLink
           :to="settingsRoute(tab)"
-          class="flex min-h-7 items-center gap-1.5 rounded-control px-2 text-ui whitespace-nowrap text-cocoa transition-colors pointer-coarse:min-h-11"
+          class="flex min-h-7 items-center gap-1.5 rounded-control px-2 text-ui whitespace-nowrap text-ink transition-colors pointer-coarse:min-h-11"
           :class="tab === props.current ? 'bg-selected font-semibold' : 'hover:bg-hover'"
           :data-testid="`settings-tab-${tab}`"
         >
-          <component :is="icons[tab]" class="size-4 text-cocoa-soft" aria-hidden="true" />
+          <component :is="icons[tab]" class="size-4 text-ink-soft" aria-hidden="true" />
           {{ t(`settings.tabs.${tab}`) }}
         </RouterLink>
       </li>

@@ -167,7 +167,7 @@ defineExpose({ scrollToLine, scrollToHeading, topLine, openSearch: () => (search
       tabindex="0"
       @scroll.passive="emit('scroll', topLine())"
     >
-      <p v-if="isEmpty" class="pt-3 text-sm text-cocoa-soft">
+      <p v-if="isEmpty" class="pt-3 text-sm text-ink-soft">
         {{ t('editor.preview.empty') }}
       </p>
       <!-- eslint-disable vue/no-v-html -- rendered by markdown-it and sanitized by DOMPurify -->

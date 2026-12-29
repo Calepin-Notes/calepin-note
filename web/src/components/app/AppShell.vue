@@ -94,7 +94,7 @@ watch(
     <aside
       v-if="showsSidebar"
       v-bind="skipTarget('sidebar')"
-      class="flex min-h-0 shrink-0 flex-col bg-butter px-2 py-2 max-md:flex-1 max-md:overflow-y-auto max-md:py-1 md:w-(--width)"
+      class="flex min-h-0 shrink-0 flex-col bg-surface-muted px-2 py-2 max-md:flex-1 max-md:overflow-y-auto max-md:py-1 md:w-(--width)"
       :style="{ '--width': `${layout.columns.sidebar.width}px` }"
       data-testid="sidebar-column"
     >
@@ -137,7 +137,7 @@ watch(
       v-if="showsEditor"
       v-bind="skipTarget('editor')"
       :aria-label="t('notes.editor.label')"
-      class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 bg-white px-3 py-2 max-md:pt-1 md:px-4"
+      class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 bg-surface px-3 py-2 max-md:pt-1 md:px-4"
       data-testid="editor-column"
     >
       <!-- The button of the note list opens the editor's header row (issue #308). -->

@@ -31,8 +31,8 @@ const card = (page: Page, family: ThemeFamily) =>
   })
 
 const expectPageIn = async (page: Page, theme: ThemeName) => {
-  await expect(page.locator('html')).toHaveCSS('background-color', rgb(themePalettes[theme].cream))
-  await expect(page.locator('html')).toHaveCSS('color', rgb(themePalettes[theme].cocoa))
+  await expect(page.locator('html')).toHaveCSS('background-color', rgb(themePalettes[theme].page))
+  await expect(page.locator('html')).toHaveCSS('color', rgb(themePalettes[theme].ink))
 }
 
 test('a visitor recolors the whole page with a theme, then turns it dark', async ({ page }) => {
@@ -54,7 +54,7 @@ test('a visitor recolors the whole page with a theme, then turns it dark', async
   // The miniatures follow the mode, each in its own theme.
   await expect(page.locator("[data-theme-preview='gruvbox']")).toHaveCSS(
     'background-color',
-    rgb(themePalettes['gruvbox-dark'].white)
+    rgb(themePalettes['gruvbox-dark'].surface)
   )
 })
 
@@ -111,7 +111,7 @@ test('the focus ring stands out on the page and on the closing band, in every th
   await page.goto('/')
   await page.keyboard.press('Tab')
   const onPage = page.getByTestId('sign-up')
-  const onBand = page.locator('.bg-coral-deep').getByRole('link').first()
+  const onBand = page.locator('.bg-accent-strong').getByRole('link').first()
   const failing: string[] = []
   for (const appearance of themeAppearances) {
     await page.locator(`label:has(#appearance-${appearance})`).click()

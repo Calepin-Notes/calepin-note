@@ -21,7 +21,7 @@ const { t } = useI18n()
 <template>
   <div
     class="flex min-h-7 pointer-coarse:min-h-11 items-center gap-0.5 rounded-control pr-0.5 transition-colors"
-    :class="props.active ? 'bg-selected text-cocoa' : 'text-cocoa hover:bg-hover'"
+    :class="props.active ? 'bg-selected text-ink' : 'text-ink hover:bg-hover'"
   >
     <slot name="before" />
     <button
@@ -39,7 +39,7 @@ const { t } = useI18n()
       <slot name="badge" />
       <template v-if="props.count !== null">
         <span
-          class="ml-auto pr-1 text-xs text-cocoa-soft tabular-nums"
+          class="ml-auto pr-1 text-xs text-ink-soft tabular-nums"
           aria-hidden="true"
           data-testid="sidebar-count"
           >{{ props.count }}</span

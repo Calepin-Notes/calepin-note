@@ -36,7 +36,7 @@ const { isPhone } = useScreen()
 const templatesRoute = settingsRoute('notes', 'templates')
 const settingsHomeRoute = settingsRoute(DEFAULT_SETTINGS_TAB)
 const linkClass =
-  'flex min-h-7 pointer-coarse:min-h-11 items-center gap-1.5 rounded-control pl-1.5 text-ui text-cocoa transition-colors hover:bg-hover'
+  'flex min-h-7 pointer-coarse:min-h-11 items-center gap-1.5 rounded-control pl-1.5 text-ui text-ink transition-colors hover:bg-hover'
 
 /** Shown while conflicts remain, and while viewing them (the empty state once resolved). */
 const showsConflicts = computed(
@@ -55,12 +55,12 @@ const workspace = computed(() =>
   >
     <div
       v-if="workspace"
-      class="flex items-center gap-1 rounded-control bg-white py-0.5 pl-2"
+      class="flex items-center gap-1 rounded-control bg-surface py-0.5 pl-2"
       data-testid="workspace-banner"
     >
-      <FolderTree class="size-4 shrink-0 text-coral-deep" aria-hidden="true" />
+      <FolderTree class="size-4 shrink-0 text-accent-strong" aria-hidden="true" />
       <p class="min-w-0 flex-1">
-        <span class="block text-xs text-cocoa-soft">{{ t('notes.sidebar.workspace') }}</span>
+        <span class="block text-xs text-ink-soft">{{ t('notes.sidebar.workspace') }}</span>
         <span class="block truncate font-semibold">{{ workspace.name }}</span>
       </p>
       <BaseIconButton :label="t('notes.sidebar.leaveWorkspace')" @click="navigation.leaveWorkspace()">
@@ -75,12 +75,12 @@ const workspace = computed(() =>
           :active="sameView(navigation.view, { kind: 'all' })"
           @select="navigation.show({ kind: 'all' })"
         >
-          <template #icon><Layers class="size-4 text-cocoa-soft" aria-hidden="true" /></template>
+          <template #icon><Layers class="size-4 text-ink-soft" aria-hidden="true" /></template>
         </SidebarItem>
       </li>
       <li>
         <RouterLink :to="templatesRoute" :class="linkClass" data-testid="sidebar-templates">
-          <LayoutTemplate class="size-4 text-cocoa-soft" aria-hidden="true" />
+          <LayoutTemplate class="size-4 text-ink-soft" aria-hidden="true" />
           {{ t('notes.sidebar.templates') }}
         </RouterLink>
       </li>
@@ -109,28 +109,28 @@ const workspace = computed(() =>
           :active="sameView(navigation.view, { kind: 'trash' })"
           @select="navigation.show({ kind: 'trash' })"
         >
-          <template #icon><Trash2 class="size-4 text-cocoa-soft" aria-hidden="true" /></template>
+          <template #icon><Trash2 class="size-4 text-ink-soft" aria-hidden="true" /></template>
         </SidebarItem>
       </li>
       <li>
         <RouterLink :to="{ name: 'stats' }" :class="linkClass" data-testid="sidebar-stats">
-          <ChartColumn class="size-4 text-cocoa-soft" aria-hidden="true" />
+          <ChartColumn class="size-4 text-ink-soft" aria-hidden="true" />
           {{ t('stats.open') }}
         </RouterLink>
       </li>
       <li>
         <RouterLink :to="settingsHomeRoute" :class="linkClass" data-tour="settings">
-          <Settings class="size-4 text-cocoa-soft" aria-hidden="true" />
+          <Settings class="size-4 text-ink-soft" aria-hidden="true" />
           {{ t('settings.open') }}
         </RouterLink>
       </li>
       <li>
         <RouterLink :to="{ name: 'help' }" :class="linkClass" data-testid="sidebar-help">
-          <CircleQuestionMark class="size-4 text-cocoa-soft" aria-hidden="true" />
+          <CircleQuestionMark class="size-4 text-ink-soft" aria-hidden="true" />
           {{ t('help.open') }}
         </RouterLink>
       </li>
-      <li v-if="!isPhone" class="mt-1 border-t border-outline pt-1">
+      <li v-if="!isPhone" class="mt-1 border-t border-line pt-1">
         <SyncIndicator compact />
       </li>
     </ul>

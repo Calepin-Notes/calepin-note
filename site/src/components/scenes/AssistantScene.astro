@@ -13,16 +13,16 @@ const starts = ['[--at:3.6]', '[--at:4]', '[--at:4.4]']
 
 <AppWindow title={mock.title}>
   <div class="space-y-4 p-5 font-mono text-[13px] leading-6">
-    <p><span class="bg-outline">{mock.selected}</span></p>
-    <p class="appear w-fit rounded-control border-2 border-outline px-3 py-1 font-body font-medium [--at:1.6]">
-      <span class="mr-1 text-coral-deep">›</span>{mock.instruction}
+    <p><span class="bg-line">{mock.selected}</span></p>
+    <p class="appear w-fit rounded-control border-2 border-line px-3 py-1 font-body font-medium [--at:1.6]">
+      <span class="mr-1 text-accent-strong">›</span>{mock.instruction}
     </p>
-    <div class="text-cocoa-soft italic">
+    <div class="text-ink-soft italic">
       {mock.proposal.map((line, index) => <p class:list={['appear', starts[index]]}>{line}</p>)}
     </div>
     <p class="appear flex flex-wrap gap-4 font-body text-[12px] [--at:5.4]">
-      <span><kbd class="rounded-[6px] border-2 border-outline px-1.5 py-0.5 font-mono">{mock.accept}</kbd> {mock.acceptLabel}</span>
-      <span><kbd class="rounded-[6px] border-2 border-outline px-1.5 py-0.5 font-mono">{mock.discard}</kbd> {mock.discardLabel}</span>
+      <span><kbd class="rounded-[6px] border-2 border-line px-1.5 py-0.5 font-mono">{mock.accept}</kbd> {mock.acceptLabel}</span>
+      <span><kbd class="rounded-[6px] border-2 border-line px-1.5 py-0.5 font-mono">{mock.discard}</kbd> {mock.discardLabel}</span>
     </p>
   </div>
 </AppWindow>

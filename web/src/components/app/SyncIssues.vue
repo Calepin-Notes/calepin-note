@@ -31,7 +31,7 @@ async function toggle(): Promise<void> {
   <div :class="props.inline ? 'w-full' : 'relative'">
     <button
       type="button"
-      class="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-2 rounded-control bg-warning-tint px-3 text-ui font-semibold text-cocoa transition-colors hover:bg-warning/25"
+      class="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-2 rounded-control bg-warning-tint px-3 text-ui font-semibold text-ink transition-colors hover:bg-warning/25"
       :aria-expanded="open"
       :aria-controls="panelId"
       @click="toggle"
@@ -43,7 +43,7 @@ async function toggle(): Promise<void> {
       v-show="open"
       :id="panelId"
       ref="panel"
-      class="mt-1 flex flex-col gap-2 rounded-control border border-outline bg-white p-3 text-ui"
+      class="mt-1 flex flex-col gap-2 rounded-control border border-line bg-surface p-3 text-ui"
       :class="{ 'absolute right-0 z-20 w-72 shadow-float': !props.inline }"
     >
       <slot />

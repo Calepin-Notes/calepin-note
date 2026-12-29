@@ -48,7 +48,7 @@ async function run(action: () => Promise<void>) {
     <template v-else>
       <CopyableValue :label="t('settings.localApi.token.label')" :value="localApi.token" kind="secret" />
       <CopyableValue :label="t('settings.localApi.example')" :value="example" kind="command" />
-      <p class="text-xs text-cocoa-soft">{{ t('settings.localApi.docs') }}</p>
+      <p class="text-xs text-ink-soft">{{ t('settings.localApi.docs') }}</p>
       <BaseButton variant="secondary" class="self-start" @click="confirmOpen = true">
         <RefreshCw class="size-4" aria-hidden="true" />
         {{ t('settings.localApi.token.renew') }}

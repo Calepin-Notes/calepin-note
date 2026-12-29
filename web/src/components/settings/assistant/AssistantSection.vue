@@ -81,17 +81,17 @@ const status = computed(() => {
           :maxlength="assistantFieldLimits.baseUrl"
           @update:model-value="assistant.update('customBaseUrl', $event)"
         />
-        <p v-else-if="profile.baseUrl" class="text-sm text-cocoa-soft" data-testid="assistant-endpoint">
+        <p v-else-if="profile.baseUrl" class="text-sm text-ink-soft" data-testid="assistant-endpoint">
           {{ t('assistant.settings.endpoint', { url: assistantBaseUrl(assistant.settings) }) }}
         </p>
         <p
           v-if="provider === 'custom' && !desktop"
-          class="text-sm text-cocoa-soft"
+          class="text-sm text-ink-soft"
           data-testid="assistant-cors-hint"
         >
           {{ t('assistant.settings.corsHint') }}
         </p>
-        <p v-if="isLocal" class="text-sm text-cocoa-soft" data-testid="assistant-local-hint">
+        <p v-if="isLocal" class="text-sm text-ink-soft" data-testid="assistant-local-hint">
           {{ t(desktop ? 'assistant.settings.localHintDesktop' : 'assistant.settings.localHint') }}
         </p>
         <BaseTextField
@@ -114,7 +114,7 @@ const status = computed(() => {
           @update:model-value="assistant.setKey(provider, $event)"
         />
       </template>
-      <p role="status" class="text-sm text-cocoa-soft" data-testid="assistant-status" :data-status="status">
+      <p role="status" class="text-sm text-ink-soft" data-testid="assistant-status" :data-status="status">
         {{ t(`assistant.settings.status.${status}`) }}
       </p>
       <AssistantPrompts v-if="assistant.settings.enabled" />

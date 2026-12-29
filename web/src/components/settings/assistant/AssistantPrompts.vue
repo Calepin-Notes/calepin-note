@@ -31,21 +31,21 @@ function save(): void {
 
 <template>
   <div class="flex flex-col gap-2" data-testid="assistant-prompts">
-    <h3 class="text-sm font-semibold text-cocoa">{{ t('assistant.settings.prompts.title') }}</h3>
-    <p class="text-sm text-cocoa-soft">{{ t('assistant.settings.prompts.description') }}</p>
-    <p v-if="assistant.prompts.length === 0" class="text-sm text-cocoa-soft">
+    <h3 class="text-sm font-semibold text-ink">{{ t('assistant.settings.prompts.title') }}</h3>
+    <p class="text-sm text-ink-soft">{{ t('assistant.settings.prompts.description') }}</p>
+    <p v-if="assistant.prompts.length === 0" class="text-sm text-ink-soft">
       {{ t('assistant.settings.prompts.empty') }}
     </p>
     <ul v-else class="flex flex-col gap-2">
       <li
         v-for="prompt in assistant.prompts"
         :key="prompt.id"
-        class="flex items-center gap-2 rounded-control bg-white p-2"
+        class="flex items-center gap-2 rounded-control bg-surface p-2"
         data-testid="assistant-prompt-row"
       >
         <div class="flex min-w-0 flex-1 flex-col">
-          <span class="truncate font-semibold text-cocoa">{{ prompt.name }}</span>
-          <span class="truncate text-xs text-cocoa-soft">{{ prompt.instruction }}</span>
+          <span class="truncate font-semibold text-ink">{{ prompt.name }}</span>
+          <span class="truncate text-xs text-ink-soft">{{ prompt.instruction }}</span>
         </div>
         <BaseIconButton
           :label="t('assistant.settings.prompts.edit', { name: prompt.name })"
@@ -61,7 +61,7 @@ function save(): void {
         </BaseIconButton>
       </li>
     </ul>
-    <form v-if="draft" class="flex flex-col gap-2 rounded-control bg-white p-2" @submit.prevent="save">
+    <form v-if="draft" class="flex flex-col gap-2 rounded-control bg-surface p-2" @submit.prevent="save">
       <BaseTextField
         v-model="draft.name"
         :label="t('assistant.settings.prompts.name')"
@@ -92,7 +92,7 @@ function save(): void {
       <Plus class="size-4" aria-hidden="true" />
       {{ t('assistant.settings.prompts.add') }}
     </BaseButton>
-    <p v-else class="text-sm text-cocoa-soft">
+    <p v-else class="text-sm text-ink-soft">
       {{ t('assistant.settings.prompts.full', { count: promptLimits.count }) }}
     </p>
   </div>

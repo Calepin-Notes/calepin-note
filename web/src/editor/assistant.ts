@@ -197,10 +197,10 @@ const assistantKeymap = Prec.highest(
 
 const assistantTheme = EditorView.baseTheme({
   '.cm-assistant-target': { backgroundColor: 'var(--color-selected)' },
-  '.cm-assistant-replaced': { textDecoration: 'line-through', color: 'var(--color-cocoa-soft)' },
+  '.cm-assistant-replaced': { textDecoration: 'line-through', color: 'var(--color-ink-soft)' },
   '.cm-assistant-ghost': {
     whiteSpace: 'pre-wrap',
-    color: 'var(--color-cocoa-soft)',
+    color: 'var(--color-ink-soft)',
     fontStyle: 'italic',
     paddingLeft: '0.5ch',
   },

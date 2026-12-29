@@ -31,29 +31,29 @@ const lineDelays = [
   <div class="drift-reverse absolute -inset-3 -translate-x-4 translate-y-3 -rotate-1 rounded-[28px] bg-lavender"></div>
   <AppWindow class="relative">
     <div class="grid h-[22rem] grid-cols-1 text-[13px] md:grid-cols-[11rem_13rem_1fr]">
-      <aside class="hidden flex-col gap-0.5 border-r-2 border-outline bg-butter p-2.5 md:flex">
+      <aside class="hidden flex-col gap-0.5 border-r-2 border-line bg-surface-muted p-2.5 md:flex">
         <p class="rounded-control px-2 py-1">{s.all}</p>
         <p class="rounded-control px-2 py-1">{s.templates}</p>
-        <p class="mt-2 px-2 text-[11px] font-semibold text-cocoa-soft">{s.notebooks}</p>
+        <p class="mt-2 px-2 text-[11px] font-semibold text-ink-soft">{s.notebooks}</p>
         <p class="rounded-control px-2 py-1">{s.inbox}</p>
-        <p class="rounded-control bg-outline px-2 py-1 font-semibold">{s.projects}</p>
+        <p class="rounded-control bg-line px-2 py-1 font-semibold">{s.projects}</p>
         <p class="rounded-control px-2 py-1">{s.travel}</p>
-        <p class="mt-2 px-2 text-[11px] font-semibold text-cocoa-soft">{s.status}</p>
-        <p class="flex items-center gap-2 px-2 py-0.5"><span class="size-2 rounded-full bg-coral"></span>{s.active}</p>
+        <p class="mt-2 px-2 text-[11px] font-semibold text-ink-soft">{s.status}</p>
+        <p class="flex items-center gap-2 px-2 py-0.5"><span class="size-2 rounded-full bg-accent"></span>{s.active}</p>
         <p class="flex items-center gap-2 px-2 py-0.5"><span class="size-2 rounded-full bg-sun"></span>{s.onHold}</p>
-        <p class="mt-2 px-2 text-[11px] font-semibold text-cocoa-soft">{s.agents}</p>
-        <p class="appear px-2 text-[11px] text-cocoa-soft [--at:5]">{s.agentActivity}</p>
+        <p class="mt-2 px-2 text-[11px] font-semibold text-ink-soft">{s.agents}</p>
+        <p class="appear px-2 text-[11px] text-ink-soft [--at:5]">{s.agentActivity}</p>
         <p class="mt-auto flex items-center gap-2 px-2 py-1 text-[11px] font-semibold">
           <span class="size-2 rounded-full bg-mint"></span>{s.synced}
         </p>
       </aside>
-      <div class="hidden flex-col gap-2 border-r-2 border-outline p-2.5 md:flex">
-        <p class="rounded-control border-2 border-outline px-2 py-1 text-cocoa-soft">{mock.search}</p>
+      <div class="hidden flex-col gap-2 border-r-2 border-line p-2.5 md:flex">
+        <p class="rounded-control border-2 border-line px-2 py-1 text-ink-soft">{mock.search}</p>
         {
           mock.notes.map((note, index) => (
-            <div class:list={['rounded-card px-2 py-1.5', index === 0 && 'bg-butter']}>
+            <div class:list={['rounded-card px-2 py-1.5', index === 0 && 'bg-surface-muted']}>
               <p class="truncate font-semibold">{note.title}</p>
-              <p class="truncate text-[11px] text-cocoa-soft">{note.excerpt}</p>
+              <p class="truncate text-[11px] text-ink-soft">{note.excerpt}</p>
               <span class:list={['mt-1 inline-block rounded-pill px-1.5 text-[10px]', tagColors[index % tagColors.length]]}>
                 {note.tag}
               </span>
@@ -73,8 +73,8 @@ const lineDelays = [
                   lineDelays[index],
                   line.startsWith('# ') && 'font-display text-lg font-black',
                   line.startsWith('## ') && 'font-display font-extrabold',
-                  line.startsWith('- [x]') && 'text-cocoa-soft line-through decoration-coral',
-                  line.startsWith('>') && 'text-cocoa-soft',
+                  line.startsWith('- [x]') && 'text-ink-soft line-through decoration-accent',
+                  line.startsWith('>') && 'text-ink-soft',
                 ]}
               >
                 {line}
@@ -82,7 +82,7 @@ const lineDelays = [
             )
           )
         }
-        <span class="caret mt-1 inline-block h-4 w-0.5 bg-coral"></span>
+        <span class="caret mt-1 inline-block h-4 w-0.5 bg-accent"></span>
       </div>
     </div>
   </AppWindow>

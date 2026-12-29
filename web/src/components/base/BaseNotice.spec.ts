@@ -18,7 +18,7 @@ test('shows its text and its action, at the given level', () => {
 
   expect(wrapper.text()).toContain('Done')
   expect(wrapper.get('button').text()).toBe('Undo')
-  expect(wrapper.classes()).toEqual(expect.arrayContaining(['bg-cocoa', 'bottom-24']))
+  expect(wrapper.classes()).toEqual(expect.arrayContaining(['bg-ink', 'bottom-24']))
 })
 
 test('its button takes the pointer, which the notice lets through', async () => {

@@ -29,7 +29,7 @@ const otherLanguage = computed(() => document.value !== null && document.value.l
 <template>
   <SkipLink />
   <div class="flex min-h-dvh flex-col" data-testid="legal-page" :data-state="state">
-    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3">
+    <header class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
       <BrandLogo compact />
       <BaseLink :to="{ path: '/' }" class="inline-flex items-center gap-1 text-sm">
         <ArrowLeft class="size-4" aria-hidden="true" />
@@ -41,7 +41,7 @@ const otherLanguage = computed(() => document.value !== null && document.value.l
       tabindex="-1"
       class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 py-8"
     >
-      <p v-if="state === 'loading'" role="status" class="text-cocoa-soft">{{ t('legal.loading') }}</p>
+      <p v-if="state === 'loading'" role="status" class="text-ink-soft">{{ t('legal.loading') }}</p>
       <template v-else-if="state === 'ready' && document">
         <BaseAlert v-if="otherLanguage">{{ t('legal.otherLanguage') }}</BaseAlert>
         <article :lang="document.locale">
@@ -52,13 +52,13 @@ const otherLanguage = computed(() => document.value !== null && document.value.l
         <h1 class="font-display text-2xl font-bold">
           {{ t(state === 'notFound' ? 'legal.notFoundTitle' : 'legal.errorTitle') }}
         </h1>
-        <p class="text-cocoa-soft">
+        <p class="text-ink-soft">
           {{ t(state === 'notFound' ? 'legal.notFoundBody' : 'legal.errorBody') }}
         </p>
         <BaseButton v-if="state === 'error'" @click="load">{{ t('legal.retry') }}</BaseButton>
       </section>
     </main>
-    <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-outline px-4 py-3">
+    <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
       <LegalLinks />
       <LocaleSwitcher />
     </footer>

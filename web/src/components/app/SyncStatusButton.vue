@@ -66,7 +66,7 @@ const label = computed(() =>
           />
           <TriangleAlert
             v-if="needsAttention"
-            class="absolute -top-1.5 -right-2 size-3.5 rounded-pill bg-cream text-warning"
+            class="absolute -top-1.5 -right-2 size-3.5 rounded-pill bg-page text-warning"
             aria-hidden="true"
             data-testid="sync-status-attention"
           />

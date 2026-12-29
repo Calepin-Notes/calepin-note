@@ -39,7 +39,7 @@ function submit(): void {
     ref="panel"
     role="dialog"
     :aria-label="t('assistant.prompt.label')"
-    class="absolute z-30 flex max-h-80 w-80 max-w-full flex-col gap-2 overflow-y-auto rounded-control border border-outline bg-white p-2 shadow-float"
+    class="absolute z-30 flex max-h-80 w-80 max-w-full flex-col gap-2 overflow-y-auto rounded-control border border-line bg-surface p-2 shadow-float"
     :style="position"
     data-testid="assistant-prompt"
     @keydown.escape.prevent.stop="emit('cancel')"
@@ -64,7 +64,7 @@ function submit(): void {
     <section
       v-if="props.prompts.length > 0"
       :aria-label="t('assistant.prompt.custom')"
-      class="flex flex-wrap gap-1 border-t border-outline pt-2"
+      class="flex flex-wrap gap-1 border-t border-line pt-2"
     >
       <BaseButton
         v-for="prompt in props.prompts"

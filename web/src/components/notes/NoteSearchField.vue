@@ -44,11 +44,11 @@ watch(() => search.focusPending, takeRequestedFocus, { flush: 'post' })
 <template>
   <div
     role="search"
-    class="flex items-center gap-1 rounded-control border border-control bg-white pl-2.5 outline-offset-1 outline-coral-deep has-[input:focus-visible]:outline-2"
+    class="flex items-center gap-1 rounded-control border border-control bg-surface pl-2.5 outline-offset-1 outline-accent-strong has-[input:focus-visible]:outline-2"
     data-testid="note-search"
     data-tour="search"
   >
-    <Search class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />
+    <Search class="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
     <input
       ref="input"
       v-model="search.query"
@@ -59,7 +59,7 @@ watch(() => search.focusPending, takeRequestedFocus, { flush: 'post' })
       :aria-label="t('notes.search.label')"
       :aria-describedby="hintId"
       :placeholder="t('notes.search.placeholder')"
-      class="min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 bg-transparent text-ui text-cocoa outline-none"
+      class="min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 bg-transparent text-ui text-ink outline-none"
       @keydown.esc="onEscape"
     />
     <span :id="hintId" class="sr-only">{{ t('notes.search.hint') }}</span>

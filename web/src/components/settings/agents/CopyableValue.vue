@@ -17,10 +17,10 @@ const { copy } = useCopy()
 
 <template>
   <div class="flex flex-col gap-1">
-    <span class="text-sm font-semibold text-cocoa">{{ props.label }}</span>
-    <div class="flex items-start gap-2 rounded-code bg-white p-2">
+    <span class="text-sm font-semibold text-ink">{{ props.label }}</span>
+    <div class="flex items-start gap-2 rounded-code bg-surface p-2">
       <code
-        class="min-w-0 flex-1 font-mono text-xs whitespace-pre-wrap text-cocoa"
+        class="min-w-0 flex-1 font-mono text-xs whitespace-pre-wrap text-ink"
         :class="props.kind === 'rule' ? 'break-words' : 'break-all'"
         data-testid="copyable-value"
         >{{ props.value }}</code

@@ -108,11 +108,11 @@ async function askAgain() {
   <BaseDialog v-model:open="open" :title="t('settings.security.setup.title')" :locked="locked">
     <BaseAlert v-if="shownError" tone="error">{{ t(shownError) }}</BaseAlert>
     <template v-if="recoveryCodes">
-      <p class="text-sm font-semibold text-cocoa">{{ t('settings.security.codes.enabled') }}</p>
+      <p class="text-sm font-semibold text-ink">{{ t('settings.security.codes.enabled') }}</p>
       <RecoveryCodesPanel ref="codesPanel" :codes="recoveryCodes" />
     </template>
     <div v-else-if="enrolment" class="flex flex-col gap-3" data-testid="two-factor-enrolment">
-      <p class="text-sm text-cocoa-soft">{{ t('settings.security.setup.scanIntro') }}</p>
+      <p class="text-sm text-ink-soft">{{ t('settings.security.setup.scanIntro') }}</p>
       <div class="flex min-h-56 flex-col justify-center">
         <LazyTwoFactorQrCode :value="enrolment.otpauthUrl" :label="t('settings.security.setup.qrAlt')" />
       </div>
@@ -125,7 +125,7 @@ async function askAgain() {
       />
     </div>
     <template v-else>
-      <p class="text-sm text-cocoa-soft">{{ t('settings.security.setup.passwordIntro') }}</p>
+      <p class="text-sm text-ink-soft">{{ t('settings.security.setup.passwordIntro') }}</p>
       <BaseTextField
         ref="passwordField"
         v-model="password"

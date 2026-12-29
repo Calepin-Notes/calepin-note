@@ -134,7 +134,7 @@ watch(
     <!-- No page, so no sidebar nor page header: the way out of the account stays. -->
     <header
       v-else-if="libraryFailed && !isPhone && !presenting"
-      class="flex items-center justify-between border-b border-outline bg-cream px-3 py-1"
+      class="flex items-center justify-between border-b border-line bg-page px-3 py-1"
     >
       <BrandLogo />
       <AccountMenu />
@@ -152,7 +152,7 @@ watch(
       />
     </div>
     <LibraryLoadError v-if="libraryFailed" class="m-3" :pending="retrying" @retry="retry" />
-    <p v-else-if="!library.ready" class="m-3 text-cocoa-soft">{{ t('common.loading') }}</p>
+    <p v-else-if="!library.ready" class="m-3 text-ink-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />
     <SyncProblemAlert v-if="!presenting" @reconnect="reconnect" />
     <CopyNotice />

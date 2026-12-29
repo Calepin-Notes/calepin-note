@@ -29,12 +29,12 @@ useTrashStore().keepsNoteOpen = true
 </script>
 
 <template>
-  <div v-if="auth.user" class="flex h-dvh flex-col bg-white p-safe-edge" data-testid="note-window">
-    <header class="flex items-center justify-end gap-3 border-b border-outline bg-cream px-3 py-1">
+  <div v-if="auth.user" class="flex h-dvh flex-col bg-surface p-safe-edge" data-testid="note-window">
+    <header class="flex items-center justify-end gap-3 border-b border-line bg-page px-3 py-1">
       <SyncIndicator />
     </header>
     <LibraryLoadError v-if="loadFailed || library.failed" class="m-3" :pending="retrying" @retry="retry" />
-    <p v-else-if="!library.ready" class="m-3 text-cocoa-soft">{{ t('common.loading') }}</p>
+    <p v-else-if="!library.ready" class="m-3 text-ink-soft">{{ t('common.loading') }}</p>
     <main
       v-else
       :aria-label="t('notes.editor.label')"

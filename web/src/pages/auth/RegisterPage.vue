@@ -67,7 +67,7 @@ async function onSubmit() {
         keypath="legal.consent.text"
         tag="p"
         scope="global"
-        class="text-sm text-cocoa-soft"
+        class="text-sm text-ink-soft"
         data-testid="register-consent"
       >
         <template #terms>
@@ -79,7 +79,7 @@ async function onSubmit() {
       </I18nT>
       <BaseButton type="submit" block :loading="pending">{{ t('auth.register.submit') }}</BaseButton>
     </form>
-    <p class="mt-6 text-sm text-cocoa-soft">
+    <p class="mt-6 text-sm text-ink-soft">
       {{ t('auth.register.hasAccount') }}
       <BaseLink :to="{ name: 'login' }">{{ t('auth.register.toLogin') }}</BaseLink>
     </p>

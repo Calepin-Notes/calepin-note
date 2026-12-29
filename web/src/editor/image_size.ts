@@ -42,7 +42,7 @@ function buildTooltip(view: EditorView, target: Target): HTMLElement {
   const current = sizeChoiceOf(target.alt)
   const group = document.createElement('div')
   group.className =
-    'flex items-center gap-1 rounded-control border border-outline bg-cream p-1 text-ui text-cocoa shadow-float'
+    'flex items-center gap-1 rounded-control border border-line bg-page p-1 text-ui text-ink shadow-float'
   group.setAttribute('role', 'group')
   group.setAttribute('aria-label', labels?.size ?? '')
   group.dataset.testid = 'image-size'

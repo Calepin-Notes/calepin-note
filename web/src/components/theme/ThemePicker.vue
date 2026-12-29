@@ -36,12 +36,12 @@ function previewsOf(choice: ThemePreference): ThemeName[] {
   return appearances.map((appearance) => themeOf(family.value, appearance))
 }
 
-/** Chosen: the `selected` background and a cocoa frame. The accent frame looked like an invalid field. */
+/** Chosen: the `selected` background and an ink frame. The accent frame looked like an invalid field. */
 const card =
-  'relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-card border border-control bg-white transition-colors hover:border-cocoa-soft has-checked:border-cocoa has-checked:ring-1 has-checked:ring-cocoa has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-coral-deep'
+  'relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-card border border-control bg-surface transition-colors hover:border-ink-soft has-checked:border-ink has-checked:ring-1 has-checked:ring-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-strong'
 const caption =
-  'flex min-h-8 pointer-coarse:min-h-11 items-center justify-between gap-2 border-t border-outline px-2.5 text-ui font-semibold text-cocoa'
-const legend = 'mb-1.5 text-xs font-semibold text-cocoa-soft'
+  'flex min-h-8 pointer-coarse:min-h-11 items-center justify-between gap-2 border-t border-line px-2.5 text-ui font-semibold text-ink'
+const legend = 'mb-1.5 text-xs font-semibold text-ink-soft'
 const grid = 'grid grid-cols-2 gap-2 sm:grid-cols-3'
 </script>
 

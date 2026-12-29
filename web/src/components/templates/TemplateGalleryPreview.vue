@@ -38,11 +38,11 @@ function add(): void {
   >
     <section
       v-if="rendered"
-      class="flex max-h-[60vh] min-h-48 flex-col gap-2 overflow-y-auto rounded-control border border-outline bg-white p-3"
+      class="flex max-h-[60vh] min-h-48 flex-col gap-2 overflow-y-auto rounded-control border border-line bg-surface p-3"
       :aria-label="t('templates.gallery.preview')"
       data-testid="gallery-preview"
     >
-      <h3 class="font-display text-base font-semibold text-cocoa">{{ rendered.title }}</h3>
+      <h3 class="font-display text-base font-semibold text-ink">{{ rendered.title }}</h3>
       <LazyNotePreview :source="rendered.body" read-only />
     </section>
     <template #actions>

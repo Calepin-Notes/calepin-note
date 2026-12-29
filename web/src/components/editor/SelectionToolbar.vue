@@ -39,7 +39,7 @@ defineExpose({ focusFirst })
     ref="toolbar"
     role="toolbar"
     :aria-label="t('editor.toolbar.label')"
-    class="absolute z-20 flex -translate-y-full flex-wrap rounded-control border border-outline bg-white p-0.5 shadow-float"
+    class="absolute z-20 flex -translate-y-full flex-wrap rounded-control border border-line bg-surface p-0.5 shadow-float"
     :style="{ top: `${props.top}px`, left: `${props.left}px` }"
     data-testid="selection-toolbar"
     @keydown="onArrows"

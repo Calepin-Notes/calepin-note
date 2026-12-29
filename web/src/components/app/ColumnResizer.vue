@@ -66,7 +66,7 @@ function resizeBy(step: number) {
     :aria-valuemin="props.min"
     :aria-valuemax="props.max"
     :title="props.label"
-    class="group relative hidden w-px shrink-0 cursor-col-resize touch-none items-center justify-center bg-outline select-none before:absolute before:inset-y-0 before:-right-2 before:-left-0.5 before:z-10 after:absolute after:inset-y-0 after:-inset-x-px after:z-10 after:transition-colors hover:after:bg-coral-deep focus-visible:after:bg-coral-deep active:after:bg-coral-deep md:flex"
+    class="group relative hidden w-px shrink-0 cursor-col-resize touch-none items-center justify-center bg-line select-none before:absolute before:inset-y-0 before:-right-2 before:-left-0.5 before:z-10 after:absolute after:inset-y-0 after:-inset-x-px after:z-10 after:transition-colors hover:after:bg-accent-strong focus-visible:after:bg-accent-strong active:after:bg-accent-strong md:flex"
     @pointerdown="startDrag"
     @keydown.left.prevent="resizeBy(-KEY_STEP)"
     @keydown.right.prevent="resizeBy(KEY_STEP)"
@@ -76,7 +76,7 @@ function resizeBy(step: number) {
     <span
       aria-hidden="true"
       data-testid="column-grip"
-      class="relative z-20 h-8 w-1 shrink-0 rounded-pill bg-cocoa-soft transition-colors group-hover:bg-coral-deep group-focus-visible:bg-coral-deep group-active:bg-coral-deep pointer-coarse:before:absolute pointer-coarse:before:-inset-x-5 pointer-coarse:before:-inset-y-1.5"
+      class="relative z-20 h-8 w-1 shrink-0 rounded-pill bg-ink-soft transition-colors group-hover:bg-accent-strong group-focus-visible:bg-accent-strong group-active:bg-accent-strong pointer-coarse:before:absolute pointer-coarse:before:-inset-x-5 pointer-coarse:before:-inset-y-1.5"
     ></span>
   </div>
 </template>

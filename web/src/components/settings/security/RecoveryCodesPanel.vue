@@ -40,7 +40,7 @@ defineExpose({ focus: () => root.value?.focus() })
     data-testid="recovery-codes"
   >
     <BaseAlert>{{ t('settings.security.codes.intro') }}</BaseAlert>
-    <ul class="grid grid-cols-2 gap-x-4 gap-y-1 rounded-code bg-white p-3 font-mono text-sm text-cocoa">
+    <ul class="grid grid-cols-2 gap-x-4 gap-y-1 rounded-code bg-surface p-3 font-mono text-sm text-ink">
       <li v-for="code in props.codes" :key="code" data-testid="recovery-code">{{ code }}</li>
     </ul>
     <div class="flex flex-wrap gap-2">

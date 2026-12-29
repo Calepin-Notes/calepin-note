@@ -64,10 +64,10 @@ async function confirmDelete(): Promise<void> {
       :description="t('templates.settings.description')"
     >
       <div class="flex flex-col gap-3" data-testid="templates-settings">
-        <p v-if="templates.all.length === 0" class="text-sm text-cocoa-soft">
+        <p v-if="templates.all.length === 0" class="text-sm text-ink-soft">
           {{ t('templates.settings.empty') }}
         </p>
-        <ul v-else class="flex flex-col divide-y-2 divide-outline" :aria-label="t('templates.picker.list')">
+        <ul v-else class="flex flex-col divide-y-2 divide-line" :aria-label="t('templates.picker.list')">
           <li
             v-for="template in templates.all"
             :key="template.id"
@@ -76,10 +76,10 @@ async function confirmDelete(): Promise<void> {
           >
             <button
               type="button"
-              class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left font-semibold text-cocoa hover:bg-hover"
+              class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-left font-semibold text-ink hover:bg-hover"
               @click="openEditor(template)"
             >
-              <FileText class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />
+              <FileText class="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
               <span class="truncate">{{ template.title }}</span>
             </button>
             <BaseMenu

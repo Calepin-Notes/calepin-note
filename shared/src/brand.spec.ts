@@ -204,14 +204,14 @@ describe("brand", () => {
     expect(vars["--radius-control"]).toBe("7px");
   });
 
-  test("emits a CSS variable for every light token, white and scrim included", () => {
+  test("emits a CSS variable for every light token, surface and scrim included", () => {
     const vars = brandCssVariables();
     expect(
       Object.entries(lightColors).every(
         ([token, hex]) => vars[`--color-${token}`] === hex,
       ),
     ).toBe(true);
-    expect(vars["--color-white"]).toBe("#FFFFFF");
+    expect(vars["--color-surface"]).toBe("#FFFFFF");
   });
 
   test("emits the dark variables from the dark palette", () => {
@@ -221,7 +221,7 @@ describe("brand", () => {
         statusTokens.length +
         overlayNames.length,
     );
-    expect(vars["--color-cream"]).toBe(darkColors.cream);
+    expect(vars["--color-page"]).toBe(darkColors.page);
   });
 
   test("derives the tint of each status from its color, theme by theme", () => {
@@ -248,20 +248,20 @@ describe("brand", () => {
   test("takes the browser chrome color of each theme from its page background", () => {
     for (const theme of themeNames) {
       expect(themeColors[theme]).toEqual({
-        background: themePalettes[theme].cream,
-        theme: themePalettes[theme].cream,
+        background: themePalettes[theme].page,
+        theme: themePalettes[theme].page,
       });
     }
   });
 
-  test("confirms small light text on coral is not accessible in the light theme", () => {
-    expect(contrastRatio(colors.cream, colors.coral)).toBeLessThan(4.5);
+  test("confirms small light text on accent is not accessible in the light theme", () => {
+    expect(contrastRatio(colors.page, colors.accent)).toBeLessThan(4.5);
   });
 
-  test("keeps coral-deep text at 4.5:1 on butter in the dark theme", () => {
+  test("keeps accent-strong text at 4.5:1 on surface-muted in the dark theme", () => {
     // The light brand pair is 4.42:1, a known limit of the reference identity.
     expect(
-      contrastRatio(darkColors["coral-deep"], darkColors.butter),
+      contrastRatio(darkColors["accent-strong"], darkColors["surface-muted"]),
     ).toBeGreaterThanOrEqual(4.5);
   });
 });
@@ -270,31 +270,31 @@ describe("brand", () => {
 describe.each(themeNames)("%s theme contrast", (theme) => {
   const palette: ThemePalette = themePalettes[theme];
   const dark = isDarkTheme(theme);
-  const surfaces = ["cream", "panel", "white", "butter"] as const;
+  const surfaces = ["page", "panel", "surface", "surface-muted"] as const;
   const overlays = overlayColors(appearanceOf(theme));
   const step = (first: string, second: string) => contrastRatio(first, second);
   /** An overlay as painted on a color. */
   const over = (name: keyof typeof overlays, behind: string) =>
     mixHex(palette[overlays[name].token], behind, overlays[name].share);
 
-  // Sidebar (butter), note list (panel), editor (white): issue #315.
+  // Sidebar, note list (panel), editor (surface): issue #315.
   test("keeps a step between the three columns", () => {
-    expect(step(palette.butter, palette.panel)).toBeGreaterThanOrEqual(1.05);
-    expect(step(palette.panel, palette.white)).toBeGreaterThanOrEqual(1.05);
-    expect(step(palette.butter, palette.white)).toBeGreaterThanOrEqual(1.05);
+    expect(step(palette["surface-muted"], palette.panel)).toBeGreaterThanOrEqual(1.05);
+    expect(step(palette.panel, palette.surface)).toBeGreaterThanOrEqual(1.05);
+    expect(step(palette["surface-muted"], palette.surface)).toBeGreaterThanOrEqual(1.05);
   });
 
-  test("stacks the surfaces in the order of its appearance, white above the page", () => {
+  test("stacks the surfaces in the order of its appearance, `surface` above the page", () => {
     const order = dark
-      ? (["panel", "white", "butter"] as const)
-      : (["butter", "panel", "white"] as const);
+      ? (["panel", "surface", "surface-muted"] as const)
+      : (["surface-muted", "panel", "surface"] as const);
     const lightness = order.map((token) => relativeLuminance(palette[token]));
     expect(lightness).toEqual([...lightness].sort((a, b) => a - b));
-    // Calepin's cream is the identity's page, 1.03:1 from white; the note list has its own tone.
-    expect(relativeLuminance(palette.white)).toBeGreaterThan(
-      relativeLuminance(palette.cream),
+    // Calepin's page is 1.03:1 from its white surface; the note list has its own tone.
+    expect(relativeLuminance(palette.surface)).toBeGreaterThan(
+      relativeLuminance(palette.page),
     );
-    expect(step(palette.cream, palette.white)).toBeGreaterThanOrEqual(
+    expect(step(palette.page, palette.surface)).toBeGreaterThanOrEqual(
       theme === "light" ? 1.03 : 1.05,
     );
   });
@@ -303,22 +303,22 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     for (const surface of surfaces) {
       const hovered = over("hover", palette[surface]);
       expect(step(hovered, palette[surface])).toBeGreaterThanOrEqual(1.07);
-      expect(contrastRatio(palette.cocoa, hovered)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(palette.ink, hovered)).toBeGreaterThanOrEqual(4.5);
       expect(
-        contrastRatio(palette["cocoa-soft"], hovered),
+        contrastRatio(palette["ink-soft"], hovered),
       ).toBeGreaterThanOrEqual(4.5);
       expect(
-        contrastRatio(palette["coral-deep"], hovered),
+        contrastRatio(palette["accent-strong"], hovered),
       ).toBeGreaterThanOrEqual(3);
     }
     // Destructive items of a menu.
     expect(
-      contrastRatio(palette.danger, over("hover", palette.white)),
+      contrastRatio(palette.danger, over("hover", palette.surface)),
     ).toBeGreaterThanOrEqual(4.5);
   });
 
   test("tells the selected row from the others, the one under the cursor included", () => {
-    for (const surface of ["butter", "panel"] as const) {
+    for (const surface of ["surface-muted", "panel"] as const) {
       expect(step(palette.selected, palette[surface])).toBeGreaterThanOrEqual(
         1.15,
       );
@@ -328,19 +328,19 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     }
   });
 
-  // cocoa and cocoa-soft keep 4.5:1 on it, and coral-deep 3:1: tests of the selected row, below.
+  // ink and ink-soft keep 4.5:1 on it, and accent-strong 3:1: tests of the selected row, below.
   test("shows the text selected in the editor", () => {
-    expect(step(palette.selected, palette.white)).toBeGreaterThanOrEqual(1.25);
+    expect(step(palette.selected, palette.surface)).toBeGreaterThanOrEqual(1.25);
   });
 
   test("veils what is behind a dialog", () => {
-    const page = over("veil", palette.cream);
-    const text = over("veil", palette.cocoa);
+    const page = over("veil", palette.page);
+    const text = over("veil", palette.ink);
     if (dark) expect(contrastRatio(text, page)).toBeLessThan(3);
-    else expect(step(page, palette.cream)).toBeGreaterThanOrEqual(1.8);
+    else expect(step(page, palette.page)).toBeGreaterThanOrEqual(1.8);
   });
 
-  test.each(["cocoa", "cocoa-soft"] as const)(
+  test.each(["ink", "ink-soft"] as const)(
     "keeps %s text at 4.5:1 on every surface",
     (text) => {
       const ratios = surfaces.map((surface) =>
@@ -350,40 +350,40 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     },
   );
 
-  // Every placeholder is cocoa-soft (web/src/styles/main.css): on fields, and on panels where a field is transparent.
+  // Every placeholder is ink-soft (web/src/styles/main.css): on fields, and on panels where a field is transparent.
   test("keeps placeholders at 4.5:1 on every surface a field sits on", () => {
     const ratios = surfaces.map((surface) =>
-      contrastRatio(palette["cocoa-soft"], palette[surface]),
+      contrastRatio(palette["ink-soft"], palette[surface]),
     );
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test("keeps coral-deep text at 4.5:1 on the page and on cards", () => {
-    const ratios = (["cream", "panel", "white"] as const).map((surface) =>
-      contrastRatio(palette["coral-deep"], palette[surface]),
+  test("keeps accent-strong text at 4.5:1 on the page and on cards", () => {
+    const ratios = (["page", "panel", "surface"] as const).map((surface) =>
+      contrastRatio(palette["accent-strong"], palette[surface]),
     );
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   });
 
-  // Accent text only sits on the page and on cards. Elsewhere it gives way to cocoa: rows
-  // under the cursor (butter), highlights, table heads, inline code and alerts of a note.
-  test("keeps cocoa text at 4.5:1 on highlights and alerts", () => {
-    const ratios = (["cream", "white"] as const).flatMap((surface) => [
+  // Accent text only sits on the page and on cards. Elsewhere it gives way to ink: rows
+  // under the cursor (surface-muted), highlights, table heads, inline code and alerts of a note.
+  test("keeps ink text at 4.5:1 on highlights and alerts", () => {
+    const ratios = (["page", "surface"] as const).flatMap((surface) => [
       ...[0.45, 0.5, 0.55, 0.6].map((share) =>
         contrastRatio(
-          palette.cocoa,
+          palette.ink,
           mixHex(palette.sun, palette[surface], share),
         ),
       ),
       ...Object.values(alertTokens).map((token) =>
-        contrastRatio(palette.cocoa, mixHex(palette[token], palette[surface], statusTintShare)),
+        contrastRatio(palette.ink, mixHex(palette[token], palette[surface], statusTintShare)),
       ),
     ]);
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   });
 
   test("keeps the left bar of the alerts at 3:1 on the page and on cards", () => {
-    const ratios = (["cream", "white"] as const).flatMap((surface) =>
+    const ratios = (["page", "surface"] as const).flatMap((surface) =>
       Object.values(alertTokens).map((token) =>
         contrastRatio(palette[token], palette[surface]),
       ),
@@ -409,15 +409,15 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     expect(hueOf(palette.important)).toBeLessThanOrEqual(345);
   });
 
-  test("keeps coral-deep at 3:1 or more on butter (icons)", () => {
+  test("keeps accent-strong at 3:1 or more on surface-muted (icons)", () => {
     expect(
-      contrastRatio(palette["coral-deep"], palette.butter),
+      contrastRatio(palette["accent-strong"], palette["surface-muted"]),
     ).toBeGreaterThanOrEqual(3);
   });
 
-  test("keeps cocoa text at 4.5:1 on every pastel", () => {
+  test("keeps ink text at 4.5:1 on every pastel", () => {
     const ratios = pastelTokens.map((pastel) =>
-      contrastRatio(palette.cocoa, palette[pastel]),
+      contrastRatio(palette.ink, palette[pastel]),
     );
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   });
@@ -432,14 +432,14 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     },
   );
 
-  // Alerts, badges and diff lines: cocoa text, with the status in the icon and the border.
+  // Alerts, badges and diff lines: ink text, with the status in the icon and the border.
   test.each(statusTokens)(
-    "keeps cocoa text at 4.5:1 and the icon at 3:1 on the %s tint",
+    "keeps ink text at 4.5:1 and the icon at 3:1 on the %s tint",
     (status) => {
       const tints = surfaces.map((surface) =>
         mixHex(palette[status], palette[surface], statusTintShare),
       );
-      const text = tints.map((tint) => contrastRatio(palette.cocoa, tint));
+      const text = tints.map((tint) => contrastRatio(palette.ink, tint));
       const icon = tints.map((tint) => contrastRatio(palette[status], tint));
       expect(Math.min(...text)).toBeGreaterThanOrEqual(4.5);
       expect(Math.min(...icon)).toBeGreaterThanOrEqual(3);
@@ -457,7 +457,7 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
 
   test("tells the statuses apart from the accent", () => {
     for (const status of statusTokens) {
-      expect([palette.coral, palette["coral-deep"]]).not.toContain(
+      expect([palette.accent, palette["accent-strong"]]).not.toContain(
         palette[status],
       );
     }
@@ -472,13 +472,13 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     expect(hueOf(palette.warning)).toBeLessThanOrEqual(50);
   });
 
-  test("keeps cream text at 4.5:1 on coral-deep (primary buttons)", () => {
+  test("keeps page text at 4.5:1 on accent-strong (primary buttons)", () => {
     expect(
-      contrastRatio(palette.cream, palette["coral-deep"]),
+      contrastRatio(palette.page, palette["accent-strong"]),
     ).toBeGreaterThanOrEqual(4.5);
   });
 
-  test.each(["cocoa", "cocoa-soft"] as const)(
+  test.each(["ink", "ink-soft"] as const)(
     "keeps %s text at 4.5:1 on the selected row",
     (text) => {
       expect(
@@ -487,9 +487,9 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     },
   );
 
-  test("keeps coral-deep at 3:1 or more on the selected row (icons)", () => {
+  test("keeps accent-strong at 3:1 or more on the selected row (icons)", () => {
     expect(
-      contrastRatio(palette["coral-deep"], palette.selected),
+      contrastRatio(palette["accent-strong"], palette.selected),
     ).toBeGreaterThanOrEqual(3);
   });
 
@@ -500,8 +500,8 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
   ] as const)(
     "keeps the editor's %s syntax tint at 4.5:1 on the editor and the page",
     (pastel, share) => {
-      const tint = mixHex(palette[pastel], palette.cocoa, share);
-      const ratios = (["white", "cream"] as const).map((surface) =>
+      const tint = mixHex(palette[pastel], palette.ink, share);
+      const ratios = (["surface", "page"] as const).map((surface) =>
         contrastRatio(tint, palette[surface]),
       );
       expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
@@ -516,23 +516,23 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
   });
 
-  test("keeps coral at 3:1 against the page (selection)", () => {
-    expect(contrastRatio(palette.coral, palette.cream)).toBeGreaterThanOrEqual(
+  test("keeps accent at 3:1 against the page (selection)", () => {
+    expect(contrastRatio(palette.accent, palette.page)).toBeGreaterThanOrEqual(
       3,
     );
   });
 
-  // Opaque coral-deep, in the app and on the site (web/src/styles/main.css, site/src/styles/global.css).
+  // Opaque accent-strong, in the app and on the site (web/src/styles/main.css, site/src/styles/global.css).
   test("keeps the focus ring at 3:1 on every surface it is drawn on", () => {
     const ratios = ([...surfaces, "selected"] as const).map((surface) =>
-      contrastRatio(palette["coral-deep"], palette[surface]),
+      contrastRatio(palette["accent-strong"], palette[surface]),
     );
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(3);
   });
 
-  test("keeps the focus ring at 3:1 on the site's closing band, coral-deep", () => {
+  test("keeps the focus ring at 3:1 on the site's closing band, accent-strong", () => {
     expect(
-      contrastRatio(palette.cream, palette["coral-deep"]),
+      contrastRatio(palette.page, palette["accent-strong"]),
     ).toBeGreaterThanOrEqual(3);
   });
 });

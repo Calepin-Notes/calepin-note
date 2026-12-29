@@ -57,7 +57,7 @@ onMounted(() => field.value?.focus())
 
 <template>
   <form class="flex flex-col gap-3" novalidate data-testid="two-factor-step" @submit.prevent="onSubmit">
-    <p class="text-sm text-cocoa-soft">
+    <p class="text-sm text-ink-soft">
       {{ mode === 'recovery' ? t('auth.twoFactor.introRecovery') : t('auth.twoFactor.intro') }}
     </p>
     <AuthFormError :message-key="errorKey" />

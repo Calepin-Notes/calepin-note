@@ -97,7 +97,7 @@ const sampleTags = pastelTokens.map((color) =>
 
     <section class="flex flex-col gap-2">
       <h2 class="text-2xl font-extrabold">{{ t('design.skipLink') }}</h2>
-      <p class="text-sm text-cocoa-soft">{{ t('design.skipLinkHint') }}</p>
+      <p class="text-sm text-ink-soft">{{ t('design.skipLinkHint') }}</p>
     </section>
 
     <section class="flex flex-col gap-4">
@@ -105,14 +105,14 @@ const sampleTags = pastelTokens.map((color) =>
       <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <li v-for="token in themeTokens" :key="token" class="flex items-center gap-3">
           <span
-            class="size-10 rounded-tile border border-outline"
+            class="size-10 rounded-tile border border-line"
             :style="{ backgroundColor: `var(--color-${token})` }"
           />
           <span class="font-mono text-xs">{{ token }}</span>
         </li>
       </ul>
       <h3 class="font-semibold">{{ t('design.statuses') }}</h3>
-      <p class="max-w-prose text-sm text-cocoa-soft">{{ t('design.statusesHint') }}</p>
+      <p class="max-w-prose text-sm text-ink-soft">{{ t('design.statusesHint') }}</p>
       <ul class="flex flex-wrap gap-3">
         <li
           v-for="status in statusTokens"
@@ -130,7 +130,7 @@ const sampleTags = pastelTokens.map((color) =>
         </li>
       </ul>
       <h3 class="font-semibold">{{ t('design.noteAlerts') }}</h3>
-      <p class="max-w-prose text-sm text-cocoa-soft">{{ t('design.noteAlertsHint') }}</p>
+      <p class="max-w-prose text-sm text-ink-soft">{{ t('design.noteAlertsHint') }}</p>
       <div class="flex max-w-md flex-col gap-3">
         <div
           v-for="(token, kind) in alertTokens"

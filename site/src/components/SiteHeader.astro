@@ -29,12 +29,12 @@ const language = { href: sitePath(otherLocale, page), hreflang: otherLocale, lan
 
 <a
   href="#main"
-  class="sr-only rounded-control bg-coral-deep px-4 py-2 text-cream focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-40"
+  class="sr-only rounded-control bg-accent-strong px-4 py-2 text-page focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-40"
 >
   {t.skip}
 </a>
 
-<header class="sticky top-0 z-30 bg-cream/90 backdrop-blur">
+<header class="sticky top-0 z-30 bg-page/90 backdrop-blur">
   <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-5 py-4 sm:gap-3">
     <a href={sitePath(locale, 'home')} class="shrink-0">
       <img src={logo.src} alt={brand.name} width="180" height="38" class="h-7 w-auto sm:h-9 dark:hidden" />
@@ -47,14 +47,14 @@ const language = { href: sitePath(otherLocale, page), hreflang: otherLocale, lan
           <a
             href={href}
             aria-current={current ? 'page' : undefined}
-            class:list={['hidden rounded-pill px-3 py-2 hover:bg-butter lg:inline-block', current && 'bg-butter']}
+            class:list={['hidden rounded-pill px-3 py-2 hover:bg-surface-muted lg:inline-block', current && 'bg-surface-muted']}
           >
             {label}
           </a>
         ))
       }
-      <a {...language} class="rounded-pill px-3 py-2 hover:bg-butter max-sm:hidden">{t.language}</a>
-      <a href={links.app} class="rounded-pill border-2 border-outline px-2.5 py-2 whitespace-nowrap hover:bg-butter sm:px-4">
+      <a {...language} class="rounded-pill px-3 py-2 hover:bg-surface-muted max-sm:hidden">{t.language}</a>
+      <a href={links.app} class="rounded-pill border-2 border-line px-2.5 py-2 whitespace-nowrap hover:bg-surface-muted sm:px-4">
         {t.openApp}
       </a>
       {/*
@@ -63,7 +63,7 @@ const language = { href: sitePath(otherLocale, page), hreflang: otherLocale, lan
       */}
       <details id="site-menu" class="group lg:hidden" data-testid="site-menu">
         <summary
-          class="flex size-11 cursor-pointer list-none items-center justify-center rounded-pill hover:bg-butter [&::-webkit-details-marker]:hidden"
+          class="flex size-11 cursor-pointer list-none items-center justify-center rounded-pill hover:bg-surface-muted [&::-webkit-details-marker]:hidden"
         >
           <span class="sr-only">{t.menu}</span>
           <svg aria-hidden="true" viewBox="0 0 24 24" class="size-6 group-open:hidden" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
@@ -71,7 +71,7 @@ const language = { href: sitePath(otherLocale, page), hreflang: otherLocale, lan
         </summary>
         <div
           data-testid="site-menu-panel"
-          class="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto border-y-2 border-outline bg-cream"
+          class="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto border-y-2 border-line bg-page"
         >
           <ul class="mx-auto flex max-w-6xl flex-col px-2 py-2 sm:flex-row sm:flex-wrap sm:justify-end sm:px-5">
             {
@@ -80,7 +80,7 @@ const language = { href: sitePath(otherLocale, page), hreflang: otherLocale, lan
                   <a
                     href={href}
                     aria-current={current ? 'page' : undefined}
-                    class:list={['flex min-h-11 items-center rounded-control px-3 hover:bg-butter', current && 'bg-butter']}
+                    class:list={['flex min-h-11 items-center rounded-control px-3 hover:bg-surface-muted', current && 'bg-surface-muted']}
                   >
                     {label}
                   </a>
@@ -88,7 +88,7 @@ const language = { href: sitePath(otherLocale, page), hreflang: otherLocale, lan
               ))
             }
             <li class="sm:hidden">
-              <a {...language} class="flex min-h-11 items-center rounded-control px-3 hover:bg-butter">{t.language}</a>
+              <a {...language} class="flex min-h-11 items-center rounded-control px-3 hover:bg-surface-muted">{t.language}</a>
             </li>
           </ul>
         </div>

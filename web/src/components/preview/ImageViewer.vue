@@ -63,7 +63,7 @@ function confirmDelete(): void {
   <dialog
     ref="dialog"
     :aria-labelledby="titleId"
-    class="m-auto max-h-[calc(100dvh-2rem)] w-[min(64rem,calc(100vw-2rem))] rounded-card border border-outline bg-cream p-3 text-cocoa backdrop:bg-scrim/60"
+    class="m-auto max-h-[calc(100dvh-2rem)] w-[min(64rem,calc(100vw-2rem))] rounded-card border border-line bg-page p-3 text-ink backdrop:bg-scrim/60"
     data-testid="image-viewer"
     @keydown="onKeydown"
   >
@@ -71,7 +71,7 @@ function confirmDelete(): void {
       <div class="flex items-center justify-between gap-2">
         <h2 :id="titleId" class="min-w-0 truncate text-base font-semibold">{{ caption }}</h2>
         <div class="flex items-center gap-1">
-          <span v-if="hasMany" class="text-xs text-cocoa-soft" aria-live="polite">
+          <span v-if="hasMany" class="text-xs text-ink-soft" aria-live="polite">
             {{
               t('editor.image.viewer.position', {
                 current: (props.index ?? 0) + 1,

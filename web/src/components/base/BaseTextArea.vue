@@ -26,7 +26,7 @@ const id = useId()
 
 <template>
   <div class="flex min-w-0 flex-col gap-1">
-    <label :for="id" class="text-xs font-semibold text-cocoa-soft">{{ props.label }}</label>
+    <label :for="id" class="text-xs font-semibold text-ink-soft">{{ props.label }}</label>
     <textarea
       :id="id"
       v-model="model"
@@ -34,8 +34,8 @@ const id = useId()
       :required="props.required"
       :maxlength="props.maxlength"
       :aria-describedby="props.hint ? `${id}-help` : undefined"
-      class="w-full min-w-0 rounded-control border border-control bg-white px-2.5 py-1.5 text-ui pointer-coarse:text-base text-cocoa"
+      class="w-full min-w-0 rounded-control border border-control bg-surface px-2.5 py-1.5 text-ui pointer-coarse:text-base text-ink"
     ></textarea>
-    <p v-if="props.hint" :id="`${id}-help`" class="text-xs text-cocoa-soft">{{ props.hint }}</p>
+    <p v-if="props.hint" :id="`${id}-help`" class="text-xs text-ink-soft">{{ props.hint }}</p>
   </div>
 </template>
