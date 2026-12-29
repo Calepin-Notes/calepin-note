@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signIn, signUp } from './session'
+import { openDisplayOptions } from './settings'
 
 /**
  * Paste of a web address (SPEC §8.2): written at once, titled in the
@@ -147,7 +148,7 @@ test('with the lookup turned off, nothing is sent, the address stays bare and th
   const lookup = await mockTitle(page, 'Example Domain')
   lookup.release()
   await createNote(page, 'No lookup')
-  await page.getByRole('button', { name: 'Display options' }).click()
+  await openDisplayOptions(page)
   await expect(titleToggle(page)).toBeChecked()
   await expect(page.getByText(/A pasted web address is sent to the .+ server/)).toBeVisible()
   await titleToggle(page).uncheck()
@@ -163,7 +164,7 @@ test('with the lookup turned off, nothing is sent, the address stays bare and th
   await reopen(page, 'No lookup')
   await expect(content(page)).toHaveText(`${address} done`)
   expect(lookup.requests).toEqual([])
-  await page.getByRole('button', { name: 'Display options' }).click()
+  await openDisplayOptions(page)
   await expect(titleToggle(page)).not.toBeChecked()
   // Back on for the other tests of the account's device.
   await titleToggle(page).check()

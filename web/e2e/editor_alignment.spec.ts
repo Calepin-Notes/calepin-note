@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { signIn, signUp } from './session'
+import { openDisplayOptions } from './settings'
 
 /** The title, the fields and the text of a note share one left edge (issue #307). */
 let email: string
@@ -91,7 +92,7 @@ test.describe('on a wide screen', () => {
   }) => {
     await open(page)
     await writeNote(page)
-    await page.getByRole('button', { name: 'Display options' }).click()
+    await openDisplayOptions(page)
 
     await page.getByLabel('Line numbers').check()
 
@@ -108,7 +109,7 @@ test.describe('on a wide screen', () => {
   test('the full width option takes the title and the text to the edge of the column', async ({ page }) => {
     await open(page)
     await writeNote(page)
-    await page.getByRole('button', { name: 'Display options' }).click()
+    await openDisplayOptions(page)
 
     await page.getByLabel('Reading width').selectOption('full')
 

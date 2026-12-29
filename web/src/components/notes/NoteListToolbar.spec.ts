@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { createPinia, setActivePinia } from 'pinia'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
@@ -43,8 +44,17 @@ test('emits create from the New note button', async () => {
 
   await wrapper.get('[data-testid="new-note"]').trigger('click')
 
-  expect(wrapper.get('[data-testid="new-note"]').attributes('aria-label')).toBe('New note')
+  expect(wrapper.get('[data-testid="new-note"]').text()).toBe('New note')
   expect(wrapper.emitted('create')).toHaveLength(1)
+})
+
+test('New note waits for a notebook to put the note in', async () => {
+  await cleanUpLibraryTest()
+  setActivePinia(createPinia())
+
+  const wrapper = mountWithStores(NoteListToolbar)
+
+  expect(wrapper.get('[data-testid="new-note"]').attributes('disabled')).toBeDefined()
 })
 
 test('offers no button in an empty trash', () => {

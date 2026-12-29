@@ -31,8 +31,10 @@ interface Props {
   /**
    * `text`: the `trigger` slot holds visible text, which then names the
    * button together with `label` (read first, visually hidden).
+   * `split`: an icon on a primary button's fill, the end of a split button
+   * (right after a `BaseButton` with `rounded-r-none`).
    */
-  variant?: 'icon' | 'text'
+  variant?: 'icon' | 'text' | 'split'
   /** Side of the button the menu is aligned on. */
   align?: 'left' | 'right'
 }
@@ -43,6 +45,14 @@ const props = withDefaults(defineProps<Props>(), {
   align: 'right',
 })
 const emit = defineEmits<{ select: [key: string] }>()
+const quiet = 'rounded-control text-cocoa-soft hover:bg-white hover:text-cocoa'
+const triggerClasses: Record<NonNullable<Props['variant']>, string> = {
+  icon: `${quiet} size-7 pointer-coarse:size-11`,
+  text: `${quiet} h-7 pointer-coarse:h-11 gap-1 border border-cocoa-soft/75 px-2 text-xs font-medium`,
+  // Colors and hover ring of a primary BaseButton.
+  split:
+    'size-7 pointer-coarse:size-11 rounded-r-control bg-coral-deep text-cream transition-colors hover:inset-ring-2 hover:inset-ring-white/35',
+}
 const sections = computed(() => menuSections(props.items))
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
@@ -112,18 +122,14 @@ defineExpose({ show })
     <button
       ref="trigger"
       type="button"
-      :aria-label="props.variant === 'icon' ? props.label : undefined"
-      :title="props.variant === 'icon' ? props.label : undefined"
+      :aria-label="props.variant === 'text' ? undefined : props.label"
+      :title="props.variant === 'text' ? undefined : props.label"
       aria-haspopup="menu"
       :aria-expanded="open"
       :aria-controls="open ? menuId : undefined"
       :tabindex="props.tabbable ? undefined : -1"
-      class="inline-flex items-center justify-center rounded-control text-cocoa-soft hover:bg-white hover:text-cocoa"
-      :class="
-        props.variant === 'icon'
-          ? 'size-7 pointer-coarse:size-11'
-          : 'h-7 pointer-coarse:h-11 gap-1 border border-cocoa-soft/75 px-2 text-xs font-medium'
-      "
+      class="inline-flex items-center justify-center"
+      :class="triggerClasses[props.variant]"
       @click="toggle()"
       @keydown.down="onTriggerArrow"
       @keydown.up="onTriggerArrow"

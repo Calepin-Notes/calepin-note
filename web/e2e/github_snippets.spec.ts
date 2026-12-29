@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Request } from '@playwright/test'
 import { signIn, signUp } from './session'
+import { openDisplayOptions } from './settings'
 
 let email: string
 
@@ -153,7 +154,7 @@ test('with GitHub snippets turned off, the link stays a link, GitHub is not cont
   const toggle = page.getByRole('checkbox', { name: 'GitHub snippets' })
 
   await createNote(page, 'Snippets off')
-  await page.getByRole('button', { name: 'Display options' }).click()
+  await openDisplayOptions(page)
   await expect(toggle).toBeChecked()
   await expect(page.getByText(/this device contacts GitHub/)).toBeVisible()
   await toggle.uncheck()
@@ -170,7 +171,7 @@ test('with GitHub snippets turned off, the link stays a link, GitHub is not cont
   await expect(preview(page).getByRole('link', { name: link })).toBeVisible()
   await expect(snippet(page)).toHaveCount(0)
   expect(asked).toBe(0)
-  await page.getByRole('button', { name: 'Display options' }).click()
+  await openDisplayOptions(page)
   await expect(toggle).not.toBeChecked()
 
   // Back on: the open note is rendered again, with the code this time.

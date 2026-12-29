@@ -8,15 +8,14 @@ import { useEditorStore } from '@/stores/editor'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import NoteActions from '@/components/notes/NoteActions.vue'
 import PluginHeaderButtons from '@/components/plugins/PluginHeaderButtons.vue'
-import EditorOptions from './EditorOptions.vue'
 import NoteOutline from './NoteOutline.vue'
 
 /**
  * Header of the editor (SPEC §8.1): back and forward, display modes,
- * outline, display options, distraction-free mode, the buttons of the
- * desktop app's plugins (#211) and the actions menu.
+ * outline, distraction-free mode, the buttons of the desktop app's plugins
+ * (#211) and the actions menu, which holds the display options (issue #313).
  * A phone keeps one row (issue #55): the preview, the outline and the
- * actions menu, which holds the rest (`usePhoneEditorActions`).
+ * actions menu with the rest (`useEditorMenuActions`).
  * Slot `start`: what comes first in the row (the button of the note list).
  */
 interface Props {
@@ -47,7 +46,11 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
       >
         <ArrowRight class="size-4" aria-hidden="true" />
       </BaseIconButton>
-      <div role="group" :aria-label="t('editor.modes.label')" class="ml-auto flex items-center">
+      <div
+        role="group"
+        :aria-label="t('editor.modes.label')"
+        class="ml-auto mr-1 flex items-center rounded-control ring-1 ring-outline"
+      >
         <BaseIconButton
           v-for="mode in editorModes"
           :key="mode"
@@ -70,7 +73,6 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
     </BaseIconButton>
     <NoteOutline :note-id="props.note.id" :body="props.body" />
     <template v-if="!isPhone">
-      <EditorOptions />
       <BaseIconButton
         :label="t('editor.header.focusMode')"
         :pressed="editor.focusMode"
