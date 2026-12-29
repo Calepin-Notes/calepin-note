@@ -241,7 +241,7 @@ test('a note window and a presentation have a main region, a title and no violat
   expect(await violations(page)).toEqual([])
 })
 
-test('the live regions of the notes screen are silent at rest', async ({ page }) => {
+test('the live regions of the notes screen are silent at rest, but the e-mail banner', async ({ page }) => {
   await signIn(page, email, { goto: true })
   await openRichNote(page)
 
@@ -249,8 +249,9 @@ test('the live regions of the notes screen are silent at rest', async ({ page })
     .locator('[role="status"], [role="alert"], [aria-live]:not([aria-live="off"])')
     .evaluateAll((regions) => regions.map((region) => region.textContent?.trim()))
 
-  expect(texts.length).toBeGreaterThan(0)
-  expect(texts.filter(Boolean)).toEqual([])
+  expect(texts.length).toBeGreaterThan(1)
+  // The banner keeps its region: it says whether the link was sent again.
+  expect(texts.filter(Boolean)).toEqual([expect.stringContaining('Confirm your email address')])
 })
 
 test('reorders notebooks from the keyboard alone, and the order survives a reload', async ({ page }) => {
