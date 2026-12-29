@@ -9,8 +9,8 @@ import {
   notebookDragText,
 } from '@/helpers/drag'
 import { dropZone, planNotebookDrop, type DropZone } from '@/helpers/notebook_tree'
+import { useNoteActions } from './useNoteActions'
 import { useNotebooksStore } from '@/stores/notebooks'
-import { useNotesStore } from '@/stores/notes'
 
 /**
  * Drag-and-drop on a notebook row: notebooks are reordered or nested, notes
@@ -19,7 +19,7 @@ import { useNotesStore } from '@/stores/notes'
  */
 export function useNotebookDrop(notebookId: () => string) {
   const notebooks = useNotebooksStore()
-  const notes = useNotesStore()
+  const { moveNotes } = useNoteActions()
   const { t } = useI18n()
   const zone = ref<DropZone | null>(null)
 
@@ -30,7 +30,8 @@ export function useNotebookDrop(notebookId: () => string) {
     const id = notebookId()
     transfer.setData(dragTypes.notebook, encodeDraggedIds([id]))
     const notebook = notebooks.byId.get(id)
-    if (notebook) transfer.setData(externalDragType, notebookDragText(notebook.name, id, t('notes.notebook.dragLabel')))
+    if (notebook)
+      transfer.setData(externalDragType, notebookDragText(notebook.name, id, t('notes.notebook.dragLabel')))
     // Moved in the tree, copied as text into another app.
     transfer.effectAllowed = 'copyMove'
   }
@@ -57,7 +58,7 @@ export function useNotebookDrop(notebookId: () => string) {
     event.preventDefault()
     event.stopPropagation()
     const noteIds = decodeDraggedIds(transfer.getData(dragTypes.notes))
-    if (noteIds.length > 0) return notes.moveTo(noteIds, target.id)
+    if (noteIds.length > 0) return moveNotes(noteIds, target.id)
     const [draggedId] = decodeDraggedIds(transfer.getData(dragTypes.notebook))
     const placement = draggedId ? planNotebookDrop(notebooks.all, draggedId, target) : null
     if (draggedId && placement) await notebooks.move(draggedId, placement)

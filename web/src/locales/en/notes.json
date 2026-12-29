@@ -165,6 +165,12 @@
       "history": "Revision history",
       "details": "Details"
     },
+    "done": {
+      "restored": "Note restored | {n} notes restored",
+      "moved": "Note moved to “{notebook}” | {n} notes moved to “{notebook}”",
+      "status": "Status “{status}” set on the note | Status “{status}” set on {n} notes",
+      "tagged": "Tag “{tag}” added to the note | Tag “{tag}” added to {n} notes"
+    },
     "trashNotice": {
       "moved": "Note moved to trash | {n} notes moved to trash",
       "undo": "Undo"

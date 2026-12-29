@@ -1,8 +1,10 @@
 import { useI18n } from 'vue-i18n'
-import type { Note } from '@calepin/shared'
+import type { Note, NoteStatus } from '@calepin/shared'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
+import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
+import { useNoticesStore } from '@/stores/notices'
 import { useTagsStore } from '@/stores/tags'
 
 /**
@@ -12,7 +14,9 @@ export function useNoteActions() {
   const { t } = useI18n()
   const library = useLibraryStore()
   const navigation = useNavigationStore()
+  const notebooks = useNotebooksStore()
   const notes = useNotesStore()
+  const notices = useNoticesStore()
   const tags = useTagsStore()
 
   /**
@@ -64,9 +68,42 @@ export function useNoteActions() {
     if (copy) navigation.open(copy.id)
   }
 
-  async function restoreNotes(ids: Iterable<string>): Promise<void> {
+  /**
+   * Says what was just done to notes when the screen may not show it (issue
+   * #33): they left the list, or are not all in sight. The last one counts.
+   */
+  function say(text: string): void {
+    notices.show({ key: 'notes', text })
+  }
+
+  async function restoreNotes(ids: readonly string[]): Promise<void> {
     const fallback = navigation.restoreNotebook
-    if (fallback) await notes.restore(ids, fallback)
+    if (!fallback || ids.length === 0) return
+    const count = ids.length
+    await notes.restore(ids, fallback)
+    say(t('notes.done.restored', count))
+  }
+
+  async function moveNotes(ids: readonly string[], notebookId: string): Promise<void> {
+    const notebook = notebooks.byId.get(notebookId)
+    if (!notebook || ids.length === 0) return
+    const count = ids.length
+    await notes.moveTo(ids, notebookId)
+    say(t('notes.done.moved', { notebook: notebook.name }, count))
+  }
+
+  async function setNotesStatus(ids: readonly string[], status: NoteStatus): Promise<void> {
+    if (ids.length === 0) return
+    const count = ids.length
+    await notes.setStatus(ids, status)
+    say(t('notes.done.status', { status: t(`notes.status.${status}`) }, count))
+  }
+
+  async function tagNotes(ids: readonly string[], name: string): Promise<void> {
+    if (ids.length === 0) return
+    const count = ids.length
+    const tag = await tags.addToNotes(ids, name)
+    if (tag) say(t('notes.done.tagged', { tag: tag.name }, count))
   }
 
   /**
@@ -82,6 +119,9 @@ export function useNoteActions() {
     createNoteInWindow,
     duplicateNote,
     restoreNotes,
+    moveNotes,
+    setNotesStatus,
+    tagNotes,
     emptyTrash,
   }
 }

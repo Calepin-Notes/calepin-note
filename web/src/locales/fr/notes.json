@@ -165,6 +165,12 @@
       "history": "Historique des révisions",
       "details": "Détails"
     },
+    "done": {
+      "restored": "Note restaurée | {n} notes restaurées",
+      "moved": "Note déplacée dans « {notebook} » | {n} notes déplacées dans « {notebook} »",
+      "status": "Statut « {status} » donné à la note | Statut « {status} » donné à {n} notes",
+      "tagged": "Tag « {tag} » ajouté à la note | Tag « {tag} » ajouté à {n} notes"
+    },
     "trashNotice": {
       "moved": "Note mise à la corbeille | {n} notes mises à la corbeille",
       "undo": "Annuler"

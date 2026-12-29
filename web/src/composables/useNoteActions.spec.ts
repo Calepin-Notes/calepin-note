@@ -7,6 +7,7 @@ import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
 import { useTagsStore } from '@/stores/tags'
 import { useTemplatesStore } from '@/stores/templates'
+import { noticeOf } from '@/test/notices'
 import { useNoteActions } from './useNoteActions'
 
 let inboxId: string
@@ -231,4 +232,35 @@ test('createNote makes a blank note at once, even when templates exist', async (
 
   await eventually(() => expect(openedNote()).toMatchObject({ notebook_id: inboxId, title: '', excerpt: '' }))
   expect(templates.pickerOpen).toBe(false)
+})
+
+test('says what was done to notes that may be out of sight', async () => {
+  const notes = useNotesStore()
+  const ids = [(await notes.create(inboxId)).id, (await notes.create(inboxId)).id]
+  const work = await useNotebooksStore().create({ name: 'Work', parentId: null })
+  await eventually(() => expect(useNotebooksStore().byId.has(work.id)).toBe(true))
+  const { result } = withSetup(useNoteActions)
+  const said = () => noticeOf('notes')?.text
+
+  await result.moveNotes(ids, work.id)
+  expect(said()).toBe('2 notes moved to “Work”')
+  await result.setNotesStatus(ids.slice(0, 1), 'active')
+  expect(said()).toBe('Status “Active” set on the note')
+  await result.tagNotes(ids, 'urgent')
+  expect(said()).toBe('Tag “urgent” added to 2 notes')
+  await notes.trash(ids)
+  await result.restoreNotes(ids)
+  expect(said()).toBe('2 notes restored')
+})
+
+test('says nothing when nothing was done', async () => {
+  const note = await useNotesStore().create(inboxId)
+  const { result } = withSetup(useNoteActions)
+
+  await result.moveNotes([note.id], 'missing')
+  await result.setNotesStatus([], 'active')
+  await result.tagNotes([note.id], '  ')
+  await result.restoreNotes([])
+
+  expect(noticeOf('notes')).toBeUndefined()
 })
