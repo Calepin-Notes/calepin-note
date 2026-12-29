@@ -61,6 +61,22 @@ test('leaves the code of a fence indented with a tab alone', () => {
   expect(apply(text)).toBe(text)
 })
 
+test('leaves the code of a nested item alone after a blank line', () => {
+  const text = '1. a\n   - b\n     - c\n\n       ```\n       - [ ] code\n       5. x\n       9. y\n       ```'
+  expect(apply(text)).toBe(text)
+})
+
+test('leaves the code of a deeply nested item alone, and numbers the items after it', () => {
+  const list = (last: string) =>
+    `1. a\n   - b\n     1. c\n        \`\`\`\n        5. x\n        9. y\n        \`\`\`\n     ${last}. d`
+  expect(apply(list('1'))).toBe(list('2'))
+})
+
+test('numbers items whose code starts on their own line', () => {
+  const list = (last: string) => `1. \`\`\`\n   5. x\n   5. y\n   \`\`\`\n${last}. \`\`\`\n   z\n   \`\`\``
+  expect(apply(list('1'))).toBe(list('2'))
+})
+
 test('renumbers inside block quotes', () => {
   expect(apply('> 1. a\n> 1. b')).toBe('> 1. a\n> 2. b')
 })

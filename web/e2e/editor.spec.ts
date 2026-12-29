@@ -146,6 +146,27 @@ test('numbers the list written under a code block that holds another fence', asy
   await expect(lines.filter({ hasText: /one|two|three/ })).toHaveText(['1. one', '2. two', '3. three'])
 })
 
+test('leaves the code of a deeply nested item alone while its list is numbered', async ({ page }) => {
+  await createNote(page, 'Nested code')
+  const code = ['```', '- [ ] sample in code', '5. x', '9. y', '```'].map((line) => `       ${line}`).join('\n')
+  await write(page, `- [ ] sample of the note\n\n1. a\n   - b\n     - c\n\n${code}\n2. two\n3. four`)
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('End')
+
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('three')
+
+  const lines = content(page).locator('.cm-line').filter({ hasText: /x|y|two|three|four/ })
+  const expected = ['       5. x', '       9. y', '2. two', '3. three', '4. four']
+  await expect(lines).toHaveText(expected)
+  await reopen(page, 'Nested code')
+  await expect(lines).toHaveText(expected)
+  // The task written in the code is not offered as one of the note.
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.getByRole('dialog').getByRole('combobox').fill('@sample')
+  await expect(page.getByRole('dialog').getByRole('option')).toHaveText(/sample of the note/)
+})
+
 test('a [[ link creates and opens the linked note, which opens again from the preview', async ({ page }) => {
   await createNote(page, 'Index')
   await page.keyboard.type('See [[Shopping')

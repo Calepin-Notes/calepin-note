@@ -1,11 +1,5 @@
 import { expect, test } from "vitest";
-import {
-  countNewlyCheckedTasks,
-  closesFence,
-  fencedLines,
-  openingFence,
-  markdownTasks,
-} from "./task_checks.js";
+import { countNewlyCheckedTasks, markdownTasks } from "./task_checks.js";
 
 test("lists the tasks of a body with their line and state", () => {
   const body =
@@ -30,72 +24,18 @@ test("returns no task for an empty body or plain lists", () => {
   expect(markdownTasks("- item\n- [link](x)")).toEqual([]);
 });
 
-test("flags the fences and the lines they enclose", () => {
-  expect(fencedLines(["a", "```", "b", "```", "c"])).toEqual([
-    false,
-    true,
-    true,
-    true,
-    false,
-  ]);
-});
-
-test("reads the character and length of an opening fence", () => {
-  expect(openingFence("```ts")).toEqual({ char: "`", length: 3 });
-  expect(openingFence("  ~~~~ js `x`")).toEqual({ char: "~", length: 4 });
-  expect(openingFence("text")).toBeNull();
-  expect(openingFence("    ```")).toBeNull();
-  // Backticks in the info string: inline code, not a fence.
-  expect(openingFence("```a` b")).toBeNull();
-});
-
-test("closes a fence only with the same character, at least as long, without info string", () => {
-  const open = { char: "`", length: 4 };
-
-  expect(closesFence("````", open)).toBe(true);
-  expect(closesFence("   `````  ", open)).toBe(true);
-  expect(closesFence("```", open)).toBe(false);
-  expect(closesFence("~~~~", open)).toBe(false);
-  expect(closesFence("````ts", open)).toBe(false);
-  expect(closesFence("    ````", open)).toBe(false);
-});
-
-test("a tilde line inside a backtick block does not close it, nor the reverse", () => {
-  expect(fencedLines(["```", "~~~", "- [x] a", "```", "- [x] b"])).toEqual([
-    true,
-    true,
-    true,
-    true,
-    false,
-  ]);
-  expect(fencedLines(["~~~", "```", "x", "~~~", "y"])).toEqual([
-    true,
-    true,
-    true,
-    true,
-    false,
-  ]);
-});
-
-test("a shorter fence or one with an info string does not close the block", () => {
-  expect(fencedLines(["````", "```", "x", "```js", "````", "y"])).toEqual([
-    true,
-    true,
-    true,
-    true,
-    true,
-    false,
-  ]);
-});
-
-test("an unclosed fence runs to the end of the body", () => {
-  expect(fencedLines(["a", "~~~", "b"])).toEqual([false, true, true]);
-});
-
 test("counts the tasks after a block that holds the other fence character", () => {
   const body = "```\n~~~\n- [x] in code\n```\n- [x] real";
 
   expect(markdownTasks(body)).toEqual([{ line: 5, text: "real", done: true }]);
+  expect(countNewlyCheckedTasks("", body)).toBe(1);
+});
+
+test("ignores the code of a deeply nested item, and counts the tasks after it", () => {
+  const body =
+    "1. a\n   - b\n     - c\n\n       ```\n       - [x] code\n       ```\n     - [x] real";
+
+  expect(markdownTasks(body)).toEqual([{ line: 8, text: "real", done: true }]);
   expect(countNewlyCheckedTasks("", body)).toBe(1);
 });
 
