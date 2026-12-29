@@ -49,6 +49,7 @@ test('says when the address is used by another account', async () => {
 
   expect(wrapper.text()).toContain('An account already exists with this email.')
   expect(wrapper.text()).not.toContain('A confirmation link was sent')
+  expect(document.activeElement).toBe(wrapper.get('input[type="email"]').element)
 })
 
 test('shows an invalid address next to its field', async () => {
@@ -60,4 +61,13 @@ test('shows an invalid address next to its field', async () => {
   await fill(wrapper, 'not-an-address', 'my-password')
 
   expect(wrapper.text()).toContain('Enter a valid email address.')
+})
+
+test('asks for the password again when it is wrong', async () => {
+  vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(400, 'E_WRONG_PASSWORD'))
+  const wrapper = mountWithStores(EmailChangeForm)
+
+  await fill(wrapper, 'new@example.test', 'not-my-password')
+
+  expect(document.activeElement).toBe(wrapper.get('input[type="password"]').element)
 })

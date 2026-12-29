@@ -221,27 +221,14 @@ test('emptyTrash in a workspace keeps the trashed notes of other notebooks', asy
   await eventually(() => expect(notes.all.map((note) => note.id)).toEqual([outside.id]))
 })
 
-test('newNote creates a blank note at once when there is no template', async () => {
-  const { result } = withSetup(useNoteActions)
-
-  await result.newNote()
-
-  await eventually(() => expect(openedNote()?.notebook_id).toBe(inboxId))
-  expect(useTemplatesStore().pickerOpen).toBe(false)
-})
-
-test('newNote opens the template picker on the blank note when templates exist', async () => {
+test('createNote makes a blank note at once, even when templates exist', async () => {
   const templates = useTemplatesStore()
   await templates.create('Daily', '# Day')
   await eventually(() => expect(templates.all).toHaveLength(1))
   const { result } = withSetup(useNoteActions)
 
-  await result.newNote()
+  await result.createNote()
 
-  expect([templates.pickerOpen, templates.pickerNoteId, templates.pickerOffersBlank]).toEqual([
-    true,
-    null,
-    true,
-  ])
-  expect(useNotesStore().all).toEqual([])
+  await eventually(() => expect(openedNote()).toMatchObject({ notebook_id: inboxId, title: '', excerpt: '' }))
+  expect(templates.pickerOpen).toBe(false)
 })

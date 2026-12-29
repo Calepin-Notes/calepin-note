@@ -63,15 +63,16 @@ test('takes the focus when asked', () => {
   wrapper.unmount()
 })
 
-test('selects its text when asked', () => {
+test('after a refusal, takes the focus with its text selected', () => {
   const wrapper = mount(BaseTextField, {
     props: { label: 'L', modelValue: 'typed' },
     attachTo: document.body,
   })
 
-  ;(wrapper.vm as unknown as { select: () => void }).select()
+  ;(wrapper.vm as unknown as { askAgain: () => void }).askAgain()
 
   const input = wrapper.get('input').element
+  expect(document.activeElement).toBe(input)
   expect([input.selectionStart, input.selectionEnd]).toEqual([0, 'typed'.length])
   wrapper.unmount()
 })

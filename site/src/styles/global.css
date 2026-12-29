@@ -39,7 +39,7 @@
  * its own start, `--at` (Tailwind `[--at:…]` classes: no inline style under the
  * CSP). As they all read the same clock, they all start over together.
  *
- * When the clock does not run (reduced motion, bottom of the file), `--t` keeps
+ * When the clock does not run (paused or reduced motion, bottom of the file), `--t` keeps
  * its initial value, past the end of the cycle, and `--fade` stays at 1: every
  * element shows its final state, still.
  *
@@ -200,6 +200,24 @@
   }
   to {
     transform: translateY(-14px);
+  }
+}
+
+/*
+ * Paused by the visitor (`MotionToggle.astro`): the endless animations stop. A
+ * scene shows its final state, as under reduced motion, rather than freezing
+ * half-written; the drifting sheets stay where they are.
+ */
+:root:has(#motion-paused:checked) {
+  .loop,
+  .caret,
+  .animate-ping {
+    animation: none;
+  }
+
+  .drift,
+  .drift-reverse {
+    animation-play-state: paused;
   }
 }
 

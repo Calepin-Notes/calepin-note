@@ -85,6 +85,7 @@ const fr = {
       ],
     },
   },
+  pauseMotion: 'Mettre les animations en pause',
   agentsLink: 'Tout sur les agents IA : contexte de projet, connexion, sécurité',
   scenes: {
     write: {
@@ -345,6 +346,7 @@ const en: Messages = {
       ],
     },
   },
+  pauseMotion: 'Pause the animations',
   agentsLink: 'All about AI agents: project context, connection, security',
   scenes: {
     write: {

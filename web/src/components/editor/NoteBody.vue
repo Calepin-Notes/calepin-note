@@ -110,7 +110,7 @@ watch(
       :read-only="props.readOnly"
       :preferences="editor.preferences"
       :class="{ 'reading-split': editor.mode === 'split' }"
-      class="md:basis-1/2"
+      class="min-w-0 md:basis-1/2"
       @change="emit('change', $event)"
       @scroll="onScroll"
       @cursor="editor.activeLine = $event"
@@ -125,7 +125,7 @@ watch(
         `reading-${editor.preferences.readingWidth}`,
         { 'reading-split border-outline md:border-l md:pl-3': editor.mode === 'split' },
       ]"
-      class="md:basis-1/2"
+      class="min-w-0 md:basis-1/2"
       @toggle-task="onToggleTask"
       @delete-image="onDeleteImage"
       @open-link="onOpenLink"

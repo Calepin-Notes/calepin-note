@@ -9,7 +9,7 @@
     "steps": {
       "newNote": {
         "title": "Nouvelle note",
-        "body": "Crée une note dans le carnet affiché. Avec des modèles, vous en choisissez d'abord un."
+        "body": "Crée une note vide dans le carnet affiché. Pour partir d'un modèle, ouvrez le menu des modèles."
       },
       "newNotebook": {
         "title": "Nouveau carnet",

@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { passwordRules } from '@calepin/shared'
 import { useAuthStore } from '@/stores/auth'
+import { useAskAgain } from '@/composables/useAskAgain'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useFieldErrors } from '@/composables/useFieldErrors'
 import AuthFormError from '@/components/auth/AuthFormError.vue'
@@ -16,8 +17,15 @@ import BaseTextField from '@/components/base/BaseTextField.vue'
  */
 const { t } = useI18n()
 const auth = useAuthStore()
-const { pending, errorKey, fieldErrors, submit } = useFormSubmit()
+const submission = useFormSubmit()
+const { pending, errorKey, fieldErrors, submit } = submission
 const fieldError = useFieldErrors(fieldErrors)
+const currentField = ref<InstanceType<typeof BaseTextField> | null>(null)
+const newField = ref<InstanceType<typeof BaseTextField> | null>(null)
+const askAgain = useAskAgain(submission, {
+  fields: { currentPassword: currentField, password: newField },
+  otherwise: 'currentPassword',
+})
 
 const currentPassword = ref('')
 const password = ref('')
@@ -29,7 +37,7 @@ async function onSubmit() {
     auth.changePassword({ currentPassword: currentPassword.value, password: password.value })
   )
   currentPassword.value = ''
-  if (!ok) return
+  if (!ok) return askAgain()
   password.value = ''
   done.value = true
 }
@@ -41,6 +49,7 @@ async function onSubmit() {
     <BaseAlert v-if="done">{{ t('settings.account.password.done') }}</BaseAlert>
     <AuthFormError :message-key="errorKey" />
     <BaseTextField
+      ref="currentField"
       v-model="currentPassword"
       :label="t('settings.account.password.currentPassword')"
       type="password"
@@ -49,6 +58,7 @@ async function onSubmit() {
       :error="fieldError('currentPassword')"
     />
     <BaseTextField
+      ref="newField"
       v-model="password"
       :label="t('settings.account.password.newLabel')"
       type="password"
