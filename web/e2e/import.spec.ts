@@ -204,6 +204,33 @@ test('re-attach images to notes already imported, from the folder picked again',
   await expectImageShown(attachedImage(page))
 })
 
+test('an imported note keeps the images written in a code block, a shorter fence inside included', async ({
+  page,
+}) => {
+  const target = `Fences ${unique()}`
+  const code = ['````md', '```', '![sample](sample.png)', '```', '````']
+  const markdown = ['# Fences', '', ...code, '', '![real](missing.png)'].join('\n')
+  await createNotebook(page, target)
+  await openImport(page, target)
+
+  await page
+    .getByTestId('import-files-input')
+    .setInputFiles({ name: 'fences.md', mimeType: 'text/markdown', buffer: Buffer.from(markdown) })
+
+  await expect(page.getByTestId('import-report-image-failures')).toHaveText('1 image not imported')
+  await backToNotes(page)
+  await notebookRow(page, target).click()
+  await page.getByTestId('note-list').getByRole('button', { name: 'Fences' }).click()
+  const lines = content(page).locator('.cm-line').filter({ hasText: /png/ })
+  await expect(lines).toHaveText(['![sample](sample.png)', '<!-- image: missing.png -->'])
+  await expectPushed(page)
+
+  await page.reload()
+  await notebookRow(page, target).click()
+  await page.getByTestId('note-list').getByRole('button', { name: 'Fences' }).click()
+  await expect(lines).toHaveText(['![sample](sample.png)', '<!-- image: missing.png -->'])
+})
+
 test('imported notes keep the dates written in their files', async ({ page }) => {
   const target = `Dates ${unique()}`
   await createNotebook(page, target)

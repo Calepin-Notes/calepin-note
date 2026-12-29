@@ -1,3 +1,5 @@
+import { fencedLines } from '@calepin/shared'
+
 /**
  * Text of imported files (SPEC §8.8): decoding, and local images set apart
  * (see `imageMarker`) until they are attached to the note.
@@ -134,43 +136,29 @@ function joined(parts: readonly Stripped[]): Stripped {
   }
 }
 
-const fenceLine = /^ {0,3}(`{3,}|~{3,})/
-
-/** The fence character a line opens or closes a code block with, if any. */
-function fenceOf(line: string): string | null {
-  return fenceLine.exec(line)?.[1]?.charAt(0) ?? null
-}
-
 export interface Segment {
   text: string
   code: boolean
 }
 
 /**
- * Splits Markdown into prose and fenced code blocks (fences included). A
- * block left open runs to the end, like in the preview.
+ * Splits Markdown into prose and fenced code (fences included), cut where
+ * the tasks and the list numbering cut it (`fencedLines`). A block left open
+ * runs to the end, like in the preview.
  */
 export function fencedSegments(markdown: string): Segment[] {
-  const segments: Segment[] = []
-  let open: string | null = null
-  let current = ''
-  // A state carried from line to line: a loop reads better than a reduce.
-  for (const line of markdown.split(/(?<=\n)/)) {
-    const fence = fenceOf(line)
-    if (open === null && fence !== null) {
-      segments.push({ text: current, code: false })
-      current = line
-      open = fence
-    } else if (open !== null && fence === open) {
-      segments.push({ text: current + line, code: true })
-      current = ''
-      open = null
-    } else {
-      current += line
-    }
-  }
-  segments.push({ text: current, code: open !== null })
-  return segments.filter((segment) => segment.text !== '')
+  const lines = markdown.split(/(?<=\n)/)
+  const fenced = fencedLines(lines.map((line) => line.replace(/\r?\n$/, '')))
+  return lines
+    .reduce<Segment[]>((segments, line, index) => {
+      const code = fenced[index] ?? false
+      const last = segments.at(-1)
+      // Appended in place: copying the segments on every line would be quadratic on long notes.
+      if (last?.code === code) last.text += line
+      else segments.push({ text: line, code })
+      return segments
+    }, [])
+    .filter((segment) => segment.text !== '')
 }
 
 /**
