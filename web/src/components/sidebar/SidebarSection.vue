@@ -21,7 +21,7 @@ const collapsed = computed(() => props.collapseId !== null && layout.isSectionCo
 <template>
   <section class="flex flex-col">
     <div class="flex min-h-7 pointer-coarse:min-h-11 items-center justify-between pl-1.5">
-      <h2 class="min-w-0 flex-1 text-xs font-medium text-ink-soft">
+      <h2 class="text-title-group min-w-0 flex-1 text-ink-soft">
         <button
           v-if="props.collapseId"
           type="button"
