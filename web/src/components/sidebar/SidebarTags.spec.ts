@@ -116,3 +116,23 @@ test('folds from its title, keeping the search button', async () => {
   expect(wrapper.get('h2 button').attributes('aria-expanded')).toBe('false')
   expect(wrapper.find('button[aria-label="Search tags"]').exists()).toBe(true)
 })
+
+test('is one tab stop, the menu of its row being reachable from there', async () => {
+  const note = await useNotesStore().create(inboxId)
+  await useTagsStore().addToNotes([note.id], 'ideas')
+  await useTagsStore().addToNotes([note.id], 'work')
+  const wrapper = mountWithStores(SidebarTags)
+  await eventually(() => expect(entries(wrapper)).toHaveLength(2))
+  const stops = () =>
+    wrapper
+      .findAll('li button')
+      .filter((button) => button.attributes('tabindex') !== '-1')
+      .map((button) => button.attributes('aria-label') ?? button.get('.truncate').text())
+  expect(stops()).toEqual(['ideas', 'Actions for tag ideas'])
+  wrapper.get<HTMLElement>('[data-roving-id]').element.focus()
+
+  await wrapper.get('[data-roving-id]').trigger('keydown', { key: 'ArrowDown' })
+
+  expect(document.activeElement).toBe(wrapper.findAll('[data-roving-id]')[1]?.element)
+  expect(stops()).toEqual(['work', 'Actions for tag work'])
+})

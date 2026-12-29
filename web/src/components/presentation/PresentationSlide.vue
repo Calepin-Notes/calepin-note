@@ -64,6 +64,7 @@ function onClick(event: MouseEvent): void {
     class="markdown-preview presentation-slide"
     data-testid="presentation-slide"
     @click="onClick"
+    @keydown="diagrams.onKeydown"
     @wheel="diagrams.onWheel"
     @pointerdown="diagrams.onPointerDown"
     v-html="html"

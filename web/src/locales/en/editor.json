@@ -132,6 +132,7 @@
       "zoomOut": "Zoom out",
       "resetZoom": "Reset zoom",
       "fullscreen": "Full screen",
+      "diagram": "Diagram: arrow keys to move, + and - to zoom, 0 to reset",
       "diagramError": "This diagram could not be drawn: {message}",
       "search": "Find in preview",
       "searchPrevious": "Previous match",

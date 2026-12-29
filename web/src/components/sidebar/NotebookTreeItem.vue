@@ -65,6 +65,7 @@ const zoneClasses = { before: 'border-t-accent', after: 'border-b-accent', insid
   <li
     role="treeitem"
     :data-tree-id="notebook.id"
+    :data-tree-name="notebook.name"
     :aria-level="props.node.depth + 1"
     :aria-expanded="hasChildren ? expanded : undefined"
     :aria-selected="active"

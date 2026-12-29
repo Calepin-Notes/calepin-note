@@ -75,6 +75,8 @@ test('moves between the headings with the arrow keys', async () => {
   await outline.trigger('keydown', { key: 'ArrowDown' })
   expect(document.activeElement).toBe(buttons[1]?.element)
   await outline.trigger('keydown', { key: 'End' })
+  // The arrows stop at the last heading.
+  await outline.trigger('keydown', { key: 'ArrowDown' })
 
   expect(document.activeElement).toBe(buttons[2]?.element)
 })

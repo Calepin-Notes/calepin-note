@@ -8,10 +8,10 @@ import { readTreeRows, treeKeyAction, type TreeRow } from './tree_navigation'
  * Home (leaf)
  */
 const rows: TreeRow[] = [
-  { id: 'work', level: 1, expanded: true },
-  { id: 'projects', level: 2, expanded: false },
-  { id: 'notes', level: 2, expanded: null },
-  { id: 'home', level: 1, expanded: null },
+  { id: 'work', name: 'Work', level: 1, expanded: true },
+  { id: 'projects', name: 'Projects', level: 2, expanded: false },
+  { id: 'notes', name: 'Notes', level: 2, expanded: null },
+  { id: 'home', name: 'Home', level: 1, expanded: null },
 ]
 
 test('down and up move to the next and previous visible row', () => {
@@ -77,6 +77,25 @@ test('alt+up and alt+down move the row among its siblings', () => {
   })
 })
 
+test('asterisk expands the closed rows of the same parent', () => {
+  const open = { expanded: true }
+  const closed = { expanded: false }
+  const tree: TreeRow[] = [
+    { id: 'a', name: 'A', level: 1, ...closed },
+    { id: 'b', name: 'B', level: 1, ...open },
+    { id: 'b1', name: 'B1', level: 2, ...closed },
+    { id: 'b2', name: 'B2', level: 2, expanded: null },
+    { id: 'c', name: 'C', level: 1, ...closed },
+  ]
+
+  expect(treeKeyAction(tree, 1, { key: '*', shiftKey: true })).toEqual({ kind: 'expandAll', ids: ['a', 'c'] })
+  expect(treeKeyAction(tree, 3, { key: '*' })).toEqual({ kind: 'expandAll', ids: ['b1'] })
+})
+
+test('asterisk does nothing when every sibling is open or a leaf', () => {
+  expect(treeKeyAction(rows, 3, { key: '*' })).toBeNull()
+})
+
 test('ignores keys with ctrl or meta, other alt keys and unknown keys', () => {
   expect(treeKeyAction(rows, 1, { key: 'ArrowDown', ctrlKey: true })).toBeNull()
   expect(treeKeyAction(rows, 1, { key: 'ArrowDown', metaKey: true })).toBeNull()
@@ -99,21 +118,31 @@ function treeItem(attributes: Record<string, string>): HTMLElement {
   return element
 }
 
-test('reads the rows from the tree items: id, level and expanded state', () => {
+test('reads the rows from the tree items: id, name, level and expanded state', () => {
   const elements = [
-    treeItem({ 'data-tree-id': 'work', 'aria-level': '1', 'aria-expanded': 'true' }),
-    treeItem({ 'data-tree-id': 'projects', 'aria-level': '2', 'aria-expanded': 'false' }),
-    treeItem({ 'data-tree-id': 'notes', 'aria-level': '2' }),
+    treeItem({
+      'data-tree-id': 'work',
+      'data-tree-name': 'Work',
+      'aria-level': '1',
+      'aria-expanded': 'true',
+    }),
+    treeItem({
+      'data-tree-id': 'projects',
+      'data-tree-name': 'Projects',
+      'aria-level': '2',
+      'aria-expanded': 'false',
+    }),
+    treeItem({ 'data-tree-id': 'notes', 'data-tree-name': 'Notes', 'aria-level': '2' }),
   ]
 
   expect(readTreeRows(elements)).toEqual([
-    { id: 'work', level: 1, expanded: true },
-    { id: 'projects', level: 2, expanded: false },
-    { id: 'notes', level: 2, expanded: null },
+    { id: 'work', name: 'Work', level: 1, expanded: true },
+    { id: 'projects', name: 'Projects', level: 2, expanded: false },
+    { id: 'notes', name: 'Notes', level: 2, expanded: null },
   ])
 })
 
 test('reads a row without id nor level as an empty id at the top level', () => {
-  expect(readTreeRows([treeItem({})])).toEqual([{ id: '', level: 1, expanded: null }])
+  expect(readTreeRows([treeItem({})])).toEqual([{ id: '', name: '', level: 1, expanded: null }])
   expect(readTreeRows([])).toEqual([])
 })

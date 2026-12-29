@@ -97,7 +97,7 @@ async function onDeleteImage(id: string): Promise<void> {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (images.onKeydown(event)) return
+  if (images.onKeydown(event) || diagrams.onKeydown(event)) return
   if (!matchesShortcut(event, { key: 'f', mod: true })) return
   event.preventDefault()
   search.open.value = true
