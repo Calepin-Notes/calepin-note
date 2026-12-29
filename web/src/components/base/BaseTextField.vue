@@ -29,8 +29,17 @@ const model = defineModel<string>({ required: true })
 const id = useId()
 const input = ref<HTMLInputElement | null>(null)
 
-/** For a form that puts the focus on this field, or its text to be replaced when it is refused. */
-defineExpose({ focus: () => input.value?.focus(), select: () => input.value?.select() })
+function focus(): void {
+  input.value?.focus()
+}
+
+/** After a refusal (`useAskAgain`): the focus is back here, and what is typed next replaces the text. */
+function askAgain(): void {
+  input.value?.focus()
+  input.value?.select()
+}
+
+defineExpose({ focus, askAgain })
 </script>
 
 <template>
