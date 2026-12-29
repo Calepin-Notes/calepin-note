@@ -29,11 +29,9 @@ export function focusMainIfLost(): void {
 export type ShellColumn = 'sidebar' | 'list' | 'editor'
 
 /**
- * Column the skip link jumps to on the notes screen: on a phone, the step
- * shown; side by side, the note list past the sidebar (the editor when the
- * list is hidden).
+ * Main content of the notes screen, its `<main>` and the target of the skip
+ * link (issue #332): the note, or on a phone the step shown.
  */
-export function mainContentColumn(phonePane: ShellColumn | null, showsList: boolean): ShellColumn {
-  if (phonePane) return phonePane
-  return showsList ? 'list' : 'editor'
+export function mainContentColumn(phonePane: ShellColumn | null): ShellColumn {
+  return phonePane ?? 'editor'
 }

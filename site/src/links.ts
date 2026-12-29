@@ -16,6 +16,9 @@ export function sitePath(locale: Locale, page: SitePage): string {
   return page === 'home' ? root : `${root}${page}/`
 }
 
+/** Path of the picture shown beside a shared link, one per language (`pages/social/[locale].png.ts`). */
+export const socialImagePath = (locale: Locale) => `/social/${locale}.png`
+
 export const legalPages = ['notice', 'privacy', 'terms'] as const
 export type LegalPage = (typeof legalPages)[number]
 

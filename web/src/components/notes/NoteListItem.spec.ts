@@ -126,8 +126,8 @@ test('sets the active note apart without relying on colour', () => {
   const active = mountItem({ active: true })
   const inactive = mountItem()
 
-  expect(titleButton(active).classes()).toContain('font-extrabold')
-  expect(titleButton(inactive).classes()).not.toContain('font-extrabold')
+  expect(titleButton(active).classes()).toContain('font-semibold')
+  expect(titleButton(inactive).classes()).not.toContain('font-semibold')
 })
 
 test('stretches the open button over the card, the checkbox and path above it', () => {

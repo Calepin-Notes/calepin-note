@@ -26,3 +26,10 @@ test.each([390, 1280])('shows the columns of the notes under one logo, %i px wid
   expect(wrapper.find('[data-testid="startup-columns"]').exists()).toBe(true)
   expect(wrapper.findAll('img')).toHaveLength(1)
 })
+
+test.each([false, true])('has one main region and one title (columns: %s)', (columns) => {
+  const wrapper = mountWithStores(StartupScreen, { columns })
+
+  expect(wrapper.findAll('main')).toHaveLength(1)
+  expect(wrapper.findAll('h1').map((title) => title.text())).toEqual(['Calepin Notes'])
+})
