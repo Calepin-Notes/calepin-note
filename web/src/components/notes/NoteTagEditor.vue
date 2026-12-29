@@ -47,10 +47,19 @@ function move(step: number) {
   if (count > 0) highlighted.value = (highlighted.value + step + count) % count
 }
 
+/**
+ * The field is free at once: what is typed while the tag is being written is
+ * the next tag (issue #438). A tag that could not be written gives its name back.
+ */
 async function add(name: string) {
-  await tags.addToNotes([props.noteId], name)
   query.value = ''
   highlighted.value = -1
+  try {
+    await tags.addToNotes([props.noteId], name)
+  } catch (error) {
+    query.value ||= name
+    throw error
+  }
 }
 
 async function submit() {
