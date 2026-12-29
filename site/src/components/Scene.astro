@@ -2,8 +2,10 @@
 /**
  * A feature told as a scene: text on one side (eyebrow, title, text, points),
  * the animated mockup on the other (default slot), run by its own clock
- * (`.loop`, `src/styles/global.css`). `reverse` swaps the sides. `interactive`:
- * the slot holds real controls instead of a decorative mockup.
+ * (`.loop`, `src/styles/global.css`). `reverse` swaps the sides.
+ * The mockup is decoration (its texts are too small to be read): screen
+ * readers skip it, so the text side must tell everything it shows.
+ * `interactive`: the slot holds real controls, which are never hidden.
  */
 interface Props {
   id?: string

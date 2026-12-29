@@ -10,5 +10,6 @@ Application de bureau seulement ; le web ne change pas, sur téléphone, tablett
 
 - `web/build/desktop_breakpoint.ts` : la version de bureau est construite avec le point de rupture `md` de Tailwind à 600 px ; `useScreen()` suit la même largeur, `useNarrowWindow()` dit si la fenêtre est étroite.
 - `web/src/stores/layout.ts` : `isCollapsed()`, `show()` et `toggle()` valent pour les deux dispositions ; le choix fait dans une fenêtre étroite n'est pas gardé sur l'appareil.
+- `web/src/composables/useColumnWidths.ts` : largeur affichée des colonnes, partagée avec l'écran de démarrage, qui dessine lui aussi deux colonnes. Au clavier, le focus passe à la colonne qui prend la place de l'autre.
 - `web/src/composables/useDesktopNoteActions.ts` : présentation et fenêtre d'une note, partagées par le menu et la palette.
 - Projet Playwright `desktop` : la version de bureau de la SPA dans un navigateur, le côté natif simulé par `web/e2e/desktop_app.ts`.

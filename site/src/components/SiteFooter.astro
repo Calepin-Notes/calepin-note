@@ -11,17 +11,19 @@ interface Props {
 const { locale } = Astro.props
 const t = messages[locale]
 const links = siteLinks(brand, locale)
+// 28px high: above the 24px a target needs (WCAG 2.5.8).
+const link = 'inline-block py-1 hover:underline'
 ---
 
 <footer class="border-t-2 border-line">
   <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-8 text-sm text-ink-soft">
     <p>{brand.name}</p>
-    <ul class="flex flex-wrap gap-x-5 gap-y-2">
-      <li><a href={sitePath(locale, 'agents')} class="hover:underline">{t.nav.agents}</a></li>
-      <li><a href={links.legal('notice')} class="hover:underline">{t.footer.legal}</a></li>
-      <li><a href={links.legal('privacy')} class="hover:underline">{t.footer.privacy}</a></li>
-      <li><a href={links.legal('terms')} class="hover:underline">{t.footer.terms}</a></li>
-      <li><a href={links.repository} class="hover:underline">{t.footer.source}</a></li>
+    <ul class="flex flex-wrap gap-x-5 gap-y-1">
+      <li><a href={sitePath(locale, 'agents')} class={link}>{t.nav.agents}</a></li>
+      <li><a href={links.legal('notice')} class={link}>{t.footer.legal}</a></li>
+      <li><a href={links.legal('privacy')} class={link}>{t.footer.privacy}</a></li>
+      <li><a href={links.legal('terms')} class={link}>{t.footer.terms}</a></li>
+      <li><a href={links.repository} class={link}>{t.footer.source}</a></li>
     </ul>
   </div>
 </footer>

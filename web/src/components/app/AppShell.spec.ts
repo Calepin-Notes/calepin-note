@@ -55,7 +55,7 @@ test('shows the three columns by default', () => {
 
   expect(wrapper.find('[data-testid="sidebar-column"]').exists()).toBe(true)
   expect(wrapper.find('[data-testid="list-column"]').exists()).toBe(true)
-  expect(wrapper.find('section[aria-label="Note"]').exists()).toBe(true)
+  expect(wrapper.find('main[aria-label="Note"]').exists()).toBe(true)
 })
 
 test('hides the sidebar', async () => {
@@ -278,20 +278,17 @@ test('a phone on the list goes to the editor when going back to the previous not
   expect(router.currentRoute.value.query.pane).toBe('editor')
 })
 
-test('marks the note list as the main content side by side', () => {
+test('makes the note the main content side by side', () => {
   const wrapper = mountWithStores(AppShell)
 
-  expect(wrapper.get('#main-content').attributes('data-testid')).toBe('list-column')
-  expect(wrapper.get('#main-content').attributes('tabindex')).toBe('-1')
-  expect(wrapper.findAll('#main-content')).toHaveLength(1)
-})
-
-test('marks the editor as the main content once the list is hidden', async () => {
-  useLayoutStore().toggle('list')
-  const wrapper = mountWithStores(AppShell)
-  await flushPromises()
-
-  expect(wrapper.get('#main-content').attributes('data-testid')).toBe('editor-column')
+  const main = wrapper.get('main')
+  expect(main.attributes()).toMatchObject({
+    id: 'main-content',
+    'data-testid': 'editor-column',
+    tabindex: '-1',
+  })
+  expect(wrapper.findAll('main, #main-content')).toHaveLength(1)
+  expect(wrapper.findAll('h1')).toHaveLength(1)
 })
 
 test('marks the step shown as the main content on a phone', () => {
@@ -299,7 +296,9 @@ test('marks the step shown as the main content on a phone', () => {
 
   const wrapper = mountWithStores(AppShell)
 
-  expect(wrapper.get('#main-content').attributes('data-testid')).toBe('sidebar-column')
+  expect(wrapper.get('main#main-content').attributes('data-testid')).toBe('sidebar-column')
+  expect(wrapper.findAll('main')).toHaveLength(1)
+  expect(wrapper.findAll('h1').map((title) => title.text())).toEqual(['Calepin Notes'])
 })
 
 test('opens the first-launch assistant on the first entry of a new account', async () => {
@@ -427,4 +426,21 @@ test('a narrow desktop window narrows the list to keep room for the note', () =>
   expect(separator.attributes('aria-valuenow')).toBe('260')
   expect(separator.attributes('aria-valuemax')).toBe('260')
   expect(useLayoutStore().columns.list.width).toBe(500)
+})
+
+test('in a narrow desktop window, the focus follows the column that takes the place of the other', async () => {
+  vi.stubEnv('MODE', 'desktop')
+  stubScreen(700)
+  const wrapper = mountWithStores(AppShell)
+  const focused = () => document.activeElement?.getAttribute('data-testid')
+
+  const show = wrapper.get<HTMLElement>('button[aria-label="Show sidebar"]')
+  show.element.focus()
+  await show.trigger('click')
+  expect(focused()).toBe('sidebar-column')
+
+  useNavigationStore().show({ kind: 'all' })
+  // The sidebar had the focus: it leaves with it, for the list and not the note.
+  await flushPromises()
+  expect(focused()).toBe('list-column')
 })

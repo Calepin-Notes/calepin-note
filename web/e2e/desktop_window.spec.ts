@@ -53,6 +53,7 @@ for (const width of [600, 700, 999]) {
     await sidebar(page).getByTestId('notebook-tree').getByText('Inbox').click()
     await expect(list(page).getByText('Two columns')).toBeVisible()
     await expect(sidebar(page)).toBeHidden()
+    await expect(list(page)).toBeFocused()
   })
 }
 
