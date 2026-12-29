@@ -11,6 +11,9 @@ import { cachedHighlight, hasCutHighlights, highlightBlocks } from '@/markdown/h
 import { renderMarkdown, type PluginMarkdown } from '@/markdown/renderer'
 import type { PreviewLabels } from '@/markdown/env'
 
+/** Pause before coloring again a block that a busy device left without colors, in ms. */
+const cutRetryDelay = 2_000
+
 /**
  * HTML of the preview, rendered from the note's Markdown after a short
  * pause in typing; code blocks are highlighted as soon as Shiki has their
@@ -21,9 +24,6 @@ import type { PreviewLabels } from '@/markdown/env'
  * setting off (`githubSnippets`), such a link stays a link and nothing is
  * asked, not even to the local cache; changing the setting renders again.
  */
-/** Pause before coloring again a block that a busy device left without colors, in ms. */
-const cutRetryDelay = 2_000
-
 /** The code known for a link, a placeholder otherwise. */
 function previewSnippet(link: GithubPermalink): GithubSnippetState {
   return cachedGithubSnippet(link) ?? { status: 'pending' }
