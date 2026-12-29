@@ -146,7 +146,8 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Coloration du code (`codePalettes` dans `shared/src/brand.ts`) : chaque thème a ses couleurs, prises dans sa propre palette, sous la même licence (tableau ci-dessus). Sept rôles : mot-clé, chaîne, constante, fonction, type, propriété, commentaire (en italique) ; le reste est en `ink`, les lignes retirées et ajoutées en `danger` et `success`.
   - 4,5:1 au moins pour chaque couleur sur le fond du bloc, `surface` partout dans l'application, testé dans les 12 thèmes. Une couleur trop pâle est marquée « adjusted », comme les autres.
   - En Calepin : corail pour les mots-clés, puis les teintes de mint, lavender, sun et rose, assez foncées pour du texte.
-  - Les exports et la page publique d'une note partagée gardent les couleurs claires de Calepin, quel que soit le thème ; les e-mails n'ont pas de code coloré.
+  - La page publique d'une note partagée suit le thème qu'elle affiche : le mode sombre du visiteur donne des blocs sombres, fond compris.
+  - Les exports gardent les couleurs claires de Calepin, quel que soit le thème, comme les blocs de code de la page publique à l'impression ; les e-mails n'ont pas de code coloré.
 - Statuts : trois rôles que chaque thème définit, pris dans sa propre palette et jamais égaux à l'accent. À 4,5:1 au moins sur page, panel, surface et surface-muted, et toujours avec un libellé ou une icône.
   - `danger` : champ invalide, échec, action destructive et bouton qui la confirme. C'est le rouge de la palette ; en Calepin, une framboise prise dans la teinte de rose (#B3204A en clair, #FF8FA3 en sombre), pour ne pas se confondre avec le corail de l'action.
   - `success` : fait, ajouté. En Calepin, la teinte de mint (#1F7A5C en clair, #8FD9BC en sombre).

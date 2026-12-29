@@ -68,12 +68,14 @@ test('loads attachment images from the public route of the link, as plain images
   )
 })
 
-test('keeps the code blocks of a shared note light', () => {
+test('leaves the code blocks of a shared note to the theme of the page, light on paper only', () => {
   const root = fragment(codeBlock)
 
   makeSharedBodyStatic(root, slug)
 
-  expect(root.querySelector('figure')?.dataset.theme).toBe('light')
+  const block = root.querySelector('figure')
+  expect(block?.dataset.theme).toBeUndefined()
+  expect(block?.classList.contains('print-light')).toBe(true)
 })
 
 test('leaves other images as they are', () => {

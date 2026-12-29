@@ -1,5 +1,13 @@
 import { expect, test } from 'vitest'
-import { brand, darkColors, lightColors, themeColors, themeNames, themePalettes } from '@calepin/shared/brand'
+import {
+  brand,
+  codePalettes,
+  darkColors,
+  lightColors,
+  themeColors,
+  themeNames,
+  themePalettes,
+} from '@calepin/shared/brand'
 import { renderBrandTheme, renderHead } from './brand_plugin'
 
 /** The part of the generated CSS after a marker, up to the next closing brace. */
@@ -49,6 +57,15 @@ test('follows a dark system scheme until the app sets the theme attribute', () =
   const fallback = blockAfter(css, ':root:not([data-theme]) {')
   expect(css).toContain('@media (prefers-color-scheme: dark)')
   expect(fallback).toContain(`--color-page: ${darkColors.page};`)
+})
+
+test('puts a `.print-light` element back to the light theme on paper only', () => {
+  const css = renderBrandTheme()
+  const print = blockAfter(css, '@media print {')
+  expect(print).toContain('.print-light {')
+  expect(print).toContain(`--color-code-keyword: ${codePalettes.light.keyword};`)
+  expect(print).toContain('color-scheme: light;')
+  expect(css.split('.print-light')).toHaveLength(2)
 })
 
 test('declares a Tailwind dark variant bound to every dark theme', () => {
