@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { missingTimings, policyViolations } from './check_dist.mjs'
+import { missingTimings, policyViolations, previewImagePath } from './check_dist.mjs'
 
 test('accepts a page that loads its stylesheet from a file', () => {
   expect(policyViolations('index.html', '<link rel="stylesheet" href="/_astro/a.css">')).toEqual([])
@@ -40,4 +40,12 @@ test('reports a timing class that the stylesheet lacks', () => {
 
 test('reads a timing that the minifier wrote without its leading zero', () => {
   expect(missingTimings('<p class="[--at:0.9]"></p>', '.a{--at:.9}')).toEqual([])
+})
+
+test('finds the preview image of a page, given with its whole address', () => {
+  const page = (address) => `<meta property="og:image" content="${address}">`
+
+  expect(previewImagePath(page('https://example.com/social/en.png'))).toBe('/social/en.png')
+  expect(previewImagePath(page('/social/en.png'))).toBeNull()
+  expect(previewImagePath('<title>No preview</title>')).toBeNull()
 })
