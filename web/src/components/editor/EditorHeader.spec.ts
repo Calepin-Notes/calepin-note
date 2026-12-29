@@ -65,20 +65,13 @@ test('toggles distraction-free mode', async () => {
   ).toBe('true')
 })
 
-test('changes the display options', async () => {
+test('keeps the display options in the actions menu', async () => {
   const wrapper = mountHeader()
-  await wrapper.get('button[aria-label="Display options"]').trigger('click')
+  expect(wrapper.find('button[aria-label="Display options"]').exists()).toBe(false)
 
-  await wrapper.get('input[type="checkbox"]').setValue(true)
-  const [width, wrap] = wrapper.findAll('[role="dialog"] select')
-  await width?.setValue('narrow')
-  await wrap?.setValue('prose')
+  await wrapper.get('button[aria-label^="Note actions"]').trigger('click')
 
-  expect(useEditorStore().preferences).toMatchObject({
-    lineNumbers: true,
-    readingWidth: 'narrow',
-    wrap: 'prose',
-  })
+  expect(wrapper.findAll('[role="menuitem"]').map((item) => item.text())).toContain('Display options')
 })
 
 test("shows a plugin's button and runs it with the text being edited", async () => {

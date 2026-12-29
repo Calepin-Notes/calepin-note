@@ -26,6 +26,7 @@ test('the focus ring stands out on the page, the sidebar and the selected row, i
   const sidebar = page.getByTestId('sidebar-column')
 
   const onPage = page.getByRole('button', { name: 'New note', exact: true })
+  await expect(onPage).toBeEnabled()
   await expectRingInEveryTheme(page, onPage, onPage, 'parent')
 
   const onSidebar = sidebar.getByRole('button', { name: 'New notebook' })

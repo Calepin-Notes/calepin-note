@@ -288,6 +288,8 @@ test('a dialog opened from a notebook menu traps nothing behind it and gives the
 test('the palette closes on Escape and gives the focus back', async ({ page }) => {
   await signIn(page, email, { goto: true })
   const trigger = page.getByRole('button', { name: 'New note', exact: true })
+  // Disabled, and so without the focus, until the notebooks are read from the device.
+  await expect(trigger).toBeEnabled()
   await trigger.focus()
 
   await page.keyboard.press('ControlOrMeta+k')
@@ -303,6 +305,8 @@ test('a dialog opened from the palette gives the focus back to where it was befo
 }) => {
   await signIn(page, email, { goto: true })
   const trigger = page.getByRole('button', { name: 'New note', exact: true })
+  // Disabled, and so without the focus, until the notebooks are read from the device.
+  await expect(trigger).toBeEnabled()
   await trigger.focus()
 
   await page.keyboard.press('ControlOrMeta+k')

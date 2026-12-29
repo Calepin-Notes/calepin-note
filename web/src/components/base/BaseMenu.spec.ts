@@ -154,6 +154,16 @@ test('aligns the menu on the requested side', async () => {
   wrapper.unmount()
 })
 
+test('the end of a split button keeps its name and opens the same menu', async () => {
+  const wrapper = mount(BaseMenu, { props: { label: 'More', items, variant: 'split' } })
+  const trigger = wrapper.get('button')
+
+  await trigger.trigger('click')
+
+  expect(trigger.attributes('aria-label')).toBe('More')
+  expect(wrapper.findAll('[role="menuitem"]')).toHaveLength(2)
+})
+
 test('shows the header slot above the items, not as an item', async () => {
   const wrapper = mount(BaseMenu, { props: { label: 'Account', items }, slots: { header: 'Signed in' } })
 

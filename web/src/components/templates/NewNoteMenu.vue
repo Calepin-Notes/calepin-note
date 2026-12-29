@@ -72,6 +72,7 @@ async function createFromTemplate(templateId: string): Promise<void> {
   <BaseMenu
     :label="t('templates.newNoteMenu.label')"
     :items="items"
+    :variant="isPhone ? 'icon' : 'split'"
     data-testid="new-note-menu"
     @select="onSelect"
   >

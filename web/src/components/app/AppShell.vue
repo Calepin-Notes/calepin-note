@@ -117,14 +117,11 @@ watch(
       :style="{ '--width': `${layout.columns.list.width}px` }"
       data-testid="list-column"
     >
-      <div v-if="!isPhone" class="mx-2 flex items-center gap-0.5">
-        <ColumnHeaderButton column="sidebar" :stacked="false" />
-        <FoldedSidebarControls v-if="!showsSidebar" />
-      </div>
-      <!-- Phone: the back button opens the title's row, saving a row. -->
+      <!-- They open the row of "New note" (issue #313) or, on a phone, the title's. -->
       <NoteList>
-        <template v-if="isPhone" #header-start>
-          <ColumnHeaderButton column="sidebar" stacked @back="stack.back" />
+        <template #header-start>
+          <ColumnHeaderButton column="sidebar" :stacked="isPhone" @back="stack.back" />
+          <FoldedSidebarControls v-if="!isPhone && !showsSidebar" />
         </template>
       </NoteList>
     </section>

@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import type { Note } from '@calepin/shared'
 import { useExport } from '@/composables/useExport'
 import { useNoteActions } from '@/composables/useNoteActions'
-import { usePhoneEditorActions } from '@/composables/usePhoneEditorActions'
+import { useEditorMenuActions } from '@/composables/useEditorMenuActions'
 import { useNoteTemplates } from '@/composables/useNoteTemplates'
 import { useEditorStore } from '@/stores/editor'
 import { useExportsStore } from '@/stores/exports'
@@ -28,8 +28,9 @@ import NoteShareDialog from '@/components/share/NoteShareDialog.vue'
 /**
  * Actions menu of the open note (« ⋯ » or Ctrl/Cmd+J, SPEC §8.1), with the
  * revision history (SPEC §8.4), the note's export and its public link
- * (SPEC §8.8). The share dialog is also opened from the command palette. On
- * a phone the menu also holds the header's other buttons (issue #55).
+ * (SPEC §8.8). The share dialog is also opened from the command palette. The
+ * menu also holds the display options and, on a phone, the header's other
+ * buttons (`useEditorMenuActions`).
  */
 interface Props {
   note: Note
@@ -48,9 +49,9 @@ const { duplicateNote, restoreNotes } = useNoteActions()
 const { exportNote } = useExport()
 const { saveNoteAsTemplate } = useNoteTemplates()
 const { copyId } = useCopy()
-const phone = usePhoneEditorActions()
+const editorActions = useEditorMenuActions()
 /** `v-model` in the template needs the ref itself. */
-const optionsOpen = phone.optionsOpen
+const optionsOpen = editorActions.optionsOpen
 const confirmDelete = ref(false)
 const noteTitle = computed(() => props.note.title.trim() || t('notes.list.untitled'))
 const historyOpen = ref(false)
@@ -70,7 +71,7 @@ const items = computed<MenuItem[]>(() =>
   props.note.trashed_at
     ? [
         { key: 'restore', label: t('notes.editor.restore') },
-        ...phone.items.value,
+        ...editorActions.items.value,
         { key: 'deleteForever', label: t('notes.editor.deleteForever'), danger: true },
       ]
     : [
@@ -84,7 +85,7 @@ const items = computed<MenuItem[]>(() =>
         { key: 'exportHtml', label: t('export.note.html'), disabled: exports.busy },
         { key: 'copyId', label: t('common.copyId') },
         ...pluginItems.value,
-        ...phone.items.value,
+        ...editorActions.items.value,
         { key: 'trash', label: t('notes.editor.trash'), danger: true },
       ]
 )
@@ -123,7 +124,7 @@ async function runPluginAction(key: string): Promise<void> {
 
 function select(key: string): void {
   if (key.startsWith('plugin:')) return void runPluginAction(key)
-  if (phone.run(key)) return
+  if (editorActions.run(key)) return
   void actions[key]?.()
 }
 

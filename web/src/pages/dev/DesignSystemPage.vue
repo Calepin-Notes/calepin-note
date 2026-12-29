@@ -2,7 +2,7 @@
 import DesignGuidanceSection from './DesignGuidanceSection.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CircleAlert, CircleCheck, Pin, Settings2, TriangleAlert } from 'lucide-vue-next'
+import { ChevronDown, CircleAlert, CircleCheck, Pin, Settings2, TriangleAlert } from 'lucide-vue-next'
 import { noteStatuses } from '@calepin/shared'
 import { lightColors, overlayNames, pastelTokens, statusTokens } from '@calepin/shared/brand'
 import BaseRadioGroup from '@/components/base/BaseRadioGroup.vue'
@@ -205,6 +205,12 @@ const sampleTags = pastelTokens.map((color) =>
           <template #trigger>{{ choiceItems.find((item) => item.checked)?.label }}</template>
         </BaseMenu>
         <BaseMenu :label="t('design.menuLabel')" :items="groupedItems" align="left" />
+        <div class="flex items-center gap-px">
+          <BaseButton class="rounded-r-none">{{ t('design.primary') }}</BaseButton>
+          <BaseMenu :label="t('design.menuLabel')" :items="menuItems" variant="split">
+            <template #trigger><ChevronDown class="size-4" aria-hidden="true" /></template>
+          </BaseMenu>
+        </div>
         <BasePopover :label="t('design.popoverLabel')">
           <template #icon><Settings2 class="size-4" aria-hidden="true" /></template>
           <BaseToggle v-model="checked" :label="t('design.toggle')" />

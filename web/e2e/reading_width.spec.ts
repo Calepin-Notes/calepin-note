@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { charactersPerLine } from './text_lines'
 import { signIn, signUp } from './session'
+import { openDisplayOptions } from './settings'
 
 /** Length of the lines of a note (issue #306): about 80 characters, whatever the screen. */
 let email: string
@@ -72,7 +73,7 @@ test.describe('on a wide screen', () => {
     await open(page)
     await writeNote(page)
     const line = content(page).locator('.cm-line').first()
-    await page.getByRole('button', { name: 'Display options' }).click()
+    await openDisplayOptions(page)
 
     await page.getByLabel('Reading width').selectOption('narrow')
     await expect.poll(() => charactersPerLine(line)).toBeLessThanOrEqual(editorLimits.narrow)
