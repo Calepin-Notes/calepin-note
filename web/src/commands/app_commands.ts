@@ -56,7 +56,7 @@ export const templateGalleryRoute = settingsRoute('notes', 'template-gallery')
  */
 function showSearch({ editor, layout, search }: AppCommandDeps): void {
   editor.focusMode = false
-  if (layout.columns.list.collapsed) layout.toggle('list')
+  layout.show('list')
   search.focusSearch()
 }
 

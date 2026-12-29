@@ -2,10 +2,11 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { stubScreen } from '@/test/media'
 import { withSetup } from '@/test/components'
-import { currentScreen, useScreen } from './useScreen'
+import { currentScreen, useNarrowWindow, useScreen } from './useScreen'
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 test.each([
@@ -39,4 +40,27 @@ test('tells a touch screen', () => {
   const { result } = withSetup(useScreen)
 
   expect(result.coarsePointer.value).toBe(true)
+})
+
+test.each([
+  [599, 'phone', false],
+  [600, 'tablet', true],
+  [999, 'tablet', true],
+  [1000, 'tablet', false],
+  [1024, 'desktop', false],
+] as const)('in the desktop app, a %i px wide window is a %s, narrow: %s', (width, expected, narrow) => {
+  vi.stubEnv('MODE', 'desktop')
+  stubScreen(width)
+
+  const { result } = withSetup(() => ({ ...useScreen(), narrow: useNarrowWindow() }))
+
+  expect(result.screen.value).toBe(expected)
+  expect(currentScreen()).toBe(expected)
+  expect(result.narrow.value).toBe(narrow)
+})
+
+test('the web never has narrow windows', () => {
+  stubScreen(800)
+
+  expect(withSetup(useNarrowWindow).result.value).toBe(false)
 })

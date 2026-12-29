@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { brand } from '@calepin/shared/brand'
+import { focusIsLost } from '@/helpers/focus'
 import { columnBounds } from '@/helpers/layout'
 import { allowsNewNotes } from '@/helpers/note_filters'
-import { mainContentColumn, mainContentId, type ShellColumn } from '@/helpers/skip_link'
+import { focusMainIfLost, mainContentColumn, mainContentId, type ShellColumn } from '@/helpers/skip_link'
 import { useKeyboardShortcuts } from '@/composables/useKeyboardShortcuts'
 import { useTrayNewNote } from '@/composables/useTrayNewNote'
 import { usePhoneStack } from '@/composables/usePhoneStack'
 import { useScreen } from '@/composables/useScreen'
+import { useColumnWidths } from '@/composables/useColumnWidths'
 import { useAuthStore } from '@/stores/auth'
 import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
@@ -32,6 +34,8 @@ import WhatsNewNotice from '@/components/whats_new/WhatsNewNotice.vue'
 /**
  * Three resizable, collapsible columns: sidebar, note list, note (SPEC §8.1).
  * On a phone, one column at a time, stacked: sidebar, list, then editor.
+ * In a narrow window of the desktop app, two: the list, or the sidebar in its
+ * place, beside the note (issue #339).
  * The keyboard shortcuts, the command palette and the template picker live
  * here, with the notes screen: other pages of the signed-in layout (settings)
  * never trigger them. So do the first-launch assistant, opened once per
@@ -61,10 +65,10 @@ onMounted(async () => {
 
 /** Distraction-free mode hides both columns without forgetting their state (SPEC §8.1). */
 const showsSidebar = computed(() =>
-  isPhone.value ? stack.pane.value === 'sidebar' : !editor.focusMode && !layout.columns.sidebar.collapsed
+  isPhone.value ? stack.pane.value === 'sidebar' : !editor.focusMode && !layout.isCollapsed('sidebar')
 )
 const showsList = computed(() =>
-  isPhone.value ? stack.pane.value === 'list' : !editor.focusMode && !layout.columns.list.collapsed
+  isPhone.value ? stack.pane.value === 'list' : !editor.focusMode && !layout.isCollapsed('list')
 )
 const showsEditor = computed(() => !isPhone.value || stack.pane.value === 'editor')
 /** Phone: the "New note" button floats over the notebooks and the list. */
@@ -75,6 +79,29 @@ const showsNewNote = computed(
 const showsWhatsNew = computed(
   () => !editor.focusMode && !navigation.selecting && !(isPhone.value && showsEditor.value)
 )
+const { maxWidth, columnWidth } = useColumnWidths()
+
+/** Narrow window: the view chosen in the sidebar shows its list. */
+watch(
+  () => navigation.viewRequests,
+  () => {
+    if (layout.isNarrow) layout.show('list')
+  }
+)
+const sidebarColumn = useTemplateRef<HTMLElement>('sidebarColumn')
+const listColumn = useTemplateRef<HTMLElement>('listColumn')
+/** Narrow window: the button that swaps the sidebar and the list goes away with its column. */
+watch(
+  () => layout.isNarrow && showsSidebar.value,
+  () => {
+    if (!layout.isNarrow || !focusIsLost(document)) return
+    const shown = sidebarColumn.value ?? listColumn.value
+    if (shown) shown.focus()
+    else focusMainIfLost()
+  },
+  { flush: 'post' }
+)
+
 /** The page's `<main>`, where the skip link lands: that column only (issue #332). */
 const mainColumn = computed(() => mainContentColumn(isPhone.value ? stack.pane.value : null))
 const skipTarget = (column: ShellColumn) =>
@@ -106,9 +133,11 @@ watch(
     <component
       :is="landmark('sidebar')"
       v-if="showsSidebar"
+      ref="sidebarColumn"
+      :tabindex="layout.isNarrow ? -1 : undefined"
       v-bind="skipTarget('sidebar')"
       class="flex min-h-0 shrink-0 flex-col bg-surface-muted px-2 py-2 max-md:flex-1 max-md:overflow-y-auto max-md:py-1 md:w-(--width)"
-      :style="{ '--width': `${layout.columns.sidebar.width}px` }"
+      :style="{ '--width': `${columnWidth('sidebar')}px` }"
       data-testid="sidebar-column"
     >
       <SidebarHeader v-if="!isPhone" />
@@ -119,18 +148,20 @@ watch(
     <ColumnResizer
       v-if="showsSidebar && !isPhone"
       :label="t('notes.layout.resizeSidebar')"
-      :width="layout.columns.sidebar.width"
+      :width="columnWidth('sidebar')"
       :min="columnBounds.sidebar.min"
-      :max="columnBounds.sidebar.max"
+      :max="maxWidth('sidebar')"
       @resize="layout.resize('sidebar', $event)"
     />
     <component
       :is="landmark('list')"
       v-if="showsList"
+      ref="listColumn"
+      :tabindex="layout.isNarrow ? -1 : undefined"
       v-bind="skipTarget('list')"
       :aria-label="t('notes.list.label')"
       class="flex min-h-0 shrink-0 flex-col gap-1 bg-panel pt-2 max-md:flex-1 max-md:pt-1 md:w-(--width)"
-      :style="{ '--width': `${layout.columns.list.width}px` }"
+      :style="{ '--width': `${columnWidth('list')}px` }"
       data-testid="list-column"
     >
       <!-- They open the row of "New note" (issue #313) or, on a phone, the title's. -->
@@ -144,9 +175,9 @@ watch(
     <ColumnResizer
       v-if="showsList && !isPhone"
       :label="t('notes.layout.resizeList')"
-      :width="layout.columns.list.width"
+      :width="columnWidth('list')"
       :min="columnBounds.list.min"
-      :max="columnBounds.list.max"
+      :max="maxWidth('list')"
       @resize="layout.resize('list', $event)"
     />
     <component

@@ -9,7 +9,10 @@ beforeEach(() => {
   localStorage.clear()
   setActivePinia(createPinia())
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
 
 test('draws the sidebar and the list at their widths, and says the app is loading', () => {
   stubScreen(1280)
@@ -37,4 +40,15 @@ test('draws one column on a phone, without a second logo under the header', () =
 
   expect(wrapper.findAll('[data-testid="startup-column"]')).toHaveLength(1)
   expect(wrapper.find('img').exists()).toBe(false)
+})
+
+test('draws the list alone beside the note in a narrow desktop window, as wide as it will be', () => {
+  vi.stubEnv('MODE', 'desktop')
+  vi.stubGlobal('innerWidth', 600)
+  stubScreen(600)
+  useLayoutStore().resize('list', 500)
+
+  const columns = mountWithStores(StartupColumns).findAll('[data-testid="startup-column"]')
+
+  expect(columns.map((column) => column.attributes('style'))).toEqual(['--width: 260px;'])
 })

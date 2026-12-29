@@ -147,6 +147,8 @@
       "pin": "Pin to the top",
       "unpin": "Unpin",
       "duplicate": "Duplicate",
+      "present": "Present",
+      "openWindow": "Open in a window",
       "trash": "Move to trash",
       "restore": "Restore",
       "deleteForever": "Delete forever",
