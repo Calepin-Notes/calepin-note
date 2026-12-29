@@ -126,7 +126,7 @@ function onDragStart(event: DragEvent) {
         data-note-open
         class="flex min-w-0 items-center gap-1.5 text-left after:absolute after:inset-0"
         :class="[
-          props.active ? 'font-extrabold' : 'font-semibold',
+          props.active ? 'font-semibold' : 'font-medium',
           { 'min-h-7 pointer-coarse:min-h-11': !props.compact },
         ]"
         :aria-pressed="props.compact && props.selectable ? props.checked : undefined"

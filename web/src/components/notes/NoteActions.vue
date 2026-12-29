@@ -34,9 +34,11 @@ import NoteShareDialog from '@/components/share/NoteShareDialog.vue'
  */
 interface Props {
   note: Note
+  /** Keys that open the menu, shown in its tooltip. */
+  binding?: string | undefined
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { binding: undefined })
 const { t } = useI18n()
 const notes = useNotesStore()
 const editor = useEditorStore()
@@ -135,7 +137,13 @@ watch(
 </script>
 
 <template>
-  <BaseMenu ref="menu" :label="t('editor.header.actions')" :items="items" @select="select" />
+  <BaseMenu
+    ref="menu"
+    :label="t('editor.header.actions')"
+    :binding="props.binding"
+    :items="items"
+    @select="select"
+  />
   <ConfirmDialog
     v-model:open="confirmDelete"
     danger

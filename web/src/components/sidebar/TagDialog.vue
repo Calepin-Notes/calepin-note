@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useTagsStore } from '@/stores/tags'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -16,6 +16,8 @@ const open = defineModel<boolean>('open', { required: true })
 const { t } = useI18n()
 const tags = useTagsStore()
 const name = ref('')
+/** The tag as it is, whatever is being typed: what a deletion names. */
+const storedName = computed(() => (props.tagId ? tags.byId.get(props.tagId)?.name : '') ?? '')
 const error = ref<string | null>(null)
 const confirmingDelete = ref(false)
 
@@ -23,7 +25,7 @@ watch(
   open,
   (isOpen) => {
     if (!isOpen) return
-    name.value = (props.tagId ? tags.byId.get(props.tagId)?.name : '') ?? ''
+    name.value = storedName.value
     error.value = null
     confirmingDelete.value = false
   },
@@ -54,14 +56,16 @@ async function remove() {
       :maxlength="fieldLimits.tagName"
       required
     />
-    <p v-if="confirmingDelete" class="text-sm text-danger">{{ t('notes.tag.deleteBody') }}</p>
+    <p v-if="confirmingDelete" role="alert" class="text-sm text-danger">
+      {{ t('notes.tag.deleteBody', { name: storedName }) }}
+    </p>
     <template #actions>
       <BaseButton v-if="!confirmingDelete" variant="secondary" @click="confirmingDelete = true">{{
         t('notes.tag.delete')
       }}</BaseButton>
-      <BaseButton v-else variant="secondary" @click="remove">{{ t('notes.confirm.delete') }}</BaseButton>
+      <BaseButton v-else variant="danger" @click="remove">{{ t('notes.confirm.delete') }}</BaseButton>
       <BaseButton variant="secondary" @click="open = false">{{ t('notes.confirm.cancel') }}</BaseButton>
-      <BaseButton type="submit" :disabled="!name.trim()" @click="save">{{
+      <BaseButton v-if="!confirmingDelete" type="submit" :disabled="!name.trim()" @click="save">{{
         t('notes.confirm.save')
       }}</BaseButton>
     </template>

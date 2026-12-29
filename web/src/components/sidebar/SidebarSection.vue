@@ -20,8 +20,11 @@ const collapsed = computed(() => props.collapseId !== null && layout.isSectionCo
 
 <template>
   <section class="flex flex-col">
-    <div class="flex min-h-7 pointer-coarse:min-h-11 items-center justify-between pl-1.5">
-      <h2 class="min-w-0 flex-1 text-xs font-medium text-ink-soft">
+    <!-- Above the first row while focused: the row would cover the bottom of the focus ring. -->
+    <div
+      class="flex min-h-7 pointer-coarse:min-h-11 items-center justify-between pl-1.5 focus-within:relative focus-within:z-10"
+    >
+      <h2 class="text-title-group min-w-0 flex-1 text-ink-soft">
         <button
           v-if="props.collapseId"
           type="button"

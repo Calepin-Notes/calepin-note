@@ -32,6 +32,7 @@
     "error": "Error message",
     "iconButtons": "Icon buttons",
     "pin": "Pin",
+    "tooltipHint": "Rest the pointer on an icon button, or reach it with Tab: a tooltip gives its name and its shortcut.",
     "searchSelect": "Select with search",
     "fuzzyQuery": "dm",
     "shortcuts": "Keyboard shortcuts",

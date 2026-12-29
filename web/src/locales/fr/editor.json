@@ -4,14 +4,14 @@
     "modes": {
       "label": "Mode d’affichage",
       "editor": "Éditeur seul",
-      "preview": "Aperçu seul (Ctrl/Cmd+E)",
-      "split": "Côte à côte (Ctrl/Cmd+P)"
+      "preview": "Aperçu seul",
+      "split": "Côte à côte"
     },
     "header": {
       "back": "Note précédente",
       "forward": "Note suivante",
-      "focusMode": "Mode sans distraction (Ctrl/Cmd+Maj+D)",
-      "actions": "Actions de la note (Ctrl/Cmd+J)",
+      "focusMode": "Mode sans distraction",
+      "actions": "Actions de la note",
       "pin": "Épingler en haut",
       "unpin": "Désépingler",
       "duplicate": "Dupliquer",
@@ -44,8 +44,8 @@
     },
     "toolbar": {
       "label": "Mise en forme (Alt+F10)",
-      "bold": "Gras (Ctrl/Cmd+B)",
-      "italic": "Italique (Ctrl/Cmd+I)",
+      "bold": "Gras",
+      "italic": "Italique",
       "code": "Code",
       "link": "Lien",
       "highlight": "Surligner",
@@ -160,6 +160,7 @@
         "position": "{current} sur {total}",
         "delete": "Supprimer l’image",
         "deleteConfirm": "Supprimer cette image de la note et du serveur ?",
+        "deleteConfirmNamed": "Supprimer l’image « {name} » de la note et du serveur ?",
         "confirmDelete": "Supprimer",
         "cancel": "Annuler"
       },

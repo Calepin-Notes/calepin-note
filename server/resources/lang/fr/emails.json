@@ -1,4 +1,7 @@
 {
+  "layout": {
+    "linkHint": "Si le bouton ne fonctionne pas, copiez cette adresse dans votre navigateur :"
+  },
   "verify": {
     "subject": "Confirmez votre adresse e-mail pour {brand}",
     "heading": "Confirmez votre adresse e-mail",

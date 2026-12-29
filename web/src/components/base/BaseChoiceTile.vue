@@ -1,7 +1,7 @@
 <script setup lang="ts" generic="T extends string">
 /**
- * One choice of a group shown by a picture (theme, notebook icon). A native
- * radio input, out of sight, covers it: arrow keys move the choice. Goes
+ * One choice of a group shown by a picture (theme, notebook icon), over a
+ * native radio input out of sight: arrow keys move the choice. Goes
  * into a `fieldset` whose legend names the group. `chosen` tells the
  * content of the slot what to add besides the frame (check mark, caption).
  */
@@ -23,6 +23,9 @@ const sizes = {
   card: 'min-w-0 flex-col overflow-hidden rounded-card border-control bg-surface hover:border-ink-soft has-checked:border-ink has-checked:ring-1 has-checked:ring-ink has-focus-visible:outline-offset-2',
   icon: 'size-7 pointer-coarse:size-11 items-center justify-center rounded-tile border-transparent hover:bg-hover has-checked:border-ink has-checked:bg-selected',
 } as const
+
+/** An icon has no text to click: its input covers it. Over a card, it would hide the text from the pointer. */
+const inputs = { card: 'sr-only', icon: 'absolute inset-0 cursor-pointer opacity-0' } as const
 </script>
 
 <template>
@@ -32,7 +35,7 @@ const sizes = {
   >
     <input
       type="radio"
-      class="absolute inset-0 cursor-pointer opacity-0"
+      :class="inputs[props.size]"
       :name="props.name"
       :value="props.value"
       :checked="model === props.value"

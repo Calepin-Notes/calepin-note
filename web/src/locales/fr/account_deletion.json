@@ -10,7 +10,7 @@
     },
     "dialog": {
       "title": "Supprimer votre compte ?",
-      "warning": "Votre compte et toutes ses données seront effacés définitivement dans {days} jours. Les modifications de cet appareil pas encore synchronisées sont perdues.",
+      "warning": "Le compte {email} et toutes ses données seront effacés définitivement dans {days} jours. Les modifications de cet appareil pas encore synchronisées sont perdues.",
       "understand": "J'ai compris, continuer",
       "credentialsIntro": "Pour confirmer, saisissez votre mot de passe.",
       "credentialsIntroTwoFactor": "Pour confirmer, saisissez votre mot de passe et un code de votre application d'authentification (ou un code de récupération).",

@@ -37,14 +37,14 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 
 ### Fichiers fournis (dossier calepin-notes-logo-kit)
 
-| Fichier | Usage |
-|---|---|
-| svg/calepin-notes-logo.svg | Symbole + nom, sur fond clair |
-| svg/calepin-notes-logo-inverse.svg | Symbole + nom, sur fond corail profond |
-| svg/calepin-notes-symbole.svg et -inverse.svg | Symbole seul |
-| svg/calepin-notes-icone.svg et -corail.svg | Icône d'application (tuile beurre ou corail) |
-| png/ | Les mêmes en PNG haute définition |
-| web/ | Favicons, icône Apple, icônes PWA 192 et 512, icône maskable |
+| Fichier                                       | Usage                                                        |
+| --------------------------------------------- | ------------------------------------------------------------ |
+| svg/calepin-notes-logo.svg                    | Symbole + nom, sur fond clair                                |
+| svg/calepin-notes-logo-inverse.svg            | Symbole + nom, sur fond corail profond                       |
+| svg/calepin-notes-symbole.svg et -inverse.svg | Symbole seul                                                 |
+| svg/calepin-notes-icone.svg et -corail.svg    | Icône d'application (tuile beurre ou corail)                 |
+| png/                                          | Les mêmes en PNG haute définition                            |
+| web/                                          | Favicons, icône Apple, icônes PWA 192 et 512, icône maskable |
 
 ### Règles d'usage
 
@@ -82,32 +82,32 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 
 ## 4. Couleurs
 
-| Jeton | Hex | Rôle |
-|---|---|---|
-| accent | #E8573A | Action principale, sélection, accent |
+| Jeton         | Hex     | Rôle                                        |
+| ------------- | ------- | ------------------------------------------- |
+| accent        | #E8573A | Action principale, sélection, accent        |
 | accent-strong | #C4442B | Fond portant du texte clair, texte d'accent |
-| sun | #F6C445 | Accent secondaire, pastel de classement |
-| mint | #8FD9BC | Pastel de classement |
-| lavender | #C9BEF2 | Pastel de classement |
-| rose | #F6CAD6 | Pastel de classement |
-| surface-muted | #FCF1CC | Fonds doux, barre latérale, tuile d'icône |
-| line | #F5DF9B | Bordures de 1 px |
-| page | #FFFBF2 | Fond principal |
-| ink | #2A1F14 | Texte |
-| ink-soft | #6A5A3E | Texte secondaire |
+| sun           | #F6C445 | Accent secondaire, pastel de classement     |
+| mint          | #8FD9BC | Pastel de classement                        |
+| lavender      | #C9BEF2 | Pastel de classement                        |
+| rose          | #F6CAD6 | Pastel de classement                        |
+| surface-muted | #FCF1CC | Fonds doux, barre latérale, tuile d'icône   |
+| line          | #F5DF9B | Bordures de 1 px                            |
+| page          | #FFFBF2 | Fond principal                              |
+| ink           | #2A1F14 | Texte                                       |
+| ink-soft      | #6A5A3E | Texte secondaire                            |
 
 ### Contrastes mesurés (WCAG)
 
-| Association | Rapport | Verdict |
-|---|---|---|
-| Texte ink sur page | 15,6:1 | Tout texte |
-| Texte ink-soft sur page | 6,5:1 | Tout texte |
-| Texte ink sur surface-muted | 14,3:1 | Tout texte |
-| Texte page sur accent-strong | 4,8:1 | Tout texte |
-| Texte accent-strong sur page | 4,8:1 | Tout texte |
-| Texte page sur accent | 3,5:1 | Grand texte gras uniquement (24 px et plus) |
-| Texte accent sur page | 3,5:1 | Grand texte gras uniquement |
-| Texte ink sur mint, lavender, rose, sun | > 9:1 | Tout texte |
+| Association                             | Rapport | Verdict                                     |
+| --------------------------------------- | ------- | ------------------------------------------- |
+| Texte ink sur page                      | 15,6:1  | Tout texte                                  |
+| Texte ink-soft sur page                 | 6,5:1   | Tout texte                                  |
+| Texte ink sur surface-muted             | 14,3:1  | Tout texte                                  |
+| Texte page sur accent-strong            | 4,8:1   | Tout texte                                  |
+| Texte accent-strong sur page            | 4,8:1   | Tout texte                                  |
+| Texte page sur accent                   | 3,5:1   | Grand texte gras uniquement (24 px et plus) |
+| Texte accent sur page                   | 3,5:1   | Grand texte gras uniquement                 |
+| Texte ink sur mint, lavender, rose, sun | > 9:1   | Tout texte                                  |
 
 - Règle : 4,5:1 au minimum pour le texte courant, 3:1 pour le grand texte et les éléments graphiques.
 - Texte d'accent : `accent-strong` seulement sur page et surface. Sur les autres surfaces (surface-muted, surlignage, alerte, en-tête de tableau, code en ligne), le lien ou le mot mis en avant est en `ink`, souligné ou en gras.
@@ -124,13 +124,13 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   - ils peuvent s'écarter de l'identité sur deux points seulement : les fonds sombres bleu-vert (section 2) et le logo posé sur leurs fonds (section 3) ;
   - la marque elle-même (site par défaut, e-mails, exports, manifeste, visuels) reste en Calepin.
 
-| Thème | Palette | Auteur | Licence | Source |
-|---|---|---|---|---|
-| Graphite | Tailwind CSS | Tailwind Labs, Inc. | MIT | https://github.com/tailwindlabs/tailwindcss |
-| Nord | Nord | Sven Greb | MIT | https://github.com/nordtheme/nord |
-| Solarized | Solarized | Ethan Schoonover | MIT | https://github.com/altercation/solarized |
-| Catppuccin | Catppuccin (Latte, Mocha) | Catppuccin | MIT | https://github.com/catppuccin/palette |
-| Gruvbox | Gruvbox | Pavel Pertsev | MIT | https://github.com/morhetz/gruvbox |
+| Thème      | Palette                   | Auteur              | Licence | Source                                      |
+| ---------- | ------------------------- | ------------------- | ------- | ------------------------------------------- |
+| Graphite   | Tailwind CSS              | Tailwind Labs, Inc. | MIT     | https://github.com/tailwindlabs/tailwindcss |
+| Nord       | Nord                      | Sven Greb           | MIT     | https://github.com/nordtheme/nord           |
+| Solarized  | Solarized                 | Ethan Schoonover    | MIT     | https://github.com/altercation/solarized    |
+| Catppuccin | Catppuccin (Latte, Mocha) | Catppuccin          | MIT     | https://github.com/catppuccin/palette       |
+| Gruvbox    | Gruvbox                   | Pavel Pertsev       | MIT     | https://github.com/morhetz/gruvbox          |
 
 - Règles communes aux palettes ouvertes (`themeCredits` et les palettes dans `shared/src/brand.ts`) :
   - chaque jeton prend la couleur de la palette qui tient son rôle (fond de page, barre latérale, texte, accent) ;
@@ -163,11 +163,11 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 
 ## 5. Typographie
 
-| Police | Graisses | Usage |
-|---|---|---|
-| Nunito | 800, 900 | Nom du produit, titres, chiffres clés |
-| Inter | 400, 500, 600 | Interface, texte des notes, paragraphes |
-| JetBrains Mono | 400, 500 | Code, étiquettes, métadonnées, statuts |
+| Police         | Graisses      | Usage                                   |
+| -------------- | ------------- | --------------------------------------- |
+| Nunito         | 800, 900      | Nom du produit, titres, chiffres clés   |
+| Inter          | 400, 500, 600 | Interface, texte des notes, paragraphes |
+| JetBrains Mono | 400, 500      | Code, étiquettes, métadonnées, statuts  |
 
 - Les trois polices sont libres (licence OFL, Google Fonts). Dans l'application, elles sont hébergées localement, jamais chargées depuis un CDN.
 - Titres : toujours en Nunito 800, quatre niveaux dans l'application, un jeton chacun (`web/src/styles/main.css`) :
@@ -195,8 +195,16 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Icônes : au trait, extrémités arrondies, épaisseur de 2 px, couleur ink. Jamais d'emoji.
 - Barre latérale : fond surface-muted, lignes de 28 px, élément actif sur fond `selected`.
 - Blocs de code : fond surface (surface-muted dans les exports), en-tête surface-muted, rayon de 7 px, JetBrains Mono.
+- Infobulle (`BaseTooltip`) : nom d'un bouton à icône, avec son raccourci en touches, au survol (après 0,4 s) et dès le focus clavier, jamais au doigt. Fond `surface`, bordure `line`, texte ink de 12 px, rayon de 7 px, à 6 px du bouton. Elle ne porte rien d'autre que ce que le bouton annonce déjà.
 - Zones tactiles : 44 px au minimum sur écran tactile ; 28 px à la souris.
 - Espacements : multiples de 4 px ; 8 à 12 px entre éléments proches.
+
+### E-mails
+
+- Rendu clair uniquement (`color-scheme: light only`), couleurs de Calepin clair.
+- Polices nommées mais jamais chargées : la messagerie affiche sa police système, c'est prévu.
+- Logo : `web/public/email-logo.png`, le fichier `calepin-notes-logo.svg` du kit exporté en PNG sur fond blanc (les messageries n'affichent pas le SVG), à 190 px de large. Le nom du produit le remplace quand les images sont bloquées.
+- L'adresse du lien est toujours écrite sous le bouton.
 
 ## 7. Jetons prêts à copier (CSS)
 

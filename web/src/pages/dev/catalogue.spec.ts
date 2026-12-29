@@ -7,8 +7,11 @@ const pages = Object.values(
   import.meta.glob<string>('./*.vue', { query: '?raw', import: 'default', eager: true })
 ).join('\n')
 
+/** Only seen on another component: the bubble opens on an icon button (issue #326). */
+const shownBy: Record<string, string> = { BaseTooltip: 'BaseIconButton' }
+
 test('the catalogue shows every base component', () => {
-  const missing = components.filter((name) => !new RegExp(`<${name}\\b`).test(pages))
+  const missing = components.filter((name) => !new RegExp(`<${shownBy[name] ?? name}\\b`).test(pages))
 
   expect(components.length).toBeGreaterThan(20)
   expect(missing).toEqual([])

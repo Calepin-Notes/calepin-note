@@ -9,7 +9,6 @@ test('exposes its label and pressed state', () => {
   })
   const button = wrapper.get('button')
   expect(button.attributes('aria-label')).toBe('Pin')
-  expect(button.attributes('title')).toBe('Pin')
   expect(button.attributes('aria-pressed')).toBe('true')
 })
 
