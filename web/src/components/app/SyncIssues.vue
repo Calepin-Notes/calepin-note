@@ -31,12 +31,12 @@ async function toggle(): Promise<void> {
   <div :class="props.inline ? 'w-full' : 'relative'">
     <button
       type="button"
-      class="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-2 rounded-control bg-sun px-3 text-ui font-semibold text-cocoa transition-colors hover:bg-sun/70"
+      class="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-2 rounded-control bg-warning-tint px-3 text-ui font-semibold text-cocoa transition-colors hover:bg-warning/25"
       :aria-expanded="open"
       :aria-controls="panelId"
       @click="toggle"
     >
-      <CircleAlert class="size-4 text-coral-deep" aria-hidden="true" />
+      <CircleAlert class="size-4 text-warning" aria-hidden="true" />
       {{ props.label }}
     </button>
     <div

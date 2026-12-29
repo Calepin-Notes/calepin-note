@@ -71,7 +71,7 @@ const added = (choice: TemplateChoice) =>
           <span class="truncate">{{ choice.title }}</span>
           <span
             v-if="added(choice)"
-            class="ml-auto inline-flex shrink-0 items-center gap-1 rounded-pill bg-mint px-1.5 font-mono text-xs"
+            class="ml-auto inline-flex shrink-0 items-center gap-1 rounded-pill bg-success-tint px-1.5 font-mono text-xs"
             data-testid="choice-added"
           >
             <Check class="size-3" aria-hidden="true" />

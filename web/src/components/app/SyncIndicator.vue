@@ -96,7 +96,7 @@ function showConflicts(): void {
       <component
         :is="syncStateIcons[sync.state]"
         class="size-4 shrink-0"
-        :class="sync.state === 'error' ? 'text-coral-deep' : 'text-cocoa-soft'"
+        :class="sync.state === 'error' ? 'text-danger' : 'text-cocoa-soft'"
         aria-hidden="true"
       />
       <span class="flex min-w-0 flex-col leading-tight">
@@ -132,12 +132,12 @@ function showConflicts(): void {
     <button
       v-if="sync.conflictCount > 0"
       type="button"
-      class="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-2 rounded-control bg-rose px-3 text-ui font-semibold text-cocoa transition-colors hover:bg-rose/70"
+      class="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-2 rounded-control bg-warning-tint px-3 text-ui font-semibold text-cocoa transition-colors hover:bg-warning/25"
       :aria-label="t('sync.indicator.showConflicts', { conflicts: conflictsText })"
       data-testid="sync-conflicts"
       @click="showConflicts"
     >
-      <TriangleAlert class="size-4 text-coral-deep" aria-hidden="true" />
+      <TriangleAlert class="size-4 text-warning" aria-hidden="true" />
       {{ conflictsText }}
     </button>
   </div>

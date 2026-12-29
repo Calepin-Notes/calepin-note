@@ -26,7 +26,8 @@ import TrashedNoteBanner from './TrashedNoteBanner.vue'
 /**
  * Open note: header, title, notebook, status, tags, then the Markdown body
  * in the editor and/or the preview (SPEC §8.1, §8.2). Slot `header-start`:
- * a button placed first in the header (the phone's back button).
+ * what comes first in the header (the button of the note list), kept without an
+ * open note.
  */
 const { t } = useI18n()
 const { format } = useDateFormat()
@@ -71,7 +72,10 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
 </script>
 
 <template>
-  <NotePanelEmpty v-if="!note" />
+  <div v-if="!note" class="flex min-h-0 flex-1 flex-col">
+    <div v-if="$slots['header-start']" class="flex items-center"><slot name="header-start" /></div>
+    <NotePanelEmpty />
+  </div>
   <article
     v-else
     class="reading-aligned flex min-h-0 flex-1 flex-col gap-2 max-md:gap-1"
@@ -108,7 +112,7 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
         @input="draft.edit({ title: ($event.target as HTMLInputElement).value })"
       />
       <PhoneNoteDetails v-if="isPhone" :note="note" :read-only="readOnly" />
-      <NoteFields v-else :note="note" :read-only="readOnly" />
+      <NoteFields v-else inline :note="note" :read-only="readOnly" />
       <EmptyNoteTemplateButton v-if="isEmpty && !readOnly" :note-id="note.id" />
     </div>
     <NoteBody

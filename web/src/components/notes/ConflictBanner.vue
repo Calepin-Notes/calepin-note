@@ -34,17 +34,17 @@ const originalNotice = computed(() => {
 <template>
   <section
     :aria-label="t('notes.conflict.bannerTitle')"
-    class="flex flex-col gap-2 rounded-control border border-rose bg-rose/40 px-3 py-2 text-ui"
+    class="flex flex-col gap-2 rounded-control border border-warning bg-warning-tint px-3 py-2 text-ui"
     data-testid="conflict-banner"
   >
     <p class="flex items-start gap-2">
-      <TriangleAlert class="mt-0.5 size-4 shrink-0 text-coral-deep" aria-hidden="true" />
+      <TriangleAlert class="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
       <span>
         <strong class="font-semibold">{{ t('notes.conflict.bannerTitle') }}</strong>
         {{ t('notes.conflict.bannerBody') }}
       </span>
     </p>
-    <p v-if="originalNotice" class="text-cocoa-soft" data-testid="conflict-original-notice">
+    <p v-if="originalNotice" data-testid="conflict-original-notice">
       {{ t(originalNotice) }}
     </p>
     <div class="flex flex-wrap gap-2">
