@@ -215,7 +215,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 
 ### 8.5 Recherche et navigation
 
-- Recherche plein texte locale avec qualificateurs `book:`, `tag:`, `status:`, `title:`, `body:`, expressions entre guillemets, exclusion par « - », surlignage des résultats.
+- Recherche plein texte locale avec qualificateurs `book:`, `tag:`, `status:`, `title:`, `body:`, expressions entre guillemets (cherchées dans le contenu tel qu'il est écrit et tel qu'il se lit, sans gras, italique, texte barré, code en ligne ni liens), exclusion par « - », surlignage des résultats.
 - Palette de commandes (Ctrl/Cmd+K) : recherche floue de commandes, carnets, tags, ainsi que des titres et tâches de la note courante.
 - Plan de la note : saut entre sections, suivi de la position dans l'éditeur ou l'aperçu.
 - Retour et avance dans l'historique de navigation (clavier et boutons).

@@ -7,7 +7,7 @@ import type { ListedNote } from '@/helpers/note_summary'
 import { filterPredicates, statusNames } from '@/helpers/search_filters'
 import { NoteSearchIndex } from '@/helpers/search_index'
 import { createSearchIndexer } from '@/helpers/search_indexer'
-import { matchSnippet } from '@/helpers/search_text'
+import { containsPhrase, matchSnippet } from '@/helpers/search_text'
 import { useLibraryStore } from './library'
 import { useTagsStore } from './tags'
 
@@ -60,6 +60,12 @@ export const useSearchStore = defineStore('search', () => {
   const parsed = computed(() => parseSearchQuery(query.value))
   const active = computed(() => !isBlankSearch(parsed.value))
   const highlights = computed(() => highlightTerms(parsed.value))
+  /** Phrases looked for in the bodies, as typed. */
+  const bodyPhrases = computed(() =>
+    parsed.value.terms
+      .filter((term) => term.phrase && !term.negated && term.field !== 'title')
+      .map((term) => term.text)
+  )
   /** A positive `book:` replaces a notebook view's scope (see `targetsNotebooks`). */
   const replacesNotebookScope = computed(() => targetsNotebooks(parsed.value))
 
@@ -134,7 +140,12 @@ export const useSearchStore = defineStore('search', () => {
     const folded = index.folded(note.id)
     const body = index.body(note.id)
     if (!active.value || !folded || body === undefined || highlights.value.body.length === 0) return null
-    return matchSnippet(body, folded.body, highlights.value.body)
+    const { body: terms } = highlights.value
+    // A phrase cut by bold or a link: shown as it reads, so that it is marked whole.
+    const cut = bodyPhrases.value.some((phrase) => !containsPhrase(folded.body.folded, phrase))
+    const plain = cut ? index.plain(note.id) : null
+    const plainSnippet = plain && matchSnippet(plain.text, plain.folded, terms)
+    return plainSnippet ?? matchSnippet(body, folded.body, terms)
   }
 
   function clear(): void {
