@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { expect, type Page } from '@playwright/test'
+import type { NoteStatus } from '@calepin/shared'
 
 /**
  * Fills the signed-in account through the real sync API (`POST
@@ -14,6 +15,8 @@ export interface SeedNote {
   body: string
   /** Modification time; the list is sorted by it, newest first. */
   updatedAt: string
+  /** `none` when left out. */
+  status?: NoteStatus
 }
 
 interface Mutation {
@@ -55,7 +58,7 @@ function noteMutation(notebookId: string, note: SeedNote): Mutation {
     data: {
       title: note.title,
       body: note.body,
-      status: 'none',
+      status: note.status ?? 'none',
       pinned: false,
       notebook_id: notebookId,
       trashed_at: null,
