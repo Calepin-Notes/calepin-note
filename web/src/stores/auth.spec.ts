@@ -17,7 +17,7 @@ import {
   writePendingAccountUpdate,
   writeThemeOwner,
 } from '@/helpers/account_update'
-import { readCachedUser } from '@/helpers/cached_user'
+import { readCachedUser, writeCachedUser } from '@/helpers/cached_user'
 
 const user: AuthUser = {
   id: '0190',
@@ -100,6 +100,130 @@ test('a 401 clears the cached profile', async () => {
   await expect(useAuthStore().load()).resolves.toBeUndefined()
 
   expect(useAuthStore().user).toBeNull()
+})
+
+describe('the profile of the device at startup', () => {
+  /** A page load with the profile kept on the device and a server that answers when told. */
+  function restartWith(cached: AuthUser = user) {
+    writeCachedUser(localStorage, cached)
+    let answer: (profile: AuthUser) => void = () => undefined
+    let refuse: (error: Error) => void = () => undefined
+    const me = vi.spyOn(authApi, 'me').mockImplementation(
+      () =>
+        new Promise((resolve, reject) => {
+          answer = resolve
+          refuse = reject
+        })
+    )
+    const store = useAuthStore()
+    return {
+      store,
+      me,
+      answer: (profile: AuthUser) => answer(profile),
+      refuse: (error: Error) => refuse(error),
+    }
+  }
+  const expired = new ApiError(401, 'E_UNAUTHORIZED_ACCESS')
+
+  test('is shown without waiting for the server, then replaced by its answer', async () => {
+    const { store, answer } = restartWith()
+
+    await store.load()
+    expect(store.user).toEqual(user)
+    expect(store.loaded).toBe(true)
+
+    answer({ ...user, emailVerified: true })
+    await store.whenSessionChecked()
+    expect(store.user?.emailVerified).toBe(true)
+  })
+
+  test('is left when the server says the session is over', async () => {
+    const { store, refuse } = restartWith()
+    await store.load()
+
+    refuse(expired)
+    await store.whenSessionChecked()
+
+    expect(store.user).toBeNull()
+    expect(store.sessionChangedElsewhere).toBe(1)
+    expect(readCachedUser(localStorage)).toBeNull()
+  })
+
+  test('is left, never swapped in place, when the session is of another account', async () => {
+    const { store, answer } = restartWith()
+    await store.load()
+
+    answer({ ...user, id: 'other' })
+    await store.whenSessionChecked()
+
+    expect(store.user).toBeNull()
+    expect(store.loaded).toBe(false)
+    expect(store.sessionChangedElsewhere).toBe(1)
+  })
+
+  test('stays when the server cannot be reached', async () => {
+    const { store, refuse } = restartWith()
+    await store.load()
+
+    refuse(new ApiError(0, 'E_NETWORK'))
+    await store.whenSessionChecked()
+
+    expect(store.user).toEqual(user)
+    expect(store.sessionChangedElsewhere).toBe(0)
+  })
+
+  test('a late answer never signs in again a user who signed out meanwhile', async () => {
+    vi.spyOn(authApi, 'logout').mockResolvedValue(null)
+    const { store, answer } = restartWith()
+    await store.load()
+    await store.logout()
+
+    answer(user)
+    await store.whenSessionChecked()
+
+    expect(store.user).toBeNull()
+    expect(readCachedUser(localStorage)).toBeNull()
+  })
+
+  test('is never shown after a sign-out made offline', async () => {
+    const { store, me } = restartWith()
+    localStorage.setItem('auth.pendingLogout', '1')
+    localStorage.removeItem('auth.user')
+    vi.spyOn(authApi, 'logout').mockResolvedValue(null)
+
+    await store.load()
+
+    expect(store.user).toBeNull()
+    expect(me).not.toHaveBeenCalled()
+  })
+
+  test('sends nothing to the account before the server confirmed it', async () => {
+    const update = vi.spyOn(accountApi, 'update').mockResolvedValue({ ...user, theme: 'nord' })
+    const { store, answer, me } = restartWith()
+    await store.load()
+    useTheme().setFamily('nord')
+    await nextTick()
+    expect(store.user?.theme).toBe('nord')
+    expect(update).not.toHaveBeenCalled()
+
+    // Older than the choice: asked again.
+    answer(user)
+    await vi.waitFor(() => expect(me).toHaveBeenCalledTimes(2))
+    answer(user)
+    await store.whenSessionChecked()
+
+    await vi.waitFor(() => expect(update).toHaveBeenCalledWith({ theme: 'nord' }))
+    expect(store.user?.theme).toBe('nord')
+  })
+
+  test('nothing is checked without a profile on the device', async () => {
+    vi.spyOn(authApi, 'me').mockResolvedValue(user)
+    const store = useAuthStore()
+    await store.load()
+
+    await expect(store.whenSessionChecked()).resolves.toBeUndefined()
+    expect(authApi.me).toHaveBeenCalledOnce()
+  })
 })
 
 test('rethrows other errors without a cached profile', async () => {
@@ -1005,9 +1129,9 @@ describe('account settings', () => {
     const store = useAuthStore()
     await store.load()
 
-    await expect(store.changePassword({ currentPassword: 'wrong', password: 'new-password-1' })).rejects.toThrow(
-      'E_WRONG_PASSWORD'
-    )
+    await expect(
+      store.changePassword({ currentPassword: 'wrong', password: 'new-password-1' })
+    ).rejects.toThrow('E_WRONG_PASSWORD')
   })
 
   test('shows the new address once the link is opened in a signed-in tab', async () => {

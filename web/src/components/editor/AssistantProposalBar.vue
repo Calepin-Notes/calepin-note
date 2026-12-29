@@ -25,7 +25,7 @@ const { t } = useI18n()
     data-testid="assistant-proposal"
     @mousedown.prevent
   >
-    <p role="status" class="text-ui text-ink">{{ t(`assistant.proposal.status.${props.phase}`) }}</p>
+    <p role="status" class="text-sm text-ink">{{ t(`assistant.proposal.status.${props.phase}`) }}</p>
     <BaseButton v-if="props.phase === 'ready'" @click="emit('accept')">
       {{ t('assistant.proposal.accept') }}
     </BaseButton>

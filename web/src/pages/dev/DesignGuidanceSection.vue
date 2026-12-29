@@ -20,7 +20,7 @@ function show(withAnchor: boolean): void {
 
 <template>
   <section class="flex max-w-md flex-col gap-4" data-testid="design-guidance">
-    <h2 class="text-2xl font-extrabold">{{ t('design.guidance') }}</h2>
+    <h2 class="text-title-section">{{ t('design.guidance') }}</h2>
     <BaseProgress :value="step" :max="5" :label="t('design.progressLabel', { current: step, total: 5 })" />
     <div class="flex flex-wrap gap-3">
       <BaseButton variant="secondary" :disabled="step <= 1" @click="step -= 1">
@@ -31,7 +31,7 @@ function show(withAnchor: boolean): void {
       }}</BaseButton>
     </div>
     <div class="flex flex-wrap items-center gap-3">
-      <span ref="anchor" class="rounded-control bg-surface-muted px-2 py-1 text-ui">{{
+      <span ref="anchor" class="rounded-control bg-surface-muted px-2 py-1 text-sm">{{
         t('design.popoverAnchor')
       }}</span>
       <BaseButton variant="secondary" @click="show(true)">{{ t('design.popoverAnchored') }}</BaseButton>

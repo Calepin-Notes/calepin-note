@@ -26,7 +26,7 @@ const { t } = useI18n()
     <slot name="before" />
     <button
       type="button"
-      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-1.5 pl-1.5 text-left text-ui"
+      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 items-center gap-1.5 pl-1.5 text-left text-sm"
       :class="{ 'font-semibold': props.active }"
       :aria-current="props.active && !props.treeIdPrefix ? 'page' : undefined"
       :tabindex="props.treeIdPrefix ? -1 : undefined"

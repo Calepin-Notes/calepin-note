@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, useTemplateRef, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { focusIsLost } from '@/helpers/focus'
 import { columnBounds, narrowColumnMax, type ColumnId } from '@/helpers/layout'
@@ -10,6 +10,7 @@ import { useTrayNewNote } from '@/composables/useTrayNewNote'
 import { usePhoneStack } from '@/composables/usePhoneStack'
 import { useScreen } from '@/composables/useScreen'
 import { useWindowWidth } from '@/composables/useWindowWidth'
+import { useAuthStore } from '@/stores/auth'
 import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
 import { useNavigationStore } from '@/stores/navigation'
@@ -50,7 +51,13 @@ const { isPhone } = useScreen()
 const stack = usePhoneStack(isPhone)
 const onboarding = useOnboardingStore()
 const whatsNew = useWhatsNewStore()
-onMounted(() => {
+const auth = useAuthStore()
+let left = false
+onBeforeUnmount(() => (left = true))
+onMounted(async () => {
+  // The profile of the device may be older than what was seen on another one.
+  await auth.whenSessionChecked()
+  if (left || !auth.user) return
   whatsNew.start()
   onboarding.openIfNeeded()
 })

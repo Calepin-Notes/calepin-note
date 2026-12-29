@@ -24,7 +24,7 @@ const levels: Record<NonNullable<Props['level']>, string> = {
 <template>
   <div
     role="status"
-    class="pointer-events-none fixed left-1/2 z-50 -translate-x-1/2 rounded-control px-3 py-1 text-ui shadow-float"
+    class="pointer-events-none fixed left-1/2 z-50 -translate-x-1/2 rounded-control px-3 py-1 text-sm shadow-float"
     :class="[
       levels[props.level],
       props.text ? 'flex w-max max-w-11/12 items-center gap-2 bg-ink text-page' : 'sr-only',

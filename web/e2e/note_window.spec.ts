@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signUp } from './session'
+import { expectPushed } from './synced'
 
 /**
  * The note window of the desktop app (SPEC §8.10, issue #107) is the same
@@ -34,7 +35,8 @@ test('a note window creates a note, shares it live with the main window and keep
   await expect(noteWindow).toHaveTitle('From the note window')
 
   // One of the two windows syncs it (they take turns through a Web Lock).
-  await expect(page.getByTestId('sync-state')).toHaveText('Synced', syncTimeout)
+  await expect(panel(noteWindow)).toHaveAttribute('data-saved', 'true')
+  await expectPushed(page)
   await expect(noteWindow.getByTestId('sync-state')).toHaveText('Synced', syncTimeout)
 
   await noteWindow.reload()
