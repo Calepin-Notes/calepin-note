@@ -78,12 +78,30 @@ test('edits a prompt in place', async () => {
   expect(assistant.prompts[0]?.instruction).toBe('Translate into Spanish.')
 })
 
-test('deletes a prompt', async () => {
+test('asks before deleting a prompt, and names it', async () => {
   const assistant = useAssistantStore()
   assistant.savePrompt({ name: 'Translate', instruction: 'Translate into English.' })
   const wrapper = mountPrompts()
 
   await wrapper.get('button[aria-label="Delete Translate"]').trigger('click')
+
+  expect(assistant.prompts).toHaveLength(1)
+  expect(wrapper.get('dialog').text()).toContain('“Translate” will be deleted')
+  expect(button(wrapper, 'Delete').classes()).toContain('bg-danger')
+  await button(wrapper, 'Cancel').trigger('click')
+  expect(assistant.prompts).toHaveLength(1)
+})
+
+test('deletes a prompt once confirmed, with the form that was editing it', async () => {
+  const assistant = useAssistantStore()
+  assistant.savePrompt({ name: 'Translate', instruction: 'Translate into English.' })
+  const wrapper = mountPrompts()
+  await wrapper.get('button[aria-label="Edit Translate"]').trigger('click')
+
+  await wrapper.get('button[aria-label="Delete Translate"]').trigger('click')
+  await button(wrapper, 'Delete').trigger('click')
+
+  expect(wrapper.find('textarea').exists()).toBe(false)
 
   expect(assistant.prompts).toEqual([])
   expect(wrapper.text()).toContain('No prompt of your own yet.')

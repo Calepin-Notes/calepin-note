@@ -89,7 +89,7 @@
       "name": "Nom",
       "taken": "Un autre tag porte déjà ce nom.",
       "delete": "Supprimer le tag",
-      "deleteBody": "Ce tag sera retiré de toutes les notes.",
+      "deleteBody": "Le tag « {name} » sera supprimé et retiré de toutes les notes.",
       "edit": "Modifier"
     },
     "list": {
@@ -186,7 +186,7 @@
       "body": "Vos notes sont enregistrées sur cet appareil. Effacez-les si d'autres personnes l'utilisent.",
       "keep": "Se déconnecter",
       "wipe": "Se déconnecter et effacer les données de cet appareil",
-      "wipeWarning": "Les notes présentes uniquement sur cet appareil seront définitivement perdues. Effacer quand même ?",
+      "wipeWarning": "Les notes, carnets et tags de cet appareil seront effacés. Ceux qui ne sont pas encore synchronisés seront définitivement perdus. Effacer quand même ?",
       "wipeConfirm": "Effacer définitivement"
     },
     "conflict": {

@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { promptLimits, type CustomPrompt } from '@/helpers/assistant_prompts'
+import { focusMainIfLost } from '@/helpers/skip_link'
 import { useAssistantStore } from '@/stores/assistant'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BaseTextArea from '@/components/base/BaseTextArea.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
+import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 
 /**
  * The user's own prompts for the AI assistant (SPEC §8.7): a name and the
@@ -26,6 +28,25 @@ function save(): void {
   if (!draft.value) return
   assistant.savePrompt(draft.value)
   draft.value = null
+}
+
+/** The prompt the user is asked about; kept while the dialog closes. */
+const removing = ref<CustomPrompt | null>(null)
+const confirmingRemoval = ref(false)
+
+function askRemoval(prompt: CustomPrompt): void {
+  removing.value = prompt
+  confirmingRemoval.value = true
+}
+
+async function remove(): Promise<void> {
+  const id = removing.value?.id
+  if (!id) return
+  assistant.removePrompt(id)
+  // Its form goes with it: saving would bring the prompt back.
+  if (draft.value?.id === id) draft.value = null
+  await nextTick()
+  focusMainIfLost()
 }
 </script>
 
@@ -55,7 +76,7 @@ function save(): void {
         </BaseIconButton>
         <BaseIconButton
           :label="t('assistant.settings.prompts.remove', { name: prompt.name })"
-          @click="assistant.removePrompt(prompt.id)"
+          @click="askRemoval(prompt)"
         >
           <Trash2 class="size-4" aria-hidden="true" />
         </BaseIconButton>
@@ -95,5 +116,14 @@ function save(): void {
     <p v-else class="text-sm text-ink-soft">
       {{ t('assistant.settings.prompts.full', { count: promptLimits.count }) }}
     </p>
+    <ConfirmDialog
+      v-model:open="confirmingRemoval"
+      danger
+      :title="t('assistant.settings.prompts.removeTitle')"
+      :body="t('assistant.settings.prompts.removeBody', { name: removing?.name ?? '' })"
+      :confirm-label="t('notes.confirm.delete')"
+      :cancel-label="t('notes.confirm.cancel')"
+      @confirm="remove"
+    />
   </div>
 </template>

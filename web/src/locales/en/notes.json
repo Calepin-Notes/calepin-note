@@ -89,7 +89,7 @@
       "name": "Name",
       "taken": "Another tag already has this name.",
       "delete": "Delete tag",
-      "deleteBody": "This tag will be removed from every note.",
+      "deleteBody": "The tag “{name}” will be deleted and removed from every note.",
       "edit": "Edit"
     },
     "list": {
@@ -186,7 +186,7 @@
       "body": "Your notes are stored on this device. Erase them if other people use it.",
       "keep": "Sign out",
       "wipe": "Sign out and erase this device's data",
-      "wipeWarning": "Notes that are only on this device will be lost for good. Erase anyway?",
+      "wipeWarning": "The notes, notebooks and tags on this device will be erased. Those not synced yet will be lost for good. Erase anyway?",
       "wipeConfirm": "Erase for good"
     },
     "conflict": {

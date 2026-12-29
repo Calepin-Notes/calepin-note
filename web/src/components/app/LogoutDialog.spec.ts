@@ -22,9 +22,12 @@ function eraseButton(wrapper: ReturnType<typeof mountDialog>) {
 
 test('asks for a second confirmation before erasing local data', async () => {
   const wrapper = mountDialog()
+  expect(eraseButton(wrapper)?.classes()).not.toContain('bg-danger')
 
   await eraseButton(wrapper)?.trigger('click')
 
+  expect(eraseButton(wrapper)?.classes()).toContain('bg-danger')
+  expect(wrapper.get('[role="alert"]').text()).toContain('notes, notebooks and tags on this device')
   expect(wrapper.emitted('logout')).toBeUndefined()
   expect(wrapper.get('[role="alert"]').text()).toContain('lost for good')
   expect(eraseButton(wrapper)?.text()).toBe('Erase for good')

@@ -8,6 +8,7 @@ import { useMinuteClock } from '@/composables/useMinuteClock'
 import { dragTypes, encodeDraggedIds, externalDragType, noteDragText, type DraggedNote } from '@/helpers/drag'
 import type { NoteSummary } from '@/helpers/note_summary'
 import type { HighlightTerms } from '@/helpers/note_search'
+import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseCheckbox from '@/components/base/BaseCheckbox.vue'
 import HighlightedText from './HighlightedText.vue'
 import NoteBadges from './NoteBadges.vue'
@@ -135,14 +136,14 @@ function onDragStart(event: DragEvent) {
         <Pin v-if="props.note.pinned" class="size-3.5 shrink-0 text-ink-soft" aria-hidden="true" />
         <HighlightedText class="truncate" :text="title" :terms="props.highlight?.title" />
         <span v-if="props.note.pinned" class="sr-only">{{ t('notes.list.pinned') }}</span>
-        <span
+        <BaseBadge
           v-if="props.note.agent_unread"
-          class="ml-auto flex shrink-0 items-center gap-1 rounded-pill bg-surface-muted px-1.5 font-mono text-xs font-normal text-ink"
+          :icon="Bot"
+          class="ml-auto shrink-0"
           data-testid="note-agent-unread"
         >
-          <Bot class="size-3.5" aria-hidden="true" />
           {{ t('notes.list.agentUnread') }}
-        </span>
+        </BaseBadge>
       </button>
       <div class="flex items-center gap-1.5" :class="props.compact ? 'min-w-0' : 'flex-wrap text-xs'">
         <time
