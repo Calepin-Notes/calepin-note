@@ -2,9 +2,9 @@
 import DesignGuidanceSection from './DesignGuidanceSection.vue'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, Pin, Settings2 } from 'lucide-vue-next'
+import { ChevronDown, CircleAlert, CircleCheck, Pin, Settings2, TriangleAlert } from 'lucide-vue-next'
 import { noteStatuses } from '@calepin/shared'
-import { lightColors, pastelTokens, type ThemeToken } from '@calepin/shared/brand'
+import { lightColors, pastelTokens, statusTokens, type ThemeToken } from '@calepin/shared/brand'
 import BaseRadioGroup from '@/components/base/BaseRadioGroup.vue'
 import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import { buildTag } from '@/helpers/entities'
@@ -43,6 +43,13 @@ const pinned = ref(false)
 const choice = ref('a')
 /** Swatches read the variables: they show the theme in use. */
 const themeTokens = Object.keys(lightColors) as ThemeToken[]
+const statusSamples = { danger: CircleAlert, success: CircleCheck, warning: TriangleAlert }
+const statusClasses = {
+  danger: 'border-danger bg-danger-tint',
+  success: 'border-success bg-success-tint',
+  warning: 'border-warning bg-warning-tint',
+}
+const statusTextClasses = { danger: 'text-danger', success: 'text-success', warning: 'text-warning' }
 const checked = ref(true)
 const dialogOpen = ref(false)
 const wideDialogOpen = ref(false)
@@ -101,6 +108,24 @@ const sampleTags = pastelTokens.map((color) =>
             :style="{ backgroundColor: `var(--color-${token})` }"
           />
           <span class="font-mono text-xs">{{ token }}</span>
+        </li>
+      </ul>
+      <h3 class="font-semibold">{{ t('design.statuses') }}</h3>
+      <p class="max-w-prose text-sm text-cocoa-soft">{{ t('design.statusesHint') }}</p>
+      <ul class="flex flex-wrap gap-3">
+        <li
+          v-for="status in statusTokens"
+          :key="status"
+          class="flex items-center gap-2 rounded-control border px-3 py-1.5"
+          :class="statusClasses[status]"
+        >
+          <component
+            :is="statusSamples[status]"
+            class="size-4"
+            :class="statusTextClasses[status]"
+            aria-hidden="true"
+          />
+          {{ t(`design.statusRoles.${status}`) }}
         </li>
       </ul>
       <AppearanceSection />

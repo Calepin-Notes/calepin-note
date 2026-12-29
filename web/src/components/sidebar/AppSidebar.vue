@@ -91,7 +91,7 @@ const workspace = computed(() =>
           :active="sameView(navigation.view, { kind: 'conflicts' })"
           @select="navigation.show({ kind: 'conflicts' })"
         >
-          <template #icon><TriangleAlert class="size-4 text-coral-deep" aria-hidden="true" /></template>
+          <template #icon><TriangleAlert class="size-4 text-warning" aria-hidden="true" /></template>
         </SidebarItem>
       </li>
     </ul>

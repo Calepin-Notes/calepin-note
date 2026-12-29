@@ -37,7 +37,11 @@ function toggle(start: number): void {
 }
 
 const markers: Record<DiffLine['kind'], string> = { same: ' ', added: '+', removed: '−' }
-const tones: Record<DiffLine['kind'], string> = { same: '', added: 'bg-mint/40', removed: 'bg-rose/50' }
+const tones: Record<DiffLine['kind'], string> = {
+  same: '',
+  added: 'bg-success-tint',
+  removed: 'bg-danger-tint',
+}
 const labels: Partial<Record<DiffLine['kind'], string>> = {
   added: 'sync.history.addedLine',
   removed: 'sync.history.removedLine',
@@ -47,8 +51,8 @@ const labels: Partial<Record<DiffLine['kind'], string>> = {
 <template>
   <div class="flex min-w-0 flex-col gap-2" data-testid="revision-diff">
     <p class="flex flex-wrap gap-3 font-mono text-xs text-cocoa-soft">
-      <span class="rounded-tile bg-rose/50 px-2 text-cocoa">{{ t('sync.history.legendRemoved') }}</span>
-      <span class="rounded-tile bg-mint/40 px-2 text-cocoa">{{ t('sync.history.legendAdded') }}</span>
+      <span class="rounded-tile bg-danger-tint px-2 text-cocoa">{{ t('sync.history.legendRemoved') }}</span>
+      <span class="rounded-tile bg-success-tint px-2 text-cocoa">{{ t('sync.history.legendAdded') }}</span>
     </p>
     <p v-if="titleChanged" class="text-sm" data-testid="revision-title">
       {{ t('sync.history.titleChanged', { title: props.revision.title || t('notes.list.untitled') }) }}

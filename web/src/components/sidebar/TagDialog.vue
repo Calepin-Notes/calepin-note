@@ -54,7 +54,7 @@ async function remove() {
       :maxlength="fieldLimits.tagName"
       required
     />
-    <p v-if="confirmingDelete" class="text-sm text-coral-deep">{{ t('notes.tag.deleteBody') }}</p>
+    <p v-if="confirmingDelete" class="text-sm text-danger">{{ t('notes.tag.deleteBody') }}</p>
     <template #actions>
       <BaseButton v-if="!confirmingDelete" variant="secondary" @click="confirmingDelete = true">{{
         t('notes.tag.delete')

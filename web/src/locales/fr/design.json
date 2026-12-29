@@ -15,6 +15,13 @@
     "cardBody": "Une carte blanche avec une bordure de 1 px.",
     "radioGroups": "Choix exclusifs",
     "colors": "Couleurs",
+    "statuses": "Statuts",
+    "statusesHint": "Ce qui s’est passé, quel que soit le thème. Texte cocoa sur la teinte, la couleur dans l’icône et la bordure.",
+    "statusRoles": {
+      "danger": "Échec, invalide, destructif",
+      "success": "Fait, ajouté",
+      "warning": "Demande votre attention"
+    },
     "alerts": "Messages",
     "info": "Message d'information",
     "error": "Message d'erreur",

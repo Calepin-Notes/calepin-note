@@ -91,7 +91,7 @@ async function add(entry: CatalogTemplate): Promise<void> {
         :key="filter.key ?? 'all'"
         type="button"
         :aria-pressed="theme === filter.key"
-        class="min-h-7 pointer-coarse:min-h-11 rounded-pill border border-cocoa-soft/75 px-3 text-sm font-semibold text-cocoa hover:bg-butter aria-pressed:border-coral aria-pressed:bg-butter"
+        class="min-h-7 pointer-coarse:min-h-11 rounded-pill border border-cocoa-soft/75 px-3 text-sm font-semibold text-cocoa hover:bg-butter aria-pressed:border-cocoa aria-pressed:bg-selected"
         @click="theme = filter.key"
       >
         {{ filter.label }}
@@ -120,7 +120,7 @@ async function add(entry: CatalogTemplate): Promise<void> {
             <span :id="`${uid}-entry-${entry.key}`" class="font-semibold text-cocoa">{{ entry.title }}</span>
             <span
               v-if="templates.catalogKeys.has(entry.key)"
-              class="inline-flex shrink-0 items-center gap-1 rounded-pill bg-mint px-1.5 font-mono text-xs text-cocoa"
+              class="inline-flex shrink-0 items-center gap-1 rounded-pill bg-success-tint px-1.5 font-mono text-xs text-cocoa"
               data-testid="gallery-added"
             >
               <Check class="size-3" aria-hidden="true" />
