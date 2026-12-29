@@ -10,6 +10,10 @@ import { resetTheme } from '@/composables/useTheme'
 import type { SettingsTab } from '@/helpers/settings_tabs'
 import SettingsPage from './SettingsPage.vue'
 
+// Each tab is loaded on demand: loaded here before the first test, or the
+// first test of a tab pays for it within its own wait on a busy machine (issue #406).
+import.meta.glob('/src/components/settings/tabs/*.vue', { eager: true })
+
 afterEach(() => {
   Reflect.deleteProperty(navigator, 'storage')
   localStorage.clear()
