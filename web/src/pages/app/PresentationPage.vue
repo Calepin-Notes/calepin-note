@@ -25,7 +25,9 @@ const position = computed(() => ({ current: index.value + 1, total: total.value 
       <p class="text-ink-soft">{{ t('common.loading') }}</p>
     </main>
     <main v-else-if="note === null || total === 0" class="m-auto flex flex-col items-center gap-4">
-      <h1 class="text-ink-soft">{{ note === null ? t('presentation.missing') : t('presentation.empty') }}</h1>
+      <h1 class="font-body font-normal text-ink-soft">
+        {{ note === null ? t('presentation.missing') : t('presentation.empty') }}
+      </h1>
       <BaseButton variant="secondary" @click="exit">{{ t('presentation.back') }}</BaseButton>
     </main>
     <template v-else>
