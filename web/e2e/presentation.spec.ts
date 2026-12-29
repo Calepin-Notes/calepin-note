@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { violations } from './axe'
 import { signUp } from './session'
 
 /**
@@ -56,4 +57,68 @@ test('a note is presented slide by slide, stays on its slide after a reload and 
   await page.keyboard.press('Escape')
   await expect(presentation(page)).toHaveCount(0)
   await expect(panel(page).getByRole('textbox', { name: 'Title' })).toHaveValue('Kick-off')
+})
+
+const more = (page: Page) => page.getByTestId('presentation-more')
+const scrollTop = (page: Page) =>
+  presentation(page)
+    .getByRole('main')
+    .evaluate((main) => main.scrollTop)
+const paragraphs = Array.from({ length: 40 }, (_, index) => `Point ${index + 1}`).join('\n\n')
+
+test('a slide taller than the screen shows that it continues and scrolls from the keyboard', async ({
+  page,
+}) => {
+  await signUp(page, 'presentation-tall')
+  await page.setViewportSize({ width: 1280, height: 800 })
+  const id = await writeNote(page, 'Long talk', `# Short\n\nHello\n\n# Tall\n\n${paragraphs}\n\n# End\n`)
+  await page.goto(`/present/${id}`)
+  await expect(slide(page).getByRole('heading', { name: 'Short' })).toBeVisible()
+  await expect(more(page)).toHaveCount(0)
+
+  // Down changes slide when the whole slide is on screen.
+  await page.keyboard.press('ArrowDown')
+  await expect(counter(page)).toHaveText('2 / 3')
+  await expect(more(page)).toBeVisible()
+  expect(await violations(page)).toEqual([])
+  await expect(slide(page)).toHaveCSS('font-size', '28.8px')
+
+  // The rest is reached with Down, Space or the button, on the same slide.
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(0)
+  const afterDown = await scrollTop(page)
+  await more(page).click()
+  await expect.poll(() => scrollTop(page)).toBeGreaterThan(afterDown)
+  await expect(counter(page)).toHaveText('2 / 3')
+  await expect(async () => {
+    await page.keyboard.press('PageDown')
+    await expect(more(page)).toHaveCount(0, { timeout: 200 })
+  }).toPass()
+  await expect(slide(page).getByText('Point 40')).toBeInViewport()
+  await expect(counter(page)).toHaveText('2 / 3')
+
+  // At the end, Down goes on to the next slide; the slide opens again at its top.
+  await page.keyboard.press('ArrowDown')
+  await expect(counter(page)).toHaveText('3 / 3')
+  await page.keyboard.press('ArrowLeft')
+  await expect(counter(page)).toHaveText('2 / 3')
+  expect(await scrollTop(page)).toBe(0)
+
+  // Right always changes slide, wherever the slide is.
+  await page.keyboard.press('ArrowRight')
+  await expect(counter(page)).toHaveText('3 / 3')
+})
+
+test('the buttons under the slide are 44 px or more', async ({ page }) => {
+  await signUp(page, 'presentation-buttons')
+  const id = await writeNote(page, 'Buttons', '# One\n\n# Two\n')
+  await page.goto(`/present/${id}`)
+
+  const buttons = presentation(page).locator('footer').getByRole('button')
+  await expect(buttons).toHaveCount(3)
+  for (const button of await buttons.all()) {
+    const box = await button.boundingBox()
+    expect(box?.width).toBeGreaterThanOrEqual(44)
+    expect(box?.height).toBeGreaterThanOrEqual(44)
+  }
 })
