@@ -34,7 +34,8 @@
         "time": "l'heure actuelle",
         "datetime": "la date et l'heure",
         "pattern": "la date dans votre format : YYYY, MM, DD, HH, mm, ss, dddd (jour), MMMM (mois)",
-        "title": "le titre de la note (contenu seulement)"
+        "title": "le titre de la note (contenu seulement)",
+        "escaped": "une barre oblique inverse devant une variable l'écrit telle quelle, sans la remplacer"
       },
       "agent": "Les instructions destinées aux agents IA sont retirées des notes créées à partir du modèle :",
       "example": "Exemple",

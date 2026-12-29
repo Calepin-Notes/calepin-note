@@ -95,6 +95,44 @@ test('fills an empty note from a template and keeps it after a reload', async ({
   await expect(settings(page).getByTestId('template-row')).toContainText(['Meeting notes'])
 })
 
+test('writes an escaped placeholder as it is, in the preview, the note and after a reload', async ({
+  page,
+}) => {
+  await createTemplate(
+    page,
+    'Template guide',
+    [
+      '---',
+      String.raw`title: "How to use \{{date}}"`,
+      '---',
+      String.raw`Write \{{date:YYYY}} to get {{date:YYYY}}`,
+    ].join('\n')
+  )
+  const help = settings(page).getByTestId('template-help')
+  await help.locator('summary').click()
+  await expect(help).toContainText(String.raw`\{{date}}`)
+  await page.getByRole('link', { name: 'Back to notes' }).click()
+  const year = (await browserToday(page)).slice(0, 4)
+  const sentence = `Write {{date:YYYY}} to get ${year}`
+
+  await page.keyboard.press('ControlOrMeta+Alt+t')
+  const picker = page.getByRole('dialog', { name: 'Choose a template' })
+  await picker.getByLabel('Search templates').fill('template guide')
+  await expect(picker.getByTestId('template-preview')).toContainText(sentence)
+  await picker.getByRole('button', { name: 'Use this template' }).click()
+
+  const title = panel(page).getByRole('textbox', { name: 'Title' })
+  const content = panel(page).getByRole('textbox', { name: 'Content' })
+  await expect(title).toHaveValue('How to use {{date}}')
+  await expect(content).toContainText(sentence)
+  await expect(content).not.toContainText('\\')
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+
+  await page.reload()
+  await noteList(page).getByRole('button', { name: 'How to use {{date}}' }).click()
+  await expect(content).toContainText(sentence)
+})
+
 test('creates a note from a template with the keyboard shortcut', async ({ page }) => {
   await createTemplate(page, 'Shortcut meeting', templateBody)
   await page.getByRole('link', { name: 'Back to notes' }).click()

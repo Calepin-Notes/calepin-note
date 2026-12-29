@@ -13,6 +13,7 @@ export const templatePlaceholders = [
   { key: 'datetime', token: '{{datetime}}' },
   { key: 'pattern', token: '{{date:YYYY-MM-DD}}' },
   { key: 'title', token: '{{title}}' },
+  { key: 'escaped', token: '\\{{date}}' },
 ] as const
 
 export const agentBlockSyntax = '<!-- agent: … -->'

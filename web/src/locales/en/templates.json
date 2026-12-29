@@ -34,7 +34,8 @@
         "time": "the current time",
         "datetime": "date and time",
         "pattern": "date in your own format: YYYY, MM, DD, HH, mm, ss, dddd (weekday), MMMM (month)",
-        "title": "title of the note (content only)"
+        "title": "title of the note (content only)",
+        "escaped": "a backslash before a placeholder writes it as it is, without replacing it"
       },
       "agent": "Instructions for AI agents are removed from the notes created from the template:",
       "example": "Example",
