@@ -107,8 +107,10 @@ export const useAuthStore = defineStore('auth', () => {
   const loaded = ref(false)
 
   /**
-   * Bumped when another tab signs out or signs in as another account: this
-   * tab must stop syncing its (now foreign) session and go to the login page.
+   * Bumped when the session shown is over without the user asking: another
+   * tab signed out or signed in as another account, or the server refused
+   * the profile shown from the device (`load`). This tab must stop syncing
+   * its (now foreign) session and go to the login page.
    */
   const sessionChangedElsewhere = ref(0)
 
@@ -149,6 +151,13 @@ export const useAuthStore = defineStore('auth', () => {
       writeCachedUser(localStorage, null)
       return
     }
+    const shown = showUser(next)
+    void recordTimeZone(shown)
+    if (hasAccountPreferences(readPendingAccountUpdate(localStorage, next.id))) void recordPreferences()
+  }
+
+  /** The part of `setUser` that stays on the device: nothing is sent to the server. */
+  function showUser(next: AuthUser): AuthUser {
     let pending = readPendingAccountUpdate(localStorage, next.id)
     if (next.theme === null && pending.theme === undefined) {
       if (adoptsDeviceTheme(next, readThemeOwner(localStorage))) {
@@ -165,8 +174,7 @@ export const useAuthStore = defineStore('auth', () => {
     setPendingLogout(localStorage, false)
     setLocale(shown.locale)
     if (shown.theme) theme.setFamily(shown.theme)
-    void recordTimeZone(shown)
-    if (hasAccountPreferences(pending)) void recordPreferences()
+    return shown
   }
 
   /**
@@ -199,6 +207,8 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   async function sendPreferences(): Promise<void> {
+    // Not before the server said whose session it is: they would go to its account.
+    if (sessionCheck) await sessionCheck
     let updated: AuthUser | null = null
     for (;;) {
       const id = user.value?.id
@@ -338,10 +348,56 @@ export const useAuthStore = defineStore('auth', () => {
     })
   }
 
+  /** The check of the profile shown from the device, while the server has not answered. */
+  let sessionCheck: Promise<void> | null = null
+
   /**
-   * Loads the current session once. A 401 means "signed out"; when the
-   * server cannot answer (offline), the cached profile keeps the app usable.
-   * A logout made offline is finished first.
+   * Resolves once the server confirmed or refused the profile shown from
+   * the device at startup, or could not be reached; at once otherwise. For
+   * what must not act on an outdated profile (first-launch assistant…).
+   */
+  function whenSessionChecked(): Promise<void> {
+    return sessionCheck ?? Promise.resolve()
+  }
+
+  /**
+   * Asks the server about the profile shown from the device. The answer is
+   * ignored when the user signed out meanwhile, and asked again when the
+   * profile changed meanwhile: it may be older than that change.
+   */
+  async function checkSession(): Promise<void> {
+    const shown = user.value
+    if (!shown) return
+    try {
+      const profile = await authApi.me()
+      if (user.value?.id !== shown.id) return
+      if (user.value !== shown) return await checkSession()
+      if (profile.id === shown.id) return setUser(profile)
+      // The session is another account's: read again once this one is closed.
+      loaded.value = false
+      endSession()
+    } catch (error) {
+      if (user.value?.id !== shown.id) return
+      const refused = error instanceof ApiError && error.status === 401
+      // Unreachable: the app goes on with the profile of the device.
+      if (!refused) return setUser(user.value)
+      if (user.value !== shown) return checkSession()
+      endSession()
+    }
+  }
+
+  /** The server refused the session shown: this tab leaves it (`sessionChangedElsewhere`). */
+  function endSession(): void {
+    setUser(null)
+    sessionChangedElsewhere.value += 1
+  }
+
+  /**
+   * Loads the current session once. The profile cached on the device, kept
+   * from the sign-in to the sign-out, is shown at once (issue #325: the
+   * notes are already there, a slow server must not hide them) and checked
+   * behind (`whenSessionChecked`). Without one, the server is asked: a 401
+   * means "signed out". A logout made offline is finished first.
    */
   async function load(): Promise<void> {
     if (loaded.value) {
@@ -353,18 +409,20 @@ export const useAuthStore = defineStore('auth', () => {
       loaded.value = true
       return
     }
+    const cached = readCachedUser(localStorage)
+    if (cached) {
+      showUser(cached)
+      loaded.value = true
+      sessionCheck = checkSession().finally(() => {
+        sessionCheck = null
+      })
+      return
+    }
     try {
       setUser(await authApi.me())
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        setUser(null)
-        return
-      }
-      const cached = readCachedUser(localStorage)
-      if (!cached) {
-        throw error
-      }
-      setUser(cached)
+      if (!(error instanceof ApiError && error.status === 401)) throw error
+      setUser(null)
     } finally {
       loaded.value = true
     }
@@ -500,6 +558,7 @@ export const useAuthStore = defineStore('auth', () => {
     sessionChangedElsewhere,
     pendingDeletion,
     load,
+    whenSessionChecked,
     login,
     completeTwoFactor,
     restoreAccount,
