@@ -15,11 +15,6 @@ const taskLine = /^\s*(?:>\s*)*(?:[-*+]|\d{1,9}[.)])\s+\[([ xX])\]\s*(.*)$/
 
 const closingFence = /^ {0,3}(`{3,}|~{3,})[ \t]*$/
 
-/** Whether a line opens or closes a fenced code block. */
-export function isFenceLine(line: string): boolean {
-  return fence.test(line)
-}
-
 /** The fence that opened a code block: its character and how many of them. */
 export interface OpenFence {
   char: string
