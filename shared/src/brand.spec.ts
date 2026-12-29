@@ -12,6 +12,8 @@ import {
   isThemeFamily,
   lightColors,
   pastelTokens,
+  statusTintShare,
+  statusTokens,
   themeColors,
   themeCredits,
   themeCssVariables,
@@ -32,6 +34,23 @@ function mixHex(color: string, base: string, share: number): string {
     Math.round(value * share + (channels(base)[index] ?? 0) * (1 - share)),
   );
   return `#${mixed.map((value) => value.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Hue of a `#RRGGBB` color, in degrees. */
+function hueOf(hex: string): number {
+  const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) =>
+    parseInt(hex.slice(start, start + 2), 16),
+  );
+  const max = Math.max(red, green, blue);
+  const range = max - Math.min(red, green, blue);
+  if (range === 0) return 0;
+  const sixth =
+    max === red
+      ? (green - blue) / range
+      : max === green
+        ? (blue - red) / range + 2
+        : (red - green) / range + 4;
+  return (sixth * 60 + 360) % 360;
 }
 
 describe("brand", () => {
@@ -170,8 +189,20 @@ describe("brand", () => {
 
   test("emits the dark variables from the dark palette", () => {
     const vars = themeCssVariables("dark");
-    expect(Object.keys(vars)).toHaveLength(Object.keys(darkColors).length);
+    expect(Object.keys(vars)).toHaveLength(
+      Object.keys(darkColors).length + statusTokens.length,
+    );
     expect(vars["--color-cream"]).toBe(darkColors.cream);
+  });
+
+  test("derives the tint of each status from its color, theme by theme", () => {
+    for (const theme of themeNames) {
+      for (const status of statusTokens) {
+        expect(themeCssVariables(theme)[`--color-${status}-tint`]).toBe(
+          `color-mix(in srgb, ${themePalettes[theme][status]} 16%, transparent)`,
+        );
+      }
+    }
   });
 
   test("takes the browser chrome color of each theme from its page background", () => {
@@ -265,16 +296,51 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   });
 
-  // Invalid fields: message, icon and border (3:1 is enough for the last two).
-  test("keeps danger text at 4.5:1 on every surface", () => {
+  test.each(statusTokens)("keeps %s text at 4.5:1 on every surface", (status) => {
     const ratios = surfaces.map((surface) =>
-      contrastRatio(palette.danger, palette[surface]),
+      contrastRatio(palette[status], palette[surface]),
     );
     expect(Math.min(...ratios)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test("tells danger apart from the accent", () => {
-    expect([palette.coral, palette["coral-deep"]]).not.toContain(palette.danger);
+  // Alerts, badges and diff lines: cocoa text, with the status in the icon and the border.
+  test.each(statusTokens)(
+    "keeps cocoa text at 4.5:1 and the icon at 3:1 on the %s tint",
+    (status) => {
+      const tints = surfaces.map((surface) =>
+        mixHex(palette[status], palette[surface], statusTintShare),
+      );
+      const text = tints.map((tint) => contrastRatio(palette.cocoa, tint));
+      const icon = tints.map((tint) => contrastRatio(palette[status], tint));
+      expect(Math.min(...text)).toBeGreaterThanOrEqual(4.5);
+      expect(Math.min(...icon)).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  test.each(statusTokens)(
+    "keeps the %s icon at 3:1 on the selected row",
+    (status) => {
+      expect(
+        contrastRatio(palette[status], palette.selected),
+      ).toBeGreaterThanOrEqual(3);
+    },
+  );
+
+  test("tells the statuses apart from the accent", () => {
+    for (const status of statusTokens) {
+      expect([palette.coral, palette["coral-deep"]]).not.toContain(
+        palette[status],
+      );
+    }
+  });
+
+  test("keeps the hue of each status: red, green and amber", () => {
+    // Raspberry (340°) to red (10°).
+    expect((hueOf(palette.danger) + 20) % 360).toBeLessThanOrEqual(30);
+    expect(hueOf(palette.success)).toBeGreaterThanOrEqual(60);
+    expect(hueOf(palette.success)).toBeLessThanOrEqual(170);
+    expect(hueOf(palette.warning)).toBeGreaterThanOrEqual(25);
+    expect(hueOf(palette.warning)).toBeLessThanOrEqual(50);
   });
 
   test("keeps cream text at 4.5:1 on coral-deep (primary buttons)", () => {

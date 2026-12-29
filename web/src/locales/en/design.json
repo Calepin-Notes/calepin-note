@@ -15,6 +15,13 @@
     "cardBody": "A white card with a 1 px outline border.",
     "radioGroups": "Radio groups",
     "colors": "Colors",
+    "statuses": "Statuses",
+    "statusesHint": "What happened, whatever the theme. Cocoa text on the tint, the color in the icon and the border.",
+    "statusRoles": {
+      "danger": "Failure, invalid, destructive",
+      "success": "Done, added",
+      "warning": "Needs attention"
+    },
     "alerts": "Messages",
     "info": "Information message",
     "error": "Error message",
