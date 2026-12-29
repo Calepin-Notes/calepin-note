@@ -52,7 +52,7 @@ test('renders code, math, diagrams and tasks, and keeps the body and mode after 
   await expect(content(page)).toBeHidden()
   await expect(preview(page).getByRole('heading', { name: 'Plan' })).toBeVisible()
   await expect(preview(page).locator('.code-block figcaption')).toContainText('ts')
-  await expect(preview(page).locator('.code-block code span[style]').first()).toBeVisible()
+  await expect(preview(page).locator('.code-block code [class^="syntax-"]').first()).toBeVisible()
   await expect(preview(page).locator('.katex').first()).toBeVisible()
   await expect(preview(page).locator('.diagram-canvas svg')).toBeVisible()
 

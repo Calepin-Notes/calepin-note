@@ -68,6 +68,14 @@ test('loads attachment images from the public route of the link, as plain images
   )
 })
 
+test('keeps the code blocks of a shared note light', () => {
+  const root = fragment(codeBlock)
+
+  makeSharedBodyStatic(root, slug)
+
+  expect(root.querySelector('figure')?.dataset.theme).toBe('light')
+})
+
 test('leaves other images as they are', () => {
   const root = fragment('<p><img src="https://example.test/a.png" alt="A"></p>')
 

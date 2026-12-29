@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { alertTokens, brand, colors, contrastRatio, lightColors } from '@calepin/shared'
+import { alertTokens, brand, codePalettes, colors, contrastRatio, lightColors } from '@calepin/shared'
 import { EXPORT_CONTENT_SECURITY_POLICY, exportStylesheet, htmlDocument } from './html_document'
 
 const input = { title: 'Plan <Q3> & "more"', lang: 'fr', body: '<p>Hello</p>' }
@@ -27,7 +27,9 @@ test('embeds a style sheet built from the brand colors only', () => {
   expect(css).toContain(colors.page)
   expect(css).toContain(colors.ink)
   const hexes = css.match(/#[0-9a-f]{3,8}\b/gi) ?? []
-  const palette = new Set(Object.values(lightColors).map((value) => value.toLowerCase()))
+  const palette = new Set(
+    [...Object.values(lightColors), ...Object.values(codePalettes.light)].map((value) => value.toLowerCase())
+  )
   expect(hexes.every((hex) => palette.has(hex.toLowerCase()))).toBe(true)
 })
 
