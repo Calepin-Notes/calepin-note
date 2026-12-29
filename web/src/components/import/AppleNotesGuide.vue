@@ -47,7 +47,11 @@ function pickFolder(): void {
       </li>
       <li class="flex flex-col gap-2">
         <h3 class="text-title-group">{{ t('import.appleNotes.run.title') }}</h3>
-        <CopyableValue :label="t('import.appleNotes.run.command')" :value="appleNotesCommand" kind="command" />
+        <CopyableValue
+          :label="t('import.appleNotes.run.command')"
+          :value="appleNotesCommand"
+          kind="command"
+        />
         <p class="text-sm text-ink-soft">{{ t('import.appleNotes.run.hint') }}</p>
       </li>
       <li class="flex flex-col items-start gap-2">

@@ -160,6 +160,7 @@
         "position": "{current} of {total}",
         "delete": "Delete the image",
         "deleteConfirm": "Delete this image from the note and from the server?",
+        "deleteConfirmNamed": "Delete the image “{name}” from the note and from the server?",
         "confirmDelete": "Delete",
         "cancel": "Cancel"
       },

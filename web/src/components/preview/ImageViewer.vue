@@ -101,12 +101,18 @@ function confirmDelete(): void {
       <div v-if="!props.readOnly" class="flex flex-wrap items-center justify-end gap-2">
         <template v-if="confirming">
           <p ref="confirmation" tabindex="-1" class="text-sm" role="alert">
-            {{ t('editor.image.viewer.deleteConfirm') }}
+            {{
+              image.alt
+                ? t('editor.image.viewer.deleteConfirmNamed', { name: image.alt })
+                : t('editor.image.viewer.deleteConfirm')
+            }}
           </p>
           <BaseButton variant="secondary" @click="confirming = false">{{
             t('editor.image.viewer.cancel')
           }}</BaseButton>
-          <BaseButton @click="confirmDelete">{{ t('editor.image.viewer.confirmDelete') }}</BaseButton>
+          <BaseButton variant="danger" @click="confirmDelete">{{
+            t('editor.image.viewer.confirmDelete')
+          }}</BaseButton>
         </template>
         <BaseButton v-else variant="secondary" @click="confirming = true">
           <Trash2 class="size-4" aria-hidden="true" />
