@@ -53,7 +53,7 @@ function select(key: string): void {
   >
     <template #trigger>
       <span
-        class="flex size-7 pointer-coarse:size-8 items-center justify-center rounded-pill border border-control bg-sidebar font-display text-sm font-bold text-ink"
+        class="flex size-7 pointer-coarse:size-8 items-center justify-center rounded-pill border border-control bg-surface-muted font-display text-sm font-bold text-ink"
         aria-hidden="true"
         >{{ initial }}</span
       >

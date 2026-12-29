@@ -22,9 +22,9 @@ test('no field is drawn with the hairline color, under 3:1', () => {
 })
 
 test('rows and buttons under the cursor share one hover color', () => {
-  expect(using(/(?<!has-)hover:bg-(?:sidebar|page|surface|selected)(?![\w/-])|hover:bg-selected\//)).toEqual(
-    []
-  )
+  expect(
+    using(/(?<!has-)hover:bg-(?:surface-muted|page|surface|selected)(?![\w/-])|hover:bg-selected\//)
+  ).toEqual([])
   expect(using(/hover:bg-hover/).length).toBeGreaterThan(5)
 })
 

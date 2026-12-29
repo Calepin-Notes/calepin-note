@@ -137,7 +137,7 @@ function onDragStart(event: DragEvent) {
         <span v-if="props.note.pinned" class="sr-only">{{ t('notes.list.pinned') }}</span>
         <span
           v-if="props.note.agent_unread"
-          class="ml-auto flex shrink-0 items-center gap-1 rounded-pill bg-sidebar px-1.5 font-mono text-xs font-normal text-ink"
+          class="ml-auto flex shrink-0 items-center gap-1 rounded-pill bg-surface-muted px-1.5 font-mono text-xs font-normal text-ink"
           data-testid="note-agent-unread"
         >
           <Bot class="size-3.5" aria-hidden="true" />

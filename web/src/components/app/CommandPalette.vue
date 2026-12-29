@@ -113,7 +113,7 @@ watch(active, async (index) => {
           :key="item.key"
           role="option"
           :aria-selected="index === active"
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-3 rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-sidebar aria-selected:outline-2 aria-selected:outline-accent-strong hover:bg-hover"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-3 rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-surface-muted aria-selected:outline-2 aria-selected:outline-accent-strong hover:bg-hover"
           @click="void choose(item)"
           @mousemove="active = index"
         >

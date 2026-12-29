@@ -90,7 +90,7 @@ function showConflicts(): void {
     data-tour="sync"
   >
     <div
-      class="flex items-center gap-2 rounded-control bg-sidebar py-0.5 text-xs"
+      class="flex items-center gap-2 rounded-control bg-surface-muted py-0.5 text-xs"
       :class="[props.compact ? 'px-1.5' : 'px-2', { 'min-w-0 flex-1': props.compact || props.silent }]"
     >
       <component

@@ -6,7 +6,7 @@ Les jetons de couleur portaient un nom de couleur (`coral`, `cocoa`…) alors qu
 | ------------ | --------------- | -------------------------------- |
 | `cream`      | `page`          | fond de page                     |
 | `white`      | `surface`       | éditeur, cartes, champs, menus   |
-| `butter`     | `sidebar`       | barre latérale, fonds discrets   |
+| `butter`     | `surface-muted` | barre latérale, fonds discrets   |
 | `cocoa`      | `ink`           | texte principal                  |
 | `cocoa-soft` | `ink-soft`      | texte secondaire                 |
 | `outline`    | `line`          | filets, bords de carte           |

@@ -8,7 +8,7 @@ const { t } = useI18n()
 
 <template>
   <span
-    class="inline-flex items-center gap-1 rounded-pill bg-sidebar px-1.5 font-mono text-xs text-ink"
+    class="inline-flex items-center gap-1 rounded-pill bg-surface-muted px-1.5 font-mono text-xs text-ink"
     data-testid="shared-badge"
   >
     <Link class="size-3" aria-hidden="true" />

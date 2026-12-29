@@ -28,7 +28,7 @@ const percent = computed(() => {
       :aria-valuemax="props.max"
       :aria-valuenow="props.value"
       :aria-valuetext="props.label"
-      class="h-1.5 overflow-hidden rounded-pill bg-sidebar"
+      class="h-1.5 overflow-hidden rounded-pill bg-surface-muted"
     >
       <div
         class="h-full w-(--progress) rounded-pill bg-accent-strong motion-safe:transition-all"

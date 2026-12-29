@@ -87,10 +87,10 @@ La méthode et la structure, pas l'apparence (SPEC §8).
 | Sujet | Application de référence | Calepin Notes aujourd'hui |
 |---|---|---|
 | Source des jetons | feuilles CSS par composant | `shared/src/brand.ts`, converti en `@theme` Tailwind |
-| Nommage | par composant et par état | par rôle de palette (`page`, `sidebar`, `selected`…) |
+| Nommage | par composant et par état | par rôle de palette (`page`, `surface-muted`, `selected`…) |
 | Mode sombre | `light-dark()` | mêmes jetons redéfinis sous `data-theme` |
 | Fond de page | blanc | `page` |
-| Barre latérale | gris clair | `sidebar` |
+| Barre latérale | gris clair | `surface-muted` |
 | Liste de notes | blanc cassé | `page` |
 | Éditeur | blanc | `white` |
 | Texte et texte atténué | noir à 87 % et à 60 % | `ink` et `ink-soft` |

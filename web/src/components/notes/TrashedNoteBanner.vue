@@ -27,7 +27,7 @@ async function restore(): Promise<void> {
 
 <template>
   <div
-    class="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-sidebar px-3 py-1.5 text-ui"
+    class="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-surface-muted px-3 py-1.5 text-ui"
     data-testid="trashed-note-banner"
   >
     <p>{{ t('notes.editor.trashed', { date: format(props.trashedAt) }) }}</p>

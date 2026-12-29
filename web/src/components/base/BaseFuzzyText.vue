@@ -5,7 +5,7 @@ import { fuzzySegments } from '@/helpers/fuzzy_highlight'
 /**
  * A text with the characters a fuzzy query matched marked (palette and
  * filterable menus, SPEC §8.5). Marks are bolder and underlined, never
- * told apart by color alone; on the sidebar of the current option they take
+ * told apart by color alone; on the `surface-muted` of the current option they take
  * the text color (accent-strong is under 4.5:1 there in several themes).
  */
 interface Props {

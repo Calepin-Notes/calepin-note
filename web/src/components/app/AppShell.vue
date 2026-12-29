@@ -94,7 +94,7 @@ watch(
     <aside
       v-if="showsSidebar"
       v-bind="skipTarget('sidebar')"
-      class="flex min-h-0 shrink-0 flex-col bg-sidebar px-2 py-2 max-md:flex-1 max-md:overflow-y-auto max-md:py-1 md:w-(--width)"
+      class="flex min-h-0 shrink-0 flex-col bg-surface-muted px-2 py-2 max-md:flex-1 max-md:overflow-y-auto max-md:py-1 md:w-(--width)"
       :style="{ '--width': `${layout.columns.sidebar.width}px` }"
       data-testid="sidebar-column"
     >

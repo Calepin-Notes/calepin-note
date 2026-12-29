@@ -38,7 +38,7 @@ export function mermaidConfig(theme: ThemeName): MermaidConfig {
     themeVariables: {
       darkMode: isDarkTheme(theme),
       background: palette.page,
-      primaryColor: palette.sidebar,
+      primaryColor: palette['surface-muted'],
       primaryBorderColor: palette['ink-soft'],
       primaryTextColor: palette.ink,
       textColor: palette.ink,

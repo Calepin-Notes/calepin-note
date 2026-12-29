@@ -116,7 +116,7 @@ async function submit() {
           :key="tag.id"
           role="option"
           :aria-selected="index === highlighted"
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-sidebar aria-selected:outline-2 aria-selected:outline-accent-strong hover:bg-hover"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-surface-muted aria-selected:outline-2 aria-selected:outline-accent-strong hover:bg-hover"
           @mousedown.prevent="add(tag.name)"
         >
           #<BaseFuzzyText :text="tag.name" :query="query" />

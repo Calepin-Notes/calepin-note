@@ -258,10 +258,10 @@ describe("brand", () => {
     expect(contrastRatio(colors.page, colors.accent)).toBeLessThan(4.5);
   });
 
-  test("keeps accent-strong text at 4.5:1 on sidebar in the dark theme", () => {
+  test("keeps accent-strong text at 4.5:1 on surface-muted in the dark theme", () => {
     // The light brand pair is 4.42:1, a known limit of the reference identity.
     expect(
-      contrastRatio(darkColors["accent-strong"], darkColors.sidebar),
+      contrastRatio(darkColors["accent-strong"], darkColors["surface-muted"]),
     ).toBeGreaterThanOrEqual(4.5);
   });
 });
@@ -270,7 +270,7 @@ describe("brand", () => {
 describe.each(themeNames)("%s theme contrast", (theme) => {
   const palette: ThemePalette = themePalettes[theme];
   const dark = isDarkTheme(theme);
-  const surfaces = ["page", "panel", "surface", "sidebar"] as const;
+  const surfaces = ["page", "panel", "surface", "surface-muted"] as const;
   const overlays = overlayColors(appearanceOf(theme));
   const step = (first: string, second: string) => contrastRatio(first, second);
   /** An overlay as painted on a color. */
@@ -279,15 +279,15 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
 
   // Sidebar, note list (panel), editor (surface): issue #315.
   test("keeps a step between the three columns", () => {
-    expect(step(palette.sidebar, palette.panel)).toBeGreaterThanOrEqual(1.05);
+    expect(step(palette["surface-muted"], palette.panel)).toBeGreaterThanOrEqual(1.05);
     expect(step(palette.panel, palette.surface)).toBeGreaterThanOrEqual(1.05);
-    expect(step(palette.sidebar, palette.surface)).toBeGreaterThanOrEqual(1.05);
+    expect(step(palette["surface-muted"], palette.surface)).toBeGreaterThanOrEqual(1.05);
   });
 
   test("stacks the surfaces in the order of its appearance, `surface` above the page", () => {
     const order = dark
-      ? (["panel", "surface", "sidebar"] as const)
-      : (["sidebar", "panel", "surface"] as const);
+      ? (["panel", "surface", "surface-muted"] as const)
+      : (["surface-muted", "panel", "surface"] as const);
     const lightness = order.map((token) => relativeLuminance(palette[token]));
     expect(lightness).toEqual([...lightness].sort((a, b) => a - b));
     // Calepin's page is 1.03:1 from its white surface; the note list has its own tone.
@@ -318,7 +318,7 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
   });
 
   test("tells the selected row from the others, the one under the cursor included", () => {
-    for (const surface of ["sidebar", "panel"] as const) {
+    for (const surface of ["surface-muted", "panel"] as const) {
       expect(step(palette.selected, palette[surface])).toBeGreaterThanOrEqual(
         1.15,
       );
@@ -366,7 +366,7 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
   });
 
   // Accent text only sits on the page and on cards. Elsewhere it gives way to ink: rows
-  // under the cursor (sidebar), highlights, table heads, inline code and alerts of a note.
+  // under the cursor (surface-muted), highlights, table heads, inline code and alerts of a note.
   test("keeps ink text at 4.5:1 on highlights and alerts", () => {
     const ratios = (["page", "surface"] as const).flatMap((surface) => [
       ...[0.45, 0.5, 0.55, 0.6].map((share) =>
@@ -409,9 +409,9 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     expect(hueOf(palette.important)).toBeLessThanOrEqual(345);
   });
 
-  test("keeps accent-strong at 3:1 or more on sidebar (icons)", () => {
+  test("keeps accent-strong at 3:1 or more on surface-muted (icons)", () => {
     expect(
-      contrastRatio(palette["accent-strong"], palette.sidebar),
+      contrastRatio(palette["accent-strong"], palette["surface-muted"]),
     ).toBeGreaterThanOrEqual(3);
   });
 

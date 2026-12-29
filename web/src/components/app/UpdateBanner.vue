@@ -23,7 +23,7 @@ const { needRefresh, offlineReady, reloading, failed, reload, dismissOfflineRead
   >
     <div
       v-if="needRefresh"
-      class="pointer-events-auto flex flex-wrap items-center gap-3 rounded-card border border-line bg-sidebar py-1.5 pr-1.5 pl-3 text-ui text-ink shadow-float"
+      class="pointer-events-auto flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface-muted py-1.5 pr-1.5 pl-3 text-ui text-ink shadow-float"
     >
       <RefreshCw class="size-4 shrink-0 text-accent-strong" aria-hidden="true" />
       <span class="font-semibold">{{ t('pwa.update.available') }}</span>

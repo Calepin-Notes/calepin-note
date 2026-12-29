@@ -71,7 +71,7 @@ const labels: Partial<Record<DiffLine['kind'], string>> = {
         <li v-if="item.kind === 'fold'" class="px-3">
           <button
             type="button"
-            class="my-0.5 min-h-7 pointer-coarse:min-h-11 w-full rounded-tile bg-sidebar px-2 text-left text-ink-soft hover:text-ink"
+            class="my-0.5 min-h-7 pointer-coarse:min-h-11 w-full rounded-tile bg-surface-muted px-2 text-left text-ink-soft hover:text-ink"
             :aria-expanded="opened.has(item.start)"
             data-testid="diff-fold"
             @click="toggle(item.start)"

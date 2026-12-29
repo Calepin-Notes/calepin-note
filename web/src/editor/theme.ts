@@ -54,7 +54,7 @@ const editorTheme = EditorView.theme({
       background: 'var(--color-selected)',
     },
   // CodeMirror's base theme is light: its panels, fields and marks follow the tokens instead.
-  '.cm-panels': { backgroundColor: 'var(--color-sidebar)', color: 'var(--color-ink)' },
+  '.cm-panels': { backgroundColor: 'var(--color-surface-muted)', color: 'var(--color-ink)' },
   '.cm-panels-top': { borderBottom: '1px solid var(--color-line)' },
   '.cm-panels-bottom': { borderTop: '1px solid var(--color-line)' },
   '.cm-textfield': {
@@ -95,7 +95,7 @@ const editorTheme = EditorView.theme({
     color: 'var(--color-ink)',
   },
   '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
-    backgroundColor: 'var(--color-sidebar)',
+    backgroundColor: 'var(--color-surface-muted)',
     color: 'var(--color-ink)',
   },
   '.cm-note-preview': {
@@ -119,7 +119,7 @@ const markdownHighlight = HighlightStyle.define([
   { tag: tags.strikethrough, textDecoration: 'line-through' },
   { tag: [tags.link, tags.url], color: 'var(--color-accent-strong)' },
   { tag: [tags.processingInstruction, tags.meta, tags.contentSeparator], color: 'var(--color-ink-soft)' },
-  { tag: tags.monospace, backgroundColor: 'var(--color-sidebar)', borderRadius: '4px' },
+  { tag: tags.monospace, backgroundColor: 'var(--color-surface-muted)', borderRadius: '4px' },
   { tag: tags.quote, color: 'var(--color-ink-soft)' },
   { tag: [tags.keyword, tags.operatorKeyword], color: 'var(--color-accent-strong)' },
   {

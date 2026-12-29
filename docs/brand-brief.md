@@ -89,7 +89,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 | mint | #8FD9BC | Pastel de classement |
 | lavender | #C9BEF2 | Pastel de classement |
 | rose | #F6CAD6 | Pastel de classement |
-| sidebar | #FCF1CC | Fonds doux, barre latérale, tuile d'icône |
+| surface-muted | #FCF1CC | Fonds doux, barre latérale, tuile d'icône |
 | line | #F5DF9B | Bordures de 1 px |
 | page | #FFFBF2 | Fond principal |
 | ink | #2A1F14 | Texte |
@@ -101,7 +101,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 |---|---|---|
 | Texte ink sur page | 15,6:1 | Tout texte |
 | Texte ink-soft sur page | 6,5:1 | Tout texte |
-| Texte ink sur sidebar | 14,3:1 | Tout texte |
+| Texte ink sur surface-muted | 14,3:1 | Tout texte |
 | Texte page sur accent-strong | 4,8:1 | Tout texte |
 | Texte accent-strong sur page | 4,8:1 | Tout texte |
 | Texte page sur accent | 3,5:1 | Grand texte gras uniquement (24 px et plus) |
@@ -109,7 +109,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 | Texte ink sur mint, lavender, rose, sun | > 9:1 | Tout texte |
 
 - Règle : 4,5:1 au minimum pour le texte courant, 3:1 pour le grand texte et les éléments graphiques.
-- Texte d'accent : `accent-strong` seulement sur page et surface. Sur les autres surfaces (sidebar, surlignage, alerte, en-tête de tableau, code en ligne), le lien ou le mot mis en avant est en `ink`, souligné ou en gras.
+- Texte d'accent : `accent-strong` seulement sur page et surface. Sur les autres surfaces (surface-muted, surlignage, alerte, en-tête de tableau, code en ligne), le lien ou le mot mis en avant est en `ink`, souligné ou en gras.
 - Les pastels et le jaune ne portent jamais de texte clair. Ils portent du texte ink ou rien.
 - Une information ne repose jamais sur la couleur seule : ajouter un libellé ou une icône (par exemple pour les statuts de note).
 - Proportions indicatives d'un écran : environ 70 % crème et blanc, 15 % beurre, 10 % pastels, 5 % corail.
@@ -131,9 +131,9 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   - aucune palette n'a de pastels portant du texte : les quatre teintes de classement mélangent un accent de la palette avec le fond de page (« mixed ») ;
   - Solarized : le texte courant est base02 (base2 en sombre), car le texte prévu par la palette (base00, base0) reste sous 4,5:1 ;
   - Catppuccin Latte : le texte courant est un « text » assombri, et « text » sert de texte secondaire, pour que les teintes de syntaxe de l'éditeur (pastel mélangé au texte) gardent 4,5:1.
-- Anneau de focus : `accent-strong` opaque, 2 px (3 px sur le site) ; 3:1 au moins sur page, panel, surface, sidebar et `selected` dans chaque thème. Jamais `accent` ni une couleur translucide. Sur un fond `accent-strong` (bandeau du site), il prend la couleur `page`.
+- Anneau de focus : `accent-strong` opaque, 2 px (3 px sur le site) ; 3:1 au moins sur page, panel, surface, surface-muted et `selected` dans chaque thème. Jamais `accent` ni une couleur translucide. Sur un fond `accent-strong` (bandeau du site), il prend la couleur `page`.
 - La coloration du code (Shiki) garde les thèmes `github-light` et `github-dark` dans tous les thèmes de couleurs.
-- Statuts : trois rôles que chaque thème définit, pris dans sa propre palette et jamais égaux à l'accent. À 4,5:1 au moins sur page, panel, surface et sidebar, et toujours avec un libellé ou une icône.
+- Statuts : trois rôles que chaque thème définit, pris dans sa propre palette et jamais égaux à l'accent. À 4,5:1 au moins sur page, panel, surface et surface-muted, et toujours avec un libellé ou une icône.
   - `danger` : champ invalide, échec, action destructive et bouton qui la confirme. C'est le rouge de la palette ; en Calepin, une framboise prise dans la teinte de rose (#B3204A en clair, #FF8FA3 en sombre), pour ne pas se confondre avec le corail de l'action.
   - `success` : fait, ajouté. En Calepin, la teinte de mint (#1F7A5C en clair, #8FD9BC en sombre).
   - `warning` : demande une attention, rien n'est perdu (conflit, envoi refusé, stockage non garanti). En Calepin, la teinte de sun (#8A5A00 en clair, #F6C445 en sombre).
@@ -142,7 +142,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Alertes Markdown : une couleur par type, la même teinte dans tous les thèmes (`alertTokens`). Note en `info` (bleu), Astuce en `success`, Important en `important` (violet), Avertissement en `warning`, Attention en `danger`. Barre latérale dans la couleur pleine (3:1 au moins sur page et surface), fond à 16 %, texte `ink`, et toujours le nom du type en titre.
   - `info` et `important` ne servent qu'à ces alertes. En Calepin, `info` est le seul bleu de l'identité (#2F6DA8 en clair, #8EC1F0 en sombre) : aucun autre élément ne le prend. `important` suit la teinte de lavender (#6B4FC0 en clair, #C9BEF2 en sombre).
 - Surfaces : même ordre dans tous les thèmes, avec un écart d'au moins 1,05:1 entre les trois colonnes (testé dans `brand.spec.ts`).
-  - En clair, du plus foncé au plus clair : `sidebar` (barre latérale), `panel` (liste de notes), `surface` (éditeur, cartes, champs, menus). En sombre : `panel`, `surface`, `sidebar`.
+  - En clair, du plus foncé au plus clair : `surface-muted` (barre latérale), `panel` (liste de notes), `surface` (éditeur, cartes, champs, menus). En sombre : `panel`, `surface`, `surface-muted`.
   - `surface` est le plan surélevé : toujours plus clair que la page (`page`).
   - `panel` est égal à `page`, sauf en Calepin clair (#FEF7E4), où `page` est trop proche du blanc (1,03:1).
 - Couleurs posées sur n'importe quelle surface, calculées à partir des jetons (`overlayColors()`) :
@@ -174,10 +174,10 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Champs, listes déroulantes, groupes de choix : fond blanc, bordure `control` de 1 px (3:1 dans tous les thèmes).
 - Texte indicatif des champs : `ink-soft`, jamais le texte à 50 %.
 - Tuiles pastel : petite pastille, rayon de 6 px, fond pastel, placé à gauche du titre d'une note ou d'un carnet.
-- Badges : pilule, texte mono de 11 px, fond sidebar et texte ink, ou fond ink et texte page pour la mise en avant.
+- Badges : pilule, texte mono de 11 px, fond surface-muted et texte ink, ou fond ink et texte page pour la mise en avant.
 - Icônes : au trait, extrémités arrondies, épaisseur de 2 px, couleur ink. Jamais d'emoji.
-- Barre latérale : fond sidebar, lignes de 28 px, élément actif sur fond `selected`.
-- Blocs de code : fond sidebar, rayon de 7 px, JetBrains Mono.
+- Barre latérale : fond surface-muted, lignes de 28 px, élément actif sur fond `selected`.
+- Blocs de code : fond surface-muted, rayon de 7 px, JetBrains Mono.
 - Zones tactiles : 44 px au minimum sur écran tactile ; 28 px à la souris.
 - Espacements : multiples de 4 px ; 8 à 12 px entre éléments proches.
 
@@ -191,7 +191,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   --mint: #8FD9BC;         /* pastel de classement */
   --lavender: #C9BEF2;     /* pastel de classement */
   --rose: #F6CAD6;         /* pastel de classement */
-  --sidebar: #FCF1CC; /* fonds doux, barre latérale */
+  --surface-muted: #FCF1CC; /* fonds doux, barre latérale */
   --line: #F5DF9B; /* bordures de 1 px */
   --page: #FFFBF2; /* fond principal */
   --ink: #2A1F14; /* texte */

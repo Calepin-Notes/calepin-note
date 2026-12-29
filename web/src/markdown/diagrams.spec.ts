@@ -57,12 +57,12 @@ test('keeps the light theme for a diagram drawn without a theme (exports)', asyn
 
 test('takes the Mermaid colors from the theme tokens', () => {
   expect(mermaidConfig('light').themeVariables).toMatchObject({
-    primaryColor: lightColors.sidebar,
+    primaryColor: lightColors['surface-muted'],
     primaryTextColor: lightColors.ink,
     darkMode: false,
   })
   expect(mermaidConfig('dark').themeVariables).toMatchObject({
-    primaryColor: darkColors.sidebar,
+    primaryColor: darkColors['surface-muted'],
     primaryTextColor: darkColors.ink,
     darkMode: true,
   })
@@ -71,7 +71,7 @@ test('takes the Mermaid colors from the theme tokens', () => {
 
 test('draws Graphite diagrams in its own colors, dark when the theme is', () => {
   expect(mermaidConfig('graphite-dark').themeVariables).toMatchObject({
-    primaryColor: graphiteDarkColors.sidebar,
+    primaryColor: graphiteDarkColors['surface-muted'],
     darkMode: true,
   })
   expect(mermaidConfig('graphite-light').themeVariables?.darkMode).toBe(false)

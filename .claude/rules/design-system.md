@@ -13,7 +13,7 @@ Référence visuelle : `docs/brand-brief.md` et SPEC §8 bis. Jetons de couleur 
 ## Utilisation
 
 - Toute page utilise les composants génériques de `web/src/components/base/` (en-tête de page, section, carte, bouton, champs, menu, état vide…) plutôt que du markup refait à la main.
-- Couleurs, typographie, rayons et espacements uniquement par les **jetons** du design system (`accent`, `accent-strong`, `sidebar`, `page`, `ink`…). **Interdit dans du code neuf** : couleur Tailwind par défaut (`gray-*`, `slate-*`, `red-*`…), hex en dur, `style="background: #…"`, valeurs arbitraires (`text-[13px]`, `tracking-[…]`), couleur hors palette.
+- Couleurs, typographie, rayons et espacements uniquement par les **jetons** du design system (`accent`, `accent-strong`, `surface-muted`, `page`, `ink`…). **Interdit dans du code neuf** : couleur Tailwind par défaut (`gray-*`, `slate-*`, `red-*`…), hex en dur, `style="background: #…"`, valeurs arbitraires (`text-[13px]`, `tracking-[…]`), couleur hors palette.
 - Le thème (mode sombre, `darkColors` dans `shared/src/brand.ts`) bascule en **redéfinissant des variables**, pas en ajoutant des classes : ne pas semer de classes `dark:` ; si l'on en a besoin, c'est qu'un jeton manque.
 - Respecter les contrastes du brief (4,5:1 pour le texte courant ; jamais de petit texte clair sur `accent`, utiliser `accent-strong`) ; une information ne repose jamais sur la couleur seule.
 - Icônes : Lucide (`lucide-vue-next`), au trait ; jamais d'emoji ni de glyphe texte en guise d'icône.

@@ -24,7 +24,7 @@ const { mock, appDomain } = Astro.props
           </span>
         </div>
         <div class="appear mt-3 flex items-center justify-between gap-2 [--at:3]">
-          <span class="truncate rounded-control bg-sidebar px-2 py-1 font-mono text-[11px]">{appDomain}/s/k3f9q2</span>
+          <span class="truncate rounded-control bg-surface-muted px-2 py-1 font-mono text-[11px]">{appDomain}/s/k3f9q2</span>
           <span class="shrink-0 rounded-pill bg-mint px-2 py-0.5 text-[11px] font-semibold">{mock.copied}</span>
         </div>
       </div>
@@ -32,7 +32,7 @@ const { mock, appDomain } = Astro.props
   </AppWindow>
   <Phone class="shrink-0">
     <div class="appear space-y-2 p-3 text-[11px] [--at:4.4]">
-      <p class="truncate rounded-pill bg-sidebar px-2 py-0.5 font-mono text-[9px] text-ink-soft">{appDomain}/s/k3f9q2</p>
+      <p class="truncate rounded-pill bg-surface-muted px-2 py-0.5 font-mono text-[9px] text-ink-soft">{appDomain}/s/k3f9q2</p>
       <p class="font-display text-sm font-black">{mock.title}</p>
       {mock.lines.map((line) => <p class="leading-5">{line}</p>)}
       <span class="inline-block rounded-pill bg-lavender px-2 text-[10px]">{mock.public}</span>

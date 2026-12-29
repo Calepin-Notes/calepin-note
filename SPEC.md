@@ -299,7 +299,7 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 | `mint`          | #8FD9BC | pastel de classement                         |
 | `lavender`      | #C9BEF2 | pastel de classement                         |
 | `rose`          | #F6CAD6 | pastel de classement                         |
-| `sidebar`       | #FCF1CC | fonds doux, barre latérale                   |
+| `surface-muted` | #FCF1CC | fonds doux, barre latérale                   |
 | `line`          | #F5DF9B | bordures                                     |
 | `page`          | #FFFBF2 | fond principal                               |
 | `ink`           | #2A1F14 | texte                                        |

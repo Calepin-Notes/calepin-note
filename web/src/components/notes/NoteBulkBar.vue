@@ -65,7 +65,7 @@ async function addTag() {
 <template>
   <section
     :aria-label="t('notes.bulk.label')"
-    class="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-control bg-sidebar p-2"
+    class="flex min-h-0 flex-col gap-2 overflow-y-auto rounded-control bg-surface-muted p-2"
     data-testid="bulk-bar"
   >
     <div class="flex items-center justify-between gap-2">

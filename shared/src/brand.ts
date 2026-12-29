@@ -70,7 +70,7 @@ export const colors = {
   mint: "#8FD9BC",
   lavender: "#C9BEF2",
   rose: "#F6CAD6",
-  sidebar: "#FCF1CC",
+  "surface-muted": "#FCF1CC",
   line: "#F5DF9B",
   page: "#FFFBF2",
   ink: "#2A1F14",
@@ -253,8 +253,8 @@ export type ThemeToken =
   | (typeof noticeTokens)[number];
 /**
  * Every palette stacks its surfaces in one order, a visible step apart
- * (brand.spec.ts): `sidebar`, `page` and `panel`, `surface`, from the darkest
- * to the lightest in a light theme; `page` and `panel`, `surface`, `sidebar` in
+ * (brand.spec.ts): `surface-muted`, `page` and `panel`, `surface`, from the darkest
+ * to the lightest in a light theme; `page` and `panel`, `surface`, `surface-muted` in
  * a dark one. `surface` is the raised plane: always lighter than the page.
  */
 export type ThemePalette = Readonly<Record<ThemeToken, string>>;
@@ -324,7 +324,7 @@ export function overlayColors(
 /** The reference identity, as designed in the brief. */
 export const lightColors: ThemePalette = {
   ...colors,
-  panel: "#FEF7E4", // between sidebar and surface: page is too close to surface
+  panel: "#FEF7E4", // between surface-muted and surface: page is too close to surface
   surface: "#FFFFFF",
   scrim: colors.ink,
   selected: colors.line,
@@ -349,7 +349,7 @@ export const darkColors: ThemePalette = {
   mint: "#22533F",
   lavender: "#463C74",
   rose: "#6B3343",
-  sidebar: "#352B1E",
+  "surface-muted": "#352B1E",
   line: "#5F4C2C",
   page: "#1E1812",
   ink: "#F7EFE1",
@@ -378,7 +378,7 @@ export const graphiteLightColors: ThemePalette = {
   mint: "#BBF7D0", // green-200
   lavender: "#DDD6FE", // violet-200
   rose: "#FECDD3", // rose-200
-  sidebar: "#EFF0F2", // between gray-100 and gray-200, sidebar
+  "surface-muted": "#EFF0F2", // between gray-100 and gray-200, sidebar
   line: "#D4D4D4", // neutral-300
   page: "#F8F8F7", // stone-50, one step darker, page
   ink: "#212121", // black at 87%
@@ -402,7 +402,7 @@ export const graphiteDarkColors: ThemePalette = {
   mint: "#14532D", // green-900
   lavender: "#4C1D95", // violet-900
   rose: "#881337", // rose-900
-  sidebar: "#212121", // between neutral-800 and 900, sidebar
+  "surface-muted": "#212121", // between neutral-800 and 900, sidebar
   line: "#404040", // neutral-700
   page: "#0A0A0A", // neutral-950, page
   ink: "#DEDEDE", // neutral-50 at 87%
@@ -435,7 +435,7 @@ export const nordLightColors: ThemePalette = {
   mint: "#A3BE8C", // nord14
   lavender: "#B690AF", // nord15, adjusted
   rose: "#D18B74", // nord12, adjusted
-  sidebar: "#E5E9F0", // nord5, sidebar
+  "surface-muted": "#E5E9F0", // nord5, sidebar
   line: "#CFD6E3", // nord4, adjusted
   page: "#ECEFF4", // nord6
   ink: "#2E3440", // nord0
@@ -459,7 +459,7 @@ export const nordDarkColors: ThemePalette = {
   mint: "#566256", // nord14 mixed with nord0
   lavender: "#64586C", // nord15 mixed with nord0
   rose: "#684651", // nord11 mixed with nord0
-  sidebar: "#3B4252", // nord1, sidebar
+  "surface-muted": "#3B4252", // nord1, sidebar
   line: "#4C566A", // nord3
   page: "#2E3440", // nord0
   ink: "#ECEFF4", // nord6
@@ -486,7 +486,7 @@ export const solarizedLightColors: ThemePalette = {
   mint: "#A9D4C5", // cyan mixed with base3
   lavender: "#C3C1D7", // violet mixed with base3
   rose: "#ECA9BC", // magenta mixed with base3
-  sidebar: "#EEE8D5", // base2, sidebar
+  "surface-muted": "#EEE8D5", // base2, sidebar
   line: "#CECFC3", // base2 mixed with base1
   page: "#F6EFDC", // base3 mixed with base2
   ink: "#073642", // base02
@@ -510,7 +510,7 @@ export const solarizedDarkColors: ThemePalette = {
   mint: "#115A5D", // cyan mixed with base03
   lavender: "#2B476F", // violet mixed with base03
   rose: "#542F54", // magenta mixed with base03
-  sidebar: "#073642", // base02, sidebar
+  "surface-muted": "#073642", // base02, sidebar
   line: "#234A54", // base02 mixed with base01
   page: "#002B36", // base03
   ink: "#EEE8D5", // base2
@@ -540,7 +540,7 @@ export const catppuccinLightColors: ThemePalette = {
   mint: "#73B766", // green mixed with base
   lavender: "#91A2FB", // lavender mixed with base
   rose: "#EB84D0", // pink mixed with base
-  sidebar: "#DCE0E8", // crust, sidebar
+  "surface-muted": "#DCE0E8", // crust, sidebar
   line: "#C4C9D4", // surface0, adjusted
   page: "#E6E9EF", // mantle
   ink: "#383A4E", // text, adjusted
@@ -564,7 +564,7 @@ export const catppuccinDarkColors: ThemePalette = {
   mint: "#43554A", // green mixed with base
   lavender: "#4C4E6C", // lavender mixed with base
   rose: "#5A4B5F", // pink mixed with base
-  sidebar: "#282939", // base mixed with surface0, sidebar
+  "surface-muted": "#282939", // base mixed with surface0, sidebar
   line: "#45475A", // surface1
   page: "#11111B", // crust
   ink: "#CDD6F4", // text
@@ -588,7 +588,7 @@ export const gruvboxLightColors: ThemePalette = {
   mint: "#B2C799", // neutral aqua mixed with light0
   lavender: "#D6AAA7", // neutral purple mixed with light0
   rose: "#E89F83", // neutral red mixed with light0
-  sidebar: "#EBDBB2", // light1, sidebar
+  "surface-muted": "#EBDBB2", // light1, sidebar
   line: "#D5C4A1", // light2
   page: "#F2E5BC", // light0 soft
   ink: "#32302F", // dark0 soft
@@ -612,7 +612,7 @@ export const gruvboxDarkColors: ThemePalette = {
   mint: "#425742", // neutral aqua mixed with dark0
   lavender: "#5F3F4E", // neutral purple mixed with dark0
   rose: "#6A2624", // neutral red mixed with dark0
-  sidebar: "#32302F", // dark0 soft, sidebar
+  "surface-muted": "#32302F", // dark0 soft, sidebar
   line: "#5B534D", // dark2 mixed with dark3
   page: "#1D2021", // dark0 hard
   ink: "#EBDBB2", // light1

@@ -39,7 +39,7 @@ const intro = 'reveal mx-auto mt-4 max-w-2xl text-center text-lg leading-relaxed
     <MotionToggle locale={locale} />
     <section class="mx-auto max-w-6xl overflow-x-clip px-5 pt-12 pb-20 md:pt-20">
       <div class="mx-auto max-w-3xl text-center">
-        <p class="inline-block rounded-pill bg-sidebar px-4 py-1 text-sm font-semibold">{t.hero.eyebrow}</p>
+        <p class="inline-block rounded-pill bg-surface-muted px-4 py-1 text-sm font-semibold">{t.hero.eyebrow}</p>
         <h1 class="mt-6 text-4xl leading-tight font-black text-balance sm:text-5xl md:text-6xl">{t.hero.title}</h1>
         <p class="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-ink-soft">{t.hero.lead}</p>
         <div class="mt-8 flex flex-wrap justify-center gap-3">
@@ -52,7 +52,7 @@ const intro = 'reveal mx-auto mt-4 max-w-2xl text-center text-lg leading-relaxed
       </div>
     </section>
 
-    <div class="overflow-x-clip bg-sidebar">
+    <div class="overflow-x-clip bg-surface-muted">
       <Scene {...t.context} tint="sun" reverse>
         <NotebookScene mock={t.context.mock} />
       </Scene>
@@ -86,7 +86,7 @@ const intro = 'reveal mx-auto mt-4 max-w-2xl text-center text-lg leading-relaxed
       </ul>
     </section>
 
-    <section class="bg-sidebar py-20" aria-labelledby="workflow-title">
+    <section class="bg-surface-muted py-20" aria-labelledby="workflow-title">
       <div class="mx-auto max-w-6xl px-5">
         <h2 id="workflow-title" class={heading}>{t.workflow.title}</h2>
         <p class={intro}>{t.workflow.text}</p>
@@ -106,7 +106,7 @@ const intro = 'reveal mx-auto mt-4 max-w-2xl text-center text-lg leading-relaxed
                   <h3 class="text-xl font-extrabold">{step.title}</h3>
                 </div>
                 <p class="mt-5 text-sm font-semibold">{t.workflow.say}</p>
-                <blockquote class="mt-1 rounded-card bg-sidebar px-4 py-3 leading-relaxed">{step.prompt}</blockquote>
+                <blockquote class="mt-1 rounded-card bg-surface-muted px-4 py-3 leading-relaxed">{step.prompt}</blockquote>
                 <p class="mt-4 leading-relaxed text-ink-soft">{step.text}</p>
               </li>
             ))
@@ -149,7 +149,7 @@ const intro = 'reveal mx-auto mt-4 max-w-2xl text-center text-lg leading-relaxed
       </div>
     </section>
 
-    <div class="overflow-x-clip bg-sidebar">
+    <div class="overflow-x-clip bg-surface-muted">
       <Scene {...t.control} tint="lavender">
         <ControlScene mock={t.control.mock} />
       </Scene>
@@ -167,7 +167,7 @@ const intro = 'reveal mx-auto mt-4 max-w-2xl text-center text-lg leading-relaxed
           ))
         }
       </ul>
-      <div class="reveal mt-12 rounded-[24px] border-2 border-line bg-sidebar p-6 sm:p-8">
+      <div class="reveal mt-12 rounded-[24px] border-2 border-line bg-surface-muted p-6 sm:p-8">
         <h3 class="text-xl font-extrabold">{t.safety.limitsTitle}</h3>
         <ul class="mt-4 list-disc space-y-3 pl-5 leading-relaxed marker:text-accent-strong">
           {t.safety.limits.map((limit) => <li>{limit}</li>)}
@@ -175,7 +175,7 @@ const intro = 'reveal mx-auto mt-4 max-w-2xl text-center text-lg leading-relaxed
       </div>
     </section>
 
-    <div class="overflow-x-clip bg-sidebar">
+    <div class="overflow-x-clip bg-surface-muted">
       <Scene {...t.assistant} tint="rose" reverse>
         <AssistantScene mock={t.assistant.mock} />
       </Scene>

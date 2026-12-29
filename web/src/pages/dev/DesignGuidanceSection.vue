@@ -31,7 +31,7 @@ function show(withAnchor: boolean): void {
       }}</BaseButton>
     </div>
     <div class="flex flex-wrap items-center gap-3">
-      <span ref="anchor" class="rounded-control bg-sidebar px-2 py-1 text-ui">{{
+      <span ref="anchor" class="rounded-control bg-surface-muted px-2 py-1 text-ui">{{
         t('design.popoverAnchor')
       }}</span>
       <BaseButton variant="secondary" @click="show(true)">{{ t('design.popoverAnchored') }}</BaseButton>

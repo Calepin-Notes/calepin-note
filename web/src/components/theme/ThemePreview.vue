@@ -35,7 +35,7 @@ const { t } = useI18n()
       {{ ' ' }}
       <em>{{ t('theme.sample.italic') }}</em>
       {{ ' ' }}
-      <code class="rounded-sm bg-sidebar px-1 font-mono">{{ t('theme.sample.code') }}</code>
+      <code class="rounded-sm bg-surface-muted px-1 font-mono">{{ t('theme.sample.code') }}</code>
       {{ ' ' }}
       <span class="text-accent-strong underline">{{ t('theme.sample.link') }}</span>
     </p>

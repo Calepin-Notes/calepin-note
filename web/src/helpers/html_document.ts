@@ -30,8 +30,8 @@ export function exportStylesheet(): string {
     `a{color:${colors['accent-strong']}}`,
     `mark a,.markdown-alert a,:not(pre)>code a,a code{color:${colors.ink}}`,
     `code,pre,kbd{font-family:${fontStacks.mono};font-size:.9em}`,
-    `:not(pre)>code{background:${colors.sidebar};border-radius:${radii.tile};padding:.1em .35em}`,
-    `pre{background:${colors.sidebar};border:2px solid ${colors.line};border-radius:${radii.code};padding:1rem;overflow:auto}`,
+    `:not(pre)>code{background:${colors['surface-muted']};border-radius:${radii.tile};padding:.1em .35em}`,
+    `pre{background:${colors['surface-muted']};border:2px solid ${colors.line};border-radius:${radii.code};padding:1rem;overflow:auto}`,
     `figure{margin:1rem 0}`,
     `.code-block-header{display:flex;gap:.75rem;font-family:${fontStacks.mono};font-size:.8em;color:${colors['ink-soft']}}`,
     `.github-snippet-repo,.github-snippet-note{margin-left:.75rem}`,
@@ -40,7 +40,7 @@ export function exportStylesheet(): string {
     `img,svg{max-width:100%;height:auto}`,
     `mark{background:${colors.sun};color:${colors.ink}}`,
     `hr{border:0;border-top:2px solid ${colors.line}}`,
-    `.markdown-alert{margin:1rem 0;padding:.5rem 1rem;border-left:4px solid ${colors.line};border-radius:${radii.tile};background:${colors.sidebar}}`,
+    `.markdown-alert{margin:1rem 0;padding:.5rem 1rem;border-left:4px solid ${colors.line};border-radius:${radii.tile};background:${colors['surface-muted']}}`,
     ...Object.entries(alertTokens).map(
       ([kind, token]) => `.markdown-alert-${kind}{border-left-color:${lightColors[token]}}`
     ),

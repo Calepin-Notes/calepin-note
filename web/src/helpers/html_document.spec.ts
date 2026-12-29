@@ -39,8 +39,8 @@ test('gives each kind of alert the bar color it has in the preview', () => {
   }
 })
 
-test('writes links in the text color where the accent is under 4.5:1 (sidebar, sun)', () => {
-  expect(contrastRatio(colors['accent-strong'], colors.sidebar)).toBeLessThan(4.5)
+test('writes links in the text color where the accent is under 4.5:1 (surface-muted, sun)', () => {
+  expect(contrastRatio(colors['accent-strong'], colors['surface-muted'])).toBeLessThan(4.5)
   expect(exportStylesheet()).toContain(
     `mark a,.markdown-alert a,:not(pre)>code a,a code{color:${colors.ink}}`
   )

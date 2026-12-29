@@ -31,7 +31,7 @@ const lineDelays = [
   <div class="drift-reverse absolute -inset-3 -translate-x-4 translate-y-3 -rotate-1 rounded-[28px] bg-lavender"></div>
   <AppWindow class="relative">
     <div class="grid h-[22rem] grid-cols-1 text-[13px] md:grid-cols-[11rem_13rem_1fr]">
-      <aside class="hidden flex-col gap-0.5 border-r-2 border-line bg-sidebar p-2.5 md:flex">
+      <aside class="hidden flex-col gap-0.5 border-r-2 border-line bg-surface-muted p-2.5 md:flex">
         <p class="rounded-control px-2 py-1">{s.all}</p>
         <p class="rounded-control px-2 py-1">{s.templates}</p>
         <p class="mt-2 px-2 text-[11px] font-semibold text-ink-soft">{s.notebooks}</p>
@@ -51,7 +51,7 @@ const lineDelays = [
         <p class="rounded-control border-2 border-line px-2 py-1 text-ink-soft">{mock.search}</p>
         {
           mock.notes.map((note, index) => (
-            <div class:list={['rounded-card px-2 py-1.5', index === 0 && 'bg-sidebar']}>
+            <div class:list={['rounded-card px-2 py-1.5', index === 0 && 'bg-surface-muted']}>
               <p class="truncate font-semibold">{note.title}</p>
               <p class="truncate text-[11px] text-ink-soft">{note.excerpt}</p>
               <span class:list={['mt-1 inline-block rounded-pill px-1.5 text-[10px]', tagColors[index % tagColors.length]]}>

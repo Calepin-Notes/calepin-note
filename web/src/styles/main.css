@@ -55,7 +55,7 @@
     font-weight: 600;
   }
 
-  /* Opaque accent-strong: 3:1 at least on page, surface, sidebar and selected in every theme. */
+  /* Opaque accent-strong: 3:1 at least on page, surface, surface-muted and selected in every theme. */
   :focus-visible {
     outline: 2px solid var(--color-accent-strong);
     outline-offset: 1px;
@@ -112,7 +112,7 @@
     width: 0.75rem;
     height: 0.75rem;
     border-radius: 0.1875rem;
-    background-color: var(--color-sidebar);
+    background-color: var(--color-surface-muted);
     box-shadow: inset 0 0 0 1px var(--color-line);
   }
   .activity-cell[data-level='1'],
@@ -297,7 +297,7 @@
       padding: 0.35em 0.75em;
     }
     & th {
-      background: var(--color-sidebar);
+      background: var(--color-surface-muted);
     }
     & img {
       max-width: 100%;
@@ -323,7 +323,7 @@
         min-width: 8rem;
         min-height: 3rem;
         border: 1px dashed var(--color-ink-soft);
-        background: var(--color-sidebar);
+        background: var(--color-surface-muted);
         color: var(--color-ink-soft);
         cursor: default;
       }
@@ -331,7 +331,7 @@
     & .inline-code {
       font-family: var(--font-mono);
       font-size: 0.9em;
-      background: var(--color-sidebar);
+      background: var(--color-surface-muted);
       border-radius: 6px;
       padding: 0.1em 0.35em;
     }
@@ -421,7 +421,7 @@
     display: flex;
     align-items: center;
     gap: 0.75em;
-    background: var(--color-sidebar);
+    background: var(--color-surface-muted);
     padding: 0.2em 0.5em 0.2em 1em;
     font-family: var(--font-mono);
     font-size: 0.8em;
