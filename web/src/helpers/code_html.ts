@@ -1,34 +1,15 @@
+import type { CodeRole } from '@/markdown/code_theme'
+
 /**
  * HTML of a code block's content: one `<span class="line">` per line, so
  * the preview can number lines with a CSS counter (SPEC §8.3).
  */
-export interface CodeToken {
+export interface HighlightedToken {
   content: string
-  color?: string
-  /** Color on the dark theme, switched in by the style sheet (`--shiki-dark`). */
-  darkColor?: string
-  /** Bit flags: 1 italic, 2 bold, 4 underline. */
+  /** Class of the token, painted by the style sheet of the page (`syntax-<role>`); none for plain text. */
+  role?: CodeRole | null
+  /** Bit flags: 1 italic, 2 bold, 4 underline; unset (negative) counts as none. */
   fontStyle?: number
-}
-
-/** A token highlighted with a light and a dark theme (Shiki's `variants`). */
-export interface DualThemeToken {
-  content: string
-  variants: Record<string, { color?: string; fontStyle?: number }>
-}
-
-/**
- * The light variant's color and style, plus the dark variant's color. A
- * font style left unset (negative) counts as none.
- */
-export function fromDualTheme(token: DualThemeToken): CodeToken {
-  const light = token.variants.light ?? {}
-  return {
-    content: token.content,
-    color: light.color,
-    darkColor: token.variants.dark?.color,
-    fontStyle: Math.max(light.fontStyle ?? 0, 0),
-  }
 }
 
 const entities: Record<string, string> = {
@@ -54,18 +35,9 @@ export function plainCodeHtml(code: string): string {
     .join('\n')
 }
 
-const safeColor = /^#[0-9a-f]{3,8}$/i
-
-/** Only `#hex` colors reach the style attribute: nothing else can be injected. */
-function isSafeColor(color: string | undefined): color is string {
-  return color !== undefined && safeColor.test(color)
-}
-
-function tokenStyle(token: CodeToken): string {
-  const flags = token.fontStyle ?? 0
+function tokenStyle(fontStyle: number): string {
+  const flags = Math.max(fontStyle, 0)
   return [
-    isSafeColor(token.color) ? `color:${token.color}` : '',
-    isSafeColor(token.darkColor) ? `--shiki-dark:${token.darkColor}` : '',
     flags & 1 ? 'font-style:italic' : '',
     flags & 2 ? 'font-weight:bold' : '',
     flags & 4 ? 'text-decoration:underline' : '',
@@ -74,12 +46,16 @@ function tokenStyle(token: CodeToken): string {
     .join(';')
 }
 
-function tokenHtml(token: CodeToken): string {
-  const style = tokenStyle(token)
+function tokenHtml(token: HighlightedToken): string {
+  const style = tokenStyle(token.fontStyle ?? 0)
+  const attributes = [
+    token.role ? ` class="syntax-${token.role}"` : '',
+    style ? ` style="${style}"` : '',
+  ].join('')
   const text = escapeHtml(token.content)
-  return style ? `<span style="${style}">${text}</span>` : text
+  return attributes ? `<span${attributes}>${text}</span>` : text
 }
 
-export function tokensToHtml(lines: readonly (readonly CodeToken[])[]): string {
+export function tokensToHtml(lines: readonly (readonly HighlightedToken[])[]): string {
   return lines.map((tokens) => `<span class="line">${tokens.map(tokenHtml).join('')}</span>`).join('\n')
 }

@@ -133,7 +133,10 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   - Solarized : le texte courant est base02 (base2 en sombre), car le texte prévu par la palette (base00, base0) reste sous 4,5:1 ;
   - Catppuccin Latte : le texte courant est un « text » assombri, et « text » sert de texte secondaire, pour que les teintes de syntaxe de l'éditeur (pastel mélangé au texte) gardent 4,5:1.
 - Anneau de focus : `accent-strong` opaque, 2 px (3 px sur le site) ; 3:1 au moins sur page, panel, surface, surface-muted et `selected` dans chaque thème. Jamais `accent` ni une couleur translucide. Sur un fond `accent-strong` (bandeau du site), il prend la couleur `page`.
-- La coloration du code (Shiki) garde les thèmes `github-light` et `github-dark` dans tous les thèmes de couleurs.
+- Coloration du code (`codePalettes` dans `shared/src/brand.ts`) : chaque thème a ses couleurs, prises dans sa propre palette, sous la même licence (tableau ci-dessus). Sept rôles : mot-clé, chaîne, constante, fonction, type, propriété, commentaire (en italique) ; le reste est en `ink`, les lignes retirées et ajoutées en `danger` et `success`.
+  - 4,5:1 au moins pour chaque couleur sur le fond du bloc, `surface` partout dans l'application, testé dans les 12 thèmes. Une couleur trop pâle est marquée « adjusted », comme les autres.
+  - En Calepin : corail pour les mots-clés, puis les teintes de mint, lavender, sun et rose, assez foncées pour du texte.
+  - Les exports et la page publique d'une note partagée gardent les couleurs claires de Calepin, quel que soit le thème ; les e-mails n'ont pas de code coloré.
 - Statuts : trois rôles que chaque thème définit, pris dans sa propre palette et jamais égaux à l'accent. À 4,5:1 au moins sur page, panel, surface et surface-muted, et toujours avec un libellé ou une icône.
   - `danger` : champ invalide, échec, action destructive et bouton qui la confirme. C'est le rouge de la palette ; en Calepin, une framboise prise dans la teinte de rose (#B3204A en clair, #FF8FA3 en sombre), pour ne pas se confondre avec le corail de l'action.
   - `success` : fait, ajouté. En Calepin, la teinte de mint (#1F7A5C en clair, #8FD9BC en sombre).
@@ -178,7 +181,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Badges : pilule, texte mono de 11 px, fond surface-muted et texte ink, ou fond ink et texte page pour la mise en avant.
 - Icônes : au trait, extrémités arrondies, épaisseur de 2 px, couleur ink. Jamais d'emoji.
 - Barre latérale : fond surface-muted, lignes de 28 px, élément actif sur fond `selected`.
-- Blocs de code : fond surface-muted, rayon de 7 px, JetBrains Mono.
+- Blocs de code : fond surface (surface-muted dans les exports), en-tête surface-muted, rayon de 7 px, JetBrains Mono.
 - Zones tactiles : 44 px au minimum sur écran tactile ; 28 px à la souris.
 - Espacements : multiples de 4 px ; 8 à 12 px entre éléments proches.
 
