@@ -534,3 +534,33 @@ for (const [path, width] of [
     await expect(tile).toBeHidden()
   })
 }
+
+for (const path of ['/', '/fr/', '/fr/agents/']) {
+  test(`the full logo is never under 140 px in the header of ${path}: a small phone has the symbol`, async ({
+    page,
+  }) => {
+    const header = page.getByRole('banner')
+    const logo = header.getByRole('img', { name: brand.name })
+    await page.goto(path)
+    // The page about agents has no theme picker: light only.
+    for (const dark of path === '/fr/agents/' ? [false] : [false, true]) {
+      if (dark) {
+        // An optional theme: dark Calepin has its own tile, tested above.
+        await page.locator('label:has(#theme-nord)').click()
+        await page.locator('label:has(#appearance-dark)').click()
+      }
+      for (const width of [320, 359, 360, 390, 639, 640]) {
+        await page.setViewportSize({ width, height: 800 })
+        await expect(logo).toHaveCount(1)
+        const box = await logo.boundingBox()
+        const nav = await header.getByRole('navigation').boundingBox()
+        if (!box || !nav) throw new Error('The header is not on screen')
+        if (width < 360) expect(box.width, `${width} px`).toBeLessThan(60)
+        else expect(box.width, `${width} px`).toBeGreaterThanOrEqual(140)
+        expect(nav.x, `${width} px`).toBeGreaterThanOrEqual(box.x + box.width)
+        // The same room on both sides: nothing goes past the padding of the header.
+        expect(nav.x + nav.width, `${width} px`).toBeLessThanOrEqual(width - box.x + 0.5)
+      }
+    }
+  })
+}
