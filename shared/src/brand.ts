@@ -831,11 +831,27 @@ export function themeCssVariables(theme: ThemeName): Record<string, string> {
 }
 
 /**
+ * Butter of the tile the standard logo stands on: always the reference value,
+ * since the dark theme's own `surface-muted` is a brown.
+ */
+export const logoTileColor = lightColors["surface-muted"];
+
+/**
+ * Whether the logo stands on its butter tile (brand brief, section 3): in dark
+ * Calepin only, whose brown grounds suit neither version of the logo. The
+ * optional themes show it straight on their own grounds.
+ */
+export function hasLogoTile(theme: ThemeName): boolean {
+  return theme === "dark";
+}
+
+/**
  * CSS custom properties for every token (light theme), fonts and radii,
  * consumed by the web app's Tailwind theme.
  */
 export function brandCssVariables(): Record<string, string> {
   const vars: Record<string, string> = themeCssVariables("light");
+  vars["--color-logo-tile"] = logoTileColor;
   vars["--font-display"] = fontStacks.display;
   vars["--font-body"] = fontStacks.body;
   vars["--font-mono"] = fontStacks.mono;

@@ -11,10 +11,12 @@ import {
   density,
   graphiteDarkColors,
   graphiteLightColors,
+  hasLogoTile,
   appearanceOf,
   isDarkTheme,
   isThemeFamily,
   lightColors,
+  logoTileColor,
   overlayColors,
   overlayNames,
   pastelTokens,
@@ -205,6 +207,16 @@ describe("brand", () => {
     expect(vars["--text-sm--line-height"]).toBe(density.leadingUi);
     expect(vars["--default-border-width"]).toBe("1px");
     expect(vars["--radius-control"]).toBe("7px");
+  });
+
+  test("puts the logo on the butter of the reference palette, in dark Calepin only", () => {
+    expect(logoTileColor).toBe(lightColors["surface-muted"]);
+    expect(brandCssVariables()["--color-logo-tile"]).toBe(logoTileColor);
+    expect(themeNames.filter(hasLogoTile)).toEqual(["dark"]);
+    // No theme redefines it: the tile keeps its color when the page turns dark.
+    for (const theme of themeNames) {
+      expect(themeCssVariables(theme)).not.toHaveProperty("--color-logo-tile");
+    }
   });
 
   test("emits a CSS variable for every light token, surface and scrim included", () => {

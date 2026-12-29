@@ -16,11 +16,11 @@ export const columnBounds: Record<ColumnId, { min: number; max: number; initial:
 
 /**
  * Whether the sidebar has room for the full logo (152 px wide at its size
- * there, 140 px at least by the brand brief) next to the account menu
- * (44 px on a touch screen) and its own padding.
+ * there, 140 px at least by the brand brief; 162 px with its tile) next to
+ * the account menu (44 px on a touch screen) and its own padding.
  */
-export function sidebarFitsLogo(width: number): boolean {
-  return width >= 212
+export function sidebarFitsLogo(width: number, onTile = false): boolean {
+  return width >= (onTile ? 222 : 212)
 }
 
 export function defaultLayout(): LayoutState {

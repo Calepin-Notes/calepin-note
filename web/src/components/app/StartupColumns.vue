@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { brand } from '@calepin/shared/brand'
+import { brand, hasLogoTile } from '@calepin/shared/brand'
 import { sidebarFitsLogo } from '@/helpers/layout'
 import { startupPane } from '@/helpers/startup'
 import { useColumnWidths } from '@/composables/useColumnWidths'
 import { useScreen } from '@/composables/useScreen'
+import { useTheme } from '@/composables/useTheme'
 import { useLayoutStore } from '@/stores/layout'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 
@@ -18,7 +19,8 @@ const { t } = useI18n()
 const layout = useLayoutStore()
 const { isPhone } = useScreen()
 const { columnWidth } = useColumnWidths()
-const compact = computed(() => !sidebarFitsLogo(columnWidth('sidebar')))
+const { theme } = useTheme()
+const compact = computed(() => !sidebarFitsLogo(columnWidth('sidebar'), hasLogoTile(theme.value)))
 const pane = startupPane(window.location.search)
 const showsSidebar = computed(() => (isPhone.value ? pane === 'sidebar' : !layout.isCollapsed('sidebar')))
 const showsList = computed(() => (isPhone.value ? pane === 'list' : !layout.isCollapsed('list')))

@@ -24,7 +24,8 @@ const { isPhone } = useScreen()
   <div class="flex h-dvh flex-col p-safe-edge" data-testid="startup-screen">
     <template v-if="props.columns">
       <div v-if="isPhone" class="flex items-center border-b border-line bg-page py-1 pr-1 pl-3">
-        <BrandLogo compact class="my-1.5" />
+        <!-- As high as the buttons of the header that replaces it, tile or not. -->
+        <span class="flex h-11 items-center"><BrandLogo compact /></span>
       </div>
       <StartupColumns />
     </template>
