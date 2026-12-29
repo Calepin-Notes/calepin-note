@@ -4,7 +4,14 @@ import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown, CircleAlert, CircleCheck, Pin, Settings2, TriangleAlert } from 'lucide-vue-next'
 import { noteStatuses } from '@calepin/shared'
-import { alertTokens, lightColors, overlayNames, pastelTokens, statusTokens } from '@calepin/shared/brand'
+import {
+  alertTokens,
+  codeTokens,
+  lightColors,
+  overlayNames,
+  pastelTokens,
+  statusTokens,
+} from '@calepin/shared/brand'
 import BaseRadioGroup from '@/components/base/BaseRadioGroup.vue'
 import AppearanceSection from '@/components/settings/AppearanceSection.vue'
 import { buildTag } from '@/helpers/entities'
@@ -51,6 +58,8 @@ const statusClasses = {
   warning: 'border-warning bg-warning-tint',
 }
 const statusTextClasses = { danger: 'text-danger', success: 'text-success', warning: 'text-warning' }
+/** Colors of the code blocks: the roles of the words, then the lines of a diff. */
+const codeRoles = [...codeTokens, 'deleted', 'inserted'] as const
 const checked = ref(true)
 const dialogOpen = ref(false)
 const wideDialogOpen = ref(false)
@@ -141,6 +150,11 @@ const sampleTags = pastelTokens.map((color) =>
           <p class="markdown-alert-title">{{ t(`editor.alerts.${kind}`) }}</p>
           <p class="font-mono text-xs">{{ token }}</p>
         </div>
+      </div>
+      <h3 class="font-semibold">{{ t('design.codeColors') }}</h3>
+      <p class="max-w-prose text-sm text-ink-soft">{{ t('design.codeColorsHint') }}</p>
+      <div class="code-block max-w-md" data-testid="design-code-colors">
+        <pre><code><span v-for="role in codeRoles" :key="role" class="line"><span :class="`syntax-${role}`">{{ role }}</span></span></code></pre>
       </div>
       <AppearanceSection />
     </section>

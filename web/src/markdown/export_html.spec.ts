@@ -55,7 +55,7 @@ test('keeps code blocks without the copy button', async () => {
 
 test('highlights code with Shiki colors', async () => {
   const root = dom(await render('```ts\nconst answer = 42\n```'))
-  expect(root.querySelector('pre code span[style*="color:#"]')).not.toBeNull()
+  expect(root.querySelector('pre code span[class^="syntax-"]')).not.toBeNull()
 })
 
 test('keeps math as MathML only, which needs no style sheet or font', async () => {

@@ -24,6 +24,8 @@
     },
     "noteAlerts": "Alertes d’une note",
     "noteAlertsHint": "Une couleur par type, la même teinte dans tous les thèmes : la barre en plein, le fond à 16 %.",
+    "codeColors": "Blocs de code",
+    "codeColorsHint": "Couleurs des mots d’un bloc de code, prises dans la palette de chaque thème, lisibles (4,5:1) sur le fond du bloc.",
     "alerts": "Messages",
     "info": "Message d'information",
     "error": "Message d'erreur",
