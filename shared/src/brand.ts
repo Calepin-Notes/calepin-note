@@ -662,8 +662,8 @@ export type CodePalette = Readonly<Record<CodeToken, string>>;
 
 /**
  * Colors of the code blocks, theme by theme, from the palette of the theme
- * (same names, authors and licenses: `themeCredits`), each in the role its own
- * editor themes give it. A code block sits on `surface`, whatever is around
+ * (same names, authors and licenses: `themeCredits`), close to the roles the
+ * palette's own editor themes give them. A code block sits on `surface`, whatever is around
  * it: every color is at 4.5:1 on it, "adjusted" toward black or white, just
  * enough, where the palette's own is not. Calepin light is also at 4.5:1 on
  * `surface-muted`, the background of the code blocks of an exported file.

@@ -59,9 +59,10 @@ function dropNoteLinks(root: ParentNode): void {
  * place: attachment images load from the public route of the link and are
  * plain images, task checkboxes are disabled, links to other notes are
  * plain text. Code blocks keep the light colors of the reference identity, on
- * their light background, whatever the visitor's system asks for. The HTML is the preview's, already sanitized: this only
- * removes abilities, and the one URL it writes is built from the slug and
- * an attachment id the renderer validated.
+ * their light background, whatever the visitor's system asks for. The HTML is
+ * the preview's, already sanitized: this only removes abilities, and the one
+ * URL it writes is built from the slug and an attachment id the renderer
+ * validated.
  */
 export function makeSharedBodyStatic(root: ParentNode, slug: string): void {
   showPublicImages(root, slug)
