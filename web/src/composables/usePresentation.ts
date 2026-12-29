@@ -20,9 +20,13 @@ function slideQuery(value: unknown): number {
  * slide shown kept in the route (`?slide=`, so a reload stays on it), the
  * keyboard to move, Escape to go back to the note. The window goes full
  * screen while presenting, and back when it was not full screen before.
- * `screen` replaces the native full screen in tests.
+ * `scrollSlide` may take a key first, to scroll a slide taller than the
+ * screen, and says so. `screen` replaces the native full screen in tests.
  */
-export function usePresentation(screen: FullScreen = fullScreen()) {
+export function usePresentation(
+  scrollSlide: (event: KeyboardEvent) => boolean = () => false,
+  screen: FullScreen = fullScreen()
+) {
   const route = useRoute()
   const router = useRouter()
   const library = useLibraryStore()
@@ -74,6 +78,7 @@ export function usePresentation(screen: FullScreen = fullScreen()) {
     if (!action) return
     event.preventDefault()
     if (action === 'exit') return void exit()
+    if (scrollSlide(event)) return
     show(slideAfter(action, index.value, slides.value.length))
   }
 
