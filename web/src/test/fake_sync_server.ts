@@ -157,9 +157,10 @@ const faultCodes: Record<number, string> = {
 
 /**
  * How the next request fails: `before` the server sees it (network
- * down), `after` it applied it (answer lost), or an HTTP status.
+ * down), `after` it applied it (answer lost), an HTTP status, or the error
+ * itself.
  */
-export type Fault = 'before' | 'after' | number
+export type Fault = 'before' | 'after' | number | ApiError
 
 /**
  * Transport to a fake server, with injectable faults and an optional gate
@@ -186,6 +187,7 @@ export class FakeTransport implements SyncTransport {
   private async call<T>(handle: () => T): Promise<T> {
     if (this.gate) await this.gate
     const fault = this.faults.shift()
+    if (fault instanceof ApiError) throw fault
     if (typeof fault === 'number') throw new ApiError(fault, faultCodes[fault] ?? 'E_UNKNOWN')
     if (fault === 'before') throw new ApiError(0, 'E_NETWORK')
     const response = structuredClone(handle())

@@ -31,6 +31,11 @@ export function pullsAfterPushFailure(problem: SyncProblem): boolean {
   return problem === 'server' || problem === 'local'
 }
 
+/** The wait the server asked for (429 with `Retry-After`), in ms; 0 when it asked for none. */
+export function requestedWait(error: unknown): number {
+  return error instanceof ApiError ? (error.retryAfterMs ?? 0) : 0
+}
+
 /** Statuses meaning the push body itself is refused, not the session or the rate. */
 const refusedBodyStatuses = new Set([400, 413, 422])
 

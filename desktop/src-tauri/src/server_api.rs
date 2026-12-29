@@ -504,6 +504,18 @@ mod tests {
         );
     }
 
+    /// The sync engine waits what a 429 asks for (issue #16).
+    #[test]
+    fn forwards_the_wait_a_refusal_asks_for() {
+        let mut headers = HeaderMap::new();
+        headers.append("retry-after", HeaderValue::from_static("42"));
+
+        assert_eq!(
+            response_headers(&headers),
+            vec![("retry-after".to_owned(), "42".to_owned())]
+        );
+    }
+
     #[test]
     fn removes_the_legacy_cookie_file() {
         let dir = std::env::temp_dir().join(format!("server-api-test-{}", std::process::id()));

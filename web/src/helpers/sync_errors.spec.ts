@@ -1,6 +1,12 @@
 import { expect, test } from 'vitest'
 import { ApiError } from '@/api/errors'
-import { classifySyncError, isRefusedBatch, isRetryable, pullsAfterPushFailure } from './sync_errors'
+import {
+  classifySyncError,
+  isRefusedBatch,
+  isRetryable,
+  requestedWait,
+  pullsAfterPushFailure,
+} from './sync_errors'
 
 test('a network failure means offline', () => {
   expect(classifySyncError(new ApiError(0, 'E_NETWORK'))).toBe('offline')
@@ -52,4 +58,10 @@ test('only 400, 413 and 422 refuse the batch content', () => {
     Array(6).fill(false)
   )
   expect(isRefusedBatch(new Error('boom'))).toBe(false)
+})
+
+test('reads the wait a 429 asks for', () => {
+  expect(requestedWait(new ApiError(429, 'E_TOO_MANY_REQUESTS', {}, {}, 42_000))).toBe(42_000)
+  expect(requestedWait(new ApiError(429, 'E_TOO_MANY_REQUESTS'))).toBe(0)
+  expect(requestedWait(new Error('local'))).toBe(0)
 })

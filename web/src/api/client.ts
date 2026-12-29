@@ -1,5 +1,6 @@
 import { ApiError, toApiError } from '@/api/errors'
 import { csrfHeaders, httpFetch } from '@/api/transport'
+import { retryAfterMs } from '@/helpers/retry_after'
 import { i18n } from '@/i18n'
 
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE'
@@ -40,7 +41,8 @@ export async function apiRequest<T>(
 
   const payload: unknown = response.status === 204 ? null : await response.json().catch(() => null)
   if (!response.ok) {
-    throw toApiError(response.status, payload)
+    const wait = response.status === 429 ? retryAfterMs(response.headers, Date.now()) : null
+    throw toApiError(response.status, payload, wait)
   }
   return payload as T
 }
