@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { mkdir, mkdtemp, realpath, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { isUnsafeRestoreRoot, resolveRealPath } from '#helpers/restore_root'
+import { isUnsafeRestoreRoot, isWithin, resolveRealPath } from '#helpers/restore_root'
 
 const appRoot = '/app/server'
 const backupDir = '/backups'
@@ -61,6 +61,20 @@ test.group('isUnsafeRestoreRoot', () => {
 
   test('refuses a root holding a protected path whose name starts with two dots', ({ assert }) => {
     assert.isTrue(isUnsafeRestoreRoot('/srv/app', ['/srv/app/..foo']))
+  })
+})
+
+test.group('isWithin', () => {
+  test('accepts the directory itself and what lies under it', ({ assert }) => {
+    assert.isTrue(isWithin('/data', '/data'))
+    assert.isTrue(isWithin('/data/attachments/backups', '/data/attachments'))
+    assert.isTrue(isWithin('/data/..backups', '/data'))
+  })
+
+  test('refuses a parent, a sibling and a name that only starts the same', ({ assert }) => {
+    assert.isFalse(isWithin('/data', '/data/attachments'))
+    assert.isFalse(isWithin('/data/backups', '/data/attachments'))
+    assert.isFalse(isWithin('/data/attachments-backups', '/data/attachments'))
   })
 })
 
