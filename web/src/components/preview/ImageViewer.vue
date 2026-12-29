@@ -69,7 +69,7 @@ function confirmDelete(): void {
   >
     <div v-if="image" class="flex flex-col gap-2">
       <div class="flex items-center justify-between gap-2">
-        <h2 :id="titleId" class="min-w-0 truncate text-base font-semibold">{{ caption }}</h2>
+        <h2 :id="titleId" class="text-title-section min-w-0 truncate">{{ caption }}</h2>
         <div class="flex items-center gap-1">
           <span v-if="hasMany" class="text-xs text-ink-soft" aria-live="polite">
             {{
@@ -100,7 +100,7 @@ function confirmDelete(): void {
       </div>
       <div v-if="!props.readOnly" class="flex flex-wrap items-center justify-end gap-2">
         <template v-if="confirming">
-          <p ref="confirmation" tabindex="-1" class="text-ui" role="alert">
+          <p ref="confirmation" tabindex="-1" class="text-sm" role="alert">
             {{ t('editor.image.viewer.deleteConfirm') }}
           </p>
           <BaseButton variant="secondary" @click="confirming = false">{{

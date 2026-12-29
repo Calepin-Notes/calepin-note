@@ -34,7 +34,7 @@ const originalNotice = computed(() => {
 <template>
   <section
     :aria-label="t('notes.conflict.bannerTitle')"
-    class="flex flex-col gap-2 rounded-control border border-warning bg-warning-tint px-3 py-2 text-ui"
+    class="flex flex-col gap-2 rounded-control border border-warning bg-warning-tint px-3 py-2 text-sm"
     data-testid="conflict-banner"
   >
     <p class="flex items-start gap-2">

@@ -36,7 +36,7 @@ const { isPhone } = useScreen()
 const templatesRoute = settingsRoute('notes', 'templates')
 const settingsHomeRoute = settingsRoute(DEFAULT_SETTINGS_TAB)
 const linkClass =
-  'flex min-h-7 pointer-coarse:min-h-11 items-center gap-1.5 rounded-control pl-1.5 text-ui text-ink transition-colors hover:bg-hover'
+  'flex min-h-7 pointer-coarse:min-h-11 items-center gap-1.5 rounded-control pl-1.5 text-sm text-ink transition-colors hover:bg-hover'
 
 /** Shown while conflicts remain, and while viewing them (the empty state once resolved). */
 const showsConflicts = computed(

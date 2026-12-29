@@ -49,7 +49,7 @@ const otherLanguage = computed(() => document.value !== null && document.value.l
         </article>
       </template>
       <section v-else class="flex flex-col items-start gap-3" :data-testid="`legal-${state}`">
-        <h1 class="font-display text-2xl font-bold">
+        <h1 class="text-title-page">
           {{ t(state === 'notFound' ? 'legal.notFoundTitle' : 'legal.errorTitle') }}
         </h1>
         <p class="text-ink-soft">

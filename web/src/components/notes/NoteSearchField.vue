@@ -59,7 +59,7 @@ watch(() => search.focusPending, takeRequestedFocus, { flush: 'post' })
       :aria-label="t('notes.search.label')"
       :aria-describedby="hintId"
       :placeholder="t('notes.search.placeholder')"
-      class="min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 bg-transparent text-ui text-ink outline-none"
+      class="min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
       @keydown.esc="onEscape"
     />
     <span :id="hintId" class="sr-only">{{ t('notes.search.hint') }}</span>

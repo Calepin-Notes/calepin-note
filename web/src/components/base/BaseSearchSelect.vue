@@ -108,7 +108,7 @@ onBeforeUnmount(() => close())
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-labelledby="`${id}-label ${id}`"
-      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center justify-between gap-2 rounded-control border border-control bg-surface px-2.5 text-left text-ui max-md:pointer-coarse:text-base text-ink disabled:cursor-not-allowed disabled:opacity-60"
+      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center justify-between gap-2 rounded-control border border-control bg-surface px-2.5 text-left text-sm max-md:pointer-coarse:text-base text-ink disabled:cursor-not-allowed disabled:opacity-60"
       @click="show"
     >
       <span class="truncate" :class="{ 'text-ink-soft': !model }">{{ current }}</span>
@@ -129,7 +129,7 @@ onBeforeUnmount(() => close())
         :aria-controls="`${id}-list`"
         :aria-activedescendant="matches.length > 0 ? `${id}-option-${active}` : undefined"
         :placeholder="t('common.filterPlaceholder')"
-        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-tile border border-control px-2.5 text-ui"
+        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-tile border border-control px-2.5 text-sm"
         @keydown="onKeydown"
       />
       <ul :id="`${id}-list`" role="listbox" :aria-label="props.label" class="max-h-64 overflow-y-auto">
@@ -140,7 +140,7 @@ onBeforeUnmount(() => close())
           role="option"
           :aria-selected="index === active"
           :aria-current="option.value === model ? 'true' : undefined"
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-2 text-ui text-ink -outline-offset-2 aria-selected:bg-surface-muted aria-selected:outline-2 aria-selected:outline-accent-strong aria-[current=true]:font-semibold hover:bg-hover"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-2 text-sm text-ink -outline-offset-2 aria-selected:bg-surface-muted aria-selected:outline-2 aria-selected:outline-accent-strong aria-[current=true]:font-semibold hover:bg-hover"
           @mousedown.prevent="choose(option)"
         >
           <BaseFuzzyText :text="option.label" :query="query" />

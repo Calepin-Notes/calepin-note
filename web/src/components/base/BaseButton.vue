@@ -26,7 +26,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const base =
-  'inline-flex min-h-7 pointer-coarse:min-h-11 items-center justify-center gap-1.5 rounded-control px-3 text-ui font-semibold whitespace-nowrap transition-colors'
+  'inline-flex min-h-7 pointer-coarse:min-h-11 items-center justify-center gap-1.5 rounded-control px-3 text-sm font-semibold whitespace-nowrap transition-colors'
 
 const variants: Record<NonNullable<Props['variant']>, string> = {
   // Hover keeps the fill under the text (a lighter fill drops below WCAG AA, 4.13:1) and adds an inner ring.

@@ -42,7 +42,7 @@ watch(
     >
       <p v-if="releases.length === 0" class="text-sm text-ink-soft">{{ t('whatsNew.empty') }}</p>
       <section v-for="release in releases" :key="release.version" class="flex flex-col gap-1">
-        <h3 class="text-sm font-semibold">
+        <h3 class="text-title-group">
           {{ t('whatsNew.release', { version: release.version, date: day(release.date) }) }}
         </h3>
         <ul class="flex list-disc flex-col gap-1 pl-5 text-sm">
