@@ -4,6 +4,7 @@ import hash from '@adonisjs/core/services/hash'
 import limiter from '@adonisjs/limiter/services/main'
 import type User from '#models/user'
 import { latestAppVersion, type UpdateAccountInput } from '@calepin/shared'
+import RealtimeService from '#services/realtime_service'
 import EmailChangeService from '#services/email_change_service'
 import UserSessions from '#services/user_sessions'
 import { WrongPasswordError } from '#exceptions/auth_errors'
@@ -20,7 +21,8 @@ export const currentPasswordAttempts = { requests: 5, window: '20 minutes' } as 
 export default class AccountService {
   constructor(
     private emailChange: EmailChangeService,
-    private sessions: UserSessions
+    private sessions: UserSessions,
+    private realtime: RealtimeService
   ) {}
 
   /**
@@ -33,18 +35,23 @@ export default class AccountService {
    * never goes back. A new e-mail address or password needs the
    * current password; every check runs before anything is written. A new
    * address is only asked for (a link goes to it); a new password closes
-   * the account's other sessions.
+   * the account's other sessions. A new color theme is signalled to the
+   * user's open apps, `origin` naming the tab that asked for it.
    */
-  async update(user: User, input: UpdateAccountInput): Promise<User> {
+  async update(user: User, input: UpdateAccountInput, origin?: string): Promise<User> {
     if (input.email !== undefined || input.password !== undefined) {
       await this.assertCurrentPassword(user, input.currentPassword ?? '')
     }
     const newEmail =
       input.email === undefined ? null : await this.emailChange.prepare(user, input.email)
 
+    const newTheme = input.theme !== undefined && input.theme !== user.theme
     this.applyPreferences(user, input)
     if (input.password !== undefined) user.password = input.password
     await user.save()
+    if (newTheme) {
+      this.realtime.notify(user.id, { type: 'account_changed', ...(origin && { origin }) })
+    }
 
     if (newEmail !== null) await this.emailChange.request(user, newEmail)
     if (input.password !== undefined) await this.sessions.signOutOthers(user)

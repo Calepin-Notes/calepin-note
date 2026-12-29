@@ -5,6 +5,7 @@ import {
   blinkingNotes,
   connectedAgents,
   notesToBlink,
+  isOwnSignal,
   pullsOnSignal,
   tokenWasUsed,
 } from './agent_activity'
@@ -104,6 +105,16 @@ test('pullsOnSignal ignores only the changed signal of this tab own push', () =>
   expect(
     pullsOnSignal({ type: 'agent_activity', action: 'read', note_id: null, token_name: 'x' }, 'tab-a')
   ).toBe(true)
+})
+
+test('a change of the account pulls nothing', () => {
+  expect(pullsOnSignal({ type: 'account_changed', origin: 'tab-b' }, 'tab-a')).toBe(false)
+})
+
+test('isOwnSignal knows the signals this tab caused', () => {
+  expect(isOwnSignal({ type: 'account_changed', origin: 'tab-a' }, 'tab-a')).toBe(true)
+  expect(isOwnSignal({ type: 'account_changed', origin: 'tab-b' }, 'tab-a')).toBe(false)
+  expect(isOwnSignal({ type: 'account_changed' }, 'tab-a')).toBe(false)
 })
 
 test('a token was used once a pulled row or a live signal names it', () => {

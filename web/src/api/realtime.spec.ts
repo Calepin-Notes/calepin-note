@@ -16,6 +16,7 @@ const subscription = {
 const transmit = { subscription: vi.fn(() => subscription), close: vi.fn() }
 let options: {
   beforeSubscribe: (request: Request) => void
+  onSubscription: () => void
   eventSourceFactory?: unknown
   httpClientFactory?: unknown
 } | null = null
@@ -54,6 +55,18 @@ test('sends the CSRF header with the subscription request', () => {
   options?.beforeSubscribe(request)
 
   expect(request.headers.get('X-XSRF-TOKEN')).toBe('abc')
+})
+
+test('says when the channel comes back, not when it first opens', () => {
+  vi.stubGlobal('EventSource', vi.fn())
+  const onReconnected = vi.fn()
+  connectRealtime('u1', vi.fn(), onReconnected)
+
+  options?.onSubscription()
+  expect(onReconnected).not.toHaveBeenCalled()
+
+  options?.onSubscription()
+  expect(onReconnected).toHaveBeenCalledTimes(1)
 })
 
 test('closes the stream and the subscription', () => {

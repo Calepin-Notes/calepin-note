@@ -7,6 +7,7 @@ import { useLocalDatabase } from '@/db/session'
 import { TEST_USER_ID } from '@/db/test_database'
 import { eventually, startTestLibrary } from '@/test/library'
 import { useAgentsStore } from './agents'
+import { useAuthStore } from './auth'
 import { useLibraryStore } from './library'
 import { useNavigationStore } from './navigation'
 import { useNotebooksStore } from './notebooks'
@@ -51,7 +52,7 @@ test('connects the user channel and closes it on stop', () => {
   const connection = vi.mocked(connectRealtime).mock.results[0]?.value as { close: () => void }
   agents.stop()
 
-  expect(connectRealtime).toHaveBeenCalledWith(TEST_USER_ID, expect.any(Function))
+  expect(connectRealtime).toHaveBeenCalledWith(TEST_USER_ID, expect.any(Function), expect.any(Function))
   expect(connection.close).toHaveBeenCalled()
 })
 
@@ -63,6 +64,28 @@ test('makes a note blink on a signal and asks the sync to pull', () => {
 
   expect(agents.isBlinking('n1')).toBe(true)
   expect(serverChanged).toHaveBeenCalled()
+})
+
+test('reads the theme of the account again when another device changed it, without a pull', () => {
+  const agents = useAgentsStore()
+  const refreshTheme = vi.spyOn(useAuthStore(), 'refreshTheme').mockResolvedValue()
+  const serverChanged = vi.spyOn(useSyncStore(), 'serverChanged')
+
+  agents.receive({ type: 'account_changed', origin: syncClientId })
+  expect(refreshTheme).not.toHaveBeenCalled()
+
+  agents.receive({ type: 'account_changed' })
+  expect(refreshTheme).toHaveBeenCalledTimes(1)
+  expect(serverChanged).not.toHaveBeenCalled()
+})
+
+test('reads it again when the channel comes back: a signal may have been missed', () => {
+  const refreshTheme = vi.spyOn(useAuthStore(), 'refreshTheme').mockResolvedValue()
+  useAgentsStore().start(TEST_USER_ID)
+
+  vi.mocked(connectRealtime).mock.calls[0]?.[2]?.()
+
+  expect(refreshTheme).toHaveBeenCalledTimes(1)
 })
 
 test('stops blinking after the blink duration', () => {

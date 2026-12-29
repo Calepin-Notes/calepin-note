@@ -4,6 +4,7 @@ import EmailChangeService from '#services/email_change_service'
 import UserTokenService from '#services/user_token_service'
 import type UserSessions from '#services/user_sessions'
 import { fakeMailer } from '#tests/utils/http'
+import { RecordingRealtime } from '#tests/utils/realtime'
 import EmailChangeMail from '#mails/email_change_mail'
 
 /** Records the users whose other sessions were asked to close. */
@@ -27,13 +28,18 @@ export class FakeUserSessions {
 
 /**
  * `AccountService` outside an HTTP request: real tokens and e-mail change,
- * fake sessions (they need the request's session store).
+ * fake sessions (they need the request's session store), signals recorded.
  */
-export function makeAccountService(): { service: AccountService; sessions: FakeUserSessions } {
+export function makeAccountService(): {
+  service: AccountService
+  sessions: FakeUserSessions
+  realtime: RecordingRealtime
+} {
   const sessions = new FakeUserSessions()
   const emailChange = new EmailChangeService(new UserTokenService())
-  const service = new AccountService(emailChange, sessions as unknown as UserSessions)
-  return { service, sessions }
+  const realtime = new RecordingRealtime()
+  const service = new AccountService(emailChange, sessions as unknown as UserSessions, realtime)
+  return { service, sessions, realtime }
 }
 
 /** Token of the last e-mail change link sent (functional tests). */

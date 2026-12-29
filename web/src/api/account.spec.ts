@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { accountApi } from './account'
+import { syncClientId } from './sync'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -9,7 +10,14 @@ test('updates the time zone and returns the profile', async () => {
   vi.stubGlobal('fetch', fetch)
 
   expect(await accountApi.update({ timeZone: 'Europe/Paris' })).toEqual(user)
-  expect(fetch).toHaveBeenCalledWith('/api/account', expect.objectContaining({ method: 'PATCH' }))
+  // The tab names itself: it ignores the signal of its own change.
+  expect(fetch).toHaveBeenCalledWith(
+    '/api/account',
+    expect.objectContaining({
+      method: 'PATCH',
+      headers: expect.objectContaining({ 'X-Sync-Client': syncClientId }) as unknown,
+    })
+  )
 })
 
 test('confirms an e-mail change with the token of its link', async () => {
