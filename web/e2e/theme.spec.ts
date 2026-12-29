@@ -301,4 +301,61 @@ test.describe('for the account', () => {
     expect(await pageBackground(other)).toBe(rgb(solarizedLightColors.page))
     await context.close()
   })
+
+  /** The live updates channel is open: what is signalled from now on arrives. */
+  const subscribed = (page: Page) =>
+    page.waitForResponse((response) => response.url().includes('/__transmit/subscribe') && response.ok())
+
+  test('a theme picked on a device shows on the other open ones without a reload, light or dark staying their own', async ({
+    page,
+    browser,
+  }) => {
+    const fresh = await signUp(page, 'theme-live')
+    const context = await browser.newContext()
+    const other = await context.newPage()
+    const listening = subscribed(other)
+    await signIn(other, fresh, { goto: true })
+    await listening
+    await openAppearanceSettings(other)
+    await appearance(other).getByText('Dark', { exact: true }).click()
+    await expect(other.locator('html')).toHaveAttribute('data-theme', 'dark')
+
+    await openAppearanceSettings(page)
+    await appearance(page).getByText('Solarized', { exact: true }).click()
+
+    await expect(other.locator('html')).toHaveAttribute('data-theme', 'solarized-dark')
+    await expect(appearance(other).getByRole('radio', { name: 'Solarized' })).toBeChecked()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'solarized-light')
+
+    // And the other way round, kept after a reload.
+    await appearance(other).getByText('Nord', { exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord-light')
+    await page.reload()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord-light')
+    await context.close()
+  })
+
+  test('a theme picked in a tab shows in the other tabs, recorded once, even without live updates', async ({
+    page,
+  }) => {
+    await signUp(page, 'theme-tabs')
+    const tab = await page.context().newPage()
+    await tab.route('**/__transmit/**', (route) => route.abort())
+    await tab.goto('/')
+    await expect(tab.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
+    const recordings: string[] = []
+    page.context().on('request', (request) => {
+      if (request.url().endsWith('/api/account')) recordings.push(request.postData() ?? '')
+    })
+    await openAppearanceSettings(page)
+    const recorded = page.waitForResponse(
+      (response) => response.url().endsWith('/api/account') && response.ok()
+    )
+
+    await appearance(page).getByText('Gruvbox', { exact: true }).click()
+
+    await expect(tab.locator('html')).toHaveAttribute('data-theme', 'gruvbox-light')
+    await recorded
+    expect(recordings).toEqual([JSON.stringify({ theme: 'gruvbox' })])
+  })
 })

@@ -7,9 +7,11 @@ import {
   activityEntries,
   blinkingNotes,
   connectedAgents,
+  isOwnSignal,
   notesToBlink,
   pullsOnSignal,
 } from '@/helpers/agent_activity'
+import { useAuthStore } from './auth'
 import { useLibraryStore } from './library'
 import { useNavigationStore } from './navigation'
 import { useNotesStore } from './notes'
@@ -32,6 +34,7 @@ export const useAgentsStore = defineStore('agents', () => {
   const notes = useNotesStore()
   const navigation = useNavigationStore()
   const sync = useSyncStore()
+  const auth = useAuthStore()
 
   const now = ref(Date.now())
   const blinkEnds = shallowRef(new Map<string, number>())
@@ -67,6 +70,7 @@ export const useAgentsStore = defineStore('agents', () => {
       signalledAgents.value = new Set([...signalledAgents.value, message.token_name])
       if (message.note_id) blink([message.note_id])
     }
+    if (message.type === 'account_changed' && !isOwnSignal(message, syncClientId)) void auth.refreshTheme()
     if (pullsOnSignal(message, syncClientId)) sync.serverChanged()
   }
 
@@ -93,7 +97,7 @@ export const useAgentsStore = defineStore('agents', () => {
   function start(userId: string): void {
     stop()
     seenActivity = new Set(library.agentActivity.map((row) => row.id))
-    connection = connectRealtime(userId, receive)
+    connection = connectRealtime(userId, receive, () => void auth.refreshTheme())
     ticker = setInterval(() => (now.value = Date.now()), tickMs)
   }
 

@@ -16,7 +16,9 @@ export function useStoredRef<T>(key: MaybeRefOrGetter<string>, parse: (raw: stri
   watch(
     state,
     (value) => {
-      localStorage.setItem(toValue(key), JSON.stringify(value))
+      const stored = JSON.stringify(value)
+      // Already there when another tab wrote it: writing it back could undo a newer value.
+      if (localStorage.getItem(toValue(key)) !== stored) localStorage.setItem(toValue(key), stored)
     },
     { deep: true }
   )

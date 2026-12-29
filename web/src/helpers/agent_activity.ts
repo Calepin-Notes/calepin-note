@@ -85,13 +85,18 @@ export function blinkingNotes(ends: ReadonlyMap<string, number>, now: number): S
   return new Set([...ends].filter(([, end]) => end > now).map(([noteId]) => noteId))
 }
 
+/** Whether a signal was caused by this tab, which already has what it announces. */
+export function isOwnSignal(message: RealtimeMessage, ownClientId: string): boolean {
+  return message.type !== 'agent_activity' && message.origin === ownClientId
+}
+
 /**
  * Whether a real-time signal should make this tab pull: every signal but
  * the `changed` its own push caused (`origin` is its sync client id), the
  * cycle of that push pulling right after it anyway.
  */
 export function pullsOnSignal(message: RealtimeMessage, ownClientId: string): boolean {
-  return !(message.type === 'changed' && message.origin === ownClientId)
+  return message.type !== 'account_changed' && !isOwnSignal(message, ownClientId)
 }
 
 /** An MCP token as the first-launch assistant remembers the one it created. */

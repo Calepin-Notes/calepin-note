@@ -38,7 +38,7 @@ import {
   writePendingAccountUpdate,
   type AccountPreferences,
 } from '@/helpers/account_update'
-import { themeFamilyToRecord } from '@/helpers/theme'
+import { parseThemeFamily, themeFamilyStorageKey, themeFamilyToRecord } from '@/helpers/theme'
 import { useTheme } from '@/composables/useTheme'
 import { defaultThemeFamily, type ThemeFamily } from '@calepin/shared/brand'
 
@@ -125,9 +125,15 @@ export const useAuthStore = defineStore('auth', () => {
   /**
    * The cached profile is shared by the tabs; its `storage` event tells
    * this tab that the session it shows is gone. The user is forgotten in
-   * memory only: the storage now holds the other tab's profile.
+   * memory only: the storage now holds the other tab's profile. A color
+   * theme picked in another tab shows here too (issue #130).
    */
   function onStorage(event: StorageEvent): void {
+    if (event.key === themeFamilyStorageKey && event.newValue !== null) {
+      // The value now, not the event's: a newer one may already be there.
+      adoptTheme(parseThemeFamily(localStorage.getItem(themeFamilyStorageKey)))
+      return
+    }
     if (!isSessionChangeElsewhere(user.value?.id ?? null, event)) return
     user.value = null
     sessionChangedElsewhere.value += 1
@@ -249,6 +255,55 @@ export const useAuthStore = defineStore('auth', () => {
       setLocale(profile.locale)
     } catch {
       // Unreachable now: the next load answers the account's profile.
+    }
+  }
+
+  /**
+   * Shows a color theme the account already has, or that another tab is
+   * recording: it becomes the profile's first, so that the watch below has
+   * nothing to send back.
+   */
+  function adoptTheme(family: ThemeFamily): void {
+    if (user.value && themeFamilyToRecord(user.value.theme, family)) {
+      user.value = { ...user.value, theme: family }
+    }
+    theme.setFamily(family)
+  }
+
+  let themeRefresh: Promise<void> | null = null
+  /** The account's theme changed since it was last asked for. */
+  let themeOutdated = false
+
+  /**
+   * Another device changed the color theme (issue #130): takes the one of
+   * the account, without a page load. One request at a time, so that an
+   * older answer never comes after a newer one.
+   */
+  function refreshTheme(): Promise<void> {
+    themeOutdated = true
+    themeRefresh ??= readAccountTheme().finally(() => {
+      themeRefresh = null
+    })
+    return themeRefresh
+  }
+
+  async function readAccountTheme(): Promise<void> {
+    while (themeOutdated) {
+      themeOutdated = false
+      // What is on its way may answer a profile older than the change.
+      await sessionCheck
+      await recording
+      const shown = user.value
+      if (!shown) return
+      const profile = await authApi.me().catch(() => null)
+      if (profile?.id !== shown.id || user.value?.id !== shown.id) return
+      // Changed here meanwhile: the answer may be older than that change.
+      if (user.value !== shown) themeOutdated = true
+      // A choice of this device still to send wins; it then reaches the others.
+      else if (!readPendingAccountUpdate(localStorage, shown.id).theme) {
+        adoptTheme(profile.theme ?? defaultThemeFamily)
+        writeCachedUser(localStorage, user.value)
+      }
     }
   }
 
@@ -577,5 +632,6 @@ export const useAuthStore = defineStore('auth', () => {
     completeOnboarding,
     recordSeenVersion,
     recordPreferences,
+    refreshTheme,
   }
 })

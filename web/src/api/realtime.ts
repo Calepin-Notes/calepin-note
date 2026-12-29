@@ -53,11 +53,13 @@ export function transportEventSource(url: string | URL): EventSource {
  * unsubscribe POSTs carry the CSRF header. Best effort: a failure only
  * means the app keeps its periodic pulls. In the desktop app the stream and
  * the POSTs go through the native transport (`api_fetch` command): an
- * `EventSource` cannot leave through it.
+ * `EventSource` cannot leave through it. `onReconnected` runs each time the
+ * channel is subscribed to again: what was sent meanwhile is lost.
  */
 export function connectRealtime(
   userId: string,
-  onMessage: (message: RealtimeMessage) => void
+  onMessage: (message: RealtimeMessage) => void,
+  onReconnected: () => void = () => undefined
 ): RealtimeConnection {
   // Compared in place with a literal (DESKTOP_MODE), as in transport.ts.
   const desktop = import.meta.env.MODE === 'desktop'
@@ -66,12 +68,17 @@ export function connectRealtime(
   const withCsrf = (request: Request) => {
     for (const [name, value] of Object.entries(csrfHeaders())) request.headers.set(name, value)
   }
+  let subscribed = false
   const transmit = new Transmit({
     baseUrl: serverOrigin(),
     // crypto.randomUUID needs a secure context; UUID v7 works everywhere.
     uidGenerator: newId,
     beforeSubscribe: withCsrf,
     beforeUnsubscribe: withCsrf,
+    onSubscription: () => {
+      if (subscribed) onReconnected()
+      subscribed = true
+    },
     ...(desktop ? { eventSourceFactory: transportEventSource, httpClientFactory: transportHttpClient } : {}),
   })
   const subscription = transmit.subscription(userChannel(userId))
