@@ -62,7 +62,9 @@ export function renderMailText(content: MailContent): string {
  * 2px line border, the logo (its text when images are blocked), pill button in
  * accent-strong (accessible with page text) with its address in plain under it.
  * The first paragraph is the preview text of the inbox. Light only: the
- * `color-scheme` asks clients not to recolor it in dark mode.
+ * `color-scheme` asks clients not to recolor it in dark mode. The card is the
+ * main landmark, for clients that show the e-mail as a document of its own: a
+ * role on the `div`, because `<main>` is not laid out by every client.
  */
 export function renderMailHtml(content: MailContent, chrome: MailChrome): string {
   const paragraphs = content.paragraphs
@@ -78,7 +80,7 @@ export function renderMailHtml(content: MailContent, chrome: MailChrome): string
 <style>:root{color-scheme:light only;supported-color-schemes:light only}</style></head>
 <body style="margin:0;padding:40px 16px;background:${colors.page};color:${colors.ink};font-family:${escapeHtml(fontStacks.body)};font-size:16px">
 <div style="display:none;max-height:0;overflow:hidden" aria-hidden="true">${escapeHtml(content.paragraphs[0] ?? '')}${previewFiller}</div>
-<div style="max-width:520px;margin:0 auto;background:#ffffff;border:2px solid ${colors.line};border-radius:24px;padding:32px">
+<div role="main" style="max-width:520px;margin:0 auto;background:#ffffff;border:2px solid ${colors.line};border-radius:24px;padding:32px">
 <p style="margin:0 0 24px"><img src="${escapeHtml(chrome.logoUrl)}" alt="${escapeHtml(brand.name)}" width="${logoSize.width}" height="${logoSize.height}" style="display:block;border:0;color:${colors.ink};font-family:${escapeHtml(fontStacks.display)};font-weight:900;font-size:20px;line-height:${logoSize.height}px"></p>
 <h1 style="margin:0 0 16px;font-family:${escapeHtml(fontStacks.display)};font-weight:800;font-size:24px">${escapeHtml(content.heading)}</h1>
 ${paragraphs}
