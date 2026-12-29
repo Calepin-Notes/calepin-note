@@ -1,8 +1,10 @@
 import { computed, nextTick, onScopeDispose, ref, shallowRef, watch, type Ref } from 'vue'
-import { findMatches, stepMatch } from '@/helpers/text_search'
+import { matchRanges, textBlocks } from '@/helpers/preview_text'
+import { stepMatch } from '@/helpers/text_search'
 
 /**
- * Find in the preview, code blocks included (SPEC §8.3). Matches are shown
+ * Find in the preview, code blocks included (SPEC §8.3); a phrase cut by
+ * formatting is one match (see `preview_text.ts`). Matches are shown
  * with the CSS Custom Highlight API, which leaves the rendered HTML alone;
  * browsers without it still count and scroll to matches. The terms of the
  * note list's search (SPEC §8.5) are marked too, and fill the find field
@@ -11,30 +13,6 @@ import { findMatches, stepMatch } from '@/helpers/text_search'
 const allName = 'preview-search'
 const currentName = 'preview-search-current'
 const termsName = 'note-search'
-
-/** KaTeX's MathML copy is for screen readers only: matches there would be invisible. */
-const hiddenText = '.katex-mathml'
-
-function textNodes(root: HTMLElement): Text[] {
-  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-    acceptNode: (node) =>
-      node.parentElement?.closest(hiddenText) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
-  })
-  const nodes: Text[] = []
-  for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node as Text)
-  return nodes
-}
-
-function rangesFor(root: HTMLElement, query: string): Range[] {
-  return textNodes(root).flatMap((node) =>
-    findMatches(node.data, query).map(({ start, end }) => {
-      const range = document.createRange()
-      range.setStart(node, start)
-      range.setEnd(node, end)
-      return range
-    })
-  )
-}
 
 const highlights = () => (typeof CSS !== 'undefined' && 'highlights' in CSS ? CSS.highlights : null)
 
@@ -64,7 +42,8 @@ export function usePreviewSearch(
   /** Finds the matches again; scrolls to the current one only when the search itself changed. */
   async function refresh(scroll: boolean): Promise<void> {
     await nextTick()
-    ranges.value = open.value && root.value && query.value ? rangesFor(root.value, query.value) : []
+    ranges.value =
+      open.value && root.value && query.value ? matchRanges(textBlocks(root.value), query.value) : []
     current.value =
       ranges.value.length > 0 ? Math.min(Math.max(current.value, 0), ranges.value.length - 1) : -1
     if (scroll) reveal()
@@ -76,8 +55,9 @@ export function usePreviewSearch(
     await nextTick()
     const registry = highlights()
     if (!registry) return
-    const element = root.value
-    const termRanges = element ? terms.value.flatMap((term) => rangesFor(element, term)) : []
+    // The note is read once for all the terms, and not at all without a search.
+    const blocks = root.value && terms.value.length > 0 ? textBlocks(root.value) : []
+    const termRanges = terms.value.flatMap((term) => matchRanges(blocks, term))
     registry.set(termsName, new Highlight(...termRanges))
   }
 
