@@ -132,7 +132,7 @@ function showConflicts(): void {
     <button
       v-if="sync.conflictCount > 0"
       type="button"
-      class="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-2 rounded-control bg-warning-tint px-3 text-ui font-semibold text-ink transition-colors hover:bg-warning/25"
+      class="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-2 rounded-control bg-warning-tint px-3 text-sm font-semibold text-ink transition-colors hover:bg-warning/25"
       :aria-label="t('sync.indicator.showConflicts', { conflicts: conflictsText })"
       data-testid="sync-conflicts"
       @click="showConflicts"

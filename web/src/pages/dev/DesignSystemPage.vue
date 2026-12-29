@@ -99,18 +99,18 @@ const sampleTags = pastelTokens.map((color) =>
   <SkipLink />
   <main class="mx-auto flex max-w-4xl flex-col gap-10 p-6">
     <header class="flex items-center justify-between">
-      <h1 class="text-4xl font-extrabold">{{ t('design.title') }}</h1>
+      <h1 class="text-title-page">{{ t('design.title') }}</h1>
       <LocaleSwitcher />
     </header>
     <div class="flex items-center gap-6"><BrandLogo /><BrandLogo compact /></div>
 
     <section class="flex flex-col gap-2">
-      <h2 class="text-2xl font-extrabold">{{ t('design.skipLink') }}</h2>
+      <h2 class="text-title-section">{{ t('design.skipLink') }}</h2>
       <p class="text-sm text-ink-soft">{{ t('design.skipLinkHint') }}</p>
     </section>
 
     <section class="flex flex-col gap-4">
-      <h2 class="text-2xl font-extrabold">{{ t('design.colors') }}</h2>
+      <h2 class="text-title-section">{{ t('design.colors') }}</h2>
       <ul class="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <li v-for="token in themeTokens" :key="token" class="flex items-center gap-3">
           <span
@@ -120,7 +120,7 @@ const sampleTags = pastelTokens.map((color) =>
           <span class="font-mono text-xs">{{ token }}</span>
         </li>
       </ul>
-      <h3 class="font-semibold">{{ t('design.statuses') }}</h3>
+      <h3 class="text-title-group">{{ t('design.statuses') }}</h3>
       <p class="max-w-prose text-sm text-ink-soft">{{ t('design.statusesHint') }}</p>
       <ul class="flex flex-wrap gap-3">
         <li
@@ -138,7 +138,7 @@ const sampleTags = pastelTokens.map((color) =>
           {{ t(`design.statusRoles.${status}`) }}
         </li>
       </ul>
-      <h3 class="font-semibold">{{ t('design.noteAlerts') }}</h3>
+      <h3 class="text-title-group">{{ t('design.noteAlerts') }}</h3>
       <p class="max-w-prose text-sm text-ink-soft">{{ t('design.noteAlertsHint') }}</p>
       <div class="flex max-w-md flex-col gap-3">
         <div
@@ -151,7 +151,7 @@ const sampleTags = pastelTokens.map((color) =>
           <p class="font-mono text-xs">{{ token }}</p>
         </div>
       </div>
-      <h3 class="font-semibold">{{ t('design.codeColors') }}</h3>
+      <h3 class="text-title-group">{{ t('design.codeColors') }}</h3>
       <p class="max-w-prose text-sm text-ink-soft">{{ t('design.codeColorsHint') }}</p>
       <div class="code-block max-w-md" data-testid="design-code-colors">
         <pre><code><span v-for="role in codeRoles" :key="role" class="line"><span :class="`syntax-${role}`">{{ role }}</span></span></code></pre>
@@ -159,14 +159,24 @@ const sampleTags = pastelTokens.map((color) =>
       <AppearanceSection />
     </section>
 
+    <section class="flex flex-col gap-2" data-testid="design-text">
+      <h2 class="text-title-section">{{ t('design.text') }}</h2>
+      <p class="text-title-page font-display">{{ t('design.titlePage') }}</p>
+      <p class="text-title-screen font-display">{{ t('design.titleScreen') }}</p>
+      <p class="text-title-section font-display">{{ t('design.titleSection') }}</p>
+      <p class="text-title-group font-display">{{ t('design.titleGroup') }}</p>
+      <p class="text-sm">{{ t('design.textBody') }}</p>
+      <p class="text-xs text-ink-soft">{{ t('design.textSmall') }}</p>
+    </section>
+
     <section class="flex max-w-md flex-col gap-4">
-      <h2 class="text-2xl font-extrabold">{{ t('design.radioGroups') }}</h2>
+      <h2 class="text-title-section">{{ t('design.radioGroups') }}</h2>
       <BaseRadioGroup v-model="choice" :legend="t('design.sampleSelect')" :options="selectOptions" />
       <BaseRadioGroup v-model="choice" :legend="t('design.disabled')" :options="selectOptions" disabled />
     </section>
 
     <section class="flex flex-col gap-4">
-      <h2 class="text-2xl font-extrabold">{{ t('design.buttons') }}</h2>
+      <h2 class="text-title-section">{{ t('design.buttons') }}</h2>
       <div class="flex flex-wrap gap-3">
         <BaseButton>{{ t('design.primary') }}</BaseButton>
         <BaseButton variant="secondary">{{ t('design.secondary') }}</BaseButton>
@@ -179,7 +189,7 @@ const sampleTags = pastelTokens.map((color) =>
     </section>
 
     <section class="flex max-w-md flex-col gap-4">
-      <h2 class="text-2xl font-extrabold">{{ t('design.fields') }}</h2>
+      <h2 class="text-title-section">{{ t('design.fields') }}</h2>
       <BaseTextField v-model="sample" :label="t('design.sampleLabel')" :hint="t('design.sampleHint')" />
       <BaseTextField v-model="sample" :label="t('design.sampleLabel')" :error="t('design.sampleError')" />
       <BaseTextField
@@ -191,7 +201,7 @@ const sampleTags = pastelTokens.map((color) =>
     </section>
 
     <section class="flex max-w-md flex-col gap-4">
-      <h2 class="text-2xl font-extrabold">{{ t('design.selects') }}</h2>
+      <h2 class="text-title-section">{{ t('design.selects') }}</h2>
       <BaseSelect v-model="choice" :label="t('design.sampleSelect')" :options="selectOptions" />
       <BaseSelect v-model="choice" :label="t('design.disabled')" :options="selectOptions" disabled />
       <BaseSearchSelect v-model="choice" :label="t('design.searchSelect')" :options="selectOptions" />
@@ -213,7 +223,7 @@ const sampleTags = pastelTokens.map((color) =>
     </section>
 
     <section class="flex flex-col gap-4">
-      <h2 class="text-2xl font-extrabold">{{ t('design.iconButtons') }}</h2>
+      <h2 class="text-title-section">{{ t('design.iconButtons') }}</h2>
       <div class="flex items-center gap-3">
         <BaseIconButton :label="t('design.pin')" :pressed="pinned" @click="pinned = !pinned">
           <Pin class="size-4" aria-hidden="true" />
@@ -246,15 +256,15 @@ const sampleTags = pastelTokens.map((color) =>
     </section>
 
     <section class="flex flex-col gap-4">
-      <h2 class="text-2xl font-extrabold">{{ t('design.tiles') }}</h2>
+      <h2 class="text-title-section">{{ t('design.tiles') }}</h2>
       <div class="flex items-center gap-3">
         <PastelTile v-for="color in pastelTokens" :key="color" :color="color" />
       </div>
-      <h3 class="text-lg font-extrabold">{{ t('design.tags') }}</h3>
+      <h3 class="text-title-group">{{ t('design.tags') }}</h3>
       <div class="flex flex-wrap gap-2">
         <TagChip v-for="tag in sampleTags" :key="tag.id" :tag="tag" />
       </div>
-      <h3 class="text-lg font-extrabold">{{ t('design.status') }}</h3>
+      <h3 class="text-title-group">{{ t('design.status') }}</h3>
       <div class="flex flex-wrap gap-2">
         <NoteStatusBadge v-for="status in noteStatuses" :key="status" :status="status" />
         <ConflictBadge />
@@ -262,7 +272,7 @@ const sampleTags = pastelTokens.map((color) =>
     </section>
 
     <section class="flex flex-col gap-4">
-      <h2 class="text-2xl font-extrabold">{{ t('design.dialogs') }}</h2>
+      <h2 class="text-title-section">{{ t('design.dialogs') }}</h2>
       <div class="flex flex-wrap gap-3">
         <BaseButton variant="secondary" @click="dialogOpen = true">{{ t('design.openDialog') }}</BaseButton>
         <BaseButton variant="secondary" @click="wideDialogOpen = true">{{
@@ -288,7 +298,7 @@ const sampleTags = pastelTokens.map((color) =>
     </section>
 
     <section class="flex flex-col gap-4">
-      <h2 class="text-2xl font-extrabold">{{ t('design.emptyStates') }}</h2>
+      <h2 class="text-title-section">{{ t('design.emptyStates') }}</h2>
       <BaseEmptyState :text="t('design.emptyText')" />
       <BaseEmptyState :text="t('design.emptyText')" :hint="t('design.emptyHint')">
         <BaseButton>{{ t('design.emptyAction') }}</BaseButton>
@@ -299,7 +309,7 @@ const sampleTags = pastelTokens.map((color) =>
     </section>
 
     <section class="flex flex-col gap-4">
-      <h2 class="text-2xl font-extrabold">{{ t('design.notices') }}</h2>
+      <h2 class="text-title-section">{{ t('design.notices') }}</h2>
       <div>
         <BaseButton variant="secondary" @click="noticeShown = !noticeShown">{{
           t('design.toggleNotice')
@@ -313,7 +323,7 @@ const sampleTags = pastelTokens.map((color) =>
     </section>
 
     <section class="flex flex-col gap-4">
-      <h2 class="text-2xl font-extrabold">{{ t('design.cards') }}</h2>
+      <h2 class="text-title-section">{{ t('design.cards') }}</h2>
       <div class="grid gap-6 sm:grid-cols-2">
         <BaseCard>{{ t('design.cardBody') }}</BaseCard>
         <BaseCard selected>{{ t('design.cardBody') }}</BaseCard>
@@ -321,7 +331,7 @@ const sampleTags = pastelTokens.map((color) =>
     </section>
 
     <section class="flex flex-col gap-4">
-      <h2 class="text-2xl font-extrabold">{{ t('design.alerts') }}</h2>
+      <h2 class="text-title-section">{{ t('design.alerts') }}</h2>
       <BaseAlert>{{ t('design.info') }}</BaseAlert>
       <BaseAlert tone="error">{{ t('design.error') }}</BaseAlert>
       <BaseAlert dense>{{ t('design.info') }}</BaseAlert>

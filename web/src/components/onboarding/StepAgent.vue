@@ -28,7 +28,7 @@ const tokenName = computed(() => t('onboarding.agent.tokenName'))
 
 <template>
   <div class="flex flex-col gap-3" data-testid="onboarding-step-agent">
-    <p class="text-ui">
+    <p class="text-sm">
       {{ t('onboarding.agent.intro', { name: brand.name }) }}
       <GuideLink>{{ t('onboarding.agent.learnMore') }}</GuideLink>
     </p>
@@ -39,7 +39,7 @@ const tokenName = computed(() => t('onboarding.agent.tokenName'))
     >
       <p class="text-sm text-ink-soft">{{ t('onboarding.agent.shownOnce') }}</p>
       <McpConnectSnippets :secret="onboarding.agentToken.secret" />
-      <p role="status" class="flex items-center gap-2 text-ui font-semibold" data-testid="agent-connection">
+      <p role="status" class="flex items-center gap-2 text-sm font-semibold" data-testid="agent-connection">
         <template v-if="onboarding.agentConnected">
           <CircleCheck class="size-4 shrink-0 text-ink" aria-hidden="true" />
           {{ t('onboarding.agent.connected') }}

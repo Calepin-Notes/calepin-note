@@ -306,7 +306,7 @@ function choiceButton(view: EditorView, link: PastedLink, format: LinkFormat): H
 function buildChoice(view: EditorView, link: PastedLink): HTMLElement {
   const group = document.createElement('div')
   group.className =
-    'flex items-center gap-1 rounded-control border border-line bg-page p-1 text-ui text-ink shadow-float'
+    'flex items-center gap-1 rounded-control border border-line bg-page p-1 text-sm text-ink shadow-float'
   group.setAttribute('role', 'group')
   group.setAttribute('aria-label', view.state.facet(editorLabelsFacet)?.urlPaste.label ?? '')
   group.dataset.testid = 'url-paste'

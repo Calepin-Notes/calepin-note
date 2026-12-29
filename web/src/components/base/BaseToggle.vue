@@ -19,7 +19,7 @@ const id = useId()
 <template>
   <div class="flex flex-col gap-1">
     <label
-      class="inline-flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-ui text-ink"
+      class="inline-flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-2 text-sm text-ink"
       :class="{ 'cursor-not-allowed opacity-60': props.disabled }"
     >
       <input
