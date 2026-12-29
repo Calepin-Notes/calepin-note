@@ -10,7 +10,13 @@ import { ApiError } from '@/api/errors'
 import { sharesApi } from '@/api/shares'
 import { i18n, setLocale } from '@/i18n'
 import { testI18n } from '@/test/i18n'
+import { loadMath } from '@/markdown/math'
 import SharedNotePage from './SharedNotePage.vue'
+// The body is loaded on demand: loaded here before the first test, which
+// would pay for it within its own wait on a busy machine (issue #406).
+import '@/components/share/SharedNoteBody.vue'
+
+await loadMath()
 
 vi.mock('@/markdown/highlighter', () => ({
   cachedHighlight: vi.fn(() => null),
