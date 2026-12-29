@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { violations } from './axe'
 import { signUp } from './session'
 
 /**
@@ -29,6 +30,16 @@ test('on a phone, the text of the guides fits the screen and their tables scroll
     )
     expect(overflowing).toEqual([])
   }
+
+  // The long lines of code scroll in place too, from the keyboard.
+  expect(await violations(page)).toEqual([])
+  const wide = await guides
+    .locator('pre')
+    .evaluateAll((blocks) => blocks.findIndex((block) => block.scrollWidth > block.clientWidth))
+  const code = guides.locator('pre').nth(wide)
+  await code.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect.poll(() => code.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0)
 
   // The tables of the guides fit once their cells wrap: one long word makes this one wider than the screen.
   const table = guides.getByRole('table').first()
