@@ -14,6 +14,7 @@
     "sampleError": "Message d'erreur",
     "cards": "Cartes",
     "cardBody": "Une carte blanche avec une bordure de 1 px.",
+    "sectionHint": "Une carte avec un titre, le bloc dont les pages sont faites.",
     "radioGroups": "Choix exclusifs",
     "colors": "Couleurs",
     "statuses": "Statuts",

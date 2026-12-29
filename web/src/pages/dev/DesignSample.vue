@@ -19,6 +19,7 @@ import BaseNoticeButton from '@/components/base/BaseNoticeButton.vue'
 import BaseProgress from '@/components/base/BaseProgress.vue'
 import BaseRadioGroup from '@/components/base/BaseRadioGroup.vue'
 import BaseSearchField from '@/components/base/BaseSearchField.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseTextArea from '@/components/base/BaseTextArea.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
@@ -104,6 +105,9 @@ const options = [
   <div v-else class="flex flex-col gap-3">
     <BaseCard>{{ t('design.cardBody') }}</BaseCard>
     <BaseCard selected>{{ t('design.cardBody') }}</BaseCard>
+    <BaseSection :title="t('design.cards')" :description="t('design.sectionHint')">
+      <p>{{ t('design.cardBody') }}</p>
+    </BaseSection>
     <BaseEmptyState :text="t('design.emptyText')" :hint="t('design.emptyHint')" />
   </div>
 </template>

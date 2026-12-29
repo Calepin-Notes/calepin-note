@@ -40,6 +40,21 @@ test.group('Sync rate limits', (group) => {
     pull.assertStatus(429)
   })
 
+  test('a refused sync request says when to come back', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    await exhaustLimiterForTestClient({
+      name: 'sync_ip',
+      limit: apiRateLimits.syncPerIp,
+    })
+
+    const response = await pullAs(client, user)
+
+    const seconds = Number(response.header('retry-after'))
+    assert.isTrue(Number.isInteger(seconds))
+    assert.isAbove(seconds, 0)
+    assert.isAtMost(seconds, 60)
+  })
+
   test('the IP limit leaves other addresses alone', async ({ client }) => {
     const user = await UserFactory.create()
     await exhaustLimiter({

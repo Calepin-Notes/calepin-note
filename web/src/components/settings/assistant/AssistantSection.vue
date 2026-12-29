@@ -16,7 +16,7 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import BaseToggle from '@/components/base/BaseToggle.vue'
-import SettingsSection from '../SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 import AssistantPrompts from './AssistantPrompts.vue'
 
 /**
@@ -53,7 +53,7 @@ const status = computed(() => {
 </script>
 
 <template>
-  <SettingsSection :title="t('assistant.settings.title')" :description="t('assistant.settings.description')">
+  <BaseSection :title="t('assistant.settings.title')" :description="t('assistant.settings.description')">
     <div class="flex flex-col gap-4" data-testid="assistant-section">
       <BaseToggle
         :model-value="assistant.settings.enabled"
@@ -119,5 +119,5 @@ const status = computed(() => {
       </p>
       <AssistantPrompts v-if="assistant.settings.enabled" />
     </div>
-  </SettingsSection>
+  </BaseSection>
 </template>

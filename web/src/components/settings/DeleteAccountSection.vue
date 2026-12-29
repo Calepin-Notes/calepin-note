@@ -18,7 +18,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import TwoFactorCodeField from '@/components/auth/TwoFactorCodeField.vue'
-import SettingsSection from './SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 
 /**
  * « Supprimer le compte » (SPEC §9): an explicit two-step confirmation (what
@@ -85,7 +85,7 @@ async function confirmDeletion() {
 </script>
 
 <template>
-  <SettingsSection
+  <BaseSection
     :title="t('accountDeletion.section.title')"
     :description="t('accountDeletion.section.description')"
   >
@@ -155,5 +155,5 @@ async function confirmDeletion() {
         </BaseButton>
       </template>
     </BaseDialog>
-  </SettingsSection>
+  </BaseSection>
 </template>

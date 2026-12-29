@@ -8,6 +8,7 @@ import {
   isRefusedBatch,
   isRetryable,
   pullsAfterPushFailure,
+  requestedWait,
   type SyncProblem,
 } from '@/helpers/sync_errors'
 import { backoffDelay, delayAfterCycle, syncTimings } from '@/helpers/sync_timing'
@@ -77,8 +78,9 @@ export interface SyncEngineOptions {
  * Background sync of one user's local database (SPEC §6,
  * docs/sync-protocol.md "Cycle"): push the outbox, then pull until
  * `has_more` is false. One cycle at a time across tabs; retried with
- * exponential backoff; stopped by an expired session or another account's
- * session (outbox kept) until the next `start()`.
+ * exponential backoff, or after the wait a 429 asks for; stopped by an
+ * expired session or another account's session (outbox kept) until the next
+ * `start()`.
  */
 export class SyncEngine {
   private status: SyncStatus = { syncing: false, problem: null, lastSyncedAt: null }
@@ -95,6 +97,8 @@ export class SyncEngine {
   /** A trigger fired during a cycle: run again right after it. */
   private rerun = false
   private current: Promise<CycleOutcome> | null = null
+  /** Longest wait the server asked for during the cycle (429), in ms; 0: none. */
+  private askedWaitMs = 0
   private readonly triggers: SyncTriggers
 
   constructor(private readonly options: SyncEngineOptions) {
@@ -166,6 +170,7 @@ export class SyncEngine {
   private async lockedCycle(): Promise<CycleOutcome> {
     if (this.halted || this.stopped) return 'stopped'
     this.setStatus({ syncing: true })
+    this.askedWaitMs = 0
     try {
       const outcome = await withExclusiveLock(this.lockName, () => this.cycle(), this.options.locks)
       return this.succeeded(outcome.acquired ? 'synced' : 'busy')
@@ -177,6 +182,7 @@ export class SyncEngine {
 
   private succeeded(outcome: 'synced' | 'busy'): CycleOutcome {
     this.failures = 0
+    if (outcome === 'synced') this.triggers.release()
     const lastSyncedAt = outcome === 'synced' ? this.now() : this.status.lastSyncedAt
     this.setStatus({ syncing: false, problem: null, lastSyncedAt })
     const delay = delayAfterCycle(outcome, this.rerun)
@@ -195,7 +201,8 @@ export class SyncEngine {
       return 'failed'
     }
     this.failures += 1
-    this.triggers.reschedule(backoffDelay(this.failures))
+    if (this.askedWaitMs > 0) this.triggers.hold(this.askedWaitMs)
+    this.triggers.reschedule(this.askedWaitMs || backoffDelay(this.failures))
     return 'failed'
   }
 
@@ -268,9 +275,17 @@ export class SyncEngine {
     await markInitialPullDone(db)
   }
 
-  /** A network call, given up as soon as the engine is stopped. */
+  /**
+   * A network call, given up as soon as the engine is stopped. The wait a
+   * 429 asks for is noted here: a pull failing after a refused push must
+   * not make the engine forget it.
+   */
   private async request<T>(call: () => Promise<T>): Promise<T> {
-    const response = await Promise.race([call(), this.stopSignal.fired])
+    const answer = call().catch((error: unknown) => {
+      this.askedWaitMs = Math.max(this.askedWaitMs, requestedWait(error))
+      throw error
+    })
+    const response = await Promise.race([answer, this.stopSignal.fired])
     if (this.stopped || response === stopped) throw new SyncStoppedError()
     return response as T
   }

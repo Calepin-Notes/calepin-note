@@ -5,7 +5,7 @@ import { useAgentGuide } from '@/composables/useAgentGuide'
 import type { GuideId } from '@/onboarding/guides'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import SettingsSection from '@/components/settings/SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 
 interface Props {
   guide: GuideId
@@ -37,7 +37,7 @@ watch(
 
 <template>
   <div class="min-w-0">
-    <SettingsSection
+    <BaseSection
       :title="guide.title.value || t('help.guide.title')"
       :description="t(`help.guide.descriptions.${props.guide}`)"
     >
@@ -60,6 +60,6 @@ watch(
         v-html="guide.html.value"
       />
       <!-- eslint-enable vue/no-v-html -->
-    </SettingsSection>
+    </BaseSection>
   </div>
 </template>

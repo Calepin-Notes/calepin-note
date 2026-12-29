@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, useTemplateRef } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { activityLevels, type DayKey } from '@calepin/shared'
+import { activityLevels, shiftDay, type DayKey } from '@calepin/shared'
 import { useDateFormat } from '@/composables/useDateFormat'
+import { useScreen } from '@/composables/useScreen'
 import {
   dayIso,
+  hasDay,
   heatmapLevels,
   monthGroups,
   moveInHeatmap,
@@ -13,13 +15,16 @@ import {
   type ActivityStatsDay,
   type HeatmapPosition,
 } from '@/helpers/activity_stats'
+import HeatmapDayStepper from './HeatmapDayStepper.vue'
 
 /**
  * The 52-week activity grid (SPEC §8.4): a table with one column per week
  * and one row per weekday, announced as a grid. Every day names its date
  * and both counts for screen readers; one day at a time is a tab stop and
  * the arrow keys move between days. The day under the pointer or the focus
- * is spelled out under the grid, so nothing is told by colour alone.
+ * is spelled out under the grid, so nothing is told by colour alone. On a
+ * touch screen a day is always chosen, and two 44px buttons step through
+ * the days: larger squares would leave only a few weeks on a phone.
  */
 interface Props {
   weeks: readonly ActivityStatsDay[][]
@@ -33,6 +38,7 @@ const minLabelledSpan = 3
 const props = defineProps<Props>()
 const { t } = useI18n()
 const dates = useDateFormat()
+const { coarsePointer } = useScreen()
 const scroller = useTemplateRef<HTMLElement>('scroller')
 
 const levels = computed(() => heatmapLevels(props.weeks, props.series))
@@ -66,13 +72,19 @@ const rows = computed(() =>
 )
 
 /** The day that is the tab stop: today until the arrow keys or a click move it. */
-const chosen = ref<HeatmapPosition | null>(null)
+const chosen = ref<DayKey | null>(null)
+const tabStopDay = computed(() => chosen.value ?? props.today)
 const tabStop = computed(
-  () => chosen.value ?? positionOfDay(props.weeks, props.today) ?? { week: 0, weekday: 0 }
+  () =>
+    positionOfDay(props.weeks, tabStopDay.value) ??
+    positionOfDay(props.weeks, props.today) ?? { week: 0, weekday: 0 }
 )
 const hovered = ref<HeatmapPosition | null>(null)
 const focused = ref(false)
-const shown = computed(() => hovered.value ?? (focused.value ? tabStop.value : null))
+const shown = computed(() => {
+  if (coarsePointer.value) return tabStop.value
+  return hovered.value ?? (focused.value ? tabStop.value : null)
+})
 const detail = computed(() => (shown.value ? dayLabels.value[shown.value.week]?.[shown.value.weekday] : null))
 
 function isTabStop(week: number, weekday: number): boolean {
@@ -83,9 +95,20 @@ async function onKeydown(event: KeyboardEvent): Promise<void> {
   const next = moveInHeatmap(props.weeks, tabStop.value, event.key)
   if (!next) return
   event.preventDefault()
-  chosen.value = next
+  chosen.value = props.weeks[next.week]?.[next.weekday]?.day ?? null
   await nextTick()
-  scroller.value?.querySelector<HTMLElement>('td[tabindex="0"]')?.focus()
+  tabStopCell()?.focus()
+}
+
+function tabStopCell(): HTMLElement | null {
+  return scroller.value?.querySelector<HTMLElement>('td[tabindex="0"]') ?? null
+}
+
+/** Touch: the day before or after, scrolled into view inside the grid. */
+async function step(days: -1 | 1): Promise<void> {
+  chosen.value = shiftDay(tabStopDay.value, days)
+  await nextTick()
+  tabStopCell()?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
 }
 
 // Phone: the grid is wider than its box and scrolls; the latest weeks show first.
@@ -96,7 +119,11 @@ onMounted(() => {
 
 <template>
   <div class="flex min-w-0 flex-col gap-2">
-    <div ref="scroller" class="relative overflow-x-auto pb-1" data-testid="activity-heatmap-scroller">
+    <div
+      ref="scroller"
+      class="relative scroll-pr-1.5 scroll-pl-12 overflow-x-auto pr-1 pb-1"
+      data-testid="activity-heatmap-scroller"
+    >
       <table
         role="grid"
         class="w-max border-separate border-spacing-0.5"
@@ -146,8 +173,9 @@ onMounted(() => {
                 :data-level="levels[index]?.[row.weekday]"
                 :data-day="week[row.weekday]?.day"
                 :tabindex="isTabStop(index, row.weekday) ? 0 : -1"
+                :data-shown="(coarsePointer && isTabStop(index, row.weekday)) || undefined"
                 @mouseenter="hovered = { week: index, weekday: row.weekday }"
-                @click="chosen = { week: index, weekday: row.weekday }"
+                @click="chosen = week[row.weekday]?.day ?? null"
               >
                 <span class="sr-only">{{ dayLabels[index]?.[row.weekday] }}</span>
               </td>
@@ -157,7 +185,15 @@ onMounted(() => {
       </table>
     </div>
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-ink-soft">
-      <p class="min-h-4" aria-hidden="true" data-testid="activity-heatmap-detail">
+      <HeatmapDayStepper
+        v-if="coarsePointer"
+        :previous="hasDay(props.weeks, shiftDay(tabStopDay, -1))"
+        :next="hasDay(props.weeks, shiftDay(tabStopDay, 1))"
+        @step="step"
+      >
+        {{ detail }}
+      </HeatmapDayStepper>
+      <p v-else class="min-h-4" aria-hidden="true" data-testid="activity-heatmap-detail">
         {{ detail ?? t('stats.heatmap.hint') }}
       </p>
       <p class="flex items-center gap-1" aria-hidden="true" data-testid="activity-heatmap-legend">

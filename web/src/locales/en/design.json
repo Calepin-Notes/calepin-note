@@ -14,6 +14,7 @@
     "sampleError": "Error message",
     "cards": "Cards",
     "cardBody": "A white card with a 1 px outline border.",
+    "sectionHint": "A titled card, the block pages are made of.",
     "radioGroups": "Radio groups",
     "colors": "Colors",
     "statuses": "Statuses",

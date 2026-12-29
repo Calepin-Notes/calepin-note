@@ -121,3 +121,26 @@ test('keeps what the user typed in the find field', async () => {
   expect(search.query.value).toBe('mine')
   scope.stop()
 })
+
+test('a phrase cut by formatting is one step of the search', async () => {
+  const root = document.createElement('div')
+  root.innerHTML = '<p>launch <strong>party</strong> then launch party</p><p>launch</p><p>party</p>'
+  const scope = effectScope()
+  const search = scope.run(() => usePreviewSearch(ref(root), ref('')))
+  if (!search) throw new Error('no scope')
+  const scrolled = vi.fn()
+  HTMLElement.prototype.scrollIntoView = scrolled
+
+  search.open.value = true
+  search.query.value = 'launch party'
+  await settle()
+
+  expect(search.count.value).toBe(2)
+  expect(search.current.value).toBe(0)
+  expect(scrolled.mock.contexts.at(-1)).toBe(root.querySelector('p'))
+  search.next()
+  expect(search.current.value).toBe(1)
+  search.next()
+  expect(search.current.value).toBe(0)
+  scope.stop()
+})

@@ -31,6 +31,11 @@ export function dayIso(day: DayKey): string {
   return `${day}T12:00:00`
 }
 
+/** Time left before the next calendar day of the device, whatever the length of today. */
+export function msUntilNextDay(now: Date): number {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime() - now.getTime()
+}
+
 /** Oldest instant the task check cache keeps: the history window before `now`. */
 export function taskChecksCutoff(now: Date): string {
   return new Date(now.getTime() - activityHistoryDays * 86_400_000).toISOString()
@@ -172,6 +177,11 @@ export function moveInHeatmap(
   if (isDay(target)) return target
   const earlier = { ...target, week: target.week - 1 }
   return key === 'End' && isDay(earlier) ? earlier : from
+}
+
+/** Whether the grid holds a day the user can point at (a future day only fills the last week). */
+export function hasDay(weeks: readonly ActivityStatsDay[][], day: DayKey): boolean {
+  return weeks.some((days) => days.some((candidate) => candidate.day === day && !candidate.future))
 }
 
 /** Position of a day in the grid, or `null` when it is not shown. */

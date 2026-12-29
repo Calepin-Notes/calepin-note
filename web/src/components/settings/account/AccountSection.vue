@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import { useOnline } from '@/composables/useOnline'
 import BaseAlert from '@/components/base/BaseAlert.vue'
-import SettingsSection from '../SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 import EmailChangeForm from './EmailChangeForm.vue'
 import LanguageField from './LanguageField.vue'
 import PasswordChangeForm from './PasswordChangeForm.vue'
@@ -17,7 +17,7 @@ const online = useOnline()
 </script>
 
 <template>
-  <SettingsSection :title="t('settings.account.title')" :description="t('settings.account.description')">
+  <BaseSection :title="t('settings.account.title')" :description="t('settings.account.description')">
     <div class="flex flex-col gap-6" data-testid="account-section">
       <LanguageField />
       <BaseAlert v-if="!online">{{ t('settings.account.offline') }}</BaseAlert>
@@ -26,5 +26,5 @@ const online = useOnline()
         <PasswordChangeForm />
       </template>
     </div>
-  </SettingsSection>
+  </BaseSection>
 </template>

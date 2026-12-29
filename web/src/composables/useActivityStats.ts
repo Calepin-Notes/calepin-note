@@ -1,18 +1,20 @@
-import { computed, onBeforeUnmount, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { defaultLocale, isLocale } from '@calepin/shared'
 import { activityStats, notesByDay, statsNotice, tasksByDay, weekStartOf } from '@/helpers/activity_stats'
 import { useLibraryStore } from '@/stores/library'
 import { useStatsStore } from '@/stores/stats'
+import { useLocalMidnight } from './useLocalMidnight'
 
 /**
  * The activity statistics as the page shows them (SPEC §8.4). Notes created
  * are counted from the local library: every stored note that is not
  * permanently deleted, the ones in the trash included (they were created
  * all the same). Tasks checked come from the stats store (local cache,
- * refreshed once when the page opens). Weeks start on the first day of the
- * week of the app's language. "Today" is read again each time the page
- * becomes visible: a tab left open overnight shows the new day.
+ * refreshed when the page opens and after each sync that brought or sent
+ * changes of notes, as the server counts the tasks from them). Weeks start
+ * on the first day of the week of the app's language. "Today" follows the
+ * local midnight: a tab left open overnight shows the new day.
  */
 export function useActivityStats() {
   const { locale } = useI18n()
@@ -33,15 +35,14 @@ export function useActivityStats() {
   const isEmpty = computed(() => stats.value.notesCreated + stats.value.tasksChecked === 0)
   const notice = computed(() => statsNotice(store.remote, store.fetchedAt !== null))
 
-  function onVisibilityChange(): void {
-    if (document.visibilityState === 'visible') store.refreshToday()
-  }
+  /** Moves when the server's version of a note changes here: pushed and accepted, or pulled. */
+  const syncedNotes = computed(() => library.notes.reduce((last, note) => Math.max(last, note.sync_seq), 0))
 
-  onMounted(() => {
-    document.addEventListener('visibilitychange', onVisibilityChange)
-    void store.load()
+  useLocalMidnight(store.refreshToday)
+  onMounted(() => void store.load())
+  watch(syncedNotes, () => {
+    if (library.ready) void store.reload()
   })
-  onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisibilityChange))
 
   return {
     stats,

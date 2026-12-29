@@ -6,7 +6,7 @@ import { useUserFilesStore } from '@/stores/user_files'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseToggle from '@/components/base/BaseToggle.vue'
-import SettingsSection from '../SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 
 /**
  * « Fichiers personnalisés » (SPEC §8.10, issue #209, desktop app only):
@@ -44,7 +44,7 @@ function reload() {
 </script>
 
 <template>
-  <SettingsSection
+  <BaseSection
     v-if="userFiles.available"
     :title="t('settings.userFiles.title')"
     :description="t('settings.userFiles.description')"
@@ -84,5 +84,5 @@ function reload() {
       </div>
       <p class="text-sm text-ink-soft">{{ t('settings.userFiles.wayOut') }}</p>
     </div>
-  </SettingsSection>
+  </BaseSection>
 </template>

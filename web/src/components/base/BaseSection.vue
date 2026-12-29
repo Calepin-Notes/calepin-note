@@ -2,6 +2,7 @@
 import { useId } from 'vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 
+/** Titled card, named by its heading: the block that settings, help and activity pages are made of. */
 interface Props {
   title: string
   description?: string
