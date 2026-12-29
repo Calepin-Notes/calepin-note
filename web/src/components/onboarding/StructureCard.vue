@@ -50,7 +50,7 @@ const notebooks = computed(() => notebookNames(props.pack.notebooks))
       />
       <component :is="props.icon" class="mt-0.5 size-5 shrink-0 text-ink" aria-hidden="true" />
       <span class="flex min-w-0 flex-col">
-        <span class="text-ui font-semibold text-ink">{{ props.title }}</span>
+        <span class="text-sm font-semibold text-ink">{{ props.title }}</span>
         <span :id="descriptionId" class="text-sm text-ink-soft">{{ props.description }}</span>
       </span>
     </label>

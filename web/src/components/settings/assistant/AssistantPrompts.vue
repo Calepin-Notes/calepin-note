@@ -31,7 +31,7 @@ function save(): void {
 
 <template>
   <div class="flex flex-col gap-2" data-testid="assistant-prompts">
-    <h3 class="text-sm font-semibold text-ink">{{ t('assistant.settings.prompts.title') }}</h3>
+    <h3 class="text-title-group text-ink">{{ t('assistant.settings.prompts.title') }}</h3>
     <p class="text-sm text-ink-soft">{{ t('assistant.settings.prompts.description') }}</p>
     <p v-if="assistant.prompts.length === 0" class="text-sm text-ink-soft">
       {{ t('assistant.settings.prompts.empty') }}
