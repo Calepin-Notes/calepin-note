@@ -10,7 +10,7 @@ import { useWhatsNewStore } from '@/stores/whats_new'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import HelpGuide from '@/components/help/HelpGuide.vue'
-import SettingsSection from '@/components/settings/SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 
 /**
  * Help (SPEC §8.9): opens the first-launch assistant or the tour again,
@@ -69,7 +69,7 @@ onMounted(goToAskedGuide)
   >
     <AppPageHeader :title="t('help.title')" :back-label="t('help.backToNotes')" />
     <div class="flex max-w-3xl flex-col gap-3">
-      <SettingsSection :title="t('help.start.title')" :description="t('help.start.description')">
+      <BaseSection :title="t('help.start.title')" :description="t('help.start.description')">
         <div class="flex flex-wrap gap-2">
           <BaseButton data-testid="help-relaunch" @click="relaunchAssistant">
             {{ t('help.start.relaunch') }}
@@ -78,14 +78,14 @@ onMounted(goToAskedGuide)
             {{ t('help.start.restartTour') }}
           </BaseButton>
         </div>
-      </SettingsSection>
-      <SettingsSection :title="t('whatsNew.title')" :description="t('whatsNew.help.description')">
+      </BaseSection>
+      <BaseSection :title="t('whatsNew.title')" :description="t('whatsNew.help.description')">
         <div>
           <BaseButton variant="secondary" data-testid="help-whats-new" @click="whatsNew.show()">
             {{ t('whatsNew.help.open') }}
           </BaseButton>
         </div>
-      </SettingsSection>
+      </BaseSection>
       <HelpGuide
         v-for="id in guideIds"
         :id="guideAnchors[id]"

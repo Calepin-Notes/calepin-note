@@ -7,7 +7,7 @@ import { useFormSubmit } from '@/composables/useFormSubmit'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
-import SettingsSection from '../SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 import TokenCreateDialog from './TokenCreateDialog.vue'
 import TokenRow from './TokenRow.vue'
 
@@ -39,7 +39,7 @@ onMounted(load)
 </script>
 
 <template>
-  <SettingsSection :title="t('settings.agents.title')" :description="t('settings.agents.description')">
+  <BaseSection :title="t('settings.agents.title')" :description="t('settings.agents.description')">
     <div class="flex flex-col gap-3" data-testid="agents-section">
       <BaseAlert v-if="errorKey" tone="error">{{ t(errorKey) }}</BaseAlert>
       <p v-if="state === 'loading'" class="text-sm text-ink-soft">{{ t('common.loading') }}</p>
@@ -70,5 +70,5 @@ onMounted(load)
       :cancel-label="t('notes.confirm.cancel')"
       @confirm="confirmRevoke"
     />
-  </SettingsSection>
+  </BaseSection>
 </template>

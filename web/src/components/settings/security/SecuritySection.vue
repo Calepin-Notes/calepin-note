@@ -7,7 +7,7 @@ import { useOnline } from '@/composables/useOnline'
 import { useTwoFactorSettings } from '@/composables/useTwoFactorSettings'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import SettingsSection from '../SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 import TwoFactorProtectedDialog from './TwoFactorProtectedDialog.vue'
 import TwoFactorSetupDialog from './TwoFactorSetupDialog.vue'
 
@@ -31,7 +31,7 @@ async function turnOff(input: TwoFactorProtectedInput): Promise<null> {
 </script>
 
 <template>
-  <SettingsSection :title="t('settings.security.title')" :description="t('settings.security.description')">
+  <BaseSection :title="t('settings.security.title')" :description="t('settings.security.description')">
     <div class="flex flex-col gap-3" data-testid="security-section">
       <h3 class="text-title-group text-ink">{{ t('settings.security.twoFactor.title') }}</h3>
       <p class="text-sm text-ink-soft">{{ t('settings.security.twoFactor.explanation') }}</p>
@@ -69,5 +69,5 @@ async function turnOff(input: TwoFactorProtectedInput): Promise<null> {
       :submit-label="t('settings.security.disable.submit')"
       :action="turnOff"
     />
-  </SettingsSection>
+  </BaseSection>
 </template>

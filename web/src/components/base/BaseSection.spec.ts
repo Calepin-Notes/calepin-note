@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
-import SettingsSection from './SettingsSection.vue'
+import BaseSection from './BaseSection.vue'
 
 test('renders a section labelled by its heading, with its description and content', () => {
-  const wrapper = mount(SettingsSection, {
+  const wrapper = mount(BaseSection, {
     props: { title: 'Storage', description: 'Where notes live' },
     slots: { default: '<p>Body</p>' },
   })
@@ -16,7 +16,7 @@ test('renders a section labelled by its heading, with its description and conten
 })
 
 test('omits the description when there is none', () => {
-  const wrapper = mount(SettingsSection, { props: { title: 'Storage' } })
+  const wrapper = mount(BaseSection, { props: { title: 'Storage' } })
 
   expect(wrapper.findAll('p')).toHaveLength(0)
 })

@@ -11,7 +11,7 @@ import { useLibraryStore } from '@/stores/library'
 import { useNotebooksStore } from '@/stores/notebooks'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import GuideLink from '@/components/onboarding/GuideLink.vue'
-import SettingsSection from '../SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 import CopyableValue from './CopyableValue.vue'
 
 /**
@@ -74,7 +74,7 @@ const snippet = computed(() =>
 </script>
 
 <template>
-  <SettingsSection
+  <BaseSection
     :title="t('settings.agents.rules.title')"
     :description="t('settings.agents.rules.description')"
   >
@@ -98,5 +98,5 @@ const snippet = computed(() =>
         <GuideLink guide="context">{{ t('settings.agents.rules.guide') }}</GuideLink>
       </p>
     </div>
-  </SettingsSection>
+  </BaseSection>
 </template>

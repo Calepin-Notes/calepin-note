@@ -27,7 +27,9 @@
       "tasks": "no task checked | {n} task checked | {n} tasks checked",
       "less": "Less",
       "more": "More",
-      "hint": "Point at a day, or move with the arrow keys, to see its details."
+      "hint": "Point at a day, or move with the arrow keys, to see its details.",
+      "previousDay": "Previous day",
+      "nextDay": "Next day"
     },
     "notice": {
       "needsConnection": "Tasks checked are worked out by the server: connect once to load them. Notes created are counted on this device and already shown.",

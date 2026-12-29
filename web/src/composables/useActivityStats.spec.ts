@@ -158,3 +158,49 @@ test('reads today again when the page becomes visible, and no longer once unmoun
   document.dispatchEvent(new Event('visibilitychange'))
   expect(store.today).toBe('2020-01-01')
 })
+
+/** Fake clock for the day and its timer only: the database keeps its own. */
+function clockAt(...date: [number, number, number, number, number, number]) {
+  vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+  vi.setSystemTime(new Date(...date))
+}
+
+// Regression (issue #127): a page left on screen kept yesterday's grid and streak.
+test('the page left on screen turns to the new day at local midnight, night after night', async () => {
+  const { result, wrapper } = withSetup(() => useActivityStats())
+  await eventually(() => expect(result.loading.value).toBe(false))
+  wrapper.unmount()
+  clockAt(2026, 11, 31, 23, 59, 50)
+  const night = withSetup(() => useActivityStats())
+  expect(night.result.today.value).toBe('2026-12-31')
+
+  vi.advanceTimersByTime(9_000)
+  expect(night.result.today.value).toBe('2026-12-31')
+  vi.advanceTimersByTime(1_000)
+  expect(night.result.today.value).toBe('2027-01-01')
+  expect(night.result.stats.value.weeks.flat().some((day) => day.day === '2027-01-01' && !day.future)).toBe(
+    true
+  )
+  vi.advanceTimersByTime(24 * 3_600_000)
+  expect(night.result.today.value).toBe('2027-01-02')
+
+  night.wrapper.unmount()
+  vi.advanceTimersByTime(24 * 3_600_000)
+  expect(useStatsStore().today).toBe('2027-01-02')
+  vi.useRealTimers()
+})
+
+// Issue #127: the tasks are counted by the server, from the notes it receives.
+test('refreshes when a sync changed the notes, not for a change still on the device', async () => {
+  const note = await useNotesStore().create(inboxId)
+  const reload = vi.spyOn(useStatsStore(), 'reload').mockResolvedValue()
+  await setup()
+
+  await useNotesStore().update(note.id, { title: 'Still here only' })
+  await flushPromises()
+  expect(reload).not.toHaveBeenCalled()
+
+  // What an accepted push or a pull writes.
+  await useLocalDatabase().notes.update(note.id, { sync_seq: 42 })
+  await eventually(() => expect(reload).toHaveBeenCalledTimes(1))
+})

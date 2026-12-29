@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 import { signUp } from './session'
+import { expectPushed } from './synced'
 
 /**
  * Activity statistics (SPEC §8.4): notes created are counted on the device,
@@ -147,6 +148,33 @@ test('a new account sees an empty grid, and the real server answers', async ({ p
   await expect(notice(page)).toContainText('Tasks checked updated')
 })
 
+// Issue #127: no fake here, the count goes note → sync → server → page.
+test('a task checked in a note is counted by the server, and a page left open follows the sync', async ({
+  page,
+  context,
+}) => {
+  await signUp(page, 'stats')
+  await createNote(page, 'Groceries', '- [ ] Milk\n- [ ] Bread')
+  await expectPushed(page)
+  // Another window of the same browser, left on the statistics.
+  const statistics = await context.newPage()
+  await statistics.goto('/stats')
+  await expect(notice(statistics)).toContainText('Tasks checked updated')
+  await expect(stat(statistics, 'tasks')).toHaveText('0')
+
+  await panel(page)
+    .getByRole('button', { name: /^Preview only/ })
+    .click()
+  await panel(page).getByRole('checkbox').first().click()
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+  await expectPushed(page)
+
+  await expect(stat(statistics, 'tasks')).toHaveText('1', { timeout: 15_000 })
+  await expect(stat(statistics, 'current-streak')).toHaveText('1 day')
+  await openStats(page)
+  await expect(stat(page, 'tasks')).toHaveText('1')
+})
+
 test('is opened from the command palette', async ({ page }) => {
   await signUp(page, 'stats')
 
@@ -182,5 +210,52 @@ test.describe('phone', () => {
     const overflow = (element: Element) => element.scrollWidth - element.clientWidth
     expect(await page.evaluate(overflow, await page.evaluateHandle(() => document.documentElement))).toBe(0)
     expect(await page.getByTestId('stats-page').evaluate(overflow)).toBe(0)
+  })
+
+  test('a day is reached with a finger: tapped nearby, then stepped to with 44px buttons', async ({
+    page,
+  }) => {
+    await signUp(page, 'stats')
+    await page.route(taskChecks, (route) => route.fulfill({ json: fakeChecks() }))
+    await openStats(page)
+    const detail = page.getByTestId('activity-heatmap-detail')
+    await expect(detail).toHaveText(/: no note created, 2 tasks checked$/)
+
+    const previous = page.getByRole('button', { name: 'Previous day' })
+    const next = page.getByRole('button', { name: 'Next day' })
+    for (const button of [previous, next]) {
+      const box = await button.boundingBox()
+      expect(Math.min(box?.width ?? 0, box?.height ?? 0)).toBeGreaterThanOrEqual(44)
+    }
+    await expect(next).toBeDisabled()
+    await previous.tap()
+
+    await expect(detail).toHaveText(/: no note created, 1 task checked$/)
+    await expect(page.locator('td[data-shown]')).toBeInViewport()
+    await next.tap()
+    await expect(detail).toHaveText(/: no note created, 2 tasks checked$/)
+  })
+
+  test('the chosen day stays whole in view, next to the weekday column too', async ({ page }) => {
+    await signUp(page, 'stats')
+    await page.route(taskChecks, (route) => route.fulfill({ json: fakeChecks() }))
+    await openStats(page)
+    /** Room between the chosen square and what hides it: the weekday column, the right edge. */
+    const room = () =>
+      page.getByTestId('activity-heatmap-scroller').evaluate((scroller) => {
+        const cell = scroller.querySelector('td[data-shown]')?.getBoundingClientRect()
+        const weekdays = scroller.querySelector('tbody th')?.getBoundingClientRect()
+        if (!cell || !weekdays) return Number.NEGATIVE_INFINITY
+        return Math.min(cell.left - weekdays.right, scroller.getBoundingClientRect().right - cell.right)
+      })
+    /** The outline of the chosen day goes 3px beyond its square. */
+    const outline = 3
+    expect(await room()).toBeGreaterThanOrEqual(outline)
+
+    const previous = page.getByRole('button', { name: 'Previous day' })
+    for (let week = 0; week < 25; week += 1) {
+      for (let day = 0; day < 7; day += 1) await previous.tap()
+      expect(await room()).toBeGreaterThanOrEqual(outline)
+    }
   })
 })

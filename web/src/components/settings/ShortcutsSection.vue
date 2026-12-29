@@ -5,7 +5,7 @@ import { useAnchorScroll } from '@/composables/useAnchorScroll'
 import { useShortcutSettings } from '@/composables/useShortcutSettings'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
-import SettingsSection from './SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 import ShortcutRow from './ShortcutRow.vue'
 
 /**
@@ -22,7 +22,7 @@ useAnchorScroll('shortcuts', root)
 
 <template>
   <div id="shortcuts" ref="root" class="scroll-mt-4" data-testid="shortcuts-section">
-    <SettingsSection :title="t('shortcuts.title')" :description="t('shortcuts.description')">
+    <BaseSection :title="t('shortcuts.title')" :description="t('shortcuts.description')">
       <div class="flex flex-wrap items-end gap-3">
         <BaseTextField v-model="filter" class="min-w-0 flex-1" :label="t('shortcuts.filter')" />
         <BaseButton variant="secondary" @click="resetAll">{{ t('shortcuts.resetAll') }}</BaseButton>
@@ -45,6 +45,6 @@ useAnchorScroll('shortcuts', root)
           />
         </ul>
       </section>
-    </SettingsSection>
+    </BaseSection>
   </div>
 </template>

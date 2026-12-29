@@ -9,7 +9,7 @@ import { mainContentId } from '@/helpers/skip_link'
 import AppPageHeader from '@/components/app/AppPageHeader.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseRadioGroup from '@/components/base/BaseRadioGroup.vue'
-import SettingsSection from '@/components/settings/SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 import ActivityHeatmap from '@/components/stats/ActivityHeatmap.vue'
 import StatTile from '@/components/stats/StatTile.vue'
 
@@ -81,7 +81,7 @@ const noticeText = computed(() =>
           <Trophy class="size-4" aria-hidden="true" />
         </StatTile>
       </ul>
-      <SettingsSection :title="t('stats.heatmap.title')">
+      <BaseSection :title="t('stats.heatmap.title')">
         <p v-if="isEmpty" class="text-ink-soft" data-testid="stats-empty">{{ t('stats.empty') }}</p>
         <BaseRadioGroup
           v-model="series"
@@ -94,7 +94,7 @@ const noticeText = computed(() =>
         <p v-else-if="notice" class="text-xs text-ink-soft" role="status" data-testid="stats-notice">
           {{ noticeText }}
         </p>
-      </SettingsSection>
+      </BaseSection>
     </div>
   </main>
 </template>

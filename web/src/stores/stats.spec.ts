@@ -264,6 +264,32 @@ function heldTransport() {
   return { taskChecks, answer: (page: TaskChecksResponse | Error) => answers.shift()?.(page) }
 }
 
+test('a reload asked for during a refresh runs once after it, for what the server got meanwhile', async () => {
+  const stats = useStatsStore()
+  const transport = heldTransport()
+  const first = stats.load({ transport })
+  await vi.waitFor(() => expect(transport.taskChecks).toHaveBeenCalledTimes(1))
+
+  const reloads = [stats.reload({ transport }), stats.reload({ transport })]
+  transport.answer({ checks: [], next_since: recent(1), has_more: false })
+  await first
+  await vi.waitFor(() => expect(transport.taskChecks).toHaveBeenCalledTimes(2))
+  transport.answer({ checks: [check('late', 0)], next_since: recent(0), has_more: false })
+  await Promise.all(reloads)
+
+  expect(transport.taskChecks).toHaveBeenCalledTimes(2)
+  expect(stats.checks.map((row) => row.id)).toEqual(['late'])
+})
+
+test('a reload with nothing running starts at once', async () => {
+  const stats = useStatsStore()
+  const transport = transportOf({ checks: [check('a', 1)], next_since: recent(1), has_more: false })
+
+  await stats.reload({ transport })
+
+  expect(stats.remote).toBe('fresh')
+})
+
 const otherUserId = '0190c0de-0000-7000-8000-00000000000b'
 
 test('another account does not join the refresh of the previous one', async () => {

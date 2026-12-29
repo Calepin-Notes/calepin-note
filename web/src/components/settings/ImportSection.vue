@@ -12,7 +12,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import AppleNotesGuide from '@/components/import/AppleNotesGuide.vue'
 import ImportReport from '@/components/import/ImportReport.vue'
-import SettingsSection from './SettingsSection.vue'
+import BaseSection from '@/components/base/BaseSection.vue'
 
 /**
  * « Import » (SPEC §8.8): Markdown and HTML files, a folder whose
@@ -68,7 +68,7 @@ function pickExportedFolder(): void {
 </script>
 
 <template>
-  <SettingsSection :title="t('import.title')" :description="t('import.description')">
+  <BaseSection :title="t('import.title')" :description="t('import.description')">
     <div class="flex flex-col items-start gap-3" data-testid="import-section">
       <BaseSelect
         v-model="target"
@@ -166,5 +166,5 @@ function pickExportedFolder(): void {
       </p>
       <ImportReport />
     </div>
-  </SettingsSection>
+  </BaseSection>
 </template>

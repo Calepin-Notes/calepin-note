@@ -27,7 +27,9 @@
       "tasks": "aucune tâche cochée | {n} tâche cochée | {n} tâches cochées",
       "less": "Moins",
       "more": "Plus",
-      "hint": "Survolez un jour, ou déplacez-vous avec les flèches, pour voir son détail."
+      "hint": "Survolez un jour, ou déplacez-vous avec les flèches, pour voir son détail.",
+      "previousDay": "Jour précédent",
+      "nextDay": "Jour suivant"
     },
     "notice": {
       "needsConnection": "Les tâches cochées sont calculées par le serveur : connectez-vous une fois pour les charger. Les notes créées sont comptées sur cet appareil et déjà affichées.",
