@@ -1,11 +1,16 @@
 import { HighlightStyle, syntaxHighlighting } from '@codemirror/language'
 import { EditorView } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
+import { alertTokens } from '@calepin/shared/brand'
 import type { Extension } from '@codemirror/state'
 
-/** Left bar of an alert, as in the preview: half cocoa, a pastel alone is under 3:1 on the page. */
-const alertBar = (pastel: 'lavender' | 'mint' | 'sun') =>
-  `color-mix(in srgb, var(--color-${pastel}) 50%, var(--color-cocoa))`
+/** Left bar of each kind of alert, the color it has in the preview. */
+const alertBars = Object.fromEntries(
+  Object.entries(alertTokens).map(([kind, token]) => [
+    `.cm-alert-${kind}`,
+    { '--alert-bar': `var(--color-${token})` },
+  ])
+)
 
 /**
  * Editor look, from the design tokens (CSS variables), so a future theme
@@ -72,11 +77,7 @@ const editorTheme = EditorView.theme({
   '.cm-nowrap': { whiteSpace: 'pre' },
   '.cm-task-done': { textDecoration: 'line-through', color: 'var(--color-cocoa-soft)' },
   '.cm-alert': { borderLeft: '4px solid var(--alert-bar)', paddingLeft: '0.75rem' },
-  '.cm-alert-note': { '--alert-bar': alertBar('lavender') },
-  '.cm-alert-tip': { '--alert-bar': alertBar('mint') },
-  '.cm-alert-important': { '--alert-bar': alertBar('lavender') },
-  '.cm-alert-warning': { '--alert-bar': alertBar('sun') },
-  '.cm-alert-caution': { '--alert-bar': 'var(--color-coral)' },
+  ...alertBars,
   '.cm-code-copy': {
     marginLeft: '0.5rem',
     padding: '0.125rem',
