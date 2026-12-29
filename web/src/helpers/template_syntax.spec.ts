@@ -23,5 +23,12 @@ test('writes an example template that renders as documented', () => {
 })
 
 test('documents one token per placeholder', () => {
-  expect(templatePlaceholders.map(({ key }) => key)).toEqual(['date', 'time', 'datetime', 'pattern', 'title'])
+  expect(templatePlaceholders.map(({ key }) => key)).toEqual([
+    'date',
+    'time',
+    'datetime',
+    'pattern',
+    'title',
+    'escaped',
+  ])
 })
