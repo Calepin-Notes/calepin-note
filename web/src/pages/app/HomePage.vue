@@ -2,6 +2,7 @@
 import { computed, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterView, useRoute, useRouter } from 'vue-router'
+import { brand } from '@calepin/shared/brand'
 import { deleteLocalDatabase } from '@/db/session'
 import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
@@ -151,7 +152,10 @@ watch(
         @dismiss="bannerDismissed = true"
       />
     </div>
-    <LibraryLoadError v-if="libraryFailed" class="m-3" :pending="retrying" @retry="retry" />
+    <main v-if="libraryFailed" class="m-3">
+      <h1 class="sr-only">{{ brand.name }}</h1>
+      <LibraryLoadError :pending="retrying" @retry="retry" />
+    </main>
     <p v-else-if="!library.ready" class="m-3 text-ink-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />
     <SyncProblemAlert v-if="!presenting" @reconnect="reconnect" />

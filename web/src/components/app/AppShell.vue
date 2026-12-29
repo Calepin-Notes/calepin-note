@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { brand } from '@calepin/shared/brand'
 import { columnBounds } from '@/helpers/layout'
 import { allowsNewNotes } from '@/helpers/note_filters'
 import { mainContentColumn, mainContentId, type ShellColumn } from '@/helpers/skip_link'
@@ -67,10 +68,14 @@ const showsNewNote = computed(
 const showsWhatsNew = computed(
   () => !editor.focusMode && !navigation.selecting && !(isPhone.value && showsEditor.value)
 )
-/** Where the skip link lands: the id and a programmatic focus stop for that column only. */
-const mainColumn = computed(() => mainContentColumn(isPhone.value ? stack.pane.value : null, showsList.value))
+/** The page's `<main>`, where the skip link lands: that column only (issue #332). */
+const mainColumn = computed(() => mainContentColumn(isPhone.value ? stack.pane.value : null))
 const skipTarget = (column: ShellColumn) =>
   mainColumn.value === column ? { id: mainContentId, tabindex: -1 } : {}
+const landmark = (column: ShellColumn) => {
+  if (mainColumn.value === column) return 'main'
+  return column === 'sidebar' ? 'aside' : 'section'
+}
 
 /**
  * Distraction-free mode belongs to the editor: on a phone it ends as the
@@ -91,7 +96,8 @@ watch(
     class="flex min-h-0 min-w-0 flex-1 flex-col max-md:relative md:flex-row"
     :data-pane="isPhone ? stack.pane.value : null"
   >
-    <aside
+    <component
+      :is="landmark('sidebar')"
       v-if="showsSidebar"
       v-bind="skipTarget('sidebar')"
       class="flex min-h-0 shrink-0 flex-col bg-surface-muted px-2 py-2 max-md:flex-1 max-md:overflow-y-auto max-md:py-1 md:w-(--width)"
@@ -99,8 +105,10 @@ watch(
       data-testid="sidebar-column"
     >
       <SidebarHeader v-if="!isPhone" />
+      <!-- A phone's first step is the whole page: it is named after the app. -->
+      <h1 v-else class="sr-only">{{ brand.name }}</h1>
       <AppSidebar />
-    </aside>
+    </component>
     <ColumnResizer
       v-if="showsSidebar && !isPhone"
       :label="t('notes.layout.resizeSidebar')"
@@ -109,7 +117,8 @@ watch(
       :max="columnBounds.sidebar.max"
       @resize="layout.resize('sidebar', $event)"
     />
-    <section
+    <component
+      :is="landmark('list')"
       v-if="showsList"
       v-bind="skipTarget('list')"
       :aria-label="t('notes.list.label')"
@@ -124,7 +133,7 @@ watch(
           <FoldedSidebarControls v-if="!isPhone && !showsSidebar" />
         </template>
       </NoteList>
-    </section>
+    </component>
     <ColumnResizer
       v-if="showsList && !isPhone"
       :label="t('notes.layout.resizeList')"
@@ -133,7 +142,8 @@ watch(
       :max="columnBounds.list.max"
       @resize="layout.resize('list', $event)"
     />
-    <section
+    <component
+      :is="landmark('editor')"
       v-if="showsEditor"
       v-bind="skipTarget('editor')"
       :aria-label="t('notes.editor.label')"
@@ -147,7 +157,7 @@ watch(
           <FoldedSidebarControls v-if="!isPhone && !showsSidebar && !showsList" />
         </template>
       </NotePanel>
-    </section>
+    </component>
     <NewNoteFab v-if="showsNewNote" />
     <WhatsNewNotice v-if="showsWhatsNew" />
     <CommandPalette />

@@ -39,12 +39,11 @@ test('takes the focus only when it was lost', () => {
   expect(document.activeElement?.tagName).toBe('MAIN')
 })
 
-test('jumps to the step shown on a phone', () => {
-  expect(mainContentColumn('sidebar', false)).toBe('sidebar')
-  expect(mainContentColumn('editor', false)).toBe('editor')
+test('on a phone, the main content is the step shown', () => {
+  expect(mainContentColumn('sidebar')).toBe('sidebar')
+  expect(mainContentColumn('editor')).toBe('editor')
 })
 
-test('jumps past the sidebar to the list side by side, or to the editor without a list', () => {
-  expect(mainContentColumn(null, true)).toBe('list')
-  expect(mainContentColumn(null, false)).toBe('editor')
+test('side by side, the main content is the note', () => {
+  expect(mainContentColumn(null)).toBe('editor')
 })

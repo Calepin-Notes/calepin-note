@@ -20,18 +20,17 @@ const position = computed(() => ({ current: index.value + 1, total: total.value 
 </script>
 
 <template>
-  <div
-    class="fixed inset-0 z-50 flex flex-col bg-surface text-ink p-safe-edge"
-    role="region"
-    :aria-label="t('presentation.label', { title })"
-    data-testid="presentation"
-  >
-    <p v-if="note === undefined" class="m-auto text-ink-soft">{{ t('common.loading') }}</p>
-    <div v-else-if="note === null || total === 0" class="m-auto flex flex-col items-center gap-4">
-      <p class="text-ink-soft">{{ note === null ? t('presentation.missing') : t('presentation.empty') }}</p>
+  <div class="fixed inset-0 z-50 flex flex-col bg-surface text-ink p-safe-edge" data-testid="presentation">
+    <main v-if="note === undefined" class="m-auto">
+      <p class="text-ink-soft">{{ t('common.loading') }}</p>
+    </main>
+    <main v-else-if="note === null || total === 0" class="m-auto flex flex-col items-center gap-4">
+      <h1 class="text-ink-soft">{{ note === null ? t('presentation.missing') : t('presentation.empty') }}</h1>
       <BaseButton variant="secondary" @click="exit">{{ t('presentation.back') }}</BaseButton>
-    </div>
+    </main>
     <template v-else>
+      <!-- Outside `main`, whose changes are read out: the slides only. -->
+      <h1 class="sr-only">{{ t('presentation.label', { title }) }}</h1>
       <main
         class="flex min-h-0 flex-1 overflow-y-auto px-8 py-10 md:px-16"
         :aria-label="t('presentation.slide', position)"
