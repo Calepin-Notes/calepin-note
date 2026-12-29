@@ -249,6 +249,8 @@ test("another account's session stops the sync, keeps the changes and gets none 
   await problem.getByRole('button', { name: 'Sign in again' }).click()
   await expect(page).toHaveURL(/\/login/)
   await page.context().clearCookies()
+  // The reload brings the CSRF cookie of the new anonymous session.
+  await page.reload()
   await signIn(page, email)
   await expectPushed(page)
   const device = await openSignedIn(browser)
