@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
 import { useNotesStore } from '@/stores/notes'
@@ -52,6 +52,38 @@ test('Enter adds the typed tag', async () => {
 
   await eventually(() => expect(appliedNames()).toEqual(['fresh']))
   expect((input.element as HTMLInputElement).value).toBe('')
+})
+
+test('keeps what is typed while the previous tag is being saved', async () => {
+  const wrapper = mountWithStores(NoteTagEditor, { noteId })
+  const input = wrapper.get('[role="combobox"]')
+
+  await input.setValue('first')
+  await input.trigger('keydown', { key: 'Enter' })
+  expect((input.element as HTMLInputElement).value).toBe('')
+  await input.setValue('second')
+  await eventually(() => expect(appliedNames()).toEqual(['first']))
+  await input.trigger('keydown', { key: 'Enter' })
+
+  await eventually(() => expect(appliedNames()).toEqual(['first', 'second']))
+})
+
+test.each([
+  { typedMeanwhile: '', left: 'first' },
+  { typedMeanwhile: 'second', left: 'second' },
+])('leaves "$left" in the field when the tag could not be saved', async ({ typedMeanwhile, left }) => {
+  const wrapper = mountWithStores(NoteTagEditor, { noteId })
+  const input = wrapper.get('[role="combobox"]')
+  const onError = vi.fn()
+  wrapper.vm.$.appContext.config.errorHandler = onError
+  vi.spyOn(useTagsStore(), 'addToNotes').mockRejectedValue(new Error('disk full'))
+
+  await input.setValue('first')
+  void input.trigger('keydown', { key: 'Enter' })
+  if (typedMeanwhile) void input.setValue(typedMeanwhile)
+
+  await eventually(() => expect(onError).toHaveBeenCalled())
+  expect((input.element as HTMLInputElement).value).toBe(left)
 })
 
 test('ArrowDown then Enter adds the highlighted suggestion', async () => {
