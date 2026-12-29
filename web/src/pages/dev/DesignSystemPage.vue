@@ -151,7 +151,7 @@ const sampleTags = pastelTokens.map((color) =>
           <p class="font-mono text-xs">{{ token }}</p>
         </div>
       </div>
-      <h3 class="font-semibold">{{ t('design.codeColors') }}</h3>
+      <h3 class="text-title-group">{{ t('design.codeColors') }}</h3>
       <p class="max-w-prose text-sm text-ink-soft">{{ t('design.codeColorsHint') }}</p>
       <div class="code-block max-w-md" data-testid="design-code-colors">
         <pre><code><span v-for="role in codeRoles" :key="role" class="line"><span :class="`syntax-${role}`">{{ role }}</span></span></code></pre>
