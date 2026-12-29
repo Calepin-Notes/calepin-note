@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { onMounted, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Search, X } from 'lucide-vue-next'
 import { useSearchStore } from '@/stores/search'
-import BaseIconButton from '@/components/base/BaseIconButton.vue'
+import BaseSearchField from '@/components/base/BaseSearchField.vue'
 
 /**
  * Search field of the note list (SPEC §8.5): searches the current view;
@@ -11,13 +10,8 @@ import BaseIconButton from '@/components/base/BaseIconButton.vue'
  */
 const { t } = useI18n()
 const search = useSearchStore()
-const input = ref<HTMLInputElement | null>(null)
+const input = ref<InstanceType<typeof BaseSearchField> | null>(null)
 const hintId = useId()
-
-function clear(): void {
-  search.clear()
-  input.value?.focus()
-}
 
 function onEscape(event: KeyboardEvent): void {
   if (search.query === '') return
@@ -42,29 +36,16 @@ watch(() => search.focusPending, takeRequestedFocus, { flush: 'post' })
 </script>
 
 <template>
-  <div
-    role="search"
-    class="flex items-center gap-1 rounded-control border border-control bg-surface pl-2.5 outline-offset-1 outline-accent-strong has-[input:focus-visible]:outline-2"
-    data-testid="note-search"
-    data-tour="search"
-  >
-    <Search class="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
-    <input
+  <div role="search" data-testid="note-search" data-tour="search">
+    <BaseSearchField
       ref="input"
       v-model="search.query"
-      type="text"
-      enterkeyhint="search"
-      autocomplete="off"
-      spellcheck="false"
-      :aria-label="t('notes.search.label')"
-      :aria-describedby="hintId"
+      :label="t('notes.search.label')"
       :placeholder="t('notes.search.placeholder')"
-      class="min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
+      :clear-label="t('notes.search.clear')"
+      :aria-describedby="hintId"
       @keydown.esc="onEscape"
     />
     <span :id="hintId" class="sr-only">{{ t('notes.search.hint') }}</span>
-    <BaseIconButton v-if="search.query !== ''" :label="t('notes.search.clear')" @click="clear">
-      <X class="size-4" aria-hidden="true" />
-    </BaseIconButton>
   </div>
 </template>

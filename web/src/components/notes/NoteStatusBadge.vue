@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n'
 import type { NoteStatus } from '@calepin/shared'
 import { statusIcons, statusTones } from '@/helpers/note_status'
+import BaseBadge from '@/components/base/BaseBadge.vue'
 
 interface Props {
   status: NoteStatus
@@ -12,12 +13,12 @@ const { t } = useI18n()
 </script>
 
 <template>
-  <span
+  <BaseBadge
     v-if="props.status !== 'none'"
-    class="inline-flex items-center gap-1 rounded-pill px-1.5 font-mono text-xs text-ink"
+    tone="plain"
+    :icon="statusIcons[props.status]"
     :class="statusTones[props.status]"
   >
-    <component :is="statusIcons[props.status]" class="size-3" aria-hidden="true" />
     {{ t(`notes.status.${props.status}`) }}
-  </span>
+  </BaseBadge>
 </template>
