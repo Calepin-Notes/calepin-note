@@ -38,6 +38,8 @@ async function drawInPlace(figure: Element, drawDiagram: (source: string) => Pro
   const canvas = figure.querySelector('.diagram-canvas')
   const source = figure.querySelector('.diagram-source')?.textContent ?? ''
   if (!canvas) return
+  // Nothing moves the diagram in the exported file: its area is no tab stop there.
+  for (const name of ['tabindex', 'role', 'aria-label']) canvas.parentElement?.removeAttribute(name)
   try {
     canvas.innerHTML = await drawDiagram(source)
   } catch {

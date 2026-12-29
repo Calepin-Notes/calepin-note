@@ -64,6 +64,22 @@ test('follows a close by the browser (Escape) and restores the focus', async () 
   expect(document.activeElement).toBe(trigger)
 })
 
+// Regression (issue #142): after the tour of a wizard opened by itself, the focus was on `body`.
+test('without a trigger to go back to, the focus goes to the main content', async () => {
+  const main = document.createElement('main')
+  document.body.append(main)
+  const { open, dialog } = setup()
+  open.value = true
+  await flushPromises()
+  dialog.querySelector('input')?.focus()
+  ;(document.activeElement as HTMLElement).blur()
+
+  open.value = false
+  await nextTick()
+
+  expect(document.activeElement).toBe(main)
+})
+
 test('leaves the focus where the closing action put it', async () => {
   const { open, trigger, dialog } = setup()
   const elsewhere = document.createElement('button')

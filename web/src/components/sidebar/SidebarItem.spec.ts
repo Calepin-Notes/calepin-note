@@ -8,6 +8,8 @@ function mountItem(props: {
   count?: number | null
   active?: boolean
   treeIdPrefix?: string | null
+  rovingId?: string | null
+  tabbable?: boolean
 }) {
   return mount(SidebarItem, { props, global: { plugins: [testI18n()] } })
 }
@@ -59,4 +61,14 @@ test('in a tree, leaves the focus to the tree item and names its label and count
   expect(button.attributes('aria-current')).toBeUndefined()
   expect(wrapper.get('#row-label').text()).toBe('Work')
   expect(wrapper.get('#row-count').text()).toBe('2 notes')
+})
+
+test('in a list moved through with the arrows, carries its id and leaves the tab stop to another item', () => {
+  const props = { label: 'Work', rovingId: 'work' }
+
+  const [item, other] = [mountItem(props), mountItem({ ...props, tabbable: false })]
+
+  expect(item.get('button').attributes('data-roving-id')).toBe('work')
+  expect(item.get('button').attributes('tabindex')).toBeUndefined()
+  expect(other.get('button').attributes('tabindex')).toBe('-1')
 })

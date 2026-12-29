@@ -1,6 +1,7 @@
 import Dexie from 'dexie'
 import type { Note, NoteTag, Notebook, SyncEntity, SyncedEntityBase, Tag, Template } from '@calepin/shared'
 import { newId } from '@/helpers/clock'
+import type { NoteSummary } from '@/helpers/note_summary'
 import { outboxEntry } from '@/helpers/outbox'
 import type { ConflictEntry, LocalDatabase } from './database'
 
@@ -24,6 +25,8 @@ export interface WriteTransaction {
   get<E extends SyncEntity>(entity: E, id: string): Promise<EntityRecords[E] | undefined>
   getMany<E extends SyncEntity>(entity: E, ids: Iterable<string>): Promise<EntityRecords[E][]>
   all<E extends SyncEntity>(entity: E): Promise<EntityRecords[E][]>
+  /** Every live note without its body, which may be long (`note_summaries`). */
+  noteSummaries(): Promise<NoteSummary[]>
   /** Among `ids`, those of rows deleted for good (soft-deleted, kept for the sync). */
   deletedIds(entity: SyncEntity, ids: Iterable<string>): Promise<string[]>
   /** Live tag links of some notes or of some tags, read through the index. */
@@ -46,6 +49,7 @@ function transactionOf(db: LocalDatabase, onPut: () => void): WriteTransaction {
     },
     getMany: async (entity, ids) => (await table(entity).bulkGet([...ids])).filter(isLive),
     all: async (entity) => (await table(entity).toArray()).filter(isLive),
+    noteSummaries: async () => (await db.note_summaries.toArray()).filter(isLive),
     deletedIds: async (entity, ids) =>
       (await db.table<SyncedEntityBase, string>(entity).bulkGet([...ids])).flatMap((row) =>
         row && row.deleted_at !== null ? [row.id] : []
@@ -111,7 +115,16 @@ function notifyLocalWrite(): void {
  * transactions, across tabs too.
  */
 export async function runWrite<T>(db: LocalDatabase, work: (tx: WriteTransaction) => Promise<T>): Promise<T> {
-  const tables = [db.notebooks, db.notes, db.tags, db.note_tags, db.templates, db.outbox, db.conflicts]
+  const tables = [
+    db.notebooks,
+    db.notes,
+    db.note_summaries,
+    db.tags,
+    db.note_tags,
+    db.templates,
+    db.outbox,
+    db.conflicts,
+  ]
   let wrote = false
   const result = await db.transaction('rw', tables, () => work(transactionOf(db, () => (wrote = true))))
   if (wrote) notifyLocalWrite()

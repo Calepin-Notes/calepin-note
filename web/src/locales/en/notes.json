@@ -8,6 +8,7 @@
       "statuses": "Status",
       "tags": "Tags",
       "noTags": "No tags yet.",
+      "listHint": "Up and Down to browse",
       "newNotebook": "New notebook",
       "templates": "Templates",
       "searchNotebooks": "Search notebooks",
@@ -81,7 +82,7 @@
       "moveUp": "Move up",
       "moveDown": "Move down",
       "moved": "{name} moved to position {position} of {count}",
-      "treeHint": "Arrow keys to browse, Alt+Up or Alt+Down to reorder"
+      "treeHint": "Arrow keys to browse, letters to jump to a name, * to open every notebook of the level, Alt+Up or Alt+Down to reorder"
     },
     "tag": {
       "actions": "Actions for tag {name}",

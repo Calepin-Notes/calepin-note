@@ -1,9 +1,16 @@
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test'
 import { violations } from './axe'
-import { brand } from '@calepin/shared/brand'
+import { brand, codePalettes, themePalettes } from '@calepin/shared/brand'
 import { attachmentStatus, expectImageShown, pastePng } from './image'
+import { settledColors } from './contrast'
 import { signIn, signUp } from './session'
 import { cutWords } from './text_lines'
+
+/** `#RRGGBB` as the browser reports a computed color. */
+function rgb(hex: string): string {
+  const channels = [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16))
+  return `rgb(${channels.join(', ')})`
+}
 
 /**
  * Sharing a note by public link (SPEC §8.8): the owner creates and revokes
@@ -315,10 +322,6 @@ test('the public page opens in English, keeps the language chosen and can be ret
   await expect(visitor.getByText(/Last updated on/)).toBeVisible()
   await expect(visitor.locator('html')).toHaveAttribute('lang', 'en')
   await expect(visitor.locator('html')).toHaveAttribute('data-theme', 'dark')
-  // The code keeps the light colors of the reference identity (issue #129).
-  const block = publicBody(visitor).locator('.code-block')
-  await expect(block.locator('.syntax-keyword').first()).toBeVisible()
-  await expect(block).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   expect(await violations(visitor)).toEqual([])
 
   await visitor.getByLabel('Language').selectOption('fr')
@@ -330,6 +333,62 @@ test('the public page opens in English, keeps the language chosen and can be ret
     'href',
     `https://${brand.domain}/fr/`
   )
+  await context.close()
+})
+
+test('the code blocks of the public page follow the light or dark mode of the visitor, light on paper', async ({
+  browser,
+}) => {
+  const page = await openSignedIn(browser)
+  const code = [
+    '```ts',
+    '// a comment',
+    'export class Note {',
+    "  title: string = 'text'",
+    '  read(id: number) { return this.find(id, 42) }',
+    '}',
+    '```',
+    '',
+    '```diff',
+    '-old',
+    '+new',
+    '```',
+  ].join('\n')
+  await createNote(page, 'Shared code', `Text.\n\n${code}\n`)
+  const url = await share(page)
+  await page.context().close()
+
+  const context = await browser.newContext({ colorScheme: 'light' })
+  const visitor = await context.newPage()
+  await visitor.goto(url)
+  const block = publicBody(visitor).locator('.code-block').first()
+  const word = (role: string) => publicBody(visitor).locator(`.syntax-${role}`).first()
+  await expect(word('keyword')).toBeVisible()
+  await expect(word('inserted')).toBeVisible()
+
+  const expectCode = async (theme: 'light' | 'dark') => {
+    await settledColors(visitor)
+    await expect(block).toHaveCSS('background-color', rgb(themePalettes[theme].surface))
+    await expect(block.locator('pre')).toHaveCSS('color', rgb(themePalettes[theme].ink))
+    for (const role of ['keyword', 'string', 'constant', 'function', 'type', 'comment'] as const) {
+      await expect(word(role), role).toHaveCSS('color', rgb(codePalettes[theme][role]))
+    }
+    await expect(word('deleted')).toHaveCSS('color', rgb(themePalettes[theme].danger))
+    await expect(word('inserted')).toHaveCSS('color', rgb(themePalettes[theme].success))
+  }
+
+  await expectCode('light')
+  expect(await violations(visitor)).toEqual([])
+
+  // The page is open when the system goes dark: no new render.
+  await visitor.emulateMedia({ colorScheme: 'dark' })
+  await expect(visitor.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expectCode('dark')
+  // Every word at 4.5:1 on the block (axe, color contrast included).
+  expect(await violations(visitor)).toEqual([])
+
+  await visitor.emulateMedia({ media: 'print', colorScheme: 'dark' })
+  await expectCode('light')
   await context.close()
 })
 

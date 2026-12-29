@@ -28,3 +28,8 @@ test('does not touch prose edits far from lists', () => {
   const doc = 'text\n\n1. a\n1. b'
   expect(edit(doc, 0, 0, 'x')).toBe('xtext\n\n1. a\n1. b')
 })
+
+test('renumbers a list typed under a block whose code holds another fence', () => {
+  const doc = '`````\n~~~\n`````\n1. a\n2. b'
+  expect(edit(doc, 20, 20, '\n1. x')).toBe('`````\n~~~\n`````\n1. a\n2. x\n3. b')
+})

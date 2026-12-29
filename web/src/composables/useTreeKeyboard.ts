@@ -1,11 +1,13 @@
 import { computed, inject, ref, type ComputedRef, type InjectionKey, type Ref } from 'vue'
-import { readTreeRows, treeKeyAction, type TreeKeyAction } from '@/helpers/tree_navigation'
+import { rovingTabStop } from '@/helpers/roving_focus'
+import { readTreeRows, treeKeyAction, type TreeKeyAction, type TreeRow } from '@/helpers/tree_navigation'
+import { useTypeAhead } from './useTypeAhead'
 
 /**
  * Keyboard of a tree view (WAI-ARIA tree pattern) with a roving tabindex:
  * the tree is one tab stop, the arrows move between the visible rows
- * (`[role="treeitem"]` carrying `data-tree-id`), and the row actions are
- * left to the caller. Rows read their tab stop through `useTreeItemFocus`.
+ * (`[role="treeitem"]` carrying `data-tree-id` and `data-tree-name`),
+ * typing a name jumps to it, and the row actions are left to the caller. Rows read their tab stop through `useTreeItemFocus`.
  */
 export interface TreeKeyboardOptions {
   /** Ids of the visible rows, in order. */
@@ -30,11 +32,11 @@ const rowSelector = '[role="treeitem"]'
 export function useTreeKeyboard(root: Ref<HTMLElement | null>, options: TreeKeyboardOptions) {
   const focusedId = ref<string | null>(null)
 
-  const tabbableId = computed(() => {
-    const visible = options.visibleIds.value
-    const candidates = [focusedId.value, options.activeId.value]
-    return candidates.find((id) => id !== null && visible.includes(id)) ?? visible[0] ?? null
-  })
+  const typeAhead = useTypeAhead()
+
+  const tabbableId = computed(() =>
+    rovingTabStop(options.visibleIds.value, focusedId.value, options.activeId.value)
+  )
 
   function rowElements(): HTMLElement[] {
     return [...(root.value?.querySelectorAll<HTMLElement>(rowSelector) ?? [])]
@@ -62,6 +64,7 @@ export function useTreeKeyboard(root: Ref<HTMLElement | null>, options: TreeKeyb
     if (action.kind === 'move') return options.move(action.id, action.direction)
     if (action.kind === 'menu') return openMenu(rows[index])
     if (action.kind === 'select') return options.select(action.id)
+    if (action.kind === 'expandAll') return action.ids.forEach((id) => options.setExpanded(id, true))
     options.setExpanded(action.id, action.kind === 'expand')
   }
 
@@ -70,10 +73,24 @@ export function useTreeKeyboard(root: Ref<HTMLElement | null>, options: TreeKeyb
     const rows = rowElements()
     const index = rows.findIndex((row) => row === event.target)
     if (index < 0) return
-    const action = treeKeyAction(readTreeRows(rows), index, event)
-    if (!action) return
+    const treeRows = readTreeRows(rows)
+    const action = treeKeyAction(treeRows, index, event)
+    if (!action) return onType(event, treeRows, index)
     event.preventDefault()
     run(action, rows, index)
+  }
+
+  /**
+   * A letter that leads to a row is spent: the app's shortcuts on plain
+   * letters (`g a`, on the window) do not see it. Any other goes on to them.
+   */
+  function onType(event: KeyboardEvent, treeRows: readonly TreeRow[], index: number): void {
+    const names = treeRows.map(({ name }) => name)
+    const target = treeRows[typeAhead(event, names, index) ?? -1]
+    if (!target) return
+    event.preventDefault()
+    event.stopPropagation()
+    focusRow(target.id)
   }
 
   /** A row focused by a click or a tab keeps the tab stop. */

@@ -86,12 +86,12 @@ export function useVirtualNoteList({ scroller, ids, activeId, estimate }: Virtua
     }
   }
 
-  /** Arrow keys, Home and End on a row move to another row. */
+  /** Arrow keys, Home and End on a row move to another row; the arrows stop at the ends, as in the notebook tree. */
   function onKeydown(event: KeyboardEvent): void {
     const target = event.target instanceof HTMLElement ? event.target : null
     const row = target?.closest<HTMLElement>('[data-index]')
     if (!row) return
-    const next = nextFocusIndex(Number(row.dataset.index), ids.value.length, event.key, 'vertical')
+    const next = nextFocusIndex(Number(row.dataset.index), ids.value.length, event.key, 'vertical', 'stop')
     if (next === null) return
     event.preventDefault()
     void focusRow(next)

@@ -3,7 +3,7 @@ import type { Note, NoteStatus } from '@calepin/shared'
 import { useLibraryStore } from '@/stores/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
-import { useNotesStore } from '@/stores/notes'
+import { useNotesStore, type NewNote } from '@/stores/notes'
 import { useNoticesStore } from '@/stores/notices'
 import { useTagsStore } from '@/stores/tags'
 
@@ -23,28 +23,40 @@ export function useNoteActions() {
    * New note in the viewed notebook (otherwise the default notebook, or the
    * workspace's root when the default is outside the workspace), carrying
    * the viewed tag or status; `null` when the view allows no new note.
+   * The note is known at once; `stored` follows its write, `tagged` its tag too.
    */
-  async function createNoteInView(): Promise<Note | null> {
+  function beginNoteInView(): (NewNote & { tagged: Promise<void> }) | null {
     const view = navigation.view
     const notebookId = navigation.newNoteNotebook
     if (!notebookId) return null
-    const note = await notes.create(notebookId)
-    if (view.kind === 'status') await notes.setStatus([note.id], view.status)
-    if (view.kind === 'tag') {
-      const tag = tags.byId.get(view.id)
+    const { note, stored } = notes.begin(notebookId, view.kind === 'status' ? { status: view.status } : {})
+    const tag = view.kind === 'tag' ? tags.byId.get(view.id) : undefined
+    const addTag = async () => {
+      await stored
       if (tag) await tags.addToNotes([note.id], tag.name)
     }
-    return note
+    return { note, stored, tagged: addTag() }
+  }
+
+  /** New note from the current view, once it is written (see `beginNoteInView`). */
+  async function createNoteInView(): Promise<Note | null> {
+    const created = beginNoteInView()
+    await created?.tagged
+    return created?.note ?? null
   }
 
   /**
    * The "New note" button, its shortcut and the tray (SPEC §8.6): a blank
-   * note from the current view (see `createNoteInView`), opened at once.
+   * note from the current view (see `beginNoteInView`), opened at once: while
+   * it is being written, what is typed already goes to it, never to the note
+   * shown before (issue #409).
    * Templates are behind the button's arrow and Ctrl/Cmd+T.
    */
   async function createNote(): Promise<void> {
-    const note = await createNoteInView()
-    if (note) navigation.open(note.id)
+    const created = beginNoteInView()
+    if (!created) return
+    navigation.openNew(created.note, created.stored)
+    await created.tagged
   }
 
   /**

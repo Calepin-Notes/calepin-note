@@ -12,6 +12,7 @@ const labels: PreviewLabels = {
   zoomOut: 'Zoom out',
   resetZoom: 'Reset',
   fullscreen: 'Full screen',
+  diagram: 'Diagram',
   openImage: 'Open image',
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
   githubSnippet: githubSnippetTestLabels,

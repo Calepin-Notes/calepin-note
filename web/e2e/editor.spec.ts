@@ -131,6 +131,21 @@ test('slash commands and the table toolbar', async ({ page }) => {
   await expect(content(page).locator('.cm-line')).toHaveCount(6)
 })
 
+test('numbers the list written under a code block that holds another fence', async ({ page }) => {
+  await createNote(page, 'Fences and lists')
+  await write(page, '`````\n~~~\n`````\n\n1. one\n2. three')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('End')
+
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('two')
+
+  const lines = content(page).locator('.cm-line')
+  await expect(lines.filter({ hasText: /one|two|three/ })).toHaveText(['1. one', '2. two', '3. three'])
+  await reopen(page, 'Fences and lists')
+  await expect(lines.filter({ hasText: /one|two|three/ })).toHaveText(['1. one', '2. two', '3. three'])
+})
+
 test('a [[ link creates and opens the linked note, which opens again from the preview', async ({ page }) => {
   await createNote(page, 'Index')
   await page.keyboard.type('See [[Shopping')

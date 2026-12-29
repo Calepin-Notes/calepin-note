@@ -14,7 +14,8 @@ vi.mock('@/markdown/diagrams', () => ({
 }))
 
 const diagramHtml =
-  '<div class="diagram"><div class="diagram-viewport"><div class="diagram-canvas">' +
+  '<div class="diagram"><button class="zoom">+</button>' +
+  '<div class="diagram-viewport" tabindex="0"><div class="diagram-canvas">' +
   '<pre class="diagram-source">graph TD</pre></div></div></div>'
 
 const fullscreen = ref(false)
@@ -22,8 +23,8 @@ const fullscreen = ref(false)
 const Host = defineComponent({
   setup() {
     const root = ref<HTMLElement | null>(null)
-    usePreviewDiagrams(root, ref(diagramHtml), fullscreen)
-    return () => h('div', { ref: root, innerHTML: diagramHtml })
+    const { onKeydown, onPointerDown } = usePreviewDiagrams(root, ref(diagramHtml), fullscreen)
+    return () => h('div', { ref: root, innerHTML: diagramHtml, onKeydown, onPointerdown: onPointerDown })
   },
 })
 
@@ -118,4 +119,61 @@ test('shows a diagram error once, even after a theme change', async () => {
   await switchTheme('dark')
 
   expect(wrapper.findAll('.diagram-error')).toHaveLength(1)
+})
+
+async function mountDiagram() {
+  const wrapper = mount(Host, { global: { plugins: [testI18n()] }, attachTo: document.body })
+  await flushPromises()
+  const viewport = wrapper.get<HTMLElement>('.diagram-viewport')
+  const transform = () => wrapper.get<HTMLElement>('.diagram-canvas').element.style.transform
+  return { wrapper, viewport, transform }
+}
+
+test('moves and zooms a focused diagram from the keyboard, away from the keys around it', async () => {
+  const { wrapper, viewport, transform } = await mountDiagram()
+  const outside = vi.fn()
+  window.addEventListener('keydown', outside)
+  viewport.element.focus()
+
+  await viewport.trigger('keydown', { key: 'ArrowRight' })
+  await viewport.trigger('keydown', { key: '+' })
+  expect(transform()).toBe('translate(-40px, 0px) scale(1.25)')
+  expect(outside).not.toHaveBeenCalled()
+  await viewport.trigger('keydown', { key: '0' })
+
+  expect(transform()).toBe('translate(0px, 0px) scale(1)')
+  window.removeEventListener('keydown', outside)
+  wrapper.unmount()
+})
+
+test('leaves the keys to the page once a diagram is only clicked, until it is reached again', async () => {
+  const { wrapper, viewport, transform } = await mountDiagram()
+
+  await viewport.trigger('pointerdown', { button: 0 })
+  viewport.element.focus()
+  await viewport.trigger('keydown', { key: 'ArrowRight' })
+  expect(transform()).toBe('')
+
+  viewport.element.blur()
+  viewport.element.focus()
+  await viewport.trigger('keydown', { key: 'ArrowRight' })
+  expect(transform()).toBe('translate(-40px, 0px) scale(1)')
+  wrapper.unmount()
+})
+
+test('takes the arrows from the buttons of a diagram in full screen only', async () => {
+  const { wrapper, transform } = await mountDiagram()
+  const button = wrapper.get('.zoom')
+
+  await button.trigger('keydown', { key: 'ArrowDown' })
+  expect(transform()).toBe('')
+  Object.defineProperty(document, 'fullscreenElement', {
+    configurable: true,
+    value: wrapper.get('.diagram').element,
+  })
+  await button.trigger('keydown', { key: 'ArrowDown' })
+
+  expect(transform()).toBe('translate(0px, -40px) scale(1)')
+  Reflect.deleteProperty(document, 'fullscreenElement')
+  wrapper.unmount()
 })

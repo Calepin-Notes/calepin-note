@@ -1,5 +1,12 @@
 import { describe, expect, test } from 'vitest'
-import { parseTemplate, type Note, type Notebook, type Tag, type Template } from '@calepin/shared'
+import {
+  entityFieldLimits,
+  parseTemplate,
+  type Note,
+  type Notebook,
+  type Tag,
+  type Template,
+} from '@calepin/shared'
 import { validate, version } from 'uuid'
 import type { EntityRecords, EntityWrite } from '@/db/writes'
 import { agentPlanningId, starterContent, type StarterPackId } from '@/onboarding/starter_content'
@@ -9,9 +16,11 @@ import {
   fillStarterPack,
   fillStarterText,
   galleryPack,
+  notebookPaths,
   planStarterContent,
   starterCandidateIds,
   starterId,
+  starterTokens,
   withTemplateNotebook,
   type FilledStarterPack,
   type StarterPlanInput,
@@ -87,6 +96,25 @@ describe('tokens', () => {
     expect(journal?.notebooks[0]?.children?.[0]?.name).toBe('2026')
     expect(project?.notebooks[0]?.name).toBe('  My Site ')
     expect(JSON.stringify([journal, project])).not.toMatch(/%[A-Z]+%/)
+  })
+})
+
+describe('tokens of today', () => {
+  test('take the project name typed, cleaned, for the name and the keys', () => {
+    expect(starterTokens('  Blog ', 'My website', 2026)).toEqual({
+      year: '2026',
+      project: 'Blog',
+      projectKey: 'Blog',
+    })
+    expect(starterTokens('a'.repeat(250), 'x').project).toHaveLength(entityFieldLimits.notebookName)
+  })
+
+  test('fall back to the proposed name, kept out of the keys', () => {
+    expect(starterTokens('   ', 'Mon site web', 2026)).toEqual({
+      year: '2026',
+      project: 'Mon site web',
+      projectKey: '',
+    })
   })
 })
 
@@ -243,10 +271,28 @@ describe('identifiers', () => {
     expect(starterId(userId, 'k2')).not.toBe(starterId(userId, 'k'))
   })
 
-  test('of a starter template derives from its language, pack and key', () => {
+  test('of a starter template derives from its pack and key, whatever the language', () => {
     const [report] = records(planStarterContent(input()), 'templates')
 
-    expect(report?.id).toBe(starterId(userId, 'en/product/templates/bug-report'))
+    expect(report?.id).toBe(starterId(userId, 'product/templates/bug-report'))
+  })
+
+  // Regression (issue #142): a French and an English device each added their set.
+  test('are the same in French and in English, but for the notes and their tags', () => {
+    const ids: readonly StarterPackId[] = ['product', 'learning', 'journal', 'agent-project', agentPlanningId]
+    const candidates = (locale: 'fr' | 'en') => {
+      const filled = ids.map((id) => {
+        const content = starterContent[locale]
+        const tokensOfToday = starterTokens('', content.defaultProjectName, 2026)
+        return fillStarterPack(content.packs[id], tokensOfToday, templateCatalog[locale])
+      })
+      return starterCandidateIds({ userId, locale, packs: filled })
+    }
+    const [fr, en] = [candidates('fr'), candidates('en')]
+
+    expect([fr.notebooks, fr.tags, fr.templates]).toEqual([en.notebooks, en.tags, en.templates])
+    expect(fr.notes).not.toEqual(en.notes)
+    expect(fr.note_tags).not.toEqual(en.note_tags)
   })
 
   test('the candidates list every id the plan writes on an empty library', () => {
@@ -258,6 +304,17 @@ describe('identifiers', () => {
       expect(records(writes, entity).map((record) => record.id)).toEqual(candidates[entity])
     }
   })
+})
+
+test('notebook paths name every level', () => {
+  const [product] = packs('en', ['product'])
+
+  expect(notebookPaths(product?.notebooks ?? []).slice(0, 2)).toEqual(['Product', 'Product › Features'])
+  expect(
+    notebookPaths([
+      { key: 'a', name: 'A', children: [{ key: 'b', name: 'B', children: [{ key: 'c', name: 'C' }] }] },
+    ])
+  ).toEqual(['A', 'A › B', 'A › B › C'])
 })
 
 describe('plan on an empty library', () => {
@@ -398,6 +455,22 @@ describe('applied again', () => {
     const second = planStarterContent({ ...base, existing: { ...existing, notebooks: renamed } })
 
     expect(second).toEqual([])
+  })
+
+  // Accounts filled before the identifiers were language-free (issue #142).
+  test('recognizes a renamed notebook created under an identifier holding a language', () => {
+    const mine = buildNotebook(
+      { userId, id: starterId(userId, 'fr/product/notebooks/product'), now },
+      { name: 'Mon produit', parentId: null, position: 1 }
+    )
+
+    const notebooks = records(
+      planStarterContent(input({ existing: { ...input().existing, notebooks: [mine] } })),
+      'notebooks'
+    )
+
+    expect(notebooks.map((item) => item.name)).not.toContain('Product')
+    expect(notebooks.every((item) => item.parent_id === mine.id)).toBe(true)
   })
 
   test('another project name creates another project', () => {

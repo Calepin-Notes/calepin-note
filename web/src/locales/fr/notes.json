@@ -8,6 +8,7 @@
       "statuses": "Statut",
       "tags": "Tags",
       "noTags": "Aucun tag pour l'instant.",
+      "listHint": "Haut et Bas pour parcourir",
       "newNotebook": "Nouveau carnet",
       "templates": "Modèles",
       "searchNotebooks": "Rechercher un carnet",
@@ -81,7 +82,7 @@
       "moveUp": "Monter",
       "moveDown": "Descendre",
       "moved": "{name} déplacé en position {position} sur {count}",
-      "treeHint": "Flèches pour parcourir, Alt+Haut ou Alt+Bas pour réordonner"
+      "treeHint": "Flèches pour parcourir, lettres pour aller à un nom, * pour ouvrir tous les carnets du niveau, Alt+Haut ou Alt+Bas pour réordonner"
     },
     "tag": {
       "actions": "Actions pour le tag {name}",

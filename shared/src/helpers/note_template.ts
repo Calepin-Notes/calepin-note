@@ -18,6 +18,9 @@ import { formatDate, zonedParts, type DateStyle } from './date_format.js'
  *   copied as they are (`{{time:…}}` and `{{datetime:…}}` accept the same
  *   pattern); `{{title}}` (body only) is the note's title. An unknown
  *   placeholder is left as it is.
+ * - A backslash before a placeholder (`\{{date}}`) writes it as it is,
+ *   without the backslash. Only one goes: `\\{{date}}` writes `\{{date}}`.
+ *   Before anything else, a backslash is ordinary text.
  * - Instructions for AI agents, `<!-- agent: … -->` (one or several lines),
  *   are kept in the template for agents to read and removed from the notes
  *   created from it.
@@ -77,7 +80,8 @@ const listItemLine = /^[ \t]*-(?:[ \t]+(.*))?$/
 const doubleQuoted = /^"((?:[^"\\]|\\.)*)"/
 const singleQuoted = /^'((?:[^']|'')*)'/
 const flowItem = /"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,]+/g
-const escapeSequence = /\\(u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|x[0-9A-Fa-f]{2}|.)/g
+/** Not the backslash of an escaped placeholder (`"\{{date}}"`): it is kept for `fillPlaceholders`. */
+const escapeSequence = /\\(?!\{\{)(u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|x[0-9A-Fa-f]{2}|.)/g
 
 const shortUnescapes: Record<string, string> = {
   n: '\n',
@@ -298,12 +302,18 @@ const dateStylesByName = new Map<string, DateStyle>([
 ])
 
 /**
- * `{{name}}` or `{{name:format}}`, spaces allowed around the name. No two
- * parts can take the same characters and the format stops at the next brace
- * or line break, so an attempt never crosses another `{{` (linear on any
- * input, see the tests).
+ * `{{name}}` or `{{name:format}}`, spaces allowed around the name, with the
+ * backslash that escapes it. No two parts can take the same characters and
+ * the format stops at the next brace or line break, so an attempt never
+ * crosses another `{{` (linear on any input, see the tests).
  */
-const placeholder = /\{\{[ \t]*([A-Za-z]+)[ \t]*(?::([^{}\n]*))?\}\}/g
+const placeholder = /(\\?)\{\{[ \t]*([A-Za-z]+)[ \t]*(?::([^{}\n]*))?\}\}/g
+
+/** Whether the syntax has this placeholder, a value being known for it or not. */
+function isPlaceholder(name: string, format: string | undefined): boolean {
+  const key = name.toLowerCase()
+  return key === 'title' ? format === undefined : dateStylesByName.has(key)
+}
 
 function placeholderValue(
   name: string,
@@ -319,12 +329,15 @@ function placeholderValue(
   return formatDate(context.now.toISOString(), context.locale, style, context.timeZone)
 }
 
-/** Replaces the known placeholders; unknown ones are left as they are. */
+/**
+ * Replaces the known placeholders, and takes the backslash off the escaped
+ * ones; unknown placeholders are left as they are, backslash included.
+ */
 export function fillPlaceholders(text: string, context: PlaceholderContext): string {
-  return text.replace(
-    placeholder,
-    (match, name: string, format: string | undefined) => placeholderValue(name, format, context) ?? match
-  )
+  return text.replace(placeholder, (match, backslash: string, name: string, format: string | undefined) => {
+    if (backslash === '') return placeholderValue(name, format, context) ?? match
+    return isPlaceholder(name, format) ? match.slice(1) : match
+  })
 }
 
 /**

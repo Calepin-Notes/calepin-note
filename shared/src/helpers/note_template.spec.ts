@@ -125,6 +125,39 @@ test('fills the title and leaves unknown placeholders as they are', () => {
   expect(fillPlaceholders('{{title}}', context)).toBe('{{title}}')
 })
 
+test('writes an escaped placeholder as it is, without its backslash', () => {
+  const text = String.raw`\{{date}} \{{ time }} \{{date:YYYY-MM-DD}} \{{title}} {{date:YYYY}}`
+
+  expect(fillPlaceholders(text, { ...context, title: 'Weekly' })).toBe(
+    '{{date}} {{ time }} {{date:YYYY-MM-DD}} {{title}} 2026'
+  )
+  // The title of a note has no `{{title}}` to fill: the escape still goes.
+  expect(fillPlaceholders(String.raw`\{{title}}`, context)).toBe('{{title}}')
+})
+
+test('takes a single backslash off, so the escape itself can be written', () => {
+  expect(fillPlaceholders(String.raw`\\{{date}}`, context)).toBe(String.raw`\{{date}}`)
+})
+
+test('leaves a backslash alone before anything but a placeholder', () => {
+  const text = String.raw`\{{author}} \{{title:x}} \{date} \frac{{a}} C:\notes \n`
+
+  expect(fillPlaceholders(text, { ...context, title: 'Weekly' })).toBe(text)
+})
+
+test('escapes a placeholder in the front matter title, quoted or not', () => {
+  const titled = (title: string) => renderTemplate(`---\ntitle: ${title}\n---\n# {{title}}`, context)
+
+  for (const title of [
+    String.raw`"Use \{{date}}"`,
+    String.raw`"Use \\{{date}}"`,
+    String.raw`'Use \{{date}}'`,
+    String.raw`Use \{{date}}`,
+  ]) {
+    expect(titled(title)).toMatchObject({ title: 'Use {{date}}', body: '# Use {{date}}' })
+  }
+})
+
 test('removes agent blocks on their own lines and inside lines', () => {
   const text =
     'Intro\n<!-- agent: fill the agenda\nfrom the calendar -->\nKeep <!-- agent: inline --> this\n<!-- a normal comment -->'
@@ -189,6 +222,8 @@ test('handles repeated unclosed placeholder openings in linear time', () => {
   expect(timed(() => fillPlaceholders('{{a:'.repeat(250_000), context))).toBeLessThan(200)
   expect(timed(() => fillPlaceholders('{{date:'.repeat(150_000), context))).toBeLessThan(200)
   expect(timed(() => fillPlaceholders('{{title '.repeat(125_000), context))).toBeLessThan(200)
+  expect(timed(() => fillPlaceholders('\\'.repeat(megabyte), context))).toBeLessThan(200)
+  expect(timed(() => fillPlaceholders('\\{{date:'.repeat(125_000), context))).toBeLessThan(200)
 })
 
 test('does not let a placeholder format span braces or lines', () => {

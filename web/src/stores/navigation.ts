@@ -129,6 +129,8 @@ export const useNavigationStore = defineStore('navigation', () => {
    */
   const currentNote = computed(() => (openNote.value?.id === openNoteId.value ? openNote.value : null))
   let stopObserving: (() => void) | null = null
+  /** The new note opened before its row could be read: a missing row does not mean it is gone. */
+  let unwrittenId: string | null = null
   watch(
     [openNoteId, () => library.ready],
     ([id, ready]) => {
@@ -139,6 +141,8 @@ export const useNavigationStore = defineStore('navigation', () => {
         return
       }
       stopObserving = library.observeNote(id, (row) => {
+        if (!row && id === unwrittenId) return
+        unwrittenId = null
         openNote.value = row && row.deleted_at === null ? row : null
       })
     },
@@ -160,6 +164,21 @@ export const useNavigationStore = defineStore('navigation', () => {
   function open(id: string): void {
     openNoteId.value = id
     noteRequests.value += 1
+  }
+
+  /**
+   * Opens a new note while it is being written (`stored`): it takes the
+   * previous one's place at once, so nothing typed from now on reaches the
+   * latter (issue #409). A note that could not be written gives its place back.
+   */
+  function openNew(note: Note, stored: Promise<void>): void {
+    const previousId = openNoteId.value
+    unwrittenId = note.id
+    open(note.id)
+    openNote.value = note
+    stored.catch(() => {
+      if (openNoteId.value === note.id) openNoteId.value = previousId
+    })
   }
 
   /**
@@ -244,6 +263,7 @@ export const useNavigationStore = defineStore('navigation', () => {
     scopeOf,
     show,
     open,
+    openNew,
     reset,
     toggleExpanded,
     enterWorkspace,

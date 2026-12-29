@@ -11,6 +11,7 @@ const labels: PreviewLabels = {
   zoomOut: 'Zoom out',
   resetZoom: 'Reset',
   fullscreen: 'Full screen',
+  diagram: 'Diagram',
   openImage: 'Open image',
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
   githubSnippet: githubSnippetTestLabels,
@@ -89,6 +90,9 @@ test('renders mermaid blocks as diagrams with controls', () => {
   const root = dom(render('```mermaid\ngraph TD; A-->B\n```').html)
   expect(root.querySelector('.diagram .diagram-source')?.textContent).toBe('graph TD; A-->B\n')
   expect(root.querySelectorAll('.diagram-toolbar button')).toHaveLength(4)
+  const viewport = root.querySelector('.diagram-viewport')
+  expect(viewport?.getAttribute('tabindex')).toBe('0')
+  expect(viewport?.getAttribute('aria-label')).toBe('Diagram')
 })
 
 test('adds a swatch to color literals in inline code', () => {

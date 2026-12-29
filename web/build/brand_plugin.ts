@@ -25,7 +25,8 @@ function declarations(vars: Record<string, string>, indent: string): string[] {
  * element to preview a theme inside another one, the light theme
  * included); before the app
  * has set the attribute, the dark theme follows a system that prefers a
- * dark scheme. The `dark:` variant matches every dark theme and all its
+ * dark scheme. `.print-light` puts an element back to the light theme on
+ * paper. The `dark:` variant matches every dark theme and all its
  * descendants, a nested preview of a light theme included: previews only
  * use token utilities, never `dark:`.
  */
@@ -56,6 +57,12 @@ export function renderBrandTheme(): string {
     '    :root:not([data-theme]) {',
     ...declarations(themeCssVariables('dark'), '      '),
     '      color-scheme: dark;',
+    '    }',
+    '  }',
+    '  @media print {',
+    '    .print-light {',
+    ...declarations(themeCssVariables('light'), '      '),
+    '      color-scheme: light;',
     '    }',
     '  }',
     '}',

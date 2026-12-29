@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { FilledStarterPack } from '@/helpers/starter_plan'
-import type { StarterNotebook } from '@/onboarding/starter_content'
+import { notebookPaths, type FilledStarterPack } from '@/helpers/starter_plan'
 import BaseChoiceCard from '@/components/base/BaseChoiceCard.vue'
 import TagChip from '@/components/notes/TagChip.vue'
 
@@ -24,15 +23,7 @@ const props = defineProps<Props>()
 const checked = defineModel<boolean>('checked', { required: true })
 const { t } = useI18n()
 
-/** Notebook names, a nested one after its parent ("Product › Bugs"). */
-function notebookNames(notebooks: readonly StarterNotebook[], parent: string | null = null): string[] {
-  return notebooks.flatMap((notebook) => {
-    const name = parent === null ? notebook.name : `${parent} › ${notebook.name}`
-    return [name, ...notebookNames(notebook.children ?? [], notebook.name)]
-  })
-}
-
-const notebooks = computed(() => notebookNames(props.pack.notebooks))
+const notebooks = computed(() => notebookPaths(props.pack.notebooks))
 </script>
 
 <template>

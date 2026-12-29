@@ -66,6 +66,8 @@ export interface StarterPack {
 export interface StarterContent {
   /** Notebook name proposed for the project-based structure. */
   defaultProjectName: string
+  /** Name of the MCP token the agent step creates. */
+  agentTokenName: string
   packs: Record<StarterPackId, StarterPack>
 }
 

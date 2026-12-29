@@ -12,6 +12,7 @@ const labels: PreviewLabels = {
   zoomOut: 'Zoom out',
   resetZoom: 'Reset',
   fullscreen: 'Full screen',
+  diagram: 'Diagram',
   openImage: 'Open image',
   alerts: { note: 'Note', tip: 'Tip', important: 'Important', warning: 'Warning', caution: 'Caution' },
   githubSnippet: githubSnippetTestLabels,
@@ -69,6 +70,7 @@ test('draws Mermaid diagrams as inline SVG without the zoom toolbar', async () =
   expect(root.querySelector('svg[data-test="diagram"]')).not.toBeNull()
   expect(root.querySelector('.diagram-toolbar')).toBeNull()
   expect(root.querySelector('.diagram-source')).toBeNull()
+  expect(root.querySelector('[tabindex]')).toBeNull()
 })
 
 test('keeps the diagram source as code when Mermaid fails', async () => {
@@ -110,6 +112,19 @@ test('a hostile title and body leave no script nor event handler in the exported
   expect(handlers).toEqual([])
   expect(parsed.querySelector('a[href^="javascript:"]')).toBeNull()
   expect(parsed.querySelector('meta[http-equiv="Content-Security-Policy"]')).not.toBeNull()
+})
+
+test('a note whose text starts with its title exports it once', async () => {
+  const heading = async (body: string) => {
+    const html = htmlDocument({ title: 'Weekly plan', lang: 'en', body: await render(body) })
+    return [...new DOMParser().parseFromString(html, 'text/html').querySelectorAll('h1')].map(
+      (element) => element.textContent
+    )
+  }
+
+  expect(await heading('# Weekly *plan*\n\nText')).toEqual(['Weekly plan'])
+  expect(await heading('Weekly plan\n===\n\nText')).toEqual(['Weekly plan'])
+  expect(await heading('# Goals\n\nText')).toEqual(['Weekly plan', 'Goals'])
 })
 
 const imageId = '0190c0de-0000-7000-8000-000000000001'

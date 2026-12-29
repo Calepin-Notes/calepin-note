@@ -30,6 +30,7 @@ test('lists every front matter key and placeholder with a description', () => {
     '{{datetime}}',
     '{{date:YYYY-MM-DD}}',
     '{{title}}',
+    '\\{{date}}',
   ])
   expect(wrapper.findAll('dd').every((description) => description.text() !== '')).toBe(true)
   expect(wrapper.get('code').text()).toBe('<!-- agent: … -->')

@@ -65,6 +65,7 @@ export function useEditorLabels() {
     zoomOut: t('editor.preview.zoomOut'),
     resetZoom: t('editor.preview.resetZoom'),
     fullscreen: t('editor.preview.fullscreen'),
+    diagram: t('editor.preview.diagram'),
     openImage: t('editor.preview.openImage'),
     alerts: alerts.value,
     githubSnippet: {
