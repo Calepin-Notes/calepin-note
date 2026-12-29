@@ -33,7 +33,7 @@ const name = useId()
       <label
         v-for="option in props.options"
         :key="option.value"
-        class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-ui font-semibold text-ink-soft transition-colors hover:text-ink has-checked:bg-selected has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-strong"
+        class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm font-semibold text-ink-soft transition-colors hover:text-ink has-checked:bg-selected has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-strong"
         :class="{ 'cursor-not-allowed opacity-60': props.disabled }"
       >
         <input v-model="model" type="radio" class="sr-only" :name="name" :value="option.value" />

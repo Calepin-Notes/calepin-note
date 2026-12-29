@@ -38,7 +38,7 @@ function pickFolder(): void {
     <p class="text-sm text-ink-soft">{{ t('import.appleNotes.intro') }}</p>
     <ol class="flex flex-col gap-4" data-testid="apple-notes-guide">
       <li class="flex flex-col items-start gap-2">
-        <h3 class="text-sm font-semibold">{{ t('import.appleNotes.download.title') }}</h3>
+        <h3 class="text-title-group">{{ t('import.appleNotes.download.title') }}</h3>
         <BaseButton variant="secondary" data-testid="apple-notes-download" @click="download">
           <Download class="size-4" aria-hidden="true" />
           {{ t('import.appleNotes.download.action') }}
@@ -46,12 +46,12 @@ function pickFolder(): void {
         <BaseAlert v-if="failed" tone="error">{{ t('import.appleNotes.download.failed') }}</BaseAlert>
       </li>
       <li class="flex flex-col gap-2">
-        <h3 class="text-sm font-semibold">{{ t('import.appleNotes.run.title') }}</h3>
+        <h3 class="text-title-group">{{ t('import.appleNotes.run.title') }}</h3>
         <CopyableValue :label="t('import.appleNotes.run.command')" :value="appleNotesCommand" kind="command" />
         <p class="text-sm text-ink-soft">{{ t('import.appleNotes.run.hint') }}</p>
       </li>
       <li class="flex flex-col items-start gap-2">
-        <h3 class="text-sm font-semibold">{{ t('import.appleNotes.pick.title') }}</h3>
+        <h3 class="text-title-group">{{ t('import.appleNotes.pick.title') }}</h3>
         <p class="text-sm text-ink-soft">{{ t('import.appleNotes.pick.hint') }}</p>
         <BaseButton data-testid="apple-notes-pick" @click="pickFolder">
           <FolderUp class="size-4" aria-hidden="true" />

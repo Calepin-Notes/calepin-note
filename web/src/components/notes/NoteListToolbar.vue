@@ -55,7 +55,7 @@ const count = computed(() => navigation.visibleNotes.length)
     <div class="flex items-center gap-2 max-md:gap-0">
       <slot v-if="isPhone" name="start" />
       <div class="min-w-0 flex-1">
-        <h2 class="truncate text-base font-semibold" data-testid="list-title">{{ title }}</h2>
+        <h2 class="text-title-section truncate" data-testid="list-title">{{ title }}</h2>
         <p class="text-xs text-ink-soft" data-testid="list-count">
           {{ t('notes.list.count', count) }}
         </p>

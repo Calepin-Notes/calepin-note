@@ -170,7 +170,12 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 | JetBrains Mono | 400, 500 | Code, étiquettes, métadonnées, statuts |
 
 - Les trois polices sont libres (licence OFL, Google Fonts). Dans l'application, elles sont hébergées localement, jamais chargées depuis un CDN.
-- Échelle : titre de page 32 à 46 px en Nunito 800 (pages d'accueil et de compte), titres d'interface en 600, texte d'interface de 14 px en Inter sur des lignes de 20 px (interligne 1,5 dans l'aperçu des notes), étiquettes 11 à 13 px en JetBrains Mono, en capitales avec interlettrage de 0,08 em.
+- Titres : toujours en Nunito 800, quatre niveaux dans l'application, un jeton chacun (`web/src/styles/main.css`) :
+  - `text-title-page`, 32 px (jusqu'à 46 px sur le site) : pages hors de l'application (compte, note partagée, pages légales) ;
+  - `text-title-screen`, 18 px : écran de l'application (réglages, aide, activité) ;
+  - `text-title-section`, 16 px : section, fenêtre, liste ;
+  - `text-title-group`, 14 px : groupe à l'intérieur d'une section.
+- Texte d'interface de 14 px en Inter sur des lignes de 20 px, sous un seul nom, `text-sm` (interligne 1,5 dans l'aperçu des notes) ; texte secondaire de 12 px (`text-xs`) ; étiquettes 11 à 13 px en JetBrains Mono, en capitales avec interlettrage de 0,08 em.
 - Titres en bas de casse avec majuscule initiale, jamais tout en capitales (réservé aux petites étiquettes mono).
 
 ## 6. Formes et composants

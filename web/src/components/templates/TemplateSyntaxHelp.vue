@@ -25,7 +25,7 @@ const example = computed(() =>
 </script>
 
 <template>
-  <details class="rounded-control border border-line bg-surface p-3 text-ui" data-testid="template-help">
+  <details class="rounded-control border border-line bg-surface p-3 text-sm" data-testid="template-help">
     <summary class="min-h-7 pointer-coarse:min-h-11 cursor-pointer content-center font-semibold text-ink">
       {{ t('templates.help.title') }}
     </summary>
@@ -53,7 +53,7 @@ const example = computed(() =>
         {{ t('templates.help.agent') }}
         <code class="font-mono text-ink">{{ agentBlockSyntax }}</code>
       </p>
-      <h3 class="font-semibold text-ink">{{ t('templates.help.example') }}</h3>
+      <h3 class="text-title-group text-ink">{{ t('templates.help.example') }}</h3>
       <pre
         class="overflow-x-auto rounded-control bg-page p-3 font-mono text-xs text-ink"
       ><code>{{ example }}</code></pre>

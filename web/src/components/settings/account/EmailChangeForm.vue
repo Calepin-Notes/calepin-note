@@ -46,7 +46,7 @@ async function onSubmit() {
 
 <template>
   <form class="flex flex-col gap-3" novalidate data-testid="email-change-form" @submit.prevent="onSubmit">
-    <h3 class="text-sm font-semibold text-ink">{{ t('settings.account.email.title') }}</h3>
+    <h3 class="text-title-group text-ink">{{ t('settings.account.email.title') }}</h3>
     <p class="text-sm text-ink-soft">
       {{ t('settings.account.email.current', { email: auth.user?.email ?? '' }) }}
     </p>
