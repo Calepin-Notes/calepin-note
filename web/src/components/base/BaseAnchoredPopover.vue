@@ -98,8 +98,8 @@ onBeforeUnmount(() => {
           <p v-if="props.counter" class="font-mono text-xs text-ink-soft" data-testid="popover-counter">
             {{ props.counter }}
           </p>
-          <h2 :id="titleId" class="text-base font-semibold">{{ props.title }}</h2>
-          <div :id="bodyId" class="text-ui text-ink"><slot /></div>
+          <h2 :id="titleId" class="text-title-section">{{ props.title }}</h2>
+          <div :id="bodyId" class="text-sm text-ink"><slot /></div>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-2">
           <slot name="actions" />

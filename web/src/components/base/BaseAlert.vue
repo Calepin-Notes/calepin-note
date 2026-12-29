@@ -13,7 +13,7 @@ const props = withDefaults(defineProps<Props>(), { tone: 'info', dense: false })
 <template>
   <div
     :role="props.tone === 'error' ? 'alert' : 'status'"
-    class="flex gap-2 rounded-control border px-3 text-ui"
+    class="flex gap-2 rounded-control border px-3 text-sm"
     :class="[
       props.tone === 'error' ? 'border-danger bg-danger-tint' : 'border-line bg-surface-muted',
       props.dense ? 'items-center' : 'items-start py-2',

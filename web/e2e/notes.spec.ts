@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signIn, signOut, signUp } from './session'
+import { expectPushed } from './synced'
 
 let email: string
 
@@ -379,7 +380,7 @@ test('rename and delete a tag', async ({ page }) => {
   await expect(finalTag).toBeHidden()
 
   await page.reload()
-  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+  await expectPushed(page)
   await expect(finalTag).toBeHidden()
   await noteList(page).getByRole('button', { name: 'Tagged' }).click()
   await expect(panel(page).getByTestId('note-tags')).toBeHidden()
@@ -435,7 +436,7 @@ test('works without the server and keeps or erases local data at sign-out', asyn
   await signOut(page)
   await signIn(page, email)
   await expect(noteList(page).getByRole('button', { name: 'Written offline' })).toBeVisible()
-  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+  await expectPushed(page)
 
   const databases = () => page.evaluate(async () => (await indexedDB.databases()).map(({ name }) => name))
   const before = await databases()
