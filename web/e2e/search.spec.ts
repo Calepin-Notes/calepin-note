@@ -118,6 +118,54 @@ test('keeps the query across views and marks the terms in the preview', async ({
   await page.getByRole('button', { name: 'Editor only' }).click()
 })
 
+/** Texts marked in the preview under a highlight name (CSS Custom Highlight API). */
+function markedTexts(page: Page, name: string): Promise<string[]> {
+  return page.evaluate(
+    (key) => [...(CSS.highlights.get(key) ?? [])].map((range) => (range as Range).toString()),
+    name
+  )
+}
+
+test('marks phrases cut by formatting in the preview, and steps through them', async ({ page }) => {
+  const word = uniqueWord()
+  await createNote(
+    page,
+    `${word} party`,
+    `${word} launch **party**\n\nThe [${word} launch](https://example.com) party\n\n\`\`\`ts\nconst ${word} = 42\n\`\`\``
+  )
+
+  // From the list: the colors of the code cut the phrase into several pieces.
+  await searchField(page).fill(`"const ${word} = 42"`)
+  await expect(page.getByTestId('note-item')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Preview only' }).click()
+  const preview = panel(page).getByTestId('note-preview')
+  await expect(preview.locator('pre code [class^="syntax-"]').first()).toBeVisible()
+  await expect.poll(() => markedTexts(page, 'note-search')).toEqual([`const ${word} = 42`])
+  await searchField(page).fill('')
+
+  // From the preview's own field: bold and a link cut the phrase.
+  await preview.getByRole('button', { name: 'Find in preview' }).click()
+  const find = preview.getByTestId('preview-search')
+  await find.getByRole('textbox').fill(`${word} launch party`)
+  await expect(find).toContainText('1 of 2')
+  expect(await markedTexts(page, 'preview-search')).toEqual([`${word} launch party`, `${word} launch party`])
+  await find.getByRole('button', { name: 'Next match' }).click()
+  await expect(find).toContainText('2 of 2')
+  expect(await markedTexts(page, 'preview-search-current')).toEqual([`${word} launch party`])
+  await find.getByRole('button', { name: 'Next match' }).click()
+  await expect(find).toContainText('1 of 2')
+
+  // The body is stored as written: the same phrase is found again after a reload.
+  await page.reload()
+  await noteList(page)
+    .getByRole('button', { name: `${word} party` })
+    .click()
+  await preview.getByRole('button', { name: 'Find in preview' }).click()
+  await find.getByRole('textbox').fill(`${word} launch party`)
+  await expect(find).toContainText('1 of 2')
+  await page.getByRole('button', { name: 'Editor only' }).click()
+})
+
 test('the search shortcut puts the focus in the search field', async ({ page }) => {
   await page.getByTestId('note-list').click()
   await page.keyboard.press('ControlOrMeta+Shift+f')
