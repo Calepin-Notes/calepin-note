@@ -58,6 +58,20 @@ test.group('helpers / mail layout', () => {
     assert.match(body, /^<body[^>]*>\s*<div style="display:none[^>]*>Premier&#847;/)
   })
 
+  test('holds the visible content in one main landmark, without the hidden preview text', ({
+    assert,
+  }) => {
+    const [before = '', main = '', ...others] = renderMailHtml(content, chrome).split(
+      '<div role="main"'
+    )
+
+    assert.isEmpty(others)
+    assert.include(before, 'display:none')
+    assert.include(main, '<img ')
+    assert.include(main, '<h1 ')
+    assert.include(main, 'Pied')
+  })
+
   test('shows the logo, or the name of the product when images are blocked', ({ assert }) => {
     const html = renderMailHtml(content, chrome)
 
