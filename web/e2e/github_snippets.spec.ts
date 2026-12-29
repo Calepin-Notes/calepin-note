@@ -69,7 +69,7 @@ test('a link to lines of a file on GitHub shows the code, and still does after a
   await expect(snippet(page).getByRole('button', { name: 'Copy the code' })).toBeVisible()
   // Numbered like on GitHub, and highlighted as TypeScript.
   await expect(snippet(page).locator('pre')).toHaveAttribute('style', /code-line 9/)
-  await expect(snippet(page).locator('code span[style]').first()).toBeVisible()
+  await expect(snippet(page).locator('code [class^="syntax-"]').first()).toBeVisible()
   // The sentence above stays a paragraph.
   await expect(preview(page).getByText('See the entry point:')).toBeVisible()
 
