@@ -42,3 +42,10 @@ test('a guide that cannot be loaded shows an error, and its text after a retry',
   await eventually(() => expect(wrapper.get('[data-testid="help-guide"]').text()).toBe('Text of the guide'))
   expect(wrapper.get('h2').text()).toBe('Title')
 })
+
+test('its blocks of code are reached with the keyboard, to scroll the long lines', async () => {
+  vi.spyOn(guides, 'loadGuide').mockResolvedValue('# Title\n\n```\na long line\n```')
+  mountGuide('plan')
+
+  await eventually(() => expect(wrapper.get('pre').attributes('tabindex')).toBe('0'))
+})
