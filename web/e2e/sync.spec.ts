@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { accountButton, signIn, signOut, signUp } from './session'
+import { expectPushed } from './synced'
 
 let email: string
 
@@ -37,6 +38,7 @@ async function createNote(page: Page, title: string, body: string): Promise<void
   await content(page).click()
   await page.keyboard.insertText(body)
   await expect(noteList(page).getByRole('button', { name: title })).toBeVisible()
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
 }
 
 /** Replaces the whole body of the open note. */
@@ -45,6 +47,7 @@ async function replaceBody(page: Page, body: string): Promise<void> {
   await page.keyboard.press('ControlOrMeta+a')
   await page.keyboard.insertText(body)
   await expect(content(page)).toHaveText(body)
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
 }
 
 async function noteAction(page: Page, name: string): Promise<void> {
@@ -77,7 +80,7 @@ test('shows pending changes, then synced, and the edit survives a reload and rea
   await createNote(page, 'Synced note', 'Written here')
 
   await expect(syncState(page)).toHaveText(/pending change/)
-  await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+  await expectPushed(page)
   await expect(page.getByTestId('sync-indicator')).toContainText('Last sync:')
   await page.reload()
   await noteList(page).getByRole('button', { name: 'Synced note' }).click()
@@ -99,7 +102,7 @@ test('two devices editing the same line offline end with one conflict copy to re
   const conflictCopy = new RegExp(`^${title} \\(conflict on `)
   const first = await openSignedIn(browser)
   await createNote(first, title, 'line')
-  await expect(syncState(first)).toHaveText('Synced', syncTimeout)
+  await expectPushed(first)
   const second = await openSignedIn(browser)
   await noteList(second).getByRole('button', { name: title }).click()
   await expect(content(second)).toHaveText('line')
@@ -111,9 +114,9 @@ test('two devices editing the same line offline end with one conflict copy to re
   await replaceBody(second, 'line from the second device')
   await expect(syncState(second)).toHaveText('Offline')
   await first.context().setOffline(false)
-  await expect(syncState(first)).toHaveText('Synced', syncTimeout)
+  await expectPushed(first)
   await second.context().setOffline(false)
-  await expect(syncState(second)).toHaveText('Synced', syncTimeout)
+  await expectPushed(second)
 
   // The original takes the server version; the local one became a copy.
   await expect(content(second)).toHaveText('line from the first device')
@@ -152,9 +155,9 @@ test('two devices editing the same line offline end with one conflict copy to re
 test('revision history shows the diff, restores a revision and undoes the restore', async ({ browser }) => {
   const page = await openSignedIn(browser)
   await createNote(page, 'History note', 'first version')
-  await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+  await expectPushed(page)
   await replaceBody(page, 'second version')
-  await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+  await expectPushed(page)
 
   await noteAction(page, 'Revision history')
   const dialog = page.getByRole('dialog', { name: 'Revision history' })
@@ -175,7 +178,7 @@ test('revision history shows the diff, restores a revision and undoes the restor
   await expect(dialog.getByTestId('history-notice')).toHaveText('Revision restored.', syncTimeout)
   await dialog.getByRole('button', { name: 'Close' }).click()
   await expect(content(page)).toHaveText('first version')
-  await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+  await expectPushed(page)
   await page.reload()
   await noteList(page).getByRole('button', { name: 'History note' }).click()
   await expect(content(page)).toHaveText('first version')
@@ -198,7 +201,7 @@ test('an expired session asks to sign in again, keeps the change and pushes it a
   await expect(page).toHaveURL(/\/login/)
   await signIn(page, email)
   // Synced: the outbox, change included, reached the server.
-  await expect(syncState(page)).toHaveText('Synced', syncTimeout)
+  await expectPushed(page)
   await page.reload()
   await noteList(page).getByRole('button', { name: title }).click()
   await expect(content(page)).toHaveText('kept on this device')
@@ -232,11 +235,31 @@ test('signing in as another account in a second tab stops the first one, without
   await first.unrouteAll()
   await signIn(first, email)
   // Synced: the change kept in the outbox reached the server.
-  await expect(syncState(first)).toHaveText('Synced', syncTimeout)
+  await expectPushed(first)
   await first.reload()
   await noteList(first).getByRole('button', { name: title }).click()
   await expect(content(first)).toHaveText('not pushed yet')
   await first.context().close()
+})
+
+test('waiting for the push waits for the answer of the server, not for the "Synced" left by the last sync', async ({
+  browser,
+}) => {
+  const page = await openSignedIn(browser)
+  let answered = false
+  await page.route('**/api/sync/push', async (route) => {
+    const response = await route.fetch()
+    // A slow server: the answer comes well after the note is on screen.
+    await new Promise((resolve) => setTimeout(resolve, 1_500))
+    answered = true
+    await route.fulfill({ response })
+  })
+
+  await createNote(page, `Slow push ${Date.now()}`, 'sent later')
+  await expectPushed(page)
+
+  expect(answered).toBe(true)
+  await page.context().close()
 })
 
 async function signUpInNewContext(browser: Browser): Promise<string> {
