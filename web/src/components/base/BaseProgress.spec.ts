@@ -3,16 +3,21 @@ import { mount } from '@vue/test-utils'
 import BaseProgress from './BaseProgress.vue'
 
 function bar(props: { value: number; max: number; label: string }) {
-  return mount(BaseProgress, { props }).get('[role="progressbar"]')
+  return mount(BaseProgress, { props }).get('[data-testid="progress-bar"]')
 }
 
-test('exposes its value, its maximum and its label', () => {
+test('fills the bar in proportion', () => {
   const progress = bar({ value: 2, max: 5, label: 'Step 2 of 5' })
 
-  expect(progress.attributes('aria-valuenow')).toBe('2')
-  expect(progress.attributes('aria-valuemax')).toBe('5')
-  expect(progress.attributes('aria-valuetext')).toBe('Step 2 of 5')
   expect(progress.get('div').attributes('style')).toContain('--progress: 40%')
+})
+
+// Regression (issue #142): the bar was named and valued by the label, read three times in all.
+test('says its label once: the bar repeats it for the eyes only', () => {
+  const wrapper = mount(BaseProgress, { props: { value: 2, max: 5, label: 'Step 2 of 5' } })
+
+  expect(wrapper.html().split('Step 2 of 5')).toHaveLength(2)
+  expect(wrapper.get('[data-testid="progress-bar"]').attributes('aria-hidden')).toBe('true')
 })
 
 test('shows the label and announces it', () => {

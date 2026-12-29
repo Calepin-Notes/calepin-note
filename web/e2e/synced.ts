@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
 /** Changes this browser context still has to send: the outbox of its local databases. */
-function pendingChanges(page: Page): Promise<number> {
+export function pendingChanges(page: Page): Promise<number> {
   return page.evaluate(async () => {
     const settled = <T>(request: IDBRequest<T>) =>
       new Promise<T>((resolve, reject) => {

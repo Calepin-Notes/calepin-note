@@ -21,6 +21,7 @@ const widths: Record<NonNullable<Props['size']>, string> = {
 }
 const open = defineModel<boolean>('open', { required: true })
 const dialog = ref<HTMLDialogElement | null>(null)
+const heading = ref<HTMLHeadingElement | null>(null)
 const titleId = useId()
 
 /**
@@ -32,6 +33,16 @@ useModalDialog(dialog, {
   onClosed: () => (open.value = false),
   isLocked: () => props.locked,
 })
+
+/**
+ * Moves the focus to the title, so that a new step in the same dialog is read
+ * from its start. Made focusable here only: opening still focuses a control.
+ */
+function focusTitle(): void {
+  heading.value?.setAttribute('tabindex', '-1')
+  heading.value?.focus()
+}
+defineExpose({ focusTitle })
 </script>
 
 <template>
@@ -42,7 +53,7 @@ useModalDialog(dialog, {
     :class="widths[props.size]"
   >
     <form v-if="open" method="dialog" class="flex flex-col gap-3" @submit.prevent>
-      <h2 :id="titleId" class="text-title-section">{{ props.title }}</h2>
+      <h2 :id="titleId" ref="heading" class="text-title-section">{{ props.title }}</h2>
       <slot />
       <div class="flex flex-wrap justify-end gap-2">
         <slot name="actions" />

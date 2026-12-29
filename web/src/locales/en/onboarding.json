@@ -53,7 +53,6 @@
       "learnMore": "Learn more",
       "setUp": "Set up your AI agent",
       "setUpHint": "Creates an access token for your agent and shows the command that connects it.",
-      "tokenName": "My first agent",
       "shownOnce": "The token is shown this one time only: copy what connects your agent now.",
       "waiting": "Waiting for the first call of your agent…",
       "connected": "Your agent is connected.",

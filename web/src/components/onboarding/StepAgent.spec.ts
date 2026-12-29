@@ -25,7 +25,10 @@ const created = {
 }
 const mounted: VueWrapper[] = []
 
-beforeEach(() => startTestLibrary())
+beforeEach(async () => {
+  vi.spyOn(tokensApi, 'list').mockResolvedValue([])
+  await startTestLibrary()
+})
 afterEach(async () => {
   mounted.splice(0).map((wrapper) => wrapper.unmount())
   vi.restoreAllMocks()
@@ -181,4 +184,17 @@ test('a token of that name already on the account points to the settings', async
 
   expect(wrapper.get('[data-testid="agent-exists"]').text()).toContain('“My first agent” already exists')
   expect(useOnboardingStore().agentToken).toBeNull()
+})
+
+// Regression (issue #142): a relaunch in another language created a second token.
+test('a token of an earlier run in another language is found, under its own name', async () => {
+  vi.mocked(tokensApi.list).mockResolvedValue([{ ...created.token, name: 'Mon premier agent' }])
+  const create = vi.spyOn(tokensApi, 'create')
+  const wrapper = await mountStep()
+
+  await setUp(wrapper).trigger('click')
+  await flushPromises()
+
+  expect(wrapper.get('[data-testid="agent-exists"]').text()).toContain('“Mon premier agent” already exists')
+  expect(create).not.toHaveBeenCalled()
 })

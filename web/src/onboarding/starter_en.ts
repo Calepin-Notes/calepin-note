@@ -3,6 +3,7 @@ import type { StarterContent } from './starter_content'
 /** Starter content in English (see `starter_content.ts`). All text is ours. */
 export const starterContentEn: StarterContent = {
   defaultProjectName: 'My website',
+  agentTokenName: 'My first agent',
   packs: {
     product: {
       id: 'product',

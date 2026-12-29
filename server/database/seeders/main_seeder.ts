@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import { noteStatuses } from '@calepin/shared'
 import { UserFactory } from '#database/factories/user_factory'
@@ -23,15 +24,18 @@ const agentNoteIndex = 1
  * gets nested notebooks, notes in every status (one pinned, one in the
  * trash), tags, a template, a short note history, an MCP token, some agent
  * activity (a note written by the agent stays unread) and public links (the
- * first note is shared, the third one was and its link is revoked).
+ * first note is shared, the third one was and its link is revoked). The
+ * first-launch assistant is marked as done, as they already hold content:
+ * the Help page opens it again.
  */
 export default class MainSeeder extends BaseSeeder {
   static environment = ['development']
 
   async run() {
+    const onboardingCompletedAt = DateTime.now()
     const users = await UserFactory.merge([
-      { email: 'alice@example.test', locale: 'fr' },
-      { email: 'bob@example.test', locale: 'en' },
+      { email: 'alice@example.test', locale: 'fr', onboardingCompletedAt },
+      { email: 'bob@example.test', locale: 'en', onboardingCompletedAt },
     ]).createMany(2)
     // One user after the other: their rows take sync_seq values in order.
     for (const user of users) {

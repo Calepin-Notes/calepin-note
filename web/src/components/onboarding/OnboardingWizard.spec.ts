@@ -46,7 +46,7 @@ const click = async (text: string) => {
   await dialogButton(wrapper, text).trigger('click')
   await flushPromises()
 }
-const progress = () => wrapper.get('[role="progressbar"]')
+const progress = () => wrapper.get('dialog [role="status"]').text()
 
 test('renders nothing until it opens', () => {
   expect(wrapper.find('[data-testid="onboarding-step-welcome"]').exists()).toBe(false)
@@ -56,7 +56,7 @@ test('opens on the welcome step, named after the product, with its progress', as
   await open()
 
   expect(wrapper.get('dialog h2').text()).toBe('Welcome to Calepin Notes')
-  expect(progress().attributes('aria-valuetext')).toBe('Step 1 of 5')
+  expect(progress()).toBe('Step 1 of 5')
   expect(wrapper.findAll('dialog button').map((button) => button.text())).toEqual(['Skip setup', 'Next'])
 })
 
@@ -73,7 +73,7 @@ test('walks the five steps with "Next" and comes back with "Back"', async () => 
     await click('Next')
     expect(wrapper.get('dialog h2').text()).toBe(title)
   }
-  expect(progress().attributes('aria-valuenow')).toBe('5')
+  expect(progress()).toBe('Step 5 of 5')
   expect(wrapper.findAll('dialog button').map((button) => button.text())).toEqual([
     'Skip setup',
     'Back',
@@ -160,17 +160,16 @@ test('a failed write is shown and the wizard stays open', async () => {
   expect(useOnboardingStore().open).toBe(true)
 })
 
-test('the focus goes to the main button when the focused one leaves with its step', async () => {
+// Regression (issue #142): the focus stayed on "Next", and the new step was not read.
+test('a new step takes the focus on its title, forward and back', async () => {
   await open()
-  await click('Next')
-  dialogButton(wrapper, 'Back').element.focus()
-  await click('Back')
-  expect(document.activeElement).toBe(dialogButton(wrapper, 'Next').element)
 
-  useOnboardingStore().stepIndex = 3
-  await flushPromises()
   dialogButton(wrapper, 'Next').element.focus()
   await click('Next')
+  expect(document.activeElement).toBe(wrapper.get('dialog h2').element)
 
-  expect(document.activeElement).toBe(dialogButton(wrapper, 'Start the tour').element)
+  dialogButton(wrapper, 'Back').element.focus()
+  await click('Back')
+  expect(document.activeElement).toBe(wrapper.get('dialog h2').element)
+  expect(document.activeElement?.textContent).toBe('Welcome to Calepin Notes')
 })

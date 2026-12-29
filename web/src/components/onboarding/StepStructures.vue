@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Bot, CalendarDays, GraduationCap, Package } from 'lucide-vue-next'
 import { entityFieldLimits } from '@calepin/shared'
 import { useAppLocale } from '@/composables/useAppLocale'
-import { fillStarterPack } from '@/helpers/starter_plan'
+import { fillStarterPack, starterTokens } from '@/helpers/starter_plan'
 import {
   projectStructureId,
   starterContent,
@@ -35,10 +35,7 @@ const icons: Record<StarterStructureId, Component> = {
 
 const content = computed(() => starterContent[locale.value])
 const structures = computed(() => {
-  const tokens = {
-    year: String(new Date().getFullYear()),
-    project: onboarding.projectName.trim() || content.value.defaultProjectName,
-  }
+  const tokens = starterTokens(onboarding.projectName, content.value.defaultProjectName)
   const catalog = templateCatalog[locale.value]
   return starterStructureIds.map((id) => ({
     id,

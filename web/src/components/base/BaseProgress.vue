@@ -3,7 +3,8 @@ import { computed } from 'vue'
 
 /**
  * Progress bar of a sequence of steps. `label` says the same in words
- * ("Step 2 of 5"): it is shown above the bar and read when it changes.
+ * ("Step 2 of 5"): it is shown above the bar and read when it changes, so
+ * the bar itself is hidden from screen readers.
  */
 interface Props {
   value: number
@@ -22,12 +23,8 @@ const percent = computed(() => {
   <div class="flex flex-col gap-1">
     <p class="font-mono text-xs text-ink-soft" role="status" aria-live="polite">{{ props.label }}</p>
     <div
-      role="progressbar"
-      :aria-label="props.label"
-      aria-valuemin="0"
-      :aria-valuemax="props.max"
-      :aria-valuenow="props.value"
-      :aria-valuetext="props.label"
+      aria-hidden="true"
+      data-testid="progress-bar"
       class="h-1.5 overflow-hidden rounded-pill bg-surface-muted"
     >
       <div
