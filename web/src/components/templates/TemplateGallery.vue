@@ -7,9 +7,10 @@ import { templateCatalog, type CatalogTemplate, type CatalogTheme } from '@/temp
 import { filterGallery, galleryThemes } from '@/helpers/template_gallery'
 import { useTemplatesStore } from '@/stores/templates'
 import { useAnchorScroll } from '@/composables/useAnchorScroll'
+import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import BaseTextField from '@/components/base/BaseTextField.vue'
+import BaseSearchField from '@/components/base/BaseSearchField.vue'
 import BaseToggle from '@/components/base/BaseToggle.vue'
 import TemplateGalleryPreview from './TemplateGalleryPreview.vue'
 
@@ -84,7 +85,7 @@ async function add(entry: CatalogTemplate): Promise<void> {
       :hint="t('templates.gallery.showInPickerHint')"
       data-testid="gallery-show-in-picker"
     />
-    <BaseTextField v-model="query" :label="t('templates.gallery.search')" type="text" />
+    <BaseSearchField v-model="query" :label="t('templates.gallery.search')" label-shown />
     <div role="group" :aria-label="t('templates.gallery.themeFilter')" class="flex flex-wrap gap-1.5">
       <button
         v-for="filter in filters"
@@ -118,14 +119,15 @@ async function add(entry: CatalogTemplate): Promise<void> {
         >
           <div class="flex items-start justify-between gap-2">
             <span :id="`${uid}-entry-${entry.key}`" class="font-semibold text-ink">{{ entry.title }}</span>
-            <span
+            <BaseBadge
               v-if="templates.catalogKeys.has(entry.key)"
-              class="inline-flex shrink-0 items-center gap-1 rounded-pill bg-success-tint px-1.5 font-mono text-xs text-ink"
+              tone="success"
+              :icon="Check"
+              class="shrink-0"
               data-testid="gallery-added"
             >
-              <Check class="size-3" aria-hidden="true" />
               {{ t('templates.gallery.added') }}
-            </span>
+            </BaseBadge>
           </div>
           <p class="text-sm text-ink-soft">{{ entry.description }}</p>
           <div class="mt-auto flex flex-wrap gap-2">

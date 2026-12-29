@@ -5,6 +5,7 @@ import { ShieldAlert, ShieldCheck, ShieldQuestion } from 'lucide-vue-next'
 import { formatByteSize } from '@/helpers/byte_size'
 import type { PersistenceState } from '@/helpers/storage_persistence'
 import { useStoragePersistence } from '@/composables/useStoragePersistence'
+import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ExportAllButton from '@/components/export/ExportAllButton.vue'
 import ServerExportButton from '@/components/export/ServerExportButton.vue'
@@ -39,18 +40,14 @@ const usageText = computed(() =>
       <h3 class="text-sm font-semibold text-ink">{{ t('settings.storage.persistence.label') }}</h3>
       <p v-if="state === null" class="mt-1 text-sm text-ink-soft">{{ t('common.loading') }}</p>
       <template v-else>
-        <p
-          class="mt-2 inline-flex items-center gap-2 rounded-control bg-surface-muted px-2 py-0.5 text-xs font-semibold"
-        >
-          <component
-            :is="icons[state]"
-            class="size-4 shrink-0"
-            :class="state === 'granted' ? 'text-ink-soft' : 'text-warning'"
-            aria-hidden="true"
-          />
-          <span data-testid="storage-persistence-state">{{
-            t(`settings.storage.persistence.${state}`)
-          }}</span>
+        <p class="mt-2 flex">
+          <BaseBadge
+            :tone="state === 'granted' ? 'success' : 'warning'"
+            :icon="icons[state]"
+            data-testid="storage-persistence-state"
+          >
+            {{ t(`settings.storage.persistence.${state}`) }}
+          </BaseBadge>
         </p>
         <p class="mt-2 max-w-prose text-sm text-ink-soft">
           {{ t(`settings.storage.persistence.${state}Help`) }}

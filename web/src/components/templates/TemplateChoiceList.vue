@@ -3,6 +3,7 @@ import { useI18n } from 'vue-i18n'
 import { Check, FileText, LayoutTemplate } from 'lucide-vue-next'
 import type { TemplateChoice, TemplateChoiceGroup } from '@/helpers/template_choices'
 import { useTemplatesStore } from '@/stores/templates'
+import BaseBadge from '@/components/base/BaseBadge.vue'
 
 interface Props {
   /** Id prefix shared with the search combobox (`-list`, `-option-<n>`). */
@@ -69,14 +70,15 @@ const added = (choice: TemplateChoice) =>
         >
           <component :is="icon(choice)" class="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
           <span class="truncate">{{ choice.title }}</span>
-          <span
+          <BaseBadge
             v-if="added(choice)"
-            class="ml-auto inline-flex shrink-0 items-center gap-1 rounded-pill bg-success-tint px-1.5 font-mono text-xs"
+            tone="success"
+            :icon="Check"
+            class="ml-auto shrink-0"
             data-testid="choice-added"
           >
-            <Check class="size-3" aria-hidden="true" />
             {{ t('templates.gallery.added') }}
-          </span>
+          </BaseBadge>
         </li>
       </ul>
     </li>

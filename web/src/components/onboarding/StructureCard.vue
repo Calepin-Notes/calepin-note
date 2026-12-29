@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, useId, type Component } from 'vue'
+import { computed, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { FilledStarterPack } from '@/helpers/starter_plan'
 import type { StarterNotebook } from '@/onboarding/starter_content'
+import BaseChoiceCard from '@/components/base/BaseChoiceCard.vue'
 import TagChip from '@/components/notes/TagChip.vue'
 
 /**
@@ -22,7 +23,6 @@ interface Props {
 const props = defineProps<Props>()
 const checked = defineModel<boolean>('checked', { required: true })
 const { t } = useI18n()
-const descriptionId = useId()
 
 /** Notebook names, a nested one after its parent ("Product › Bugs"). */
 function notebookNames(notebooks: readonly StarterNotebook[], parent: string | null = null): string[] {
@@ -36,42 +36,33 @@ const notebooks = computed(() => notebookNames(props.pack.notebooks))
 </script>
 
 <template>
-  <div
-    class="flex flex-col gap-2 rounded-card border bg-surface p-3"
-    :class="checked ? 'border-ink' : 'border-line'"
+  <BaseChoiceCard
+    v-model="checked"
+    :title="props.title"
+    :description="props.description"
+    :icon="props.icon"
     :data-testid="`structure-${props.pack.id}`"
   >
-    <label class="flex cursor-pointer items-start gap-3 pointer-coarse:min-h-11">
-      <input
-        v-model="checked"
-        type="checkbox"
-        :aria-describedby="descriptionId"
-        class="mt-1 size-4 shrink-0 cursor-pointer accent-accent-strong"
-      />
-      <component :is="props.icon" class="mt-0.5 size-5 shrink-0 text-ink" aria-hidden="true" />
-      <span class="flex min-w-0 flex-col">
-        <span class="text-ui font-semibold text-ink">{{ props.title }}</span>
-        <span :id="descriptionId" class="text-sm text-ink-soft">{{ props.description }}</span>
-      </span>
-    </label>
-    <dl class="flex flex-col gap-1 pl-7 text-sm">
-      <div class="flex flex-wrap gap-x-2">
-        <dt class="font-semibold text-ink-soft">{{ t('onboarding.structures.notebooks') }}</dt>
-        <dd class="min-w-0 text-ink" data-testid="structure-notebooks">{{ notebooks.join(', ') }}</dd>
-      </div>
-      <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <dt class="font-semibold text-ink-soft">{{ t('onboarding.structures.tags') }}</dt>
-        <dd class="flex flex-wrap gap-1" data-testid="structure-tags">
-          <TagChip v-for="tag in props.pack.tags" :key="tag.key" :tag="tag" />
-        </dd>
-      </div>
-      <div class="flex flex-wrap gap-x-2">
-        <dt class="font-semibold text-ink-soft">{{ t('onboarding.structures.templates') }}</dt>
-        <dd class="min-w-0 text-ink" data-testid="structure-templates">
-          {{ props.pack.templates.map((template) => template.title).join(', ') }}
-        </dd>
-      </div>
-    </dl>
-    <div v-if="checked && $slots.field" class="pl-7"><slot name="field" /></div>
-  </div>
+    <template #details>
+      <dl class="flex flex-col gap-1 text-sm">
+        <div class="flex flex-wrap gap-x-2">
+          <dt class="font-semibold text-ink-soft">{{ t('onboarding.structures.notebooks') }}</dt>
+          <dd class="min-w-0 text-ink" data-testid="structure-notebooks">{{ notebooks.join(', ') }}</dd>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <dt class="font-semibold text-ink-soft">{{ t('onboarding.structures.tags') }}</dt>
+          <dd class="flex flex-wrap gap-1" data-testid="structure-tags">
+            <TagChip v-for="tag in props.pack.tags" :key="tag.key" :tag="tag" />
+          </dd>
+        </div>
+        <div class="flex flex-wrap gap-x-2">
+          <dt class="font-semibold text-ink-soft">{{ t('onboarding.structures.templates') }}</dt>
+          <dd class="min-w-0 text-ink" data-testid="structure-templates">
+            {{ props.pack.templates.map((template) => template.title).join(', ') }}
+          </dd>
+        </div>
+      </dl>
+      <slot v-if="checked" name="field" />
+    </template>
+  </BaseChoiceCard>
 </template>

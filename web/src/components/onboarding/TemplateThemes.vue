@@ -5,6 +5,7 @@ import { useAppLocale } from '@/composables/useAppLocale'
 import { filterGallery } from '@/helpers/template_gallery'
 import { templateCatalog, type CatalogTheme } from '@/templates_catalog/catalog'
 import { useOnboardingStore } from '@/stores/onboarding'
+import BaseChoiceCard from '@/components/base/BaseChoiceCard.vue'
 
 /**
  * Themes of the template gallery offered by the first-launch assistant
@@ -31,27 +32,14 @@ const groups = computed(() =>
     <legend class="text-ui font-semibold text-ink">{{ t('onboarding.structures.themes') }}</legend>
     <p :id="`${uid}-hint`" class="text-sm text-ink-soft">{{ t('onboarding.structures.themesHint') }}</p>
     <div class="grid gap-2 sm:grid-cols-2">
-      <label
+      <BaseChoiceCard
         v-for="{ theme, entries } in groups"
         :key="theme"
-        class="flex cursor-pointer items-start gap-3 rounded-card border bg-surface p-3 pointer-coarse:min-h-11"
-        :class="onboarding.selectedThemes.includes(theme) ? 'border-ink' : 'border-line'"
-      >
-        <input
-          type="checkbox"
-          :checked="onboarding.selectedThemes.includes(theme)"
-          :aria-labelledby="`${uid}-${theme}`"
-          :aria-describedby="`${uid}-${theme}-templates`"
-          class="mt-1 size-4 shrink-0 cursor-pointer accent-accent-strong"
-          @change="onboarding.toggleTheme(theme)"
-        />
-        <span class="flex min-w-0 flex-col">
-          <span :id="`${uid}-${theme}`" class="text-ui font-semibold text-ink">{{ themeLabel(theme) }}</span>
-          <span :id="`${uid}-${theme}-templates`" class="text-sm text-ink-soft">
-            {{ entries.map((entry) => entry.title).join(', ') }}
-          </span>
-        </span>
-      </label>
+        :model-value="onboarding.selectedThemes.includes(theme)"
+        :title="themeLabel(theme)"
+        :description="entries.map((entry) => entry.title).join(', ')"
+        @update:model-value="onboarding.toggleTheme(theme)"
+      />
     </div>
   </fieldset>
 </template>
