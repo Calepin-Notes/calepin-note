@@ -30,6 +30,15 @@ test('createNote puts the note in the default notebook and opens it', async () =
   await eventually(() => expect(openedNote()?.notebook_id).toBe(inboxId))
 })
 
+test('createNote opens the note before it is written', async () => {
+  const { result } = withSetup(useNoteActions)
+
+  const created = result.createNote()
+
+  expect(useNavigationStore().currentNote?.notebook_id).toBe(inboxId)
+  await created
+})
+
 test('createNote uses the viewed notebook', async () => {
   const workId = (await useNotebooksStore().create({ name: 'Work', parentId: null })).id
   await eventually(() => expect(useNotebooksStore().byId.has(workId)).toBe(true))

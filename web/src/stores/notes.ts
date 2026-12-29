@@ -13,6 +13,22 @@ import { conflictCopyTitle } from './sync'
 
 export type NoteChanges = Partial<Pick<Note, 'title' | 'body' | 'status' | 'pinned' | 'notebook_id'>>
 
+/**
+ * `id` lets a caller know it before the write (a « [[ » link is inserted at
+ * once); `title` and `status` are saved in the same write.
+ */
+export interface NewNoteFields {
+  id?: string
+  title?: string
+  status?: NoteStatus
+}
+
+export interface NewNote {
+  note: Note
+  /** Resolves once the note is written, rejects when it cannot be. */
+  stored: Promise<void>
+}
+
 function putNotes(tx: WriteTransaction, records: readonly Note[]): Promise<void> {
   return tx.put(records.map((record) => ({ entity: 'notes' as const, record })))
 }
@@ -28,14 +44,21 @@ export const useNotesStore = defineStore('notes', () => {
   const trashed = computed(() => all.value.filter((note) => note.trashed_at !== null))
 
   /**
-   * New note. `id` lets a caller know it before the write (a « [[ » link is
-   * inserted at once), `title` saves the title in the same write.
+   * New note, known at once, and its write (`stored`): a caller can show the
+   * note without waiting for the device's storage (issue #409).
    */
-  async function create(notebookId: string, fields: { id?: string; title?: string } = {}): Promise<Note> {
+  function begin(notebookId: string, fields: NewNoteFields = {}): NewNote {
+    const { id, ...input } = fields
     const context = library.newContext()
-    const record = buildNote({ ...context, id: fields.id ?? context.id }, { notebookId, title: fields.title })
-    await library.transact((tx) => putNotes(tx, [record]))
-    return record
+    const note = buildNote({ ...context, id: id ?? context.id }, { notebookId, ...input })
+    return { note, stored: library.transact((tx) => putNotes(tx, [note])) }
+  }
+
+  /** New note, once it is written. */
+  async function create(notebookId: string, fields: NewNoteFields = {}): Promise<Note> {
+    const { note, stored } = begin(notebookId, fields)
+    await stored
+    return note
   }
 
   /**
@@ -195,6 +218,7 @@ export const useNotesStore = defineStore('notes', () => {
     all,
     byId,
     trashed,
+    begin,
     create,
     update,
     markRead,
