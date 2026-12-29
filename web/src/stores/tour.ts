@@ -31,11 +31,16 @@ export const useTourStore = defineStore('tour', () => {
     active.value = true
   }
 
-  /** The controls of the tour live in the sidebar and the list: leaves focus mode and unfolds both. */
+  /**
+   * The controls of the tour live in the sidebar and the list: leaves focus
+   * mode and unfolds both, the one of the current step last (a narrow window
+   * of the desktop app shows one at a time).
+   */
   function revealColumns(): void {
     editor.focusMode = false
-    if (layout.columns.sidebar.collapsed) layout.toggle('sidebar')
-    if (layout.columns.list.collapsed) layout.toggle('list')
+    const last = step.value?.pane === 'sidebar' ? 'sidebar' : 'list'
+    layout.show(last === 'sidebar' ? 'list' : 'sidebar')
+    layout.show(last)
   }
 
   /** Next step; on the last one, the tour is over. */

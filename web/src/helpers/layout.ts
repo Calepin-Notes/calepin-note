@@ -56,6 +56,26 @@ export const screenQueries = {
   desktop: '(min-width: 64rem)',
 } as const
 
+/**
+ * Windows of the desktop app (issue #339): on a computer a narrow window sits
+ * beside another one, it is not a phone. Columns are side by side from 600px
+ * (the desktop build moves Tailwind's `md` there, build/desktop_breakpoint.ts),
+ * two at a time under 1000px, all three from there.
+ */
+export const desktopSideBySide = '37.5rem'
+export const desktopWindowQueries = {
+  sideBySide: `(min-width: ${desktopSideBySide})`,
+  threeColumns: '(min-width: 62.5rem)',
+} as const
+
+/** Width kept for the note next to a column of a narrow desktop window. */
+const NARROW_NOTE_WIDTH = 340
+
+/** Widest a column can be in a narrow desktop window, never under its minimum. */
+export function narrowColumnMax(column: ColumnId, windowWidth: number): number {
+  return clampWidth(column, windowWidth - NARROW_NOTE_WIDTH)
+}
+
 /** A touch screen is the main pointer (phones, tablets). */
 export const coarsePointerQuery = '(pointer: coarse)'
 

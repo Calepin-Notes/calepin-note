@@ -333,3 +333,12 @@ test('a phone keeps the display actions for a note in the trash', async () => {
     'Delete forever',
   ])
 })
+
+test('the web has no entry for the presentation nor for a window of the note', async () => {
+  const wrapper = mountWithStores(NoteActions, { note: await full() })
+
+  await wrapper.get('button[aria-haspopup]').trigger('click')
+
+  expect(itemLabels(wrapper)).not.toContain('Present')
+  expect(itemLabels(wrapper)).not.toContain('Open in a window')
+})

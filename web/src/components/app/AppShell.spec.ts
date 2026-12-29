@@ -37,6 +37,7 @@ beforeEach(async () => {
 afterEach(async () => {
   mounted.splice(0).map((wrapper) => wrapper.unmount())
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
   await cleanUpLibraryTest()
 })
 
@@ -397,4 +398,49 @@ test('the button of the note list is in the editor header, and away in distracti
   await flushPromises()
 
   expect(button().exists()).toBe(false)
+})
+
+test('a narrow desktop window shows two columns: the view chosen in the sidebar brings the list back', async () => {
+  vi.stubEnv('MODE', 'desktop')
+  stubScreen(700)
+  const wrapper = mountWithStores(AppShell)
+  expect(columns(wrapper)).toEqual({ sidebar: false, list: true, editor: true })
+
+  await wrapper.get('button[aria-label="Show sidebar"]').trigger('click')
+  expect(columns(wrapper)).toEqual({ sidebar: true, list: false, editor: true })
+
+  useNavigationStore().show({ kind: 'all' })
+  await flushPromises()
+  expect(columns(wrapper)).toEqual({ sidebar: false, list: true, editor: true })
+})
+
+test('a narrow desktop window narrows the list to keep room for the note', () => {
+  vi.stubEnv('MODE', 'desktop')
+  vi.stubGlobal('innerWidth', 600)
+  stubScreen(600)
+  useLayoutStore().resize('list', 500)
+
+  const wrapper = mountWithStores(AppShell)
+
+  const separator = wrapper.get('[role="separator"][aria-label="Resize note list"]')
+  expect(separator.attributes('aria-valuenow')).toBe('260')
+  expect(separator.attributes('aria-valuemax')).toBe('260')
+  expect(useLayoutStore().columns.list.width).toBe(500)
+})
+
+test('in a narrow desktop window, the focus follows the column that takes the place of the other', async () => {
+  vi.stubEnv('MODE', 'desktop')
+  stubScreen(700)
+  const wrapper = mountWithStores(AppShell)
+  const focused = () => document.activeElement?.getAttribute('data-testid')
+
+  const show = wrapper.get<HTMLElement>('button[aria-label="Show sidebar"]')
+  show.element.focus()
+  await show.trigger('click')
+  expect(focused()).toBe('sidebar-column')
+
+  useNavigationStore().show({ kind: 'all' })
+  // The sidebar had the focus: it leaves with it, for the list and not the note.
+  await flushPromises()
+  expect(focused()).toBe('list-column')
 })

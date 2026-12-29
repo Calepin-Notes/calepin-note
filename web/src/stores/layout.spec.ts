@@ -12,6 +12,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 test('starts a tablet with the sidebar folded on a first visit', () => {
@@ -72,4 +73,44 @@ test("the open note's details are folded at first, then as the user left them", 
   setActivePinia(createPinia())
 
   expect(useLayoutStore().noteDetailsOpen).toBe(true)
+})
+
+test('a narrow desktop window shows the list, or the sidebar in its place', () => {
+  vi.stubEnv('MODE', 'desktop')
+  stubScreen(700)
+  const layout = useLayoutStore()
+  const folded = () => ({ sidebar: layout.isCollapsed('sidebar'), list: layout.isCollapsed('list') })
+  expect(folded()).toEqual({ sidebar: true, list: false })
+
+  layout.toggle('sidebar')
+  expect(folded()).toEqual({ sidebar: false, list: true })
+  layout.toggle('sidebar')
+  expect(folded()).toEqual({ sidebar: true, list: false })
+  layout.toggle('list')
+  expect(folded()).toEqual({ sidebar: true, list: true })
+  layout.show('list')
+  expect(folded()).toEqual({ sidebar: true, list: false })
+})
+
+test('a wider desktop window gets its own columns back', async () => {
+  vi.stubEnv('MODE', 'desktop')
+  const screen = stubScreen(1280)
+  const layout = useLayoutStore()
+  layout.toggle('list')
+
+  screen.resize(700)
+  await nextTick()
+  layout.toggle('sidebar')
+  screen.resize(1280)
+  await nextTick()
+
+  expect(layout.isCollapsed('sidebar')).toBe(false)
+  expect(layout.isCollapsed('list')).toBe(true)
+})
+
+test('a first launch in a narrow desktop window does not fold the sidebar of the wider one', () => {
+  vi.stubEnv('MODE', 'desktop')
+  stubScreen(700)
+
+  expect(useLayoutStore().columns.sidebar.collapsed).toBe(false)
 })
