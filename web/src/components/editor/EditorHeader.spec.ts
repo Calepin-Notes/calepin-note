@@ -4,6 +4,7 @@ import type { Note } from '@calepin/shared'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
 import { stubScreen } from '@/test/media'
+import { noticeOf } from '@/test/notices'
 import { useEditorStore } from '@/stores/editor'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
@@ -33,12 +34,10 @@ test('switches the display mode and shows which one is active', async () => {
   const wrapper = mountHeader()
   expect(wrapper.get('button[aria-label="Editor only"]').attributes('aria-pressed')).toBe('true')
 
-  await wrapper.get('button[aria-label="Side by side (Ctrl/Cmd+P)"]').trigger('click')
+  await wrapper.get('button[aria-label="Side by side"]').trigger('click')
 
   expect(useEditorStore().mode).toBe('split')
-  expect(wrapper.get('button[aria-label="Side by side (Ctrl/Cmd+P)"]').attributes('aria-pressed')).toBe(
-    'true'
-  )
+  expect(wrapper.get('button[aria-label="Side by side"]').attributes('aria-pressed')).toBe('true')
 })
 
 test('goes back to the previously opened note', async () => {
@@ -58,11 +57,9 @@ test('goes back to the previously opened note', async () => {
 
 test('toggles distraction-free mode', async () => {
   const wrapper = mountHeader()
-  await wrapper.get('button[aria-label="Distraction-free mode (Ctrl/Cmd+Shift+D)"]').trigger('click')
+  await wrapper.get('button[aria-label="Distraction-free mode"]').trigger('click')
   expect(useEditorStore().focusMode).toBe(true)
-  expect(
-    wrapper.get('button[aria-label="Distraction-free mode (Ctrl/Cmd+Shift+D)"]').attributes('aria-pressed')
-  ).toBe('true')
+  expect(wrapper.get('button[aria-label="Distraction-free mode"]').attributes('aria-pressed')).toBe('true')
 })
 
 test('keeps the display options in the actions menu', async () => {
@@ -111,7 +108,7 @@ test("keeps the header working when a plugin's button throws", async () => {
   await wrapper.get('button[aria-label="Stamp"]').trigger('click')
   await nextTick()
 
-  expect(usePluginRegistryStore().notice).toEqual({ kind: 'failed', plugin: 'P' })
+  expect(noticeOf('plugin')?.text).toBe('P could not finish that action.')
   vi.restoreAllMocks()
 })
 
@@ -123,7 +120,7 @@ test('a phone keeps the preview, the outline and the actions', async () => {
   expect(wrapper.findAll('button').map((button) => button.attributes('aria-label'))).toEqual([
     'Preview',
     'Note outline',
-    'Note actions (Ctrl/Cmd+J)',
+    'Note actions',
   ])
 })
 

@@ -41,7 +41,7 @@ function wipe() {
     <AuthFormError :message-key="props.errorKey" />
     <template #actions>
       <BaseButton variant="secondary" @click="open = false">{{ t('notes.confirm.cancel') }}</BaseButton>
-      <BaseButton variant="secondary" :loading="props.pending" @click="wipe">{{
+      <BaseButton :variant="confirmingWipe ? 'danger' : 'secondary'" :loading="props.pending" @click="wipe">{{
         confirmingWipe ? t('notes.logout.wipeConfirm') : t('notes.logout.wipe')
       }}</BaseButton>
       <BaseButton :loading="props.pending" @click="emit('logout', false)">{{

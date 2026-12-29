@@ -61,7 +61,7 @@ export function useExport() {
 
   /** « Exporter tout »: every note in Markdown with its images, in one ZIP. */
   function exportAll(): Promise<void> {
-    return exports.run('all', async () => {
+    return exports.run(async () => {
       const archive = await buildArchive(await snapshot(readExportLibrary), {
         format: 'markdown',
         renderHtml,
@@ -73,7 +73,7 @@ export function useExport() {
 
   /** A notebook and its sub-notebooks, in one ZIP. */
   function exportNotebook(id: string, format: ExportFormat): Promise<void> {
-    return exports.run('notebook', async () => {
+    return exports.run(async () => {
       const name = notebooks.byId.get(id)?.name ?? ''
       const archive = await buildArchive(await snapshot(readExportLibrary), {
         format,
@@ -87,7 +87,7 @@ export function useExport() {
 
   /** One note as a `.md` or `.html` file. */
   function exportNote(id: string, format: ExportFormat): Promise<void> {
-    return exports.run('note', async () => {
+    return exports.run(async () => {
       const file = await buildNoteFile(await snapshot((db) => readNoteExport(db, id)), id, {
         format,
         renderHtml,

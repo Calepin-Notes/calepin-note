@@ -3,13 +3,13 @@ import { strFromU8, unzipSync } from 'fflate'
 import { brand, parseGithubPermalink } from '@calepin/shared'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
 import { eventually, storedNote } from '@/test/library'
+import { noticeOf } from '@/test/notices'
 import { saveGithubSnippet } from '@/db/github_snippets'
 import { useLocalDatabase } from '@/db/session'
 import { toGithubSnippetRow } from '@/helpers/github_snippets'
 import { resetGithubSnippets } from '@/markdown/github_snippets'
 import { useEditorStore } from '@/stores/editor'
 import { useAttachmentsStore } from '@/stores/attachments'
-import { useExportsStore } from '@/stores/exports'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useNotesStore } from '@/stores/notes'
 import { useTagsStore } from '@/stores/tags'
@@ -54,7 +54,7 @@ test('exports everything as a dated ZIP of Markdown files', async () => {
   expect(file).toContain('title: "Groceries"')
   expect(file).toContain('tags:\n  - "home"')
   expect(file.endsWith('\n- bread\n')).toBe(true)
-  expect(useExportsStore().notice?.outcome).toBe('success')
+  expect(noticeOf('export')?.text).toMatch(/^Export complete: /)
 })
 
 test('exports a notebook with its sub-notebooks', async () => {
@@ -88,7 +88,10 @@ test('puts the images in the ZIP and says how many are missing', async () => {
   const files = await lastZip()
   expect(files['Inbox/Photos.md']).toContain(`![cat](../attachments/${catId}/cat.webp)`)
   expect(Object.keys(files)).toContain(`attachments/${catId}/cat.webp`)
-  expect(useExportsStore().notice).toMatchObject({ outcome: 'success', missingImages: 1 })
+  expect(noticeOf('export')).toMatchObject({
+    text: expect.stringContaining('1 image is not in the archive'),
+    duration: null,
+  })
 })
 
 test('exports a note as Markdown', async () => {
@@ -121,7 +124,7 @@ test('reports a failure when the note is gone', async () => {
   await exportNote('missing', 'markdown')
 
   expect(downloads).toEqual([])
-  expect(useExportsStore().notice).toEqual({ scope: 'note', outcome: 'failure' })
+  expect(noticeOf('export')?.tone).toBe('error')
 })
 
 test('an exported HTML note embeds its attachment images', async () => {

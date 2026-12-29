@@ -51,8 +51,9 @@ test('a focused field and an invalid field do not look alike, in every theme (is
 test('the search fields show the focus ring around the whole field', async ({ page }) => {
   await signUp(page, 'field-focus')
 
-  const field = page.getByTestId('note-search')
-  await field.getByRole('textbox').focus()
+  const search = page.getByTestId('note-search').getByRole('textbox')
+  const field = search.locator('xpath=..')
+  await search.focus()
   await expect(field).toHaveCSS('outline-style', 'solid')
   await expect(field).toHaveCSS('outline-width', '2px')
 

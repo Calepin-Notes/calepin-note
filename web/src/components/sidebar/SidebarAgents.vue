@@ -7,6 +7,7 @@ import { useDateFormat } from '@/composables/useDateFormat'
 import type { ActivityEntry } from '@/helpers/agent_activity'
 import { useAgentsStore } from '@/stores/agents'
 import { useNavigationStore } from '@/stores/navigation'
+import BaseBadge from '@/components/base/BaseBadge.vue'
 import SidebarSection from './SidebarSection.vue'
 
 /** Lines of activity shown in the sidebar. */
@@ -32,14 +33,11 @@ function describe(entry: ActivityEntry): string {
       {{ t('notes.sidebar.agents.count', agents.connected.length) }}
     </p>
     <ul v-if="agents.connected.length > 0" class="flex flex-wrap gap-1 pl-1.5" data-testid="connected-agents">
-      <li
-        v-for="agent in agents.connected"
-        :key="agent.name"
-        class="flex items-center gap-1 rounded-pill bg-surface px-1.5 text-xs"
-      >
-        <Bot class="size-3.5 text-accent-strong" aria-hidden="true" />
-        <span class="max-w-32 truncate">{{ agent.name }}</span>
-        <span class="sr-only">{{ t('notes.sidebar.agents.connected') }}</span>
+      <li v-for="agent in agents.connected" :key="agent.name" class="flex">
+        <BaseBadge tone="surface" :icon="Bot">
+          <span class="max-w-32 truncate">{{ agent.name }}</span>
+          <span class="sr-only">{{ t('notes.sidebar.agents.connected') }}</span>
+        </BaseBadge>
       </li>
     </ul>
     <p v-if="lines.length === 0" class="pl-1.5 text-xs text-ink-soft" data-testid="agent-no-activity">

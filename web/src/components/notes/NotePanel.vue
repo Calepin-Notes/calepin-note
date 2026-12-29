@@ -15,7 +15,6 @@ import { useSharesStore } from '@/stores/shares'
 import { useSyncStore } from '@/stores/sync'
 import EditorHeader from '@/components/editor/EditorHeader.vue'
 import NoteBody from '@/components/editor/NoteBody.vue'
-import ExportNotice from '@/components/export/ExportNotice.vue'
 import EmptyNoteTemplateButton from '@/components/templates/EmptyNoteTemplateButton.vue'
 import SharedBadge from '@/components/share/SharedBadge.vue'
 import ConflictBanner from './ConflictBanner.vue'
@@ -93,7 +92,6 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
     </EditorHeader>
     <TrashedNoteBanner v-if="note.trashed_at" :note-id="note.id" :trashed-at="note.trashed_at" />
     <ConflictBanner v-if="conflict" :conflict="conflict" />
-    <ExportNotice :scopes="['note']" />
     <!-- Same width and left edge as the text below. -->
     <div
       class="reading-column flex flex-col gap-2 max-md:gap-1"

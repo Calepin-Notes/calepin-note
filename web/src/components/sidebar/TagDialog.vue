@@ -21,6 +21,9 @@ const { t } = useI18n()
 const tags = useTagsStore()
 const name = ref('')
 const color = ref<PastelToken>('mint')
+const tag = computed(() => (props.tagId ? tags.byId.get(props.tagId) : undefined))
+/** The tag as it is, whatever is being typed: what a deletion names. */
+const storedName = computed(() => tag.value?.name ?? '')
 const error = ref<string | null>(null)
 const confirmingDelete = ref(false)
 const colorOptions = computed(() =>
@@ -31,9 +34,9 @@ watch(
   open,
   (isOpen) => {
     if (!isOpen) return
-    const tag = props.tagId ? tags.byId.get(props.tagId) : undefined
-    name.value = tag?.name ?? ''
-    color.value = isPastel(tag?.color) ? tag.color : 'mint'
+    const storedColor = tag.value?.color
+    name.value = storedName.value
+    color.value = isPastel(storedColor) ? storedColor : 'mint'
     error.value = null
     confirmingDelete.value = false
   },
@@ -67,14 +70,16 @@ async function remove() {
     <BaseRadioGroup v-model="color" :legend="t('notes.tag.color')" :options="colorOptions">
       <template #icon="{ option }"><PastelTile :color="option.value" size="dot" /></template>
     </BaseRadioGroup>
-    <p v-if="confirmingDelete" class="text-sm text-danger">{{ t('notes.tag.deleteBody') }}</p>
+    <p v-if="confirmingDelete" role="alert" class="text-sm text-danger">
+      {{ t('notes.tag.deleteBody', { name: storedName }) }}
+    </p>
     <template #actions>
       <BaseButton v-if="!confirmingDelete" variant="secondary" @click="confirmingDelete = true">{{
         t('notes.tag.delete')
       }}</BaseButton>
-      <BaseButton v-else variant="secondary" @click="remove">{{ t('notes.confirm.delete') }}</BaseButton>
+      <BaseButton v-else variant="danger" @click="remove">{{ t('notes.confirm.delete') }}</BaseButton>
       <BaseButton variant="secondary" @click="open = false">{{ t('notes.confirm.cancel') }}</BaseButton>
-      <BaseButton type="submit" :disabled="!name.trim()" @click="save">{{
+      <BaseButton v-if="!confirmingDelete" type="submit" :disabled="!name.trim()" @click="save">{{
         t('notes.confirm.save')
       }}</BaseButton>
     </template>

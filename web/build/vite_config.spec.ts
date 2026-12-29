@@ -76,3 +76,11 @@ test('adds the origins of CSP_CONNECT_EXTRA to the preview policy', () => {
     serializeContentSecurityPolicy(contentSecurityPolicy({ connectExtra: ['https://llm.example.test'] }))
   )
 })
+
+test('only the desktop build moves the side by side breakpoint', () => {
+  const pluginNames = (mode: string) =>
+    (configFor(mode).plugins ?? []).flat().map((plugin) => (plugin as { name?: string }).name)
+
+  expect(pluginNames(DESKTOP_MODE)).toContain('calepin-desktop-breakpoint')
+  expect(pluginNames('production')).not.toContain('calepin-desktop-breakpoint')
+})

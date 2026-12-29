@@ -16,6 +16,7 @@ import { templateCatalog } from '@/templates_catalog/catalog'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
+import BaseSearchField from '@/components/base/BaseSearchField.vue'
 import { LazyNotePreview } from '@/components/lazy'
 import TemplateChoiceList from './TemplateChoiceList.vue'
 
@@ -150,23 +151,17 @@ async function addSelected(): Promise<void> {
     }}</BaseAlert>
     <div v-if="hasChoices" class="flex flex-col gap-3 md:flex-row" data-testid="template-picker">
       <div class="flex flex-col gap-3 md:w-72 md:shrink-0">
-        <div class="flex min-w-0 flex-col gap-1.5">
-          <label :for="`${id}-search`" class="text-sm font-semibold">{{
-            t('templates.picker.search')
-          }}</label>
-          <input
-            :id="`${id}-search`"
-            v-model="query"
-            role="combobox"
-            autocomplete="off"
-            aria-autocomplete="list"
-            :aria-expanded="matches.length > 0"
-            :aria-controls="matches.length > 0 ? `${id}-list` : undefined"
-            :aria-activedescendant="selected ? `${id}-option-${active}` : undefined"
-            class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-control bg-surface px-2.5 text-sm pointer-coarse:text-base text-ink"
-            @keydown="onKeydown"
-          />
-        </div>
+        <BaseSearchField
+          v-model="query"
+          :label="t('templates.picker.search')"
+          label-shown
+          role="combobox"
+          aria-autocomplete="list"
+          :aria-expanded="matches.length > 0"
+          :aria-controls="matches.length > 0 ? `${id}-list` : undefined"
+          :aria-activedescendant="selected ? `${id}-option-${active}` : undefined"
+          @keydown="onKeydown"
+        />
         <p v-if="matches.length === 0" class="text-sm text-ink-soft">{{ t('templates.picker.noMatch') }}</p>
         <TemplateChoiceList
           v-else

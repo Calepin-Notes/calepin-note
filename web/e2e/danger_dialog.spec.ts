@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 import { themeNames } from '@calepin/shared/brand'
 import { drawnContrast, settledColors } from './contrast'
 import { signUp } from './session'
+import { openSettingsTab } from './settings'
 
 test('the button confirming a deletion is a readable danger button in every theme (issue #319)', async ({
   page,
@@ -43,4 +44,51 @@ test('the button confirming a deletion is a readable danger button in every them
   await page.reload()
   await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
   await expect(page.getByTestId('notebook-tree').getByText('Recipes')).toBeHidden()
+})
+
+test('an assistant prompt is deleted after a confirmation that names it (issue #368)', async ({ page }) => {
+  await signUp(page, 'danger-prompt')
+  await openSettingsTab(page, 'AI and agents')
+  await page
+    .getByRole('checkbox', { name: /assistant/i })
+    .first()
+    .check()
+  const prompts = page.getByTestId('assistant-prompts')
+  await prompts.getByRole('button', { name: 'New prompt' }).click()
+  await prompts.getByLabel('Name').fill('Translate')
+  await prompts.getByLabel('Instruction').fill('Translate into English.')
+  await prompts.getByRole('button', { name: 'Save' }).click()
+
+  await prompts.getByRole('button', { name: 'Delete Translate' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Delete this prompt?' })
+  await expect(dialog).toContainText('“Translate”')
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(prompts.getByTestId('assistant-prompt-row')).toHaveCount(1)
+
+  await prompts.getByRole('button', { name: 'Delete Translate' }).click()
+  await dialog.getByRole('button', { name: 'Delete' }).click()
+  await expect(prompts.getByTestId('assistant-prompt-row')).toHaveCount(0)
+  await page.reload()
+  await expect(prompts.getByText('No prompt of your own yet.')).toBeVisible()
+})
+
+test('deleting a tag is confirmed by a danger button, in a text that names it (issue #368)', async ({
+  page,
+}) => {
+  await signUp(page, 'danger-tag')
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  const tags = page.getByTestId('note-panel').getByRole('combobox', { name: 'Tags' })
+  await tags.fill('draft')
+  await tags.press('Enter')
+  await page.getByRole('button', { name: 'Actions for tag draft' }).click()
+  await page.getByRole('menuitem', { name: 'Edit' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit tag' })
+
+  await dialog.getByRole('button', { name: 'Delete tag' }).click()
+
+  await expect(dialog.getByRole('alert')).toContainText('“draft”')
+  const confirm = dialog.getByRole('button', { name: 'Delete', exact: true })
+  expect(await drawnContrast(confirm, { property: 'color' })).toBeGreaterThanOrEqual(4.5)
+  await confirm.click()
+  await expect(page.getByRole('button', { name: 'Actions for tag draft' })).toBeHidden()
 })

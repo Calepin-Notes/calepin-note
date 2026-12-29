@@ -31,16 +31,9 @@ async function resend() {
       <span class="min-w-0 flex-1">{{
         resent ? t('auth.verify.resent') : errorKey ? t(errorKey) : t('auth.verify.bannerShort')
       }}</span>
-      <button
-        v-if="!resent"
-        type="button"
-        class="min-h-11 shrink-0 font-semibold underline underline-offset-2 disabled:opacity-60"
-        :disabled="pending"
-        :aria-busy="pending"
-        @click="resend"
-      >
+      <BaseButton v-if="!resent" variant="quiet" class="shrink-0" :loading="pending" @click="resend">
         {{ t('auth.verify.resendShort') }}
-      </button>
+      </BaseButton>
       <BaseIconButton class="-mr-3" :label="t('auth.verify.dismiss')" @click="emit('dismiss')">
         <X class="size-4" aria-hidden="true" />
       </BaseIconButton>

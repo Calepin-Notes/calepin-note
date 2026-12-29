@@ -80,7 +80,7 @@ test('copies the code of a block', async () => {
 test('opens the search with Ctrl+F', async () => {
   const wrapper = mountPreview('Hello world')
   await wrapper.get('[data-testid="note-preview"]').trigger('keydown', { key: 'f', ctrlKey: true })
-  expect(wrapper.find('input[type="search"]').exists()).toBe(true)
+  expect(wrapper.find('[data-testid="preview-search"] input').exists()).toBe(true)
 })
 
 test('ignores a checkbox written in raw HTML', async () => {

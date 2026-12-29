@@ -110,7 +110,7 @@ test('keeps the query across views and marks the terms in the preview', async ({
   await noteList(page)
     .getByRole('button', { name: `${word} plan` })
     .click()
-  await page.getByRole('button', { name: 'Preview only (Ctrl/Cmd+E)' }).click()
+  await page.getByRole('button', { name: 'Preview only' }).click()
   await expect(panel(page).getByTestId('note-preview')).toContainText(`The ${word} appears here`)
   await expect
     .poll(() => page.evaluate(() => CSS.highlights.get('note-search')?.size ?? 0))

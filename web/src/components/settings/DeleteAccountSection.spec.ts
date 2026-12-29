@@ -89,6 +89,7 @@ test('asks for nothing before the warning is acknowledged', async () => {
 
   expect(wrapper.find('input[type="password"]').exists()).toBe(false)
   expect(wrapper.text()).toContain('erased for good after 30 days')
+  expect(wrapper.get('dialog').text()).toContain('The account a@b.test and all its data')
 })
 
 test('deletes with the password once confirmed, then goes to the sign-in page', async () => {
@@ -97,6 +98,7 @@ test('deletes with the password once confirmed, then goes to the sign-in page', 
   await continuePastWarning(wrapper)
 
   await wrapper.get('input[type="password"]').setValue('secret-password')
+  expect(dialogButton(wrapper, 'Delete my account for good').classes()).toContain('bg-danger')
   await dialogButton(wrapper, 'Delete my account for good').trigger('click')
   await flushPromises()
 

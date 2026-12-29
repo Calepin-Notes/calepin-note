@@ -2,6 +2,7 @@ import { ref } from 'vue'
 import { defineStore } from 'pinia'
 import { isAttachmentMimeType } from '@calepin/shared'
 import { liveQuery, type Subscription } from 'dexie'
+import { i18n } from '@/i18n'
 import { attachmentTransportFor, type AttachmentTransport } from '@/api/attachments'
 import { browserImageCodec } from '@/attachments/browser_codec'
 import { AttachmentLibrary, AttachmentQuotaError, type AddAttachmentOptions } from '@/attachments/library'
@@ -13,19 +14,17 @@ import { citesAttachment, describeFailedUploads, type FailedUpload } from '@/hel
 import { blobToDataUri } from '@/helpers/data_uri'
 import { imageMarkdown } from '@/helpers/image_markdown'
 import { ImageRejectedError, type ImageCodec, type ImageRejection } from '@/helpers/image_processing'
+import { useNoticesStore } from './notices'
 
-/** A file refused when it was added (not an image, unreadable, too large…). */
-export interface AttachmentNotice {
-  reason: ImageRejection | 'storage'
-  filename: string
-}
+/** Why a file was refused when it was added (not an image, unreadable, too large…). */
+type RefusalReason = ImageRejection | 'storage'
 
 /** An image stored for a note, or why it was refused. */
 export type AttachedImage =
-  { id: string; reference: string; created: boolean } | { reason: AttachmentNotice['reason'] | 'quota' }
+  { id: string; reference: string; created: boolean } | { reason: RefusalReason | 'quota' }
 
 /** Reason of a refusal, from what `AttachmentLibrary.add` threw. */
-function refusalReason(error: unknown): AttachmentNotice['reason'] | 'quota' {
+function refusalReason(error: unknown): RefusalReason | 'quota' {
   if (error instanceof AttachmentQuotaError) return 'quota'
   return error instanceof ImageRejectedError ? error.reason : 'storage'
 }
@@ -60,7 +59,7 @@ async function readFailedUploads(db: LocalDatabase): Promise<FailedUpload[]> {
  * runs the upload queue of the signed-in user.
  */
 export const useAttachmentsStore = defineStore('attachments', () => {
-  const notice = ref<AttachmentNotice | null>(null)
+  const notices = useNoticesStore()
   /** Files waiting to be sent, and files the server refused until the user retries. */
   const pendingCount = ref(0)
   const failedUploads = ref<FailedUpload[]>([])
@@ -110,7 +109,13 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     library = null
     pendingCount.value = 0
     failedUploads.value = []
-    notice.value = null
+    notices.dismiss('attachment')
+  }
+
+  /** Says which file was refused and why, until the user closes it. */
+  function announceRefusal(reason: RefusalReason, filename: string): void {
+    const text = i18n.global.t(`editor.image.notice.${reason}`, { filename })
+    notices.show({ key: 'attachment', text, tone: 'error', duration: null })
   }
 
   /**
@@ -143,7 +148,7 @@ export const useAttachmentsStore = defineStore('attachments', () => {
       const attached = await attachImage(noteId, file)
       if ('reference' in attached) references.push(attached.reference)
       // Never `quota` here: the editor does not ask for that check.
-      else if (attached.reason !== 'quota') notice.value = { reason: attached.reason, filename: file.name }
+      else if (attached.reason !== 'quota') announceRefusal(attached.reason, file.name)
       // Without a queue no file can be stored: one notice says it.
       if (!library) break
     }
@@ -234,12 +239,7 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     return blob && isAttachmentMimeType(blob.type) ? blobToDataUri(blob) : null
   }
 
-  function dismissNotice(): void {
-    notice.value = null
-  }
-
   return {
-    notice,
     pendingCount,
     failedUploads,
     retryFailed,
@@ -256,6 +256,5 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     file,
     archiveFiles,
     dataUri,
-    dismissNotice,
   }
 })

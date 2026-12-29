@@ -4,7 +4,6 @@ import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { usePaletteStore } from '@/stores/palette'
-import { useExportsStore } from '@/stores/exports'
 import SidebarNotebooks from './SidebarNotebooks.vue'
 
 const downloads = vi.hoisted(() => [] as string[])
@@ -134,12 +133,6 @@ test('exports a notebook as a Markdown ZIP from its menu', async () => {
   await chooseAction(wrapper, 'Work', 'Export as Markdown (ZIP)')
   await eventually(() => expect(downloads).toHaveLength(1))
   expect(downloads[0]).toMatch(/^Work-\d{4}-\d{2}-\d{2}\.zip$/)
-})
-
-test('shows a failed notebook export above the tree', async () => {
-  useExportsStore().notice = { scope: 'notebook', outcome: 'failure', detail: 'disk full' }
-  const wrapper = mountWithStores(SidebarNotebooks)
-  await eventually(() => expect(wrapper.get('[role="alert"]').text()).toContain('disk full'))
 })
 
 test('copies the notebook id from its menu', async () => {

@@ -1,6 +1,6 @@
 {
   "assistant": {
-    "open": "Edit with AI (Ctrl/Cmd+Alt+A)",
+    "open": "Edit with AI",
     "prompt": {
       "label": "Edit the selection with AI",
       "instruction": "Describe the change",
@@ -92,6 +92,8 @@
         "cancel": "Cancel",
         "edit": "Edit {name}",
         "remove": "Delete {name}",
+        "removeTitle": "Delete this prompt?",
+        "removeBody": "“{name}” will be deleted from this device.",
         "full": "You have reached the limit of {count} prompts."
       }
     }

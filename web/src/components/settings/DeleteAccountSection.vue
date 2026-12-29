@@ -104,7 +104,12 @@ async function confirmDeletion() {
     </div>
     <BaseDialog v-model:open="open" :title="t('accountDeletion.dialog.title')" :locked="pending">
       <BaseAlert tone="error">
-        {{ t('accountDeletion.dialog.warning', { days: accountDeletionGraceDays }) }}
+        {{
+          t('accountDeletion.dialog.warning', {
+            email: auth.user?.email ?? '',
+            days: accountDeletionGraceDays,
+          })
+        }}
       </BaseAlert>
       <template v-if="step === 'credentials'">
         <p class="text-sm text-ink-soft">
@@ -138,7 +143,14 @@ async function confirmDeletion() {
         <BaseButton v-if="step === 'warning'" @click="step = 'credentials'">
           {{ t('accountDeletion.dialog.understand') }}
         </BaseButton>
-        <BaseButton v-else type="submit" :loading="pending" :disabled="!password" @click="confirmDeletion">
+        <BaseButton
+          v-else
+          variant="danger"
+          type="submit"
+          :loading="pending"
+          :disabled="!password"
+          @click="confirmDeletion"
+        >
           {{ t('accountDeletion.dialog.submit') }}
         </BaseButton>
       </template>

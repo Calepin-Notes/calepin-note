@@ -10,7 +10,7 @@
     },
     "dialog": {
       "title": "Delete your account?",
-      "warning": "Your account and all its data will be erased for good after {days} days. Changes on this device that are not synced yet are lost.",
+      "warning": "The account {email} and all its data will be erased for good after {days} days. Changes on this device that are not synced yet are lost.",
       "understand": "I understand, continue",
       "credentialsIntro": "To confirm, enter your password.",
       "credentialsIntroTwoFactor": "To confirm, enter your password and a code from your authenticator app (or a recovery code).",

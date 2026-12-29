@@ -84,8 +84,22 @@ test('asks for confirmation before deleting', async () => {
 
   await buttonByText(wrapper, 'Delete tag').trigger('click')
 
-  expect(wrapper.text()).toContain('This tag will be removed from every note.')
+  expect(wrapper.get('[role="alert"]').text()).toBe(
+    'The tag “ideas” will be deleted and removed from every note.'
+  )
+  expect(buttonByText(wrapper, 'Delete').classes()).toContain('bg-danger')
+  // One thing to confirm: the button that saves the name is gone.
+  expect(wrapper.findAll('button').map((button) => button.text())).toEqual(['Delete', 'Cancel'])
   expect(useTagsStore().all).toHaveLength(2)
+})
+
+test('names the tag as it is, not as it is being typed', async () => {
+  const wrapper = mountDialog()
+  await nameInput(wrapper).setValue('Something else')
+
+  await buttonByText(wrapper, 'Delete tag').trigger('click')
+
+  expect(wrapper.get('[role="alert"]').text()).toContain('“ideas”')
 })
 
 test('deletes the tag after confirmation', async () => {

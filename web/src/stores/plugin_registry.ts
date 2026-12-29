@@ -1,4 +1,4 @@
-import { computed, ref, shallowRef } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { defineStore } from 'pinia'
 import type { Extension } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
@@ -11,13 +11,7 @@ import {
 } from '@/helpers/plugin_contributions'
 import type { OwnedMarkdownRule, PluginMarkdown } from '@/markdown/renderer'
 import type { ContributionKind, ContributionKinds, PluginHost } from '@/plugins/api'
-
-/** How long a plugin's notice stays (ms). */
-export const pluginNoticeMs = 4000
-
-/** A message of a plugin, or the news that one of its actions failed. */
-export type PluginNotice =
-  { kind: 'message'; plugin: string; text: string } | { kind: 'failed'; plugin: string }
+import { useNoticesStore } from './notices'
 
 export interface OwnedExtension {
   readonly owner: PluginOwner
@@ -46,25 +40,20 @@ export const usePluginRegistryStore = defineStore('pluginRegistry', () => {
   const editorExtensions = shallowRef<readonly OwnedExtension[]>([])
   const markdownRules = shallowRef<readonly OwnedMarkdownRule[]>([])
   const editorView = shallowRef<EditorView | null>(null)
-  const notice = ref<PluginNotice | null>(null)
-  let timer: ReturnType<typeof setTimeout> | null = null
+  const notices = useNoticesStore()
 
   /**
    * Shows a notice after the current task's code: a plugin may be called
    * while the palette or a list computes, which must not change state.
    */
-  function show(next: PluginNotice): void {
-    queueMicrotask(() => {
-      notice.value = next
-      if (timer !== null) clearTimeout(timer)
-      timer = setTimeout(() => (notice.value = null), pluginNoticeMs)
-    })
+  function show(text: string): void {
+    queueMicrotask(() => notices.show({ key: 'plugin', text }))
   }
 
   function report(owner: PluginOwner, error: unknown): void {
     // eslint-disable-next-line no-console -- a plugin's own code: its error, with its stack, belongs in the console
     console.error(`plugin ${owner.id} failed`, error)
-    show({ kind: 'failed', plugin: owner.name })
+    show(i18n.global.t('plugins.notice.failed', { name: owner.name }))
   }
 
   /**
@@ -94,7 +83,7 @@ export const usePluginRegistryStore = defineStore('pluginRegistry', () => {
     addMarkdownRule(owner, rule) {
       markdownRules.value = [...markdownRules.value, { owner, rule }]
     },
-    notify: (owner, text) => show({ kind: 'message', plugin: owner.name, text }),
+    notify: (owner, text) => show(i18n.global.t('plugins.notice.message', { name: owner.name, text })),
     editorView: () => editorView.value,
   }
 
@@ -124,7 +113,6 @@ export const usePluginRegistryStore = defineStore('pluginRegistry', () => {
     sidebarSections,
     extensions,
     markdown,
-    notice,
     editorView,
     setEditorView,
   }
