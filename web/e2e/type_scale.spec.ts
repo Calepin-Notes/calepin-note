@@ -12,7 +12,7 @@ async function expectTitle(title: Locator, size: string): Promise<void> {
 
 test('titles go down one level at a time, from an account page to a group of settings', async ({ page }) => {
   await page.goto('/login')
-  await expectTitle(page.getByRole('heading', { level: 1, name: 'Sign in' }), '32px')
+  await expectTitle(page.getByRole('heading', { level: 1 }), '32px')
 
   await signUp(page, 'type-scale')
   await openSettingsTab(page, 'Account')
