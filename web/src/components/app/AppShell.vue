@@ -143,14 +143,11 @@ watch(
       class="flex min-h-0 min-w-0 flex-1 flex-col gap-2 bg-white px-3 py-2 max-md:pt-1 md:px-4"
       data-testid="editor-column"
     >
-      <div v-if="!isPhone && !editor.focusMode" class="flex items-center gap-0.5">
-        <ColumnHeaderButton column="list" :stacked="false" />
-        <FoldedSidebarControls v-if="!showsSidebar && !showsList" />
-      </div>
-      <!-- Phone: the back button opens the editor's header row, saving a row. -->
+      <!-- The button of the note list opens the editor's header row (issue #308). -->
       <NotePanel>
-        <template v-if="isPhone" #header-start>
-          <ColumnHeaderButton column="list" stacked @back="stack.back" />
+        <template v-if="isPhone || !editor.focusMode" #header-start>
+          <ColumnHeaderButton column="list" :stacked="isPhone" @back="stack.back" />
+          <FoldedSidebarControls v-if="!isPhone && !showsSidebar && !showsList" />
         </template>
       </NotePanel>
     </section>

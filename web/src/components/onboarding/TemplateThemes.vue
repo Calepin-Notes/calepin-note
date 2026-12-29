@@ -35,7 +35,7 @@ const groups = computed(() =>
         v-for="{ theme, entries } in groups"
         :key="theme"
         class="flex cursor-pointer items-start gap-3 rounded-card border bg-white p-3 pointer-coarse:min-h-11"
-        :class="onboarding.selectedThemes.includes(theme) ? 'border-coral-deep' : 'border-outline'"
+        :class="onboarding.selectedThemes.includes(theme) ? 'border-cocoa' : 'border-outline'"
       >
         <input
           type="checkbox"

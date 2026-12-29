@@ -167,6 +167,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Cartes : fond blanc, bordure de 1 px en outline, rayon de 12 px. Pas d'ombre ; menus et infobulles flottants avec une ombre légère.
 - Mise en page : trois colonnes accolées (barre latérale, liste, éditeur) séparées par un filet de 1 px. Au milieu du filet, une prise de 4 × 32 px en `cocoa-soft` montre qu'il se déplace ; au survol, au glissement et au focus, prise et filet (3 px) passent en `coral-deep`.
 - Ligne sélectionnée (barre latérale, liste de notes) : fond `selected`.
+- Carte ou option choisie (thème, structure, icône, filtre, version de l'historique) : bordure `cocoa`, avec le fond `selected` ou une case cochée. Jamais le corail, trop proche d'un champ invalide. La coche reste.
 - Boutons : rayon de 7 px, 28 px de haut. Principal : fond coral-deep, texte cream. Danger (`variant="danger"`) : fond `danger`, texte cream (4,5:1 au moins dans les 12 thèmes), pour confirmer une suppression et rien d'autre. Secondaire : fond blanc, bordure `control`, texte cocoa. Curseur en main sur tout bouton actif.
 - Champs, listes déroulantes, groupes de choix : fond blanc, bordure `control` de 1 px (3:1 dans tous les thèmes).
 - Texte indicatif des champs : `cocoa-soft`, jamais le texte à 50 %.

@@ -17,3 +17,8 @@ test('omits aria-pressed when not a toggle', () => {
   const wrapper = mount(BaseIconButton, { props: { label: 'Add' } })
   expect(wrapper.get('button').attributes('aria-pressed')).toBeUndefined()
 })
+
+test('an unpressed toggle says so to assistive technologies', () => {
+  const wrapper = mount(BaseIconButton, { props: { label: 'Pin', pressed: false } })
+  expect(wrapper.get('button').attributes('aria-pressed')).toBe('false')
+})
