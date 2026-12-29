@@ -33,7 +33,7 @@ async function turnOff(input: TwoFactorProtectedInput): Promise<null> {
 <template>
   <SettingsSection :title="t('settings.security.title')" :description="t('settings.security.description')">
     <div class="flex flex-col gap-3" data-testid="security-section">
-      <h3 class="text-sm font-semibold text-ink">{{ t('settings.security.twoFactor.title') }}</h3>
+      <h3 class="text-title-group text-ink">{{ t('settings.security.twoFactor.title') }}</h3>
       <p class="text-sm text-ink-soft">{{ t('settings.security.twoFactor.explanation') }}</p>
       <p class="flex items-center gap-2 text-sm font-semibold text-ink" data-testid="two-factor-status">
         <component :is="enabled ? ShieldCheck : ShieldOff" class="size-4 shrink-0" aria-hidden="true" />

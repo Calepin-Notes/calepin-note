@@ -42,7 +42,7 @@ function add(): void {
       :aria-label="t('templates.gallery.preview')"
       data-testid="gallery-preview"
     >
-      <h3 class="font-display text-base font-semibold text-ink">{{ rendered.title }}</h3>
+      <h3 class="text-title-section text-ink">{{ rendered.title }}</h3>
       <LazyNotePreview :source="rendered.body" read-only />
     </section>
     <template #actions>

@@ -40,7 +40,7 @@ test('gives each theme its color scheme', () => {
 
 test('declares the density tokens in the Tailwind theme', () => {
   const theme = blockAfter(renderBrandTheme(), '@theme {')
-  expect(theme).toContain('--text-ui: 0.875rem;')
+  expect(theme).toContain('--text-sm: 0.875rem;')
   expect(theme).toContain('--radius-control: 7px;')
 })
 

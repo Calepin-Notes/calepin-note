@@ -83,6 +83,13 @@
     "emptyStates": "États vides",
     "emptyText": "Pas encore de note ici.",
     "emptyHint": "Toutes les notes que vous écrivez s'affichent ici.",
-    "emptyAction": "Créer une note"
+    "emptyAction": "Créer une note",
+    "text": "Texte",
+    "titlePage": "Titre de page : compte, note partagée, pages légales",
+    "titleScreen": "Titre d’écran : réglages, aide, activité",
+    "titleSection": "Titre de section : section, fenêtre, liste",
+    "titleGroup": "Titre de groupe : dans une section",
+    "textBody": "Texte d’interface, 14 px",
+    "textSmall": "Texte secondaire, 12 px"
   }
 }

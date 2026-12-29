@@ -30,7 +30,7 @@ const { isPhone } = useScreen()
       <ArrowLeft class="size-4" aria-hidden="true" />
       {{ props.backLabel }}
     </BaseButton>
-    <h1 class="font-display text-lg font-semibold text-ink">{{ props.title }}</h1>
+    <h1 class="text-title-screen text-ink">{{ props.title }}</h1>
     <div v-if="!isPhone" class="ml-auto flex items-center gap-2">
       <SyncIndicator />
       <AccountMenu />

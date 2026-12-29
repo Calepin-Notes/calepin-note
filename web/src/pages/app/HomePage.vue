@@ -14,13 +14,16 @@ import { useLocalApi } from '@/composables/useLocalApi'
 import { useEditorStore } from '@/stores/editor'
 import { signOutKey } from '@/composables/useSignOut'
 import { useScreen } from '@/composables/useScreen'
+import { sameAddress } from '@/helpers/redirect'
 import { paneFromQuery } from '@/helpers/phone_stack'
 import { PRESENTATION_ROUTE } from '@/helpers/presentation'
 import AccountMenu from '@/components/app/AccountMenu.vue'
 import EmailVerificationBanner from '@/components/app/EmailVerificationBanner.vue'
 import LibraryLoadError from '@/components/app/LibraryLoadError.vue'
 import PhoneHeader from '@/components/app/PhoneHeader.vue'
+import StartupScreen from '@/components/app/StartupScreen.vue'
 import LogoutDialog from '@/components/app/LogoutDialog.vue'
+import StartupColumns from '@/components/app/StartupColumns.vue'
 import SyncProblemAlert from '@/components/app/SyncProblemAlert.vue'
 import BrandLogo from '@/components/base/BrandLogo.vue'
 import SkipLink from '@/components/base/SkipLink.vue'
@@ -108,9 +111,12 @@ async function reconnect() {
 }
 
 /**
- * Another tab signed out or signed in as another account: this tab stops
+ * Another tab signed out or signed in as another account, or the server
+ * refused the session opened from the device's profile: this tab stops
  * syncing at once (its data belongs to the previous account), saves the
- * open draft locally and goes to the login page. The outbox stays.
+ * open draft locally, then the route guard decides: the login page, or
+ * this page again for the account the browser is really signed in to.
+ * The outbox stays.
  */
 watch(
   () => auth.sessionChangedElsewhere,
@@ -118,7 +124,8 @@ watch(
     // Runs before the editor unmounts (pre-flush watcher): its draft is saved first.
     await library.flushPending()
     await closeLocalSession()
-    await router.push({ name: 'login' })
+    await router.replace(sameAddress(route))
+    if (route.meta.requiresAuth) await openLibrary()
   }
 )
 </script>
@@ -148,10 +155,13 @@ watch(
       />
     </div>
     <LibraryLoadError v-if="libraryFailed" class="m-3" :pending="retrying" @retry="retry" />
+    <StartupColumns v-else-if="!library.ready && route.name === 'home'" />
     <p v-else-if="!library.ready" class="m-3 text-ink-soft">{{ t('common.loading') }}</p>
     <RouterView v-else />
     <SyncProblemAlert v-if="!presenting" @reconnect="reconnect" />
     <WhatsNewDialog />
     <LogoutDialog v-model:open="logoutOpen" :pending="pending" :error-key="errorKey" @logout="logout" />
   </div>
+  <!-- The session belongs to another account: its profile is on its way. -->
+  <StartupScreen v-else-if="!auth.loaded" />
 </template>

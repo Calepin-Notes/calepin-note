@@ -7,6 +7,7 @@ import { strFromU8, unzipSync } from 'fflate'
 import { attachmentStatus, expectImageShown, pastePng, pngBuffer } from './image'
 import { signIn, signUp } from './session'
 import { openSettingsTab } from './settings'
+import { expectPushed } from './synced'
 
 let email: string
 
@@ -113,7 +114,7 @@ test('import a folder: sub-folders become nested notebooks, kept after a reload'
   await expect(content).toContainText('3 pommes')
   await expect(content).toContainText('| 180 °C | 30 min |')
   await expect(content).toContainText('<!-- image: Tarte aux pommes.assets/image-1.png -->')
-  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+  await expectPushed(page)
 
   await page.reload()
   await expand(page, target)

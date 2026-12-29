@@ -52,7 +52,7 @@ useNoIndexPage(documentTitle)
     <main :id="mainContentId" tabindex="-1" class="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
       <p v-if="state === 'loading'" role="status" class="text-ink-soft">{{ t('share.public.loading') }}</p>
       <article v-else-if="note && slug" class="flex flex-col gap-2">
-        <h1 class="font-display text-3xl font-bold wrap-anywhere" data-testid="shared-note-title">
+        <h1 class="text-title-page wrap-anywhere" data-testid="shared-note-title">
           {{ title }}
         </h1>
         <p class="text-xs text-ink-soft">
@@ -69,7 +69,7 @@ useNoIndexPage(documentTitle)
         class="flex flex-col items-start gap-3"
         :data-testid="`shared-note-${problem}`"
       >
-        <h1 class="font-display text-2xl font-bold">{{ t(problemKeys[problem].title) }}</h1>
+        <h1 class="text-title-page">{{ t(problemKeys[problem].title) }}</h1>
         <p class="text-ink-soft">{{ t(problemKeys[problem].body) }}</p>
         <BaseButton v-if="problem === 'network'" @click="load">{{ t('share.public.retry') }}</BaseButton>
       </section>

@@ -84,7 +84,7 @@ defineExpose({ show, close })
       ref="panel"
       role="dialog"
       :aria-label="props.label"
-      class="absolute z-20 mt-1 flex w-72 flex-col gap-2 rounded-control border border-line bg-surface p-3 text-ui shadow-float"
+      class="absolute z-20 mt-1 flex w-72 flex-col gap-2 rounded-control border border-line bg-surface p-3 text-sm shadow-float"
       :class="props.anchor === 'container' ? 'right-2' : props.align === 'left' ? 'left-0' : 'right-0'"
     >
       <slot />
