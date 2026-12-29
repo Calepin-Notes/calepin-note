@@ -48,7 +48,7 @@ const icons: Record<SettingsTab, Component> = {
         <RouterLink
           :to="settingsRoute(tab)"
           class="flex min-h-7 items-center gap-1.5 rounded-control px-2 text-ui whitespace-nowrap text-cocoa transition-colors pointer-coarse:min-h-11"
-          :class="tab === props.current ? 'bg-selected font-semibold' : 'hover:bg-selected/50'"
+          :class="tab === props.current ? 'bg-selected font-semibold' : 'hover:bg-hover'"
           :data-testid="`settings-tab-${tab}`"
         >
           <component :is="icons[tab]" class="size-4 text-cocoa-soft" aria-hidden="true" />

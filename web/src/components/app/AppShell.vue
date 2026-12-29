@@ -113,7 +113,7 @@ watch(
       v-if="showsList"
       v-bind="skipTarget('list')"
       :aria-label="t('notes.list.label')"
-      class="flex min-h-0 shrink-0 flex-col gap-1 bg-cream pt-2 max-md:flex-1 max-md:pt-1 md:w-(--width)"
+      class="flex min-h-0 shrink-0 flex-col gap-1 bg-panel pt-2 max-md:flex-1 max-md:pt-1 md:w-(--width)"
       :style="{ '--width': `${layout.columns.list.width}px` }"
       data-testid="list-column"
     >

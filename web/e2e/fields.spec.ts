@@ -14,7 +14,9 @@ async function showTheme(page: Page, theme: string): Promise<void> {
   await settledColors(page)
 }
 
-test('a focused field and an invalid field do not look alike, in every theme (issue #316)', async ({ page }) => {
+test('a focused field and an invalid field do not look alike, in every theme (issue #316)', async ({
+  page,
+}) => {
   await page.goto('/register')
   const email = page.getByLabel('Email')
   const password = page.getByLabel('Password')
@@ -31,7 +33,8 @@ test('a focused field and an invalid field do not look alike, in every theme (is
   await expect(password).toHaveCSS('outline-style', 'none')
   for (const theme of themeNames) {
     await showTheme(page, theme)
-    await expect(email).toHaveCSS('border-top-color', rgb(themePalettes[theme].outline))
+    expect(await drawnContrast(email, { property: 'border-top-color' }), theme).toBeGreaterThanOrEqual(3)
+    await expect(email).not.toHaveCSS('border-top-color', rgb(themePalettes[theme].danger))
     await expect(password).toHaveCSS('border-top-color', rgb(themePalettes[theme].danger))
     await expect(message).toHaveCSS('color', rgb(themePalettes[theme].danger))
     expect(await drawnContrast(password, { property: 'border-top-color' }), theme).toBeGreaterThanOrEqual(3)

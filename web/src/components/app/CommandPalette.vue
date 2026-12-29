@@ -77,13 +77,13 @@ watch(active, async (index) => {
   <dialog
     ref="dialog"
     :aria-label="t('commands.palette.title')"
-    class="mx-auto mt-16 w-11/12 max-w-2xl rounded-card border border-outline bg-cream p-3 text-cocoa backdrop:bg-scrim/30"
+    class="mx-auto mt-16 w-11/12 max-w-2xl rounded-card border border-outline bg-cream p-3 text-cocoa backdrop:bg-veil"
     data-testid="command-palette"
     @click.self="palette.close()"
   >
     <div v-if="palette.open" class="flex flex-col gap-2">
       <div
-        class="flex items-center gap-2 rounded-control border border-outline bg-white px-3 outline-offset-1 outline-coral-deep has-[input:focus-visible]:outline-2"
+        class="flex items-center gap-2 rounded-control border border-control bg-white px-3 outline-offset-1 outline-coral-deep has-[input:focus-visible]:outline-2"
       >
         <Search class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />
         <input
@@ -113,7 +113,7 @@ watch(active, async (index) => {
           :key="item.key"
           role="option"
           :aria-selected="index === active"
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-3 rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral-deep hover:bg-butter"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-3 rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral-deep hover:bg-hover"
           @click="void choose(item)"
           @mousemove="active = index"
         >

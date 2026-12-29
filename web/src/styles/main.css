@@ -465,7 +465,7 @@
 
     &:hover {
       color: var(--color-cocoa);
-      background: var(--color-cream);
+      background: var(--color-hover);
     }
   }
 
@@ -529,7 +529,7 @@
 
 /*
  * A note an agent is reading or writing (SPEC §8.7): its card pulses on
- * butter. Without motion, a steady highlight says the same.
+ * the selected color. Without motion, a steady highlight says the same.
  */
 @layer components {
   .agent-blink {
@@ -539,14 +539,14 @@
   @media (prefers-reduced-motion: reduce) {
     .agent-blink {
       animation: none;
-      background-color: var(--color-butter);
+      background-color: var(--color-selected);
     }
   }
 }
 
 @keyframes agent-blink {
   50% {
-    background-color: var(--color-butter);
+    background-color: var(--color-selected);
   }
 }
 

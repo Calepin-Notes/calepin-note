@@ -63,7 +63,7 @@ onMounted(() => field.value?.focus())
       :placeholder="t('shortcuts.record.placeholder')"
       :aria-describedby="`${id}-help`"
       :aria-invalid="problem ? 'true' : undefined"
-      class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-outline bg-white px-3 font-mono text-sm text-cocoa aria-[invalid=true]:border-danger"
+      class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-control bg-white px-3 font-mono text-sm text-cocoa aria-[invalid=true]:border-danger"
       @keydown="onKeydown"
     />
     <p

@@ -131,9 +131,9 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   - aucune palette n'a de pastels portant du texte : les quatre teintes de classement mélangent un accent de la palette avec le fond de page (« mixed ») ;
   - Solarized : le texte courant est base02 (base2 en sombre), car le texte prévu par la palette (base00, base0) reste sous 4,5:1 ;
   - Catppuccin Latte : le texte courant est un « text » assombri, et « text » sert de texte secondaire, pour que les teintes de syntaxe de l'éditeur (pastel mélangé au texte) gardent 4,5:1.
-- Anneau de focus : `coral-deep` opaque, 2 px (3 px sur le site) ; 3:1 au moins sur cream, white, butter et `selected` dans chaque thème. Jamais `coral` ni une couleur translucide. Sur un fond `coral-deep` (bandeau du site), il passe en cream.
+- Anneau de focus : `coral-deep` opaque, 2 px (3 px sur le site) ; 3:1 au moins sur cream, panel, white, butter et `selected` dans chaque thème. Jamais `coral` ni une couleur translucide. Sur un fond `coral-deep` (bandeau du site), il passe en cream.
 - La coloration du code (Shiki) garde les thèmes `github-light` et `github-dark` dans tous les thèmes de couleurs.
-- Statuts : trois rôles que chaque thème définit, pris dans sa propre palette et jamais égaux à l'accent. À 4,5:1 au moins sur cream, white et butter, et toujours avec un libellé ou une icône.
+- Statuts : trois rôles que chaque thème définit, pris dans sa propre palette et jamais égaux à l'accent. À 4,5:1 au moins sur cream, panel, white et butter, et toujours avec un libellé ou une icône.
   - `danger` : champ invalide, échec, action destructive et bouton qui la confirme. C'est le rouge de la palette ; en Calepin, une framboise prise dans la teinte de rose (#B3204A en clair, #FF8FA3 en sombre), pour ne pas se confondre avec le corail de l'action.
   - `success` : fait, ajouté. En Calepin, la teinte de mint (#1F7A5C en clair, #8FD9BC en sombre).
   - `warning` : demande une attention, rien n'est perdu (conflit, envoi refusé, stockage non garanti). En Calepin, la teinte de sun (#8A5A00 en clair, #F6C445 en sombre).
@@ -141,7 +141,15 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
   - Les pastels ne disent jamais un statut : ils ne servent qu'à classer (carnets, tags, statut d'une note).
 - Alertes Markdown : une couleur par type, la même teinte dans tous les thèmes (`alertTokens`). Note en `info` (bleu), Astuce en `success`, Important en `important` (violet), Avertissement en `warning`, Attention en `danger`. Barre latérale dans la couleur pleine (3:1 au moins sur cream et white), fond à 16 %, texte `cocoa`, et toujours le nom du type en titre.
   - `info` et `important` ne servent qu'à ces alertes. En Calepin, `info` est le seul bleu de l'identité (#2F6DA8 en clair, #8EC1F0 en sombre) : aucun autre élément ne le prend. `important` suit la teinte de lavender (#6B4FC0 en clair, #C9BEF2 en sombre).
-- Jeton `selected` : fond de la ligne sélectionnée dans la barre latérale et la liste de notes (outline en Calepin clair, slate-200 en Graphite clair). Seuls `cocoa` et `cocoa-soft` y portent du texte (4,5:1). Les dates et les repères d'état de la liste (note épinglée, carnet par défaut) sont en `cocoa-soft` partout : l'accent reste réservé aux actions et à la sélection.
+- Surfaces : même ordre dans tous les thèmes, avec un écart d'au moins 1,05:1 entre les trois colonnes (testé dans `brand.spec.ts`).
+  - En clair, du plus foncé au plus clair : `butter` (barre latérale), `panel` (liste de notes), `white` (éditeur, cartes, champs, menus). En sombre : `panel`, `white`, `butter`.
+  - `white` est le plan surélevé : toujours plus clair que la page (`cream`).
+  - `panel` est égal à `cream`, sauf en Calepin clair (#FEF7E4), où `cream` est trop proche du blanc (1,03:1).
+- Couleurs posées sur n'importe quelle surface, calculées à partir des jetons (`overlayColors()`) :
+  - `control` : bordure des champs et des contrôles, `cocoa-soft` à 75 %, 3:1 au moins partout. `outline` reste aux filets, aux cartes et aux menus ;
+  - `hover` : ligne ou bouton sous le curseur, `cocoa` à 5 %, au moins 1,07:1 avec la surface ;
+  - `veil` : voile derrière une fenêtre, `scrim` à 40 % en clair et à 70 % en sombre, où la page ne peut presque plus foncer : ce sont ses textes qui s'effacent.
+- Jeton `selected` : fond de la ligne sélectionnée dans la barre latérale et la liste de notes, et du texte sélectionné dans l'éditeur (outline en Calepin clair, entre slate-200 et slate-300 en Graphite clair), à 1,15:1 au moins de la barre latérale et de la liste, et distinct du survol. Seuls `cocoa` et `cocoa-soft` y portent du texte (4,5:1). Les dates et les repères d'état de la liste (note épinglée, carnet par défaut) sont en `cocoa-soft` partout : l'accent reste réservé aux actions et à la sélection.
 
 ## 5. Typographie
 
@@ -162,7 +170,8 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Mise en page : trois colonnes accolées (barre latérale, liste, éditeur) séparées par un filet de 1 px. Au milieu du filet, une prise de 4 × 32 px en `cocoa-soft` montre qu'il se déplace ; au survol, au glissement et au focus, prise et filet (3 px) passent en `coral-deep`.
 - Ligne sélectionnée (barre latérale, liste de notes) : fond `selected`.
 - Carte ou option choisie (thème, structure, icône, filtre, version de l'historique) : bordure `cocoa`, avec le fond `selected` ou une case cochée. Jamais le corail, trop proche d'un champ invalide. La coche reste.
-- Boutons : rayon de 7 px, 28 px de haut. Principal : fond coral-deep, texte cream. Danger (`variant="danger"`) : fond `danger`, texte cream (4,5:1 au moins dans les 12 thèmes), pour confirmer une suppression et rien d'autre. Secondaire : fond blanc, bordure cocoa-soft à 75 % (3:1 au minimum dans tous les thèmes : le fond blanc s'y confond parfois avec la page), texte cocoa. Curseur en main sur tout bouton actif.
+- Boutons : rayon de 7 px, 28 px de haut. Principal : fond coral-deep, texte cream. Danger (`variant="danger"`) : fond `danger`, texte cream (4,5:1 au moins dans les 12 thèmes), pour confirmer une suppression et rien d'autre. Secondaire : fond blanc, bordure `control`, texte cocoa. Curseur en main sur tout bouton actif.
+- Champs, listes déroulantes, groupes de choix : fond blanc, bordure `control` de 1 px (3:1 dans tous les thèmes).
 - Texte indicatif des champs : `cocoa-soft`, jamais le texte à 50 %.
 - Tuiles pastel : petite pastille, rayon de 6 px, fond pastel, placé à gauche du titre d'une note ou d'un carnet.
 - Badges : pilule, texte mono de 11 px, fond butter et texte cocoa, ou fond cocoa et texte cream pour la mise en avant.

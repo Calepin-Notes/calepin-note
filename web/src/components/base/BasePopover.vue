@@ -73,7 +73,7 @@ defineExpose({ show, close })
       :title="props.label"
       :aria-expanded="open"
       :aria-controls="open ? panelId : undefined"
-      class="inline-flex size-7 pointer-coarse:size-11 items-center justify-center rounded-control text-cocoa-soft hover:bg-butter hover:text-cocoa"
+      class="inline-flex size-7 pointer-coarse:size-11 items-center justify-center rounded-control text-cocoa-soft hover:bg-hover hover:text-cocoa"
       @click="toggle"
     >
       <slot name="icon" />

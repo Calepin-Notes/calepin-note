@@ -94,9 +94,12 @@ onBeforeUnmount(() => close())
     @keydown.escape="onEscape"
     @focusout="onFocusOut"
   >
-    <span :id="`${id}-label`" class="text-xs font-semibold text-cocoa-soft" :class="{ 'sr-only': props.hideLabel }">{{
-      props.label
-    }}</span>
+    <span
+      :id="`${id}-label`"
+      class="text-xs font-semibold text-cocoa-soft"
+      :class="{ 'sr-only': props.hideLabel }"
+      >{{ props.label }}</span
+    >
     <button
       :id="id"
       ref="trigger"
@@ -105,7 +108,7 @@ onBeforeUnmount(() => close())
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-labelledby="`${id}-label ${id}`"
-      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center justify-between gap-2 rounded-control border border-outline bg-white px-2.5 text-left text-ui max-md:pointer-coarse:text-base text-cocoa disabled:cursor-not-allowed disabled:opacity-60"
+      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center justify-between gap-2 rounded-control border border-control bg-white px-2.5 text-left text-ui max-md:pointer-coarse:text-base text-cocoa disabled:cursor-not-allowed disabled:opacity-60"
       @click="show"
     >
       <span class="truncate" :class="{ 'text-cocoa-soft': !model }">{{ current }}</span>
@@ -126,7 +129,7 @@ onBeforeUnmount(() => close())
         :aria-controls="`${id}-list`"
         :aria-activedescendant="matches.length > 0 ? `${id}-option-${active}` : undefined"
         :placeholder="t('common.filterPlaceholder')"
-        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-tile border border-outline px-2.5 text-ui"
+        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-tile border border-control px-2.5 text-ui"
         @keydown="onKeydown"
       />
       <ul :id="`${id}-list`" role="listbox" :aria-label="props.label" class="max-h-64 overflow-y-auto">
@@ -137,7 +140,7 @@ onBeforeUnmount(() => close())
           role="option"
           :aria-selected="index === active"
           :aria-current="option.value === model ? 'true' : undefined"
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-2 text-ui text-cocoa -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral-deep aria-[current=true]:font-semibold hover:bg-butter"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-2 text-ui text-cocoa -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral-deep aria-[current=true]:font-semibold hover:bg-hover"
           @mousedown.prevent="choose(option)"
         >
           <BaseFuzzyText :text="option.label" :query="query" />

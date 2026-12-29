@@ -45,10 +45,10 @@ const props = withDefaults(defineProps<Props>(), {
   align: 'right',
 })
 const emit = defineEmits<{ select: [key: string] }>()
-const quiet = 'rounded-control text-cocoa-soft hover:bg-white hover:text-cocoa'
+const quiet = 'rounded-control text-cocoa-soft hover:bg-hover hover:text-cocoa'
 const triggerClasses: Record<NonNullable<Props['variant']>, string> = {
   icon: `${quiet} size-7 pointer-coarse:size-11`,
-  text: `${quiet} h-7 pointer-coarse:h-11 gap-1 border border-cocoa-soft/75 px-2 text-xs font-medium`,
+  text: `${quiet} h-7 pointer-coarse:h-11 gap-1 border border-control px-2 text-xs font-medium`,
   // Colors and hover ring of a primary BaseButton.
   split:
     'size-7 pointer-coarse:size-11 rounded-r-control bg-coral-deep text-cream transition-colors hover:inset-ring-2 hover:inset-ring-white/35',
@@ -168,7 +168,7 @@ defineExpose({ show })
               :role="item.checked === undefined ? 'menuitem' : 'menuitemradio'"
               :aria-checked="item.checked"
               :aria-disabled="item.disabled ? 'true' : undefined"
-              class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-tile px-2 text-left text-ui hover:bg-butter focus:bg-butter focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
+              class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-tile px-2 text-left text-ui hover:bg-hover focus:bg-hover focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
               :class="item.danger ? 'text-danger' : 'text-cocoa'"
               @click="choose(item)"
             >

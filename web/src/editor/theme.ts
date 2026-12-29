@@ -51,7 +51,7 @@ const editorTheme = EditorView.theme({
   // As specific as CodeMirror's light base rule, which would win otherwise.
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection':
     {
-      background: 'color-mix(in srgb, var(--color-sun) 45%, transparent)',
+      background: 'var(--color-selected)',
     },
   // CodeMirror's base theme is light: its panels, fields and marks follow the tokens instead.
   '.cm-panels': { backgroundColor: 'var(--color-butter)', color: 'var(--color-cocoa)' },
@@ -59,13 +59,13 @@ const editorTheme = EditorView.theme({
   '.cm-panels-bottom': { borderTop: '1px solid var(--color-outline)' },
   '.cm-textfield': {
     backgroundColor: 'var(--color-white)',
-    border: '1px solid var(--color-outline)',
+    border: '1px solid var(--color-control)',
     borderRadius: 'var(--radius-control)',
   },
   '.cm-button': {
     backgroundImage: 'none',
     backgroundColor: 'var(--color-white)',
-    border: '1px solid var(--color-outline)',
+    border: '1px solid var(--color-control)',
     borderRadius: 'var(--radius-control)',
     color: 'var(--color-cocoa)',
   },
@@ -86,7 +86,7 @@ const editorTheme = EditorView.theme({
     verticalAlign: 'middle',
     cursor: 'pointer',
   },
-  '.cm-code-copy:hover': { color: 'var(--color-cocoa)', backgroundColor: 'var(--color-butter)' },
+  '.cm-code-copy:hover': { color: 'var(--color-cocoa)', backgroundColor: 'var(--color-hover)' },
   '.cm-tooltip': {
     border: '1px solid var(--color-outline)',
     borderRadius: 'var(--radius-control)',

@@ -14,7 +14,7 @@ const model = defineModel<string>({ required: true })
         v-for="name in notebookIconNames"
         :key="name"
         class="relative flex size-7 pointer-coarse:size-11 items-center justify-center rounded-tile border has-focus-visible:outline-2 has-focus-visible:outline-coral-deep"
-        :class="model === name ? 'border-cocoa bg-selected' : 'border-transparent hover:bg-white'"
+        :class="model === name ? 'border-cocoa bg-selected' : 'border-transparent hover:bg-hover'"
       >
         <input
           v-model="model"

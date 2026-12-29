@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<Props>(), { type: 'button', pressed: unde
     :title="props.label"
     :aria-pressed="props.pressed"
     :disabled="props.disabled"
-    class="inline-flex size-7 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-control text-cocoa-soft transition-colors hover:bg-butter hover:text-cocoa disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-butter aria-pressed:text-coral-deep aria-pressed:relative aria-pressed:after:absolute aria-pressed:after:inset-x-1.5 aria-pressed:after:bottom-0.5 aria-pressed:after:h-0.5 aria-pressed:after:rounded-pill aria-pressed:after:bg-coral-deep"
+    class="inline-flex size-7 pointer-coarse:size-11 shrink-0 items-center justify-center rounded-control text-cocoa-soft transition-colors hover:bg-hover hover:text-cocoa disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-selected aria-pressed:text-coral-deep aria-pressed:relative aria-pressed:after:absolute aria-pressed:after:inset-x-1.5 aria-pressed:after:bottom-0.5 aria-pressed:after:h-0.5 aria-pressed:after:rounded-pill aria-pressed:after:bg-coral-deep"
   >
     <slot />
   </button>

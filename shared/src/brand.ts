@@ -151,8 +151,7 @@ export const themeAppearances = ["light", "dark"] as const;
 export type ThemeAppearance = (typeof themeAppearances)[number];
 
 export type ThemeName =
-  | ThemeAppearance
-  | `${Exclude<ThemeFamily, "calepin">}-${ThemeAppearance}`;
+  ThemeAppearance | `${Exclude<ThemeFamily, "calepin">}-${ThemeAppearance}`;
 
 /** The theme of a family for an appearance. */
 export function themeOf(
@@ -237,19 +236,27 @@ export const themeCredits: Readonly<
 };
 
 /**
- * Tokens a theme defines: the brand colors, plus `white` (cards, fields,
+ * Tokens a theme defines: the brand colors, plus `panel` (the note list,
+ * between the sidebar and the editor), `white` (editor, cards, fields,
  * menus), `scrim` (the veil behind dialogs), `selected` (the background
- * of the selected row in the sidebar and the note list), the status roles
- * (`statusTokens`) and the notice roles (`noticeTokens`), which only themes
- * need.
+ * of the selected row in the sidebar and the note list, and of the text
+ * selected in the editor), the status roles (`statusTokens`) and the notice
+ * roles (`noticeTokens`), which only themes need.
  */
 export type ThemeToken =
   | ColorToken
+  | "panel"
   | "white"
   | "scrim"
   | "selected"
   | StatusToken
   | (typeof noticeTokens)[number];
+/**
+ * Every palette stacks its surfaces in one order, a visible step apart
+ * (brand.spec.ts): `butter`, `cream` and `panel`, `white`, from the darkest
+ * to the lightest in a light theme; `cream` and `panel`, `white`, `butter` in
+ * a dark one. `white` is the raised plane: always lighter than the page.
+ */
 export type ThemePalette = Readonly<Record<ThemeToken, string>>;
 
 /**
@@ -284,9 +291,40 @@ export const alertTokens = {
  */
 export const statusTintShare = 0.16;
 
+/**
+ * Colors drawn over any surface, derived from the tokens of a theme: a token
+ * and its share, the rest being the surface.
+ */
+export interface OverlayColor {
+  token: ThemeToken;
+  share: number;
+}
+
+export const overlayNames = ["control", "hover", "veil"] as const;
+export type OverlayName = (typeof overlayNames)[number];
+
+/**
+ * - `control`: border of fields and controls, 3:1 on every surface
+ *   (`outline` is for hairlines and cards);
+ * - `hover`: row or button under the cursor, darker in a light theme, lighter
+ *   in a dark one;
+ * - `veil`: what is behind a dialog. A dark page has no room to get much
+ *   darker: its veil is thicker, so that its text and controls recede.
+ */
+export function overlayColors(
+  appearance: ThemeAppearance,
+): Readonly<Record<OverlayName, OverlayColor>> {
+  return {
+    control: { token: "cocoa-soft", share: 0.75 },
+    hover: { token: "cocoa", share: 0.05 },
+    veil: { token: "scrim", share: appearance === "dark" ? 0.7 : 0.4 },
+  };
+}
+
 /** The reference identity, as designed in the brief. */
 export const lightColors: ThemePalette = {
   ...colors,
+  panel: "#FEF7E4", // between butter and white: cream is too close to white
   white: "#FFFFFF",
   scrim: colors.cocoa,
   selected: colors.outline,
@@ -311,14 +349,15 @@ export const darkColors: ThemePalette = {
   mint: "#22533F",
   lavender: "#463C74",
   rose: "#6B3343",
-  butter: "#2E2519",
-  outline: "#5A4728",
+  butter: "#352B1E",
+  outline: "#5F4C2C",
   cream: "#1E1812",
   cocoa: "#F7EFE1",
   "cocoa-soft": "#CDBB98",
+  panel: "#1E1812", // cream
   white: "#2A221A",
   scrim: "#0F0B07",
-  selected: "#4A3B22",
+  selected: "#524227",
   danger: "#FF8FA3", // the same raspberry, light
   success: "#8FD9BC", // the light theme's mint
   warning: "#F6C445", // the light theme's sun
@@ -339,14 +378,15 @@ export const graphiteLightColors: ThemePalette = {
   mint: "#BBF7D0", // green-200
   lavender: "#DDD6FE", // violet-200
   rose: "#FECDD3", // rose-200
-  butter: "#F3F4F6", // gray-100, sidebar
-  outline: "#D9D9D9", // neutral-900 at 15% on white, borders
-  cream: "#FAFAF9", // stone-50, page and note list
+  butter: "#EFF0F2", // between gray-100 and gray-200, sidebar
+  outline: "#D4D4D4", // neutral-300
+  cream: "#F8F8F7", // stone-50, one step darker, page
   cocoa: "#212121", // black at 87%
-  "cocoa-soft": "#666666", // black at 60%
+  "cocoa-soft": "#606060", // black at 62%
+  panel: "#F8F8F7", // cream, note list
   white: "#FFFFFF", // editor, fields, menus
   scrim: "#000000",
-  selected: "#E2E8F0", // slate-200
+  selected: "#D5DCE6", // between slate-200 and slate-300
   danger: "#B91C1C", // red-700
   success: "#157D3C", // green-700, adjusted (4.6:1 as is)
   warning: "#B05109", // amber-700, adjusted (4.6:1 as is)
@@ -362,14 +402,15 @@ export const graphiteDarkColors: ThemePalette = {
   mint: "#14532D", // green-900
   lavender: "#4C1D95", // violet-900
   rose: "#881337", // rose-900
-  butter: "#171717", // neutral-900, sidebar
-  outline: "#262626", // neutral-100 at 10% on neutral-950
-  cream: "#121212", // between neutral-900 and 950, note list
+  butter: "#212121", // between neutral-800 and 900, sidebar
+  outline: "#404040", // neutral-700
+  cream: "#0A0A0A", // neutral-950, page
   cocoa: "#DEDEDE", // neutral-50 at 87%
-  "cocoa-soft": "#9B9B9B", // neutral-50 at 60%
-  white: "#0A0A0A", // neutral-950, editor
+  "cocoa-soft": "#A2A2A2", // neutral-50 at 63%
+  panel: "#0A0A0A", // cream, note list
+  white: "#171717", // neutral-900, editor
   scrim: "#000000",
-  selected: "#1E293B", // slate-800
+  selected: "#2B3A50", // between slate-800 and slate-700
   danger: "#F87171", // red-400
   success: "#4ADE80", // green-400
   warning: "#FBBF24", // amber-400
@@ -395,13 +436,14 @@ export const nordLightColors: ThemePalette = {
   lavender: "#B690AF", // nord15, adjusted
   rose: "#D18B74", // nord12, adjusted
   butter: "#E5E9F0", // nord5, sidebar
-  outline: "#D8DEE9", // nord4
+  outline: "#CFD6E3", // nord4, adjusted
   cream: "#ECEFF4", // nord6
   cocoa: "#2E3440", // nord0
   "cocoa-soft": "#4C566A", // nord3
-  white: "#ECEFF4", // nord6
+  panel: "#ECEFF4", // nord6
+  white: "#F8F9FB", // nord6 mixed with white: the palette has no lighter tone
   scrim: "#2E3440", // nord0
-  selected: "#D8DEE9", // nord4
+  selected: "#CFD6E3", // nord4, adjusted
   danger: "#9F5158", // nord11, adjusted (3.4:1 as is)
   success: "#537037", // nord14, adjusted (1.6:1 as is)
   warning: "#816423", // nord13, adjusted (1.3:1 as is)
@@ -422,10 +464,11 @@ export const nordDarkColors: ThemePalette = {
   cream: "#2E3440", // nord0
   cocoa: "#ECEFF4", // nord6
   "cocoa-soft": "#D8DEE9", // nord4
-  white: "#2E3440", // nord0
+  panel: "#2E3440", // nord0
+  white: "#343B49", // nord0 mixed with nord1
   scrim: "#000000",
-  selected: "#434C5E", // nord2
-  danger: "#D9A0A6", // nord11, adjusted (2.5:1 as is)
+  selected: "#4C566A", // nord3
+  danger: "#DAA2A8", // nord11, adjusted (2.5:1 as is)
   success: "#A3BE8C", // nord14
   warning: "#EBCB8B", // nord13
   info: "#9DB6CF", // nord9, adjusted
@@ -438,19 +481,20 @@ export const nordDarkColors: ThemePalette = {
  */
 export const solarizedLightColors: ThemePalette = {
   coral: "#268BD2", // blue
-  "coral-deep": "#2076B3", // blue, adjusted (3.4:1 as is)
+  "coral-deep": "#1F71AC", // blue, adjusted (3.4:1 as is)
   sun: "#E0CA88", // yellow mixed with base3
   mint: "#A9D4C5", // cyan mixed with base3
   lavender: "#C3C1D7", // violet mixed with base3
   rose: "#ECA9BC", // magenta mixed with base3
   butter: "#EEE8D5", // base2, sidebar
   outline: "#CECFC3", // base2 mixed with base1
-  cream: "#FDF6E3", // base3
+  cream: "#F6EFDC", // base3 mixed with base2
   cocoa: "#073642", // base02
-  "cocoa-soft": "#50646A", // base01, adjusted
+  "cocoa-soft": "#4D6066", // base01, adjusted
+  panel: "#F6EFDC", // cream
   white: "#FDF6E3", // base3
   scrim: "#002B36", // base03
-  selected: "#E0DDCD", // base2 mixed with base1
+  selected: "#D9D7C9", // base2 mixed with base1
   danger: "#C42D2A", // red, adjusted (3.8:1 as is)
   success: "#606E00", // green, adjusted (2.6:1 as is)
   warning: "#846400", // yellow, adjusted (2.6:1 as is)
@@ -461,7 +505,7 @@ export const solarizedLightColors: ThemePalette = {
 /** Solarized, dark: base2 body text, secondary text a lighter base1. */
 export const solarizedDarkColors: ThemePalette = {
   coral: "#268BD2", // blue
-  "coral-deep": "#3794D6", // blue, adjusted (4.1:1 as is)
+  "coral-deep": "#439AD8", // blue, adjusted (4.1:1 as is)
   sun: "#485120", // yellow mixed with base03
   mint: "#115A5D", // cyan mixed with base03
   lavender: "#2B476F", // violet mixed with base03
@@ -470,11 +514,12 @@ export const solarizedDarkColors: ThemePalette = {
   outline: "#234A54", // base02 mixed with base01
   cream: "#002B36", // base03
   cocoa: "#EEE8D5", // base2
-  "cocoa-soft": "#95A3A3", // base1, adjusted
-  white: "#002B36", // base03
+  "cocoa-soft": "#A3AFAF", // base1, adjusted
+  panel: "#002B36", // base03
+  white: "#04313C", // base03 mixed with base02
   scrim: "#000000",
-  selected: "#113D48", // base02 mixed with base01
-  danger: "#E87876", // red, adjusted (2.8:1 as is)
+  selected: "#1B4751", // base02 mixed with base01
+  danger: "#E97F7D", // red, adjusted (2.8:1 as is)
   success: "#97A826", // green, adjusted (4:1 as is)
   warning: "#C09B26", // yellow, adjusted (4:1 as is)
   info: "#5AA7DD", // blue, adjusted
@@ -496,13 +541,14 @@ export const catppuccinLightColors: ThemePalette = {
   lavender: "#91A2FB", // lavender mixed with base
   rose: "#EB84D0", // pink mixed with base
   butter: "#DCE0E8", // crust, sidebar
-  outline: "#CCD0DA", // surface0
+  outline: "#C4C9D4", // surface0, adjusted
   cream: "#E6E9EF", // mantle
   cocoa: "#383A4E", // text, adjusted
   "cocoa-soft": "#4C4F69", // text
+  panel: "#E6E9EF", // mantle
   white: "#EFF1F5", // base
   scrim: "#4C4F69", // text
-  selected: "#CCD0DA", // surface0
+  selected: "#C4C9D4", // surface0, adjusted
   danger: "#C50E36", // red, adjusted (4.1:1 as is)
   success: "#2D701E", // green, adjusted (2.6:1 as is)
   warning: "#8A5812", // yellow, adjusted (2:1 as is)
@@ -518,14 +564,15 @@ export const catppuccinDarkColors: ThemePalette = {
   mint: "#43554A", // green mixed with base
   lavender: "#4C4E6C", // lavender mixed with base
   rose: "#5A4B5F", // pink mixed with base
-  butter: "#11111B", // crust, sidebar
-  outline: "#313244", // surface0
-  cream: "#181825", // mantle
+  butter: "#282939", // base mixed with surface0, sidebar
+  outline: "#45475A", // surface1
+  cream: "#11111B", // crust
   cocoa: "#CDD6F4", // text
   "cocoa-soft": "#A6ADC8", // subtext0
+  panel: "#11111B", // crust
   white: "#1E1E2E", // base
   scrim: "#000000",
-  selected: "#313244", // surface0
+  selected: "#3B3D50", // surface0 mixed with surface1
   danger: "#F38BA8", // red
   success: "#A6E3A1", // green
   warning: "#F9E2AF", // yellow
@@ -541,14 +588,15 @@ export const gruvboxLightColors: ThemePalette = {
   mint: "#B2C799", // neutral aqua mixed with light0
   lavender: "#D6AAA7", // neutral purple mixed with light0
   rose: "#E89F83", // neutral red mixed with light0
-  butter: "#F2E5BC", // light0 soft, sidebar
+  butter: "#EBDBB2", // light1, sidebar
   outline: "#D5C4A1", // light2
-  cream: "#FBF1C7", // light0
-  cocoa: "#3C3836", // dark1
-  "cocoa-soft": "#665C54", // dark3
-  white: "#F9F5D7", // light0 hard
+  cream: "#F2E5BC", // light0 soft
+  cocoa: "#32302F", // dark0 soft
+  "cocoa-soft": "#504945", // dark2
+  panel: "#F2E5BC", // light0 soft
+  white: "#FBF1C7", // light0
   scrim: "#282828", // dark0
-  selected: "#EBDBB2", // light1
+  selected: "#D5C4A1", // light2
   danger: "#9D0006", // faded red
   success: "#396B4D", // faded aqua, adjusted (3.9:1 as is)
   warning: "#86570F", // faded yellow, adjusted (3:1 as is)
@@ -565,14 +613,15 @@ export const gruvboxDarkColors: ThemePalette = {
   lavender: "#5F3F4E", // neutral purple mixed with dark0
   rose: "#6A2624", // neutral red mixed with dark0
   butter: "#32302F", // dark0 soft, sidebar
-  outline: "#504945", // dark2
+  outline: "#5B534D", // dark2 mixed with dark3
   cream: "#1D2021", // dark0 hard
   cocoa: "#EBDBB2", // light1
   "cocoa-soft": "#BDAE93", // light3
+  panel: "#1D2021", // dark0 hard
   white: "#282828", // dark0
   scrim: "#000000",
-  selected: "#3C3836", // dark1
-  danger: "#FC6857", // bright red, adjusted (3.8:1 as is)
+  selected: "#48423E", // dark1 mixed with dark2
+  danger: "#FC6A59", // bright red, adjusted (3.8:1 as is)
   success: "#8EC07C", // bright aqua: bright green is a yellow
   warning: "#FABD2F", // bright yellow
   info: "#83A598", // bright blue
@@ -609,7 +658,12 @@ export const themeColors = Object.fromEntries(
   ]),
 ) as Readonly<Record<ThemeName, { background: string; theme: string }>>;
 
-/** `--color-<token>` custom properties of a theme, tints of the statuses included. */
+/** A color at `share` over whatever is behind it. */
+function translucent(color: string, share: number): string {
+  return `color-mix(in srgb, ${color} ${Math.round(share * 100)}%, transparent)`;
+}
+
+/** `--color-<token>` custom properties of a theme, tints of the statuses and overlays included. */
 export function themeCssVariables(theme: ThemeName): Record<string, string> {
   const palette = themePalettes[theme];
   return Object.fromEntries([
@@ -619,8 +673,14 @@ export function themeCssVariables(theme: ThemeName): Record<string, string> {
     ]),
     ...statusTokens.map((status) => [
       `--color-${status}-tint`,
-      `color-mix(in srgb, ${palette[status]} ${statusTintShare * 100}%, transparent)`,
+      translucent(palette[status], statusTintShare),
     ]),
+    ...Object.entries(overlayColors(appearanceOf(theme))).map(
+      ([name, { token, share }]) => [
+        `--color-${name}`,
+        translucent(palette[token], share),
+      ],
+    ),
   ]);
 }
 

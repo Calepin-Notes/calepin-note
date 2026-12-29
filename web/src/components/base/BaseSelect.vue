@@ -49,7 +49,7 @@ async function onChange(event: Event) {
         ref="select"
         :value="model"
         :disabled="props.disabled"
-        class="peer min-h-7 pointer-coarse:min-h-11 w-full min-w-0 appearance-none truncate rounded-control border border-outline bg-white pr-8 pl-2.5 text-ui text-cocoa disabled:cursor-not-allowed disabled:opacity-60"
+        class="peer min-h-7 pointer-coarse:min-h-11 w-full min-w-0 appearance-none truncate rounded-control border border-control bg-white pr-8 pl-2.5 text-ui text-cocoa disabled:cursor-not-allowed disabled:opacity-60"
         @change="onChange"
       >
         <option v-if="props.placeholder" value="" disabled>{{ props.placeholder }}</option>
