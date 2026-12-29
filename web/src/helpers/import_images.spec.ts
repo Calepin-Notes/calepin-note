@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { linearGrowth, timeGrowth } from '@calepin/shared/testing'
 import { maxImportFileBytes } from './import_files'
 import {
   buildImageIndex,
@@ -22,12 +23,6 @@ import { imageMarker } from './import_text'
 
 function indexed(path: string, overrides: Partial<IndexedImage> = {}): IndexedImage {
   return { path, size: 10, file: async () => new File(['x'], path), ...overrides }
-}
-
-const elapsed = (run: () => unknown): number => {
-  const start = performance.now()
-  run()
-  return performance.now() - start
 }
 
 test('gives the type of an image by its extension', () => {
@@ -149,8 +144,11 @@ test('replaces the markers a callback answers for, counting them', () => {
 })
 
 test('scans hostile text for markers in linear time', () => {
-  expect(elapsed(() => imageMarkerNames('<!-- image: '.repeat(20_000)))).toBeLessThan(200)
-  expect(elapsed(() => imageMarkerNames(`<!-- image: ${'a'.repeat(100_000)}`))).toBeLessThan(200)
+  const openings = { size: 20_000, input: (count: number) => '<!-- image: '.repeat(count) }
+  const longName = { size: 100_000, input: (count: number) => `<!-- image: ${'a'.repeat(count)}` }
+
+  expect(timeGrowth({ ...openings, run: imageMarkerNames })).toBeLessThan(linearGrowth)
+  expect(timeGrowth({ ...longName, run: imageMarkerNames })).toBeLessThan(linearGrowth)
 })
 
 test('gives each marker its picked file, or the reason there is none', () => {
