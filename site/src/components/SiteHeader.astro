@@ -4,6 +4,7 @@ import { brand } from '@calepin/shared/brand'
 import logo from './calepin-notes-logo.svg'
 import logoInverse from './calepin-notes-logo-inverse.svg'
 import symbol from './calepin-notes-symbole.svg'
+import symbolInverse from './calepin-notes-symbole-inverse.svg'
 import { messages } from '../i18n/messages'
 import { siteLinks, sitePath, type Locale, type SitePage } from '../links'
 
@@ -38,8 +39,15 @@ const language = { href: sitePath(otherLocale, page), hreflang: otherLocale, lan
 <header class="sticky top-0 z-30 bg-page/90 backdrop-blur">
   <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-5 py-4 sm:gap-3">
     <a href={sitePath(locale, 'home')} class="shrink-0">
-      <img src={logo.src} alt={brand.name} width="180" height="38" class="h-7 w-auto sm:h-9 dark:hidden" />
-      <img src={logoInverse.src} alt={brand.name} width="180" height="38" class="hidden h-7 w-auto sm:h-9 dark:block calepin-dark:hidden" />
+      {/* 142 px wide on a phone, over the 140 px of the brand brief; under 360 px there is room for the symbol only. */}
+      <span class="block max-[22.5rem]:hidden">
+        <img src={logo.src} alt={brand.name} width="180" height="38" class="h-7.5 w-auto sm:h-9 dark:hidden" />
+        <img src={logoInverse.src} alt={brand.name} width="180" height="38" class="hidden h-7.5 w-auto sm:h-9 dark:block calepin-dark:hidden" />
+      </span>
+      <span class="block min-[22.5rem]:hidden">
+        <img src={symbol.src} alt={brand.name} width="42" height="32" class="h-8 w-auto dark:hidden" />
+        <img src={symbolInverse.src} alt={brand.name} width="42" height="32" class="hidden h-8 w-auto dark:block calepin-dark:hidden" />
+      </span>
       {/* Its padding completes the clear space; on a phone the full logo would be under its 140 px. */}
       <span class="hidden rounded-control bg-logo-tile p-2 calepin-dark:inline-flex sm:px-1.5 sm:py-0.75" data-testid="logo-tile">
         <img src={symbol.src} alt={brand.name} width="31" height="24" class="h-6 w-auto sm:hidden" />
