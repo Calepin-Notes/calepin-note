@@ -25,7 +25,7 @@ Trois mots : doux, clair, accueillant. L'outil est sérieux, mais son apparence 
 
 ### À éviter (directions déjà testées et refusées)
 
-- Les aplats sombres et les palettes bleu-vert foncé : jugés trop sombres.
+- Les aplats sombres et les palettes bleu-vert foncé : jugés trop sombres. La règle vaut entièrement pour Calepin, l'identité de la marque ; seuls les thèmes optionnels peuvent avoir des fonds bleu-vert foncé (Nord et Solarized en sombre, voir section 4).
 - Les formes rectilignes et les angles droits.
 - Les symboles trop littéraux : carnet avec élastique, page cornée, dièse Markdown.
 - Les polices à empattements (serif) pour la marque.
@@ -50,6 +50,7 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 
 - Utiliser les fichiers du kit tels quels. Ne jamais redessiner, déformer, recolorer ni faire pivoter le logo.
 - Version standard sur fond crème, blanc ou beurre. Version inversée sur fond corail profond uniquement.
+- Exception, dans les thèmes optionnels seulement (section 4) : le logo actuel se pose sur les fonds du thème, fichiers du kit inchangés, version standard en clair et version inversée en sombre. Il n'est jamais recoloré aux couleurs du thème. Aucune exception pour Calepin.
 - Zone de protection : laisser autour du logo un espace libre égal à la hauteur d'une ligne crème du symbole multipliée par quatre, soit environ un tiers de la hauteur du symbole.
 - Taille minimale du logo complet : 140 px de large. En dessous, utiliser le symbole seul.
 - À 16 px, les deux lignes ne se distinguent plus : c'est accepté, la silhouette (corail sur deux pastels) suffit.
@@ -117,6 +118,11 @@ Symbole « feuillets lignés » : trois carrés arrondis déployés en éventail
 - Mode sombre (validé en phase 8) : dérivé des mêmes jetons, redéfinis sous `[data-theme='dark']` (`darkColors` dans `shared/src/brand.ts`). Fonds cacao chauds, jamais de noir pur ; les pastels deviennent des teintes profondes qui portent du texte crème clair ; `accent-strong` devient un corail clair pour le texte d'accent. Les mêmes seuils de contraste s'appliquent, vérifiés par les tests de `brand.spec.ts`. Le mode clair reste l'identité de référence (manifeste, exports).
 - Thème optionnel Graphite (clair et sombre) : les mêmes jetons portent des valeurs de la palette Tailwind CSS (licence MIT) : gris neutres, accent bleu (`graphiteLightColors` et `graphiteDarkColors` dans `shared/src/brand.ts`). Il n'est jamais le thème par défaut.
 - Thèmes optionnels Nord, Solarized, Catppuccin et Gruvbox (chacun en clair et en sombre) : palettes ouvertes, utilisées sous leur nom et leur licence. Aucun n'est le thème par défaut.
+- Place des thèmes optionnels (décision du 28 décembre 2026) :
+  - les 12 thèmes (six familles, en clair et en sombre) sont gardés ;
+  - tous sont tenus au même niveau que Calepin, WCAG AA : 4,5:1 pour le texte, 3:1 pour les éléments d'interface. Une palette qui échoue est corrigée, jamais tolérée ni signalée comme moins lisible ;
+  - ils peuvent s'écarter de l'identité sur deux points seulement : les fonds sombres bleu-vert (section 2) et le logo posé sur leurs fonds (section 3) ;
+  - la marque elle-même (site par défaut, e-mails, exports, manifeste, visuels) reste en Calepin.
 
 | Thème | Palette | Auteur | Licence | Source |
 |---|---|---|---|---|
