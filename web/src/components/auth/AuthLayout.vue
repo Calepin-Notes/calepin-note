@@ -27,7 +27,7 @@ const tagline = computed(() => (isLocale(locale.value) ? brand.tagline[locale.va
       <p class="text-ink-soft">{{ tagline }}</p>
     </div>
     <BaseCard :id="mainContentId" tabindex="-1" class="w-full max-w-md">
-      <h1 class="mb-4 text-xl font-semibold">{{ props.title }}</h1>
+      <h1 class="text-title-page mb-4">{{ props.title }}</h1>
       <slot />
     </BaseCard>
     <LocaleSwitcher />

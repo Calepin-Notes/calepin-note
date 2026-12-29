@@ -23,7 +23,7 @@ const { needRefresh, offlineReady, reloading, failed, reload, dismissOfflineRead
   >
     <div
       v-if="needRefresh"
-      class="pointer-events-auto flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface-muted py-1.5 pr-1.5 pl-3 text-ui text-ink shadow-float"
+      class="pointer-events-auto flex flex-wrap items-center gap-3 rounded-card border border-line bg-surface-muted py-1.5 pr-1.5 pl-3 text-sm text-ink shadow-float"
     >
       <RefreshCw class="size-4 shrink-0 text-accent-strong" aria-hidden="true" />
       <span class="font-semibold">{{ t('pwa.update.available') }}</span>
@@ -36,7 +36,7 @@ const { needRefresh, offlineReady, reloading, failed, reload, dismissOfflineRead
     </div>
     <div
       v-else-if="offlineReady"
-      class="pointer-events-auto flex items-center gap-2 rounded-card border border-line bg-page py-1 pr-1 pl-3 text-ui text-ink shadow-float"
+      class="pointer-events-auto flex items-center gap-2 rounded-card border border-line bg-page py-1 pr-1 pl-3 text-sm text-ink shadow-float"
     >
       <CloudCheck class="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
       <span>{{ t('pwa.offlineReady.message') }}</span>
