@@ -297,7 +297,7 @@ test('the public page opens in English, keeps the language chosen and can be ret
   browser,
 }) => {
   const page = await openSignedIn(browser)
-  await createNote(page, 'Bilingual', 'Text.')
+  await createNote(page, 'Bilingual', 'Text.\n\n```ts\nconst answer = 42 // why\n```\n')
   const url = await share(page)
   await page.context().close()
 
@@ -315,6 +315,10 @@ test('the public page opens in English, keeps the language chosen and can be ret
   await expect(visitor.getByText(/Last updated on/)).toBeVisible()
   await expect(visitor.locator('html')).toHaveAttribute('lang', 'en')
   await expect(visitor.locator('html')).toHaveAttribute('data-theme', 'dark')
+  // The code keeps the light colors of the reference identity (issue #129).
+  const block = publicBody(visitor).locator('.code-block')
+  await expect(block.locator('.syntax-keyword').first()).toBeVisible()
+  await expect(block).toHaveCSS('background-color', 'rgb(255, 255, 255)')
   expect(await violations(visitor)).toEqual([])
 
   await visitor.getByLabel('Language').selectOption('fr')

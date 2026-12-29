@@ -1,4 +1,4 @@
-import { alertTokens, brand, colors, fontStacks, lightColors, radii } from '@calepin/shared'
+import { alertTokens, brand, codePalettes, colors, fontStacks, lightColors, radii } from '@calepin/shared'
 import { escapeHtml } from './code_html'
 
 /**
@@ -16,7 +16,7 @@ export interface HtmlDocumentInput {
 
 /**
  * Content Security Policy of exported files: nothing runs and nothing loads
- * but inline styles (the sheet below, Shiki's colors, Mermaid's `<style>`)
+ * but inline styles (the sheet below, a few font styles of the code, Mermaid's `<style>`)
  * and images. A body that slipped past the sanitizer still cannot run a
  * script once the file is opened from disk.
  */
@@ -32,6 +32,9 @@ export function exportStylesheet(): string {
     `code,pre,kbd{font-family:${fontStacks.mono};font-size:.9em}`,
     `:not(pre)>code{background:${colors['surface-muted']};border-radius:${radii.tile};padding:.1em .35em}`,
     `pre{background:${colors['surface-muted']};border:2px solid ${colors.line};border-radius:${radii.code};padding:1rem;overflow:auto}`,
+    ...Object.entries(codePalettes.light).map(([token, color]) => `.syntax-${token}{color:${color}}`),
+    `.syntax-comment{font-style:italic}`,
+    `.syntax-deleted{color:${lightColors.danger}}.syntax-inserted{color:${lightColors.success}}`,
     `figure{margin:1rem 0}`,
     `.code-block-header{display:flex;gap:.75rem;font-family:${fontStacks.mono};font-size:.8em;color:${colors['ink-soft']}}`,
     `.github-snippet-repo,.github-snippet-note{margin-left:.75rem}`,
