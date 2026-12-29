@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue'
 import { Check, Ellipsis } from 'lucide-vue-next'
+import { ariaKeyShortcuts, isApplePlatform } from '@/helpers/key_display'
 import { menuSections } from '@/helpers/menu_sections'
 import { useRovingFocus } from '@/composables/useRovingFocus'
+import BaseTooltip from './BaseTooltip.vue'
 
 export interface MenuItem {
   key: string
@@ -23,6 +25,8 @@ interface Props {
   /** Accessible name of the trigger button. */
   label: string
   items: readonly MenuItem[]
+  /** Keys that open the menu (`mod+j`), shown in the trigger's tooltip. */
+  binding?: string | undefined
   /**
    * Whether the trigger is a tab stop (`false` inside a composite widget
    * such as a tree, whose focused row makes it reachable).
@@ -40,6 +44,7 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  binding: undefined,
   tabbable: true,
   variant: 'icon',
   align: 'right',
@@ -54,6 +59,7 @@ const triggerClasses: Record<NonNullable<Props['variant']>, string> = {
     'size-7 pointer-coarse:size-11 rounded-r-control bg-accent-strong text-page transition-colors hover:inset-ring-2 hover:inset-ring-surface/35',
 }
 const sections = computed(() => menuSections(props.items))
+const keys = computed(() => ariaKeyShortcuts(props.binding, isApplePlatform(navigator)))
 const open = ref(false)
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
@@ -123,7 +129,7 @@ defineExpose({ show })
       ref="trigger"
       type="button"
       :aria-label="props.variant === 'text' ? undefined : props.label"
-      :title="props.variant === 'text' ? undefined : props.label"
+      :aria-keyshortcuts="keys"
       aria-haspopup="menu"
       :aria-expanded="open"
       :aria-controls="open ? menuId : undefined"
@@ -136,6 +142,12 @@ defineExpose({ show })
     >
       <span v-if="props.variant === 'text'" class="sr-only">{{ props.label }}</span>
       <slot name="trigger"><Ellipsis class="size-4" aria-hidden="true" /></slot>
+      <BaseTooltip
+        :anchor="trigger"
+        :text="props.label"
+        :binding="props.binding"
+        :disabled="open || props.variant === 'text'"
+      />
     </button>
     <ul
       v-if="open"

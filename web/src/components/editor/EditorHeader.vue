@@ -3,6 +3,8 @@ import { useI18n } from 'vue-i18n'
 import { ArrowLeft, ArrowRight, Columns2, Eye, Maximize, Minimize, PencilLine } from 'lucide-vue-next'
 import type { Note } from '@calepin/shared'
 import { editorModes, type EditorMode } from '@/helpers/editor_preferences'
+import { useBindingHint } from '@/composables/useBindingHint'
+import { useCommands } from '@/composables/useCommands'
 import { useScreen } from '@/composables/useScreen'
 import { useEditorStore } from '@/stores/editor'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
@@ -28,19 +30,32 @@ const props = defineProps<Props>()
 const { t } = useI18n()
 const editor = useEditorStore()
 const { isPhone } = useScreen()
+const keysOf = useBindingHint(useCommands().all)
 
 const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview: Eye, split: Columns2 }
+/** Command that switches to each mode; none for the editor alone. */
+const modeCommands: Record<EditorMode, string> = {
+  editor: '',
+  preview: 'editor.togglePreview',
+  split: 'editor.toggleSplit',
+}
 </script>
 
 <template>
   <div class="flex flex-wrap items-center gap-0.5" data-testid="editor-header">
     <slot name="start" />
     <template v-if="!isPhone">
-      <BaseIconButton :label="t('editor.header.back')" :disabled="!editor.canGoBack" @click="editor.goBack">
+      <BaseIconButton
+        :label="t('editor.header.back')"
+        :binding="keysOf('history.back')"
+        :disabled="!editor.canGoBack"
+        @click="editor.goBack"
+      >
         <ArrowLeft class="size-4" aria-hidden="true" />
       </BaseIconButton>
       <BaseIconButton
         :label="t('editor.header.forward')"
+        :binding="keysOf('history.forward')"
         :disabled="!editor.canGoForward"
         @click="editor.goForward"
       >
@@ -55,6 +70,7 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
           v-for="mode in editorModes"
           :key="mode"
           :label="t(`editor.modes.${mode}`)"
+          :binding="keysOf(modeCommands[mode])"
           :pressed="editor.mode === mode"
           @click="editor.setMode(mode)"
         >
@@ -71,10 +87,11 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
     >
       <Eye class="size-4" aria-hidden="true" />
     </BaseIconButton>
-    <NoteOutline :note-id="props.note.id" :body="props.body" />
+    <NoteOutline :note-id="props.note.id" :body="props.body" :binding="keysOf('editor.outline')" />
     <template v-if="!isPhone">
       <BaseIconButton
         :label="t('editor.header.focusMode')"
+        :binding="keysOf('editor.toggleFocus')"
         :pressed="editor.focusMode"
         @click="editor.toggleFocusMode"
       >
@@ -82,6 +99,6 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
       </BaseIconButton>
     </template>
     <PluginHeaderButtons :note="props.note" :body="props.body" />
-    <NoteActions :note="props.note" />
+    <NoteActions :note="props.note" :binding="keysOf('editor.actions')" />
   </div>
 </template>

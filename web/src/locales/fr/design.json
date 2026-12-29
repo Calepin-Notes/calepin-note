@@ -31,6 +31,7 @@
     "error": "Message d'erreur",
     "iconButtons": "Boutons icône",
     "pin": "Épingler",
+    "tooltipHint": "Laissez le pointeur sur un bouton à icône, ou atteignez-le avec Tab\u00a0: une infobulle donne son nom et son raccourci.",
     "searchSelect": "Liste avec recherche",
     "fuzzyQuery": "dm",
     "shortcuts": "Raccourcis clavier",

@@ -238,8 +238,14 @@ const sampleTags = pastelTokens.map((color) =>
 
     <section class="flex flex-col gap-4">
       <h2 class="text-title-section">{{ t('design.iconButtons') }}</h2>
+      <p class="text-sm text-ink-soft">{{ t('design.tooltipHint') }}</p>
       <div class="flex items-center gap-3">
-        <BaseIconButton :label="t('design.pin')" :pressed="pinned" @click="pinned = !pinned">
+        <BaseIconButton
+          :label="t('design.pin')"
+          binding="mod+shift+p"
+          :pressed="pinned"
+          @click="pinned = !pinned"
+        >
           <Pin class="size-4" aria-hidden="true" />
         </BaseIconButton>
         <BaseMenu :label="t('design.menuLabel')" :items="menuItems" />

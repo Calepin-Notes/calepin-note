@@ -1,6 +1,6 @@
 {
   "assistant": {
-    "open": "Edit with AI (Ctrl/Cmd+Alt+A)",
+    "open": "Edit with AI",
     "prompt": {
       "label": "Edit the selection with AI",
       "instruction": "Describe the change",

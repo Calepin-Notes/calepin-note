@@ -17,9 +17,11 @@ interface Props {
   /** Note the body belongs to: a chosen heading is revealed in it. */
   noteId: string
   body: string
+  /** Keys that open the outline, shown in its tooltip. */
+  binding?: string | undefined
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), { binding: undefined })
 const { t } = useI18n()
 const editor = useEditorStore()
 const popover = ref<InstanceType<typeof BasePopover> | null>(null)
@@ -39,7 +41,7 @@ watch(
 </script>
 
 <template>
-  <BasePopover ref="popover" :label="t('editor.outline.label')">
+  <BasePopover ref="popover" :label="t('editor.outline.label')" :binding="props.binding">
     <template #icon><ListTree class="size-4" aria-hidden="true" /></template>
     <p v-if="headings.length === 0" class="text-sm text-ink-soft">{{ t('editor.outline.empty') }}</p>
     <nav

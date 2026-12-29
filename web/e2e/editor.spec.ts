@@ -69,10 +69,7 @@ test('side by side mode and formatting from the floating toolbar', async ({ page
   await createNote(page, 'Formatting')
   await write(page, 'make this bold')
   await page.keyboard.press('Shift+Home')
-  await panel(page)
-    .getByTestId('selection-toolbar')
-    .getByRole('button', { name: 'Bold (Ctrl/Cmd+B)' })
-    .click()
+  await panel(page).getByTestId('selection-toolbar').getByRole('button', { name: 'Bold' }).click()
   await expect(content(page)).toHaveText('**make this bold**')
 
   await page.keyboard.press('ControlOrMeta+p')
@@ -80,10 +77,7 @@ test('side by side mode and formatting from the floating toolbar', async ({ page
   await expect(preview(page).locator('strong')).toHaveText('make this bold')
 
   await reopen(page, 'Formatting')
-  await expect(page.getByRole('button', { name: 'Side by side (Ctrl/Cmd+P)' })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  )
+  await expect(page.getByRole('button', { name: 'Side by side' })).toHaveAttribute('aria-pressed', 'true')
   await expect(preview(page).locator('strong')).toHaveText('make this bold')
 })
 
@@ -113,7 +107,7 @@ test('reaches the formatting toolbar from the keyboard', async ({ page }) => {
 
   await page.keyboard.press('Alt+F10')
   await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('button', { name: 'Italic (Ctrl/Cmd+I)' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Italic' })).toBeFocused()
   await page.keyboard.press('Enter')
 
   await expect(content(page)).toHaveText('*slanted*')

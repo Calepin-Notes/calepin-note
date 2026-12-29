@@ -1,6 +1,6 @@
 {
   "assistant": {
-    "open": "Modifier avec l'IA (Ctrl/Cmd+Alt+A)",
+    "open": "Modifier avec l'IA",
     "prompt": {
       "label": "Modifier la sélection avec l'IA",
       "instruction": "Décrivez la modification",

@@ -4,7 +4,9 @@ import { useI18n } from 'vue-i18n'
 import type { StateCommand } from '@codemirror/state'
 import { Sparkles } from 'lucide-vue-next'
 import { openAssistant } from '@/editor/assistant'
+import { editorCommands } from '@/editor/editor_commands'
 import { formatCommands, formatKeys } from '@/editor/format_actions'
+import { useBindingHint } from '@/composables/useBindingHint'
 import { useRovingFocus } from '@/composables/useRovingFocus'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import { formatIcons } from './format_icons'
@@ -23,6 +25,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), { assistant: false })
 const emit = defineEmits<{ run: [command: StateCommand]; escape: [] }>()
 const { t } = useI18n()
+const keysOf = useBindingHint(editorCommands)
 const toolbar = ref<HTMLElement | null>(null)
 const onArrows = useRovingFocus(toolbar, 'button', 'horizontal')
 
@@ -46,13 +49,19 @@ defineExpose({ focusFirst })
     @keydown.escape.prevent="emit('escape')"
     @mousedown.prevent
   >
-    <BaseIconButton v-if="props.assistant" :label="t('assistant.open')" @click="emit('run', openAssistant)">
+    <BaseIconButton
+      v-if="props.assistant"
+      :label="t('assistant.open')"
+      :binding="keysOf('assistant.edit')"
+      @click="emit('run', openAssistant)"
+    >
       <Sparkles class="size-4" aria-hidden="true" />
     </BaseIconButton>
     <BaseIconButton
       v-for="key in formatKeys"
       :key="key"
       :label="t(`editor.toolbar.${key}`)"
+      :binding="keysOf(`format.${key}`)"
       @click="emit('run', formatCommands[key])"
     >
       <component :is="formatIcons[key]" class="size-4" aria-hidden="true" />
