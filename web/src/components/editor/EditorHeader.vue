@@ -17,7 +17,7 @@ import NoteOutline from './NoteOutline.vue'
  * desktop app's plugins (#211) and the actions menu.
  * A phone keeps one row (issue #55): the preview, the outline and the
  * actions menu, which holds the rest (`usePhoneEditorActions`).
- * Slot `start`: a button placed first (the phone's back button).
+ * Slot `start`: what comes first in the row (the button of the note list).
  */
 interface Props {
   note: Note

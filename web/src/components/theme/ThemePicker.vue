@@ -36,8 +36,9 @@ function previewsOf(choice: ThemePreference): ThemeName[] {
   return appearances.map((appearance) => themeOf(family.value, appearance))
 }
 
+/** Chosen: the `selected` background and a cocoa frame. The accent frame looked like an invalid field. */
 const card =
-  'relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-card border border-outline bg-white transition-colors hover:border-cocoa-soft has-checked:border-coral-deep has-checked:ring-1 has-checked:ring-coral-deep has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-coral-deep'
+  'relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-card border border-outline bg-white transition-colors hover:border-cocoa-soft has-checked:border-cocoa has-checked:ring-1 has-checked:ring-cocoa has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-coral-deep'
 const caption =
   'flex min-h-8 pointer-coarse:min-h-11 items-center justify-between gap-2 border-t border-outline px-2.5 text-ui font-semibold text-cocoa'
 const legend = 'mb-1.5 text-xs font-semibold text-cocoa-soft'
@@ -64,9 +65,9 @@ const grid = 'grid grid-cols-2 gap-2 sm:grid-cols-3'
             @change="setFamily(option as ThemeFamily)"
           />
           <ThemePreview :theme="themeOf(option, shownAppearance)" />
-          <span :class="caption">
+          <span :class="[caption, { 'bg-selected': family === option }]">
             {{ t(`theme.families.${option}`) }}
-            <Check v-if="family === option" class="size-4 shrink-0 text-coral-deep" aria-hidden="true" />
+            <Check v-if="family === option" class="size-4 shrink-0" aria-hidden="true" />
           </span>
         </label>
       </div>
@@ -91,9 +92,9 @@ const grid = 'grid grid-cols-2 gap-2 sm:grid-cols-3'
           <span class="grid grid-flow-col auto-cols-fr">
             <ThemePreview v-for="shown in previewsOf(option)" :key="shown" :theme="shown" />
           </span>
-          <span :class="caption">
+          <span :class="[caption, { 'bg-selected': preference === option }]">
             {{ t(`theme.modes.${option}`) }}
-            <Check v-if="preference === option" class="size-4 shrink-0 text-coral-deep" aria-hidden="true" />
+            <Check v-if="preference === option" class="size-4 shrink-0" aria-hidden="true" />
           </span>
         </label>
       </div>
