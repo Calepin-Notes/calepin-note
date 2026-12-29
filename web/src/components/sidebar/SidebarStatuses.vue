@@ -15,6 +15,7 @@ const hintId = useId()
 const list = ref<HTMLElement | null>(null)
 const keyboard = useRovingList(list, {
   ids: ref(filterableStatuses),
+  names: computed(() => filterableStatuses.map((status) => t(`notes.status.${status}`))),
   activeId: computed(() => (navigation.view.kind === 'status' ? navigation.view.status : null)),
 })
 const { tabbableId } = keyboard

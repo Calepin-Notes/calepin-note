@@ -41,6 +41,7 @@ const hintId = useId()
 const list = ref<HTMLElement | null>(null)
 const keyboard = useRovingList(list, {
   ids: computed(() => visibleTags.value.map((tag) => tag.id)),
+  names: computed(() => visibleTags.value.map((tag) => tag.name)),
   activeId: computed(() => (navigation.view.kind === 'tag' ? navigation.view.id : null)),
 })
 const { tabbableId } = keyboard

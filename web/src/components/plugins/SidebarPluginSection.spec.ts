@@ -68,3 +68,61 @@ test('shows an empty section when the plugin throws', () => {
 
   expect(wrapper.text()).toContain('Nothing to show.')
 })
+
+test('is one tab stop, moved with the arrows, Home, End and typed letters', async () => {
+  const wrapper = addSection(() => [
+    { id: 'a', label: 'Alpha' },
+    { id: 'b', label: 'Beta' },
+    { id: 'g', label: 'Gamma' },
+  ])
+  const buttons = wrapper.findAll<HTMLElement>('li button')
+  const stops = () => buttons.filter((button) => button.attributes('tabindex') !== '-1').map((b) => b.text())
+  const focused = () => document.activeElement?.textContent
+  const press = (key: string) =>
+    buttons.find((button) => button.element === document.activeElement)?.trigger('keydown', { key })
+  expect(stops()).toEqual(['Alpha'])
+  buttons[0]?.element.focus()
+
+  const moves: [string, string][] = [
+    ['ArrowUp', 'Alpha'],
+    ['ArrowDown', 'Beta'],
+    ['End', 'Gamma'],
+    ['ArrowDown', 'Gamma'],
+    ['Home', 'Alpha'],
+    ['g', 'Gamma'],
+  ]
+  for (const [key, label] of moves) {
+    await press(key)
+    expect(focused(), key).toBe(label)
+    expect(stops(), key).toEqual([label])
+  }
+})
+
+test('names its list after the section and says how to browse it', () => {
+  const list = addSection(() => [{ id: 'a', label: 'Alpha' }]).get('ul')
+
+  expect(list.attributes('aria-label')).toBe('Recent')
+  const hint = document.getElementById(list.attributes('aria-describedby') ?? '')
+  expect(hint?.textContent).toBe('Up and Down to browse')
+})
+
+test('keeps one tab stop when the focused entry is no longer listed', async () => {
+  const items = vi.fn(() => [
+    { id: 'a', label: 'Alpha' },
+    { id: 'b', label: 'Beta' },
+  ])
+  const wrapper = addSection(items)
+  wrapper.findAll<HTMLElement>('li button')[1]?.element.focus()
+  items.mockReturnValue([
+    { id: 'a', label: 'Alpha' },
+    { id: 'c', label: 'Gamma' },
+  ])
+
+  await wrapper.get('h2 button').trigger('click')
+  await wrapper.get('h2 button').trigger('click')
+
+  expect(wrapper.findAll('li button').map((button) => button.attributes('tabindex'))).toEqual([
+    undefined,
+    '-1',
+  ])
+})

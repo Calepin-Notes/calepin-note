@@ -157,7 +157,7 @@ api.ui.notify('Statistics copied.')
 
 - **Header button**: shown in the open note's header, `label` as its tooltip. Pick `icon` from a fixed list: `puzzle` (default), `star`, `bookmark`, `calendar`, `clock`, `link`, `list`, `sparkles`, `wand`, `hash`, `file-text`, `zap`.
 - **Note action**: an entry of the note's actions menu, not shown for a note in the trash. The draft is saved before the call.
-- **Sidebar section**: foldable. `items()` is read again each time the section is shown or unfolded (200 entries at most).
+- **Sidebar section**: foldable. `items()` is read again each time the section is shown or unfolded (200 entries at most). From the keyboard, its list is one tab stop: the arrows, Home and End move through it, and typing the start of a `label` goes to that entry.
 - **`notify(text)`**: a notice of a few seconds, prefixed with the plugin's name. Plain text, 200 characters at most. A new notice replaces the previous one.
 - `note` is a frozen copy: `{ id, title, body, notebookId, status, pinned }`. `body` is the text being edited. Changing this copy changes nothing: to change the note, go through `api.editor.view()`.
 
