@@ -63,13 +63,13 @@ onMounted(() => field.value?.focus())
       :placeholder="t('shortcuts.record.placeholder')"
       :aria-describedby="`${id}-help`"
       :aria-invalid="problem ? 'true' : undefined"
-      class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-control bg-white px-3 font-mono text-sm text-cocoa aria-[invalid=true]:border-danger"
+      class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-control bg-surface px-3 font-mono text-sm text-ink aria-[invalid=true]:border-danger"
       @keydown="onKeydown"
     />
     <p
       :id="`${id}-help`"
       class="flex items-start gap-1 text-sm"
-      :class="problem ? 'text-danger' : 'text-cocoa-soft'"
+      :class="problem ? 'text-danger' : 'text-ink-soft'"
       role="status"
     >
       <CircleAlert v-if="problem" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />

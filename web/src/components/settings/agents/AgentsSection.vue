@@ -42,7 +42,7 @@ onMounted(load)
   <SettingsSection :title="t('settings.agents.title')" :description="t('settings.agents.description')">
     <div class="flex flex-col gap-3" data-testid="agents-section">
       <BaseAlert v-if="errorKey" tone="error">{{ t(errorKey) }}</BaseAlert>
-      <p v-if="state === 'loading'" class="text-sm text-cocoa-soft">{{ t('common.loading') }}</p>
+      <p v-if="state === 'loading'" class="text-sm text-ink-soft">{{ t('common.loading') }}</p>
       <BaseAlert v-else-if="state === 'error'" tone="error">
         {{ t('settings.agents.loadFailed') }}
         <BaseButton variant="secondary" class="mt-2" @click="load">{{
@@ -50,7 +50,7 @@ onMounted(load)
         }}</BaseButton>
       </BaseAlert>
       <template v-else>
-        <p v-if="tokens.length === 0" class="text-sm text-cocoa-soft">{{ t('settings.agents.empty') }}</p>
+        <p v-if="tokens.length === 0" class="text-sm text-ink-soft">{{ t('settings.agents.empty') }}</p>
         <ul v-else class="flex flex-col gap-2">
           <TokenRow v-for="token in tokens" :key="token.id" :token="token" @revoke="askRevoke(token.id)" />
         </ul>

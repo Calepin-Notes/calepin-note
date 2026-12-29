@@ -17,7 +17,7 @@ const classes = computed(() => [pastelClass(props.color), sizes[props.size]])
 <template>
   <span
     aria-hidden="true"
-    class="inline-flex shrink-0 items-center justify-center text-cocoa"
+    class="inline-flex shrink-0 items-center justify-center text-ink"
     :class="classes"
     data-testid="pastel-tile"
   >

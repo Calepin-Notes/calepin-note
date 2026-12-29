@@ -48,13 +48,13 @@ test.describe('in the settings', () => {
     await appearance(page).getByText('Dark', { exact: true }).click()
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-    expect(await pageBackground(page)).toBe(rgb(darkColors.cream))
+    expect(await pageBackground(page)).toBe(rgb(darkColors.page))
 
     await page.reload()
 
     await expect(appearance(page).getByRole('radio', { name: 'Dark' })).toBeChecked()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-    expect(await pageBackground(page)).toBe(rgb(darkColors.cream))
+    expect(await pageBackground(page)).toBe(rgb(darkColors.page))
   })
 
   test('the chosen theme and mode are framed in the text color, not like an invalid field, in every theme', async ({
@@ -72,9 +72,9 @@ test.describe('in the settings', () => {
       for (const theme of themeNames) {
         await page.evaluate((name) => (document.documentElement.dataset.theme = name), theme)
         await settledColors(page)
-        const { cocoa, danger } = themePalettes[theme]
-        await expect(card).toHaveCSS('border-top-color', rgb(cocoa))
-        expect(cocoa).not.toBe(danger)
+        const { ink, danger } = themePalettes[theme]
+        await expect(card).toHaveCSS('border-top-color', rgb(ink))
+        expect(ink).not.toBe(danger)
         await expect(card.locator('> span').last()).toHaveCSS(
           'background-color',
           rgb(themePalettes[theme].selected)
@@ -96,7 +96,7 @@ test.describe('in the settings', () => {
     await appearance(page).getByText('Graphite', { exact: true }).click()
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite-light')
-    expect(await pageBackground(page)).toBe(rgb(graphiteLightColors.cream))
+    expect(await pageBackground(page)).toBe(rgb(graphiteLightColors.page))
 
     await appearance(page).getByText('Dark', { exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite-dark')
@@ -105,7 +105,7 @@ test.describe('in the settings', () => {
 
     await expect(appearance(page).getByRole('radio', { name: 'Graphite' })).toBeChecked()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'graphite-dark')
-    expect(await pageBackground(page)).toBe(rgb(graphiteDarkColors.cream))
+    expect(await pageBackground(page)).toBe(rgb(graphiteDarkColors.page))
   })
 
   test.describe('on a system that prefers a dark scheme', () => {
@@ -113,14 +113,14 @@ test.describe('in the settings', () => {
 
     test('follows the system by default and can be forced to light', async ({ page }) => {
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-      expect(await pageBackground(page)).toBe(rgb(darkColors.cream))
+      expect(await pageBackground(page)).toBe(rgb(darkColors.page))
 
       await openAppearanceSettings(page)
       await expect(appearance(page).getByRole('radio', { name: 'Match system' })).toBeChecked()
       await appearance(page).getByText('Light', { exact: true }).click()
 
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-      expect(await pageBackground(page)).toBe(rgb(lightColors.cream))
+      expect(await pageBackground(page)).toBe(rgb(lightColors.page))
       await expect(page.locator('meta[name="theme-color"][media*="dark"]')).toHaveAttribute(
         'content',
         themeColors.light.theme
@@ -140,14 +140,14 @@ test.describe('in the settings', () => {
       const preview = card.getByTestId('theme-preview')
       await expect(preview).toHaveAttribute('data-theme', themeOf(family, 'light'))
       expect(await preview.evaluate((node) => getComputedStyle(node).backgroundColor)).toBe(
-        rgb(themePalettes[themeOf(family, 'light')].white)
+        rgb(themePalettes[themeOf(family, 'light')].surface)
       )
 
       await card.click()
 
       await expect(card.getByRole('radio')).toBeChecked()
       await expect(page.locator('html')).toHaveAttribute('data-theme', themeOf(family, 'light'))
-      expect(await pageBackground(page)).toBe(rgb(themePalettes[themeOf(family, 'light')].cream))
+      expect(await pageBackground(page)).toBe(rgb(themePalettes[themeOf(family, 'light')].page))
       await expect(page.locator('meta[name="theme-color"][media*="light"]')).toHaveAttribute(
         'content',
         themeColors[themeOf(family, 'light')].theme
@@ -175,7 +175,7 @@ test.describe('in the settings', () => {
 
     await expect(appearance(page).getByRole('radio', { name: 'Dark' })).toBeChecked()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord-dark')
-    expect(await pageBackground(page)).toBe(rgb(nordDarkColors.cream))
+    expect(await pageBackground(page)).toBe(rgb(nordDarkColors.page))
   })
 
   test('"Match system" shows the light and the dark halves of the chosen color theme', async ({ page }) => {
@@ -233,7 +233,7 @@ test.describe('for the account', () => {
     // A click applies the theme at once, before "Next".
     await step(page).getByText('Nord', { exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord-light')
-    expect(await pageBackground(page)).toBe(rgb(nordLightColors.cream))
+    expect(await pageBackground(page)).toBe(rgb(nordLightColors.page))
     await expect(step(page).getByRole('radio', { name: 'Nord' })).toBeChecked()
 
     const recorded = page.waitForResponse(
@@ -251,7 +251,7 @@ test.describe('for the account', () => {
     await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
     await expect(page).toHaveURL('/')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'nord-light')
-    expect(await pageBackground(page)).toBe(rgb(nordLightColors.cream))
+    expect(await pageBackground(page)).toBe(rgb(nordLightColors.page))
     await page.goto('/welcome')
     await expect(page).toHaveURL('/')
 
@@ -275,7 +275,7 @@ test.describe('for the account', () => {
 
     await expect(page).toHaveURL('/')
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-    expect(await pageBackground(page)).toBe(rgb(lightColors.cream))
+    expect(await pageBackground(page)).toBe(rgb(lightColors.page))
 
     await page.reload()
     await expect(page.getByTestId('notebook-tree').getByText('Inbox')).toBeVisible()
@@ -298,7 +298,7 @@ test.describe('for the account', () => {
     await signIn(other, fresh, { goto: true })
 
     await expect(other.locator('html')).toHaveAttribute('data-theme', 'solarized-light')
-    expect(await pageBackground(other)).toBe(rgb(solarizedLightColors.cream))
+    expect(await pageBackground(other)).toBe(rgb(solarizedLightColors.page))
     await context.close()
   })
 })

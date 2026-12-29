@@ -93,7 +93,7 @@ const snippet = computed(() =>
         :value="snippet"
         kind="rule"
       />
-      <p class="text-xs text-cocoa-soft">
+      <p class="text-xs text-ink-soft">
         {{ t('settings.agents.rules.hint') }}
         <GuideLink guide="context">{{ t('settings.agents.rules.guide') }}</GuideLink>
       </p>

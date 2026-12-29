@@ -24,8 +24,8 @@ test('names the product as the generator, from brand.ts', () => {
 
 test('embeds a style sheet built from the brand colors only', () => {
   const css = exportStylesheet()
-  expect(css).toContain(colors.cream)
-  expect(css).toContain(colors.cocoa)
+  expect(css).toContain(colors.page)
+  expect(css).toContain(colors.ink)
   const hexes = css.match(/#[0-9a-f]{3,8}\b/gi) ?? []
   const palette = new Set(Object.values(lightColors).map((value) => value.toLowerCase()))
   expect(hexes.every((hex) => palette.has(hex.toLowerCase()))).toBe(true)
@@ -35,14 +35,14 @@ test('gives each kind of alert the bar color it has in the preview', () => {
   const css = exportStylesheet()
   for (const [kind, token] of Object.entries(alertTokens)) {
     expect(css).toContain(`.markdown-alert-${kind}{border-left-color:${lightColors[token]}}`)
-    expect(contrastRatio(lightColors[token], colors.cream)).toBeGreaterThanOrEqual(3)
+    expect(contrastRatio(lightColors[token], colors.page)).toBeGreaterThanOrEqual(3)
   }
 })
 
-test('writes links in the text color where the accent is under 4.5:1 (butter, sun)', () => {
-  expect(contrastRatio(colors['coral-deep'], colors.butter)).toBeLessThan(4.5)
+test('writes links in the text color where the accent is under 4.5:1 (sidebar, sun)', () => {
+  expect(contrastRatio(colors['accent-strong'], colors.sidebar)).toBeLessThan(4.5)
   expect(exportStylesheet()).toContain(
-    `mark a,.markdown-alert a,:not(pre)>code a,a code{color:${colors.cocoa}}`
+    `mark a,.markdown-alert a,:not(pre)>code a,a code{color:${colors.ink}}`
   )
 })
 

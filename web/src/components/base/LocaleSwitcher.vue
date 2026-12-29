@@ -16,7 +16,7 @@ function choose(value: string) {
 
 <template>
   <div class="flex items-center gap-2 text-sm">
-    <span class="text-cocoa-soft" aria-hidden="true">{{ t('common.language') }}</span>
+    <span class="text-ink-soft" aria-hidden="true">{{ t('common.language') }}</span>
     <BaseSelect
       :model-value="locale"
       :label="t('common.language')"

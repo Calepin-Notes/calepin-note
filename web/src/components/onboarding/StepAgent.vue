@@ -37,19 +37,19 @@ const tokenName = computed(() => t('onboarding.agent.tokenName'))
       class="flex flex-col gap-2"
       data-testid="agent-ready"
     >
-      <p class="text-sm text-cocoa-soft">{{ t('onboarding.agent.shownOnce') }}</p>
+      <p class="text-sm text-ink-soft">{{ t('onboarding.agent.shownOnce') }}</p>
       <McpConnectSnippets :secret="onboarding.agentToken.secret" />
       <p role="status" class="flex items-center gap-2 text-ui font-semibold" data-testid="agent-connection">
         <template v-if="onboarding.agentConnected">
-          <CircleCheck class="size-4 shrink-0 text-cocoa" aria-hidden="true" />
+          <CircleCheck class="size-4 shrink-0 text-ink" aria-hidden="true" />
           {{ t('onboarding.agent.connected') }}
         </template>
         <template v-else>
-          <LoaderCircle class="size-4 shrink-0 text-cocoa-soft motion-safe:animate-spin" aria-hidden="true" />
+          <LoaderCircle class="size-4 shrink-0 text-ink-soft motion-safe:animate-spin" aria-hidden="true" />
           {{ t('onboarding.agent.waiting') }}
         </template>
       </p>
-      <p class="text-sm text-cocoa-soft" data-testid="agent-rules-hint">
+      <p class="text-sm text-ink-soft" data-testid="agent-rules-hint">
         {{ t('onboarding.agent.rules') }}
         <GuideLink guide="context">{{ t('onboarding.agent.rulesGuide') }}</GuideLink>
       </p>
@@ -71,10 +71,10 @@ const tokenName = computed(() => t('onboarding.agent.tokenName'))
         >
           {{ canSetUp ? t('onboarding.agent.setUp') : t('onboarding.agent.retry') }}
         </BaseButton>
-        <p class="text-sm text-cocoa-soft">{{ t('onboarding.agent.setUpHint') }}</p>
+        <p class="text-sm text-ink-soft">{{ t('onboarding.agent.setUpHint') }}</p>
       </div>
     </template>
-    <p v-if="onboarding.agentStatus !== 'ready'" class="text-sm text-cocoa-soft">
+    <p v-if="onboarding.agentStatus !== 'ready'" class="text-sm text-ink-soft">
       {{ t('onboarding.agent.later') }}
     </p>
   </div>

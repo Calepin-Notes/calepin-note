@@ -54,7 +54,7 @@ watch(
     :collapse-id="collapseId"
     :data-plugin="props.section.owner.id"
   >
-    <p v-if="items.length === 0" class="pl-1.5 text-xs text-cocoa-soft">{{ t('plugins.sidebar.empty') }}</p>
+    <p v-if="items.length === 0" class="pl-1.5 text-xs text-ink-soft">{{ t('plugins.sidebar.empty') }}</p>
     <ul v-else class="flex flex-col">
       <li v-for="item in items" :key="item.id">
         <SidebarItem :label="item.label" @select="choose(item)" />

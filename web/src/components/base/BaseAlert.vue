@@ -15,14 +15,14 @@ const props = withDefaults(defineProps<Props>(), { tone: 'info', dense: false })
     :role="props.tone === 'error' ? 'alert' : 'status'"
     class="flex gap-2 rounded-control border px-3 text-ui"
     :class="[
-      props.tone === 'error' ? 'border-danger bg-danger-tint' : 'border-outline bg-butter',
+      props.tone === 'error' ? 'border-danger bg-danger-tint' : 'border-line bg-sidebar',
       props.dense ? 'items-center' : 'items-start py-2',
     ]"
   >
     <component
       :is="props.tone === 'error' ? CircleAlert : Info"
       class="size-4 shrink-0"
-      :class="[props.tone === 'error' ? 'text-danger' : 'text-cocoa', { 'mt-0.5': !props.dense }]"
+      :class="[props.tone === 'error' ? 'text-danger' : 'text-ink', { 'mt-0.5': !props.dense }]"
       aria-hidden="true"
     />
     <div :class="{ 'min-w-0 flex-1': props.dense }"><slot /></div>

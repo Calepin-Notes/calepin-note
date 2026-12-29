@@ -17,7 +17,7 @@ const navigation = useNavigationStore()
 <template>
   <button
     type="button"
-    class="absolute right-4 bottom-4 z-10 inline-flex size-14 items-center justify-center rounded-pill bg-coral-deep text-cream shadow-float transition-colors hover:inset-ring-2 hover:inset-ring-white/35 disabled:opacity-50"
+    class="absolute right-4 bottom-4 z-10 inline-flex size-14 items-center justify-center rounded-pill bg-accent-strong text-page shadow-float transition-colors hover:inset-ring-2 hover:inset-ring-surface/35 disabled:opacity-50"
     :disabled="!navigation.newNoteNotebook"
     :aria-label="t('notes.list.newNote')"
     :title="t('notes.list.newNote')"

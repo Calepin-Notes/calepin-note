@@ -21,14 +21,14 @@ const position = computed(() => ({ current: index.value + 1, total: total.value 
 
 <template>
   <div
-    class="fixed inset-0 z-50 flex flex-col bg-white text-cocoa p-safe-edge"
+    class="fixed inset-0 z-50 flex flex-col bg-surface text-ink p-safe-edge"
     role="region"
     :aria-label="t('presentation.label', { title })"
     data-testid="presentation"
   >
-    <p v-if="note === undefined" class="m-auto text-cocoa-soft">{{ t('common.loading') }}</p>
+    <p v-if="note === undefined" class="m-auto text-ink-soft">{{ t('common.loading') }}</p>
     <div v-else-if="note === null || total === 0" class="m-auto flex flex-col items-center gap-4">
-      <p class="text-cocoa-soft">{{ note === null ? t('presentation.missing') : t('presentation.empty') }}</p>
+      <p class="text-ink-soft">{{ note === null ? t('presentation.missing') : t('presentation.empty') }}</p>
       <BaseButton variant="secondary" @click="exit">{{ t('presentation.back') }}</BaseButton>
     </div>
     <template v-else>
@@ -39,7 +39,7 @@ const position = computed(() => ({ current: index.value + 1, total: total.value 
       >
         <PresentationSlide :key="index" :source="slide" class="my-auto w-full" @open-note="openNote" />
       </main>
-      <footer class="flex items-center justify-between gap-3 px-4 py-2 text-sm text-cocoa-soft">
+      <footer class="flex items-center justify-between gap-3 px-4 py-2 text-sm text-ink-soft">
         <span class="truncate">{{ title }}</span>
         <div class="flex items-center gap-1">
           <BaseIconButton :label="t('presentation.previous')" :disabled="index === 0" @click="previous">

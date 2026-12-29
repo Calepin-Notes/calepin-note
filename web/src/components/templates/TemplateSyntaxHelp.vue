@@ -25,16 +25,16 @@ const example = computed(() =>
 </script>
 
 <template>
-  <details class="rounded-control border border-outline bg-white p-3 text-ui" data-testid="template-help">
-    <summary class="min-h-7 pointer-coarse:min-h-11 cursor-pointer content-center font-semibold text-cocoa">
+  <details class="rounded-control border border-line bg-surface p-3 text-ui" data-testid="template-help">
+    <summary class="min-h-7 pointer-coarse:min-h-11 cursor-pointer content-center font-semibold text-ink">
       {{ t('templates.help.title') }}
     </summary>
-    <div class="mt-2 flex flex-col gap-3 text-cocoa-soft">
+    <div class="mt-2 flex flex-col gap-3 text-ink-soft">
       <p>{{ t('templates.help.intro') }}</p>
       <p>{{ t('templates.help.frontMatter') }}</p>
       <dl class="flex flex-col gap-1">
         <div v-for="key in templateFrontMatterKeys" :key="key" class="flex flex-wrap gap-x-3">
-          <dt class="font-mono text-cocoa">{{ key }}</dt>
+          <dt class="font-mono text-ink">{{ key }}</dt>
           <dd>{{ t(`templates.help.keys.${key}`) }}</dd>
         </div>
       </dl>
@@ -45,17 +45,17 @@ const example = computed(() =>
           :key="placeholder.key"
           class="flex flex-wrap gap-x-3"
         >
-          <dt class="font-mono text-cocoa">{{ placeholder.token }}</dt>
+          <dt class="font-mono text-ink">{{ placeholder.token }}</dt>
           <dd>{{ t(`templates.help.tokens.${placeholder.key}`) }}</dd>
         </div>
       </dl>
       <p>
         {{ t('templates.help.agent') }}
-        <code class="font-mono text-cocoa">{{ agentBlockSyntax }}</code>
+        <code class="font-mono text-ink">{{ agentBlockSyntax }}</code>
       </p>
-      <h3 class="font-semibold text-cocoa">{{ t('templates.help.example') }}</h3>
+      <h3 class="font-semibold text-ink">{{ t('templates.help.example') }}</h3>
       <pre
-        class="overflow-x-auto rounded-control bg-cream p-3 font-mono text-xs text-cocoa"
+        class="overflow-x-auto rounded-control bg-page p-3 font-mono text-xs text-ink"
       ><code>{{ example }}</code></pre>
     </div>
   </details>

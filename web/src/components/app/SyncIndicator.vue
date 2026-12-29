@@ -90,13 +90,13 @@ function showConflicts(): void {
     data-tour="sync"
   >
     <div
-      class="flex items-center gap-2 rounded-control bg-butter py-0.5 text-xs"
+      class="flex items-center gap-2 rounded-control bg-sidebar py-0.5 text-xs"
       :class="[props.compact ? 'px-1.5' : 'px-2', { 'min-w-0 flex-1': props.compact || props.silent }]"
     >
       <component
         :is="syncStateIcons[sync.state]"
         class="size-4 shrink-0"
-        :class="sync.state === 'error' ? 'text-danger' : 'text-cocoa-soft'"
+        :class="sync.state === 'error' ? 'text-danger' : 'text-ink-soft'"
         aria-hidden="true"
       />
       <span class="flex min-w-0 flex-col leading-tight">
@@ -104,7 +104,7 @@ function showConflicts(): void {
           stateLabel
         }}</span>
         <span
-          class="font-mono text-xs text-cocoa-soft"
+          class="font-mono text-xs text-ink-soft"
           :class="{ truncate: props.compact }"
           :title="props.compact ? detail : undefined"
           >{{ shownDetail }}</span
@@ -132,7 +132,7 @@ function showConflicts(): void {
     <button
       v-if="sync.conflictCount > 0"
       type="button"
-      class="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-2 rounded-control bg-warning-tint px-3 text-ui font-semibold text-cocoa transition-colors hover:bg-warning/25"
+      class="inline-flex min-h-7 pointer-coarse:min-h-11 items-center gap-2 rounded-control bg-warning-tint px-3 text-ui font-semibold text-ink transition-colors hover:bg-warning/25"
       :aria-label="t('sync.indicator.showConflicts', { conflicts: conflictsText })"
       data-testid="sync-conflicts"
       @click="showConflicts"

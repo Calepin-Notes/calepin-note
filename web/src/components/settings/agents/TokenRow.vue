@@ -26,10 +26,10 @@ const details = computed(() =>
 </script>
 
 <template>
-  <li class="flex flex-wrap items-center gap-3 rounded-control bg-white p-3" data-testid="token-row">
+  <li class="flex flex-wrap items-center gap-3 rounded-control bg-surface p-3" data-testid="token-row">
     <div class="flex min-w-0 flex-1 flex-col">
-      <span class="truncate font-semibold text-cocoa">{{ props.token.name }}</span>
-      <span class="text-xs text-cocoa-soft">{{ details }}</span>
+      <span class="truncate font-semibold text-ink">{{ props.token.name }}</span>
+      <span class="text-xs text-ink-soft">{{ details }}</span>
     </div>
     <BaseButton
       variant="secondary"

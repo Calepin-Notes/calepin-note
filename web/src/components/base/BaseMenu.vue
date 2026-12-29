@@ -45,13 +45,13 @@ const props = withDefaults(defineProps<Props>(), {
   align: 'right',
 })
 const emit = defineEmits<{ select: [key: string] }>()
-const quiet = 'rounded-control text-cocoa-soft hover:bg-hover hover:text-cocoa'
+const quiet = 'rounded-control text-ink-soft hover:bg-hover hover:text-ink'
 const triggerClasses: Record<NonNullable<Props['variant']>, string> = {
   icon: `${quiet} size-7 pointer-coarse:size-11`,
   text: `${quiet} h-7 pointer-coarse:h-11 gap-1 border border-control px-2 text-xs font-medium`,
   // Colors and hover ring of a primary BaseButton.
   split:
-    'size-7 pointer-coarse:size-11 rounded-r-control bg-coral-deep text-cream transition-colors hover:inset-ring-2 hover:inset-ring-white/35',
+    'size-7 pointer-coarse:size-11 rounded-r-control bg-accent-strong text-page transition-colors hover:inset-ring-2 hover:inset-ring-surface/35',
 }
 const sections = computed(() => menuSections(props.items))
 const open = ref(false)
@@ -141,14 +141,14 @@ defineExpose({ show })
       v-if="open"
       :id="menuId"
       role="menu"
-      class="absolute z-20 mt-1 min-w-48 max-md:max-h-96 max-md:overflow-y-auto rounded-control border border-outline bg-white p-1 shadow-float"
+      class="absolute z-20 mt-1 min-w-48 max-md:max-h-96 max-md:overflow-y-auto rounded-control border border-line bg-surface p-1 shadow-float"
       :class="[props.align === 'left' ? 'left-0' : 'right-0', { 'w-max max-w-72': $slots.header }]"
     >
       <!-- Text about the menu (whose account…): not an item, so the trigger's label should tell it too. -->
       <li
         v-if="$slots.header"
         role="none"
-        class="mb-1 border-b border-outline px-2 py-1.5 text-xs wrap-anywhere text-cocoa-soft"
+        class="mb-1 border-b border-line px-2 py-1.5 text-xs wrap-anywhere text-ink-soft"
       >
         <slot name="header" />
       </li>
@@ -156,9 +156,9 @@ defineExpose({ show })
         v-for="(section, index) in sections"
         :key="index"
         role="none"
-        :class="{ 'mt-1 border-t border-outline pt-1': index > 0 }"
+        :class="{ 'mt-1 border-t border-line pt-1': index > 0 }"
       >
-        <p v-if="section.label" class="px-2 py-1 text-xs font-semibold text-cocoa-soft" aria-hidden="true">
+        <p v-if="section.label" class="px-2 py-1 text-xs font-semibold text-ink-soft" aria-hidden="true">
           {{ section.label }}
         </p>
         <ul :role="section.label ? 'group' : 'none'" :aria-label="section.label ?? undefined">
@@ -169,7 +169,7 @@ defineExpose({ show })
               :aria-checked="item.checked"
               :aria-disabled="item.disabled ? 'true' : undefined"
               class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center gap-2 rounded-tile px-2 text-left text-ui hover:bg-hover focus:bg-hover focus-visible:-outline-offset-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-60"
-              :class="item.danger ? 'text-danger' : 'text-cocoa'"
+              :class="item.danger ? 'text-danger' : 'text-ink'"
               @click="choose(item)"
             >
               <span class="flex-1">{{ item.label }}</span>

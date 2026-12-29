@@ -34,7 +34,7 @@ function wipe() {
 
 <template>
   <BaseDialog v-model:open="open" :title="t('notes.logout.title')">
-    <p class="text-sm text-cocoa-soft">{{ t('notes.logout.body') }}</p>
+    <p class="text-sm text-ink-soft">{{ t('notes.logout.body') }}</p>
     <p v-if="confirmingWipe" role="alert" class="text-sm font-semibold text-danger">
       {{ t('notes.logout.wipeWarning') }}
     </p>

@@ -96,7 +96,7 @@ onBeforeUnmount(() => close())
   >
     <span
       :id="`${id}-label`"
-      class="text-xs font-semibold text-cocoa-soft"
+      class="text-xs font-semibold text-ink-soft"
       :class="{ 'sr-only': props.hideLabel }"
       >{{ props.label }}</span
     >
@@ -108,15 +108,15 @@ onBeforeUnmount(() => close())
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-labelledby="`${id}-label ${id}`"
-      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center justify-between gap-2 rounded-control border border-control bg-white px-2.5 text-left text-ui max-md:pointer-coarse:text-base text-cocoa disabled:cursor-not-allowed disabled:opacity-60"
+      class="flex min-h-7 pointer-coarse:min-h-11 min-w-0 items-center justify-between gap-2 rounded-control border border-control bg-surface px-2.5 text-left text-ui max-md:pointer-coarse:text-base text-ink disabled:cursor-not-allowed disabled:opacity-60"
       @click="show"
     >
-      <span class="truncate" :class="{ 'text-cocoa-soft': !model }">{{ current }}</span>
-      <ChevronDown class="size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />
+      <span class="truncate" :class="{ 'text-ink-soft': !model }">{{ current }}</span>
+      <ChevronDown class="size-4 shrink-0 text-ink-soft" aria-hidden="true" />
     </button>
     <div
       v-if="open"
-      class="absolute top-full right-0 left-0 z-20 mt-1 flex min-w-56 flex-col gap-1 rounded-control border border-outline bg-white p-1 shadow-float"
+      class="absolute top-full right-0 left-0 z-20 mt-1 flex min-w-56 flex-col gap-1 rounded-control border border-line bg-surface p-1 shadow-float"
     >
       <input
         ref="input"
@@ -140,13 +140,13 @@ onBeforeUnmount(() => close())
           role="option"
           :aria-selected="index === active"
           :aria-current="option.value === model ? 'true' : undefined"
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-2 text-ui text-cocoa -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral-deep aria-[current=true]:font-semibold hover:bg-hover"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-2 text-ui text-ink -outline-offset-2 aria-selected:bg-sidebar aria-selected:outline-2 aria-selected:outline-accent-strong aria-[current=true]:font-semibold hover:bg-hover"
           @mousedown.prevent="choose(option)"
         >
           <BaseFuzzyText :text="option.label" :query="query" />
         </li>
       </ul>
-      <p v-if="matches.length === 0" class="px-3 py-2 text-sm text-cocoa-soft">{{ t('common.noMatch') }}</p>
+      <p v-if="matches.length === 0" class="px-3 py-2 text-sm text-ink-soft">{{ t('common.noMatch') }}</p>
     </div>
   </div>
 </template>

@@ -89,7 +89,7 @@ function onDragStart(event: DragEvent) {
 
 <template>
   <li
-    class="relative flex gap-1 border-b border-outline py-2 pr-3 transition-colors"
+    class="relative flex gap-1 border-b border-line py-2 pr-3 transition-colors"
     :class="[
       props.active ? 'bg-selected' : 'hover:bg-hover',
       props.selectable ? 'pl-1' : 'pl-3',
@@ -112,7 +112,7 @@ function onDragStart(event: DragEvent) {
       <button
         v-if="props.path && !props.compact"
         type="button"
-        class="relative z-10 flex max-w-full min-w-0 self-start text-xs text-cocoa-soft underline-offset-2 before:absolute before:-inset-x-1 before:-inset-y-1 hover:text-cocoa hover:underline pointer-coarse:before:-top-2 pointer-coarse:before:-bottom-5"
+        class="relative z-10 flex max-w-full min-w-0 self-start text-xs text-ink-soft underline-offset-2 before:absolute before:-inset-x-1 before:-inset-y-1 hover:text-ink hover:underline pointer-coarse:before:-top-2 pointer-coarse:before:-bottom-5"
         :aria-label="t('notes.list.openPath', { path: props.path })"
         @click="emit('openPath')"
       >
@@ -132,12 +132,12 @@ function onDragStart(event: DragEvent) {
         :aria-current="props.active ? 'true' : undefined"
         @click="emit('open')"
       >
-        <Pin v-if="props.note.pinned" class="size-3.5 shrink-0 text-cocoa-soft" aria-hidden="true" />
+        <Pin v-if="props.note.pinned" class="size-3.5 shrink-0 text-ink-soft" aria-hidden="true" />
         <HighlightedText class="truncate" :text="title" :terms="props.highlight?.title" />
         <span v-if="props.note.pinned" class="sr-only">{{ t('notes.list.pinned') }}</span>
         <span
           v-if="props.note.agent_unread"
-          class="ml-auto flex shrink-0 items-center gap-1 rounded-pill bg-butter px-1.5 font-mono text-xs font-normal text-cocoa"
+          class="ml-auto flex shrink-0 items-center gap-1 rounded-pill bg-sidebar px-1.5 font-mono text-xs font-normal text-ink"
           data-testid="note-agent-unread"
         >
           <Bot class="size-3.5" aria-hidden="true" />
@@ -146,13 +146,13 @@ function onDragStart(event: DragEvent) {
       </button>
       <div class="flex items-center gap-1.5" :class="props.compact ? 'min-w-0' : 'flex-wrap text-xs'">
         <time
-          class="text-cocoa-soft"
+          class="text-ink-soft"
           :class="{ 'shrink-0 text-xs': props.compact }"
           :datetime="props.note.updated_at"
           :title="format(props.note.updated_at, 'dateTime')"
           >{{ relative(props.note.updated_at, clock) }}</time
         >
-        <span v-if="props.compact && excerpt" class="truncate text-cocoa-soft" data-testid="note-excerpt">
+        <span v-if="props.compact && excerpt" class="truncate text-ink-soft" data-testid="note-excerpt">
           <HighlightedText :text="excerpt" :terms="props.highlight?.body" />
         </span>
         <NoteBadges
@@ -164,7 +164,7 @@ function onDragStart(event: DragEvent) {
         />
       </div>
       <div v-if="props.compact && hasMarks" class="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-        <span v-if="props.path" class="max-w-full truncate text-cocoa-soft">{{ props.path }}</span>
+        <span v-if="props.path" class="max-w-full truncate text-ink-soft">{{ props.path }}</span>
         <NoteBadges
           :status="props.note.status"
           :tags="props.tags"
@@ -172,7 +172,7 @@ function onDragStart(event: DragEvent) {
           :shared="props.shared"
         />
       </div>
-      <p v-if="excerpt && !props.compact" class="mt-0.5 truncate text-cocoa-soft" data-testid="note-excerpt">
+      <p v-if="excerpt && !props.compact" class="mt-0.5 truncate text-ink-soft" data-testid="note-excerpt">
         <HighlightedText :text="excerpt" :terms="props.highlight?.body" />
       </p>
     </div>

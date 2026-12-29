@@ -80,7 +80,7 @@ function reload() {
   >
     <div class="flex flex-col gap-3" data-testid="plugins-section">
       <BaseAlert v-if="plugins.listFailed" tone="error">{{ t('settings.plugins.listFailed') }}</BaseAlert>
-      <p v-else-if="plugins.entries.length === 0" class="text-sm text-cocoa-soft">
+      <p v-else-if="plugins.entries.length === 0" class="text-sm text-ink-soft">
         {{ t('settings.plugins.empty') }}
       </p>
       <ul v-else class="flex flex-col gap-3">
@@ -95,7 +95,7 @@ function reload() {
       </ul>
       <BaseAlert v-if="error" tone="error">{{ error }}</BaseAlert>
       <div v-if="plugins.reloadNeeded" class="flex flex-wrap items-center gap-2">
-        <p class="text-sm text-cocoa" role="status">{{ t('settings.plugins.reloadNeeded') }}</p>
+        <p class="text-sm text-ink" role="status">{{ t('settings.plugins.reloadNeeded') }}</p>
         <BaseButton variant="secondary" @click="reload">{{ t('settings.plugins.reload') }}</BaseButton>
       </div>
       <div class="flex flex-wrap gap-2">

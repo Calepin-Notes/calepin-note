@@ -73,10 +73,10 @@ async function add(entry: CatalogTemplate): Promise<void> {
     data-testid="template-gallery"
   >
     <div class="flex flex-col gap-1">
-      <h3 :id="`${uid}-title`" class="font-display text-base font-semibold text-cocoa">
+      <h3 :id="`${uid}-title`" class="font-display text-base font-semibold text-ink">
         {{ t('templates.gallery.title') }}
       </h3>
-      <p class="text-sm text-cocoa-soft">{{ t('templates.gallery.description') }}</p>
+      <p class="text-sm text-ink-soft">{{ t('templates.gallery.description') }}</p>
     </div>
     <BaseToggle
       v-model="templates.showGallery"
@@ -91,13 +91,13 @@ async function add(entry: CatalogTemplate): Promise<void> {
         :key="filter.key ?? 'all'"
         type="button"
         :aria-pressed="theme === filter.key"
-        class="min-h-7 pointer-coarse:min-h-11 rounded-pill border border-control px-3 text-sm font-semibold text-cocoa hover:bg-hover aria-pressed:border-cocoa aria-pressed:bg-selected"
+        class="min-h-7 pointer-coarse:min-h-11 rounded-pill border border-control px-3 text-sm font-semibold text-ink hover:bg-hover aria-pressed:border-ink aria-pressed:bg-selected"
         @click="theme = filter.key"
       >
         {{ filter.label }}
       </button>
     </div>
-    <p v-if="groups.length === 0" class="text-sm text-cocoa-soft" data-testid="gallery-no-match">
+    <p v-if="groups.length === 0" class="text-sm text-ink-soft" data-testid="gallery-no-match">
       {{ t('templates.gallery.noMatch') }}
     </p>
     <section
@@ -106,28 +106,28 @@ async function add(entry: CatalogTemplate): Promise<void> {
       class="flex flex-col gap-2"
       :aria-labelledby="`${uid}-theme-${group.theme}`"
     >
-      <h4 :id="`${uid}-theme-${group.theme}`" class="text-sm font-semibold text-cocoa-soft">
+      <h4 :id="`${uid}-theme-${group.theme}`" class="text-sm font-semibold text-ink-soft">
         {{ themeLabel(group.theme) }}
       </h4>
       <ul class="grid gap-2 sm:grid-cols-2">
         <li
           v-for="entry in group.entries"
           :key="entry.key"
-          class="flex flex-col gap-2 rounded-control border border-outline bg-white p-3"
+          class="flex flex-col gap-2 rounded-control border border-line bg-surface p-3"
           data-testid="gallery-entry"
         >
           <div class="flex items-start justify-between gap-2">
-            <span :id="`${uid}-entry-${entry.key}`" class="font-semibold text-cocoa">{{ entry.title }}</span>
+            <span :id="`${uid}-entry-${entry.key}`" class="font-semibold text-ink">{{ entry.title }}</span>
             <span
               v-if="templates.catalogKeys.has(entry.key)"
-              class="inline-flex shrink-0 items-center gap-1 rounded-pill bg-success-tint px-1.5 font-mono text-xs text-cocoa"
+              class="inline-flex shrink-0 items-center gap-1 rounded-pill bg-success-tint px-1.5 font-mono text-xs text-ink"
               data-testid="gallery-added"
             >
               <Check class="size-3" aria-hidden="true" />
               {{ t('templates.gallery.added') }}
             </span>
           </div>
-          <p class="text-sm text-cocoa-soft">{{ entry.description }}</p>
+          <p class="text-sm text-ink-soft">{{ entry.description }}</p>
           <div class="mt-auto flex flex-wrap gap-2">
             <BaseButton
               variant="secondary"

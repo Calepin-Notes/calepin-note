@@ -7,9 +7,9 @@ interface Props {
 const { class: className = '' } = Astro.props
 ---
 
-<div class:list={['w-44 rounded-[34px] border-4 border-outline bg-cream p-2', className]}>
-  <div class="mx-auto mb-2 h-1.5 w-12 rounded-pill bg-outline"></div>
-  <div class="min-h-64 overflow-hidden rounded-[24px] bg-cream">
+<div class:list={['w-44 rounded-[34px] border-4 border-line bg-page p-2', className]}>
+  <div class="mx-auto mb-2 h-1.5 w-12 rounded-pill bg-line"></div>
+  <div class="min-h-64 overflow-hidden rounded-[24px] bg-page">
     <slot />
   </div>
 </div>

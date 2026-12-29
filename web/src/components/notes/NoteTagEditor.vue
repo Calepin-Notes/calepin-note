@@ -65,19 +65,16 @@ async function submit() {
       props.inline ? 'min-h-7 flex-wrap items-center gap-1.5 pointer-coarse:min-h-11' : 'flex-col gap-1'
     "
   >
-    <label
-      :for="inputId"
-      class="text-xs font-semibold text-cocoa-soft"
-      :class="{ 'sr-only': props.inline }"
-      >{{ t('notes.editor.tags') }}</label
-    >
+    <label :for="inputId" class="text-xs font-semibold text-ink-soft" :class="{ 'sr-only': props.inline }">{{
+      t('notes.editor.tags')
+    }}</label>
     <ul v-if="applied.length > 0" class="flex flex-wrap gap-1.5" data-testid="note-tags">
       <li v-for="tag in applied" :key="tag.id">
         <TagChip :tag="tag">
           <button
             v-if="!props.disabled"
             type="button"
-            class="relative -mr-1 inline-flex size-5 items-center justify-center rounded-pill before:absolute before:-inset-3 hover:bg-white/60"
+            class="relative -mr-1 inline-flex size-5 items-center justify-center rounded-pill before:absolute before:-inset-3 hover:bg-surface/60"
             :aria-label="t('notes.editor.removeTag', { name: tag.name })"
             @click="tags.removeFromNote(props.noteId, tag.id)"
           >
@@ -97,7 +94,7 @@ async function submit() {
         :aria-expanded="expanded"
         :aria-controls="listId"
         :aria-activedescendant="highlighted >= 0 ? `${listId}-${highlighted}` : undefined"
-        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-control bg-white px-3 text-sm"
+        class="min-h-7 pointer-coarse:min-h-11 w-full rounded-control border border-control bg-surface px-3 text-sm"
         @input="openList"
         @focus="listOpen = true"
         @blur="closeList"
@@ -111,7 +108,7 @@ async function submit() {
         :id="listId"
         role="listbox"
         :aria-label="t('notes.editor.tagSuggestions')"
-        class="absolute z-10 mt-1 w-full min-w-48 rounded-control border border-outline bg-white p-1"
+        class="absolute z-10 mt-1 w-full min-w-48 rounded-control border border-line bg-surface p-1"
       >
         <li
           v-for="(tag, index) in suggestions"
@@ -119,7 +116,7 @@ async function submit() {
           :key="tag.id"
           role="option"
           :aria-selected="index === highlighted"
-          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-butter aria-selected:outline-2 aria-selected:outline-coral-deep hover:bg-hover"
+          class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm -outline-offset-2 aria-selected:bg-sidebar aria-selected:outline-2 aria-selected:outline-accent-strong hover:bg-hover"
           @mousedown.prevent="add(tag.name)"
         >
           #<BaseFuzzyText :text="tag.name" :query="query" />

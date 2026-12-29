@@ -16,7 +16,7 @@
     "radioGroups": "Choix exclusifs",
     "colors": "Couleurs",
     "statuses": "Statuts",
-    "statusesHint": "Ce qui s’est passé, quel que soit le thème. Texte cocoa sur la teinte, la couleur dans l’icône et la bordure.",
+    "statusesHint": "Ce qui s’est passé, quel que soit le thème. Texte principal (ink) sur la teinte, la couleur dans l’icône et la bordure.",
     "statusRoles": {
       "danger": "Échec, invalide, destructif",
       "success": "Fait, ajouté",

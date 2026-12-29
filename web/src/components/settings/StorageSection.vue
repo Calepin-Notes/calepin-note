@@ -36,23 +36,23 @@ const usageText = computed(() =>
 <template>
   <SettingsSection :title="t('settings.storage.title')" :description="t('settings.storage.description')">
     <div data-testid="storage-persistence">
-      <h3 class="text-sm font-semibold text-cocoa">{{ t('settings.storage.persistence.label') }}</h3>
-      <p v-if="state === null" class="mt-1 text-sm text-cocoa-soft">{{ t('common.loading') }}</p>
+      <h3 class="text-sm font-semibold text-ink">{{ t('settings.storage.persistence.label') }}</h3>
+      <p v-if="state === null" class="mt-1 text-sm text-ink-soft">{{ t('common.loading') }}</p>
       <template v-else>
         <p
-          class="mt-2 inline-flex items-center gap-2 rounded-control bg-butter px-2 py-0.5 text-xs font-semibold"
+          class="mt-2 inline-flex items-center gap-2 rounded-control bg-sidebar px-2 py-0.5 text-xs font-semibold"
         >
           <component
             :is="icons[state]"
             class="size-4 shrink-0"
-            :class="state === 'granted' ? 'text-cocoa-soft' : 'text-warning'"
+            :class="state === 'granted' ? 'text-ink-soft' : 'text-warning'"
             aria-hidden="true"
           />
           <span data-testid="storage-persistence-state">{{
             t(`settings.storage.persistence.${state}`)
           }}</span>
         </p>
-        <p class="mt-2 max-w-prose text-sm text-cocoa-soft">
+        <p class="mt-2 max-w-prose text-sm text-ink-soft">
           {{ t(`settings.storage.persistence.${state}Help`) }}
         </p>
         <BaseButton
@@ -67,14 +67,14 @@ const usageText = computed(() =>
       </template>
     </div>
     <div>
-      <h3 class="text-sm font-semibold text-cocoa">{{ t('settings.storage.usage.label') }}</h3>
-      <p class="mt-1 font-mono text-sm text-cocoa-soft" data-testid="storage-usage">
+      <h3 class="text-sm font-semibold text-ink">{{ t('settings.storage.usage.label') }}</h3>
+      <p class="mt-1 font-mono text-sm text-ink-soft" data-testid="storage-usage">
         {{ state === null ? t('common.loading') : usageText }}
       </p>
     </div>
     <div>
-      <h3 class="text-sm font-semibold text-cocoa">{{ t('settings.storage.export.label') }}</h3>
-      <p class="mt-1 max-w-prose text-sm text-cocoa-soft">{{ t('settings.storage.export.help') }}</p>
+      <h3 class="text-sm font-semibold text-ink">{{ t('settings.storage.export.label') }}</h3>
+      <p class="mt-1 max-w-prose text-sm text-ink-soft">{{ t('settings.storage.export.help') }}</p>
       <div class="mt-3">
         <ExportAllButton />
       </div>

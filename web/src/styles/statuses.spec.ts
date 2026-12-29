@@ -22,7 +22,7 @@ test('leaves no component telling a status with a pastel', () => {
 
 test('leaves no alert icon in the accent color', () => {
   const offenders = templates.filter(({ text }) =>
-    /<(?:TriangleAlert|CircleAlert)\b[^>]*text-coral/.test(text)
+    /<(?:TriangleAlert|CircleAlert)\b[^>]*text-accent/.test(text)
   )
 
   expect(offenders.map(({ path }) => path)).toEqual([])

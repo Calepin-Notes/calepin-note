@@ -31,7 +31,7 @@ onMounted(async () => {
 <template>
   <AuthLayout :title="t('auth.emailChange.title')">
     <BaseAlert v-if="!token" tone="error">{{ t('auth.emailChange.missingToken') }}</BaseAlert>
-    <p v-else-if="pending" class="text-cocoa-soft">{{ t('auth.emailChange.pending') }}</p>
+    <p v-else-if="pending" class="text-ink-soft">{{ t('auth.emailChange.pending') }}</p>
     <BaseAlert v-else-if="done" data-testid="email-change-done">{{ t('auth.emailChange.done') }}</BaseAlert>
     <AuthFormError v-else :message-key="errorKey" />
     <p class="mt-6 text-sm">

@@ -20,7 +20,7 @@ const props = withDefaults(defineProps<Props>(), { guide: 'plan' })
     :to="guideRouteOf(props.guide)"
     target="_blank"
     rel="noopener"
-    class="inline-flex items-center gap-1 font-semibold text-coral-deep underline underline-offset-2"
+    class="inline-flex items-center gap-1 font-semibold text-accent-strong underline underline-offset-2"
     data-testid="guide-link"
   >
     <slot />

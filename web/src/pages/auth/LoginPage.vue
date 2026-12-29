@@ -131,7 +131,7 @@ function restoreExpired() {
     </form>
     <div class="mt-6 flex flex-col gap-2 text-sm">
       <BaseLink :to="{ name: 'forgot-password' }">{{ t('auth.login.forgot') }}</BaseLink>
-      <p class="text-cocoa-soft">
+      <p class="text-ink-soft">
         {{ t('auth.login.noAccount') }}
         <BaseLink :to="{ name: 'register' }">{{ t('auth.login.toRegister') }}</BaseLink>
       </p>

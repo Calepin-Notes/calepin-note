@@ -123,7 +123,7 @@ watch(
       :highlight-terms="search.active ? search.highlights.body : []"
       :class="[
         `reading-${editor.preferences.readingWidth}`,
-        { 'reading-split border-outline md:border-l md:pl-3': editor.mode === 'split' },
+        { 'reading-split border-line md:border-l md:pl-3': editor.mode === 'split' },
       ]"
       class="min-w-0 md:basis-1/2"
       @toggle-task="onToggleTask"

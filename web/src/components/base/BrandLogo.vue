@@ -17,7 +17,7 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), { compact: false, small: false })
 const { theme } = useTheme()
 
-/** The kit's inverse files (cream name) on the dark themes, as they are. */
+/** The kit's inverse files (page name) on the dark themes, as they are. */
 const source = computed(() => {
   const dark = isDarkTheme(theme.value)
   if (props.compact) return dark ? symbolInverseUrl : symbolUrl

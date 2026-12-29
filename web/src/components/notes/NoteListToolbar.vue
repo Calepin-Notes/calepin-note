@@ -56,7 +56,7 @@ const count = computed(() => navigation.visibleNotes.length)
       <slot v-if="isPhone" name="start" />
       <div class="min-w-0 flex-1">
         <h2 class="truncate text-base font-semibold" data-testid="list-title">{{ title }}</h2>
-        <p class="text-xs text-cocoa-soft" data-testid="list-count">
+        <p class="text-xs text-ink-soft" data-testid="list-count">
           {{ t('notes.list.count', count) }}
         </p>
       </div>

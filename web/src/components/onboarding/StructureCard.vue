@@ -37,8 +37,8 @@ const notebooks = computed(() => notebookNames(props.pack.notebooks))
 
 <template>
   <div
-    class="flex flex-col gap-2 rounded-card border bg-white p-3"
-    :class="checked ? 'border-cocoa' : 'border-outline'"
+    class="flex flex-col gap-2 rounded-card border bg-surface p-3"
+    :class="checked ? 'border-ink' : 'border-line'"
     :data-testid="`structure-${props.pack.id}`"
   >
     <label class="flex cursor-pointer items-start gap-3 pointer-coarse:min-h-11">
@@ -46,28 +46,28 @@ const notebooks = computed(() => notebookNames(props.pack.notebooks))
         v-model="checked"
         type="checkbox"
         :aria-describedby="descriptionId"
-        class="mt-1 size-4 shrink-0 cursor-pointer accent-coral-deep"
+        class="mt-1 size-4 shrink-0 cursor-pointer accent-accent-strong"
       />
-      <component :is="props.icon" class="mt-0.5 size-5 shrink-0 text-cocoa" aria-hidden="true" />
+      <component :is="props.icon" class="mt-0.5 size-5 shrink-0 text-ink" aria-hidden="true" />
       <span class="flex min-w-0 flex-col">
-        <span class="text-ui font-semibold text-cocoa">{{ props.title }}</span>
-        <span :id="descriptionId" class="text-sm text-cocoa-soft">{{ props.description }}</span>
+        <span class="text-ui font-semibold text-ink">{{ props.title }}</span>
+        <span :id="descriptionId" class="text-sm text-ink-soft">{{ props.description }}</span>
       </span>
     </label>
     <dl class="flex flex-col gap-1 pl-7 text-sm">
       <div class="flex flex-wrap gap-x-2">
-        <dt class="font-semibold text-cocoa-soft">{{ t('onboarding.structures.notebooks') }}</dt>
-        <dd class="min-w-0 text-cocoa" data-testid="structure-notebooks">{{ notebooks.join(', ') }}</dd>
+        <dt class="font-semibold text-ink-soft">{{ t('onboarding.structures.notebooks') }}</dt>
+        <dd class="min-w-0 text-ink" data-testid="structure-notebooks">{{ notebooks.join(', ') }}</dd>
       </div>
       <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
-        <dt class="font-semibold text-cocoa-soft">{{ t('onboarding.structures.tags') }}</dt>
+        <dt class="font-semibold text-ink-soft">{{ t('onboarding.structures.tags') }}</dt>
         <dd class="flex flex-wrap gap-1" data-testid="structure-tags">
           <TagChip v-for="tag in props.pack.tags" :key="tag.key" :tag="tag" />
         </dd>
       </div>
       <div class="flex flex-wrap gap-x-2">
-        <dt class="font-semibold text-cocoa-soft">{{ t('onboarding.structures.templates') }}</dt>
-        <dd class="min-w-0 text-cocoa" data-testid="structure-templates">
+        <dt class="font-semibold text-ink-soft">{{ t('onboarding.structures.templates') }}</dt>
+        <dd class="min-w-0 text-ink" data-testid="structure-templates">
           {{ props.pack.templates.map((template) => template.title).join(', ') }}
         </dd>
       </div>

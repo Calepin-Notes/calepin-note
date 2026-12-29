@@ -61,20 +61,20 @@ export const brand = {
 
 /**
  * Color tokens (see docs/brand-brief.md). Coral is reserved for actions and
- * selection; small light text must sit on coral-deep, never on coral.
+ * selection; small light text must sit on accent-strong, never on accent.
  */
 export const colors = {
-  coral: "#E8573A",
-  "coral-deep": "#C4442B",
+  accent: "#E8573A",
+  "accent-strong": "#C4442B",
   sun: "#F6C445",
   mint: "#8FD9BC",
   lavender: "#C9BEF2",
   rose: "#F6CAD6",
-  butter: "#FCF1CC",
-  outline: "#F5DF9B",
-  cream: "#FFFBF2",
-  cocoa: "#2A1F14",
-  "cocoa-soft": "#6A5A3E",
+  sidebar: "#FCF1CC",
+  line: "#F5DF9B",
+  page: "#FFFBF2",
+  ink: "#2A1F14",
+  "ink-soft": "#6A5A3E",
 } as const;
 
 export type ColorToken = keyof typeof colors;
@@ -237,7 +237,7 @@ export const themeCredits: Readonly<
 
 /**
  * Tokens a theme defines: the brand colors, plus `panel` (the note list,
- * between the sidebar and the editor), `white` (editor, cards, fields,
+ * between the sidebar and the editor), `surface` (editor, cards, fields,
  * menus), `scrim` (the veil behind dialogs), `selected` (the background
  * of the selected row in the sidebar and the note list, and of the text
  * selected in the editor), the status roles (`statusTokens`) and the notice
@@ -246,16 +246,16 @@ export const themeCredits: Readonly<
 export type ThemeToken =
   | ColorToken
   | "panel"
-  | "white"
+  | "surface"
   | "scrim"
   | "selected"
   | StatusToken
   | (typeof noticeTokens)[number];
 /**
  * Every palette stacks its surfaces in one order, a visible step apart
- * (brand.spec.ts): `butter`, `cream` and `panel`, `white`, from the darkest
- * to the lightest in a light theme; `cream` and `panel`, `white`, `butter` in
- * a dark one. `white` is the raised plane: always lighter than the page.
+ * (brand.spec.ts): `sidebar`, `page` and `panel`, `surface`, from the darkest
+ * to the lightest in a light theme; `page` and `panel`, `surface`, `sidebar` in
+ * a dark one. `surface` is the raised plane: always lighter than the page.
  */
 export type ThemePalette = Readonly<Record<ThemeToken, string>>;
 
@@ -287,7 +287,7 @@ export const alertTokens = {
 /**
  * Share of a status color in its tint, `<status>-tint`: the background of an
  * alert, a badge or a diff line. Translucent, over any surface; it carries
- * `cocoa` text only.
+ * `ink` text only.
  */
 export const statusTintShare = 0.16;
 
@@ -305,7 +305,7 @@ export type OverlayName = (typeof overlayNames)[number];
 
 /**
  * - `control`: border of fields and controls, 3:1 on every surface
- *   (`outline` is for hairlines and cards);
+ *   (`line` is for hairlines and cards);
  * - `hover`: row or button under the cursor, darker in a light theme, lighter
  *   in a dark one;
  * - `veil`: what is behind a dialog. A dark page has no room to get much
@@ -315,8 +315,8 @@ export function overlayColors(
   appearance: ThemeAppearance,
 ): Readonly<Record<OverlayName, OverlayColor>> {
   return {
-    control: { token: "cocoa-soft", share: 0.75 },
-    hover: { token: "cocoa", share: 0.05 },
+    control: { token: "ink-soft", share: 0.75 },
+    hover: { token: "ink", share: 0.05 },
     veil: { token: "scrim", share: appearance === "dark" ? 0.7 : 0.4 },
   };
 }
@@ -324,10 +324,10 @@ export function overlayColors(
 /** The reference identity, as designed in the brief. */
 export const lightColors: ThemePalette = {
   ...colors,
-  panel: "#FEF7E4", // between butter and white: cream is too close to white
-  white: "#FFFFFF",
-  scrim: colors.cocoa,
-  selected: colors.outline,
+  panel: "#FEF7E4", // between sidebar and surface: page is too close to surface
+  surface: "#FFFFFF",
+  scrim: colors.ink,
+  selected: colors.line,
   danger: "#B3204A", // raspberry: the hue of rose, deep enough for text
   success: "#1F7A5C", // the hue of mint, deep enough for text
   warning: "#8A5A00", // the hue of sun, deep enough for text
@@ -337,25 +337,25 @@ export const lightColors: ThemePalette = {
 
 /**
  * Dark mode derived from the tokens (SPEC §8.9, §8 bis): same token names,
- * warm cocoa-based surfaces (never pure black), light cocoa text, deep
- * pastels that light text sits on, and a lighter coral so that accents stay
- * legible. `coral-deep` is light here: as a fill it carries `cream` text,
+ * warm ink-based surfaces (never pure black), light ink text, deep
+ * pastels that light text sits on, and a lighter accent so that accents stay
+ * legible. `accent-strong` is light here: as a fill it carries `page` text,
  * which turns dark, so the pair keeps its contrast.
  */
 export const darkColors: ThemePalette = {
-  coral: "#F06A4B",
-  "coral-deep": "#FF8A6E",
+  accent: "#F06A4B",
+  "accent-strong": "#FF8A6E",
   sun: "#6B5418",
   mint: "#22533F",
   lavender: "#463C74",
   rose: "#6B3343",
-  butter: "#352B1E",
-  outline: "#5F4C2C",
-  cream: "#1E1812",
-  cocoa: "#F7EFE1",
-  "cocoa-soft": "#CDBB98",
-  panel: "#1E1812", // cream
-  white: "#2A221A",
+  sidebar: "#352B1E",
+  line: "#5F4C2C",
+  page: "#1E1812",
+  ink: "#F7EFE1",
+  "ink-soft": "#CDBB98",
+  panel: "#1E1812", // page
+  surface: "#2A221A",
   scrim: "#0F0B07",
   selected: "#524227",
   danger: "#FF8FA3", // the same raspberry, light
@@ -372,19 +372,19 @@ export const darkColors: ThemePalette = {
  * selection is one step lighter so that muted text keeps 4.5:1 on it.
  */
 export const graphiteLightColors: ThemePalette = {
-  coral: "#3B82F6", // blue-500, primary color
-  "coral-deep": "#1D4ED8", // blue-700, active primary
+  accent: "#3B82F6", // blue-500, primary color
+  "accent-strong": "#1D4ED8", // blue-700, active primary
   sun: "#FDE68A", // amber-200
   mint: "#BBF7D0", // green-200
   lavender: "#DDD6FE", // violet-200
   rose: "#FECDD3", // rose-200
-  butter: "#EFF0F2", // between gray-100 and gray-200, sidebar
-  outline: "#D4D4D4", // neutral-300
-  cream: "#F8F8F7", // stone-50, one step darker, page
-  cocoa: "#212121", // black at 87%
-  "cocoa-soft": "#606060", // black at 62%
-  panel: "#F8F8F7", // cream, note list
-  white: "#FFFFFF", // editor, fields, menus
+  sidebar: "#EFF0F2", // between gray-100 and gray-200, sidebar
+  line: "#D4D4D4", // neutral-300
+  page: "#F8F8F7", // stone-50, one step darker, page
+  ink: "#212121", // black at 87%
+  "ink-soft": "#606060", // black at 62%
+  panel: "#F8F8F7", // page, note list
+  surface: "#FFFFFF", // editor, fields, menus
   scrim: "#000000",
   selected: "#D5DCE6", // between slate-200 and slate-300
   danger: "#B91C1C", // red-700
@@ -396,19 +396,19 @@ export const graphiteLightColors: ThemePalette = {
 
 /** Graphite, dark: same roles on the neutral-900/950 surfaces. */
 export const graphiteDarkColors: ThemePalette = {
-  coral: "#60A5FA", // blue-400
-  "coral-deep": "#93C5FD", // blue-300: carries dark (cream) text
+  accent: "#60A5FA", // blue-400
+  "accent-strong": "#93C5FD", // blue-300: carries dark (page) text
   sun: "#78350F", // amber-900
   mint: "#14532D", // green-900
   lavender: "#4C1D95", // violet-900
   rose: "#881337", // rose-900
-  butter: "#212121", // between neutral-800 and 900, sidebar
-  outline: "#404040", // neutral-700
-  cream: "#0A0A0A", // neutral-950, page
-  cocoa: "#DEDEDE", // neutral-50 at 87%
-  "cocoa-soft": "#A2A2A2", // neutral-50 at 63%
-  panel: "#0A0A0A", // cream, note list
-  white: "#171717", // neutral-900, editor
+  sidebar: "#212121", // between neutral-800 and 900, sidebar
+  line: "#404040", // neutral-700
+  page: "#0A0A0A", // neutral-950, page
+  ink: "#DEDEDE", // neutral-50 at 87%
+  "ink-soft": "#A2A2A2", // neutral-50 at 63%
+  panel: "#0A0A0A", // page, note list
+  surface: "#171717", // neutral-900, editor
   scrim: "#000000",
   selected: "#2B3A50", // between slate-800 and slate-700
   danger: "#F87171", // red-400
@@ -429,19 +429,19 @@ export const graphiteDarkColors: ThemePalette = {
 
 /** Nord, light (Snow Storm surfaces, Polar Night text, Frost accent). */
 export const nordLightColors: ThemePalette = {
-  coral: "#5E81AC", // nord10
-  "coral-deep": "#506E92", // nord10, adjusted (3.5:1 as is)
+  accent: "#5E81AC", // nord10
+  "accent-strong": "#506E92", // nord10, adjusted (3.5:1 as is)
   sun: "#EBCB8B", // nord13
   mint: "#A3BE8C", // nord14
   lavender: "#B690AF", // nord15, adjusted
   rose: "#D18B74", // nord12, adjusted
-  butter: "#E5E9F0", // nord5, sidebar
-  outline: "#CFD6E3", // nord4, adjusted
-  cream: "#ECEFF4", // nord6
-  cocoa: "#2E3440", // nord0
-  "cocoa-soft": "#4C566A", // nord3
+  sidebar: "#E5E9F0", // nord5, sidebar
+  line: "#CFD6E3", // nord4, adjusted
+  page: "#ECEFF4", // nord6
+  ink: "#2E3440", // nord0
+  "ink-soft": "#4C566A", // nord3
   panel: "#ECEFF4", // nord6
-  white: "#F8F9FB", // nord6 mixed with white: the palette has no lighter tone
+  surface: "#F8F9FB", // nord6 mixed with white: the palette has no lighter tone
   scrim: "#2E3440", // nord0
   selected: "#CFD6E3", // nord4, adjusted
   danger: "#9F5158", // nord11, adjusted (3.4:1 as is)
@@ -453,19 +453,19 @@ export const nordLightColors: ThemePalette = {
 
 /** Nord, dark (Polar Night surfaces, Snow Storm text, Frost accent). */
 export const nordDarkColors: ThemePalette = {
-  coral: "#88C0D0", // nord8
-  "coral-deep": "#88C0D0", // nord8: carries dark (cream) text
+  accent: "#88C0D0", // nord8
+  "accent-strong": "#88C0D0", // nord8: carries dark (page) text
   sun: "#665E4F", // nord13 mixed with nord0
   mint: "#566256", // nord14 mixed with nord0
   lavender: "#64586C", // nord15 mixed with nord0
   rose: "#684651", // nord11 mixed with nord0
-  butter: "#3B4252", // nord1, sidebar
-  outline: "#4C566A", // nord3
-  cream: "#2E3440", // nord0
-  cocoa: "#ECEFF4", // nord6
-  "cocoa-soft": "#D8DEE9", // nord4
+  sidebar: "#3B4252", // nord1, sidebar
+  line: "#4C566A", // nord3
+  page: "#2E3440", // nord0
+  ink: "#ECEFF4", // nord6
+  "ink-soft": "#D8DEE9", // nord4
   panel: "#2E3440", // nord0
-  white: "#343B49", // nord0 mixed with nord1
+  surface: "#343B49", // nord0 mixed with nord1
   scrim: "#000000",
   selected: "#4C566A", // nord3
   danger: "#DAA2A8", // nord11, adjusted (2.5:1 as is)
@@ -480,19 +480,19 @@ export const nordDarkColors: ThemePalette = {
  * base01: the palette's own body text (base00) is 4.1:1 on base3.
  */
 export const solarizedLightColors: ThemePalette = {
-  coral: "#268BD2", // blue
-  "coral-deep": "#1F71AC", // blue, adjusted (3.4:1 as is)
+  accent: "#268BD2", // blue
+  "accent-strong": "#1F71AC", // blue, adjusted (3.4:1 as is)
   sun: "#E0CA88", // yellow mixed with base3
   mint: "#A9D4C5", // cyan mixed with base3
   lavender: "#C3C1D7", // violet mixed with base3
   rose: "#ECA9BC", // magenta mixed with base3
-  butter: "#EEE8D5", // base2, sidebar
-  outline: "#CECFC3", // base2 mixed with base1
-  cream: "#F6EFDC", // base3 mixed with base2
-  cocoa: "#073642", // base02
-  "cocoa-soft": "#4D6066", // base01, adjusted
-  panel: "#F6EFDC", // cream
-  white: "#FDF6E3", // base3
+  sidebar: "#EEE8D5", // base2, sidebar
+  line: "#CECFC3", // base2 mixed with base1
+  page: "#F6EFDC", // base3 mixed with base2
+  ink: "#073642", // base02
+  "ink-soft": "#4D6066", // base01, adjusted
+  panel: "#F6EFDC", // page
+  surface: "#FDF6E3", // base3
   scrim: "#002B36", // base03
   selected: "#D9D7C9", // base2 mixed with base1
   danger: "#C42D2A", // red, adjusted (3.8:1 as is)
@@ -504,19 +504,19 @@ export const solarizedLightColors: ThemePalette = {
 
 /** Solarized, dark: base2 body text, secondary text a lighter base1. */
 export const solarizedDarkColors: ThemePalette = {
-  coral: "#268BD2", // blue
-  "coral-deep": "#439AD8", // blue, adjusted (4.1:1 as is)
+  accent: "#268BD2", // blue
+  "accent-strong": "#439AD8", // blue, adjusted (4.1:1 as is)
   sun: "#485120", // yellow mixed with base03
   mint: "#115A5D", // cyan mixed with base03
   lavender: "#2B476F", // violet mixed with base03
   rose: "#542F54", // magenta mixed with base03
-  butter: "#073642", // base02, sidebar
-  outline: "#234A54", // base02 mixed with base01
-  cream: "#002B36", // base03
-  cocoa: "#EEE8D5", // base2
-  "cocoa-soft": "#A3AFAF", // base1, adjusted
+  sidebar: "#073642", // base02, sidebar
+  line: "#234A54", // base02 mixed with base01
+  page: "#002B36", // base03
+  ink: "#EEE8D5", // base2
+  "ink-soft": "#A3AFAF", // base1, adjusted
   panel: "#002B36", // base03
-  white: "#04313C", // base03 mixed with base02
+  surface: "#04313C", // base03 mixed with base02
   scrim: "#000000",
   selected: "#1B4751", // base02 mixed with base01
   danger: "#E97F7D", // red, adjusted (2.8:1 as is)
@@ -534,19 +534,19 @@ export const solarizedDarkColors: ThemePalette = {
  * color.
  */
 export const catppuccinLightColors: ThemePalette = {
-  coral: "#8839EF", // mauve
-  "coral-deep": "#8738ED", // mauve, adjusted (4.45:1 as is)
+  accent: "#8839EF", // mauve
+  "accent-strong": "#8738ED", // mauve, adjusted (4.45:1 as is)
   sun: "#E19833", // yellow mixed with base
   mint: "#73B766", // green mixed with base
   lavender: "#91A2FB", // lavender mixed with base
   rose: "#EB84D0", // pink mixed with base
-  butter: "#DCE0E8", // crust, sidebar
-  outline: "#C4C9D4", // surface0, adjusted
-  cream: "#E6E9EF", // mantle
-  cocoa: "#383A4E", // text, adjusted
-  "cocoa-soft": "#4C4F69", // text
+  sidebar: "#DCE0E8", // crust, sidebar
+  line: "#C4C9D4", // surface0, adjusted
+  page: "#E6E9EF", // mantle
+  ink: "#383A4E", // text, adjusted
+  "ink-soft": "#4C4F69", // text
   panel: "#E6E9EF", // mantle
-  white: "#EFF1F5", // base
+  surface: "#EFF1F5", // base
   scrim: "#4C4F69", // text
   selected: "#C4C9D4", // surface0, adjusted
   danger: "#C50E36", // red, adjusted (4.1:1 as is)
@@ -558,19 +558,19 @@ export const catppuccinLightColors: ThemePalette = {
 
 /** Catppuccin Mocha (dark). */
 export const catppuccinDarkColors: ThemePalette = {
-  coral: "#CBA6F7", // mauve
-  "coral-deep": "#CBA6F7", // mauve: carries dark (cream) text
+  accent: "#CBA6F7", // mauve
+  "accent-strong": "#CBA6F7", // mauve: carries dark (page) text
   sun: "#564F49", // yellow mixed with base
   mint: "#43554A", // green mixed with base
   lavender: "#4C4E6C", // lavender mixed with base
   rose: "#5A4B5F", // pink mixed with base
-  butter: "#282939", // base mixed with surface0, sidebar
-  outline: "#45475A", // surface1
-  cream: "#11111B", // crust
-  cocoa: "#CDD6F4", // text
-  "cocoa-soft": "#A6ADC8", // subtext0
+  sidebar: "#282939", // base mixed with surface0, sidebar
+  line: "#45475A", // surface1
+  page: "#11111B", // crust
+  ink: "#CDD6F4", // text
+  "ink-soft": "#A6ADC8", // subtext0
   panel: "#11111B", // crust
-  white: "#1E1E2E", // base
+  surface: "#1E1E2E", // base
   scrim: "#000000",
   selected: "#3B3D50", // surface0 mixed with surface1
   danger: "#F38BA8", // red
@@ -582,19 +582,19 @@ export const catppuccinDarkColors: ThemePalette = {
 
 /** Gruvbox, light: every surface and text color is the palette's own. */
 export const gruvboxLightColors: ThemePalette = {
-  coral: "#D65D0E", // neutral orange
-  "coral-deep": "#AF3A03", // faded orange
+  accent: "#D65D0E", // neutral orange
+  "accent-strong": "#AF3A03", // faded orange
   sun: "#E9C574", // neutral yellow mixed with light0
   mint: "#B2C799", // neutral aqua mixed with light0
   lavender: "#D6AAA7", // neutral purple mixed with light0
   rose: "#E89F83", // neutral red mixed with light0
-  butter: "#EBDBB2", // light1, sidebar
-  outline: "#D5C4A1", // light2
-  cream: "#F2E5BC", // light0 soft
-  cocoa: "#32302F", // dark0 soft
-  "cocoa-soft": "#504945", // dark2
+  sidebar: "#EBDBB2", // light1, sidebar
+  line: "#D5C4A1", // light2
+  page: "#F2E5BC", // light0 soft
+  ink: "#32302F", // dark0 soft
+  "ink-soft": "#504945", // dark2
   panel: "#F2E5BC", // light0 soft
-  white: "#FBF1C7", // light0
+  surface: "#FBF1C7", // light0
   scrim: "#282828", // dark0
   selected: "#D5C4A1", // light2
   danger: "#9D0006", // faded red
@@ -606,19 +606,19 @@ export const gruvboxLightColors: ThemePalette = {
 
 /** Gruvbox, dark. */
 export const gruvboxDarkColors: ThemePalette = {
-  coral: "#FE8019", // bright orange
-  "coral-deep": "#FE8019", // bright orange: carries dark (cream) text
+  accent: "#FE8019", // bright orange
+  "accent-strong": "#FE8019", // bright orange: carries dark (page) text
   sun: "#675023", // neutral yellow mixed with dark0
   mint: "#425742", // neutral aqua mixed with dark0
   lavender: "#5F3F4E", // neutral purple mixed with dark0
   rose: "#6A2624", // neutral red mixed with dark0
-  butter: "#32302F", // dark0 soft, sidebar
-  outline: "#5B534D", // dark2 mixed with dark3
-  cream: "#1D2021", // dark0 hard
-  cocoa: "#EBDBB2", // light1
-  "cocoa-soft": "#BDAE93", // light3
+  sidebar: "#32302F", // dark0 soft, sidebar
+  line: "#5B534D", // dark2 mixed with dark3
+  page: "#1D2021", // dark0 hard
+  ink: "#EBDBB2", // light1
+  "ink-soft": "#BDAE93", // light3
   panel: "#1D2021", // dark0 hard
-  white: "#282828", // dark0
+  surface: "#282828", // dark0
   scrim: "#000000",
   selected: "#48423E", // dark1 mixed with dark2
   danger: "#FC6A59", // bright red, adjusted (3.8:1 as is)
@@ -652,8 +652,8 @@ export const themeColors = Object.fromEntries(
   themeNames.map((theme) => [
     theme,
     {
-      background: themePalettes[theme].cream,
-      theme: themePalettes[theme].cream,
+      background: themePalettes[theme].page,
+      theme: themePalettes[theme].page,
     },
   ]),
 ) as Readonly<Record<ThemeName, { background: string; theme: string }>>;

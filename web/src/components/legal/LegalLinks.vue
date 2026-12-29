@@ -23,7 +23,7 @@ const { t } = useI18n()
       <li v-for="page in legalPages" :key="page">
         <RouterLink
           :to="legalPath(page)"
-          class="inline-flex items-center py-1 text-cocoa-soft underline underline-offset-2 hover:text-cocoa pointer-coarse:min-h-11"
+          class="inline-flex items-center py-1 text-ink-soft underline underline-offset-2 hover:text-ink pointer-coarse:min-h-11"
         >
           {{ t(`legal.pages.${page}`) }}
         </RouterLink>

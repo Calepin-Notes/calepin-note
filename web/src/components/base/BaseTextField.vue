@@ -44,7 +44,7 @@ defineExpose({ focus, askAgain })
 
 <template>
   <div class="flex min-w-0 flex-col gap-1">
-    <label :for="id" class="text-xs font-semibold text-cocoa-soft">{{ props.label }}</label>
+    <label :for="id" class="text-xs font-semibold text-ink-soft">{{ props.label }}</label>
     <input
       :id="id"
       ref="input"
@@ -56,13 +56,13 @@ defineExpose({ focus, askAgain })
       :maxlength="props.maxlength"
       :aria-invalid="props.error ? 'true' : undefined"
       :aria-describedby="props.error || props.hint ? `${id}-help` : undefined"
-      class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-control bg-white px-2.5 text-ui pointer-coarse:text-base text-cocoa aria-[invalid=true]:border-danger"
+      class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-control bg-surface px-2.5 text-ui pointer-coarse:text-base text-ink aria-[invalid=true]:border-danger"
     />
     <p
       v-if="props.error || props.hint"
       :id="`${id}-help`"
       class="flex items-start gap-1 text-xs"
-      :class="props.error ? 'text-danger' : 'text-cocoa-soft'"
+      :class="props.error ? 'text-danger' : 'text-ink-soft'"
     >
       <CircleAlert v-if="props.error" class="size-4 shrink-0" aria-hidden="true" />
       <span class="min-w-0">{{ props.error ?? props.hint }}</span>

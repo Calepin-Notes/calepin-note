@@ -50,17 +50,17 @@ useNoIndexPage(documentTitle)
   <SkipLink />
   <div class="flex min-h-dvh flex-col" data-testid="shared-note-page" :data-state="state">
     <main :id="mainContentId" tabindex="-1" class="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
-      <p v-if="state === 'loading'" role="status" class="text-cocoa-soft">{{ t('share.public.loading') }}</p>
+      <p v-if="state === 'loading'" role="status" class="text-ink-soft">{{ t('share.public.loading') }}</p>
       <article v-else-if="note && slug" class="flex flex-col gap-2">
         <h1 class="font-display text-3xl font-bold wrap-anywhere" data-testid="shared-note-title">
           {{ title }}
         </h1>
-        <p class="text-xs text-cocoa-soft">
+        <p class="text-xs text-ink-soft">
           <time :datetime="note.updated_at">{{
             t('share.public.updated', { date: format(note.updated_at, 'dateTime') })
           }}</time>
         </p>
-        <p v-if="isEmpty" class="text-cocoa-soft">{{ t('share.public.empty') }}</p>
+        <p v-if="isEmpty" class="text-ink-soft">{{ t('share.public.empty') }}</p>
         <!-- A reading size, larger than the app's. Full width: its auto margins would otherwise size it by its longest line in this flex column. -->
         <LazySharedNoteBody v-else class="w-full text-base" :source="note.body" :slug="slug" />
       </article>
@@ -70,14 +70,14 @@ useNoIndexPage(documentTitle)
         :data-testid="`shared-note-${problem}`"
       >
         <h1 class="font-display text-2xl font-bold">{{ t(problemKeys[problem].title) }}</h1>
-        <p class="text-cocoa-soft">{{ t(problemKeys[problem].body) }}</p>
+        <p class="text-ink-soft">{{ t(problemKeys[problem].body) }}</p>
         <BaseButton v-if="problem === 'network'" @click="load">{{ t('share.public.retry') }}</BaseButton>
       </section>
     </main>
-    <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-outline px-4 py-3">
+    <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3">
       <a
         :href="siteHref(locale)"
-        class="flex items-center gap-2 text-xs text-cocoa-soft hover:text-cocoa pointer-coarse:min-h-11"
+        class="flex items-center gap-2 text-xs text-ink-soft hover:text-ink pointer-coarse:min-h-11"
       >
         <BrandLogo compact />
         <span class="underline underline-offset-2">{{ t('share.public.footer', { name: brand.name }) }}</span>

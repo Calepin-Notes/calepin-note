@@ -20,7 +20,7 @@ const editorTheme = EditorView.theme({
   '&': {
     height: '100%',
     fontSize: 'var(--text-ui)',
-    color: 'var(--color-cocoa)',
+    color: 'var(--color-ink)',
     backgroundColor: 'transparent',
   },
   '&.cm-focused': { outline: 'none' },
@@ -31,7 +31,7 @@ const editorTheme = EditorView.theme({
   },
   '.cm-content': {
     padding: '0.5rem 0',
-    caretColor: 'var(--color-coral)',
+    caretColor: 'var(--color-accent)',
     maxWidth: 'var(--reading-width, none)',
     margin: '0 auto 0 0',
   },
@@ -45,58 +45,58 @@ const editorTheme = EditorView.theme({
     paddingRight: 'calc(6px - var(--reading-line-start, 6px))',
     backgroundColor: 'transparent',
     border: 'none',
-    color: 'var(--color-cocoa-soft)',
+    color: 'var(--color-ink-soft)',
   },
-  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--color-cocoa)' },
+  '.cm-activeLineGutter': { backgroundColor: 'transparent', color: 'var(--color-ink)' },
   // As specific as CodeMirror's light base rule, which would win otherwise.
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection':
     {
       background: 'var(--color-selected)',
     },
   // CodeMirror's base theme is light: its panels, fields and marks follow the tokens instead.
-  '.cm-panels': { backgroundColor: 'var(--color-butter)', color: 'var(--color-cocoa)' },
-  '.cm-panels-top': { borderBottom: '1px solid var(--color-outline)' },
-  '.cm-panels-bottom': { borderTop: '1px solid var(--color-outline)' },
+  '.cm-panels': { backgroundColor: 'var(--color-sidebar)', color: 'var(--color-ink)' },
+  '.cm-panels-top': { borderBottom: '1px solid var(--color-line)' },
+  '.cm-panels-bottom': { borderTop: '1px solid var(--color-line)' },
   '.cm-textfield': {
-    backgroundColor: 'var(--color-white)',
+    backgroundColor: 'var(--color-surface)',
     border: '1px solid var(--color-control)',
     borderRadius: 'var(--radius-control)',
   },
   '.cm-button': {
     backgroundImage: 'none',
-    backgroundColor: 'var(--color-white)',
+    backgroundColor: 'var(--color-surface)',
     border: '1px solid var(--color-control)',
     borderRadius: 'var(--radius-control)',
-    color: 'var(--color-cocoa)',
+    color: 'var(--color-ink)',
   },
-  '.cm-searchMatch-selected': { backgroundColor: 'color-mix(in srgb, var(--color-coral) 40%, transparent)' },
+  '.cm-searchMatch-selected': { backgroundColor: 'color-mix(in srgb, var(--color-accent) 40%, transparent)' },
   '.cm-snippetField': { backgroundColor: 'color-mix(in srgb, var(--color-lavender) 50%, transparent)' },
-  '.cm-specialChar': { color: 'var(--color-coral-deep)' },
+  '.cm-specialChar': { color: 'var(--color-accent-strong)' },
   // No negative margin: the caret of a line's start would be cut at the edge of the pane.
-  '.cm-cursor': { borderLeftColor: 'var(--color-coral)', marginLeft: '0' },
+  '.cm-cursor': { borderLeftColor: 'var(--color-accent)', marginLeft: '0' },
   '.cm-nowrap': { whiteSpace: 'pre' },
-  '.cm-task-done': { textDecoration: 'line-through', color: 'var(--color-cocoa-soft)' },
+  '.cm-task-done': { textDecoration: 'line-through', color: 'var(--color-ink-soft)' },
   '.cm-alert': { borderLeft: '4px solid var(--alert-bar)', paddingLeft: '0.75rem' },
   ...alertBars,
   '.cm-code-copy': {
     marginLeft: '0.5rem',
     padding: '0.125rem',
     borderRadius: 'var(--radius-tile)',
-    color: 'var(--color-cocoa-soft)',
+    color: 'var(--color-ink-soft)',
     verticalAlign: 'middle',
     cursor: 'pointer',
   },
-  '.cm-code-copy:hover': { color: 'var(--color-cocoa)', backgroundColor: 'var(--color-hover)' },
+  '.cm-code-copy:hover': { color: 'var(--color-ink)', backgroundColor: 'var(--color-hover)' },
   '.cm-tooltip': {
-    border: '1px solid var(--color-outline)',
+    border: '1px solid var(--color-line)',
     borderRadius: 'var(--radius-control)',
     boxShadow: 'var(--shadow-float)',
-    backgroundColor: 'var(--color-white)',
-    color: 'var(--color-cocoa)',
+    backgroundColor: 'var(--color-surface)',
+    color: 'var(--color-ink)',
   },
   '.cm-tooltip-autocomplete > ul > li[aria-selected]': {
-    backgroundColor: 'var(--color-butter)',
-    color: 'var(--color-cocoa)',
+    backgroundColor: 'var(--color-sidebar)',
+    color: 'var(--color-ink)',
   },
   '.cm-note-preview': {
     whiteSpace: 'pre-wrap',
@@ -107,7 +107,7 @@ const editorTheme = EditorView.theme({
   },
   '.cm-searchMatch': { backgroundColor: 'color-mix(in srgb, var(--color-sun) 50%, transparent)' },
   // A match may hold links or keywords: accent text is under 4.5:1 on it in several themes.
-  '.cm-searchMatch, .cm-searchMatch *': { color: 'var(--color-cocoa)' },
+  '.cm-searchMatch, .cm-searchMatch *': { color: 'var(--color-ink)' },
 })
 
 const markdownHighlight = HighlightStyle.define([
@@ -117,19 +117,19 @@ const markdownHighlight = HighlightStyle.define([
   { tag: tags.strong, fontWeight: '700' },
   { tag: tags.emphasis, fontStyle: 'italic' },
   { tag: tags.strikethrough, textDecoration: 'line-through' },
-  { tag: [tags.link, tags.url], color: 'var(--color-coral-deep)' },
-  { tag: [tags.processingInstruction, tags.meta, tags.contentSeparator], color: 'var(--color-cocoa-soft)' },
-  { tag: tags.monospace, backgroundColor: 'var(--color-butter)', borderRadius: '4px' },
-  { tag: tags.quote, color: 'var(--color-cocoa-soft)' },
-  { tag: [tags.keyword, tags.operatorKeyword], color: 'var(--color-coral-deep)' },
+  { tag: [tags.link, tags.url], color: 'var(--color-accent-strong)' },
+  { tag: [tags.processingInstruction, tags.meta, tags.contentSeparator], color: 'var(--color-ink-soft)' },
+  { tag: tags.monospace, backgroundColor: 'var(--color-sidebar)', borderRadius: '4px' },
+  { tag: tags.quote, color: 'var(--color-ink-soft)' },
+  { tag: [tags.keyword, tags.operatorKeyword], color: 'var(--color-accent-strong)' },
   {
     tag: [tags.string, tags.special(tags.string)],
-    color: 'color-mix(in srgb, var(--color-mint) 35%, var(--color-cocoa))',
+    color: 'color-mix(in srgb, var(--color-mint) 35%, var(--color-ink))',
   },
-  { tag: tags.comment, color: 'var(--color-cocoa-soft)', fontStyle: 'italic' },
+  { tag: tags.comment, color: 'var(--color-ink-soft)', fontStyle: 'italic' },
   {
     tag: [tags.number, tags.bool, tags.atom],
-    color: 'color-mix(in srgb, var(--color-lavender) 40%, var(--color-cocoa))',
+    color: 'color-mix(in srgb, var(--color-lavender) 40%, var(--color-ink))',
   },
 ])
 

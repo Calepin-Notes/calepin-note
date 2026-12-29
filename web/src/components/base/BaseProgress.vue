@@ -20,7 +20,7 @@ const percent = computed(() => {
 
 <template>
   <div class="flex flex-col gap-1">
-    <p class="font-mono text-xs text-cocoa-soft" role="status" aria-live="polite">{{ props.label }}</p>
+    <p class="font-mono text-xs text-ink-soft" role="status" aria-live="polite">{{ props.label }}</p>
     <div
       role="progressbar"
       :aria-label="props.label"
@@ -28,10 +28,10 @@ const percent = computed(() => {
       :aria-valuemax="props.max"
       :aria-valuenow="props.value"
       :aria-valuetext="props.label"
-      class="h-1.5 overflow-hidden rounded-pill bg-butter"
+      class="h-1.5 overflow-hidden rounded-pill bg-sidebar"
     >
       <div
-        class="h-full w-(--progress) rounded-pill bg-coral-deep motion-safe:transition-all"
+        class="h-full w-(--progress) rounded-pill bg-accent-strong motion-safe:transition-all"
         :style="{ '--progress': `${percent}%` }"
       />
     </div>

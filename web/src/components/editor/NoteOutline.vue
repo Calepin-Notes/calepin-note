@@ -41,7 +41,7 @@ watch(
 <template>
   <BasePopover ref="popover" :label="t('editor.outline.label')">
     <template #icon><ListTree class="size-4" aria-hidden="true" /></template>
-    <p v-if="headings.length === 0" class="text-sm text-cocoa-soft">{{ t('editor.outline.empty') }}</p>
+    <p v-if="headings.length === 0" class="text-sm text-ink-soft">{{ t('editor.outline.empty') }}</p>
     <nav
       v-else
       ref="list"
@@ -54,7 +54,7 @@ watch(
         <li v-for="(heading, index) in headings" :key="`${heading.line}-${heading.slug}`">
           <button
             type="button"
-            class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center rounded-tile pr-3 text-left text-sm text-cocoa hover:bg-hover aria-[current=location]:bg-selected aria-[current=location]:font-semibold"
+            class="flex min-h-7 pointer-coarse:min-h-11 w-full items-center rounded-tile pr-3 text-left text-sm text-ink hover:bg-hover aria-[current=location]:bg-selected aria-[current=location]:font-semibold"
             :class="indents[Math.min(depths[index] ?? 0, indents.length - 1)]"
             :aria-current="index === current ? 'location' : undefined"
             @click="editor.revealLine(props.noteId, heading.line)"

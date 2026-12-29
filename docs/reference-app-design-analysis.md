@@ -87,16 +87,16 @@ La méthode et la structure, pas l'apparence (SPEC §8).
 | Sujet | Application de référence | Calepin Notes aujourd'hui |
 |---|---|---|
 | Source des jetons | feuilles CSS par composant | `shared/src/brand.ts`, converti en `@theme` Tailwind |
-| Nommage | par composant et par état | par rôle de palette (`cream`, `butter`, `selected`…) |
+| Nommage | par composant et par état | par rôle de palette (`page`, `sidebar`, `selected`…) |
 | Mode sombre | `light-dark()` | mêmes jetons redéfinis sous `data-theme` |
-| Fond de page | blanc | `cream` |
-| Barre latérale | gris clair | `butter` |
-| Liste de notes | blanc cassé | `cream` |
+| Fond de page | blanc | `page` |
+| Barre latérale | gris clair | `sidebar` |
+| Liste de notes | blanc cassé | `page` |
 | Éditeur | blanc | `white` |
-| Texte et texte atténué | noir à 87 % et à 60 % | `cocoa` et `cocoa-soft` |
+| Texte et texte atténué | noir à 87 % et à 60 % | `ink` et `ink-soft` |
 | Bordures | gris à 15 %, 1 px | `outline`, 1 px |
-| Couleur principale | bleu | `coral` (`coral-deep` sous du texte clair) |
-| Ligne sélectionnée | fond bleu plein | fond `selected`, texte `cocoa` |
+| Couleur principale | bleu | `accent` (`accent-strong` sous du texte clair) |
+| Ligne sélectionnée | fond bleu plein | fond `selected`, texte `ink` |
 | Rayons | 7 px et 12 px | 7 px (contrôles) et 12 px (cartes, fenêtres) |
 | Densité | 14 px sur 20 px | 14 px sur 20 px |
 | Polices | police système | Inter, titres en Nunito, code en JetBrains Mono |

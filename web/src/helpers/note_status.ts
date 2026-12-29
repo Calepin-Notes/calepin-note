@@ -15,7 +15,7 @@ export const filterableStatuses = noteStatuses.filter((status) => status !== 'no
 
 /** Pastel tone of each status badge. */
 export const statusTones: Record<NoteStatus, string> = {
-  none: 'bg-white',
+  none: 'bg-surface',
   active: 'bg-mint',
   on_hold: 'bg-sun',
   completed: 'bg-lavender',

@@ -44,7 +44,7 @@ onMounted(history.load)
 <template>
   <div class="flex flex-col gap-3" data-testid="revision-history">
     <BaseAlert v-if="message" :tone="state === 'error' ? 'error' : 'info'">{{ t(message) }}</BaseAlert>
-    <p v-else-if="revisions.length === 0" class="text-sm text-cocoa-soft">{{ t('sync.history.empty') }}</p>
+    <p v-else-if="revisions.length === 0" class="text-sm text-ink-soft">{{ t('sync.history.empty') }}</p>
     <div v-else class="grid min-h-0 gap-3 md:grid-cols-3">
       <RevisionList
         class="max-h-96 overflow-y-auto"

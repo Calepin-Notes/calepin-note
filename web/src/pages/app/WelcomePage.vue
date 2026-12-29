@@ -44,7 +44,7 @@ async function skip(): Promise<void> {
     <BrandLogo />
     <BaseCard :id="mainContentId" tabindex="-1" class="w-full max-w-2xl" data-testid="welcome-step">
       <h1 class="text-xl font-semibold">{{ t('theme.welcome.title') }}</h1>
-      <p class="mt-1 mb-4 text-sm text-cocoa-soft">{{ t('theme.welcome.description') }}</p>
+      <p class="mt-1 mb-4 text-sm text-ink-soft">{{ t('theme.welcome.description') }}</p>
       <ThemePicker />
       <div class="mt-6 flex flex-wrap justify-end gap-2">
         <BaseButton variant="secondary" @click="skip">{{ t('theme.welcome.skip') }}</BaseButton>

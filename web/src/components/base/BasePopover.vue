@@ -73,7 +73,7 @@ defineExpose({ show, close })
       :title="props.label"
       :aria-expanded="open"
       :aria-controls="open ? panelId : undefined"
-      class="inline-flex size-7 pointer-coarse:size-11 items-center justify-center rounded-control text-cocoa-soft hover:bg-hover hover:text-cocoa"
+      class="inline-flex size-7 pointer-coarse:size-11 items-center justify-center rounded-control text-ink-soft hover:bg-hover hover:text-ink"
       @click="toggle"
     >
       <slot name="icon" />
@@ -84,7 +84,7 @@ defineExpose({ show, close })
       ref="panel"
       role="dialog"
       :aria-label="props.label"
-      class="absolute z-20 mt-1 flex w-72 flex-col gap-2 rounded-control border border-outline bg-white p-3 text-ui shadow-float"
+      class="absolute z-20 mt-1 flex w-72 flex-col gap-2 rounded-control border border-line bg-surface p-3 text-ui shadow-float"
       :class="props.anchor === 'container' ? 'right-2' : props.align === 'left' ? 'left-0' : 'right-0'"
     >
       <slot />

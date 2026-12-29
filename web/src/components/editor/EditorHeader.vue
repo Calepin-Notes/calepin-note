@@ -49,7 +49,7 @@ const modeIcons: Record<EditorMode, typeof Eye> = { editor: PencilLine, preview:
       <div
         role="group"
         :aria-label="t('editor.modes.label')"
-        class="ml-auto mr-1 flex items-center rounded-control ring-1 ring-outline"
+        class="ml-auto mr-1 flex items-center rounded-control ring-1 ring-line"
       >
         <BaseIconButton
           v-for="mode in editorModes"

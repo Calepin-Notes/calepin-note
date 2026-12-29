@@ -70,9 +70,9 @@ test('uses no animation delay any more: a delay would offset an element from the
 })
 
 // shared/src/brand.spec.ts checks both tokens at 3:1 in every theme.
-test('draws the focus ring in coral-deep, and in cream on the coral-deep band', () => {
-  expect(css).toMatch(/:focus-visible \{\s*outline: 3px solid var\(--color-coral-deep\);/)
-  expect(css).toMatch(/\.bg-coral-deep :focus-visible \{\s*outline-color: var\(--color-cream\);/)
+test('draws the focus ring in accent-strong, and in page on the accent-strong band', () => {
+  expect(css).toMatch(/:focus-visible \{\s*outline: 3px solid var\(--color-accent-strong\);/)
+  expect(css).toMatch(/\.bg-accent-strong :focus-visible \{\s*outline-color: var\(--color-page\);/)
 })
 
 test('pauses every endless animation of the site', () => {

@@ -291,21 +291,21 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 
 **Couleurs (à déclarer comme jetons dans la configuration Tailwind et dans `shared/brand.ts`)**
 
-| Jeton        | Hex     | Usage                                        |
-| ------------ | ------- | -------------------------------------------- |
-| `coral`      | #E8573A | action principale, sélection, accent         |
-| `coral-deep` | #C4442B | fonds portant du texte clair, texte d'accent |
-| `sun`        | #F6C445 | accent secondaire                            |
-| `mint`       | #8FD9BC | pastel de classement                         |
-| `lavender`   | #C9BEF2 | pastel de classement                         |
-| `rose`       | #F6CAD6 | pastel de classement                         |
-| `butter`     | #FCF1CC | fonds doux, barre latérale                   |
-| `outline`    | #F5DF9B | bordures                                     |
-| `cream`      | #FFFBF2 | fond principal                               |
-| `cocoa`      | #2A1F14 | texte                                        |
-| `cocoa-soft` | #6A5A3E | texte secondaire                             |
+| Jeton           | Hex     | Usage                                        |
+| --------------- | ------- | -------------------------------------------- |
+| `accent`        | #E8573A | action principale, sélection, accent         |
+| `accent-strong` | #C4442B | fonds portant du texte clair, texte d'accent |
+| `sun`           | #F6C445 | accent secondaire                            |
+| `mint`          | #8FD9BC | pastel de classement                         |
+| `lavender`      | #C9BEF2 | pastel de classement                         |
+| `rose`          | #F6CAD6 | pastel de classement                         |
+| `sidebar`       | #FCF1CC | fonds doux, barre latérale                   |
+| `line`          | #F5DF9B | bordures                                     |
+| `page`          | #FFFBF2 | fond principal                               |
+| `ink`           | #2A1F14 | texte                                        |
+| `ink-soft`      | #6A5A3E | texte secondaire                             |
 
-- Jamais de texte clair de petite taille sur `coral` : contraste insuffisant, utiliser `coral-deep`.
+- Jamais de texte clair de petite taille sur `accent` : contraste insuffisant, utiliser `accent-strong`.
 - Tout texte respecte un contraste d'au moins 4,5:1.
 - Chaque carnet et chaque tag reçoit une couleur pastel (menthe, lavande, rose, soleil), affichée en tuile arrondie à côté du titre.
 - Mode sombre : dérivé de ces jetons ; le mode clair est l'identité de référence.

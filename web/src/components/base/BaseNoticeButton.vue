@@ -5,7 +5,7 @@
 <template>
   <button
     type="button"
-    class="pointer-events-auto min-h-7 pointer-coarse:min-h-11 shrink-0 rounded-control px-2 font-semibold underline focus-visible:outline-cream"
+    class="pointer-events-auto min-h-7 pointer-coarse:min-h-11 shrink-0 rounded-control px-2 font-semibold underline focus-visible:outline-page"
   >
     <slot />
   </button>

@@ -25,22 +25,22 @@ export const EXPORT_CONTENT_SECURITY_POLICY = "default-src 'none'; style-src 'un
 /** Style sheet of exported notes; every value comes from brand.ts. */
 export function exportStylesheet(): string {
   return [
-    `body{margin:0 auto;max-width:48rem;padding:2rem 1.5rem;background:${colors.cream};color:${colors.cocoa};font-family:${fontStacks.body};line-height:1.6}`,
+    `body{margin:0 auto;max-width:48rem;padding:2rem 1.5rem;background:${colors.page};color:${colors.ink};font-family:${fontStacks.body};line-height:1.6}`,
     `h1,h2,h3,h4,h5,h6{font-family:${fontStacks.display};line-height:1.25}`,
-    `a{color:${colors['coral-deep']}}`,
-    `mark a,.markdown-alert a,:not(pre)>code a,a code{color:${colors.cocoa}}`,
+    `a{color:${colors['accent-strong']}}`,
+    `mark a,.markdown-alert a,:not(pre)>code a,a code{color:${colors.ink}}`,
     `code,pre,kbd{font-family:${fontStacks.mono};font-size:.9em}`,
-    `:not(pre)>code{background:${colors.butter};border-radius:${radii.tile};padding:.1em .35em}`,
-    `pre{background:${colors.butter};border:2px solid ${colors.outline};border-radius:${radii.code};padding:1rem;overflow:auto}`,
+    `:not(pre)>code{background:${colors.sidebar};border-radius:${radii.tile};padding:.1em .35em}`,
+    `pre{background:${colors.sidebar};border:2px solid ${colors.line};border-radius:${radii.code};padding:1rem;overflow:auto}`,
     `figure{margin:1rem 0}`,
-    `.code-block-header{display:flex;gap:.75rem;font-family:${fontStacks.mono};font-size:.8em;color:${colors['cocoa-soft']}}`,
+    `.code-block-header{display:flex;gap:.75rem;font-family:${fontStacks.mono};font-size:.8em;color:${colors['ink-soft']}}`,
     `.github-snippet-repo,.github-snippet-note{margin-left:.75rem}`,
-    `blockquote{margin:1rem 0;padding:0 1rem;border-left:4px solid ${colors.outline};color:${colors['cocoa-soft']}}`,
-    `table{border-collapse:collapse}th,td{border:2px solid ${colors.outline};padding:.35rem .6rem}`,
+    `blockquote{margin:1rem 0;padding:0 1rem;border-left:4px solid ${colors.line};color:${colors['ink-soft']}}`,
+    `table{border-collapse:collapse}th,td{border:2px solid ${colors.line};padding:.35rem .6rem}`,
     `img,svg{max-width:100%;height:auto}`,
-    `mark{background:${colors.sun};color:${colors.cocoa}}`,
-    `hr{border:0;border-top:2px solid ${colors.outline}}`,
-    `.markdown-alert{margin:1rem 0;padding:.5rem 1rem;border-left:4px solid ${colors.outline};border-radius:${radii.tile};background:${colors.butter}}`,
+    `mark{background:${colors.sun};color:${colors.ink}}`,
+    `hr{border:0;border-top:2px solid ${colors.line}}`,
+    `.markdown-alert{margin:1rem 0;padding:.5rem 1rem;border-left:4px solid ${colors.line};border-radius:${radii.tile};background:${colors.sidebar}}`,
     ...Object.entries(alertTokens).map(
       ([kind, token]) => `.markdown-alert-${kind}{border-left-color:${lightColors[token]}}`
     ),

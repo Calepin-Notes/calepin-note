@@ -20,7 +20,7 @@ const segments = computed(() => highlightSegments(props.text, props.terms))
     ><template v-for="(segment, index) in segments" :key="index"
       ><mark
         v-if="segment.match"
-        class="rounded-sm bg-sun font-bold text-cocoa"
+        class="rounded-sm bg-sun font-bold text-ink"
         data-testid="search-highlight"
         >{{ segment.text }}</mark
       ><template v-else>{{ segment.text }}</template></template

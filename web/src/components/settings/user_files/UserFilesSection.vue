@@ -57,34 +57,32 @@ function reload() {
         :hint="t('settings.userFiles.enableHint')"
       />
       <div v-if="userFiles.reloadNeeded" class="flex flex-wrap items-center gap-2">
-        <p class="text-sm text-cocoa" role="status">{{ t('settings.userFiles.reloadNeeded') }}</p>
+        <p class="text-sm text-ink" role="status">{{ t('settings.userFiles.reloadNeeded') }}</p>
         <BaseButton variant="secondary" @click="reload">{{ t('settings.userFiles.reload') }}</BaseButton>
       </div>
       <div v-if="userFiles.dir" class="flex flex-col gap-1">
-        <p class="text-sm font-semibold text-cocoa">{{ t('settings.userFiles.folder') }}</p>
-        <code class="text-sm break-all text-cocoa-soft" data-testid="user-files-dir">{{
-          userFiles.dir
-        }}</code>
+        <p class="text-sm font-semibold text-ink">{{ t('settings.userFiles.folder') }}</p>
+        <code class="text-sm break-all text-ink-soft" data-testid="user-files-dir">{{ userFiles.dir }}</code>
       </div>
       <div>
         <BaseButton variant="secondary" @click="openDir">{{ t('settings.userFiles.openFolder') }}</BaseButton>
       </div>
       <BaseAlert v-if="openFailed" tone="error">{{ t('settings.userFiles.openFailed') }}</BaseAlert>
       <div v-if="!userFiles.reloadNeeded && userFiles.enabled" class="flex flex-col gap-1">
-        <p class="text-sm font-semibold text-cocoa">{{ t('settings.userFiles.files') }}</p>
-        <ul class="flex flex-col gap-1 text-sm text-cocoa-soft">
+        <p class="text-sm font-semibold text-ink">{{ t('settings.userFiles.files') }}</p>
+        <ul class="flex flex-col gap-1 text-sm text-ink-soft">
           <li
             v-for="file in files"
             :key="file.name"
             class="flex flex-wrap gap-2"
             :data-testid="`user-file-${file.name}`"
           >
-            <code class="text-cocoa">{{ file.name }}</code>
+            <code class="text-ink">{{ file.name }}</code>
             <span>{{ stateText(file.state()) }}</span>
           </li>
         </ul>
       </div>
-      <p class="text-sm text-cocoa-soft">{{ t('settings.userFiles.wayOut') }}</p>
+      <p class="text-sm text-ink-soft">{{ t('settings.userFiles.wayOut') }}</p>
     </div>
   </SettingsSection>
 </template>

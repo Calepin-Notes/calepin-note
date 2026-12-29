@@ -6,8 +6,8 @@
 
 @layer base {
   html {
-    background-color: var(--color-cream);
-    color: var(--color-cocoa);
+    background-color: var(--color-page);
+    color: var(--color-ink);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
     scroll-behavior: smooth;
@@ -20,13 +20,13 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--color-coral-deep);
+    outline: 3px solid var(--color-accent-strong);
     outline-offset: 2px;
   }
 
-  /* The band closing a page is coral-deep itself. */
-  .bg-coral-deep :focus-visible {
-    outline-color: var(--color-cream);
+  /* The band closing a page is accent-strong itself. */
+  .bg-accent-strong :focus-visible {
+    outline-color: var(--color-page);
   }
 }
 
@@ -150,13 +150,13 @@
   .press {
     --down: calc(clamp(0, (var(--t) - var(--at, 0)) * 10, 1) * clamp(0, (var(--at, 0) + 0.3 - var(--t)) * 10, 1));
     translate: 0 calc(var(--down) * 3px);
-    box-shadow: 0 calc((1 - var(--down)) * 3px) 0 var(--color-outline);
+    box-shadow: 0 calc((1 - var(--down)) * 3px) 0 var(--color-line);
   }
 
   /* A switch turned on at `--at`, off with the end of the cycle; its knob reads the same `--on`. */
   .switch-on {
     --on: calc(clamp(0, (var(--t) - var(--at, 0)) * 8, 1) * var(--fade));
-    background-color: color-mix(in oklab, var(--color-coral-deep) calc(var(--on) * 100%), var(--color-outline));
+    background-color: color-mix(in oklab, var(--color-accent-strong) calc(var(--on) * 100%), var(--color-line));
   }
 
   .switch-knob {

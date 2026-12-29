@@ -10,7 +10,7 @@ const source = fileURLToPath(new URL('..', import.meta.url))
 test('gives every placeholder one color, from a token', () => {
   const css = readFileSync(join(source, 'styles/main.css'), 'utf8')
 
-  expect(css).toMatch(/\n {2}::placeholder \{\s*color: var\(--color-cocoa-soft\);/)
+  expect(css).toMatch(/\n {2}::placeholder \{\s*color: var\(--color-ink-soft\);/)
 })
 
 test('leaves no component choosing its own placeholder color', () => {

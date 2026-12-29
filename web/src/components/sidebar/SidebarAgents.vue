@@ -28,21 +28,21 @@ function describe(entry: ActivityEntry): string {
 
 <template>
   <SidebarSection :title="t('notes.sidebar.agents.title')" collapse-id="agents" data-testid="sidebar-agents">
-    <p class="pl-1.5 text-xs text-cocoa-soft" data-testid="agent-count">
+    <p class="pl-1.5 text-xs text-ink-soft" data-testid="agent-count">
       {{ t('notes.sidebar.agents.count', agents.connected.length) }}
     </p>
     <ul v-if="agents.connected.length > 0" class="flex flex-wrap gap-1 pl-1.5" data-testid="connected-agents">
       <li
         v-for="agent in agents.connected"
         :key="agent.name"
-        class="flex items-center gap-1 rounded-pill bg-white px-1.5 text-xs"
+        class="flex items-center gap-1 rounded-pill bg-surface px-1.5 text-xs"
       >
-        <Bot class="size-3.5 text-coral-deep" aria-hidden="true" />
+        <Bot class="size-3.5 text-accent-strong" aria-hidden="true" />
         <span class="max-w-32 truncate">{{ agent.name }}</span>
         <span class="sr-only">{{ t('notes.sidebar.agents.connected') }}</span>
       </li>
     </ul>
-    <p v-if="lines.length === 0" class="pl-1.5 text-xs text-cocoa-soft" data-testid="agent-no-activity">
+    <p v-if="lines.length === 0" class="pl-1.5 text-xs text-ink-soft" data-testid="agent-no-activity">
       {{ t('notes.sidebar.agents.noActivity') }}
     </p>
     <ul v-else class="flex flex-col" data-testid="agent-activity">
@@ -53,9 +53,9 @@ function describe(entry: ActivityEntry): string {
           :disabled="entry.noteTitle === null"
           @click="entry.noteId && navigation.open(entry.noteId)"
         >
-          <component :is="icons[entry.action]" class="size-3.5 shrink-0 text-cocoa-soft" aria-hidden="true" />
+          <component :is="icons[entry.action]" class="size-3.5 shrink-0 text-ink-soft" aria-hidden="true" />
           <span class="min-w-0 flex-1 truncate">{{ describe(entry) }}</span>
-          <time class="shrink-0 pr-1 text-cocoa-soft tabular-nums" :datetime="entry.createdAt">{{
+          <time class="shrink-0 pr-1 text-ink-soft tabular-nums" :datetime="entry.createdAt">{{
             format(entry.createdAt, 'time')
           }}</time>
         </button>

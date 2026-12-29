@@ -30,18 +30,15 @@ function save(binding: string): void {
 </script>
 
 <template>
-  <li
-    class="flex flex-col gap-2 border-t border-outline py-2 first:border-t-0"
-    :data-command="props.command.id"
-  >
+  <li class="flex flex-col gap-2 border-t border-line py-2 first:border-t-0" :data-command="props.command.id">
     <div class="flex flex-wrap items-center gap-2">
-      <span class="min-w-0 flex-1 text-sm text-cocoa">{{ label }}</span>
-      <span v-if="props.command.customized" class="font-mono text-xs text-cocoa-soft">{{
+      <span class="min-w-0 flex-1 text-sm text-ink">{{ label }}</span>
+      <span v-if="props.command.customized" class="font-mono text-xs text-ink-soft">{{
         t('shortcuts.customized')
       }}</span>
       <span class="flex flex-wrap gap-2" data-testid="shortcut-bindings">
         <BaseKbd v-for="binding in props.command.bindings" :key="binding" :binding="binding" />
-        <span v-if="props.command.bindings.length === 0" class="text-sm text-cocoa-soft">{{
+        <span v-if="props.command.bindings.length === 0" class="text-sm text-ink-soft">{{
           t('shortcuts.none')
         }}</span>
       </span>

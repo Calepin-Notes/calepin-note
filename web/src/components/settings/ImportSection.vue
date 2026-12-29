@@ -121,11 +121,9 @@ function pickExportedFolder(): void {
         data-testid="import-folder-input"
         @change="onPick"
       />
-      <p class="max-w-prose text-sm text-cocoa-soft">
-        {{ t('import.formats') }} {{ t('import.imagesNote') }}
-      </p>
+      <p class="max-w-prose text-sm text-ink-soft">{{ t('import.formats') }} {{ t('import.imagesNote') }}</p>
       <div class="flex flex-col items-start gap-2">
-        <p class="max-w-prose text-sm text-cocoa-soft">{{ t('import.reattach.hint') }}</p>
+        <p class="max-w-prose text-sm text-ink-soft">{{ t('import.reattach.hint') }}</p>
         <BaseButton
           variant="secondary"
           :disabled="imports.busy"
@@ -150,7 +148,7 @@ function pickExportedFolder(): void {
       <p
         role="status"
         aria-live="polite"
-        class="font-mono text-sm text-cocoa-soft"
+        class="font-mono text-sm text-ink-soft"
         data-testid="import-progress"
       >
         <template v-if="imports.progress && imports.progress.images > 0">

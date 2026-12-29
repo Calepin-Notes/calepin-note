@@ -77,14 +77,14 @@ onBeforeUnmount(() => {
     :aria-labelledby="titleId"
     :aria-describedby="bodyId"
     :data-placement="position.placement"
-    class="fixed inset-auto top-(--popover-top) left-(--popover-left) m-0 w-80 rounded-card border border-outline bg-white p-3 text-cocoa shadow-float backdrop:bg-transparent motion-safe:transition-all"
+    class="fixed inset-auto top-(--popover-top) left-(--popover-left) m-0 w-80 rounded-card border border-line bg-surface p-3 text-ink shadow-float backdrop:bg-transparent motion-safe:transition-all"
     :style="{ '--popover-top': `${position.top}px`, '--popover-left': `${position.left}px` }"
   >
     <template v-if="open">
       <div
         v-if="highlight"
         aria-hidden="true"
-        class="pointer-events-none fixed top-(--highlight-top) left-(--highlight-left) h-(--highlight-height) w-(--highlight-width) rounded-control ring-2 ring-coral-deep motion-safe:transition-all"
+        class="pointer-events-none fixed top-(--highlight-top) left-(--highlight-left) h-(--highlight-height) w-(--highlight-width) rounded-control ring-2 ring-accent-strong motion-safe:transition-all"
         :style="{
           '--highlight-top': `${highlight.top}px`,
           '--highlight-left': `${highlight.left}px`,
@@ -95,11 +95,11 @@ onBeforeUnmount(() => {
       />
       <form method="dialog" class="flex flex-col gap-2" @submit.prevent>
         <div aria-live="polite" aria-atomic="true" class="flex flex-col gap-1">
-          <p v-if="props.counter" class="font-mono text-xs text-cocoa-soft" data-testid="popover-counter">
+          <p v-if="props.counter" class="font-mono text-xs text-ink-soft" data-testid="popover-counter">
             {{ props.counter }}
           </p>
           <h2 :id="titleId" class="text-base font-semibold">{{ props.title }}</h2>
-          <div :id="bodyId" class="text-ui text-cocoa"><slot /></div>
+          <div :id="bodyId" class="text-ui text-ink"><slot /></div>
         </div>
         <div class="flex flex-wrap items-center justify-end gap-2">
           <slot name="actions" />

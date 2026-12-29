@@ -94,7 +94,7 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
       :class="[`reading-${editor.preferences.readingWidth}`, { 'reading-split': editor.mode === 'split' }]"
       data-testid="note-heading"
     >
-      <p v-if="showsDate || showsShared" class="flex flex-wrap items-center gap-2 text-xs text-cocoa-soft">
+      <p v-if="showsDate || showsShared" class="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
         <template v-if="showsDate">{{
           t('notes.editor.updated', { date: format(note.updated_at, 'dateTime') })
         }}</template>

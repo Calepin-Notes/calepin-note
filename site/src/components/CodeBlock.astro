@@ -29,9 +29,9 @@ const colors: Record<CodeTokenKind, string> = {
 
 <figure
   data-code-block
-  class:list={['overflow-hidden rounded-[18px] bg-cocoa text-cream shadow-xl shadow-cocoa/15', className]}
+  class:list={['overflow-hidden rounded-[18px] bg-ink text-page shadow-xl shadow-ink/15', className]}
 >
-  <figcaption class="flex min-h-14 items-center justify-between gap-3 border-b border-cream/15 py-1.5 pr-2 pl-5 text-sm font-semibold">
+  <figcaption class="flex min-h-14 items-center justify-between gap-3 border-b border-page/15 py-1.5 pr-2 pl-5 text-sm font-semibold">
     {title}
     {
       copy && (
@@ -41,7 +41,7 @@ const colors: Record<CodeTokenKind, string> = {
           data-copy={copy.label}
           data-copied={copy.done}
           data-failed={copy.failed}
-          class="group inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[12px] px-3 transition-colors hover:bg-cream/10 data-done:text-mint [&[hidden]]:hidden"
+          class="group inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[12px] px-3 transition-colors hover:bg-page/10 data-done:text-mint [&[hidden]]:hidden"
         >
           <Copy aria-hidden="true" class="size-4 group-data-done:hidden" />
           <Check aria-hidden="true" class="hidden size-4 group-data-done:block" />

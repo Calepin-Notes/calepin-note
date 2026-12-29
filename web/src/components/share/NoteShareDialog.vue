@@ -41,7 +41,7 @@ async function confirmRevoke(): Promise<void> {
 <template>
   <BaseDialog v-model:open="open" :title="t('share.dialog.title')">
     <div class="flex flex-col gap-3" data-testid="share-dialog" :data-shared="share ? 'true' : 'false'">
-      <p class="text-sm text-cocoa-soft">{{ t('share.dialog.explanation') }}</p>
+      <p class="text-sm text-ink-soft">{{ t('share.dialog.explanation') }}</p>
       <CopyableValue v-if="url" :label="t('share.dialog.link')" :value="url" kind="link" />
       <BaseAlert v-if="confirming">{{ t('share.dialog.revokeConfirm') }}</BaseAlert>
       <BaseAlert v-if="!online" data-testid="share-offline">{{ t('share.dialog.offline') }}</BaseAlert>

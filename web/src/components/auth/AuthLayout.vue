@@ -24,7 +24,7 @@ const tagline = computed(() => (isLocale(locale.value) ? brand.tagline[locale.va
   <main class="flex min-h-dvh flex-col items-center justify-center gap-6 px-4 py-8">
     <div class="flex flex-col items-center gap-3 text-center">
       <BrandLogo />
-      <p class="text-cocoa-soft">{{ tagline }}</p>
+      <p class="text-ink-soft">{{ tagline }}</p>
     </div>
     <BaseCard :id="mainContentId" tabindex="-1" class="w-full max-w-md">
       <h1 class="mb-4 text-xl font-semibold">{{ props.title }}</h1>

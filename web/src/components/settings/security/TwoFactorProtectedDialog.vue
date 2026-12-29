@@ -92,7 +92,7 @@ async function run() {
   <BaseDialog v-model:open="open" :title="props.title" :locked="locked">
     <RecoveryCodesPanel v-if="recoveryCodes" ref="codesPanel" :codes="recoveryCodes" />
     <template v-else>
-      <p class="text-sm text-cocoa-soft">{{ props.intro }}</p>
+      <p class="text-sm text-ink-soft">{{ props.intro }}</p>
       <BaseAlert v-if="shownError" tone="error">{{ t(shownError) }}</BaseAlert>
       <BaseTextField
         ref="passwordField"

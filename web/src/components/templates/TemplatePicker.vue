@@ -140,7 +140,7 @@ async function addSelected(): Promise<void> {
 <template>
   <BaseDialog v-model:open="open" :title="t('templates.picker.title')" size="wide">
     <div v-if="!hasChoices" class="flex flex-col items-start gap-3" data-testid="template-picker-empty">
-      <p class="text-sm text-cocoa-soft">{{ t('templates.picker.empty') }}</p>
+      <p class="text-sm text-ink-soft">{{ t('templates.picker.empty') }}</p>
       <BaseButton variant="secondary" :to="templatesRoute" @click="templates.closePicker()">
         {{ t('templates.picker.openSettings') }}
       </BaseButton>
@@ -163,11 +163,11 @@ async function addSelected(): Promise<void> {
             :aria-expanded="matches.length > 0"
             :aria-controls="matches.length > 0 ? `${id}-list` : undefined"
             :aria-activedescendant="selected ? `${id}-option-${active}` : undefined"
-            class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-control bg-white px-2.5 text-ui pointer-coarse:text-base text-cocoa"
+            class="min-h-7 pointer-coarse:min-h-11 w-full min-w-0 rounded-control border border-control bg-surface px-2.5 text-ui pointer-coarse:text-base text-ink"
             @keydown="onKeydown"
           />
         </div>
-        <p v-if="matches.length === 0" class="text-sm text-cocoa-soft">{{ t('templates.picker.noMatch') }}</p>
+        <p v-if="matches.length === 0" class="text-sm text-ink-soft">{{ t('templates.picker.noMatch') }}</p>
         <TemplateChoiceList
           v-else
           :base-id="id"
@@ -180,11 +180,11 @@ async function addSelected(): Promise<void> {
       </div>
       <section
         v-if="preview"
-        class="flex max-h-96 min-h-48 min-w-0 flex-1 flex-col gap-2 overflow-y-auto rounded-control border border-outline bg-white p-3"
+        class="flex max-h-96 min-h-48 min-w-0 flex-1 flex-col gap-2 overflow-y-auto rounded-control border border-line bg-surface p-3"
         :aria-label="t('templates.picker.preview')"
         data-testid="template-preview"
       >
-        <h3 class="font-display text-base font-semibold text-cocoa">{{ preview.title }}</h3>
+        <h3 class="font-display text-base font-semibold text-ink">{{ preview.title }}</h3>
         <LazyNotePreview :source="preview.body" read-only />
       </section>
     </div>

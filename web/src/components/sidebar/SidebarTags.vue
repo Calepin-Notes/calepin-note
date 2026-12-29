@@ -56,7 +56,7 @@ const actions: Record<string, (id: string) => void> = {
         <Search class="size-4" aria-hidden="true" />
       </BaseIconButton>
     </template>
-    <p v-if="visibleTags.length === 0" class="pl-2 text-sm text-cocoa-soft">
+    <p v-if="visibleTags.length === 0" class="pl-2 text-sm text-ink-soft">
       {{ t('notes.sidebar.noTags') }}
     </p>
     <ul>

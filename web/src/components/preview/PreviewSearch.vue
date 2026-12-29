@@ -38,7 +38,7 @@ function onKeydown(event: KeyboardEvent) {
 <template>
   <div
     role="search"
-    class="flex items-center gap-1 rounded-control border border-control bg-white px-2 outline-offset-1 outline-coral-deep has-[input:focus-visible]:outline-2"
+    class="flex items-center gap-1 rounded-control border border-control bg-surface px-2 outline-offset-1 outline-accent-strong has-[input:focus-visible]:outline-2"
     data-testid="preview-search"
   >
     <input
@@ -50,7 +50,7 @@ function onKeydown(event: KeyboardEvent) {
       class="min-h-7 pointer-coarse:min-h-11 min-w-0 flex-1 bg-transparent text-sm outline-none"
       @keydown="onKeydown"
     />
-    <span class="shrink-0 text-xs text-cocoa-soft" aria-live="polite">
+    <span class="shrink-0 text-xs text-ink-soft" aria-live="polite">
       {{ status }}
     </span>
     <BaseIconButton

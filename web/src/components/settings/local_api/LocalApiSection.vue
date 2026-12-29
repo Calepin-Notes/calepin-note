@@ -70,7 +70,7 @@ const status = computed(() =>
           t('settings.localApi.applyPort')
         }}</BaseButton>
       </form>
-      <p class="text-sm font-semibold text-cocoa" role="status" data-testid="local-api-status">
+      <p class="text-sm font-semibold text-ink" role="status" data-testid="local-api-status">
         {{ status }}
       </p>
       <BaseAlert v-if="localApi.state === 'failed' && localApi.failure" tone="error">

@@ -35,7 +35,7 @@ function pickFolder(): void {
 
 <template>
   <BaseDialog v-model:open="open" :title="t('import.appleNotes.title')">
-    <p class="text-sm text-cocoa-soft">{{ t('import.appleNotes.intro') }}</p>
+    <p class="text-sm text-ink-soft">{{ t('import.appleNotes.intro') }}</p>
     <ol class="flex flex-col gap-4" data-testid="apple-notes-guide">
       <li class="flex flex-col items-start gap-2">
         <h3 class="text-sm font-semibold">{{ t('import.appleNotes.download.title') }}</h3>
@@ -48,11 +48,11 @@ function pickFolder(): void {
       <li class="flex flex-col gap-2">
         <h3 class="text-sm font-semibold">{{ t('import.appleNotes.run.title') }}</h3>
         <CopyableValue :label="t('import.appleNotes.run.command')" :value="appleNotesCommand" kind="command" />
-        <p class="text-sm text-cocoa-soft">{{ t('import.appleNotes.run.hint') }}</p>
+        <p class="text-sm text-ink-soft">{{ t('import.appleNotes.run.hint') }}</p>
       </li>
       <li class="flex flex-col items-start gap-2">
         <h3 class="text-sm font-semibold">{{ t('import.appleNotes.pick.title') }}</h3>
-        <p class="text-sm text-cocoa-soft">{{ t('import.appleNotes.pick.hint') }}</p>
+        <p class="text-sm text-ink-soft">{{ t('import.appleNotes.pick.hint') }}</p>
         <BaseButton data-testid="apple-notes-pick" @click="pickFolder">
           <FolderUp class="size-4" aria-hidden="true" />
           {{ t('import.appleNotes.pick.action') }}

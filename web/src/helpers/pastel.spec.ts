@@ -8,7 +8,7 @@ test('re-exports the shared pastel of an id', () => {
 
 test('recognises pastel tokens', () => {
   expect(isPastel('mint')).toBe(true)
-  expect(isPastel('coral')).toBe(false)
+  expect(isPastel('accent')).toBe(false)
 })
 
 test('maps stored colors to classes with a fallback', () => {

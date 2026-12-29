@@ -44,9 +44,9 @@ const noticeText = computed(() =>
     data-testid="stats-page"
   >
     <AppPageHeader :title="t('stats.title')" :back-label="t('stats.backToNotes')" />
-    <p v-if="loading" class="text-cocoa-soft">{{ t('common.loading') }}</p>
+    <p v-if="loading" class="text-ink-soft">{{ t('common.loading') }}</p>
     <div v-else class="flex max-w-4xl flex-col gap-3">
-      <p class="text-sm text-cocoa-soft">{{ t('stats.description') }}</p>
+      <p class="text-sm text-ink-soft">{{ t('stats.description') }}</p>
       <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4" data-testid="stats-summary">
         <StatTile
           :label="t('stats.tiles.notesCreated')"
@@ -82,7 +82,7 @@ const noticeText = computed(() =>
         </StatTile>
       </ul>
       <SettingsSection :title="t('stats.heatmap.title')">
-        <p v-if="isEmpty" class="text-cocoa-soft" data-testid="stats-empty">{{ t('stats.empty') }}</p>
+        <p v-if="isEmpty" class="text-ink-soft" data-testid="stats-empty">{{ t('stats.empty') }}</p>
         <BaseRadioGroup
           v-model="series"
           :legend="t('stats.heatmap.series.legend')"
@@ -91,7 +91,7 @@ const noticeText = computed(() =>
         />
         <ActivityHeatmap :weeks="stats.weeks" :series="series" :today="today" />
         <BaseAlert v-if="notice?.tone === 'prominent'" data-testid="stats-notice">{{ noticeText }}</BaseAlert>
-        <p v-else-if="notice" class="text-xs text-cocoa-soft" role="status" data-testid="stats-notice">
+        <p v-else-if="notice" class="text-xs text-ink-soft" role="status" data-testid="stats-notice">
           {{ noticeText }}
         </p>
       </SettingsSection>

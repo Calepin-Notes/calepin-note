@@ -20,12 +20,12 @@ const { t } = useI18n()
 
 <template>
   <div
-    class="absolute inset-x-2 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-2 rounded-control border border-outline bg-white px-3 py-1.5 shadow-float"
+    class="absolute inset-x-2 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-2 rounded-control border border-line bg-surface px-3 py-1.5 shadow-float"
     :class="props.atTop ? 'top-2' : 'bottom-2'"
     data-testid="assistant-proposal"
     @mousedown.prevent
   >
-    <p role="status" class="text-ui text-cocoa">{{ t(`assistant.proposal.status.${props.phase}`) }}</p>
+    <p role="status" class="text-ui text-ink">{{ t(`assistant.proposal.status.${props.phase}`) }}</p>
     <BaseButton v-if="props.phase === 'ready'" @click="emit('accept')">
       {{ t('assistant.proposal.accept') }}
     </BaseButton>

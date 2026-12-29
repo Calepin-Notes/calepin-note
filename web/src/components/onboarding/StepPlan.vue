@@ -25,7 +25,7 @@ const templateTitle = computed(() => {
 
 <template>
   <div class="flex flex-col gap-3" data-testid="onboarding-step-plan">
-    <p class="font-mono text-xs text-cocoa-soft">{{ t('onboarding.plan.subtitle') }}</p>
+    <p class="font-mono text-xs text-ink-soft">{{ t('onboarding.plan.subtitle') }}</p>
     <p class="text-ui">{{ t('onboarding.plan.intro') }}</p>
     <ol class="flex list-decimal flex-col gap-1 pl-5 text-ui">
       <li v-for="step in steps" :key="step">{{ t(`onboarding.plan.steps.${step}`) }}</li>

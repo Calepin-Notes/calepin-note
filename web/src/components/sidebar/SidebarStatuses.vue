@@ -23,7 +23,7 @@ const counts = computed(() => countByStatus(navigation.workspaceNotes))
           @select="navigation.show({ kind: 'status', status })"
         >
           <template #icon
-            ><component :is="statusIcons[status]" class="size-4 text-cocoa-soft" aria-hidden="true"
+            ><component :is="statusIcons[status]" class="size-4 text-ink-soft" aria-hidden="true"
           /></template>
         </SidebarItem>
       </li>

@@ -5,8 +5,8 @@ import { fuzzySegments } from '@/helpers/fuzzy_highlight'
 /**
  * A text with the characters a fuzzy query matched marked (palette and
  * filterable menus, SPEC §8.5). Marks are bolder and underlined, never
- * told apart by color alone; on the butter of the current option they take
- * the text color (coral-deep is under 4.5:1 there in several themes).
+ * told apart by color alone; on the sidebar of the current option they take
+ * the text color (accent-strong is under 4.5:1 there in several themes).
  */
 interface Props {
   text: string
@@ -20,7 +20,7 @@ const segments = computed(() => fuzzySegments(props.text, props.query))
 <template>
   <span
     ><template v-for="(segment, index) in segments" :key="index"
-      ><mark v-if="segment.matched" class="bg-transparent font-bold text-coral-deep underline in-[[role=option]:is(:hover,[aria-selected=true])]:text-cocoa">{{
+      ><mark v-if="segment.matched" class="bg-transparent font-bold text-accent-strong underline in-[[role=option]:is(:hover,[aria-selected=true])]:text-ink">{{
         segment.text
       }}</mark
       ><template v-else>{{ segment.text }}</template></template

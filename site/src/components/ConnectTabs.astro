@@ -28,7 +28,7 @@ const shown: Record<McpConnectTarget, string> = {
     <div class="flex flex-wrap justify-center gap-2">
       {
         mcpConnectTargets.map((target, index) => (
-          <label class="inline-flex min-h-11 cursor-pointer items-center rounded-pill border-2 border-outline px-5 text-sm font-semibold transition-colors hover:border-cocoa-soft has-checked:border-cocoa has-checked:bg-cocoa has-checked:text-cream has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-coral-deep">
+          <label class="inline-flex min-h-11 cursor-pointer items-center rounded-pill border-2 border-line px-5 text-sm font-semibold transition-colors hover:border-ink-soft has-checked:border-ink has-checked:bg-ink has-checked:text-page has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-strong">
             <input
               type="radio"
               name="connect"
@@ -53,7 +53,7 @@ const shown: Record<McpConnectTarget, string> = {
           language={target === 'json' ? 'json' : 'shell'}
           copy={copy}
         />
-        <p class="mt-4 text-center text-sm leading-relaxed text-cocoa-soft">{texts.items[target].text}</p>
+        <p class="mt-4 text-center text-sm leading-relaxed text-ink-soft">{texts.items[target].text}</p>
       </div>
     ))
   }

@@ -19,7 +19,7 @@ const palette = usePaletteStore()
 </script>
 
 <template>
-  <header class="relative flex items-center gap-1 border-b border-outline bg-cream py-1 pr-1 pl-3">
+  <header class="relative flex items-center gap-1 border-b border-line bg-page py-1 pr-1 pl-3">
     <BrandLogo compact class="mr-auto" />
     <SyncStatusButton />
     <BaseIconButton v-if="props.searchable" :label="t('app.shell.search')" @click="palette.show()">

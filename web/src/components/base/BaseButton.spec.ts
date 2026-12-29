@@ -7,7 +7,7 @@ test('renders a primary button by default', () => {
   const wrapper = mount(BaseButton, { slots: { default: 'Save' } })
   expect(wrapper.text()).toBe('Save')
   expect(wrapper.attributes('type')).toBe('button')
-  expect(wrapper.classes()).toContain('bg-coral-deep')
+  expect(wrapper.classes()).toContain('bg-accent-strong')
 })
 
 test('renders the secondary variant', () => {
@@ -17,8 +17,8 @@ test('renders the secondary variant', () => {
 
 test('renders the danger variant', () => {
   const wrapper = mount(BaseButton, { props: { variant: 'danger' } })
-  expect(wrapper.classes()).toEqual(expect.arrayContaining(['bg-danger', 'text-cream']))
-  expect(wrapper.classes()).not.toContain('bg-coral-deep')
+  expect(wrapper.classes()).toEqual(expect.arrayContaining(['bg-danger', 'text-page']))
+  expect(wrapper.classes()).not.toContain('bg-accent-strong')
 })
 
 test('is disabled and busy while loading', () => {
@@ -66,6 +66,6 @@ test('the primary hover state keeps the fill under the text, to stay readable', 
 
   const classes = wrapper.classes()
 
-  expect(classes).toContain('bg-coral-deep')
+  expect(classes).toContain('bg-accent-strong')
   expect(classes.some((name) => /^hover:bg-/.test(name))).toBe(false)
 })

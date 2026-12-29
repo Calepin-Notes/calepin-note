@@ -8,12 +8,12 @@ interface Props {
 const { title, class: className = '' } = Astro.props
 ---
 
-<div class:list={['overflow-hidden rounded-[18px] border-2 border-outline bg-cream', className]}>
-  <div class="flex items-center gap-1.5 border-b-2 border-outline bg-butter px-3 py-2">
-    <span class="size-2.5 rounded-full bg-coral"></span>
+<div class:list={['overflow-hidden rounded-[18px] border-2 border-line bg-page', className]}>
+  <div class="flex items-center gap-1.5 border-b-2 border-line bg-sidebar px-3 py-2">
+    <span class="size-2.5 rounded-full bg-accent"></span>
     <span class="size-2.5 rounded-full bg-sun"></span>
     <span class="size-2.5 rounded-full bg-mint"></span>
-    {title && <span class="ml-2 truncate text-xs font-medium text-cocoa-soft">{title}</span>}
+    {title && <span class="ml-2 truncate text-xs font-medium text-ink-soft">{title}</span>}
     <slot name="bar" />
   </div>
   <slot />

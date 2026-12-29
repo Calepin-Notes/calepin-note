@@ -106,7 +106,7 @@ test('fills the active row with the selected token, as a flat row with a hairlin
   const inactive = mountItem()
 
   expect(active.get('li').classes()).toEqual(
-    expect.arrayContaining(['bg-selected', 'border-b', 'border-outline'])
+    expect.arrayContaining(['bg-selected', 'border-b', 'border-line'])
   )
   expect(inactive.get('li').classes()).not.toContain('bg-selected')
 })
@@ -116,9 +116,9 @@ test('shows the date and the pin in the secondary text color, selected or not', 
   const inactive = mountItem({ note: summaryFixture({ pinned: true }) })
 
   for (const row of [active, inactive]) {
-    expect(row.get('time').classes()).toEqual(['text-cocoa-soft'])
-    expect(row.get('[data-note-open] svg').classes()).toContain('text-cocoa-soft')
-    expect(row.html()).not.toContain('text-coral-deep')
+    expect(row.get('time').classes()).toEqual(['text-ink-soft'])
+    expect(row.get('[data-note-open] svg').classes()).toContain('text-ink-soft')
+    expect(row.html()).not.toContain('text-accent-strong')
   }
 })
 

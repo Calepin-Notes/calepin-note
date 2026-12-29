@@ -17,10 +17,10 @@ const points = [
     <p class="text-ui">{{ t('onboarding.welcome.intro') }}</p>
     <ul class="flex flex-col gap-2">
       <li v-for="point in points" :key="point.key" class="flex items-start gap-2 text-ui">
-        <component :is="point.icon" class="mt-0.5 size-4 shrink-0 text-cocoa-soft" aria-hidden="true" />
+        <component :is="point.icon" class="mt-0.5 size-4 shrink-0 text-ink-soft" aria-hidden="true" />
         {{ t(`onboarding.welcome.points.${point.key}`) }}
       </li>
     </ul>
-    <p class="text-sm text-cocoa-soft">{{ t('onboarding.welcome.later') }}</p>
+    <p class="text-sm text-ink-soft">{{ t('onboarding.welcome.later') }}</p>
   </div>
 </template>

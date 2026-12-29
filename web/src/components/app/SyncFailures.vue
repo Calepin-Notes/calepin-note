@@ -25,7 +25,7 @@ const sync = useSyncStore()
     :label="t('sync.failures.count', sync.failures.length)"
     data-testid="sync-failures"
   >
-    <p class="text-cocoa-soft">{{ t('sync.failures.explanation') }}</p>
+    <p class="text-ink-soft">{{ t('sync.failures.explanation') }}</p>
     <!-- Focusable: a long list scrolls, with the keyboard too. -->
     <ul
       class="flex max-h-60 flex-col gap-1 overflow-y-auto"

@@ -21,7 +21,7 @@ test.group('helpers / mail layout', () => {
   test('renders branded html with escaped content', ({ assert }) => {
     const html = renderMailHtml(content)
     assert.include(html, brand.name)
-    assert.include(html, colors['coral-deep'])
+    assert.include(html, colors['accent-strong'])
     assert.include(html, 'Bonjour &lt;b&gt;')
     assert.include(html, 'token=1&amp;a=2')
     assert.include(html, 'lang="fr"')

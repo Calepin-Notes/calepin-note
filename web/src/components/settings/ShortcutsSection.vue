@@ -27,12 +27,12 @@ useAnchorScroll('shortcuts', root)
         <BaseTextField v-model="filter" class="min-w-0 flex-1" :label="t('shortcuts.filter')" />
         <BaseButton variant="secondary" @click="resetAll">{{ t('shortcuts.resetAll') }}</BaseButton>
       </div>
-      <p v-if="groups.length === 0" class="text-sm text-cocoa-soft">{{ t('common.noMatch') }}</p>
+      <p v-if="groups.length === 0" class="text-sm text-ink-soft">{{ t('common.noMatch') }}</p>
       <section v-for="group in groups" :key="group.context" :aria-labelledby="`shortcuts-${group.context}`">
-        <h3 :id="`shortcuts-${group.context}`" class="text-sm font-semibold text-cocoa">
+        <h3 :id="`shortcuts-${group.context}`" class="text-sm font-semibold text-ink">
           {{ t(`shortcuts.contexts.${group.context}`) }}
         </h3>
-        <p class="text-sm text-cocoa-soft">{{ t(`shortcuts.contextHelp.${group.context}`) }}</p>
+        <p class="text-sm text-ink-soft">{{ t(`shortcuts.contextHelp.${group.context}`) }}</p>
         <ul class="mt-2">
           <ShortcutRow
             v-for="command in group.commands"
