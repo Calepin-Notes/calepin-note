@@ -140,8 +140,12 @@ test.group('BackupService', (group) => {
     // The backups under the test's own attachments directory: should the
     // guard ever fail, only these temporary directories are emptied.
     env.set('BACKUP_DIR', join(attachmentsDir, 'backups'))
+    // The backup is written with the files next to it: `tar` fails now and
+    // then when it archives the directory it is writing into (issue #397).
+    env.set('ATTACHMENTS_DIR', join(attachmentsDir, 'files'))
     const backups = await app.container.make(BackupService)
     const name = await backups.create()
+    env.set('ATTACHMENTS_DIR', attachmentsDir)
 
     const error = await backups.restore(name).catch((failure: unknown) => failure)
 
