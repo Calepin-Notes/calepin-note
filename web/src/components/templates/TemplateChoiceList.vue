@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
-import { Check, FilePlus, FileText, LayoutTemplate } from 'lucide-vue-next'
+import { Check, FileText, LayoutTemplate } from 'lucide-vue-next'
 import type { TemplateChoice, TemplateChoiceGroup } from '@/helpers/template_choices'
 import { useTemplatesStore } from '@/stores/templates'
 
@@ -30,8 +30,7 @@ const heading = (group: TemplateChoiceGroup) =>
   group.theme === null
     ? t('templates.picker.mine')
     : t('templates.picker.galleryGroup', { theme: t(`templates.gallery.themes.${group.theme}`) })
-const icon = (choice: TemplateChoice) =>
-  choice.kind === 'blank' ? FilePlus : choice.kind === 'template' ? FileText : LayoutTemplate
+const icon = (choice: TemplateChoice) => (choice.kind === 'template' ? FileText : LayoutTemplate)
 const added = (choice: TemplateChoice) =>
   choice.kind === 'catalog' && templates.catalogKeys.has(choice.entry.key)
 </script>

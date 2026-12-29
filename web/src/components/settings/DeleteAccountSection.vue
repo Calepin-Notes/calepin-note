@@ -7,10 +7,11 @@ import { accountDeletionGraceDays, type DeleteAccountInput } from '@calepin/shar
 import { useAuthStore } from '@/stores/auth'
 import { useAccountDeletionStore } from '@/stores/account_deletion'
 import { useFieldErrors } from '@/composables/useFieldErrors'
+import { useAskAgain } from '@/composables/useAskAgain'
 import { useFormSubmit } from '@/composables/useFormSubmit'
 import { useOnline } from '@/composables/useOnline'
 import { useTwoFactorCode } from '@/composables/useTwoFactorCode'
-import { isPasswordRefused, securityErrorKey } from '@/helpers/two_factor'
+import { securityErrorKey } from '@/helpers/two_factor'
 import { deletedAccountQueryKey } from '@/helpers/account_deletion'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -30,7 +31,8 @@ const router = useRouter()
 const auth = useAuthStore()
 const deletion = useAccountDeletionStore()
 const online = useOnline()
-const { pending, errorKey, fieldErrors, submit } = useFormSubmit()
+const submission = useFormSubmit()
+const { pending, errorKey, fieldErrors, submit } = submission
 const fieldError = useFieldErrors(fieldErrors)
 const code = useTwoFactorCode()
 const { mode: codeMode, text: codeText } = code
@@ -63,12 +65,11 @@ function credentials(): DeleteAccountInput | null {
   return { password: password.value, ...body }
 }
 
-/** After a refusal, the focus is in the field to correct, its text selected. */
-function askAgain(): void {
-  if (!isPasswordRefused(errorKey.value, fieldErrors.value)) return codeField.value?.askAgain()
-  passwordField.value?.focus()
-  passwordField.value?.select()
-}
+const askAgain = useAskAgain(submission, {
+  fields: { password: passwordField, code: codeField },
+  codes: { E_INVALID_CREDENTIALS: 'password' },
+  otherwise: 'code',
+})
 
 async function confirmDeletion() {
   const input = credentials()
