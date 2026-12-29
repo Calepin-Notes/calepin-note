@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, watch } from 'vue'
+import { nextTick, useTemplateRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAgentGuide } from '@/composables/useAgentGuide'
 import type { GuideId } from '@/onboarding/guides'
@@ -20,12 +20,15 @@ const props = defineProps<Props>()
 const emit = defineEmits<{ shown: [] }>()
 const { t } = useI18n()
 const guide = useAgentGuide(props.guide)
+const text = useTemplateRef('text')
 
 watch(
   () => guide.state.value,
   async (state) => {
     if (state !== 'ready') return
     await nextTick()
+    // A block of code scrolls sideways when its lines are longer than the card: the keyboard must reach it.
+    for (const block of text.value?.querySelectorAll('pre') ?? []) block.tabIndex = 0
     emit('shown')
   },
   { immediate: true }
@@ -47,8 +50,15 @@ watch(
           {{ t('help.guide.retry') }}
         </BaseButton>
       </BaseAlert>
+      <!-- `w-full`: the auto side margins of the preview would size it by its longest line in this flex column. -->
       <!-- eslint-disable vue/no-v-html -- rendered by markdown-it and sanitized by DOMPurify -->
-      <div v-else class="markdown-preview" data-testid="help-guide" v-html="guide.html.value" />
+      <div
+        v-else
+        ref="text"
+        class="markdown-preview w-full"
+        data-testid="help-guide"
+        v-html="guide.html.value"
+      />
       <!-- eslint-enable vue/no-v-html -->
     </SettingsSection>
   </div>
