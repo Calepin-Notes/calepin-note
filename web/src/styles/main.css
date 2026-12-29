@@ -36,7 +36,7 @@
    * The size tokens are raised on the fields themselves, so the utilities
    * they carry follow.
    */
-  @media (width < 48rem) and (pointer: coarse) {
+  @media (width < theme(--breakpoint-md)) and (pointer: coarse) {
     input,
     select,
     textarea,
@@ -192,7 +192,7 @@
     --reading-inset: 0px;
     margin-inline: 0;
   }
-  @media (width >= 48rem) {
+  @media (width >= theme(--breakpoint-md)) {
     .reading-aligned {
       --reading-line-start: 0px;
     }
@@ -564,7 +564,7 @@
   padding: max(var(--safe-gap), env(safe-area-inset-top)) max(var(--safe-gap), env(safe-area-inset-right))
     max(var(--safe-gap), env(safe-area-inset-bottom)) max(var(--safe-gap), env(safe-area-inset-left));
 
-  @media (width >= 48rem) {
+  @media (width >= theme(--breakpoint-md)) {
     --safe-gap: calc(var(--spacing) * 4);
   }
 }

@@ -32,7 +32,7 @@ const labels: Record<ColumnId, { back: string; show: string; hide: string }> = {
   list: { back: 'notes.layout.backToList', show: 'notes.layout.showList', hide: 'notes.layout.hideList' },
 }
 
-const collapsed = computed(() => layout.columns[props.column].collapsed)
+const collapsed = computed(() => layout.isCollapsed(props.column))
 const label = computed(() => {
   const keys = labels[props.column]
   if (props.stacked) return t(keys.back)

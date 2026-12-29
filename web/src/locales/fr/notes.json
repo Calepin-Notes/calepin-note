@@ -147,6 +147,8 @@
       "pin": "Épingler en haut",
       "unpin": "Désépingler",
       "duplicate": "Dupliquer",
+      "present": "Présenter",
+      "openWindow": "Ouvrir dans une fenêtre",
       "trash": "Mettre à la corbeille",
       "restore": "Restaurer",
       "deleteForever": "Supprimer définitivement",

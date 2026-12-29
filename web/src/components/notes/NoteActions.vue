@@ -2,6 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Note } from '@calepin/shared'
+import { useDesktopNoteActions } from '@/composables/useDesktopNoteActions'
 import { useExport } from '@/composables/useExport'
 import { useNoteActions } from '@/composables/useNoteActions'
 import { useEditorMenuActions } from '@/composables/useEditorMenuActions'
@@ -30,7 +31,8 @@ import NoteShareDialog from '@/components/share/NoteShareDialog.vue'
  * revision history (SPEC §8.4), the note's export and its public link
  * (SPEC §8.8). The share dialog is also opened from the command palette. The
  * menu also holds the display options and, on a phone, the header's other
- * buttons (`useEditorMenuActions`).
+ * buttons (`useEditorMenuActions`); in the desktop app, the presentation and
+ * the note's own window (issue #339).
  */
 interface Props {
   note: Note
@@ -50,6 +52,7 @@ const { exportNote } = useExport()
 const { saveNoteAsTemplate } = useNoteTemplates()
 const { copyId } = useCopy()
 const editorActions = useEditorMenuActions()
+const desktop = useDesktopNoteActions()
 /** `v-model` in the template needs the ref itself. */
 const optionsOpen = editorActions.optionsOpen
 const confirmDelete = ref(false)
@@ -67,6 +70,15 @@ const pluginItems = computed<MenuItem[]>(() =>
   plugins.noteActions.map((action) => ({ key: `plugin:${action.key}`, label: action.value.label }))
 )
 
+const desktopItems = computed<MenuItem[]>(() =>
+  desktop.areOffered()
+    ? [
+        { key: 'present', label: t('notes.editor.present') },
+        { key: 'openWindow', label: t('notes.editor.openWindow') },
+      ]
+    : []
+)
+
 const items = computed<MenuItem[]>(() =>
   props.note.trashed_at
     ? [
@@ -77,6 +89,7 @@ const items = computed<MenuItem[]>(() =>
     : [
         { key: 'pin', label: props.note.pinned ? t('notes.editor.unpin') : t('notes.editor.pin') },
         { key: 'duplicate', label: t('notes.editor.duplicate') },
+        ...desktopItems.value,
         { key: 'history', label: t('notes.editor.history') },
         { key: 'share', label: t('share.action') },
         { key: 'saveAsTemplate', label: t('templates.saveAsTemplate') },
@@ -101,6 +114,8 @@ const actions: Record<string, () => unknown> = {
   deleteForever: () => (confirmDelete.value = true),
   pin: () => notes.update(props.note.id, { pinned: !props.note.pinned }),
   duplicate: () => duplicateNote(props.note.id),
+  present: () => desktop.presentNote(props.note.id),
+  openWindow: () => desktop.openInWindow(props.note.id),
   history: () => (historyOpen.value = true),
   share: () => shares.openDialog(props.note.id),
   saveAsTemplate: () => saveNoteAsTemplate(props.note.id),

@@ -271,6 +271,7 @@ La même SPA est emballée avec Tauri 2 pour macOS, Windows et Linux. Elle ajout
 - Fichiers `init.js` et `styles.css` dans le dossier de données de l'utilisateur, chargés au démarrage.
 - Système de plugins : un plugin est un dossier local avec un manifeste, chargé au démarrage, qui peut ajouter des commandes, des sources à la palette, des extensions CodeMirror, des règles de rendu Markdown et des éléments d'interface. API TypeScript typée et documentée, exemples fournis. Un plugin n'est jamais installé ni exécuté sans action explicite de l'utilisateur.
 - Mode présentation : une note devient des diapositives, découpées aux titres.
+- Fenêtre étroite (600 à 1000 px) : deux colonnes, la liste et la note ; la barre latérale repliée se montre à la place de la liste.
 - Clés d'API de l'assistant IA stockées dans le trousseau du système.
 
 ### 8.10 bis Plus tard, hors version initiale
