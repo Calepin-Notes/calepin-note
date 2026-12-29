@@ -43,6 +43,21 @@ test('shows the inverse logo and symbol on the dark theme', async () => {
   expect(lightSymbol).not.toBe(symbolInverseUrl)
 })
 
+test('stands on its coral tile in dark Calepin only', async () => {
+  const wrapper = mount(BrandLogo)
+  const tile = () => wrapper.find('[data-testid="logo-tile"]').exists()
+  expect(tile()).toBe(false)
+
+  useTheme().setPreference('dark')
+  await nextTick()
+  expect(tile()).toBe(true)
+
+  useTheme().setFamily('nord')
+  await nextTick()
+  expect(tile()).toBe(false)
+  expect(wrapper.get('img').attributes('src')).toBe(logoInverseUrl)
+})
+
 test('is smaller in the sidebar, with the same file', () => {
   const full = mount(BrandLogo).get('img')
   const small = mount(BrandLogo, { props: { small: true } }).get('img')

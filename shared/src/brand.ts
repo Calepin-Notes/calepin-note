@@ -831,11 +831,27 @@ export function themeCssVariables(theme: ThemeName): Record<string, string> {
 }
 
 /**
+ * Coral of the tile the inverse logo stands on: always the reference value,
+ * since the dark theme's own `accent-strong` is a light coral meant for text.
+ */
+export const logoTileColor = colors["accent-strong"];
+
+/**
+ * Whether the logo stands on its coral tile (brand brief, section 3): in dark
+ * Calepin only, whose brown grounds suit neither version of the logo. The
+ * optional themes show it straight on their own grounds.
+ */
+export function hasLogoTile(theme: ThemeName): boolean {
+  return theme === "dark";
+}
+
+/**
  * CSS custom properties for every token (light theme), fonts and radii,
  * consumed by the web app's Tailwind theme.
  */
 export function brandCssVariables(): Record<string, string> {
   const vars: Record<string, string> = themeCssVariables("light");
+  vars["--color-logo-tile"] = logoTileColor;
   vars["--font-display"] = fontStacks.display;
   vars["--font-body"] = fontStacks.body;
   vars["--font-mono"] = fontStacks.mono;

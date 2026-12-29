@@ -3,6 +3,8 @@
 
 /* The dark mode of the theme picker (`src/themes.ts`), never the system's: the page opens light. */
 @custom-variant dark (:root:has(#appearance-dark:checked) &);
+/* Dark Calepin alone: the logo stands on its coral tile there (`docs/brand-brief.md`, section 3). */
+@custom-variant calepin-dark (:root:has(#appearance-dark:checked):has(#theme-calepin:checked) &);
 
 @layer base {
   html {

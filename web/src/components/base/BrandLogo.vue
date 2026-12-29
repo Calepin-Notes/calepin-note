@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { brand, isDarkTheme } from '@calepin/shared/brand'
+import { brand, hasLogoTile, isDarkTheme } from '@calepin/shared/brand'
 import { useTheme } from '@/composables/useTheme'
 import logoUrl from '@/assets/brand/calepin-notes-logo.svg'
 import logoInverseUrl from '@/assets/brand/calepin-notes-logo-inverse.svg'
@@ -17,6 +17,21 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), { compact: false, small: false })
 const { theme } = useTheme()
 
+/**
+ * The brief allows the inverse logo on the deep coral only: dark Calepin puts
+ * it on a tile, whose padding completes the clear space around the logo (a
+ * third of the symbol's height; the full logo's file already has a part of it).
+ */
+const onTile = computed(() => hasLogoTile(theme.value))
+const tilePadding = computed(() => {
+  if (props.compact) return 'p-2'
+  return props.small ? 'px-1.25 py-0.75' : 'px-1.5 py-0.75'
+})
+const height = computed(() => {
+  if (props.compact) return onTile.value ? 'h-6' : 'h-8'
+  return props.small ? 'h-8' : 'h-10'
+})
+
 /** The kit's inverse files (page name) on the dark themes, as they are. */
 const source = computed(() => {
   const dark = isDarkTheme(theme.value)
@@ -26,5 +41,13 @@ const source = computed(() => {
 </script>
 
 <template>
-  <img :src="source" :alt="brand.name" :class="props.compact || props.small ? 'h-8 w-auto' : 'h-10 w-auto'" />
+  <span
+    v-if="onTile"
+    class="inline-flex shrink-0 rounded-control bg-logo-tile"
+    :class="tilePadding"
+    data-testid="logo-tile"
+  >
+    <img :src="source" :alt="brand.name" class="w-auto max-w-none" :class="height" />
+  </span>
+  <img v-else :src="source" :alt="brand.name" class="w-auto" :class="height" />
 </template>

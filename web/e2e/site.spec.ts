@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type Page } from '@playwright/test'
 import {
   brand,
+  logoTileColor,
   themeAppearances,
   themeFamilies,
   themeOf,
@@ -493,5 +494,43 @@ for (const [path, locale] of [
     for (const link of await links.all()) {
       expect((await link.boundingBox())?.height).toBeGreaterThanOrEqual(24)
     }
+  })
+}
+
+for (const [path, width] of [
+  ['/', 320],
+  ['/fr/', 320],
+  ['/fr/', 390],
+  ['/fr/', 640],
+  ['/fr/', 768],
+  ['/fr/', 1024],
+] as const) {
+  test(`dark Calepin puts the logo on its coral tile, inside the header of ${path} at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 })
+    await page.goto(path)
+    const tile = page.getByTestId('logo-tile')
+    await expect(tile).toBeHidden()
+
+    // By their ids: the labels are in the language of the page.
+    await page.locator('label[for="appearance-dark"], label:has(#appearance-dark)').click()
+
+    await expect(tile).toBeVisible()
+    await expect(tile).toHaveCSS('background-color', rgb(logoTileColor))
+    const logo = page.getByRole('banner').getByRole('img', { name: brand.name })
+    await expect(logo).toHaveCount(1)
+    await expect(logo).toHaveAttribute('src', /inverse/)
+    const drawn = (await logo.boundingBox())?.width ?? 0
+    // The full logo is never under 140 px: a phone shows the symbol alone.
+    if (width < 640) expect(drawn).toBeLessThan(40)
+    else expect(drawn).toBeGreaterThanOrEqual(140)
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+    )
+    expect(overflow).toBeLessThanOrEqual(0)
+
+    await page.locator('label:has(#theme-nord)').click()
+    await expect(tile).toBeHidden()
   })
 }

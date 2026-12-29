@@ -60,6 +60,13 @@ test('the sidebar holds the full logo at its first width, not at its narrowest',
   expect(sidebarFitsLogo(columnBounds.sidebar.min)).toBe(false)
 })
 
+test('the full logo needs a little more room on its tile', () => {
+  expect(sidebarFitsLogo(columnBounds.sidebar.initial, true)).toBe(true)
+  expect(sidebarFitsLogo(212)).toBe(true)
+  expect(sidebarFitsLogo(212, true)).toBe(false)
+  expect(sidebarFitsLogo(222, true)).toBe(true)
+})
+
 test('a narrow window keeps room for the note next to its column', () => {
   expect(narrowColumnMax('list', 700)).toBe(360)
   expect(narrowColumnMax('list', 600)).toBe(260)
