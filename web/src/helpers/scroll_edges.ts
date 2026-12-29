@@ -5,6 +5,13 @@ export interface ScrollBox {
   scrollWidth: number
 }
 
+/** Vertical geometry of a scrolling element. */
+export interface VerticalScrollBox {
+  scrollTop: number
+  clientHeight: number
+  scrollHeight: number
+}
+
 export interface ScrollEdges {
   /** Something is hidden before the visible part. */
   start: boolean
@@ -21,4 +28,13 @@ export function scrollEdges({ scrollLeft, clientWidth, scrollWidth }: ScrollBox)
     start: scrollLeft > tolerance,
     end: scrollWidth - clientWidth - scrollLeft > tolerance,
   }
+}
+
+/** Whether a scroller hides content above (start) and below (end) what it shows. */
+export function verticalScrollEdges({
+  scrollTop,
+  clientHeight,
+  scrollHeight,
+}: VerticalScrollBox): ScrollEdges {
+  return scrollEdges({ scrollLeft: scrollTop, clientWidth: clientHeight, scrollWidth: scrollHeight })
 }
