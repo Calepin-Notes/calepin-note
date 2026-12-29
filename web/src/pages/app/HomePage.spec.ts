@@ -14,6 +14,7 @@ import { useNavigationStore } from '@/stores/navigation'
 import { useNotebooksStore } from '@/stores/notebooks'
 import { useSyncStore } from '@/stores/sync'
 import { useEditorStore } from '@/stores/editor'
+import { authApi } from '@/api/auth'
 import { syncApi } from '@/api/sync'
 import { ApiError } from '@/api/errors'
 import { buildNote } from '@/helpers/entities'
@@ -53,6 +54,7 @@ beforeEach(async () => {
   setActivePinia(pinia)
   await freshTestDatabase()
   useAuthStore().user = user
+  useAuthStore().loaded = true
   // An empty server: the page starts syncing once the library is open.
   vi.spyOn(syncApi, 'push').mockResolvedValue({ results: [] })
   vi.spyOn(syncApi, 'pull').mockResolvedValue({ changes: [], next_seq: 0, has_more: false })
@@ -74,7 +76,7 @@ function mountPage() {
     history: createMemoryHistory(),
     routes: [
       // HomePage is the signed-in layout: its RouterView shows the notes screen.
-      { path: '/', name: 'home', component: AppShell },
+      { path: '/', name: 'home', component: AppShell, meta: { requiresAuth: true } },
       {
         path: '/settings',
         name: 'settings',
@@ -85,6 +87,13 @@ function mountPage() {
       { path: '/present/:id', name: 'present', component: { render: () => h('p', 'Presentation stub') } },
       { path: '/login', name: 'login', component: { render: () => null } },
     ],
+  })
+  // As the app's own guard does.
+  router.beforeEach(async (to) => {
+    await useAuthStore()
+      .load()
+      .catch(() => undefined)
+    return to.meta.requiresAuth && !useAuthStore().user ? { name: 'login' } : true
   })
   wrapper = mount(HomePage, { global: { plugins: [testI18n(), router] }, attachTo: document.body })
   return wrapper
@@ -241,7 +250,7 @@ test('renders nothing without a signed-in user', () => {
 
   const page = mountPage()
 
-  expect(page.html()).toBe('<!--v-if-->')
+  expect(page.text()).toBe('')
   expect(start).not.toHaveBeenCalled()
 })
 
@@ -331,12 +340,47 @@ test('another tab signing in as another account stops syncing here, keeps the ou
   await eventually(() => expect(router.currentRoute.value.name).toBe('login'))
   expect(useLibraryStore().ready).toBe(false)
   expect(await useSyncStore().syncNow()).toBeNull()
-  expect(page.html()).toBe('<!--v-if-->')
+  expect(page.find('*').exists() && page.text()).toBeFalsy()
   expect(localStorage.getItem('auth.user')).toBe(other)
   const db = new Dexie(localDatabaseName(TEST_USER_ID))
   await db.open()
   expect((await db.table('outbox').toArray()).map((entry) => entry.id)).toContain('pending')
   db.close()
+})
+
+test("the server naming another account closes this one's notes, then opens that account's", async () => {
+  await mountReady()
+  const start = vi.spyOn(useLibraryStore(), 'start')
+  const other = { ...user, id: 'someone-else', email: 'bob@example.test' }
+  vi.spyOn(authApi, 'me').mockResolvedValue(other)
+  const auth = useAuthStore()
+
+  // What the check of the device's profile does with another account's answer.
+  auth.loaded = false
+  localStorage.removeItem('auth.user')
+  auth.user = null
+  auth.sessionChangedElsewhere += 1
+
+  await eventually(() => expect(start).toHaveBeenCalledWith('someone-else'))
+  expect(auth.user).toMatchObject({ id: 'someone-else' })
+  expect(router.currentRoute.value.name).toBe('home')
+  await eventually(() => expect(useLibraryStore().ready).toBe(true))
+})
+
+test('shows the columns, empty, until the notes of the device are read', async () => {
+  let open = () => {}
+  const start = useLibraryStore().start
+  vi.spyOn(useLibraryStore(), 'start').mockImplementation(async (id) => {
+    await new Promise<void>((resolve) => (open = resolve))
+    await start(id)
+  })
+
+  const page = mountPage()
+  await eventually(() => expect(page.find('[data-testid="startup-columns"]').exists()).toBe(true))
+  open()
+
+  await eventually(() => expect(page.find('[data-testid="sidebar-column"]').exists()).toBe(true))
+  expect(page.find('[data-testid="startup-columns"]').exists()).toBe(false)
 })
 
 test('shows the settings page in the signed-in layout, keeping the library open', async () => {

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { brand } from '@calepin/shared/brand'
 import { accountButton, E2E_PASSWORD, signUp } from './session'
+import { expectPushed } from './synced'
 
 /**
  * Account deletion (SPEC §9): deleted from the settings with the password,
@@ -13,14 +14,11 @@ const panel = (page: Page) => page.getByTestId('note-panel')
 const noteList = (page: Page) => page.getByTestId('note-list')
 
 async function createSyncedNote(page: Page, title: string): Promise<void> {
-  const pushed = page.waitForResponse(
-    (response) => response.url().includes('/api/sync/push') && response.ok()
-  )
   await page.getByRole('button', { name: 'New note', exact: true }).click()
   await panel(page).getByRole('textbox', { name: 'Title' }).fill(title)
   await panel(page).getByRole('textbox', { name: 'Content' }).click()
   await expect(panel(page)).toHaveAttribute('data-saved', 'true')
-  await pushed
+  await expectPushed(page)
 }
 
 async function deleteAccount(page: Page): Promise<void> {

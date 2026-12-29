@@ -4,6 +4,7 @@ import { strFromU8, unzipSync } from 'fflate'
 import { brand } from '@calepin/shared'
 import { signIn, signUp } from './session'
 import { openSettingsTab } from './settings'
+import { expectPushed } from './synced'
 
 let email: string
 
@@ -110,7 +111,7 @@ test('download the full account export built by the server', async ({ page }) =>
   const id = unique()
   await createNotebook(page, `Archive ${id}`)
   await createNote(page, `Server copy ${id}`, '# Kept\n\nby the server')
-  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+  await expectPushed(page)
   await openSettingsTab(page, 'Notes')
 
   const download = await downloadOf(page, () =>
@@ -179,7 +180,7 @@ test('export a note as Markdown and as standalone HTML', async ({ page }) => {
   expect(document).toContain(`<title>${title}</title>`)
   expect(document).toContain('<strong>bold</strong>')
   expect(document).toContain('<math')
-  expect(document).toMatch(/<pre[^>]*><code><span class="line"><span style="color:#/)
+  expect(document).toMatch(/<pre[^>]*><code><span class="line"><span class="syntax-/)
   expect(document).toMatch(/<svg[^>]*id="diagram-/)
   expect(document).not.toContain('<button')
   expect(document).not.toMatch(/<script|<link|https?:\/\/(?!www\.w3\.org)/)
@@ -191,10 +192,10 @@ test('export a note as Markdown and as standalone HTML', async ({ page }) => {
   expect(
     await opened.evaluate(() => (window as unknown as { cspViolations: string[] }).cspViolations)
   ).toEqual([])
-  // Shiki's inline colors apply: some token differs from the code block's own color.
+  // The colors of the code apply: some token differs from the code block's own color.
   const tokenColors = await opened.evaluate(() => {
     const code = window.document.querySelector('pre code')
-    const spans = [...window.document.querySelectorAll('pre code span[style]')]
+    const spans = [...window.document.querySelectorAll('pre code span[class^="syntax-"]')]
     return {
       code: code ? getComputedStyle(code).color : '',
       spans: spans.map((span) => getComputedStyle(span).color),
