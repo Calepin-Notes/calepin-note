@@ -380,7 +380,10 @@
     --alert-color: var(--color-danger);
   }
 
+  /* Its own background, whatever is around it: the colors of the code are measured on it. */
   .code-block {
+    background: var(--color-surface);
+    color: var(--color-ink);
     border: 1px solid var(--color-line);
     border-radius: var(--radius-code);
     overflow: hidden;
@@ -410,12 +413,37 @@
     }
   }
   /*
-   * Shiki writes the light color inline and the dark one in `--shiki-dark`
-   * (helpers/code_html.ts). Exports keep the light colors: their sheet has
-   * no dark theme. Every dark theme is named `dark` or `<family>-dark`.
+   * Roles of the words of a code block (markdown/code_theme.ts), painted with
+   * the palette of the theme. Exported files have their own rules, light
+   * (helpers/html_document.ts).
    */
-  :is([data-theme='dark'], [data-theme$='-dark']) .code-block .line span[style*='--shiki-dark'] {
-    color: var(--shiki-dark) !important;
+  .syntax-keyword {
+    color: var(--color-code-keyword);
+  }
+  .syntax-string {
+    color: var(--color-code-string);
+  }
+  .syntax-constant {
+    color: var(--color-code-constant);
+  }
+  .syntax-function {
+    color: var(--color-code-function);
+  }
+  .syntax-type {
+    color: var(--color-code-type);
+  }
+  .syntax-property {
+    color: var(--color-code-property);
+  }
+  .syntax-comment {
+    color: var(--color-code-comment);
+    font-style: italic;
+  }
+  .syntax-deleted {
+    color: var(--color-danger);
+  }
+  .syntax-inserted {
+    color: var(--color-success);
   }
   .code-block-header {
     display: flex;

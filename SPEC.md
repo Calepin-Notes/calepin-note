@@ -149,7 +149,7 @@ Tous les identifiants sont des UUID v7 générés côté client.
 
 ## 7. Hors ligne et PWA
 
-- Le service worker met en cache toute la coquille de l'application (HTML, JS, CSS, polices, thèmes Shiki, Mermaid, KaTeX) : l'application se lance sans réseau.
+- Le service worker met en cache toute la coquille de l'application (HTML, JS, CSS, polices, grammaires Shiki, Mermaid, KaTeX) : l'application se lance sans réseau.
 - Aucune ressource chargée depuis un CDN.
 - Appeler `navigator.storage.persist()` au premier lancement et afficher le résultat dans les réglages.
 - Session longue durée (cookie de 90 jours renouvelé). Si la session expire hors ligne, l'application reste utilisable et demande la reconnexion au retour du réseau, sans vider la file d'attente.
