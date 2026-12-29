@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { brand } from '@calepin/shared/brand'
 import { fieldLimits } from '@/helpers/field_limits'
 import { isBlankNote } from '@/helpers/note_text'
 import { useDateFormat } from '@/composables/useDateFormat'
@@ -73,6 +74,7 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
 
 <template>
   <div v-if="!note" class="flex min-h-0 flex-1 flex-col">
+    <h1 class="sr-only">{{ brand.name }}</h1>
     <div v-if="$slots['header-start']" class="flex items-center"><slot name="header-start" /></div>
     <NotePanelEmpty />
   </div>
@@ -82,6 +84,10 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
     data-testid="note-panel"
     :data-saved="draft.saved.value"
   >
+    <!-- The title is a field, not a heading: the page still needs one (issue #332). -->
+    <h1 class="sr-only" data-testid="note-page-title">
+      {{ draft.title.value.trim() || t('notes.list.untitled') }}
+    </h1>
     <EditorHeader :note="note" :body="draft.body.value">
       <template #start><slot name="header-start" /></template>
     </EditorHeader>
@@ -108,7 +114,7 @@ const isEmpty = computed(() => isBlankNote({ title: draft.title.value, body: dra
         :readonly="locked"
         :maxlength="fieldLimits.title"
         :placeholder="t('notes.list.untitled')"
-        class="w-full rounded-control bg-transparent font-display text-2xl font-bold"
+        class="w-full rounded-control bg-transparent font-display text-2xl font-extrabold"
         @input="draft.edit({ title: ($event.target as HTMLInputElement).value })"
       />
       <PhoneNoteDetails v-if="isPhone" :note="note" :read-only="readOnly" />

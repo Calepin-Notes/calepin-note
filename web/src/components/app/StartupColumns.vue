@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { brand } from '@calepin/shared/brand'
 import { sidebarFitsLogo } from '@/helpers/layout'
 import { startupPane } from '@/helpers/startup'
 import { useScreen } from '@/composables/useScreen'
@@ -23,7 +24,8 @@ const width = (column: 'sidebar' | 'list') => ({ '--width': `${layout.columns[co
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1" data-testid="startup-columns">
+  <main class="flex min-h-0 flex-1" data-testid="startup-columns">
+    <h1 class="sr-only">{{ brand.name }}</h1>
     <p role="status" class="sr-only">{{ t('common.loading') }}</p>
     <div
       v-if="showsSidebar"
@@ -50,5 +52,5 @@ const width = (column: 'sidebar' | 'list') => ({ '--width': `${layout.columns[co
       </div>
     </div>
     <div class="flex-1 bg-surface max-md:hidden" />
-  </div>
+  </main>
 </template>
