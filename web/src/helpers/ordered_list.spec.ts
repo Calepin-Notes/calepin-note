@@ -61,6 +61,21 @@ test('leaves the code of a fence indented with a tab alone', () => {
   expect(apply(text)).toBe(text)
 })
 
+test('numbers the items of a nested list across blank lines', () => {
+  expect(apply('1. a\n   1. x\n\n   1. y\n\n\n   1. z')).toBe('1. a\n   1. x\n\n   2. y\n\n\n   3. z')
+  expect(apply('1. a\n   1. x\n  \n   1. y')).toBe('1. a\n   1. x\n  \n   2. y')
+})
+
+test('a nested list after a blank line starts again under the next item', () => {
+  const text = '1. a\n   1. x\n\n2. b\n\n   1. y'
+  expect(apply(text)).toBe(text)
+})
+
+test('text of the outer item between two nested lists ends the first one', () => {
+  const text = '1. a\n\n   text\n\n   1. x\n\n  more\n\n   1. y'
+  expect(apply(text)).toBe(text)
+})
+
 test('leaves the code of a nested item alone after a blank line', () => {
   const text = '1. a\n   - b\n     - c\n\n       ```\n       - [ ] code\n       5. x\n       9. y\n       ```'
   expect(apply(text)).toBe(text)

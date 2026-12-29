@@ -167,6 +167,22 @@ test('leaves the code of a deeply nested item alone while its list is numbered',
   await expect(page.getByRole('dialog').getByRole('option')).toHaveText(/sample of the note/)
 })
 
+test('a nested list keeps its numbers across a blank line', async ({ page }) => {
+  await createNote(page, 'Loose list')
+  await write(page, '1. a\n   1. one\n\n   2. two\n   3. four')
+  await page.keyboard.press('ArrowUp')
+  await page.keyboard.press('End')
+
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('three')
+
+  const items = content(page).locator('.cm-line').filter({ hasText: /one|two|three|four/ })
+  const expected = ['   1. one', '   2. two', '   3. three', '   4. four']
+  await expect(items).toHaveText(expected)
+  await reopen(page, 'Loose list')
+  await expect(items).toHaveText(expected)
+})
+
 test('a [[ link creates and opens the linked note, which opens again from the preview', async ({ page }) => {
   await createNote(page, 'Index')
   await page.keyboard.type('See [[Shopping')
