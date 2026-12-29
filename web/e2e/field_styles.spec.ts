@@ -34,14 +34,18 @@ const controlStyle = [
   'border-radius',
 ] as const
 
-/** Label, notebook and status of the open note look alike, arrow included. */
-async function expectSameFields(page: Page): Promise<void> {
+/** The labels of the three fields look alike. */
+async function expectSameLabels(page: Page): Promise<void> {
   const label = (name: string) => panel(page).getByText(name, { exact: true })
-  const notebook = panel(page).getByRole('button', { name: /^Notebook/ })
-  const status = panel(page).getByRole('combobox', { name: 'Status' })
   const expected = await styles(label('Notebook'), textStyle)
   expect(await styles(label('Status'), textStyle)).toEqual(expected)
   expect(await styles(label('Tags'), textStyle)).toEqual(expected)
+}
+
+/** The notebook and the status of the open note look alike, arrow included. */
+async function expectSameFields(page: Page): Promise<void> {
+  const notebook = panel(page).getByRole('button', { name: /^Notebook/ })
+  const status = panel(page).getByRole('combobox', { name: 'Status' })
   expect(await styles(status, controlStyle)).toEqual(await styles(notebook, controlStyle))
   await expect(status).toHaveCSS('appearance', 'none')
 
@@ -124,6 +128,7 @@ test.describe('on a phone', () => {
     const box = await status.boundingBox()
     expect(box?.height).toBe(44)
     expect(box?.width).toBe(179)
+    await expectSameLabels(page)
     await expectSameFields(page)
   })
 })

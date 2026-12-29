@@ -385,3 +385,17 @@ test('the account menu is in the first column shown, and hidden with the columns
   await flushPromises()
   expect(places()).toEqual([])
 })
+
+test('the button of the note list is in the editor header, and away in distraction-free mode', async () => {
+  stubScreen(1280)
+  const note = await useNotesStore().create(inboxId)
+  useNavigationStore().openNoteId = note.id
+  const wrapper = mountWithStores(AppShell)
+  const button = () => wrapper.find('[data-testid="editor-header"] button[aria-label="Hide note list"]')
+  await eventually(() => expect(button().exists()).toBe(true))
+
+  useEditorStore().focusMode = true
+  await flushPromises()
+
+  expect(button().exists()).toBe(false)
+})
