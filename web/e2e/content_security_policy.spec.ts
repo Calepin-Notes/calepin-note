@@ -78,7 +78,7 @@ test('code, math, diagrams and a GitHub snippet render without any violation', a
   )
   await page.keyboard.press('ControlOrMeta+e')
 
-  await expect(preview(page).locator('.code-block code span[style]').first()).toBeVisible()
+  await expect(preview(page).locator('.code-block code [class^="syntax-"]').first()).toBeVisible()
   await expect(preview(page).locator('.katex').first()).toBeVisible()
   await expect(preview(page).locator('.diagram-canvas svg')).toBeVisible()
   await expect(preview(page).locator('.github-snippet')).toContainText('const b = 2')
