@@ -128,6 +128,7 @@ test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
 
   test('both buttons keep their whole touch target', async ({ page }) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
     await openNote(page, 'Code first')
     await panel(page).getByRole('button', { name: 'Preview', exact: true }).tap()
     await expect.poll(() => gap(page)).toBeGreaterThanOrEqual(0)
