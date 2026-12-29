@@ -50,16 +50,19 @@ test('removes a tag from a note', async () => {
   expect(tags.tagsOf(noteIds[1] ?? '')).toHaveLength(1)
 })
 
-test('renames unless the name is taken', async () => {
+test('edits the name and color unless the name is taken', async () => {
   const tags = useTagsStore()
   const idea = await tags.addToNotes(noteIds, 'idea')
   await tags.addToNotes(noteIds, 'todo')
+  const otherColor = idea?.color === 'rose' ? 'sun' : 'rose'
   await eventually(() => expect(tags.all).toHaveLength(2))
 
-  expect(await tags.rename(idea?.id ?? '', 'TODO')).toBe(false)
-  expect(await tags.rename(idea?.id ?? '', 'Ideas')).toBe(true)
+  expect(await tags.edit(idea?.id ?? '', { name: 'TODO', color: otherColor })).toBe(false)
+  expect(tags.byId.get(idea?.id ?? '')?.color).toBe(idea?.color)
+  expect(await tags.edit(idea?.id ?? '', { name: 'Ideas', color: otherColor })).toBe(true)
 
   await eventually(() => expect(tags.all.map((t) => t.name)).toEqual(['Ideas', 'todo']))
+  expect(tags.byId.get(idea?.id ?? '')?.color).toBe(otherColor)
 })
 
 test('deletes a tag and its links', async () => {
@@ -89,7 +92,7 @@ test('clamps tag names to the server limit', async () => {
   const tags = useTagsStore()
 
   const tag = await tags.addToNotes([noteIds[0] ?? ''], 'n'.repeat(150))
-  await tags.rename(tag?.id ?? '', `${'r'.repeat(99)} more`)
+  await tags.edit(tag?.id ?? '', { name: `${'r'.repeat(99)} more`, color: 'mint' })
 
   await eventually(() => expect(tags.byId.get(tag?.id ?? '')?.name).toBe('r'.repeat(99)))
 })

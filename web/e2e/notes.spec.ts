@@ -326,6 +326,36 @@ test('rename, set as default and delete notebooks', async ({ page }) => {
   await expect(page.getByRole('menuitem', { name: 'Delete' })).toBeHidden()
 })
 
+test('change the color of a tag, kept after a reload', async ({ page }) => {
+  await createNote(page, 'Colored')
+  await panel(page).getByRole('combobox', { name: 'Tags' }).fill('palette')
+  await panel(page).getByRole('combobox', { name: 'Tags' }).press('Enter')
+  const chip = panel(page).getByTestId('note-tags').getByText('#palette')
+  const dialog = page.getByRole('dialog', { name: 'Edit tag' })
+  const openDialog = async () => {
+    await sidebar(page).getByRole('button', { name: 'Actions for tag palette' }).click()
+    await page.getByRole('menuitem', { name: 'Edit' }).click()
+  }
+
+  // The first color is drawn at random: going through two of them always changes it.
+  for (const [label, token] of [
+    ['Rose', 'rose'],
+    ['Lavender', 'lavender'],
+  ] as const) {
+    await openDialog()
+    await dialog.getByText(label, { exact: true }).click()
+    await expect(dialog.getByRole('radio', { name: label })).toBeChecked()
+    await dialog.getByRole('button', { name: 'Save' }).click()
+    await expect(chip).toHaveClass(new RegExp(`bg-${token}`))
+  }
+
+  await page.reload()
+  await noteList(page).getByRole('button', { name: 'Colored' }).click()
+  await expect(chip).toHaveClass(/bg-lavender/)
+  await openDialog()
+  await expect(dialog.getByRole('radio', { name: 'Lavender' })).toBeChecked()
+})
+
 test('rename and delete a tag', async ({ page }) => {
   await createNote(page, 'Tagged')
   await panel(page).getByRole('combobox', { name: 'Tags' }).fill('draft')

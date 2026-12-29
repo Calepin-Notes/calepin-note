@@ -20,6 +20,10 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), { hideLegend: false, disabled: false })
+defineSlots<{
+  /** Drawn before the label of each option (a color swatch, an icon). */
+  icon?: (scope: { option: RadioOption<T> }) => unknown
+}>()
 const model = defineModel<T>({ required: true })
 const name = useId()
 </script>
@@ -33,10 +37,11 @@ const name = useId()
       <label
         v-for="option in props.options"
         :key="option.value"
-        class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center rounded-tile px-3 text-sm font-semibold text-ink-soft transition-colors hover:text-ink has-checked:bg-selected has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-strong"
+        class="flex min-h-7 pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 rounded-tile px-3 text-sm font-semibold text-ink-soft transition-colors hover:text-ink has-checked:bg-selected has-checked:text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent-strong"
         :class="{ 'cursor-not-allowed opacity-60': props.disabled }"
       >
         <input v-model="model" type="radio" class="sr-only" :name="name" :value="option.value" />
+        <slot name="icon" :option="option" />
         {{ option.label }}
       </label>
     </div>

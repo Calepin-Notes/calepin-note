@@ -87,6 +87,13 @@
       "actions": "Actions for tag {name}",
       "editTitle": "Edit tag",
       "name": "Name",
+      "color": "Color",
+      "colors": {
+        "mint": "Mint",
+        "lavender": "Lavender",
+        "rose": "Rose",
+        "sun": "Sun"
+      },
       "taken": "Another tag already has this name.",
       "delete": "Delete tag",
       "deleteBody": "The tag “{name}” will be deleted and removed from every note.",

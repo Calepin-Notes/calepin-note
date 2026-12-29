@@ -43,6 +43,30 @@ test('renames the tag and closes', async () => {
   expect(wrapper.emitted('update:open')).toEqual([[false]])
 })
 
+test('checks the current color and saves another one, the name unchanged', async () => {
+  const current = useTagsStore().byId.get(tagId)?.color
+  const other = current === 'rose' ? 'sun' : 'rose'
+  const wrapper = mountDialog()
+  const checked = wrapper
+    .findAll<HTMLInputElement>('input[type="radio"]')
+    .filter((radio) => radio.element.checked)
+  expect(checked.map((radio) => radio.element.value)).toEqual([current])
+
+  await wrapper.get(`input[value="${other}"]`).setValue(true)
+  await buttonByText(wrapper, 'Save').trigger('click')
+
+  await eventually(() =>
+    expect(useTagsStore().byId.get(tagId)).toMatchObject({ name: 'ideas', color: other })
+  )
+  expect(wrapper.emitted('update:open')).toEqual([[false]])
+})
+
+test('names each color', () => {
+  const labels = mountDialog().findAll('fieldset label')
+
+  expect(labels.map((label) => label.text())).toEqual(['Mint', 'Lavender', 'Rose', 'Sun'])
+})
+
 test('shows an error when another tag has the name', async () => {
   const wrapper = mountDialog()
 

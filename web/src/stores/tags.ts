@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { defineStore } from 'pinia'
 import type { Tag } from '@calepin/shared'
+import type { PastelToken } from '@calepin/shared/brand'
 import { buildNoteTag, buildTag, touch } from '@/helpers/entities'
 import { nowIso } from '@/helpers/clock'
 import { removeTag } from '@/helpers/library_changes'
@@ -68,15 +69,16 @@ export const useTagsStore = defineStore('tags', () => {
   }
 
   /**
-   * Renames a tag; returns false when another tag already has that name.
+   * Changes the name and color of a tag; returns false, changing neither,
+   * when another tag already has that name.
    */
-  async function rename(id: string, name: string): Promise<boolean> {
+  async function edit(id: string, { name, color }: { name: string; color: PastelToken }): Promise<boolean> {
     if (tagKey(name) === '') return false
     return library.transact(async (tx) => {
       const tag = await tx.get('tags', id)
       const clash = findTagByName(await tx.all('tags'), name)
       if (!tag || (clash && clash.id !== id)) return false
-      await tx.put([{ entity: 'tags', record: touch(tag, { name: cleanTagName(name) }, nowIso()) }])
+      await tx.put([{ entity: 'tags', record: touch(tag, { name: cleanTagName(name), color }, nowIso()) }])
       return true
     })
   }
@@ -93,5 +95,5 @@ export const useTagsStore = defineStore('tags', () => {
     })
   }
 
-  return { all, byId, tagIdsByNote, tagsOf, addToNotes, removeFromNote, rename, remove }
+  return { all, byId, tagIdsByNote, tagsOf, addToNotes, removeFromNote, edit, remove }
 })

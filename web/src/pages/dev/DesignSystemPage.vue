@@ -183,6 +183,9 @@ const sampleTags = pastelTokens.map((color) =>
       <h2 class="text-title-section">{{ t('design.radioGroups') }}</h2>
       <BaseRadioGroup v-model="choice" :legend="t('design.sampleSelect')" :options="selectOptions" />
       <BaseRadioGroup v-model="choice" :legend="t('design.disabled')" :options="selectOptions" disabled />
+      <BaseRadioGroup v-model="choice" :legend="t('design.sampleSelect')" :options="selectOptions">
+        <template #icon><PastelTile color="mint" size="dot" /></template>
+      </BaseRadioGroup>
     </section>
 
     <section class="flex flex-col gap-4">
