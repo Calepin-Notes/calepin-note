@@ -67,3 +67,23 @@ test('a code block follows the theme without a new render, every word readable',
     expect(await unreadable(page), theme).toEqual([])
   }
 })
+
+test('a highlighted block numbers its own lines only, also after a reload', async ({ page }) => {
+  await signUp(page, 'code-lines')
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  const panel = page.getByTestId('note-panel')
+  await panel.getByRole('textbox', { name: 'Title' }).fill('Lines')
+  await panel.getByRole('textbox', { name: 'Content' }).click()
+  await page.keyboard.insertText('```ts\nconst first = 1\nconst second = 2\n```\n')
+  await expect(panel).toHaveAttribute('data-saved', 'true')
+  await page.keyboard.press('ControlOrMeta+p')
+
+  const lines = panel.locator('.code-block .line')
+  await expect(panel.locator('.syntax-keyword').first()).toBeVisible()
+  await expect(lines).toHaveText(['const first = 1', 'const second = 2'])
+
+  await page.reload()
+  await page.getByTestId('note-list').getByRole('button', { name: 'Lines' }).click()
+  await expect(panel.locator('.syntax-keyword').first()).toBeVisible()
+  await expect(lines).toHaveText(['const first = 1', 'const second = 2'])
+})
