@@ -2,6 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import { violations } from './axe'
 import { waitForMailLink } from './mailpit'
 import { signIn, signUp, skipOnboarding } from './session'
+import { expectPushed } from './synced'
 
 /**
  * First-launch assistant (SPEC §8.6, §8.9): the wizard opened once on the
@@ -208,7 +209,7 @@ test('a new account goes through the assistant: structures, agent, example, then
   await expand(page, 'Product')
   await expect(tree(page).getByText('Features')).toBeVisible()
   await expect(tree(page).getByText('Blog')).toBeVisible()
-  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 30_000 })
+  await expectPushed(page, { timeout: 30_000 })
 
   // A full reload: everything comes from the local database, and no assistant.
   await page.reload()

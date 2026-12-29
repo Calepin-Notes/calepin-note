@@ -56,12 +56,9 @@ const count = computed(() => navigation.visibleNotes.length)
       <slot v-if="isPhone" name="start" />
       <div class="min-w-0 flex-1">
         <!-- Alone on a phone, the list gives its title to the page. -->
-        <component
-          :is="isPhone ? 'h1' : 'h2'"
-          class="truncate text-base font-semibold"
-          data-testid="list-title"
-          >{{ title }}</component
-        >
+        <component :is="isPhone ? 'h1' : 'h2'" class="text-title-section truncate" data-testid="list-title">{{
+          title
+        }}</component>
         <p class="text-xs text-ink-soft" data-testid="list-count">
           {{ t('notes.list.count', count) }}
         </p>

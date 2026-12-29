@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signUp } from './session'
 import { openSettingsTab } from './settings'
+import { expectPushed } from './synced'
 
 /**
  * AI agents (SPEC §8.7, §10): a token created in the settings, used by a
@@ -70,7 +71,7 @@ test('an agent writes a note: it shows up unread with its activity, then is read
   const secret = await createToken(page, 'e2e agent')
   await page.getByRole('link', { name: 'Back to notes' }).click()
   // The default notebook, created on this device, must be on the server.
-  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+  await expectPushed(page)
 
   const created = await callTool(secret, 'create_note', { title: 'Agent plan', body: '# Steps' })
   expect(created.status).toBe(200)
@@ -85,7 +86,7 @@ test('an agent writes a note: it shows up unread with its activity, then is read
 
   await item.getByRole('button', { name: /Agent plan/ }).click()
   await expect(item.getByTestId('note-agent-unread')).toBeHidden()
-  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+  await expectPushed(page)
 
   await page.reload()
   const reloaded = noteList(page).getByTestId('note-item').filter({ hasText: 'Agent plan' })
@@ -106,7 +107,8 @@ test('the rule of a project names its notebook; an agent files a note there and 
   await dialog.getByRole('button', { name: 'Create' }).click()
   await expect(dialog).toBeHidden()
   // The notebook must be on the server before an agent names it.
-  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+  await expect(page.getByTestId('notebook-tree').getByText('My website')).toBeVisible()
+  await expectPushed(page)
   const secret = await createToken(page, 'context agent')
 
   // The rule to paste into CLAUDE.md / AGENTS.md, for the notebook picked, with its id.
