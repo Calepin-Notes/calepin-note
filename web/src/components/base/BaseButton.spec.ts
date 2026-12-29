@@ -28,6 +28,26 @@ test('is disabled and busy while loading', () => {
   expect(wrapper.attributes('type')).toBe('submit')
 })
 
+test('shows a spinner while loading, over a label that keeps its place and its name', async () => {
+  const wrapper = mount(BaseButton, { props: { loading: true }, slots: { default: 'Save' } })
+
+  expect(wrapper.get('[data-testid="button-spinner"]').classes()).toContain('text-page')
+  expect(wrapper.text()).toBe('Save')
+  expect(wrapper.classes()).toContain('text-transparent')
+  expect(wrapper.classes()).not.toContain('text-page')
+
+  await wrapper.setProps({ loading: false })
+
+  expect(wrapper.find('[data-testid="button-spinner"]').exists()).toBe(false)
+  expect(wrapper.classes()).toContain('text-page')
+})
+
+test('renders the quiet variant, text alone until hovered', () => {
+  const wrapper = mount(BaseButton, { props: { variant: 'quiet' } })
+  expect(wrapper.classes()).toEqual(expect.arrayContaining(['text-ink', 'hover:bg-hover', 'min-h-7']))
+  expect(wrapper.classes().some((name) => /^(?:bg|border)-/.test(name))).toBe(false)
+})
+
 test('emits clicks', async () => {
   const wrapper = mount(BaseButton)
   await wrapper.trigger('click')

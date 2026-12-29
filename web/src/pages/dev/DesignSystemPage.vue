@@ -184,7 +184,9 @@ const sampleTags = pastelTokens.map((color) =>
         <BaseButton>{{ t('design.primary') }}</BaseButton>
         <BaseButton variant="secondary">{{ t('design.secondary') }}</BaseButton>
         <BaseButton variant="danger">{{ t('design.danger') }}</BaseButton>
+        <BaseButton variant="quiet">{{ t('design.quiet') }}</BaseButton>
         <BaseButton loading>{{ t('design.primary') }}</BaseButton>
+        <BaseButton variant="secondary" loading>{{ t('design.secondary') }}</BaseButton>
         <BaseButton disabled>{{ t('design.disabled') }}</BaseButton>
         <BaseButton variant="secondary" to="/design-system">{{ t('design.buttonLink') }}</BaseButton>
         <BaseLink to="/design-system">{{ t('design.secondary') }}</BaseLink>
