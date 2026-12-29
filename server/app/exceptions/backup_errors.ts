@@ -42,3 +42,19 @@ export class BackupUnsafeRootError extends Error {
     super(`Refusing to restore attachments into ${root}: check ATTACHMENTS_DIR and BACKUP_DIR`)
   }
 }
+
+/**
+ * `BACKUP_DIR` is `ATTACHMENTS_DIR` or lies under it: each backup would archive
+ * the earlier ones and the archive being written, and a restore refuses that
+ * layout. The backup stops before writing anything (issue #430).
+ */
+export class BackupInsideAttachmentsError extends Error {
+  constructor(
+    readonly directory: string,
+    readonly attachmentsRoot: string
+  ) {
+    super(
+      `Refusing to back up: BACKUP_DIR (${directory}) is inside ATTACHMENTS_DIR (${attachmentsRoot}). Move BACKUP_DIR out of it.`
+    )
+  }
+}

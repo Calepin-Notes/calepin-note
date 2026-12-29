@@ -2,7 +2,7 @@ import { realpath } from 'node:fs/promises'
 import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from 'node:path'
 
 /** Whether `path` is `ancestor` itself or lies under it. */
-function isWithin(path: string, ancestor: string): boolean {
+export function isWithin(path: string, ancestor: string): boolean {
   const fromAncestor = relative(ancestor, path)
   // `..foo` is a child named `..foo`, not a way up: only `..` and `../…` leave.
   const leaves = fromAncestor === '..' || fromAncestor.startsWith(`..${sep}`)

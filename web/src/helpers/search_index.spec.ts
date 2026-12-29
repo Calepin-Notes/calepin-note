@@ -50,6 +50,36 @@ test('matches a phrase as a sequence of characters', () => {
   expect([...index.idsFor(term('the for', { phrase: true }))]).toEqual([])
 })
 
+test('matches a phrase cut by inline formatting, and the formatting itself', () => {
+  const index = indexOf([
+    note('a', 'Bold', 'The launch **party** is on'),
+    note('b', 'Link', 'The [launch](https://example.com) party'),
+    note('c', 'Neither', 'The launch of the party'),
+  ])
+
+  expect([...index.idsFor(term('launch party', { phrase: true }))]).toEqual(['a', 'b'])
+  expect([...index.idsFor(term('launch party', { phrase: true, field: 'body' }))]).toEqual(['a', 'b'])
+  expect([...index.idsFor(term('launch party', { phrase: true, field: 'title' }))]).toEqual([])
+  expect([...index.idsFor(term('launch **party', { phrase: true }))]).toEqual(['a'])
+})
+
+test('follows a changed note for phrases cut by formatting', () => {
+  const index = indexOf([note('a', 'Bold', 'launch **party**')])
+  const phrase = term('launch party', { phrase: true })
+  expect([...index.idsFor(phrase)]).toEqual(['a'])
+
+  index.update([note('a', 'Bold', 'launch **day**', '2')])
+
+  expect([...index.idsFor(phrase)]).toEqual([])
+  expect(index.plain('a')?.text).toBe('launch day')
+  index.prune([])
+  expect(index.plain('a')).toBeNull()
+})
+
+test('has no plain copy of a body without formatting', () => {
+  expect(indexOf(notes).plain('a')).toBeNull()
+})
+
 test('matches a term without letters as text', () => {
   expect([...indexOf(notes).idsFor(term('->'))]).toEqual(['c'])
 })

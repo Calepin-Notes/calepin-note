@@ -9,6 +9,7 @@ import {
 import { eventually } from '@/test/library'
 import { TEST_USER_ID } from '@/db/test_database'
 import { stubScreen } from '@/test/media'
+import { noteRowEstimate } from '@/composables/useVirtualNoteList'
 import { useLocalDatabase } from '@/db/session'
 import { buildNote } from '@/helpers/entities'
 import { useLibraryStore } from '@/stores/library'
@@ -24,7 +25,10 @@ let inboxId: string
 beforeEach(async () => {
   inboxId = await startLibraryWithInbox()
 })
-afterEach(cleanUpLibraryTest)
+afterEach(async () => {
+  await cleanUpLibraryTest()
+  vi.restoreAllMocks()
+})
 
 async function createNotes(titles: string[]) {
   const notes = useNotesStore()
@@ -54,9 +58,12 @@ function renderedRows(wrapper: ReturnType<typeof mountWithStores>) {
 
 /**
  * The test DOM has no layout: the scroller gets a height, room to scroll
- * and a scroll position that `scrollTo` sets and that fires `scroll`.
+ * and a scroll position that `scrollTo` sets and that fires `scroll`. The rows
+ * get a height too: measured at 0, they would all fit in view, and the list
+ * would render its 300 rows one after the other (issue #406).
  */
 function emulateScrolling(wrapper: ReturnType<typeof mountWithStores>): void {
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(noteRowEstimate)
   const scroller = wrapper.get('[data-testid="note-list-scroller"]').element as HTMLElement
   let top = 0
   Object.defineProperty(scroller, 'scrollTop', { get: () => top, configurable: true })
@@ -110,6 +117,7 @@ test('renders the open note when it is opened from elsewhere (palette, history)'
   useNavigationStore().openNoteId = 'note-000'
 
   await eventually(() => expect(wrapper.find('[data-index="299"] [aria-current="true"]').exists()).toBe(true))
+  expect(renderedRows(wrapper).length).toBeLessThan(40)
 })
 
 test('shows the stored excerpt of each note', async () => {

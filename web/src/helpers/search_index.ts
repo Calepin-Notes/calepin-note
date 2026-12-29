@@ -1,6 +1,7 @@
 import MiniSearch from 'minisearch'
 import type { Note } from '@calepin/shared'
 import type { SearchTerm, SearchTextField } from '@calepin/shared'
+import { withoutInlineFormatting } from './plain_markdown'
 import { containsPhrase } from './search_text'
 import { foldText, foldWithOffsets, type FoldedText } from './text_fold'
 
@@ -23,6 +24,12 @@ interface IndexedNote {
 export interface FoldedNote {
   title: FoldedText
   body: FoldedText
+}
+
+/** A body without its inline formatting, for the phrases the formatting cuts. */
+export interface PlainBody {
+  text: string
+  folded: FoldedText
 }
 
 const indexedFields: Record<SearchTextField, string[]> = {
@@ -65,6 +72,12 @@ export class NoteSearchIndex {
   readonly #folded = new Map<string, FoldedNote>()
   /** Original bodies, for the snippets: the note list holds no bodies. */
   readonly #bodies = new Map<string, string>()
+  /**
+   * Bodies without their inline formatting, made by the first phrase search
+   * that needs them and dropped when the note changes; `null` for a body
+   * without any formatting (the common copy is enough).
+   */
+  readonly #plain = new Map<string, PlainBody | null>()
 
   /**
    * Brings the index to `notes`, re-indexing at most `limit` changed notes
@@ -86,6 +99,7 @@ export class NoteSearchIndex {
       this.#versions.delete(id)
       this.#folded.delete(id)
       this.#bodies.delete(id)
+      this.#plain.delete(id)
     }
     return removed.length > 0
   }
@@ -116,6 +130,7 @@ export class NoteSearchIndex {
     this.#versions.set(note.id, noteVersion(note))
     this.#folded.set(note.id, { title: foldWithOffsets(note.title), body: foldWithOffsets(note.body) })
     this.#bodies.set(note.id, note.body)
+    this.#plain.delete(note.id)
   }
 
   get size(): number {
@@ -131,9 +146,22 @@ export class NoteSearchIndex {
     return this.#bodies.get(id)
   }
 
+  /** Body of an indexed note without its inline formatting; `null` when it has none. */
+  plain(id: string): PlainBody | null {
+    const known = this.#plain.get(id)
+    if (known !== undefined) return known
+    const body = this.#bodies.get(id)
+    if (body === undefined) return null
+    const text = withoutInlineFormatting(body)
+    const plain = text === body ? null : { text, folded: foldWithOffsets(text) }
+    this.#plain.set(id, plain)
+    return plain
+  }
+
   /**
    * Ids of the notes a term matches: words through the index (all of a
-   * term's words, the one being typed as a prefix), phrases as text.
+   * term's words, the one being typed as a prefix), phrases as text, in the
+   * body as written (`"**party"`) or as read, without its inline formatting.
    */
   idsFor(term: SearchTerm): Set<string> {
     if (term.phrase || !hasWord.test(term.text)) return this.#idsWithText(term)
@@ -147,10 +175,14 @@ export class NoteSearchIndex {
 
   #idsWithText(term: SearchTerm): Set<string> {
     const fields = indexedFields[term.field] as (keyof FoldedNote)[]
-    return new Set(
-      [...this.#folded]
-        .filter(([, folded]) => fields.some((field) => containsPhrase(folded[field].folded, term.text)))
-        .map(([id]) => id)
-    )
+    const matches = (id: string, folded: FoldedNote) =>
+      fields.some((field) => containsPhrase(folded[field].folded, term.text)) ||
+      (term.phrase && fields.includes('body') && this.#plainHolds(id, term.text))
+    return new Set([...this.#folded].filter(([id, folded]) => matches(id, folded)).map(([id]) => id))
+  }
+
+  #plainHolds(id: string, phrase: string): boolean {
+    const plain = this.plain(id)
+    return plain !== null && containsPhrase(plain.folded.folded, phrase)
   }
 }

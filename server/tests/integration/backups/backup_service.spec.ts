@@ -18,6 +18,7 @@ import BackupRun from '#commands/backup_run'
 import {
   BackupCommandError,
   BackupNotFoundError,
+  BackupInsideAttachmentsError,
   BackupUnsafeRootError,
 } from '#exceptions/backup_errors'
 import { UserFactory } from '#database/factories/user_factory'
@@ -98,6 +99,41 @@ test.group('BackupService', (group) => {
     const name = await backups.create()
 
     assert.deepEqual(await readdir(backupDir), [name])
+  })
+
+  test('refuses to write the backups among the attachment files', async ({ assert }) => {
+    const inside = join(attachmentsDir, 'backups')
+    env.set('BACKUP_DIR', inside)
+    const backups = await app.container.make(BackupService)
+
+    const error = await backups.create().catch((failure: unknown) => failure)
+
+    assert.instanceOf(error, BackupInsideAttachmentsError)
+    assert.include((error as Error).message, `BACKUP_DIR (${inside})`)
+    assert.include((error as Error).message, `ATTACHMENTS_DIR (${attachmentsDir})`)
+    assert.deepEqual(await readdir(attachmentsDir), [])
+  })
+
+  test('refuses the attachments directory itself as backup directory', async ({ assert }) => {
+    env.set('BACKUP_DIR', attachmentsDir)
+    const backups = await app.container.make(BackupService)
+
+    const error = await backups.create().catch((failure: unknown) => failure)
+
+    assert.instanceOf(error, BackupInsideAttachmentsError)
+    assert.deepEqual(await readdir(attachmentsDir), [])
+  })
+
+  test('refuses a backup directory that links into the attachment files', async ({ assert }) => {
+    const link = join(backupDir, 'link')
+    await symlink(attachmentsDir, link)
+    env.set('BACKUP_DIR', join(link, 'backups'))
+    const backups = await app.container.make(BackupService)
+
+    const error = await backups.create().catch((failure: unknown) => failure)
+
+    assert.instanceOf(error, BackupInsideAttachmentsError)
+    assert.deepEqual(await readdir(attachmentsDir), [])
   })
 
   test('refuses a damaged backup before erasing anything', async ({ assert }) => {
@@ -389,6 +425,17 @@ test.group('backup commands', (group) => {
     command.assertSucceeded()
     command.assertLogMatches(/Backup \S+ created/)
     assert.lengthOf(await readdir(backupDir), 1)
+  })
+
+  test('backup:run reports a backup directory among the attachment files and fails', async () => {
+    env.set('ATTACHMENTS_DIR', backupDir)
+    env.set('BACKUP_DIR', join(backupDir, 'backups'))
+    const command = await ace.create(BackupRun, [])
+
+    await command.exec()
+
+    command.assertFailed()
+    command.assertLogMatches(/Refusing to back up/)
   })
 
   test('backup:restore asks first and restores nothing when refused', async ({ assert }) => {
