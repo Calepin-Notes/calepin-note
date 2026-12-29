@@ -26,6 +26,7 @@ import {
   themeFamilyOf,
   themeOf,
   themePalettes,
+  type PastelToken,
   type ThemePalette,
 } from "./brand.js";
 import { contrastRatio, relativeLuminance } from "./helpers/contrast.js";
@@ -413,6 +414,36 @@ describe.each(themeNames)("%s theme contrast", (theme) => {
     expect(
       contrastRatio(palette["accent-strong"], palette["surface-muted"]),
     ).toBeGreaterThanOrEqual(3);
+  });
+
+  // Notebooks, tags and statuses of notes are told apart by them: issue #300. Calepin's own
+  // closest pair, lavender and rose, is 0.087 apart; no theme does worse.
+  test("tells the four pastels apart", () => {
+    const steps = pastelTokens.flatMap((pastel, index) =>
+      pastelTokens
+        .slice(index + 1)
+        .map((other) => ({
+          pair: `${pastel} / ${other}`,
+          distance: colorDistance(palette[pastel], palette[other]),
+        })),
+    );
+    expect(steps).toHaveLength(6);
+    expect(steps.filter(({ distance }) => distance < 0.085)).toEqual([]);
+  });
+
+  // Their names are stored with the tags, and agents choose a color by its name.
+  test("keeps each pastel in the hues of its name", () => {
+    const hues = {
+      mint: [80, 185],
+      lavender: [220, 295],
+      rose: [310, 370],
+      sun: [20, 65],
+    } as const satisfies Record<PastelToken, readonly [number, number]>;
+    const outside = pastelTokens.filter((pastel) => {
+      const [from, to] = hues[pastel];
+      return (hueOf(palette[pastel]) - from + 360) % 360 > to - from;
+    });
+    expect(outside).toEqual([]);
   });
 
   test("keeps ink text at 4.5:1 on every pastel", () => {

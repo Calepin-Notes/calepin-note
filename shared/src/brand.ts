@@ -376,7 +376,7 @@ export const graphiteLightColors: ThemePalette = {
   "accent-strong": "#1D4ED8", // blue-700, active primary
   sun: "#FDE68A", // amber-200
   mint: "#BBF7D0", // green-200
-  lavender: "#DDD6FE", // violet-200
+  lavender: "#C4B5FD", // violet-300: violet-200 is too close to rose-200
   rose: "#FECDD3", // rose-200
   "surface-muted": "#EFF0F2", // between gray-100 and gray-200, sidebar
   line: "#D4D4D4", // neutral-300
@@ -424,7 +424,10 @@ export const graphiteDarkColors: ThemePalette = {
  * contrasts; a value marked "adjusted" is the palette's color moved toward
  * black or white, just enough for 4.5:1 (text) or 3:1 (shapes). No palette
  * has pastels that carry text: the four classification tints mix an accent
- * with the page background ("mixed").
+ * with the page background ("mixed"). Where two of them came out too close, or
+ * where one left the hues of its name, hue and saturation are pushed apart at
+ * about the same lightness ("spread"), so that the four can be told apart
+ * (brand.spec.ts).
  */
 
 /** Nord, light (Snow Storm surfaces, Polar Night text, Frost accent). */
@@ -433,8 +436,8 @@ export const nordLightColors: ThemePalette = {
   "accent-strong": "#506E92", // nord10, adjusted (3.5:1 as is)
   sun: "#EBCB8B", // nord13
   mint: "#A3BE8C", // nord14
-  lavender: "#B690AF", // nord15, adjusted
-  rose: "#D18B74", // nord12, adjusted
+  lavender: "#B395B8", // nord15, spread: a violet, as is a pink
+  rose: "#D88B7E", // nord12, spread: a red, as is an orange
   "surface-muted": "#E5E9F0", // nord5, sidebar
   line: "#CFD6E3", // nord4, adjusted
   page: "#ECEFF4", // nord6
@@ -455,10 +458,10 @@ export const nordLightColors: ThemePalette = {
 export const nordDarkColors: ThemePalette = {
   accent: "#88C0D0", // nord8
   "accent-strong": "#88C0D0", // nord8: carries dark (page) text
-  sun: "#665E4F", // nord13 mixed with nord0
-  mint: "#566256", // nord14 mixed with nord0
-  lavender: "#64586C", // nord15 mixed with nord0
-  rose: "#684651", // nord11 mixed with nord0
+  sun: "#785B39", // nord13 mixed with nord0, spread
+  mint: "#3D665E", // nord14 mixed with nord0, spread
+  lavender: "#6B5C7B", // nord15 mixed with nord0, spread
+  rose: "#67424A", // nord11 mixed with nord0, spread
   "surface-muted": "#3B4252", // nord1, sidebar
   line: "#4C566A", // nord3
   page: "#2E3440", // nord0
@@ -484,8 +487,8 @@ export const solarizedLightColors: ThemePalette = {
   "accent-strong": "#1F71AC", // blue, adjusted (3.4:1 as is)
   sun: "#E0CA88", // yellow mixed with base3
   mint: "#A9D4C5", // cyan mixed with base3
-  lavender: "#C3C1D7", // violet mixed with base3
-  rose: "#ECA9BC", // magenta mixed with base3
+  lavender: "#C3BEE1", // violet mixed with base3, spread
+  rose: "#F2A6B6", // magenta mixed with base3, spread
   "surface-muted": "#EEE8D5", // base2, sidebar
   line: "#CECFC3", // base2 mixed with base1
   page: "#F6EFDC", // base3 mixed with base2
@@ -506,10 +509,10 @@ export const solarizedLightColors: ThemePalette = {
 export const solarizedDarkColors: ThemePalette = {
   accent: "#268BD2", // blue
   "accent-strong": "#439AD8", // blue, adjusted (4.1:1 as is)
-  sun: "#485120", // yellow mixed with base03
+  sun: "#4D4F1C", // yellow mixed with base03, spread
   mint: "#115A5D", // cyan mixed with base03
-  lavender: "#2B476F", // violet mixed with base03
-  rose: "#542F54", // magenta mixed with base03
+  lavender: "#354373", // violet mixed with base03, spread
+  rose: "#582D4F", // magenta mixed with base03, spread
   "surface-muted": "#073642", // base02, sidebar
   line: "#234A54", // base02 mixed with base01
   page: "#002B36", // base03
@@ -560,10 +563,10 @@ export const catppuccinLightColors: ThemePalette = {
 export const catppuccinDarkColors: ThemePalette = {
   accent: "#CBA6F7", // mauve
   "accent-strong": "#CBA6F7", // mauve: carries dark (page) text
-  sun: "#564F49", // yellow mixed with base
-  mint: "#43554A", // green mixed with base
-  lavender: "#4C4E6C", // lavender mixed with base
-  rose: "#5A4B5F", // pink mixed with base
+  sun: "#5D472C", // yellow mixed with base, spread
+  mint: "#2B5D56", // green mixed with base, spread
+  lavender: "#3F4A74", // lavender mixed with base, spread
+  rose: "#724D62", // pink mixed with base, spread
   "surface-muted": "#282939", // base mixed with surface0, sidebar
   line: "#45475A", // surface1
   page: "#11111B", // crust
@@ -584,10 +587,10 @@ export const catppuccinDarkColors: ThemePalette = {
 export const gruvboxLightColors: ThemePalette = {
   accent: "#D65D0E", // neutral orange
   "accent-strong": "#AF3A03", // faded orange
-  sun: "#E9C574", // neutral yellow mixed with light0
-  mint: "#B2C799", // neutral aqua mixed with light0
-  lavender: "#D6AAA7", // neutral purple mixed with light0
-  rose: "#E89F83", // neutral red mixed with light0
+  sun: "#ECC573", // neutral yellow mixed with light0, spread
+  mint: "#ADC79B", // neutral aqua mixed with light0, spread
+  lavender: "#C6AECA", // neutral purple mixed with light0, spread: as is a pink
+  rose: "#EB9C8F", // neutral red mixed with light0, spread
   "surface-muted": "#EBDBB2", // light1, sidebar
   line: "#D5C4A1", // light2
   page: "#F2E5BC", // light0 soft
@@ -608,9 +611,9 @@ export const gruvboxLightColors: ThemePalette = {
 export const gruvboxDarkColors: ThemePalette = {
   accent: "#FE8019", // bright orange
   "accent-strong": "#FE8019", // bright orange: carries dark (page) text
-  sun: "#675023", // neutral yellow mixed with dark0
-  mint: "#425742", // neutral aqua mixed with dark0
-  lavender: "#5F3F4E", // neutral purple mixed with dark0
+  sun: "#6E4E1B", // neutral yellow mixed with dark0, spread
+  mint: "#365847", // neutral aqua mixed with dark0, spread
+  lavender: "#56425A", // neutral purple mixed with dark0, spread
   rose: "#6A2624", // neutral red mixed with dark0
   "surface-muted": "#32302F", // dark0 soft, sidebar
   line: "#5B534D", // dark2 mixed with dark3
