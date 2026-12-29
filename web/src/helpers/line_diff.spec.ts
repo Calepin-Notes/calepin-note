@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { linearGrowth, timeGrowth } from '@calepin/shared/testing'
 import { diffLines, foldDiff, hasChanges, maxEditDistance, type DiffLine } from './line_diff'
 
 const render = (before: string, after: string) =>
@@ -32,14 +33,26 @@ test('ignores line ending differences', () => {
   expect(render('a\r\nb', 'a\nb')).toEqual([' a', ' b'])
 })
 
+/** A text of `count` lines and the same one with a line changed near each end. */
+function editedText(count: number): [before: string, after: string] {
+  const lines = Array.from({ length: count }, (_, index) => `line ${index}`)
+  const edited = lines.map((line, index) => (index === 10 || index === count - 10 ? `${line} edited` : line))
+  return [lines.join('\n'), edited.join('\n')]
+}
+
+test('compares two texts with edits far apart in linear time', () => {
+  const growth = timeGrowth({
+    size: 10_000,
+    input: editedText,
+    run: ([before, after]) => diffLines(before, after),
+  })
+
+  expect(growth).toBeLessThan(linearGrowth)
+})
+
 test('two edits far apart in a 10 000-line text are two changed lines', () => {
-  const lines = Array.from({ length: 10_000 }, (_, index) => `line ${index}`)
-  const edited = lines.map((line, index) => (index === 10 || index === 9_990 ? `${line} edited` : line))
+  const diff = diffLines(...editedText(10_000))
 
-  const started = performance.now()
-  const diff = diffLines(lines.join('\n'), edited.join('\n'))
-
-  expect(performance.now() - started).toBeLessThan(1_000)
   expect(diff.filter((line) => line.kind === 'removed').map((line) => line.text)).toEqual([
     'line 10',
     'line 9990',

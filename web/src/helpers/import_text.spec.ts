@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { linearGrowth, timeGrowth } from '@calepin/shared/testing'
 import {
   codeSegments,
   decodeText,
@@ -97,12 +98,6 @@ test('leaves fenced code blocks untouched', () => {
   expect(stripped.body).toBe('Text\n\n```md\n![sample](local.png)\n```\n\n<!-- image: local.png -->\n')
 })
 
-const elapsed = (run: () => unknown): number => {
-  const start = performance.now()
-  run()
-  return performance.now() - start
-}
-
 test('keeps a trailing # that belongs to the title', () => {
   expect(leadingHeading('# Notes on C#\n\ntext')).toEqual({ title: 'Notes on C#', rest: 'text' })
   expect(leadingHeading('# Title ##\ntext')).toEqual({ title: 'Title', rest: 'text' })
@@ -112,16 +107,16 @@ test('keeps a trailing # that belongs to the title', () => {
 })
 
 test('reads a heading with a long run of spaces in linear time', () => {
-  const markdown = `# a${' '.repeat(10_000)}b\n\ntext`
+  const heading = (spaces: number) => `# a${' '.repeat(spaces)}b\n\ntext`
 
-  expect(elapsed(() => leadingHeading(markdown))).toBeLessThan(200)
-  expect(leadingHeading(markdown)?.rest).toBe('text')
+  expect(timeGrowth({ size: 100_000, input: heading, run: leadingHeading })).toBeLessThan(linearGrowth)
+  expect(leadingHeading(heading(10_000))?.rest).toBe('text')
 })
 
-test('strips images in linear time on hostile text', () => {
-  expect(elapsed(() => stripLocalImages('```js\nx\n'.repeat(5000)))).toBeLessThan(200)
-  expect(elapsed(() => stripLocalImages('![a'.repeat(20_000)))).toBeLessThan(200)
-  expect(elapsed(() => stripLocalImages('<img '.repeat(20_000)))).toBeLessThan(200)
+test.each(['```js\nx\n', '![a', '<img '])('strips images in linear time on a text full of %j', (text) => {
+  const input = (count: number) => text.repeat(count)
+
+  expect(timeGrowth({ size: 20_000, input, run: stripLocalImages })).toBeLessThan(linearGrowth)
 })
 
 test('leaves an unclosed fenced block and tilde fences untouched', () => {

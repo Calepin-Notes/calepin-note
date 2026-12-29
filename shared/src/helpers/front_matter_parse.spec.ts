@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import { noteMarkdown, yamlQuote, type NoteFrontMatter } from "./front_matter.js";
 import { parseFrontMatter, yamlUnquote } from "./front_matter_parse.js";
+import { linearGrowth, timeGrowth } from "../testing/time_growth.js";
 
 const fields: NoteFrontMatter = {
   id: "0193a000-0000-7000-8000-000000000001",
@@ -130,12 +131,14 @@ test("drops a pinned or status value named like an object method", () => {
 });
 
 test("drops a trailing comment after a long run of spaces in linear time", () => {
-  const start = performance.now();
+  const growth = timeGrowth({
+    size: 100_000,
+    input: (spaces) => `a${" ".repeat(spaces)}b # note`,
+    run: yamlUnquote,
+  });
 
-  const value = yamlUnquote(`a${" ".repeat(100_000)}b # note`);
-
-  expect(performance.now() - start).toBeLessThan(200);
-  expect(value).toBe(`a${" ".repeat(100_000)}b`);
+  expect(growth).toBeLessThan(linearGrowth);
+  expect(yamlUnquote(`a${" ".repeat(100_000)}b # note`)).toBe(`a${" ".repeat(100_000)}b`);
   expect(yamlUnquote("C# notes")).toBe("C# notes");
 });
 

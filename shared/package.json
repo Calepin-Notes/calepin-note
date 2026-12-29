@@ -11,6 +11,10 @@
     "./brand": {
       "types": "./dist/brand.d.ts",
       "default": "./dist/brand.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/time_growth.d.ts",
+      "default": "./dist/testing/time_growth.js"
     }
   },
   "scripts": {

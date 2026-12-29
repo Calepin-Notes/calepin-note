@@ -10,6 +10,7 @@ import {
   splitFrontMatter,
   templateAgentInstructions,
 } from './note_template.js'
+import { linearGrowth, timeGrowth } from '../testing/time_growth.js'
 
 /** 8 December 2026, 09:05:07 in the device's time zone. */
 const now = new Date(2026, 11, 8, 9, 5, 7)
@@ -189,42 +190,36 @@ test('keeps an unclosed agent block and everything after it', () => {
   expect(templateAgentInstructions(text)).toEqual(['a'])
 })
 
-/** Milliseconds `run` takes. */
-function timed(run: () => void): number {
-  const start = performance.now()
-  run()
-  return performance.now() - start
-}
+/** How much longer `run` takes on a long run of `text` than on a sixteenth of it. */
+const growthOf = (text: string, run: (text: string) => unknown, prefix = '') =>
+  timeGrowth({
+    size: Math.floor(100_000 / text.length),
+    input: (count) => prefix + text.repeat(count),
+    run,
+  })
 
-const megabyte = 1_000_000
+const fill = (text: string) => fillPlaceholders(text, context)
 
-test('handles a megabyte of unclosed agent blocks in linear time', () => {
-  const text = '<!-- agent: x '.repeat(megabyte / 14)
-
-  expect(timed(() => removeAgentBlocks(text))).toBeLessThan(200)
-  expect(timed(() => templateAgentInstructions(text))).toBeLessThan(200)
+test('handles a long run of unclosed agent blocks in linear time', () => {
+  expect(growthOf('<!-- agent: x ', removeAgentBlocks)).toBeLessThan(linearGrowth)
+  expect(growthOf('<!-- agent: x ', templateAgentInstructions)).toBeLessThan(linearGrowth)
 })
 
-test('handles a megabyte of agent blocks on one line in linear time', () => {
-  const text = '<!--agent:-->'.repeat(megabyte / 13)
-
-  expect(timed(() => removeAgentBlocks(text))).toBeLessThan(200)
+test('handles a long run of agent blocks on one line in linear time', () => {
+  expect(growthOf('<!--agent:-->', removeAgentBlocks)).toBeLessThan(linearGrowth)
 })
 
-test('handles a megabyte of spaces in an unclosed placeholder in linear time', () => {
-  const text = `{{date:${' '.repeat(megabyte)}`
-
-  expect(timed(() => fillPlaceholders(text, context))).toBeLessThan(200)
-  expect(timed(() => fillPlaceholders(`{{title${' '.repeat(megabyte)}`, context))).toBeLessThan(200)
+test('handles a long run of spaces in an unclosed placeholder in linear time', () => {
+  expect(growthOf(' ', fill, '{{date:')).toBeLessThan(linearGrowth)
+  expect(growthOf(' ', fill, '{{title')).toBeLessThan(linearGrowth)
 })
 
-test('handles repeated unclosed placeholder openings in linear time', () => {
-  expect(timed(() => fillPlaceholders('{{a:'.repeat(250_000), context))).toBeLessThan(200)
-  expect(timed(() => fillPlaceholders('{{date:'.repeat(150_000), context))).toBeLessThan(200)
-  expect(timed(() => fillPlaceholders('{{title '.repeat(125_000), context))).toBeLessThan(200)
-  expect(timed(() => fillPlaceholders('\\'.repeat(megabyte), context))).toBeLessThan(200)
-  expect(timed(() => fillPlaceholders('\\{{date:'.repeat(125_000), context))).toBeLessThan(200)
-})
+test.each(['{{a:', '{{date:', '{{title ', '\\', '\\{{date:'])(
+  'handles a long run of repeated %j in linear time',
+  (opening) => {
+    expect(growthOf(opening, fill)).toBeLessThan(linearGrowth)
+  }
+)
 
 test('does not let a placeholder format span braces or lines', () => {
   expect(fillPlaceholders('{{date:YY\nYY}} {{date:a{b}}', context)).toBe('{{date:YY\nYY}} {{date:a{b}}')
