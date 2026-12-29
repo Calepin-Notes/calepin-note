@@ -136,6 +136,29 @@ test('leaves an unclosed fenced block and tilde fences untouched', () => {
   })
 })
 
+test('leaves a shorter fence shown inside a longer one untouched', () => {
+  const markdown = '````md\n```\n![a](b.png)\n```\n![c](d.png)\n````\n'
+
+  expect(stripLocalImages(markdown)).toEqual({ body: markdown, images: 0, inline: [] })
+  expect(stripLocalImages(`${markdown}![real](e.png)`)).toEqual({
+    body: `${markdown}<!-- image: e.png -->`,
+    images: 1,
+    inline: [],
+  })
+})
+
+test('a fence with an info string does not close a block', () => {
+  const markdown = '```\n```js\n![a](b.png)\n```\n'
+
+  expect(stripLocalImages(markdown)).toEqual({ body: markdown, images: 0, inline: [] })
+})
+
+test('closes a fenced block written with Windows line endings', () => {
+  expect(stripLocalImages('```\r\n![a](a.png)\r\n```\r\n![b](b.png)\r\n').body).toBe(
+    '```\r\n![a](a.png)\r\n```\r\n<!-- image: b.png -->\r\n'
+  )
+})
+
 test('leaves images written in inline code untouched', () => {
   const markdown = 'Write `<img src="a.png">` or `![a](a.png)`, then ![b](b.png)'
 
