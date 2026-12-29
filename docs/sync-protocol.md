@@ -153,7 +153,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 - Un lot compte au plus 100 mutations et `maxPushBytes` octets de JSON, avec toujours au moins une mutation.
 - Lot refusé en bloc (400, 413 ou 422) : il est coupé en deux moitiés renvoyées l'une après l'autre ; une mutation seule encore refusée est marquée en échec (motif `request`) et la file continue.
 - 401 : la synchronisation s'arrête (motif `auth`). 409 `E_SESSION_USER_MISMATCH` (en-tête `X-Expected-User` qui ne correspond plus à la session) : arrêt aussi (motif `account`). Dans les deux cas « Synchroniser maintenant » ne relance rien : seule une nouvelle connexion le fait. La file n'est jamais vidée.
-- 429 : traité comme une erreur serveur, nouvel essai avec le délai exponentiel, sans découpage.
+- 429 : traité comme une erreur serveur, sans découpage. Le nouvel essai attend ce que demande `Retry-After` (voir « Cycle »).
 - Une poussée en échec (serveur ou stockage local) n'empêche pas le tirage du même cycle ; l'erreur est signalée ensuite.
 
 ### Versions de base
@@ -176,6 +176,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
    - 2 s après la dernière écriture locale ;
    - toutes les 30 s.
 4. Erreur réseau, 5xx ou 429 : nouvel essai avec un délai exponentiel (2 s, 4 s… jusqu'à 5 min).
+5. 429 avec `Retry-After` (issue #16) : l'attente demandée remplace le délai exponentiel. Elle est lue en secondes ou en date HTTP (comptée depuis l'en-tête `Date` de la réponse s'il est là, l'horloge de l'appareil pouvant être fausse) et bornée entre 2 s et 5 min ; une valeur illisible compte comme absente. Aucun déclencheur ne la raccourcit, retour du réseau ou au premier plan compris ; seul « Synchroniser maintenant » essaie tout de suite, et un cycle réussi y met fin. L'app de bureau suit la même règle : son transport natif rend les en-têtes de la réponse.
 
 ### Appliquer un tirage
 

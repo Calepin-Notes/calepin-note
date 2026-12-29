@@ -18,6 +18,8 @@ export interface TriggerHandlers {
 export class SyncTriggers {
   private timer: ReturnType<typeof setTimeout> | null = null
   private dueAt: number | null = null
+  /** No planned run before this time (the server asked to wait). */
+  private heldUntil = 0
   private detachers: (() => void)[] = []
 
   constructor(private readonly handlers: TriggerHandlers) {}
@@ -46,7 +48,21 @@ export class SyncTriggers {
   detach(): void {
     for (const detach of this.detachers) detach()
     this.detachers = []
+    this.release()
     this.clear()
+  }
+
+  /**
+   * The server asked to wait `delayMs` (429): no trigger runs a cycle
+   * sooner, back online or in the foreground included.
+   */
+  hold(delayMs: number): void {
+    this.heldUntil = Date.now() + delayMs
+  }
+
+  /** The server answers again: the wait is over. */
+  release(): void {
+    this.heldUntil = 0
   }
 
   /** Runs in `delayMs`, unless a run is already due sooner. */
@@ -55,10 +71,11 @@ export class SyncTriggers {
     this.reschedule(soonerDelay(delayMs, remaining))
   }
 
-  /** Replaces the planned run by one in `delayMs`. */
-  reschedule(delayMs: number): void {
+  /** Replaces the planned run by one in `requestedMs`, or at the end of the wait the server asked for. */
+  reschedule(requestedMs: number): void {
     this.clear()
     if (!this.attached) return
+    const delayMs = Math.max(requestedMs, this.heldUntil - Date.now())
     this.dueAt = Date.now() + delayMs
     this.timer = setTimeout(() => {
       this.timer = null

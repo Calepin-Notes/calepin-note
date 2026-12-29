@@ -14,7 +14,9 @@ export class ApiError extends Error {
     readonly code: string,
     readonly fields: Record<string, FieldError> = {},
     /** Fields of the error body beyond `code` and `message` (a purge date…). */
-    readonly details: Record<string, unknown> = {}
+    readonly details: Record<string, unknown> = {},
+    /** Wait a 429 asks for (`Retry-After`, bounded), in ms; null when it says nothing. */
+    readonly retryAfterMs: number | null = null
   ) {
     super(code)
   }
@@ -33,9 +35,10 @@ function isErrorBody(body: unknown): body is ApiErrorBody {
 }
 
 /**
- * Turns an HTTP error response body into an ApiError.
+ * Turns an HTTP error response body into an ApiError; `retryAfterMs` is the
+ * wait its headers ask for, if any.
  */
-export function toApiError(status: number, body: unknown): ApiError {
+export function toApiError(status: number, body: unknown, retryAfterMs: number | null = null): ApiError {
   if (isValidationBody(body)) {
     const fields = Object.fromEntries(
       body.errors.map((error) => [error.field, { rule: error.rule, message: error.message }])
@@ -46,9 +49,9 @@ export function toApiError(status: number, body: unknown): ApiError {
     const details = Object.fromEntries(
       Object.entries(body).filter(([key]) => key !== 'code' && key !== 'message')
     )
-    return new ApiError(status, body.code, {}, details)
+    return new ApiError(status, body.code, {}, details, retryAfterMs)
   }
-  return new ApiError(status, 'E_UNKNOWN')
+  return new ApiError(status, 'E_UNKNOWN', {}, {}, retryAfterMs)
 }
 
 const knownCodes = new Set([
