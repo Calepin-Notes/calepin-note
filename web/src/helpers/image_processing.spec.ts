@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import { maxAttachmentBytes, maxAttachmentFilenameLength } from '@calepin/shared'
+import { gifBytes, pngHeader } from '@/test/image_bytes'
 import {
   altFromFilename,
   attachmentFilename,
@@ -145,19 +146,38 @@ describe('processImage', () => {
     expect(result.blob.type).toBe('image/webp')
   })
 
-  test('refuses an oversized GIF instead of silently flattening its animation', async () => {
-    const tools = codec(3000, 3000)
+  test('refuses an oversized animated GIF instead of silently flattening it', async () => {
+    const tools = codec(2000, 10)
+    const animated = new Blob([gifBytes(2000, 10, 2)], { type: 'image/gif' })
+    const heavy = new Blob([gifBytes(10, 10, 2), new Uint8Array(maxAttachmentBytes)], { type: 'image/gif' })
 
-    await expect(processImage(gif(200_000), tools)).rejects.toMatchObject({
-      reason: 'animated_too_large',
-    })
-    await expect(processImage(gif(maxAttachmentBytes + 1), codec(100, 100))).rejects.toMatchObject({
-      reason: 'animated_too_large',
-    })
+    await expect(processImage(animated, tools)).rejects.toMatchObject({ reason: 'animated_too_large' })
+    await expect(processImage(heavy, tools)).rejects.toMatchObject({ reason: 'animated_too_large' })
     expect(tools.encode).not.toHaveBeenCalled()
   })
 
-  test('refuses an image above the pixel cap before encoding it', async () => {
+  test('re-encodes an oversized GIF that does not move', async () => {
+    const wide = new Blob([gifBytes(2000, 10)], { type: 'image/gif' })
+    const heavy = new Blob([gifBytes(10, 10), new Uint8Array(maxAttachmentBytes)], { type: 'image/gif' })
+
+    expect(await processImage(wide, codec(2000, 10))).toMatchObject({
+      width: 1600,
+      height: 8,
+      reencoded: true,
+    })
+    expect((await processImage(heavy, codec(10, 10))).blob.type).toBe('image/webp')
+  })
+
+  test('refuses an image whose header is above the pixel cap without decoding it', async () => {
+    const tools = codec(100, 100)
+
+    await expect(
+      processImage(new Blob([pngHeader(10_000, 6000)], { type: 'image/png' }), tools)
+    ).rejects.toMatchObject({ reason: 'too_large' })
+    expect(tools.decode).not.toHaveBeenCalled()
+  })
+
+  test('refuses an image decoded above the pixel cap, whatever its header says, before encoding it', async () => {
     const close = vi.fn()
     const tools: ImageCodec = {
       decode: async () => ({ width: 10_000, height: 6_000, close }),

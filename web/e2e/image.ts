@@ -7,19 +7,27 @@ export const pngBase64 =
 export const pngBuffer = Buffer.from(pngBase64, 'base64')
 
 /** Pastes a PNG file into the editor, as the clipboard would. */
-export async function pastePng(content: Locator, name = 'pixel.png'): Promise<void> {
+export function pastePng(content: Locator, name = 'pixel.png'): Promise<void> {
+  return pasteImage(content, { name, type: 'image/png', data: pngBuffer })
+}
+
+/** Pastes an image file into the editor, as the clipboard would. */
+export async function pasteImage(
+  content: Locator,
+  file: { name: string; type: string; data: Uint8Array }
+): Promise<void> {
   // Let the editor mount and take focus first: a paste sent too early is lost.
   await content.click()
   await content.evaluate(
-    (element, { data, fileName }) => {
+    (element, { data, fileName, type }) => {
       const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0))
       const transfer = new DataTransfer()
-      transfer.items.add(new File([bytes], fileName, { type: 'image/png' }))
+      transfer.items.add(new File([bytes], fileName, { type }))
       element.dispatchEvent(
         new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true, cancelable: true })
       )
     },
-    { data: pngBase64, fileName: name }
+    { data: Buffer.from(file.data).toString('base64'), fileName: file.name, type: file.type }
   )
 }
 

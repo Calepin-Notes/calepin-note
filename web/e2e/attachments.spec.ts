@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
-import { attachmentStatus, expectImageShown, pastePng, pngBuffer } from './image'
+import { gifBytes, pngHeader } from '../src/test/image_bytes'
+import { attachmentStatus, expectImageShown, pasteImage, pastePng, pngBuffer } from './image'
 import { signIn, signUp } from './session'
 
 let email: string
@@ -163,6 +164,33 @@ test('refuses a file that is not an image and says so', async ({ page }) => {
 
   await expect(page.getByTestId('attachment-notice')).toContainText('notes.pdf is not an image.')
   await expect(content(page)).not.toContainText('attachment:')
+})
+
+test('refuses a huge image on its header alone, before decoding it', async ({ page }) => {
+  await createNote(page, `Huge image ${Date.now()}`)
+
+  // Nothing follows the header: decoding this file would call it unreadable.
+  await pasteImage(content(page), { name: 'huge.png', type: 'image/png', data: pngHeader(20_000, 20_000) })
+
+  await expect(page.getByTestId('attachment-notice')).toContainText('huge.png is too large')
+  await expect(content(page)).not.toContainText('attachment:')
+})
+
+test('resizes a wide still GIF, and refuses the same one animated', async ({ page }) => {
+  const title = `Wide GIF ${Date.now()}`
+  await createNote(page, title)
+
+  await pasteImage(content(page), { name: 'moving.gif', type: 'image/gif', data: gifBytes(2000, 10, 2) })
+  await expect(page.getByTestId('attachment-notice')).toContainText('moving.gif is an animated GIF too large')
+  await expect(content(page)).not.toContainText('attachment:')
+  await pasteImage(content(page), { name: 'still.gif', type: 'image/gif', data: gifBytes(2000, 10) })
+  await expect(content(page)).toContainText('![still](attachment:')
+
+  await reopen(page, title)
+  await page.keyboard.press('ControlOrMeta+e')
+  const image = preview(page).locator('img[data-attachment-id]')
+  await expectImageShown(image)
+  expect(await image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(1600)
 })
 
 test('resizes the image with the size buttons and keeps the size after a reload', async ({ page }) => {
