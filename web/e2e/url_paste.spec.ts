@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import { signIn, signUp } from './session'
-import { openDisplayOptions } from './settings'
+import { openDisplayOptions, openSettingsTab } from './settings'
 
 /**
  * Paste of a web address (SPEC §8.2): written at once, titled in the
@@ -101,7 +101,7 @@ test('a pasted address is written at once, gets the title of its page and surviv
   await page.keyboard.press('ControlOrMeta+e')
 })
 
-test('an address with a query string is never sent: it stays as pasted, without a format choice', async ({
+test('an address with a query string is never sent: it stays as pasted, or between angle brackets', async ({
   page,
 }) => {
   const lookup = await mockTitle(page, 'Signed in')
@@ -111,15 +111,19 @@ test('an address with a query string is never sent: it stays as pasted, without 
   await page.keyboard.insertText('Read ')
 
   await pasteText(page, oneTime)
+  const choice = page.getByRole('group', { name: 'Link format (Alt+F10)' })
+  await expect(choice.getByRole('button')).toHaveText(['Address only', 'In angle brackets'])
+  await choice.getByRole('button', { name: 'In angle brackets' }).click()
+  await expect(choice).toBeHidden()
   await page.keyboard.insertText(' and ')
   // A second paste, looked up: its answer shows that the first one was not asked.
   await pasteText(page, address)
 
-  await expect(content(page)).toHaveText(`Read ${oneTime} and [Signed in](${address})`)
+  await expect(content(page)).toHaveText(`Read <${oneTime}> and [Signed in](${address})`)
   expect(lookup.requests).toEqual([address])
 
   await reopen(page, 'One-time link')
-  await expect(content(page)).toHaveText(`Read ${oneTime} and [Signed in](${address})`)
+  await expect(content(page)).toHaveText(`Read <${oneTime}> and [Signed in](${address})`)
 })
 
 test('the format choice keeps the address bare, from the keyboard', async ({ page }) => {
@@ -142,7 +146,9 @@ test('the format choice keeps the address bare, from the keyboard', async ({ pag
   await expect(content(page)).toHaveText(`${address} stays`)
 })
 
-test('a lookup that never answers is stopped after 8 seconds and the address stays bare', async ({ page }) => {
+test('a lookup that never answers is stopped after 8 seconds and the address stays bare', async ({
+  page,
+}) => {
   await mockTitle(page, 'Never given')
   await createNote(page, 'Too slow')
   const stopped = page.waitForEvent('requestfailed', {
@@ -186,4 +192,47 @@ test('with the lookup turned off, nothing is sent, the address stays bare and th
   await expect(titleToggle(page)).not.toBeChecked()
   // Back on for the other tests of the account's device.
   await titleToggle(page).check()
+})
+
+test('an address followed by several closing characters still gets its title', async ({ page }) => {
+  const lookup = await mockTitle(page, 'Example Domain')
+  await createNote(page, 'In parentheses')
+  await page.keyboard.insertText('(see ')
+
+  await pasteText(page, address)
+  await page.keyboard.type(').')
+  await expect(content(page)).toHaveText(`(see ${address}).`)
+  lookup.release()
+
+  await expect(content(page)).toHaveText(`(see [Example Domain](${address})).`)
+  await reopen(page, 'In parentheses')
+  await expect(content(page)).toHaveText(`(see [Example Domain](${address})).`)
+})
+
+test('the link settings of the Settings page and of the editor are the same, kept after a reload', async ({
+  page,
+}) => {
+  const snippetsToggle = page.getByRole('checkbox', { name: 'GitHub snippets' })
+  await createNote(page, 'Same settings')
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+
+  await openSettingsTab(page, 'Notes')
+  await expect(titleToggle(page)).toBeChecked()
+  await titleToggle(page).uncheck()
+  await snippetsToggle.uncheck()
+  await page.reload()
+  await expect(titleToggle(page)).not.toBeChecked()
+  await expect(snippetsToggle).not.toBeChecked()
+
+  await page.goto('/')
+  await noteList(page).getByRole('button', { name: 'Same settings' }).click()
+  await openDisplayOptions(page)
+  await expect(titleToggle(page)).not.toBeChecked()
+  await expect(snippetsToggle).not.toBeChecked()
+  await titleToggle(page).check()
+  await page.keyboard.press('Escape')
+
+  await openSettingsTab(page, 'Notes')
+  await expect(titleToggle(page)).toBeChecked()
+  await expect(snippetsToggle).not.toBeChecked()
 })

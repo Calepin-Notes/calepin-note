@@ -1,5 +1,6 @@
-import { Facet, StateEffect, StateField, type EditorState } from '@codemirror/state'
+import { Facet, StateField, type EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { trackItems } from './tracked_items'
 
 /**
  * Images pasted, dropped or picked while editing (SPEC §8.2): the editor
@@ -9,33 +10,22 @@ import { EditorView } from '@codemirror/view'
  */
 export type ImageInserter = (files: File[]) => Promise<string[]>
 
-const setAnchor = StateEffect.define<{ id: number; pos: number | null }>()
-
 /**
  * Positions where files were dropped and whose references are still being
  * prepared (resizing is asynchronous): they follow the edits made meanwhile.
  */
-const dropAnchors = StateField.define<ReadonlyMap<number, number>>({
-  create: () => new Map(),
-  update(anchors, transaction) {
-    let next = anchors
-    if (transaction.docChanged && anchors.size > 0) {
-      next = new Map([...anchors].map(([id, pos]) => [id, transaction.changes.mapPos(pos, 1)]))
-    }
-    for (const effect of transaction.effects) {
-      if (!effect.is(setAnchor)) continue
-      const copy = new Map(next)
-      if (effect.value.pos === null) copy.delete(effect.value.id)
-      else copy.set(effect.value.id, effect.value.pos)
-      next = copy
-    }
-    return next
-  },
+const drops = trackItems<{ id: number; pos: number }>((drop, { changes }) => ({
+  ...drop,
+  pos: changes.mapPos(drop.pos, 1),
+}))
+const dropsField = StateField.define<readonly { id: number; pos: number }[]>({
+  create: () => [],
+  update: drops.update,
 })
 
 export const imageInserterFacet = Facet.define<ImageInserter, ImageInserter | null>({
   combine: (values) => values.at(-1) ?? null,
-  enables: dropAnchors,
+  enables: dropsField,
 })
 
 /** Image files of a transfer (clipboard or drop), in order; other files are ignored. */
@@ -89,8 +79,6 @@ export function insertReferences(view: EditorView, references: readonly string[]
   })
 }
 
-let nextAnchorId = 0
-
 /**
  * Hands files to the app, then writes the references; false when this editor
  * has no inserter. A drop position follows the edits made while the files are
@@ -99,11 +87,11 @@ let nextAnchorId = 0
 export async function addImages(view: EditorView, files: File[], pos?: number): Promise<boolean> {
   const inserter = view.state.facet(imageInserterFacet)
   if (!inserter || view.state.readOnly || files.length === 0) return false
-  const id = (nextAnchorId += 1)
-  if (pos !== undefined) view.dispatch({ effects: setAnchor.of({ id, pos }) })
+  const id = drops.nextId()
+  if (pos !== undefined) view.dispatch({ effects: drops.add.of({ id, pos }) })
   const references = await inserter(files)
-  const anchored = view.state.field(dropAnchors, false)?.get(id)
-  if (anchored !== undefined) view.dispatch({ effects: setAnchor.of({ id, pos: null }) })
+  const anchored = view.state.field(dropsField, false)?.find((drop) => drop.id === id)?.pos
+  if (anchored !== undefined) view.dispatch({ effects: drops.remove.of(id) })
   insertReferences(view, references, anchored ?? pos)
   return true
 }

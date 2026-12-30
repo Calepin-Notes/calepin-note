@@ -15,6 +15,7 @@ import {
 test('recognises a paste made of one web address', () => {
   expect(pastedUrlOf('https://example.test/a/b#c')).toBe('https://example.test/a/b#c')
   expect(pastedUrlOf('  HTTP://example.test \n')).toBe('HTTP://example.test')
+  expect(pastedUrlOf('https://example.test/a?b=1#c')).toBe('https://example.test/a?b=1#c')
 })
 
 test('never looks up an address with a query string, which may be a one-time link', () => {
@@ -22,8 +23,6 @@ test('never looks up an address with a query string, which may be a one-time lin
   expect(allowsTitleLookup('https://example.test/sign-in?token=abc')).toBe(false)
   expect(allowsTitleLookup('https://example.test/?')).toBe(false)
   expect(allowsTitleLookup('https://example.test/#/confirm?code=1')).toBe(false)
-  expect(pastedUrlOf('https://example.test/unsubscribe?u=1&t=2')).toBeNull()
-  expect(pastedUrlOf('https://example.test/a?b=1#c')).toBeNull()
 })
 
 test('refuses other schemes, several addresses, text and broken addresses', () => {
@@ -81,6 +80,29 @@ test('writes each format', () => {
   expect(linkMarkdown({ format: 'titled', url, label: 'Example' })).toBe('[Example](https://example.test/a)')
   expect(linkMarkdown({ format: 'bare', url, label: 'Example' })).toBe(url)
   expect(linkMarkdown({ format: 'autolink', url, label: 'Example' })).toBe('<https://example.test/a>')
+})
+
+test('an address holding angle brackets cannot close those around it', () => {
+  expect(linkMarkdown({ format: 'autolink', url: 'https://example.test/a?b=<c>' })).toBe(
+    '<https://example.test/a?b=%3Cc%3E>'
+  )
+})
+
+test('several closing characters in a row end the address', () => {
+  expect(
+    [').', '),', '"),', '».', '?!', '...', ')).', ']).', '].'].every((after) => standsAsPastedUrl('', after))
+  ).toBe(true)
+  expect(standsAsPastedUrl('(see ', '). Next')).toBe(true)
+  expect(standsAsPastedUrl('(see [', ']): there')).toBe(true)
+  expect(standsAsPastedUrl('', ').x')).toBe(false)
+  expect(standsAsPastedUrl('', '.)/more')).toBe(false)
+})
+
+test('the label of a reference definition is never titled', () => {
+  expect(standsAsPastedUrl('[', ']: x')).toBe(false)
+  expect(standsAsPastedUrl('[', ']:')).toBe(false)
+  expect(standsAsPastedUrl('[', '.]: x')).toBe(false)
+  expect(standsAsPastedUrl('[', ']:. x')).toBe(false)
 })
 
 test('a titled link without a label reads as the bare address', () => {

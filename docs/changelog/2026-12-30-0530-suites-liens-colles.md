@@ -1,0 +1,6 @@
+# 2026-12-30 05:30 : suites du collage d'une adresse web (#126)
+
+- **Réglages** : « Titre des liens collés » et « Extraits GitHub » sont aussi sur la page Paramètres, onglet Notes, section « Liens » (`LinksSection.vue`). Ce sont les mêmes champs que dans les options d'affichage de l'éditeur (`EditorLinkOptions.vue`, partagé) et le même état : un changement d'un côté se voit de l'autre. Ils restent propres à l'appareil.
+- **Ponctuation fermante** : plusieurs caractères fermants à la suite (`(voir URL).`, `"URL",`, `URL...`) n'empêchent plus l'adresse de devenir `[Titre](url)`. `[URL]: x`, qui définit une référence, garde toujours l'adresse seule.
+- **Adresse avec paramètres** (`?…`) : le choix du format propose « Adresse seule » et « Entre chevrons ». L'adresse n'est toujours jamais envoyée au serveur, et « Lien avec titre » n'est pas proposé. Dans le format « Entre chevrons », un `<` ou un `>` de l'adresse est encodé (`%3C`, `%3E`).
+- **Code** : le suivi des positions pendant la frappe, commun aux images déposées et aux adresses collées, est dans `web/src/editor/tracked_items.ts`. `url_paste.ts` est découpé : état (`url_paste_links.ts`), choix du format (`url_paste_choice.ts`), endroits où un lien peut être écrit (`url_paste_target.ts`).

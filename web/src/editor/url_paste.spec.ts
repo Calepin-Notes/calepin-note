@@ -4,14 +4,9 @@ import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import { editorLabelsFacet, type EditorLabels } from './facets'
 import { markdownSupport } from './markdown_support'
-import {
-  isLiteralContext,
-  pastedLinks,
-  urlPaste,
-  urlPasteTarget,
-  urlTitlesExtension,
-  type UrlTitleFetcher,
-} from './url_paste'
+import { urlPaste, urlTitlesExtension, type UrlTitleFetcher } from './url_paste'
+import { pastedLinks } from './url_paste_links'
+import { isLiteralContext, urlPasteTarget } from './url_paste_target'
 
 const url = 'https://example.test/page'
 const labels = {
@@ -518,15 +513,73 @@ test('the title of a page with a pipe does not break the table row it is pasted 
   expect(text(target)).toBe(`| a |\n| - |\n| [Docs \\| Example](${url}) |`)
 })
 
-test('an address with a query string is pasted as it is: no lookup, no format choice', () => {
+test.each([
+  [')', '(see ', ').', '(see [Example](URL)).'],
+  ['»', '« see ', ' ».', '« see [Example](URL) ».'],
+  ['a quote', '(say: ', '"),', '(say: [Example](URL)"),'],
+  ['an ellipsis', '', '...', '[Example](URL)...'],
+])(
+  'closing characters in a row, starting with %s, still let the title in',
+  async (_name, before, after, written) => {
+    const lookup = deferred()
+    const target = editor(before, { fetcher: lookup.fetcher })
+    paste(target, url)
+    for (const char of after) type(target, char)
+
+    await lookup.resolve('Example')
+
+    expect(text(target)).toBe(written.replace('URL', url))
+  }
+)
+
+test('an address made into the label of a reference stays bare', async () => {
+  const lookup = deferred()
+  const target = editor('[', { fetcher: lookup.fetcher })
+  paste(target, url)
+  for (const char of ']: x') type(target, char)
+
+  await lookup.resolve('Example')
+
+  expect(text(target)).toBe(`[${url}]: x`)
+})
+
+const oneTime = 'https://example.test/sign-in?token=abc'
+const offered = () => [...(choice()?.querySelectorAll('button') ?? [])].map((item) => item.dataset.format)
+
+test('an address with a query string is never looked up: bare, or between angle brackets', () => {
   const { fetcher } = deferred()
   const target = editor('see ', { fetcher })
-  const oneTime = 'https://example.test/sign-in?token=abc'
 
-  expect(urlPasteTarget(target.state, oneTime)).toBeNull()
-  expect(paste(target, oneTime)).toBe(false)
+  expect(paste(target, oneTime)).toBe(true)
 
-  expect(fetcher).not.toHaveBeenCalled()
+  expect(text(target)).toBe(`see ${oneTime}`)
+  expect(offered()).toEqual(['bare', 'autolink'])
+  expect(button('bare')?.getAttribute('aria-pressed')).toBe('true')
+
+  button('autolink')?.click()
+
+  expect(text(target)).toBe(`see <${oneTime}>`)
+  expect(choice()).toBeNull()
   expect(pastedLinks(target.state)).toEqual([])
+  expect(fetcher).not.toHaveBeenCalled()
+})
+
+test('typing on after an address with a query string leaves it bare and untracked', () => {
+  const { fetcher } = deferred()
+  const target = editor('', { fetcher })
+  paste(target, oneTime)
+
+  type(target, ' and')
+
+  expect(text(target)).toBe(`${oneTime} and`)
+  expect(choice()).toBeNull()
+  expect(pastedLinks(target.state)).toEqual([])
+  expect(fetcher).not.toHaveBeenCalled()
+})
+
+test('an address with a query string is left alone too when the setting is off', () => {
+  const target = editor('', { fetcher: null })
+
+  expect(paste(target, oneTime)).toBe(false)
   expect(choice()).toBeNull()
 })
