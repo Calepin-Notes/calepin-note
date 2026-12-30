@@ -12,6 +12,11 @@ afterEach(() => {
 })
 
 const files = () => fileTransfer({ 'a.md': new File([''], 'a.md') })
+/** A file as WebKitGTK gives it to the page (desktop app on Linux): a link, no `Files`. */
+const fileAsLink = () =>
+  ({ types: ['text/uri-list', 'text/html'], dropEffect: 'none' }) as unknown as DataTransfer
+const link = () =>
+  ({ types: ['text/uri-list', 'text/html', 'text/plain'], dropEffect: 'none' }) as unknown as DataTransfer
 const text = () => ({ types: ['text/plain'], dropEffect: 'none' }) as unknown as DataTransfer
 
 function send(type: string, transfer: DataTransfer, target: EventTarget = document.body): DragEvent {
@@ -31,7 +36,27 @@ test('keeps the browser from opening files dropped where nothing takes them', ()
   expect(send('drop', files()).defaultPrevented).toBe(true)
 })
 
-test('leaves drags without files alone', () => {
+test.each([
+  ['a file given as a link', fileAsLink],
+  ['a link', link],
+])('keeps the browser from opening %s dropped where nothing takes it', (_name, transfer) => {
+  const over = send('dragover', transfer())
+
+  expect(over.defaultPrevented).toBe(true)
+  expect(over.dataTransfer?.dropEffect).toBe('none')
+  expect(send('drop', transfer()).defaultPrevented).toBe(true)
+})
+
+test('lets a link be dropped as text in a field, not a file given as a link', () => {
+  const field = document.createElement('input')
+  document.body.append(field)
+
+  expect(send('dragover', link(), field).defaultPrevented).toBe(false)
+  expect(send('drop', link(), field).defaultPrevented).toBe(false)
+  expect(send('drop', fileAsLink(), field).defaultPrevented).toBe(true)
+})
+
+test('leaves drags without files nor links alone', () => {
   expect(send('dragover', text()).defaultPrevented).toBe(false)
   expect(send('drop', text()).defaultPrevented).toBe(false)
 })
@@ -59,6 +84,8 @@ test('lets files be dragged over the note editor', () => {
 
   expect(send('dragover', files(), editor).defaultPrevented).toBe(false)
   expect(send('drop', files(), editor).defaultPrevented).toBe(true)
+  expect(send('drop', fileAsLink(), editor).defaultPrevented).toBe(true)
+  expect(send('drop', link(), editor).defaultPrevented).toBe(false)
 })
 
 test('stops guarding once released', () => {

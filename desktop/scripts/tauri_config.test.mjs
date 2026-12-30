@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -70,6 +70,22 @@ test('names the app, its window and its bundle from the brand file', () => {
 
 test('leaves the files dropped on the window to the page', () => {
   assert.equal(config().app.windows[0].dragDropEnabled, false)
+})
+
+// The builder keeps this setting to itself: nothing to ask it at run time,
+// so the test reads the sources, every window opened from Rust included.
+test('leaves the files dropped on the windows opened from Rust to the page', () => {
+  const sources = join(desktopDir, 'src-tauri', 'src')
+  const builders = readdirSync(sources).flatMap((file) =>
+    [...readFileSync(join(sources, file), 'utf8').matchAll(/(?:WebviewWindow|Webview)Builder::new\([\s\S]*?;/g)].map(
+      ([statement]) => ({ file, statement })
+    )
+  )
+
+  assert.ok(builders.length > 0)
+  for (const { file, statement } of builders) {
+    assert.match(statement, /\.disable_drag_drop_handler\(\)/, file)
+  }
 })
 
 test('lets the main window reach its server only, open web links, translate the tray menu, open note windows, take note links, run the local server, keep the assistant keys, call the AI provider, go full screen and load the user files and plugins', () => {
