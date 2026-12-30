@@ -4,6 +4,7 @@ import {
   maxAttachmentDimension,
   maxAttachmentFilenameLength,
 } from '@calepin/shared'
+import { isAnimatedGif, isGifHead, readImageSize, type ImageSize } from './image_header'
 
 /**
  * Client-side preparation of an image before it becomes an attachment
@@ -31,7 +32,7 @@ export interface ProcessedImage {
   blob: Blob
   width: number
   height: number
-  /** False only for a small GIF, kept as is to stay animated. */
+  /** False only for a GIF within the limits, kept as is: it may be animated. */
   reencoded: boolean
 }
 
@@ -48,7 +49,7 @@ export const qualitySteps = [0.85, 0.72, 0.6, 0.45, 0.3] as const
 /** Each extra round shrinks the image by this factor. */
 const shrinkFactor = 0.75
 const maxShrinkRounds = 4
-/** Decoded images above this many pixels are refused (memory of the decode and the canvas). */
+/** Images above this many pixels are refused (memory of the decode and the canvas). */
 export const maxImagePixels = 50_000_000
 
 /**
@@ -57,9 +58,7 @@ export const maxImagePixels = 50_000_000
  */
 export async function isGifBytes(file: Blob): Promise<boolean> {
   try {
-    const head = new Uint8Array(await file.slice(0, 6).arrayBuffer())
-    const signature = String.fromCharCode(...head)
-    return signature === 'GIF87a' || signature === 'GIF89a'
+    return isGifHead(new Uint8Array(await file.slice(0, 6).arrayBuffer()))
   } catch {
     return false
   }
@@ -91,7 +90,7 @@ async function decode(file: Blob, codec: ImageCodec): Promise<DecodedImage> {
   }
 }
 
-function assertWithinPixelCap(image: DecodedImage): void {
+function assertWithinPixelCap(image: ImageSize): void {
   if (image.width * image.height > maxImagePixels) throw new ImageRejectedError('too_large')
 }
 
@@ -104,11 +103,18 @@ function assertAcceptedEncoding(blob: Blob): void {
  * Resizes and encodes an image. Everything is re-encoded, so that no EXIF /
  * GPS metadata survives (JPEG, but also PNG `eXIf` chunks and WebP), except a
  * GIF within the limits, which stays byte for byte to remain animated; it is
- * recognised by its bytes, not by its declared type. A GIF that would need
- * resizing is refused: re-encoding would flatten it.
+ * recognised by its bytes, not by its declared type. An animated GIF that
+ * would need resizing is refused: re-encoding would flatten it. A still one
+ * is re-encoded like any image.
+ *
+ * The size the file declares is checked first, so that a huge image is
+ * never decoded; the decoded size is checked too, for the formats whose
+ * header is not read and for a file that lies.
  */
 export async function processImage(file: Blob, codec: ImageCodec): Promise<ProcessedImage> {
   assertImage(file)
+  const declared = await readImageSize(file)
+  if (declared) assertWithinPixelCap(declared)
   const gif = await isGifBytes(file)
   const image = await decode(file, codec)
   try {
@@ -132,7 +138,8 @@ async function fitAndEncode(
     const blob = file.type === 'image/gif' ? file : file.slice(0, file.size, 'image/gif')
     return { blob, width: image.width, height: image.height, reencoded: false }
   }
-  if (gif) throw new ImageRejectedError('animated_too_large')
+  if (gif && isAnimatedGif(new Uint8Array(await file.arrayBuffer())))
+    throw new ImageRejectedError('animated_too_large')
   let { width, height } = fitted
   for (let round = 0; round <= maxShrinkRounds; round += 1) {
     for (const quality of qualitySteps) {
