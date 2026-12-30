@@ -157,7 +157,7 @@ api.ui.notify('Statistiques copiées.')
 
 - **Bouton d'en-tête** : affiché dans l'en-tête de la note ouverte, avec `label` en info-bulle. Choisissez `icon` dans une liste fixe : `puzzle` (par défaut), `star`, `bookmark`, `calendar`, `clock`, `link`, `list`, `sparkles`, `wand`, `hash`, `file-text`, `zap`.
 - **Action de note** : une entrée du menu d'actions de la note, absente pour une note à la corbeille. Le brouillon est enregistré avant l'appel.
-- **Section de barre latérale** : repliable. `items()` est relue à chaque affichage ou dépliage (200 entrées au plus).
+- **Section de barre latérale** : repliable. `items()` est relue à chaque affichage ou dépliage (200 entrées au plus). Au clavier, sa liste est un seul arrêt de tabulation : les flèches, Début et Fin la parcourent, et taper le début d'un `label` va à cette entrée.
 - **`notify(text)`** : un avis de quelques secondes, préfixé du nom du plugin. Texte brut, 200 caractères au plus. Un nouvel avis remplace le précédent.
 - `note` est une copie figée : `{ id, title, body, notebookId, status, pinned }`. `body` est le texte en cours d'édition. Modifier cette copie ne change rien : pour modifier la note, passez par `api.editor.view()`.
 

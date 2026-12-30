@@ -5,7 +5,7 @@ import { signUp } from './session'
 /**
  * Keyboard of the lists, the notebook tree and the diagrams (issue #53):
  * one tab stop per list, arrows that stop at the ends, names typed in the
- * tree, diagrams moved without a mouse.
+ * lists and the tree, diagrams moved without a mouse.
  */
 const sidebar = (page: Page) => page.getByTestId('sidebar-column')
 const tree = (page: Page) => page.getByRole('tree', { name: 'Notebooks' })
@@ -60,6 +60,10 @@ test('the statuses and the tags are one tab stop each, moved with the arrows', a
   await page.keyboard.press('Tab')
   await expect(tags.getByRole('button', { name: /^ideas/ })).toBeFocused()
   await page.keyboard.press('End')
+  await expect(tags.getByRole('button', { name: /^work/ })).toBeFocused()
+  await page.keyboard.type('i')
+  await expect(tags.getByRole('button', { name: /^ideas/ })).toBeFocused()
+  await page.keyboard.press('ArrowDown')
   await expect(tags.getByRole('button', { name: /^work/ })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(tags.getByRole('button', { name: 'Actions for tag work' })).toBeFocused()

@@ -136,6 +136,9 @@ test('is one tab stop, the menu of its row being reachable from there', async ()
 
   expect(document.activeElement).toBe(wrapper.findAll('[data-roving-id]')[1]?.element)
   expect(stops()).toEqual(['work', 'Actions for tag work'])
+
+  await wrapper.findAll('[data-roving-id]')[1]?.trigger('keydown', { key: 'i' })
+  expect(stops()).toEqual(['ideas', 'Actions for tag ideas'])
 })
 
 test('marks a tag the server refused, and only that one', async () => {

@@ -104,3 +104,13 @@ test('gives the tab stop to the status shown', () => {
   expect(wrapper.findAll('li button')[2]?.attributes('tabindex')).toBeUndefined()
   expect(wrapper.findAll('li button')[0]?.attributes('tabindex')).toBe('-1')
 })
+
+test('typing the start of a status goes to it', async () => {
+  const wrapper = mountWithStores(SidebarStatuses)
+  const [first] = wrapper.findAll<HTMLElement>('li button')
+  first?.element.focus()
+
+  await first?.trigger('keydown', { key: 'c' })
+
+  expect(document.activeElement?.querySelector('.truncate')?.textContent).toBe('Completed')
+})

@@ -10,10 +10,12 @@ export interface NativeCall {
  * Plays the native side of the desktop app for the desktop build of the SPA
  * opened in a browser: `api_fetch` is a plain `fetch` (the preview server
  * proxies the API), the session cookie staying the browser's. Every other
- * command answers nothing. Call it before the first `goto`.
+ * command gives its entry of `answers`, or nothing. The files of the
+ * `userfiles` scheme are asked from `/userfiles/`, for a `page.route`. Call
+ * it before the first `goto`.
  */
-export async function playNativeSide(page: Page): Promise<void> {
-  await page.addInitScript(() => {
+export async function playNativeSide(page: Page, answers: Record<string, unknown> = {}): Promise<void> {
+  await page.addInitScript((answers) => {
     type Callback = (message: unknown) => void
     const callbacks = new Map<number, Callback>()
     const requests = new Map<number, AbortController>()
@@ -68,7 +70,8 @@ export async function playNativeSide(page: Page): Promise<void> {
         return nextId++
       },
       unregisterCallback: (id: number) => callbacks.delete(id),
-      convertFileSrc: (path: string) => path,
+      convertFileSrc: (path: string, scheme?: string) =>
+        scheme === 'userfiles' ? `/userfiles/${path}` : path,
       async invoke(command: string, args: unknown): Promise<unknown> {
         if (command === 'api_fetch') return apiFetch(args as Uint8Array)
         if (command === 'api_fetch_cancel') {
@@ -76,11 +79,11 @@ export async function playNativeSide(page: Page): Promise<void> {
           return null
         }
         calls.push({ command, args })
-        return null
+        return answers[command] ?? null
       },
     }
     Object.assign(window, { __TAURI_INTERNALS__: internals, nativeCalls: calls })
-  })
+  }, answers)
 }
 
 /** What the SPA asked of the native side with `command`, since the page loaded. */
