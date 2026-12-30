@@ -40,6 +40,30 @@ async function reopen(page: Page, title: string): Promise<void> {
   await noteList(page).getByRole('button', { name: title }).click()
 }
 
+/** Keys of the snippets kept in the local database for one file. */
+function cachedSnippets(page: Page, fileName: string): Promise<string[]> {
+  return page.evaluate(async (name) => {
+    const found: string[] = []
+    for (const info of await indexedDB.databases()) {
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(info.name ?? '')
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => reject(request.error ?? new Error('indexedDB'))
+      })
+      if (db.objectStoreNames.contains('github_snippets')) {
+        const keys = await new Promise<IDBValidKey[]>((resolve, reject) => {
+          const request = db.transaction('github_snippets').objectStore('github_snippets').getAllKeys()
+          request.onsuccess = () => resolve(request.result)
+          request.onerror = () => reject(request.error ?? new Error('indexedDB'))
+        })
+        found.push(...keys.map(String).filter((key) => key.includes(name)))
+      }
+      db.close()
+    }
+    return found
+  }, fileName)
+}
+
 test('a link to lines of a file on GitHub shows the code, and still does after a reload without GitHub', async ({
   page,
 }) => {
@@ -178,4 +202,57 @@ test('with GitHub snippets turned off, the link stays a link, GitHub is not cont
   await toggle.check()
   await expect(snippet(page).locator('code .line')).toHaveText(fileLines.slice(1, 3))
   expect(asked).toBe(1)
+})
+
+test('typing a range of lines asks GitHub once and keeps one snippet on the device', async ({ page }) => {
+  let asked = 0
+  await page.route(rawGithub, async (route) => {
+    asked += 1
+    await route.fulfill({
+      status: 200,
+      contentType: 'text/plain; charset=utf-8',
+      headers: { 'access-control-allow-origin': '*' },
+      body: `${fileLines.join('\n')}\n`,
+    })
+  })
+
+  await createNote(page, 'Typed range')
+  await panel(page).getByRole('button', { name: 'Side by side' }).click()
+  await content(page).click()
+  await page.keyboard.insertText(`https://github.com/acme/tools/blob/${sha}/src/typed.ts`)
+  await page.keyboard.type('#L10-L20', { delay: 200 })
+
+  await expect(snippet(page).locator('code .line')).toHaveText(fileLines.slice(9, 20))
+  expect(asked).toBe(1)
+  expect(await cachedSnippets(page, 'typed.ts')).toEqual([`acme/tools@${sha}:src/typed.ts#L10-L20`])
+
+  await reopen(page, 'Typed range')
+
+  await expect(snippet(page).locator('code .line')).toHaveText(fileLines.slice(9, 20))
+  expect(asked).toBe(1)
+})
+
+test('a binary file shows a message instead of garbled text', async ({ page }) => {
+  await page.route(rawGithub, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'image/png',
+      headers: { 'access-control-allow-origin': '*' },
+      body: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d, 0x49, 0x48]),
+    })
+  )
+  const link = `https://github.com/acme/tools/blob/${sha}/logo.png#L1`
+
+  await createNote(page, 'Binary snippet')
+  await page.keyboard.insertText(`${link}\n`)
+  await page.keyboard.press('ControlOrMeta+e')
+
+  await expect(snippet(page)).toContainText('Binary file: no lines to show')
+  await expect(snippet(page).getByRole('link', { name: /logo\.png · L1/ })).toHaveAttribute('href', link)
+  await expect(snippet(page).locator('pre')).toHaveCount(0)
+
+  await reopen(page, 'Binary snippet')
+
+  await expect(snippet(page)).toContainText('Binary file: no lines to show')
+  expect(await cachedSnippets(page, 'logo.png')).toEqual([])
 })

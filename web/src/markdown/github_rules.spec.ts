@@ -187,6 +187,7 @@ test('while loading, the link stays visible next to a message', () => {
 test.each([
   ['not_found', 'Not found'],
   ['too_large', 'Too large'],
+  ['binary', 'Binary file'],
   ['network', 'Could not be loaded'],
   ['offline', 'Not available offline'],
 ] as const)('a %s failure keeps the link clickable with its message', (reason, message) => {

@@ -7,6 +7,7 @@ import { flushPromises } from '@vue/test-utils'
 import { loadGithubSnippets, retryGithubSnippets } from '@/markdown/github_snippets'
 import { hasCutHighlights, highlightBlocks } from '@/markdown/highlighter'
 import type { PluginMarkdown } from '@/markdown/renderer'
+import { snippetSettleDelay } from './snippet_requests'
 import { usePreviewHtml } from './usePreviewHtml'
 
 vi.mock('@/markdown/highlighter', () => ({
@@ -289,4 +290,92 @@ test("renders again when a plugin's Markdown rule comes after the first render",
 
   expect(preview?.html.value).toContain('<mark>hello</mark>')
   scope.stop()
+})
+
+const linkTo = (range: string) => `https://github.com/acme/tools/blob/main/a.ts#${range}`
+/** Ranges asked to the network, in order. */
+const askedRanges = () =>
+  vi
+    .mocked(loadGithubSnippets)
+    .mock.calls.filter(([, options]) => options?.network !== false)
+    .flatMap(([links]) => links.map((link) => [link.startLine, link.endLine]))
+
+/** A preview of a note being edited, on fake timers. */
+function editedPreview(first: string) {
+  vi.useFakeTimers()
+  const source = ref(first)
+  const editedNote = ref('n1')
+  const scope = effectScope()
+  scope.run(() => usePreviewHtml(source, labels, { delay: 100, editedNote }))
+  const type = async (text: string, pause = 200) => {
+    source.value = text
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(pause)
+  }
+  const close = () => {
+    scope.stop()
+    vi.useRealTimers()
+  }
+  return { source, editedNote, type, stop: () => scope.stop(), close }
+}
+
+test('typing a range asks the network for the last one only', async () => {
+  const { type, close } = editedPreview('')
+
+  for (const range of ['L1', 'L10', 'L10-L2', 'L10-L20']) await type(linkTo(range))
+  expect(askedRanges()).toEqual([])
+  await vi.advanceTimersByTimeAsync(snippetSettleDelay)
+
+  expect(askedRanges()).toEqual([[10, 20]])
+  close()
+})
+
+test('a typed link is looked for in the local cache at once', async () => {
+  const { type, close } = editedPreview('')
+
+  await type(linkTo('L1'))
+
+  expect(vi.mocked(loadGithubSnippets).mock.calls).toMatchObject([[[{ startLine: 1 }], { network: false }]])
+  close()
+})
+
+test('typing elsewhere does not put off a link, nor make one already asked wait', async () => {
+  const { type, close } = editedPreview(linkTo('L1'))
+  expect(askedRanges()).toEqual([[1, 1]])
+  vi.mocked(loadGithubSnippets).mockClear()
+  const both = `${linkTo('L1')}\n\n${linkTo('L5')}`
+
+  await type(both, 500)
+  expect(askedRanges()).toEqual([[1, 1]])
+  await type(`${both}\n\nmore`, 500)
+
+  expect(askedRanges()).toEqual([
+    [1, 1],
+    [1, 1],
+    [5, 5],
+  ])
+  close()
+})
+
+test('another note opened in the same preview asks at once', async () => {
+  const { source, editedNote, close } = editedPreview('text')
+
+  editedNote.value = 'n2'
+  source.value = linkTo('L3')
+  await nextTick()
+  await vi.advanceTimersByTimeAsync(100)
+
+  expect(askedRanges()).toEqual([[3, 3]])
+  close()
+})
+
+test('a link typed just before the preview closes is not asked', async () => {
+  const { type, stop, close } = editedPreview('')
+  await type(linkTo('L3'))
+
+  stop()
+  await vi.advanceTimersByTimeAsync(2 * snippetSettleDelay)
+
+  expect(askedRanges()).toEqual([])
+  close()
 })

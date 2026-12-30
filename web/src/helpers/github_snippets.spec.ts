@@ -8,7 +8,9 @@ import {
   githubSnippetNeedsLoad,
   githubSnippetRange,
   githubSnippetRetryMs,
+  githubSnippetUseMs,
   isGithubSnippetStale,
+  isGithubSnippetUseOld,
   isImmutableGithubRef,
   maxGithubSnippetLength,
   toGithubSnippetRow,
@@ -38,11 +40,13 @@ test('a link is loaded when unknown, failed a while ago or loaded from an old br
   const loaded = (fetchedAt: string, attemptedAt: number): GithubSnippetMemo => ({
     state: { status: 'loaded', snippet: { code: '', startLine: 1, endLine: 1, truncated: false } },
     fetchedAt,
+    usedAt: fetchedAt,
     attemptedAt,
   })
   const failed = (attemptedAt: number): GithubSnippetMemo => ({
     state: { status: 'failed', reason: 'network' },
     fetchedAt: null,
+    usedAt: null,
     attemptedAt,
   })
   const old = ago(2 * githubSnippetMaxAgeMs)
@@ -55,6 +59,19 @@ test('a link is loaded when unknown, failed a while ago or loaded from an old br
   expect(githubSnippetNeedsLoad(loaded(old, now - 1000), 'main', now)).toBe(false)
   expect(githubSnippetNeedsLoad(loaded(ago(1000), longAgo), 'main', now)).toBe(false)
   expect(githubSnippetNeedsLoad(loaded(old, longAgo), sha, now)).toBe(false)
+})
+
+test('the last use of a snippet is written again after an hour only', () => {
+  expect(isGithubSnippetUseOld(ago(githubSnippetUseMs - 1000), now)).toBe(false)
+  expect(isGithubSnippetUseOld(ago(githubSnippetUseMs + 1000), now)).toBe(true)
+  expect(isGithubSnippetUseOld('', now)).toBe(true)
+})
+
+test('a binary file has no lines to show, even where the range itself looks like text', () => {
+  const link = { startLine: 1, endLine: 1 }
+
+  expect(githubSnippetFromFile('\uFFFDPNG\r\n\0\0\0\rIHDR', link)).toBe('binary')
+  expect(githubSnippetFromFile('%PDF-1.7\nobj\0', link)).toBe('binary')
 })
 
 test('cuts the lines out of a file, or tells why it cannot', () => {
@@ -84,6 +101,7 @@ test('converts between the cut lines and the cached row', () => {
     end_line: maxGithubSnippetLines,
     truncated: true,
     fetched_at: '2026-12-10T12:00:00.000Z',
+    used_at: '2026-12-10T12:00:00.000Z',
   })
   expect(fromGithubSnippetRow(row)).toEqual(snippet)
 })

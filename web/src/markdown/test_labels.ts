@@ -8,6 +8,7 @@ export const githubSnippetTestLabels: GithubSnippetLabels = {
   errors: {
     not_found: 'Not found',
     too_large: 'Too large',
+    binary: 'Binary file',
     network: 'Could not be loaded',
     offline: 'Not available offline',
   },

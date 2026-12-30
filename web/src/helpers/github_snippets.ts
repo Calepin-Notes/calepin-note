@@ -13,7 +13,7 @@ import type { GithubSnippetRow } from '@/db/database'
  */
 
 /** Why the code of a link could not be shown. */
-export type GithubSnippetFailure = 'not_found' | 'too_large' | 'network' | 'offline'
+export type GithubSnippetFailure = 'not_found' | 'too_large' | 'binary' | 'network' | 'offline'
 
 /** What the preview knows about the code behind a link. */
 export type GithubSnippetState =
@@ -27,6 +27,8 @@ export const maxGithubSnippetLength = 100_000
 export const githubSnippetMaxAgeMs = 24 * 60 * 60 * 1000
 /** A failed or refreshed link is not tried again before this long (or the network coming back). */
 export const githubSnippetRetryMs = 5 * 60 * 1000
+/** The last use of a cached snippet is written at most this often: a render must not write each time. */
+export const githubSnippetUseMs = 60 * 60 * 1000
 
 const commitSha = /^[0-9a-f]{40}$/i
 
@@ -42,11 +44,19 @@ export function isGithubSnippetStale(ref: string, fetchedAt: string, now: number
   return Number.isNaN(fetched) || now - fetched > githubSnippetMaxAgeMs
 }
 
+/** Whether the last use written for a cached snippet is old enough to be written again. */
+export function isGithubSnippetUseOld(usedAt: string, now: number): boolean {
+  const used = Date.parse(usedAt)
+  return Number.isNaN(used) || now - used > githubSnippetUseMs
+}
+
 /** What the session remembers of a link: its state and when the network was last asked. */
 export interface GithubSnippetMemo {
   state: Exclude<GithubSnippetState, { status: 'pending' }>
   /** `fetched_at` of the cached row, for a loaded snippet. */
   fetchedAt: string | null
+  /** `used_at` of the cached row, for a loaded snippet. */
+  usedAt: string | null
   attemptedAt: number
 }
 
@@ -65,16 +75,23 @@ export function githubSnippetNeedsLoad(
   return isGithubSnippetStale(ref, memo.fetchedAt ?? '', now)
 }
 
+/** Like Git, takes a file holding a NUL character for a binary one: it has no lines to show. */
+function isBinary(content: string): boolean {
+  return content.includes('\0')
+}
+
 /** The lines of a link cut out of its file, or why they cannot be shown. */
 export function githubSnippetFromFile(
   content: string,
   link: Pick<GithubPermalink, 'startLine' | 'endLine'>
 ): GithubSnippetLines | GithubSnippetFailure {
+  if (isBinary(content)) return 'binary'
   const snippet = extractGithubSnippet(content, link)
   if (!snippet) return 'not_found'
   return snippet.code.length > maxGithubSnippetLength ? 'too_large' : snippet
 }
 
+/** The row of a snippet just fetched, which counts as a use. */
 export function toGithubSnippetRow(
   link: GithubPermalink,
   snippet: GithubSnippetLines,
@@ -87,6 +104,7 @@ export function toGithubSnippetRow(
     end_line: snippet.endLine,
     truncated: snippet.truncated,
     fetched_at: fetchedAt,
+    used_at: fetchedAt,
   }
 }
 

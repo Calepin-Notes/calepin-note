@@ -148,6 +148,7 @@
         "open": "Ouvrir sur GitHub",
         "notFound": "Fichier ou lignes introuvables (dépôts publics uniquement)",
         "tooLarge": "Trop volumineux pour être affiché ici",
+        "binary": "Fichier binaire : pas de lignes à afficher",
         "network": "Le code n’a pas pu être chargé",
         "offline": "Indisponible hors ligne"
       }
