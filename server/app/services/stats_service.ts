@@ -24,19 +24,21 @@ const mayCountChecks = `note_revisions.author_kind = ? AND ${mayHoldCheckedTask}
 
 /**
  * Body of the revision written just before the outer one, for the same
- * note, whoever wrote it: a task checked by an agent is then already
- * checked in the predecessor of the user's next revision, and is not
- * counted for the user. Correlated on the owner of the outer row, which the owner scope
- * restricts: the predecessor always belongs to the same user. No user input
- * enters this SQL.
+ * note. By revision number, not by date: when a clock stepped back, dates
+ * would pair the wrong revisions and count a task twice. Whoever wrote it
+ * matters not: a task checked by an agent is then already checked in the
+ * predecessor of the user's next revision, and is not counted for the user.
+ * Correlated on the owner of the outer row, which the owner scope restricts:
+ * the predecessor always belongs to the same user. No user input enters this
+ * SQL.
  */
 const previousBody = `
   SELECT previous.body
   FROM note_revisions AS previous
   WHERE previous.note_id = note_revisions.note_id
     AND previous.user_id = note_revisions.user_id
-    AND (previous.created_at, previous.id) < (note_revisions.created_at, note_revisions.id)
-  ORDER BY previous.created_at DESC, previous.id DESC
+    AND previous.revision < note_revisions.revision
+  ORDER BY previous.revision DESC
   LIMIT 1`
 
 /**
@@ -53,12 +55,13 @@ export default class StatsService {
    *   future is brought back to a few minutes before now.
    * - At most `pageSize` revisions are scanned per call, in
    *   `(created_at, id)` order. `next_since` is the instant of the last one
-   *   scanned (the lower bound when none was): the client sends it back
-   *   unchanged while `has_more` is true, and again later to catch up.
-   * - Because `since` is inclusive, the revisions written at `next_since`
-   *   are answered again: the client must store checks by `id`. Nothing is
-   *   skipped at a page boundary that falls between two revisions of the
-   *   same instant.
+   *   scanned while `has_more` is true, `clockMargin` before it on the last
+   *   page (the lower bound when none was scanned): the client sends it back
+   *   unchanged to go on, and again later to catch up.
+   * - The revisions stamped from `next_since` on are answered again, so
+   *   that one stamped too early by a clock that stepped back is still
+   *   found: the client must store checks by `id`. Nothing is skipped at a
+   *   page boundary that falls between two revisions of the same instant.
    * - Only revisions written by the user in the apps (`author_kind` of
    *   `appRevisionAuthor`) yield an event: what an MCP agent checks is never
    *   counted, neither then nor in the user's next revision, which is

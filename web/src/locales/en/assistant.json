@@ -39,7 +39,8 @@
       "provider": "The AI provider returned an error.",
       "unconfirmed": "The address of the AI service was changed on another device. Confirm it in the settings before using it here.",
       "detail": "{message} ({detail})",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "retry": "Try again"
     },
     "settings": {
       "title": "AI assistant",
@@ -62,6 +63,15 @@
       },
       "model": "Model",
       "modelHint": "Identifier of the model, as your provider names it.",
+      "check": {
+        "showModels": "Show the models",
+        "testKey": "Test the key",
+        "modelList": "Models of the provider",
+        "choose": "Choose a model",
+        "models": "The provider lists no model: type its identifier. | {count} model available. | {count} models available.",
+        "keyWorks": "The key works.",
+        "answered": "The service answered. Some services answer without checking the key."
+      },
       "baseUrl": "API address",
       "baseUrlHint": "Any service in the OpenAI format. Address up to /v1, for example https://api.example.com/v1. It is saved on your account: never put a key in it.",
       "confirmAddress": {

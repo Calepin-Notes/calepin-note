@@ -9,6 +9,7 @@ import {
   assistantEnabledExtension,
   assistantSession,
   dismissAssistant,
+  failAssistantProposal,
   finishAssistantProposal,
   openAssistant,
   startAssistantProposal,
@@ -241,4 +242,31 @@ test('the reply of an earlier session does not leak into a new one', () => {
 
   expect(second).not.toBe(first)
   expect(assistantSession(target.state)).toMatchObject({ id: second, text: '' })
+})
+
+test('a failure drops the proposal and keeps the passage marked, until Escape', () => {
+  const target = editorOn('one two three', 'two')
+  openAssistant(target)
+  const id = assistantSession(target.state)?.id ?? -1
+  startAssistantProposal(target, id)
+  appendAssistantProposal(target, id, 'TW')
+
+  failAssistantProposal(target, id)
+
+  expect(assistantSession(target.state)).toMatchObject({ id, phase: 'failed', from: 4, to: 7, text: '' })
+  expect(target.dom.querySelector('.cm-assistant-target')?.textContent).toBe('two')
+  expect(target.dom.querySelector('.cm-assistant-ghost')).toBeNull()
+  dismissAssistant(target)
+  expect(assistantSession(target.state)).toBeNull()
+})
+
+test('the failure of an earlier session leaves a new one alone', () => {
+  const target = editorOn('one two three', 'two')
+  openAssistant(target)
+  const first = assistantSession(target.state)?.id ?? -1
+  openAssistant(target)
+
+  failAssistantProposal(target, first)
+
+  expect(assistantSession(target.state)?.phase).toBe('prompt')
 })

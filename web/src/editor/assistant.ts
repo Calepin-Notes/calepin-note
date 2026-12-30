@@ -17,11 +17,12 @@ import { editorLabelsFacet } from './facets'
  * Inline AI assistant inside the editor (SPEC §8.7). A session follows one
  * selected passage: first the prompt (drawn by the app next to it), then the
  * proposal, written as ghost text after the passage while it streams in.
- * Tab replaces the passage with the proposal, Escape drops the session. The
+ * Tab replaces the passage with the proposal, Escape drops the session. A
+ * request that failed keeps its passage, so it can be sent again. The
  * call to the provider is made by the app (`useAssistant`): this extension
  * only holds the state, draws it and handles the keys.
  */
-export type AssistantPhase = 'prompt' | 'loading' | 'ready'
+export type AssistantPhase = 'prompt' | 'loading' | 'ready' | 'failed'
 
 export interface AssistantSession {
   id: number
@@ -42,6 +43,7 @@ const openSession = StateEffect.define<AssistantSession>()
 const startProposal = StateEffect.define<number>()
 const appendProposal = StateEffect.define<{ id: number; text: string }>()
 const finishProposal = StateEffect.define<{ id: number; text: string }>()
+const failProposal = StateEffect.define<number>()
 const closeSession = StateEffect.define<null>()
 
 type Session = AssistantSession | null
@@ -57,6 +59,7 @@ function applyEffect(session: Session, effect: StateEffect<unknown>): Session {
     return { ...session, text: session.text + effect.value.text }
   if (effect.is(finishProposal) && effect.value.id === session.id && ownsProposal)
     return { ...session, phase: 'ready', text: effect.value.text }
+  if (effect.is(failProposal) && effect.value === session.id) return { ...session, phase: 'failed', text: '' }
   return session
 }
 
@@ -102,7 +105,9 @@ const replacedMark = Decoration.mark({ class: 'cm-assistant-replaced' })
 
 function decorationsOf(state: EditorState, session: Session): DecorationSet {
   if (!session) return Decoration.none
-  if (session.phase === 'prompt') return Decoration.set([targetMark.range(session.from, session.to)])
+  if (session.phase === 'prompt' || session.phase === 'failed') {
+    return Decoration.set([targetMark.range(session.from, session.to)])
+  }
   const loading = state.facet(editorLabelsFacet)?.assistant.loading ?? ''
   const pending = session.phase === 'loading'
   const ghost = Decoration.widget({
@@ -147,6 +152,11 @@ export const openAssistant: StateCommand = ({ state, dispatch }) => {
 /** The request left: the ghost text shows that the proposal is being written. */
 export function startAssistantProposal(view: EditorView, id: number): void {
   view.dispatch({ effects: startProposal.of(id) })
+}
+
+/** The request failed: what came of the proposal goes, the passage stays marked for another try. */
+export function failAssistantProposal(view: EditorView, id: number): void {
+  view.dispatch({ effects: failProposal.of(id) })
 }
 
 /** A piece of the reply arrived (ignored once the session is gone). */

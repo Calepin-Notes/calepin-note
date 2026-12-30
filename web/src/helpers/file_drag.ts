@@ -4,12 +4,26 @@ export function carriesFiles(event: DragEvent): boolean {
 }
 
 /**
+ * Whether a drag without files may hold some the browser hides: WebKitGTK
+ * (the desktop app on Linux) only says there is a list of addresses, which
+ * may be web links as well. Those are told apart on the drop.
+ */
+export function mayHideFiles(event: DragEvent): boolean {
+  return !carriesFiles(event) && (event.dataTransfer?.types.includes('text/uri-list') ?? false)
+}
+
+/** Whether a drop holds files the browser hides: a list of addresses it gives empty. */
+export function dropsHiddenFiles(event: DragEvent): boolean {
+  return mayHideFiles(event) && event.dataTransfer?.getData('text/uri-list') === ''
+}
+
+/**
  * Whether the browser would leave the app to open what is dropped: files,
  * and links, the shape in which WebKitGTK (the desktop app on Linux) gives
  * the page a file of the computer.
  */
 function opensOnDrop(event: DragEvent): boolean {
-  return carriesFiles(event) || (event.dataTransfer?.types.includes('text/uri-list') ?? false)
+  return carriesFiles(event) || mayHideFiles(event)
 }
 
 function isEditable(target: EventTarget | null): boolean {

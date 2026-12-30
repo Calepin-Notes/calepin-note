@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
   AssistantError,
+  failureOf,
   assistantErrorKey,
   openaiErrorMessage,
   openaiFailure,
@@ -74,11 +75,11 @@ describe('openaiStreamEvent', () => {
   test('reads the text of the first choice', () => {
     const data = JSON.stringify({ choices: [{ delta: { content: 'Hello' }, finish_reason: null }] })
 
-    expect(openaiStreamEvent(data)).toEqual({ text: 'Hello', failure: null })
+    expect(openaiStreamEvent(data)).toEqual({ text: 'Hello', refusal: '', failure: null })
   })
 
   test('carries nothing for the end marker, a role-only delta or an unknown payload', () => {
-    const nothing = { text: '', failure: null }
+    const nothing = { text: '', refusal: '', failure: null }
 
     expect(openaiStreamEvent('[DONE]')).toEqual(nothing)
     expect(openaiStreamEvent(JSON.stringify({ choices: [{ delta: { role: 'assistant' } }] }))).toEqual(
@@ -86,6 +87,12 @@ describe('openaiStreamEvent', () => {
     )
     expect(openaiStreamEvent(JSON.stringify({ choices: [] }))).toEqual(nothing)
     expect(openaiStreamEvent(JSON.stringify({ usage: {} }))).toEqual(nothing)
+  })
+
+  test('carries the words of a refusal apart from the text', () => {
+    const data = JSON.stringify({ choices: [{ delta: { refusal: 'I cannot' }, finish_reason: null }] })
+
+    expect(openaiStreamEvent(data)).toEqual({ text: '', refusal: 'I cannot', failure: null })
   })
 
   test('ends normally on a stop', () => {
@@ -108,6 +115,16 @@ describe('openaiStreamEvent', () => {
 
     expect(failure?.code).toBe('provider')
     expect(failure?.detail).toBe('overloaded')
+  })
+})
+
+describe('failureOf', () => {
+  test('keeps the code and the detail of an assistant error', () => {
+    expect(failureOf(new AssistantError('refused', 'No.'))).toEqual({ code: 'refused', detail: 'No.' })
+  })
+
+  test('shows any other error as a provider error, without its text', () => {
+    expect(failureOf(new TypeError('x is undefined'))).toEqual({ code: 'provider', detail: '' })
   })
 })
 

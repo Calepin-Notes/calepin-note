@@ -300,12 +300,16 @@ export function assistantKey(settings: AssistantSettings, keys: AssistantKeys): 
 }
 
 /**
- * Whether the assistant can be offered: switched on, with a model, and with
- * what its provider needs: a key where one is required, a valid address for
- * a `custom` API (whose key is optional: a local model has none).
+ * Whether the chosen provider has what a call needs: a key where one is
+ * required, a valid address for a `custom` API (whose key is optional: a
+ * local model has none).
  */
-export function assistantReady(settings: AssistantSettings, keys: AssistantKeys): boolean {
-  if (!settings.enabled || assistantModel(settings) === '') return false
+export function providerCallable(settings: AssistantSettings, keys: AssistantKeys): boolean {
   if (providerProfiles[settings.provider].keyRequired && assistantKey(settings, keys) === '') return false
   return settings.provider !== 'custom' || endpointError(settings.customBaseUrl) === null
+}
+
+/** Whether the assistant can be offered: switched on, with a model and a provider it can call. */
+export function assistantReady(settings: AssistantSettings, keys: AssistantKeys): boolean {
+  return settings.enabled && assistantModel(settings) !== '' && providerCallable(settings, keys)
 }

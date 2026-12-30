@@ -2,7 +2,7 @@ import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import { activityHistoryDays } from '@calepin/shared'
 import {
-  futureSinceMargin,
+  clockMargin,
   revisionTaskChecks,
   taskChecksLowerBound,
   taskChecksPage,
@@ -46,7 +46,7 @@ test.group('helpers / task_checks / lower bound', () => {
   })
 
   test('brings a future since back to a margin before now', ({ assert }) => {
-    const expected = now.minus(futureSinceMargin).toMillis()
+    const expected = now.minus(clockMargin).toMillis()
 
     assert.equal(taskChecksLowerBound(now.plus({ milliseconds: 1 }), now).toMillis(), expected)
     assert.equal(taskChecksLowerBound(now.plus({ days: 1 }), now).toMillis(), expected)
@@ -94,7 +94,7 @@ test.group('helpers / task_checks / page', () => {
         { id: 'a', at: first.toISO()!, count: 2 },
         { id: 'c', at: last.toISO()!, count: 1 },
       ],
-      next_since: last.toISO()!,
+      next_since: last.minus(clockMargin).toISO()!,
       has_more: false,
     })
   })
@@ -105,17 +105,17 @@ test.group('helpers / task_checks / page', () => {
     assert.deepEqual(page, { checks: [], next_since: floor.toISO()!, has_more: false })
   })
 
-  test('moves the cursor to the last revision even when it checked nothing', ({ assert }) => {
+  test('sets the cursor from the last revision even when it checked nothing', ({ assert }) => {
     const last = now.minus({ hours: 1 })
     const rows = [scanned('a', now.minus({ hours: 2 })), { ...scanned('b', last), body: null }]
 
     const page = taskChecksPage(rows, { lowerBound: floor, pageSize: 10 })
 
-    assert.equal(page.next_since, last.toISO()!)
+    assert.equal(page.next_since, last.minus(clockMargin).toISO()!)
     assert.lengthOf(page.checks, 1)
   })
 
-  test('cuts at the page size and reports more', ({ assert }) => {
+  test('cuts at the page size, the cursor exactly on the last revision', ({ assert }) => {
     const second = now.minus({ hours: 2 })
     const rows = [
       scanned('a', now.minus({ hours: 3 })),
@@ -139,7 +139,7 @@ test.group('helpers / task_checks / page', () => {
     const page = taskChecksPage([scanned('a', at)], { lowerBound: floor, pageSize: 10 })
 
     assert.equal(page.checks[0]?.at, '2026-06-01T08:00:00.250Z')
-    assert.equal(page.next_since, '2026-06-01T08:00:00.250Z')
+    assert.equal(page.next_since, '2026-06-01T07:55:00.250Z')
   })
 
   test('steps past an instant that fills a whole page, so the cursor advances', ({ assert }) => {
@@ -152,7 +152,7 @@ test.group('helpers / task_checks / page', () => {
     assert.isTrue(page.has_more)
   })
 
-  test('keeps the instant of a full last page as cursor when nothing is left', ({ assert }) => {
+  test('brings the cursor back by the margin after a full last page', ({ assert }) => {
     const at = now.minus({ hours: 1 })
 
     const page = taskChecksPage([scanned('a', at), scanned('b', at)], {
@@ -160,7 +160,7 @@ test.group('helpers / task_checks / page', () => {
       pageSize: 2,
     })
 
-    assert.equal(page.next_since, at.toISO()!)
+    assert.equal(page.next_since, at.minus(clockMargin).toISO()!)
     assert.isFalse(page.has_more)
   })
 })

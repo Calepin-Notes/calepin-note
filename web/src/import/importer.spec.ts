@@ -1,5 +1,5 @@
 import { strToU8, zipSync } from 'fflate'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import apple from './fixtures/apple_note.html?raw'
 import { collectSources, parseSource } from './importer'
 
@@ -74,6 +74,27 @@ test('gives each note file the images picked with it', async () => {
   expect([...(pie?.images.keys() ?? [])]).toEqual(['home/pie.png'])
   const map = await trip?.images.get('export/travel/map.png')?.file()
   expect([map?.name, map?.type, await map?.text()]).toEqual(['Map.PNG', 'image/png', 'PICKED'])
+})
+
+test('reads files the desktop app hands over, images included, only when needed', async () => {
+  const handed = (path: string, content: string) => ({
+    path,
+    stripRoot: true,
+    file: {
+      size: content.length,
+      lastModified: 0,
+      arrayBuffer: vi.fn(async () => new TextEncoder().encode(content).buffer),
+    },
+  })
+  const note = handed('Vault/Trip.md', '![](map.png)')
+  const map = handed('Vault/map.png', 'MAP')
+
+  const { sources } = await collectSources([note, map])
+
+  expect(note.file.arrayBuffer).not.toHaveBeenCalled()
+  expect(sources).toMatchObject([{ path: 'Vault/Trip.md', folders: [] }])
+  const image = await sources[0]?.images.get('vault/map.png')?.file()
+  expect([image?.name, image?.type, await image?.text()]).toEqual(['map.png', 'image/png', 'MAP'])
 })
 
 test('keeps the data of the inline images of an HTML file', async () => {

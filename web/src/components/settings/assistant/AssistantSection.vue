@@ -19,6 +19,7 @@ import BaseTextField from '@/components/base/BaseTextField.vue'
 import BaseToggle from '@/components/base/BaseToggle.vue'
 import BaseSection from '@/components/base/BaseSection.vue'
 import AssistantPrompts from './AssistantPrompts.vue'
+import AssistantProviderCheck from './AssistantProviderCheck.vue'
 
 /**
  * « Assistant IA » (SPEC §8.7, §9): the master switch and the user's key,
@@ -105,14 +106,6 @@ const status = computed(() => {
           {{ t(desktop ? 'assistant.settings.localHintDesktop' : 'assistant.settings.localHint') }}
         </p>
         <BaseTextField
-          :key="`model-${provider}`"
-          :model-value="assistant.settings.models[provider]"
-          :label="t('assistant.settings.model')"
-          :hint="t('assistant.settings.modelHint')"
-          :maxlength="assistantFieldLimits.model"
-          @update:model-value="assistant.setModel(provider, $event)"
-        />
-        <BaseTextField
           v-if="!isLocal"
           :key="`key-${provider}`"
           :model-value="assistant.keys[provider]"
@@ -123,6 +116,15 @@ const status = computed(() => {
           :maxlength="assistantFieldLimits.key"
           @update:model-value="assistant.setKey(provider, $event)"
         />
+        <BaseTextField
+          :key="`model-${provider}`"
+          :model-value="assistant.settings.models[provider]"
+          :label="t('assistant.settings.model')"
+          :hint="t('assistant.settings.modelHint')"
+          :maxlength="assistantFieldLimits.model"
+          @update:model-value="assistant.setModel(provider, $event)"
+        />
+        <AssistantProviderCheck :has-key-field="!isLocal" />
       </template>
       <p role="status" class="text-sm text-ink-soft" data-testid="assistant-status" :data-status="status">
         {{ t(`assistant.settings.status.${status}`) }}
