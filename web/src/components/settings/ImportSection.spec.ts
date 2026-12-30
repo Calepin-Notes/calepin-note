@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { nextTick } from 'vue'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
+import { dragEvent, fileTransfer } from '@/test/file_drag'
 import { eventually } from '@/test/library'
 import { useLocalDatabase } from '@/db/session'
 import * as files from '@/helpers/import_files'
@@ -155,4 +157,32 @@ test('opens the Apple Notes guide on a Mac and picks the exported folder from it
 
   expect(clicked).toHaveBeenCalledOnce()
   expect(wrapper.find('[data-testid="apple-notes-guide"]').exists()).toBe(false)
+})
+
+test('imports a dropped folder like one picked, with the same report', async () => {
+  const wrapper = mountWithStores(ImportSection)
+  const tree = {
+    Vault: { Work: { 'memo.md': new File(['Text'], 'memo.md') }, 'data.csv': new File(['1'], 'data.csv') },
+  }
+
+  wrapper.get('[data-testid="import-drop-zone"]').element.dispatchEvent(dragEvent('drop', fileTransfer(tree)))
+
+  await eventually(() =>
+    expect(wrapper.get('[data-testid="import-report-notes"]').text()).toBe('1 note imported')
+  )
+  expect(useImportsStore().report?.skipped).toEqual([{ path: 'Vault/data.csv', reason: 'unsupported' }])
+  const names = (await useLocalDatabase().notebooks.toArray()).map((notebook) => notebook.name)
+  expect(names).toContain('Work')
+  expect(names).not.toContain('Vault')
+})
+
+test('says that files can be dropped, and when to let go', async () => {
+  const wrapper = mountWithStores(ImportSection)
+  const zone = wrapper.get('[data-testid="import-drop-zone"]')
+  expect(zone.text()).toContain('Or drop files, folders or a .zip archive here.')
+
+  zone.element.dispatchEvent(dragEvent('dragover', fileTransfer({})))
+  await nextTick()
+
+  expect(zone.text()).toContain('Drop to import.')
 })

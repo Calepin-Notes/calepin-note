@@ -6,6 +6,8 @@ import { importAccept, supportsFolderPicker } from '@/helpers/import_files'
 import { isMacComputer } from '@/helpers/key_display'
 import { notebookPathLabels } from '@/helpers/notebook_tree'
 import { useImport } from '@/composables/useImport'
+import { useImportDrop } from '@/composables/useImportDrop'
+import { useScreen } from '@/composables/useScreen'
 import { useImportsStore } from '@/stores/imports'
 import { useNotebooksStore } from '@/stores/notebooks'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -54,6 +56,13 @@ async function onPick(event: Event): Promise<void> {
   if (files.length > 0) await importFiles(files, target.value || null)
 }
 
+/** Files and folders dropped on the buttons that choose them. */
+const { coarsePointer } = useScreen()
+const { over, onDragOver, onDragLeave, onDrop } = useImportDrop({
+  busy: () => imports.busy,
+  take: (items) => void importFiles(items, target.value || null),
+})
+
 /** The same files picked again: their images go to the notes already imported. */
 async function onPickAgain(event: Event): Promise<void> {
   const files = takeFiles(event)
@@ -76,31 +85,45 @@ function pickExportedFolder(): void {
         :options="targets"
         :disabled="imports.busy"
       />
-      <div class="flex flex-wrap gap-2">
-        <BaseButton :loading="imports.busy" data-testid="import-files" @click="filesInput?.click()">
-          <Upload class="size-4" aria-hidden="true" />
-          {{ imports.busy ? t('import.busy') : t('import.files') }}
-        </BaseButton>
-        <BaseButton
-          v-if="canPickFolder"
-          variant="secondary"
-          :disabled="imports.busy"
-          data-testid="import-folder"
-          @click="folderInput?.click()"
-        >
-          <FolderUp class="size-4" aria-hidden="true" />
-          {{ t('import.folder') }}
-        </BaseButton>
-        <BaseButton
-          v-if="onMac"
-          variant="secondary"
-          :disabled="imports.busy"
-          data-testid="import-apple-notes"
-          @click="guideOpen = true"
-        >
-          <NotebookPen class="size-4" aria-hidden="true" />
-          {{ t('import.appleNotes.open') }}
-        </BaseButton>
+      <!-- The buttons do the same from the keyboard; a finger drags no file here. -->
+      <div
+        class="flex w-full flex-col items-start gap-3 rounded-card border border-dashed p-4"
+        :class="over ? 'border-ink bg-hover' : 'border-control'"
+        data-testid="import-drop-zone"
+        @dragenter="onDragOver"
+        @dragover="onDragOver"
+        @dragleave="onDragLeave"
+        @drop="onDrop"
+      >
+        <div class="flex flex-wrap gap-2">
+          <BaseButton :loading="imports.busy" data-testid="import-files" @click="filesInput?.click()">
+            <Upload class="size-4" aria-hidden="true" />
+            {{ imports.busy ? t('import.busy') : t('import.files') }}
+          </BaseButton>
+          <BaseButton
+            v-if="canPickFolder"
+            variant="secondary"
+            :disabled="imports.busy"
+            data-testid="import-folder"
+            @click="folderInput?.click()"
+          >
+            <FolderUp class="size-4" aria-hidden="true" />
+            {{ t('import.folder') }}
+          </BaseButton>
+          <BaseButton
+            v-if="onMac"
+            variant="secondary"
+            :disabled="imports.busy"
+            data-testid="import-apple-notes"
+            @click="guideOpen = true"
+          >
+            <NotebookPen class="size-4" aria-hidden="true" />
+            {{ t('import.appleNotes.open') }}
+          </BaseButton>
+        </div>
+        <p v-if="!coarsePointer" class="max-w-prose text-sm text-ink-soft">
+          {{ over ? t('import.drop.over') : t('import.drop.hint') }}
+        </p>
       </div>
       <AppleNotesGuide v-if="onMac" v-model:open="guideOpen" @pick-folder="pickExportedFolder" />
       <input

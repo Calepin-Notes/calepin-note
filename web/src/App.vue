@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onScopeDispose, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
+import { guardFileDrops } from '@/helpers/file_drag'
 import { opensOnNotes } from '@/helpers/startup'
 import StartupScreen from '@/components/app/StartupScreen.vue'
 import NoticeStack from '@/components/app/NoticeStack.vue'
@@ -15,6 +16,7 @@ onScopeDispose(
     failed.value = starting.value
   })
 )
+onScopeDispose(guardFileDrops(window))
 const columns = opensOnNotes(window.location.pathname, localStorage)
 </script>
 

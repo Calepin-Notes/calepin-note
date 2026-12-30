@@ -68,6 +68,10 @@ test('names the app, its window and its bundle from the brand file', () => {
   assert.equal(built.app.windows[0].title, brand.name)
 })
 
+test('leaves the files dropped on the window to the page', () => {
+  assert.equal(config().app.windows[0].dragDropEnabled, false)
+})
+
 test('lets the main window reach its server only, open web links, translate the tray menu, open note windows, take note links, run the local server, keep the assistant keys, call the AI provider, go full screen and load the user files and plugins', () => {
   const capability = mainCapability()
 

@@ -1,5 +1,5 @@
 import { nowIso } from '@/helpers/clock'
-import type { SkippedFile } from '@/helpers/import_files'
+import type { ImportInput, SkippedFile } from '@/helpers/import_files'
 import { imageMarkerNames } from '@/helpers/import_images'
 import type { ImportedNote } from '@/helpers/import_note'
 import { findImportedNotes, findMovedNote } from '@/helpers/import_plan'
@@ -69,14 +69,18 @@ export function useImport() {
   }
 
   /**
-   * Imports the picked files under `targetId` (`null`: the top level).
+   * Imports the picked files under `targetId` (`null`: the top level). Dropped
+   * folders may still be read (a promise): the import counts as running.
    * Ignored while another import runs. A failure keeps the batches already
    * written and is reported, never thrown.
    */
-  async function importFiles(files: readonly File[], targetId: string | null): Promise<void> {
+  async function importFiles(
+    files: readonly ImportInput[] | Promise<readonly ImportInput[]>,
+    targetId: string | null
+  ): Promise<void> {
     if (!imports.begin()) return
     await run(async () => {
-      const { sources, skipped } = await collectSources(files)
+      const { sources, skipped } = await collectSources(await files)
       imports.expect(sources.length, skipped)
       for (const batch of batches(sources, importBatchSize)) await importBatch(batch, targetId)
     })

@@ -340,6 +340,10 @@ export function buildTauriConfig(
           height: 800,
           minWidth: 360,
           minHeight: 480,
+          // Tauri takes the drops of the window for itself unless told not
+          // to: the page would never see the folders dropped on the import
+          // (issue #77), and on Windows no drag at all, even inside the app.
+          dragDropEnabled: false,
         },
       ],
       security: {

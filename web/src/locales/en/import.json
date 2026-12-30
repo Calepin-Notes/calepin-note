@@ -4,6 +4,10 @@
     "description": "Import Markdown or HTML files. Sub-folders become nested notebooks. Everything happens on this device, even offline.",
     "files": "Choose files",
     "folder": "Choose a folder",
+    "drop": {
+      "hint": "Or drop files, folders or a .zip archive here.",
+      "over": "Drop to import."
+    },
     "formats": ".md and .html files, or a .zip archive (for example an “Export everything”).",
     "imagesNote": "Images stored with the notes (same folder or same archive) and embedded images become attachments. An image that is missing or refused leaves a marker at its place in the note.",
     "target": {

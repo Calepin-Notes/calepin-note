@@ -1,4 +1,11 @@
-import { classifyImportFile, folderNames, type NoteFileKind, type SkippedFile } from '@/helpers/import_files'
+import {
+  classifyImportFile,
+  folderNames,
+  type DroppedFile,
+  type ImportInput,
+  type NoteFileKind,
+  type SkippedFile,
+} from '@/helpers/import_files'
 import { buildImageIndex, namedImageFile, type ImageIndex, type IndexedImage } from '@/helpers/import_images'
 import { importedNote, markdownDraft, type ImportedNote, type NoteDraft } from '@/helpers/import_note'
 import { decodeText } from '@/helpers/import_text'
@@ -37,13 +44,13 @@ interface PickedFile {
 }
 
 /** Path of a picked file: relative to the picked folder when there is one. */
-function pickedPath(file: File): { path: string; fromFolder: boolean } {
+function pickedFile(file: File): DroppedFile {
   const relative = file.webkitRelativePath
-  return relative ? { path: relative, fromFolder: true } : { path: file.name, fromFolder: false }
+  return { file, path: relative || file.name, stripRoot: relative !== '' }
 }
 
 /** Notes of an archive find their images in the archive, by their paths in it. */
-async function archiveSources(file: File): Promise<PickedFile> {
+async function archiveSources(file: File, path: string): Promise<PickedFile> {
   try {
     const unzipped = await unzipNoteFiles(new Uint8Array(await file.arrayBuffer()))
     const images = buildImageIndex(unzipped.images)
@@ -56,25 +63,26 @@ async function archiveSources(file: File): Promise<PickedFile> {
     }))
     return { sources, skipped: unzipped.skipped, images: [] }
   } catch {
-    return { sources: [], skipped: [{ path: file.name, reason: 'unreadable' }], images: [] }
+    return { sources: [], skipped: [{ path, reason: 'unreadable' }], images: [] }
   }
 }
 
-async function fileSources(file: File): Promise<PickedFile> {
-  const { path, fromFolder } = pickedPath(file)
+async function fileSources(input: ImportInput): Promise<PickedFile> {
+  if ('reason' in input) return { sources: [], skipped: [input], images: [] }
+  const { file, path, stripRoot } = input instanceof File ? pickedFile(input) : input
   const kind = classifyImportFile(path, file.size)
   if (kind === 'ignored') return { sources: [], skipped: [], images: [] }
   if (kind === 'image') {
     const image = { path, size: file.size, file: async () => namedImageFile(file, path) }
     return { sources: [], skipped: [], images: [image] }
   }
-  if (kind === 'zip') return archiveSources(file)
+  if (kind === 'zip') return archiveSources(file, path)
   if (kind !== 'markdown' && kind !== 'html') {
     return { sources: [], skipped: [{ path, reason: kind }], images: [] }
   }
   const source = {
     path,
-    folders: folderNames(path, { stripRoot: fromFolder }),
+    folders: folderNames(path, { stripRoot }),
     kind,
     modified: file.lastModified || undefined,
     read: async () => new Uint8Array(await file.arrayBuffer()),
@@ -83,10 +91,10 @@ async function fileSources(file: File): Promise<PickedFile> {
 }
 
 /**
- * Lists what the picked files hold, archives opened, in the order given.
+ * Lists what the picked or dropped files hold, archives opened, in the order given.
  * Image files are not sources: each note file knows those picked with it.
  */
-export async function collectSources(files: readonly File[]): Promise<CollectedSources> {
+export async function collectSources(files: readonly ImportInput[]): Promise<CollectedSources> {
   const collected = await Promise.all(files.map(fileSources))
   const picked = buildImageIndex(collected.flatMap((item) => item.images))
   return {
