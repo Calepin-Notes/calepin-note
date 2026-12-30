@@ -39,7 +39,8 @@
       "provider": "Le fournisseur d'IA a renvoyé une erreur.",
       "unconfirmed": "L'adresse du service d'IA a été changée sur un autre appareil. Confirmez-la dans les réglages avant de l'utiliser ici.",
       "detail": "{message} ({detail})",
-      "dismiss": "Fermer"
+      "dismiss": "Fermer",
+      "retry": "Réessayer"
     },
     "settings": {
       "title": "Assistant IA",
@@ -62,6 +63,15 @@
       },
       "model": "Modèle",
       "modelHint": "Identifiant du modèle, tel que votre fournisseur le nomme.",
+      "check": {
+        "showModels": "Afficher les modèles",
+        "testKey": "Tester la clé",
+        "modelList": "Modèles du fournisseur",
+        "choose": "Choisir un modèle",
+        "models": "Le fournisseur ne liste aucun modèle : saisissez son identifiant. | {count} modèle disponible. | {count} modèles disponibles.",
+        "keyWorks": "La clé fonctionne.",
+        "answered": "Le service a répondu. Certains services répondent sans vérifier la clé."
+      },
       "baseUrl": "Adresse de l'API",
       "baseUrlHint": "Tout service au format OpenAI. Adresse jusqu'à /v1, par exemple https://api.exemple.com/v1. Elle est enregistrée sur votre compte : n'y mettez jamais de clé.",
       "confirmAddress": {

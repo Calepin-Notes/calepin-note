@@ -96,6 +96,12 @@ function fakeProvider(): Provider {
 
 const prompt = (editor: VueWrapper) => editor.find('[data-testid="assistant-prompt"]')
 const ghost = (editor: VueWrapper) => editor.find('[data-testid="assistant-ghost"]')
+function errorButton(editor: VueWrapper, name: string) {
+  const buttons = editor.findAll('[data-testid="assistant-error"] button')
+  const found = buttons.find((button) => button.text() === name)
+  if (!found) throw new Error(`No button named ${name}`)
+  return found
+}
 const bar = (editor: VueWrapper) => editor.find('[data-testid="assistant-proposal"]')
 
 test('the assistant cannot be opened while it is off', async () => {
@@ -203,7 +209,7 @@ test('a refused key drops the proposal and says what to do', async () => {
   expect(alert.text()).toContain('The AI provider refused the key. Check it in the settings.')
   expect(ghost(editor).exists()).toBe(false)
   expect(view.state.doc.toString()).toBe('one two three')
-  await alert.get('button').trigger('click')
+  await errorButton(editor, 'Dismiss').trigger('click')
   expect(editor.find('[data-testid="assistant-error"]').exists()).toBe(false)
 })
 
@@ -246,4 +252,62 @@ test('a failure does not follow the user to another note', async () => {
   await editor.setProps({ noteId: 'n2', body: 'another note' })
 
   expect(editor.find('[data-testid="assistant-error"]').exists()).toBe(false)
+})
+
+/** An editor whose request on « two » just failed. */
+async function failedRequest() {
+  turnOn()
+  const provider = fakeProvider()
+  const { editor, view } = mountEditor('one two three')
+  await openOn(view, 'two')
+  await prompt(editor).get('[data-preset="fix"]').trigger('click')
+  provider.send('TW')
+  await provider.fail(new AssistantError('rate_limited'))
+  return { provider, editor, view }
+}
+
+test('a failed request is sent again, on the passage where it now stands', async () => {
+  const { provider, editor, view } = await failedRequest()
+  view.dispatch({ changes: { from: 0, insert: 'zero ' } })
+
+  await errorButton(editor, 'Try again').trigger('click')
+  provider.send('TWO')
+  await provider.finish()
+
+  expect(provider.calls).toHaveLength(2)
+  expect(provider.calls[1]?.request.user).toContain('<passage>\ntwo\n</passage>')
+  expect(provider.calls[1]?.request.user).toContain(presetInstructions.fix)
+  expect(editor.find('[data-testid="assistant-error"]').exists()).toBe(false)
+  expect(ghost(editor).text()).toBe('TWO')
+})
+
+test('a retry that fails too shows its own error', async () => {
+  const { provider, editor } = await failedRequest()
+
+  await errorButton(editor, 'Try again').trigger('click')
+  await provider.fail(new AssistantError('refused', 'I cannot help with that.'))
+
+  expect(editor.get('[data-testid="assistant-error"]').text()).toContain(
+    'The AI provider declined this request. (I cannot help with that.)'
+  )
+})
+
+test('changing the passage of a failed request drops its error: nothing else is sent in its place', async () => {
+  const { provider, editor, view } = await failedRequest()
+
+  view.dispatch({ changes: { from: 5, insert: 'x' } })
+  await flushPromises()
+
+  expect(editor.find('[data-testid="assistant-error"]').exists()).toBe(false)
+  expect(provider.calls).toHaveLength(1)
+})
+
+test('a failed request cannot be sent again once the assistant is off', async () => {
+  const { editor } = await failedRequest()
+
+  useAssistantStore().update('enabled', false)
+  await flushPromises()
+
+  const buttons = editor.findAll('[data-testid="assistant-error"] button')
+  expect(buttons.map((button) => button.text())).toEqual(['Dismiss'])
 })

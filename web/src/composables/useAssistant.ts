@@ -4,13 +4,13 @@ import { streamEdit } from '@/api/assistant'
 import {
   acceptAssistantProposal,
   appendAssistantProposal,
-  assistantSession,
   dismissAssistant,
+  failAssistantProposal,
   finishAssistantProposal,
   startAssistantProposal,
   type AssistantSession,
 } from '@/editor/assistant'
-import { AssistantError, type AssistantErrorCode } from '@/helpers/assistant_errors'
+import { AssistantError, failureOf, type AssistantFailure } from '@/helpers/assistant_errors'
 import { buildEditRequest, cleanProposal } from '@/helpers/assistant_prompts'
 import { useAssistantStore } from '@/stores/assistant'
 
@@ -22,20 +22,18 @@ export interface AssistantSource {
   title: () => string
 }
 
-export interface AssistantFailure {
-  code: AssistantErrorCode
-  detail: string
-}
-
 /**
  * Runs the inline AI assistant of an editor (SPEC §8.7): sends the request
  * for the session's passage to the user's provider, feeds the reply to the
  * editor as ghost text, and aborts the call as soon as the session goes
- * (Escape, an edit of the passage, another note).
+ * (Escape, an edit of the passage, another note). A failure lasts as long
+ * as the session it stopped: until then the same request can be sent again.
  */
 export function useAssistant(source: AssistantSource) {
   const store = useAssistantStore()
   const failure = ref<AssistantFailure | null>(null)
+  /** The last instruction sent, for `retry`. */
+  let lastInstruction = ''
   let call: { id: number; controller: AbortController } | null = null
 
   function abort(): void {
@@ -45,24 +43,19 @@ export function useAssistant(source: AssistantSource) {
 
   watch(source.session, (session) => {
     if (call && session?.id !== call.id) abort()
-    if (session?.phase === 'prompt') failure.value = null
+    if (session?.phase !== 'failed') failure.value = null
   })
   onBeforeUnmount(abort)
 
   function fail(view: EditorView, id: number, error: unknown): void {
-    if (assistantSession(view.state)?.id === id) dismissAssistant(view)
-    failure.value =
-      error instanceof AssistantError
-        ? { code: error.code, detail: error.detail }
-        : { code: 'provider', detail: '' }
+    failAssistantProposal(view, id)
+    failure.value = failureOf(error)
   }
 
-  /** Asks for the change of the session's passage; the proposal streams into the editor. */
-  async function submit(instruction: string): Promise<void> {
-    const view = source.view.value
-    const session = source.session.value
-    if (!view || session?.phase !== 'prompt' || instruction.trim() === '') return
+  /** Sends `instruction` for the session's passage; the proposal streams into the editor. */
+  async function send(view: EditorView, session: AssistantSession, instruction: string): Promise<void> {
     const { id, from, to } = session
+    lastInstruction = instruction
     const request = buildEditRequest({
       title: source.title(),
       body: view.state.doc.toString(),
@@ -96,6 +89,21 @@ export function useAssistant(source: AssistantSource) {
     }
   }
 
+  /** Asks for the change described in the prompt. */
+  async function submit(instruction: string): Promise<void> {
+    const view = source.view.value
+    const session = source.session.value
+    if (!view || session?.phase !== 'prompt' || instruction.trim() === '') return
+    await send(view, session, instruction)
+  }
+
+  /** Sends the request that failed again, with the note and the settings as they are now. */
+  async function retry(): Promise<void> {
+    const view = source.view.value
+    const session = source.session.value
+    if (view && session?.phase === 'failed') await send(view, session, lastInstruction)
+  }
+
   function run(command: typeof dismissAssistant): void {
     const view = source.view.value
     if (!view) return
@@ -106,8 +114,8 @@ export function useAssistant(source: AssistantSource) {
   return {
     failure,
     submit,
+    retry,
     accept: () => run(acceptAssistantProposal),
     dismiss: () => run(dismissAssistant),
-    clearFailure: () => (failure.value = null),
   }
 }

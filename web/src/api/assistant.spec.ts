@@ -33,7 +33,8 @@ function sse(events: { event?: string; data: unknown }[]): Response {
   return new Response(body, { status: 200, headers: { 'content-type': 'text/event-stream' } })
 }
 
-function anthropicReply(texts: string[], stopReason = 'end_turn'): Response {
+function anthropicReply(texts: string[], stopReason = 'end_turn', explanation?: string): Response {
+  const stop_details = explanation ? { type: 'refusal', category: null, explanation } : null
   const usage = { input_tokens: 1, output_tokens: 1 }
   const message = { id: 'msg_1', type: 'message', role: 'assistant', model: 'm', content: [], usage }
   return sse([
@@ -49,7 +50,11 @@ function anthropicReply(texts: string[], stopReason = 'end_turn'): Response {
     { event: 'content_block_stop', data: { type: 'content_block_stop', index: 0 } },
     {
       event: 'message_delta',
-      data: { type: 'message_delta', delta: { stop_reason: stopReason, stop_sequence: null }, usage },
+      data: {
+        type: 'message_delta',
+        delta: { stop_reason: stopReason, stop_sequence: null, stop_details },
+        usage,
+      },
     },
     { event: 'message_stop', data: { type: 'message_stop' } },
   ])
@@ -131,13 +136,22 @@ describe('streamEdit with Anthropic', () => {
     })
   })
 
-  test('asks the provider to retry a declined request on its fallback model', async () => {
+  test('asks for no other model when the chosen one refuses', async () => {
     const { fetch, sent } = fakeFetch(() => anthropicReply(['ok']))
 
     await streamEdit(callOf({}, fetch).call)
 
-    expect(sent[0]?.headers.get('anthropic-beta')).toContain('server-side-fallback-2026-07-01')
-    expect(sent[0]?.body.fallbacks).toBe('default')
+    expect(sent[0]?.headers.get('anthropic-beta')).toBeNull()
+    expect(sent[0]?.body).not.toHaveProperty('fallbacks')
+  })
+
+  test('fails as refused with the words of the provider', async () => {
+    const { fetch, sent } = fakeFetch(() => anthropicReply([], 'refusal', 'Not something I can help with.'))
+
+    const failure = await failureOf(streamEdit(callOf({}, fetch).call))
+
+    expect(failure).toMatchObject({ code: 'refused', detail: 'Not something I can help with.' })
+    expect(sent).toHaveLength(1)
   })
 
   test('fails as unauthorized when the key is refused', async () => {
@@ -270,6 +284,21 @@ describe('streamEdit with an OpenAI-compatible API', () => {
 
     expect(texts).toEqual(['par'])
     expect(failure.code).toBe('network')
+  })
+
+  test('fails as refused with the whole refusal of the model', async () => {
+    const pieces = ['I cannot ', 'help with that.']
+    const { fetch } = fakeFetch(() =>
+      sse([
+        ...pieces.map((refusal) => ({ data: { choices: [{ delta: { refusal }, finish_reason: null }] } })),
+        { data: { choices: [{ delta: {}, finish_reason: 'stop' }] } },
+        { data: '[DONE]' },
+      ])
+    )
+
+    const failure = await failureOf(streamEdit(callOf({ provider: 'mistral' }, fetch).call))
+
+    expect(failure).toMatchObject({ code: 'refused', detail: 'I cannot help with that.' })
   })
 
   test('fails when the reply is cut short', async () => {
