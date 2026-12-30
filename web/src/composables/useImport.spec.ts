@@ -379,3 +379,19 @@ test('reports the images of a file whose note is not found when re-attaching', a
     imageFailures: [{ note: 'export/never.md', name: 'map.png', reason: 'note_missing' }],
   })
 })
+
+test('lets the browser breathe between two slow files (issue #78)', async () => {
+  // Every look at the clock finds the time of a slow file gone.
+  let clock = 0
+  vi.spyOn(performance, 'now').mockImplementation(() => (clock += 100))
+  const pauses = vi.spyOn(globalThis, 'MessageChannel')
+  const { importFiles } = withSetup(useImport).result
+  const files = Object.fromEntries(
+    ['a.html', 'b.html', 'c.html'].map((name) => [name, strToU8('<title>Note</title><p>Text</p>')])
+  )
+
+  await importFiles([new File([zipSync(files)], 'notes.zip')], null)
+
+  expect(useImportsStore().report?.notes).toBe(3)
+  expect(pauses.mock.calls.length).toBeGreaterThanOrEqual(3)
+})
