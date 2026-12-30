@@ -100,6 +100,35 @@ test('lists an image the server refused, still there after a reload, and sends i
   await expect(failed).toHaveCount(0)
 })
 
+test('waits when the server says it is too much, then sends the image without calling it refused', async ({
+  page,
+}) => {
+  const title = `Too many uploads ${Date.now()}`
+  const sentAt: number[] = []
+  await page.route('**/api/attachments/*', (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback()
+    sentAt.push(Date.now())
+    if (sentAt.length > 1) return route.fallback()
+    const json = { code: 'E_TOO_MANY_REQUESTS', message: 'Too many requests' }
+    return route.fulfill({ status: 429, headers: { 'Retry-After': '6' }, json })
+  })
+  await createNote(page, title)
+  await pastePng(content(page), 'holiday.png')
+  await expect.poll(() => sentAt.length).toBe(1)
+  await expect(page.getByText('1 image to send', { exact: true })).toBeVisible()
+  await expect(page.getByTestId('failed-uploads')).toHaveCount(0)
+
+  await expect.poll(() => sentAt.length, { timeout: 30_000 }).toBe(2)
+
+  // The usual backoff would have sent it after 2 s.
+  expect((sentAt[1] ?? 0) - (sentAt[0] ?? 0)).toBeGreaterThanOrEqual(5_900)
+  await reopen(page, title)
+  await page.keyboard.press('ControlOrMeta+e')
+  const id = (await preview(page).locator('img[data-attachment-id]').getAttribute('data-attachment-id')) ?? ''
+  await expect.poll(() => attachmentStatus(page, id)).toBe(200)
+  await expect(page.getByTestId('failed-uploads')).toHaveCount(0)
+})
+
 test('no longer lists a refused image taken out of the note', async ({ page }) => {
   const title = `Refused then removed ${Date.now()}`
   await page.route('**/api/attachments/*', (route) =>

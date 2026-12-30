@@ -1,9 +1,15 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { ApiError } from './errors'
 import { attachmentHeaders, attachmentsApi } from './attachments'
+import { nativeFetch } from './native_fetch'
+import { resetDesktopCsrf } from './transport'
+
+vi.mock('@/api/native_fetch', () => ({ nativeFetch: vi.fn() }))
 
 afterEach(() => {
+  vi.unstubAllEnvs()
   vi.unstubAllGlobals()
+  resetDesktopCsrf()
   document.cookie = 'XSRF-TOKEN=; expires=Thu, 01 Jan 1970 00:00:00 GMT'
 })
 
@@ -53,6 +59,33 @@ test('translates an error answer to an ApiError with its code', async () => {
 
   expect(error).toBeInstanceOf(ApiError)
   expect(error).toMatchObject({ status: 413, code: 'E_ATTACHMENT_TOO_LARGE' })
+})
+
+const tooMany = (headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify({ code: 'E_TOO_MANY_REQUESTS', message: 'x' }), { status: 429, headers })
+
+test('a 429 carries the wait the server asks for, and none without the header', async () => {
+  mockFetch(tooMany({ 'Retry-After': '42' }))
+  await expect(attachmentsApi.upload('f1', new Blob(['x']), meta, 'u1')).rejects.toMatchObject({
+    status: 429,
+    retryAfterMs: 42_000,
+  })
+
+  mockFetch(tooMany())
+  await expect(attachmentsApi.remove('f1', 'u1')).rejects.toMatchObject({ status: 429, retryAfterMs: null })
+})
+
+test('desktop: a 429 of the native transport carries the wait too', async () => {
+  vi.stubEnv('MODE', 'desktop')
+  vi.stubEnv('VITE_SERVER_URL', 'https://notes.example.test')
+  vi.mocked(nativeFetch).mockImplementation(async (_path, init) =>
+    init?.method === 'PUT' ? tooMany({ 'retry-after': '42' }) : new Response('{}')
+  )
+
+  await expect(attachmentsApi.upload('f1', new Blob(['x']), meta, 'u1')).rejects.toMatchObject({
+    status: 429,
+    retryAfterMs: 42_000,
+  })
 })
 
 test('reports a cut connection as a network error', async () => {
