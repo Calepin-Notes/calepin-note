@@ -87,6 +87,8 @@ export default defineConfig(({ mode }) => {
       outDir: desktop ? desktopOutDir : webOutDir,
       emptyOutDir: true,
     },
+    // Modules, like the rest of the app: the export's worker loads fflate on demand.
+    worker: { format: 'es' },
     test: {
       environment: 'happy-dom',
       include: ['src/**/*.spec.ts', 'build/**/*.spec.ts'],

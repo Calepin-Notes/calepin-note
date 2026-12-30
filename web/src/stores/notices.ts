@@ -63,5 +63,10 @@ export const useNoticesStore = defineStore('notices', () => {
     release(options.key)
   }
 
-  return { notices, show, dismiss, hold, release }
+  /** Changes the text of a notice still there: one the user closed does not come back. */
+  function update(key: string, text: string): void {
+    notices.value = notices.value.map((notice) => (notice.key === key ? { ...notice, text } : notice))
+  }
+
+  return { notices, show, update, dismiss, hold, release }
 })
