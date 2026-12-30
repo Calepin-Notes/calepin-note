@@ -83,6 +83,12 @@ test('requires Ctrl/Cmd or Alt for an editor binding', () => {
   expect(bindingProblem('ctrl+x', 'editor')).toBeNull()
 })
 
+test('allows function keys alone in the editor: they type nothing', () => {
+  expect(bindingProblem('f3', 'editor')).toBeNull()
+  expect(bindingProblem('shift+f12', 'editor')).toBeNull()
+  expect(bindingProblem('f', 'editor')).toBe('needsModifier')
+})
+
 test('refuses a bare navigation or activation key to start an app or list binding', () => {
   expect(bindingProblem('enter', 'list')).toBe('navigationKey')
   expect(bindingProblem('space x', 'app')).toBe('navigationKey')

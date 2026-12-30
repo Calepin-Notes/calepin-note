@@ -54,3 +54,17 @@ test('lists a plugin command registered after the setup, with its own label', ()
   expect(command?.text).toBe('Go')
   expect(result.all.value.some((candidate) => candidate.id === 'plugin.p.go')).toBe(true)
 })
+
+test("takes from CodeMirror's commands the keys the editor's and the app's always use", () => {
+  const { result } = withSetup(useCommands)
+  const bindingsOf = (id: string) =>
+    result.bound(result.all.value).find((command) => command.id === id)?.bindings
+  expect(bindingsOf('codemirror.selectParent')).toEqual([])
+  expect(bindingsOf('codemirror.indentLess')).toEqual(['mod+['])
+
+  useShortcutsStore().setBindings('format.italic', ['mod+alt+i'])
+  useShortcutsStore().setBindings('layout.toggleList', ['mod+shift+l'])
+
+  expect(bindingsOf('codemirror.selectParent')).toEqual(['mod+i'])
+  expect(bindingsOf('codemirror.selectAllOccurrences')).toEqual([])
+})

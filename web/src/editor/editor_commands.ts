@@ -1,16 +1,17 @@
 import type { StateCommand } from '@codemirror/state'
-import type { KeyBinding } from '@codemirror/view'
+import type { Command, KeyBinding } from '@codemirror/view'
 import type { CommandInfo } from '@/commands/types'
 import { codeMirrorKey } from '@/helpers/key_display'
 import { startsWithModKey } from '@/helpers/key_bindings'
 import { openAssistant } from './assistant'
+import type { BuiltInCommand, BuiltInKeyChanges } from './built_in_keys'
 import { toggleBold, toggleItalic } from './formatting'
 import { cycleCase, joinSelectedLines, sortSelectedLines } from './line_commands'
 
 /**
  * Customisable commands of the Markdown editor (SPEC §8.2, §8.9), run by
- * CodeMirror while the editor has the focus. CodeMirror's own bindings
- * (undo, search, cursors…) keep their keys.
+ * CodeMirror while the editor has the focus. CodeMirror's own commands
+ * (undo, search, cursors…) are in `built_in_keys.ts`.
  */
 export interface EditorCommand extends CommandInfo {
   context: 'editor'
@@ -75,26 +76,40 @@ export interface EditorKeymapSource {
   locale: () => string
   /** App-wide commands: their bindings holding Ctrl/Cmd win over the editor's own keys. */
   appCommands: readonly ClaimedAppCommand[]
+  /** Built-in commands given other keys by the user (none: the command has no key). */
+  customizedBuiltIns: readonly BuiltInCommand[]
+}
+
+/** The editor's customisable keys, and what they change in CodeMirror's own. */
+export interface EditorKeys {
+  bindings: readonly KeyBinding[]
+  builtIn: BuiltInKeyChanges
 }
 
 /**
  * The editor's keymap: app-wide shortcuts first, then the editor commands
- * with the user's bindings. An app shortcut is claimed only while its
+ * and the built-in ones the user changed, with the user's bindings. An app shortcut is claimed only while its
  * command can run: CodeMirror then does nothing with the key, which goes on
  * to the app's handler on `window` (`useKeyboardShortcuts`, which runs it:
  * running it here too would run it twice). Otherwise CodeMirror keeps its
  * own binding (Mod-[ and Mod-] indent without history to go through).
  */
-export function editorKeyBindings(source: EditorKeymapSource): KeyBinding[] {
+export function editorKeys(source: EditorKeymapSource): EditorKeys {
   const claimed = source.appCommands.flatMap((command) =>
-    command.bindings
-      .filter(startsWithModKey)
-      .map((binding) => ({ key: codeMirrorKey(binding), run: () => command.enabled() }))
+    command.bindings.filter(startsWithModKey).map((binding) => ({ binding, run: () => command.enabled() }))
   )
   const own = editorCommands.flatMap((command) =>
-    source
-      .bindingsOf(command)
-      .map((binding) => ({ key: codeMirrorKey(binding), run: command.command(source.locale) }))
+    source.bindingsOf(command).map((binding) => ({ binding, run: command.command(source.locale) }))
   )
-  return [...claimed, ...own]
+  const builtIn = source.customizedBuiltIns.flatMap((command) =>
+    source.bindingsOf(command).map((binding) => ({ binding, run: command.run, scope: command.scope }))
+  )
+  const all: (Omit<KeyBinding, 'key'> & { binding: string })[] = [...claimed, ...own, ...builtIn]
+  return {
+    bindings: all.map(({ binding, ...rest }) => ({ ...rest, key: codeMirrorKey(binding) })),
+    builtIn: {
+      customized: new Set<Command>(source.customizedBuiltIns.map((command) => command.run)),
+      bindings: all.map(({ binding }) => binding),
+    },
+  }
 }

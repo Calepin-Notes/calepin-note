@@ -1,8 +1,9 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef, watch, type Ref } from 'vue'
 import { Annotation, EditorSelection, EditorState, Transaction, type Extension } from '@codemirror/state'
-import { EditorView, type Command, type KeyBinding, type ViewUpdate } from '@codemirror/view'
+import { EditorView, type Command, type ViewUpdate } from '@codemirror/view'
 import { assistantEnabledExtension, assistantSession, type AssistantSession } from '@/editor/assistant'
 import type { ImageInserter } from '@/editor/attachments'
+import type { EditorKeys } from '@/editor/editor_commands'
 import type { EditorLabels } from '@/editor/facets'
 import type { NoteLinkProvider } from '@/editor/note_link_completion'
 import { urlTitlesExtension, type UrlTitleFetcher } from '@/editor/url_paste'
@@ -32,7 +33,7 @@ export interface CodeMirrorBinding {
   labels: Ref<EditorLabels>
   ariaLabel: Ref<string>
   /** Customisable shortcuts of the editor (SPEC §8.9). */
-  keyBindings: Ref<readonly KeyBinding[]>
+  keys: Ref<EditorKeys>
   links: NoteLinkProvider
   /** Stores image files as attachments of the open note (paste, drop, `/image`). */
   insertImages?: ImageInserter
@@ -85,7 +86,7 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
     const setup = {
       labels: binding.labels.value,
       ariaLabel: binding.ariaLabel.value,
-      keyBindings: binding.keyBindings.value,
+      keys: binding.keys.value,
       links: binding.links,
       insertImages: binding.insertImages,
       fetchUrlTitle: binding.fetchUrlTitle,
@@ -136,8 +137,8 @@ export function useCodeMirror(host: Ref<HTMLElement | null>, binding: CodeMirror
     { deep: true }
   )
 
-  watch(binding.keyBindings, (bindings) =>
-    view.value?.dispatch({ effects: compartments.shortcuts.reconfigure(shortcutsExtension(bindings)) })
+  watch(binding.keys, (keys) =>
+    view.value?.dispatch({ effects: compartments.shortcuts.reconfigure(shortcutsExtension(keys)) })
   )
 
   if (binding.pluginExtensions) {

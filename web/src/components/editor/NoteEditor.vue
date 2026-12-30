@@ -65,7 +65,7 @@ const editor = useCodeMirror(host, {
   options,
   labels: editorLabels,
   ariaLabel: computed(() => t('editor.content')),
-  keyBindings: useEditorKeymap(),
+  keys: useEditorKeymap(),
   links: useNoteLinkProvider(),
   insertImages: (files) => attachments.addImages(props.noteId, files),
   fetchUrlTitle,

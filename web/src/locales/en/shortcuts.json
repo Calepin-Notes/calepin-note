@@ -15,7 +15,8 @@
     "conflict": "Already used by “{command}” ({context}). Change or disable that one first.",
     "problems": {
       "needsModifier": "In the editor, a shortcut needs Ctrl, ⌘ or Alt: other keys type text.",
-      "navigationKey": "This key moves around or activates buttons: add Ctrl, ⌘ or Alt, or start with another key."
+      "navigationKey": "This key moves around or activates buttons: add Ctrl, ⌘ or Alt, or start with another key.",
+      "textEditing": "This key moves the cursor or deletes text: choose another one."
     },
     "contexts": {
       "app": "Everywhere",
