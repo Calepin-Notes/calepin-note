@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { readdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { fileURLToPath, URL } from 'node:url'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { strFromU8, unzipSync } from 'fflate'
@@ -241,5 +241,105 @@ test('an installation takes the language chosen in the app, offline too, and sta
     identity: english.identity,
   })
   expect(english.identity.id).toBe('/')
+  await context.close()
+})
+
+/** A second tab of the same browser, on the notes too. */
+async function openSecondTab(context: BrowserContext): Promise<Page> {
+  const tab = await context.newPage()
+  await tab.goto('/')
+  await expect(notebookTree(tab).getByText('Inbox')).toBeVisible()
+  return tab
+}
+
+test('a version activated in one tab leaves the other open, its draft saved when it reloads or misses a file', async ({
+  browser,
+}) => {
+  const { context, page } = await openControlledApp(browser)
+  const title = `Typing in the other tab ${Date.now()}`
+  const other = await openSecondTab(context)
+  await createNote(other, title, 'First words')
+  await other.evaluate(() => Object.assign(window, { e2eSameDocument: true }))
+  const sameDocument = () => other.evaluate(() => 'e2eSameDocument' in window)
+  const original = await readFile(builtWorker, 'utf8')
+  const assets = fileURLToPath(new URL('../../server/public/assets/', import.meta.url))
+  const statsPage = (await readdir(assets)).find((name) => /^StatsPage-.*\.js$/.test(name)) ?? ''
+
+  try {
+    await writeFile(builtWorker, `${original}\n// next version`)
+    await page.evaluate(async () => {
+      await (await navigator.serviceWorker.getRegistration())?.update()
+    })
+    await page.getByTestId('app-update').getByRole('button', { name: 'Reload' }).click(syncTimeout)
+
+    const banner = other.getByTestId('app-update')
+    await expect(banner).toContainText('updated in another tab', syncTimeout)
+    await content(other).click()
+    await other.keyboard.press('ControlOrMeta+End')
+    await other.keyboard.insertText(', and more')
+    expect(await sameDocument()).toBe(true)
+
+    // The new version has no such file any more, neither on the server nor in the worker.
+    await rename(`${assets}${statsPage}`, `${assets}${statsPage}.gone`)
+    await other.evaluate(async (name) => {
+      for (const key of await caches.keys()) {
+        const cache = await caches.open(key)
+        for (const request of await cache.keys()) if (request.url.includes(name)) await cache.delete(request)
+      }
+    }, statsPage)
+    await other.getByRole('navigation', { name: 'Sidebar' }).getByRole('link', { name: 'Statistics' }).click()
+    await expect(banner).toContainText('Reload', syncTimeout)
+    await expect(content(other)).toHaveText('First words, and more')
+    expect(await sameDocument()).toBe(true)
+
+    await banner.getByRole('button', { name: 'Reload' }).click()
+
+    // Unlike a polled `evaluate`, survives the navigation under way.
+    await other.waitForFunction(() => !('e2eSameDocument' in window))
+    await noteList(other).getByRole('button', { name: title }).click()
+    await expect(content(other)).toHaveText('First words, and more')
+    await expect(banner).toHaveText('')
+  } finally {
+    await rename(`${assets}${statsPage}.gone`, `${assets}${statsPage}`).catch(() => undefined)
+    await writeFile(builtWorker, original)
+    await context.close()
+  }
+})
+
+test('a tab left on an old version saves its draft and gives the database up to a newer one', async ({
+  browser,
+}) => {
+  const { context, page } = await openControlledApp(browser)
+  const title = `Typed before the upgrade ${Date.now()}`
+  await createNote(page, title, 'First words')
+  const newer = await context.newPage()
+  // Same origin, without the app: it plays the newer version.
+  await newer.goto('/favicon.svg')
+
+  await content(page).click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.insertText(', and more')
+  const bodies = await newer.evaluate(async () => {
+    const [stored] = await indexedDB.databases()
+    if (!stored?.name || !stored.version) throw new Error('No database')
+    const { name, version } = stored
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open(name, version + 10)
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(new Error('Not upgraded'))
+    })
+    const rows = await new Promise<{ body: string }[]>((resolve) => {
+      const request = db.transaction('notes').objectStore('notes').getAll()
+      request.onsuccess = () => resolve(request.result)
+    })
+    // Stays open: the old tab must not have opened it again behind its back.
+    return rows.map((row) => row.body)
+  })
+
+  expect(bodies).toContain('First words, and more')
+  const notice = page.getByTestId('library-error')
+  await expect(notice).toContainText('updated in another tab')
+  await expect(notice.getByRole('button', { name: 'Reload' })).toBeVisible()
+  await expect(panel(page)).toHaveCount(0)
   await context.close()
 })

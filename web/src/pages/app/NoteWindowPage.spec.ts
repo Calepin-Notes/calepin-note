@@ -185,3 +185,14 @@ test('retrying opens the library and the new note', async () => {
   await eventually(() => expect(page.find('[data-testid="note-panel"]').exists()).toBe(true))
   expect(router.currentRoute.value.params.id).toBeTruthy()
 })
+
+test('asks for a reload once a newer version took the notes over', async () => {
+  const page = await mountAt('/note-window')
+  await eventually(() => expect(page.find('[data-testid="note-panel"]').exists()).toBe(true))
+
+  useLibraryStore().outdated = true
+  await flushPromises()
+
+  expect(page.get('[data-testid="library-error"]').text()).toContain('updated in another tab')
+  expect(page.find('[data-testid="note-panel"]').exists()).toBe(false)
+})

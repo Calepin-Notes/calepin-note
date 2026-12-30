@@ -2,6 +2,8 @@
   "pwa": {
     "update": {
       "available": "A new version is available.",
+      "elsewhere": "The app was updated in another tab. Reload this one to use the new version.",
+      "missing": "A part of the app could not be loaded. Reload the page to go on: your notes are saved first.",
       "reload": "Reload",
       "reloading": "Reloading…",
       "failed": "Reloading failed: the open note could not be saved. Your edits are kept in this tab; try again."

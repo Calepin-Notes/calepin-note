@@ -91,3 +91,13 @@ test('closing stops the sync and the database, and forgets the open note', async
   expect(useLibraryStore().ready).toBe(false)
   expect(useNavigationStore().openNoteId).toBeNull()
 })
+
+test('stops syncing once a newer version takes the database over', async () => {
+  const { result } = withSetup(useLocalSession)
+  await result.open()
+  const stop = vi.spyOn(useSyncStore(), 'stop')
+
+  useLibraryStore().outdated = true
+
+  await eventually(() => expect(stop).toHaveBeenCalled())
+})
