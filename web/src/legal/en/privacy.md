@@ -10,7 +10,7 @@ The data controller is the publisher of {{name}}, whose identity and contact det
 
 - **Account**: e-mail address, hashed password (never in clear), language, time zone, chosen theme, plan, storage used and, if you turn it on, the two-factor secret (encrypted) and the recovery codes (hashed).
 - **Content**: your notes, notebooks, tags, templates and their version history, synced between your devices.
-- **AI assistant**: the prompts you write, the provider you chose and the names of your models, stored on our server so that they follow you on all your devices. Your provider key is not part of them.
+- **AI assistant**: the prompts you write, the provider you chose, the names of your models and the address of your own service if you use one, stored on our server so that they follow you on all your devices. Your provider key is not part of them.
 - **Attachments**: the images and files you add to your notes, stored on our server and counted in your storage.
 - **Sessions**: a session cookie, valid for 90 days and renewed, needed to stay signed in.
 - **Shares**: for each note shared by public link, the link and its creation date, until you stop sharing it.
@@ -25,7 +25,7 @@ Your notes are also kept on each of your devices, so that the app works offline.
 
 ## Inline AI assistant
 
-Your AI provider key stays on your device: it is never sent to nor stored on our server. Your prompts, your provider and your models are stored on our server with your account, exported and deleted with it. Requests go directly from your device to the provider you chose, under its own terms.
+Your AI provider key stays on your device: it is never sent to nor stored on our server. These prompts and settings are stored on our server with your account, exported and deleted with it. Requests go directly from your device to the provider you chose, under its own terms.
 
 ## What we do not do
 

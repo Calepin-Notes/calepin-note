@@ -144,7 +144,7 @@ export interface AuthUser {
   /** Switch of the MCP access of the account (SPEC §8.7), on by default. */
   mcpEnabled: boolean
   /**
-   * Provider and models of the AI assistant (SPEC §9); `null` until they
+   * Provider, models and custom address of the AI assistant (SPEC §9); `null` until they
    * are chosen, absent from the answer of an older server.
    */
   assistantSettings?: AssistantAccountSettings | null

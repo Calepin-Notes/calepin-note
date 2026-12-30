@@ -22,6 +22,8 @@ export type AssistantProvider = (typeof assistantProviders)[number]
 
 /** Longest model identifier, in characters. */
 export const assistantModelMaxLength = 200
+/** Longest address of a `custom` service, in characters. */
+export const assistantBaseUrlMaxLength = 500
 
 /**
  * Settings of the assistant that follow the account (SPEC §9). Never a
@@ -31,6 +33,8 @@ export interface AssistantAccountSettings {
   provider: AssistantProvider
   /** Models typed by the user; a provider left out uses the default one. */
   models: Partial<Record<AssistantProvider, string>>
+  /** Address of the `custom` service; each device confirms one changed elsewhere before using it. */
+  customBaseUrl?: string
 }
 
 /** Anthropic's API (its own format, through its SDK): its calls go nowhere else. */

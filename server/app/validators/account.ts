@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
 import {
+  assistantBaseUrlMaxLength,
   assistantModelMaxLength,
   assistantProviders,
   isAppVersion,
@@ -38,6 +39,7 @@ const assistantSettingsSchema = vine.object({
       assistantProviders.map((provider) => [provider, assistantModel()])
     ) as Record<AssistantProvider, ReturnType<typeof assistantModel>>
   ),
+  customBaseUrl: nulFreeString().maxLength(assistantBaseUrlMaxLength).optional(),
 })
 
 /**

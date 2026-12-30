@@ -341,6 +341,7 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 - Les appels au fournisseur d'IA partent directement de l'appareil de l'utilisateur avec sa propre clé. La clé n'est jamais envoyée ni stockée sur notre serveur : trousseau du système dans l'application de bureau, stockage local du navigateur dans l'application web, avec un avertissement clair.
 - Un interrupteur général désactive toute fonction d'IA en ligne.
 - Les prompts personnalisés et les réglages non secrets (fournisseur, modèle, adresse du service) suivent le compte. La clé d'API et l'interrupteur général restent propres à chaque appareil. À la première synchronisation, les prompts déjà présents sur l'appareil sont ajoutés à ceux du compte, sans doublon.
+- Quand l'adresse d'un service personnalisé a été changée sur un autre appareil, chaque appareil affiche la nouvelle adresse avec un bouton « Utiliser cette adresse ». Ni la clé ni le texte des notes ne partent avant cette confirmation. Les fournisseurs proposés par leur nom ne sont pas concernés.
 
 **Préparation à l'offre payante (sans paiement en version 1)**
 

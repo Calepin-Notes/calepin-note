@@ -9,6 +9,7 @@ import { ApiError } from '@/api/errors'
 import { readPendingAccountUpdate } from '@/helpers/account_update'
 import { accountUser, signInAccount } from '@/test/account'
 import { startTestLibrary } from '@/test/library'
+import { AssistantError } from '@/helpers/assistant_errors'
 import { useAssistantStore } from './assistant'
 import { useAuthStore } from './auth'
 import { useLibraryStore } from './library'
@@ -21,6 +22,11 @@ const profile = (assistantSettings: AuthUser['assistantSettings'] = null): AuthU
   assistantSettings,
 })
 const mistral: AssistantAccountSettings = { provider: 'mistral', models: { mistral: 'small' } }
+const custom = (customBaseUrl: string): AssistantAccountSettings => ({
+  provider: 'custom',
+  models: { custom: 'local-model' },
+  customBaseUrl,
+})
 const storageKey = `assistant.settings.${TEST_USER_ID}`
 
 /** The server records what it is sent and answers the profile with it. */
@@ -30,6 +36,10 @@ function recordingServer() {
     .mockImplementation(async (input) => profile(input.assistantSettings ?? null))
 }
 
+/** The desktop app's declaration of the provider's base address (issue #205), replaced. */
+const provider = vi.hoisted(() => ({ declareAssistantProvider: vi.fn() }))
+vi.mock('@/helpers/desktop_provider', () => provider)
+
 beforeEach(async () => {
   vi.restoreAllMocks()
   localStorage.clear()
@@ -37,6 +47,8 @@ beforeEach(async () => {
 })
 afterEach(() => {
   vi.useRealTimers()
+  vi.unstubAllEnvs()
+  provider.declareAssistantProvider.mockReset()
   useLibraryStore().stop()
   // Its auth store listens to the window: it must not answer in the next test.
   const pinia = getActivePinia()
@@ -68,7 +80,7 @@ test('records a change on the account once typing stops', async () => {
   expect(assistant.settings.models.mistral).toBe('small')
 })
 
-test('never sends a key, the switch nor the custom address to our server', async () => {
+test('never sends a key nor the switch to our server', async () => {
   vi.useFakeTimers()
   const update = recordingServer()
   await signInAccount(profile())
@@ -77,7 +89,7 @@ test('never sends a key, the switch nor the custom address to our server', async
   assistant.update('enabled', true)
   assistant.setKey('mistral', 'sk-secret')
   assistant.setKey('custom', 'sk-secret')
-  assistant.update('customBaseUrl', 'https://llm.example.test/v1')
+  assistant.update('customBaseUrl', 'https://user:sk-secret@llm.example.test/v1')
   await vi.advanceTimersByTimeAsync(1000)
   expect(update).not.toHaveBeenCalled()
 
@@ -157,4 +169,83 @@ test('offers nothing when nothing was chosen here, nor to an older server', asyn
   await useAssistantStore().offerToAccount()
 
   expect(update).not.toHaveBeenCalled()
+})
+
+/** A device set up with its own address, then the address changed on another device. */
+async function changedElsewhere() {
+  localStorage.setItem(
+    storageKey,
+    JSON.stringify({ enabled: true, ...custom('https://mine.example.test/v1') })
+  )
+  await signInAccount(profile(custom('https://mine.example.test/v1')))
+  const assistant = useAssistantStore()
+  assistant.setKey('custom', 'sk-here')
+  expect(assistant.available).toBe(true)
+  vi.spyOn(authApi, 'me').mockResolvedValue(profile(custom('https://new.example.test/v1')))
+  await useAuthStore().refreshAccount()
+  return assistant
+}
+
+test('an address typed here is recorded on the account, and needs no confirmation', async () => {
+  vi.useFakeTimers()
+  const update = recordingServer()
+  await signInAccount(profile())
+  const assistant = useAssistantStore()
+  assistant.update('enabled', true)
+
+  assistant.update('provider', 'custom')
+  assistant.setModel('custom', 'local-model')
+  assistant.update('customBaseUrl', 'https://mine.example.test/v1')
+  await vi.advanceTimersByTimeAsync(1000)
+
+  expect(update).toHaveBeenCalledExactlyOnceWith({
+    assistantSettings: custom('https://mine.example.test/v1'),
+  })
+  expect(assistant.unconfirmedAddress).toBeNull()
+  expect(assistant.available).toBe(true)
+})
+
+test('an address changed on another device allows no call before it is confirmed', async () => {
+  const assistant = await changedElsewhere()
+
+  expect(assistant.unconfirmedAddress).toBe('https://new.example.test/v1')
+  expect(assistant.available).toBe(false)
+  expect(() => assistant.settingsForCall()).toThrow(AssistantError)
+
+  assistant.confirmAddress()
+
+  expect(assistant.unconfirmedAddress).toBeNull()
+  expect(assistant.available).toBe(true)
+  expect(assistant.settingsForCall().customBaseUrl).toBe('https://new.example.test/v1')
+  expect(assistant.keys.custom).toBe('sk-here')
+})
+
+test('changing another setting does not confirm the address', async () => {
+  const assistant = await changedElsewhere()
+  recordingServer()
+
+  assistant.update('enabled', false)
+  assistant.update('enabled', true)
+  assistant.setModel('custom', 'other-model')
+  await nextTick()
+
+  expect(assistant.unconfirmedAddress).toBe('https://new.example.test/v1')
+  expect(useAuthStore().user?.assistantSettings?.customBaseUrl).toBe('https://new.example.test/v1')
+  expect(JSON.parse(localStorage.getItem(storageKey) ?? '{}')).toMatchObject({
+    customBaseUrl: 'https://mine.example.test/v1',
+  })
+})
+
+test('the desktop app declares the new address to its native side only once confirmed', async () => {
+  vi.stubEnv('MODE', 'desktop')
+  const assistant = await changedElsewhere()
+  await nextTick()
+  expect(provider.declareAssistantProvider).toHaveBeenLastCalledWith('')
+  const declared = () => provider.declareAssistantProvider.mock.calls.flat()
+  expect(declared()).not.toContain('https://new.example.test/v1')
+
+  assistant.confirmAddress()
+  await nextTick()
+
+  expect(provider.declareAssistantProvider).toHaveBeenLastCalledWith('https://new.example.test/v1')
 })

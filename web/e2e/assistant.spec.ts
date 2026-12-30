@@ -215,6 +215,66 @@ test('the prompts, the provider and the model follow the account; the key and th
   await context.close()
 })
 
+test('a custom address changed on another device is called only once confirmed', async ({
+  page,
+  browser,
+}) => {
+  const recorded = (on: Page) =>
+    on.waitForResponse(
+      (response) => response.url().endsWith('/api/account') && response.request().method() === 'PATCH'
+    )
+  const context = await browser.newContext()
+  const second = await context.newPage()
+  await signIn(second, email, { goto: true })
+  await openSettings(second)
+  await section(second).getByRole('checkbox', { name: 'Turn on the AI assistant' }).check()
+  await section(second).getByLabel('Provider').selectOption('custom')
+  await section(second).getByLabel('Model').fill('local-model')
+  const typedHere = recorded(second)
+  await section(second).getByLabel('API address').fill('https://old.example.test/v1')
+  expect((await typedHere).ok()).toBe(true)
+  await section(second).getByLabel('API key').fill('sk-second-device')
+  await expect(second.getByTestId('assistant-status')).toHaveText('The assistant is ready.')
+
+  await openSettings(page)
+  await section(page).getByRole('checkbox', { name: 'Turn on the AI assistant' }).check()
+  const typedElsewhere = recorded(page)
+  await section(page).getByLabel('API address').fill('https://new.example.test/v1')
+  expect((await typedElsewhere).ok()).toBe(true)
+
+  const outside: string[] = []
+  await second.route('https://*.example.test/**', (route) => {
+    outside.push(route.request().url())
+    return route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: cors })
+      : stream(openaiBody('Confirmed'))(route)
+  })
+  await second.reload()
+  const notice = second.getByTestId('assistant-confirm-address')
+  await expect(notice).toContainText('https://new.example.test/v1')
+  await second.getByRole('link', { name: 'Back to notes' }).click()
+  await createNote(second, 'Assistant address', 'some text')
+  await selectAll(second)
+  await expect(second.getByTestId('selection-toolbar')).toBeVisible()
+  await expect(assistantButton(second)).toHaveCount(0)
+  expect(outside).toEqual([])
+
+  await openSettings(second)
+  await notice.getByRole('button', { name: 'Use this address' }).click()
+  await expect(notice).toHaveCount(0)
+  await second.reload()
+  await expect(second.getByTestId('assistant-status')).toHaveText('The assistant is ready.')
+  await second.getByRole('link', { name: 'Back to notes' }).click()
+  await noteList(second).getByRole('button', { name: 'Assistant address' }).click()
+  await selectAll(second)
+  await assistantButton(second).click()
+  await prompt(second).getByLabel('Describe the change').fill('Rewrite.')
+  await prompt(second).getByRole('button', { name: 'Propose' }).click()
+  await expect(ghost(second)).toHaveText('Confirmed')
+  expect(new Set(outside)).toEqual(new Set(['https://new.example.test/v1/chat/completions']))
+  await context.close()
+})
+
 test('a preset proposes a change as ghost text, Tab replaces the passage and the note keeps it', async ({
   page,
 }) => {

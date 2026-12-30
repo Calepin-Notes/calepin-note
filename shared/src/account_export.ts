@@ -41,7 +41,7 @@ export interface AccountExportProfile {
   onboarding_completed_at: IsoDateTime | null
   last_seen_version: string | null
   mcp_enabled: boolean
-  /** Provider and models of the AI assistant; its keys never reach the server. */
+  /** Provider, models and custom address of the AI assistant; its keys never reach the server. */
   assistant_settings: AssistantAccountSettings | null
   created_at: IsoDateTime
 }

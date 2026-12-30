@@ -1,6 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import {
   accountPartOf,
+  addressToConfirm,
   anthropicBaseUrl,
   assistantBaseUrl,
   assistantKey,
@@ -63,11 +64,34 @@ describe('settings of the account', () => {
     customBaseUrl: 'https://llm.example.test/v1',
   }
 
-  test('are the provider and the models typed, nothing else', () => {
+  test('are the provider, the models typed and the custom address, nothing else', () => {
     expect(accountPartOf(device)).toEqual({
       provider: 'mistral',
       models: { mistral: 'mistral-small', ...(defaultAssistantSettings.models.openai && { openai: '' }) },
+      customBaseUrl: device.customBaseUrl,
     })
+  })
+
+  test.each([
+    '',
+    'nonsense',
+    'http://example.test/v1',
+    'https://user:secret@example.test/v1',
+    'https://example.test/v1?api_key=secret',
+    'https://example.test/v1#secret',
+  ])('leave out an address that is not valid or may hold a secret: %s', (customBaseUrl) => {
+    expect(accountPartOf({ ...device, customBaseUrl })).not.toHaveProperty('customBaseUrl')
+  })
+
+  test('ask to confirm the address of the account when it is not the one of this device', () => {
+    const account = { provider: 'custom' as const, models: {}, customBaseUrl: 'https://new.example.test/v1' }
+
+    expect(addressToConfirm(device, account)).toBe('https://new.example.test/v1')
+    expect(withAccountSettings(device, account).customBaseUrl).toBe('https://new.example.test/v1')
+    expect(addressToConfirm(device, { ...account, customBaseUrl: device.customBaseUrl })).toBeNull()
+    expect(addressToConfirm(device, { provider: 'custom', models: {} })).toBeNull()
+    expect(addressToConfirm(device, { ...account, provider: 'groq' })).toBeNull()
+    expect(addressToConfirm(device, null)).toBeNull()
   })
 
   test('replace those of the device, whose switch and address stay', () => {
@@ -108,6 +132,7 @@ describe('settings of the account', () => {
     expect(sameAccountSettings(settings, { provider: 'groq', models: { openai: 'b', groq: 'a' } })).toBe(true)
     expect(sameAccountSettings(settings, { ...settings, models: { groq: 'a' } })).toBe(false)
     expect(sameAccountSettings(settings, { ...settings, provider: 'openai' })).toBe(false)
+    expect(sameAccountSettings(settings, { ...settings, customBaseUrl: 'https://a.test' })).toBe(false)
     expect(sameAccountSettings(settings, null)).toBe(false)
     expect(sameAccountSettings(undefined, null)).toBe(true)
   })

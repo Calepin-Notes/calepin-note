@@ -13,6 +13,7 @@ import {
 import { isDesktop } from '@/api/server_url'
 import { useAssistantStore } from '@/stores/assistant'
 import BaseAlert from '@/components/base/BaseAlert.vue'
+import BaseButton from '@/components/base/BaseButton.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import BaseToggle from '@/components/base/BaseToggle.vue'
@@ -22,8 +23,9 @@ import AssistantPrompts from './AssistantPrompts.vue'
 /**
  * « Assistant IA » (SPEC §8.7, §9): the master switch and the user's key,
  * kept on this device only (hence the warning: in this browser's storage, or
- * in the system keychain of the desktop app); the provider, its model and the
- * user's own prompts, which follow the account.
+ * in the system keychain of the desktop app); the provider, its model, its
+ * address and the user's own prompts, which follow the account. An address
+ * changed on another device is confirmed here before it is used.
  */
 const { t } = useI18n()
 const assistant = useAssistantStore()
@@ -48,6 +50,7 @@ const baseUrlError = computed(() => {
 
 const status = computed(() => {
   if (!assistant.settings.enabled) return 'off'
+  if (assistant.unconfirmedAddress) return 'unconfirmed'
   return assistant.available ? 'ready' : 'incomplete'
 })
 </script>
@@ -84,6 +87,13 @@ const status = computed(() => {
         <p v-else-if="profile.baseUrl" class="text-sm text-ink-soft" data-testid="assistant-endpoint">
           {{ t('assistant.settings.endpoint', { url: assistantBaseUrl(assistant.settings) }) }}
         </p>
+        <BaseAlert v-if="assistant.unconfirmedAddress" data-testid="assistant-confirm-address">
+          <p>{{ t('assistant.settings.confirmAddress.body') }}</p>
+          <p class="mt-1 font-medium break-all">{{ assistant.unconfirmedAddress }}</p>
+          <BaseButton class="mt-2" variant="secondary" @click="assistant.confirmAddress()">
+            {{ t('assistant.settings.confirmAddress.action') }}
+          </BaseButton>
+        </BaseAlert>
         <p
           v-if="provider === 'custom' && !desktop"
           class="text-sm text-ink-soft"

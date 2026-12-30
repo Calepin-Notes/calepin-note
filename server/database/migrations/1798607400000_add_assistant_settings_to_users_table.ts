@@ -1,7 +1,7 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
 
 /**
- * Provider and models of the AI assistant (SPEC §9, issue #134), shared by
+ * Provider, models and custom address of the AI assistant (SPEC §9, issue #134), shared by
  * the user's devices; null until they are chosen. The keys stay on each
  * device: there is no column for them.
  */

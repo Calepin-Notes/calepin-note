@@ -1,5 +1,6 @@
 import {
   anthropicBaseUrl,
+  assistantBaseUrlMaxLength,
   assistantModelMaxLength,
   assistantProviders,
   openAiCompatibleBaseUrls,
@@ -8,8 +9,8 @@ import {
 } from '@calepin/shared'
 
 /**
- * Settings of the inline AI assistant (SPEC §8.7, §9). The provider and the
- * models follow the account; the master switch and the keys stay on the
+ * Settings of the inline AI assistant (SPEC §8.7, §9). The provider, the
+ * models and the address of a custom service follow the account; the master switch and the keys stay on the
  * device: the calls leave from here with the user's own key, which never
  * reaches our server. Each parser accepts anything stored and falls back to
  * the default.
@@ -73,7 +74,11 @@ export const defaultAssistantSettings: AssistantSettings = {
 
 export const emptyAssistantKeys: AssistantKeys = perProvider(() => '')
 
-export const assistantFieldLimits = { model: assistantModelMaxLength, baseUrl: 500, key: 500 } as const
+export const assistantFieldLimits = {
+  model: assistantModelMaxLength,
+  baseUrl: assistantBaseUrlMaxLength,
+  key: 500,
+} as const
 
 function parseObject(raw: string | null): Record<string, unknown> {
   try {
@@ -110,10 +115,36 @@ export function accountPartOf(settings: AssistantSettings): AssistantAccountSett
   const typed = assistantProviders.filter(
     (provider) => settings.models[provider] !== defaultAssistantSettings.models[provider]
   )
+  const address = settings.customBaseUrl.trim()
   return {
     provider: settings.provider,
     models: Object.fromEntries(typed.map((provider) => [provider, settings.models[provider]])),
+    ...(isShareableAddress(address) ? { customBaseUrl: address } : {}),
   }
+}
+
+/**
+ * Whether the address of a custom service may leave the device: a valid
+ * one, without a user, a password or a query, where a key could hide.
+ */
+function isShareableAddress(address: string): boolean {
+  const url = parseUrl(address)
+  if (!url || endpointError(address)) return false
+  return url.username === '' && url.password === '' && url.search === '' && url.hash === ''
+}
+
+/**
+ * The account's address of a custom service when this device has not
+ * confirmed it: it was changed on another device. Neither the key, shared
+ * by every custom address, nor a note may go there before the user agrees
+ * (SPEC §9). `null` when there is nothing to confirm.
+ */
+export function addressToConfirm(
+  device: AssistantSettings,
+  account: AssistantAccountSettings | null | undefined
+): string | null {
+  if (account?.provider !== 'custom' || !account.customBaseUrl) return null
+  return account.customBaseUrl === device.customBaseUrl.trim() ? null : account.customBaseUrl
 }
 
 /** The settings of the account over those of the device; the device's alone while the account has none. */
@@ -126,6 +157,11 @@ export function withAccountSettings(
     ...device,
     provider: account.provider,
     models: { ...defaultAssistantSettings.models, ...account.models },
+    // Typed here: kept as typed, spaces included.
+    customBaseUrl:
+      account.customBaseUrl && account.customBaseUrl !== device.customBaseUrl.trim()
+        ? account.customBaseUrl
+        : device.customBaseUrl,
   }
 }
 
@@ -143,6 +179,7 @@ export function sameAccountSettings(
   if (!left || !right) return !left && !right
   return (
     left.provider === right.provider &&
+    left.customBaseUrl === right.customBaseUrl &&
     assistantProviders.every((provider) => left.models[provider] === right.models[provider])
   )
 }

@@ -7,12 +7,13 @@ import { UserFactory } from '#database/factories/user_factory'
 const settings: AssistantAccountSettings = {
   provider: 'mistral',
   models: { mistral: 'mistral-small', anthropic: '' },
+  customBaseUrl: 'https://llm.example.test/v1',
 }
 
 test.group('Account: assistant settings', (group) => {
   setupHttpGroup(group)
 
-  test('keeps the provider and the models, for every device of the account', async ({
+  test('keeps the provider, the models and the custom address, for every device of the account', async ({
     client,
     assert,
   }) => {
@@ -61,6 +62,7 @@ test.group('Account: assistant settings', (group) => {
       { provider: 'other', models: {} },
       { provider: 'openai', models: { openai: 'm'.repeat(201) } },
       { provider: 'openai' },
+      { ...settings, customBaseUrl: 'h'.repeat(501) },
     ]) {
       const response = await client
         .patch('/api/account')

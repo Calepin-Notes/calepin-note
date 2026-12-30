@@ -66,7 +66,7 @@ export interface UpdateAccountInput {
   lastSeenVersion?: string
   /** Switch of the MCP access (SPEC §8.7): off, every call to `/mcp` is refused and the tokens are kept. */
   mcpEnabled?: boolean
-  /** Provider and models of the AI assistant, replaced as a whole (SPEC §9). Never a key. */
+  /** Provider, models and custom address of the AI assistant, replaced as a whole (SPEC §9). Never a key. */
   assistantSettings?: AssistantAccountSettings
 }
 
