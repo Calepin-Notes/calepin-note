@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { beforeEach, expect, test, vi } from 'vitest'
 
+vi.mock('@/helpers/load_with_retry', () => ({ loadWithRetry: vi.fn((load: () => unknown) => load()) }))
+
 /** A fresh copy of the module: KaTeX not loaded yet. */
 async function freshMath() {
   vi.resetModules()
@@ -47,4 +49,15 @@ test('loads KaTeX once', async () => {
   const { loadMath } = await freshMath()
 
   expect(loadMath()).toBe(loadMath())
+})
+
+test('asks for KaTeX again after a loading that failed', async () => {
+  const { loadMath, renderMath } = await freshMath()
+  const { loadWithRetry } = await import('@/helpers/load_with_retry')
+  vi.mocked(loadWithRetry).mockRejectedValueOnce(new TypeError('No file'))
+
+  await expect(loadMath()).rejects.toThrow('No file')
+  await loadMath()
+
+  expect(renderMath('x^2', false, {})).toContain('class="katex"')
 })
