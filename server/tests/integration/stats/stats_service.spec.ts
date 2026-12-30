@@ -3,14 +3,18 @@ import { DateTime } from 'luxon'
 import app from '@adonisjs/core/services/app'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { activityHistoryDays, maxTaskChecksPerPage, type RevisionAuthor } from '@calepin/shared'
+import { clockMargin } from '#helpers/task_checks'
 import StatsService from '#services/stats_service'
 import { UserFactory } from '#database/factories/user_factory'
 import { NoteFactory } from '#database/factories/note_factory'
+import { NoteRevisionFactory } from '#database/factories/note_revision_factory'
 import { writeHistory } from '#tests/utils/stats'
 
 const now = DateTime.fromISO('2026-06-15T12:00:00.000Z', { zone: 'utc' })
 const floor = now.minus({ days: activityHistoryDays })
 const hoursAgo = (hours: number) => now.minus({ hours })
+const minutesAgo = (minutes: number) => now.minus({ minutes })
+const cursorAt = (at: DateTime) => at.minus(clockMargin).toISO()!
 const agent: RevisionAuthor = { kind: 'token', name: 'Agent token' }
 
 test.group('StatsService: task checks', (group) => {
@@ -32,7 +36,7 @@ test.group('StatsService: task checks', (group) => {
         { id: second!.id, at: hoursAgo(2).toISO()!, count: 1 },
         { id: third!.id, at: hoursAgo(1).toISO()!, count: 2 },
       ],
-      next_since: hoursAgo(1).toISO()!,
+      next_since: cursorAt(hoursAgo(1)),
       has_more: false,
     })
   })
@@ -45,7 +49,7 @@ test.group('StatsService: task checks', (group) => {
     const page = await service.taskChecks(user, null, { now })
 
     assert.deepEqual(page.checks, [])
-    assert.equal(page.next_since, hoursAgo(1).toISO()!)
+    assert.equal(page.next_since, cursorAt(hoursAgo(1)))
   })
 
   test('counts a task checked after an empty body', async ({ assert }) => {
@@ -98,7 +102,7 @@ test.group('StatsService: task checks', (group) => {
     const page = await service.taskChecks(user, null, { now })
 
     assert.deepEqual(page.checks, [])
-    assert.equal(page.next_since, hoursAgo(1).toISO()!)
+    assert.equal(page.next_since, cursorAt(hoursAgo(1)))
   })
 
   test('compares a user revision with the agent revision before it', async ({ assert }) => {
@@ -294,7 +298,7 @@ test.group('StatsService: task checks', (group) => {
     })
     assert.deepEqual(secondPage, {
       checks: [{ id: last!.id, at: hoursAgo(2).toISO()!, count: 1 }],
-      next_since: hoursAgo(2).toISO()!,
+      next_since: cursorAt(hoursAgo(2)),
       has_more: false,
     })
   })
@@ -339,7 +343,110 @@ test.group('StatsService: task checks', (group) => {
     assert.isAbove(seen.length, expected.length)
   })
 
-  test('answers the last revision again on the next call, never anything older', async ({
+  test('counts a revision stamped before a cursor already handed out', async ({ assert }) => {
+    const user = await UserFactory.create()
+    await writeHistory(user, [
+      { at: hoursAgo(2), body: '- [ ] a' },
+      { at: minutesAgo(10), body: '- [x] a' },
+    ])
+    const service = await app.container.make(StatsService)
+    const first = await service.taskChecks(user, null, { now })
+    // Written after that answer, by an instance three minutes behind.
+    const [, late] = await writeHistory(user, [
+      { at: hoursAgo(1), body: '- [ ] b' },
+      { at: minutesAgo(13), body: '- [x] b' },
+    ])
+
+    const second = await service.taskChecks(user, DateTime.fromISO(first.next_since), { now })
+
+    assert.include(
+      second.checks.map((check) => check.id),
+      late!.id
+    )
+  })
+
+  test('counts each task once when a note is written again with an earlier date', async ({
+    assert,
+  }) => {
+    const user = await UserFactory.create()
+    const note = await NoteFactory.merge({ userId: user.id }).create()
+    const steps = [
+      { at: hoursAgo(2), body: '- [ ] a\n- [ ] b' },
+      { at: minutesAgo(10), body: '- [x] a\n- [ ] b' },
+      { at: minutesAgo(13), body: '- [x] a\n- [x] b' },
+    ]
+    const written = await writeHistory(user, steps.slice(0, 2), note.id)
+    const service = await app.container.make(StatsService)
+    const first = await service.taskChecks(user, null, { now })
+    const late = await NoteRevisionFactory.merge({
+      userId: user.id,
+      noteId: note.id,
+      revision: 3,
+      body: steps[2]!.body,
+      createdAt: steps[2]!.at,
+    }).create()
+
+    const second = await service.taskChecks(user, DateTime.fromISO(first.next_since), { now })
+
+    // Stored by id, as the client does.
+    const stored = new Map([...first.checks, ...second.checks].map(({ id, count }) => [id, count]))
+    assert.deepEqual(Object.fromEntries(stored), { [written[1]!.id]: 1, [late.id]: 1 })
+  })
+
+  test('reads every page and ends when the margin holds more than a page', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const history = await writeHistory(user, [
+      { at: hoursAgo(1), body: '' },
+      ...[1, 2, 3, 4, 5, 6, 7].map((checked) => ({
+        at: minutesAgo(10).plus({ seconds: checked }),
+        body: '- [x] task\n'.repeat(checked),
+      })),
+    ])
+    const expected = history.slice(1).map((revision) => revision.id)
+    const service = await app.container.make(StatsService)
+    /** One refresh of the client: page after page until `has_more` is false. */
+    const refresh = async (cursor: DateTime | null) => {
+      const seen: string[] = []
+      let since = cursor
+      for (let call = 1; call <= 10; call += 1) {
+        const page = await service.taskChecks(user, since, { now, pageSize: 2 })
+        seen.push(...page.checks.map((check) => check.id))
+        since = DateTime.fromISO(page.next_since)
+        if (!page.has_more) return { seen: [...new Set(seen)], since }
+      }
+      throw new Error('The pages never end')
+    }
+
+    const first = await refresh(null)
+    const second = await refresh(first.since)
+
+    assert.deepEqual(first.seen, expected)
+    assert.deepEqual(second.seen, expected)
+    assert.equal(second.since.toMillis(), first.since.toMillis())
+  })
+
+  test("never answers another user's revisions read again by the margin", async ({ assert }) => {
+    const [alice, bob] = await UserFactory.createMany(2)
+    const [, own] = await writeHistory(alice!, [
+      { at: hoursAgo(2), body: '- [ ] a' },
+      { at: minutesAgo(10), body: '- [x] a' },
+    ])
+    const service = await app.container.make(StatsService)
+    const first = await service.taskChecks(alice!, null, { now })
+    await writeHistory(bob!, [
+      { at: hoursAgo(1), body: '- [ ] b' },
+      { at: minutesAgo(12), body: '- [x] b' },
+    ])
+
+    const second = await service.taskChecks(alice!, DateTime.fromISO(first.next_since), { now })
+
+    assert.deepEqual(
+      second.checks.map((check) => check.id),
+      [own!.id]
+    )
+  })
+
+  test('answers the last revision again on the next call, nothing older than the margin', async ({
     assert,
   }) => {
     const user = await UserFactory.create()

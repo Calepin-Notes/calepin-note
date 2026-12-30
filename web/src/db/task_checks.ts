@@ -37,8 +37,8 @@ export async function readTaskChecksState(db: LocalDatabase): Promise<TaskChecks
 
 /**
  * Stores one answer of the server with its cursor, atomically. Entries are
- * keyed by `id`: the ones the server sends again (those written at the
- * instant of the cursor) replace themselves instead of counting twice.
+ * keyed by `id`: the ones the server sends again (it reads the last
+ * few minutes twice) replace themselves instead of counting twice.
  */
 export async function saveTaskChecksPage(
   db: LocalDatabase,
