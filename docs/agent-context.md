@@ -1,62 +1,62 @@
-# Un seul endroit pour le contexte de vos projets
+# One place for the context of your projects
 
-Vos agents IA écrivent des plans, des décisions et des recherches. Rangés dans des fichiers `ai-plan.md` ou `todo.md`, ils restent dans un dépôt et se perdent d'une session à l'autre. Rangés dans Calepin Notes (SPEC §8.7, §10), ils sont au même endroit pour tous vos agents et tous vos projets : ce qu'un agent écrit dans un dépôt est là pour le suivant, dans un autre.
+Your AI agents write plans, decisions and research. Kept in `ai-plan.md` or `todo.md` files, they stay in one repository and get lost from one session to the next. Kept in Calepin Notes (SPEC §8.7, §10), they are in the same place for all your agents and all your projects: what an agent writes in one repository is there for the next one, in another.
 
-La version anglaise de cette page est `docs/agent-context.en.md`. Les deux sont affichées dans l'application, page **Aide**, selon la langue de l'interface.
+The French version of this page is `docs/agent-context.fr.md`. Both are shown in the app, on the **Help** page, in the language of the interface.
 
-## La convention : un carnet par projet, une étiquette par type de note
+## The convention: one notebook per project, one tag per kind of note
 
-- **Un carnet par projet.** L'agent y cherche avant de commencer et y écrit ce qu'il apprend. L'outil `search_notes` se limite à un carnet, par son nom.
-- **Une étiquette par type de note** : `plan`, `décision`, `recherche`, `passation`, `contexte`. L'agent retrouve ainsi « les décisions du projet » en un appel.
-- **Le statut** dit où en est le travail : *actif* pendant qu'il se fait, *terminé* à la fin, *en attente* quand l'agent a une question.
+- **One notebook per project.** The agent searches it before starting and writes what it learns there. The `search_notes` tool can be limited to a notebook, by its name.
+- **One tag per kind of note**: `plan`, `decision`, `research`, `handoff`, `context`. The agent then finds "the decisions of the project" in one call.
+- **The status** says where the work stands: *active* while it is being done, *completed* at the end, *on hold* when the agent has a question.
 
-Rien n'est imposé : c'est une façon de ranger, que vous pouvez adapter.
+Nothing is enforced: it is a way of filing, which you can adapt.
 
-## 1. Créez le carnet du projet
+## 1. Create the notebook of the project
 
-Créez un carnet au nom du projet dans la barre latérale. L'assistant de premier lancement le fait aussi, avec la structure « Projet avec un agent IA ».
+Create a notebook named after the project in the sidebar. The first-launch assistant does it too, with the "Project with an AI agent" structure.
 
-Ajoutez-y une note « Contexte du projet » à partir du modèle du même nom (galerie de modèles, thème **Agents IA**) : ce qu'est le projet, où sont les choses, les conventions, ce qu'il ne faut pas toucher. C'est la première note que lit un agent.
+Add a "Project context" note to it from the template of the same name (template gallery, **AI agents** theme): what the project is, where things are, the conventions, what must not be touched. It is the first note an agent reads.
 
-## 2. Donnez la règle à vos agents
+## 2. Give the rule to your agents
 
-Ouvrez **Réglages › IA et agents**, section « Contexte de projet pour vos agents », choisissez le carnet et la langue, puis copiez la règle dans le fichier d'instructions du dépôt (`CLAUDE.md`, `AGENTS.md`…). Elle a cette forme :
+Open **Settings › AI and agents**, section "Project context for your agents", choose the notebook and the language, then copy the rule into the instructions file of the repository (`CLAUDE.md`, `AGENTS.md`…). It looks like this:
 
 ```
-## Notes du projet dans Calepin Notes
+## Project notes in Calepin Notes
 
-Les plans, décisions, recherches et passations de ce projet sont gardés dans Calepin Notes…
+Plans, decisions, research and handoffs of this project are kept in Calepin Notes…
 
-- Carnet de ce projet : "Mon site", identifiant `0190a4b2-…`. …
+- Notebook of this project: "My website", id `0190a4b2-…`. …
 ```
 
-La règle est proposée en français ou en anglais, au choix. Elle donne l'identifiant du carnet : elle reste juste si vous renommez le carnet, ou si deux carnets portent le même nom. Elle ne contient aucun jeton : vous pouvez la versionner. Chaque dépôt a la sienne, avec son carnet ; un même carnet peut servir à plusieurs dépôts d'un même projet. Le carnet et la langue choisis sont retenus sur cet appareil.
+The rule is offered in English or in French, as you choose. It gives the id of the notebook: it stays right when you rename the notebook, or when two notebooks share a name. It holds no token: it is safe to commit. Each repository has its own, with its notebook; one notebook can serve several repositories of the same project. The notebook and the language chosen are remembered on this device.
 
-## 3. Laissez les agents écrire dans le carnet
+## 3. Let the agents write in the notebook
 
-Les modèles de la galerie, thème **Agents IA**, portent chacun un bloc `<!-- agent: … -->` qui dit à l'agent comment remplir la note :
+The templates of the gallery, **AI agents** theme, each carry an `<!-- agent: … -->` block telling the agent how to fill the note:
 
-| Modèle | Quand |
+| Template | When |
 |---|---|
-| Contexte du projet | une fois par projet, tenu à jour |
-| Plan d'implémentation | avant un travail, relu par vous |
-| Notes de recherche | après une exploration : ce qui a été lu, ce qui est établi, ce qui reste incertain |
-| Passation de session | en fin de session : fait, en cours, prochaine étape |
-| Tâche pour un agent | quand vous rédigez vous-même le brief |
+| Project context | once per project, kept up to date |
+| Implementation plan | before a piece of work, reviewed by you |
+| Research notes | after an exploration: what was read, what is established, what stays uncertain |
+| Session handoff | at the end of a session: done, in progress, next step |
+| Task for an agent | when you write the brief yourself |
 
-Ajoutez à vos modèles ceux dont vous vous servez : un agent ne voit que vos modèles, par `list_templates`.
+Add the ones you use to your templates: an agent only sees your templates, through `list_templates`.
 
-## 4. Reprenez dans un autre dépôt, avec un autre agent
+## 4. Pick up in another repository, with another agent
 
-Dans un autre dépôt, ou avec un autre agent connecté au même compte, la demande est la même :
+In another repository, or with another agent connected to the same account, the request is the same:
 
-> Cherche dans le carnet « Mon site » les décisions et la dernière passation, puis continue à partir de là.
+> Search the "My website" notebook for the decisions and the last handoff, then carry on from there.
 
-Vous suivez ce que lisent et écrivent les agents dans le panneau « Agents IA » de la barre latérale ; les notes qu'un agent a écrites sont marquées comme non lues.
+You follow what the agents read and write in the "AI agents" panel of the sidebar; the notes an agent wrote are marked as unread.
 
-## Conseils
+## Tips
 
-- Une note par sujet : une décision par note, une recherche par question.
-- Relisez ce que les agents écrivent : une note fausse trompe tous les agents suivants.
-- Un jeton en lecture seule suffit à un agent qui ne doit que consulter le contexte.
-- Ne mettez ni mot de passe ni clé dans une note lue par des agents.
+- One note per subject: one decision per note, one piece of research per question.
+- Review what the agents write: a wrong note misleads every agent after it.
+- A read-only token is enough for an agent that only needs to read the context.
+- Do not put a password or a key in a note read by agents.

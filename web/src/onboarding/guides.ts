@@ -4,7 +4,7 @@ import type { Locale } from '@calepin/shared'
  * The guides of the Help page (SPEC §8.9): "Plan with your agent" and "One
  * place for the context of your projects". Their text is the repository's
  * own documentation (`docs/plan-with-your-agent*.md`, `docs/agent-context*.md`),
- * one file per language, loaded on demand and cached with the app, so the
+ * one file per language (`.fr.md` for French), loaded on demand and cached with the app, so the
  * links to them work offline too.
  */
 export const guideIds = ['plan', 'context'] as const
@@ -23,12 +23,12 @@ export const guideRoute = guideRouteOf('plan')
 
 const sources: Record<GuideId, Record<Locale, () => Promise<{ default: string }>>> = {
   plan: {
-    fr: () => import('../../../docs/plan-with-your-agent.md?raw'),
-    en: () => import('../../../docs/plan-with-your-agent.en.md?raw'),
+    fr: () => import('../../../docs/plan-with-your-agent.fr.md?raw'),
+    en: () => import('../../../docs/plan-with-your-agent.md?raw'),
   },
   context: {
-    fr: () => import('../../../docs/agent-context.md?raw'),
-    en: () => import('../../../docs/agent-context.en.md?raw'),
+    fr: () => import('../../../docs/agent-context.fr.md?raw'),
+    en: () => import('../../../docs/agent-context.md?raw'),
   },
 }
 

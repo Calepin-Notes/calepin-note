@@ -51,3 +51,25 @@ test('on a phone, the text of the guides fits the screen and their tables scroll
   await table.evaluate((element) => element.scrollTo({ left: 40 }))
   expect(await table.evaluate((element) => element.scrollLeft)).toBe(40)
 })
+
+test('the guides are in the language of the interface, French after a reload too', async ({ page }) => {
+  await signUp(page, 'help-french')
+  const title = (name: string) => page.getByRole('heading', { name, level: 2 })
+  await page.goto('/help')
+  await expect(title('Plan with your agent')).toBeVisible()
+  await expect(title('One place for the context of your projects')).toBeVisible()
+
+  await page.goto('/settings/account')
+  const recorded = page.waitForResponse(
+    (response) => response.url().endsWith('/api/account') && response.request().method() === 'PATCH'
+  )
+  await page.getByTestId('account-language').getByLabel('Language').selectOption('fr')
+  expect((await recorded).ok()).toBe(true)
+  await page.goto('/help')
+
+  await expect(title('Planifier avec votre agent')).toBeVisible()
+  await expect(title('Un seul endroit pour le contexte de vos projets')).toBeVisible()
+  await page.reload()
+  await expect(title('Planifier avec votre agent')).toBeVisible()
+  await expect(title('Plan with your agent')).toHaveCount(0)
+})

@@ -1,65 +1,65 @@
-# Planifier avec votre agent
+# Plan with your agent
 
-Une façon concrète de travailler avec un agent IA dans Calepin Notes (SPEC §8.7, §8.9) : vous planifiez une tâche avec lui **dans une note**, puis il travaille **à partir de cette note**. La note est le lieu commun : chacun la lit et y écrit, et vous voyez ce que fait l'agent.
+One concrete way of working with an AI agent in Calepin Notes (SPEC §8.7, §8.9): you plan a task with it **in a note**, then it works **from that note**. The note is the shared place: both of you read it and write in it, and you see what the agent does.
 
-La version anglaise de cette page est `docs/plan-with-your-agent.en.md`. Les deux sont affichées dans l'application, page **Aide**, selon la langue de l'interface.
+The French version of this page is `docs/plan-with-your-agent.fr.md`. Both are shown in the app, on the **Help** page, in the language of the interface.
 
-## Connecter votre agent
+## Connect your agent
 
-Calepin Notes a un serveur MCP (Model Context Protocol) : un agent IA muni d'un jeton d'accès peut chercher, lire, créer et modifier vos notes. Sans jeton, aucun agent n'accède à rien.
+Calepin Notes has an MCP (Model Context Protocol) server: an AI agent holding an access token can search, read, create and edit your notes. Without a token, no agent reaches anything.
 
-1. Ouvrez **Réglages › Agents IA** et créez un jeton. L'assistant de premier lancement le fait aussi, à l'étape « Connectez votre agent IA ».
-2. Copiez la commande affichée et lancez-la dans un terminal. Pour Claude Code, elle a cette forme :
+1. Open **Settings › AI agents** and create a token. The first-launch assistant does it too, in its "Connect your AI agent" step.
+2. Copy the command shown and run it in a terminal. For Claude Code, it looks like this:
 
    ```
-   claude mcp add --transport http calepin-notes https://votre-serveur/mcp --header "Authorization: Bearer cpn_…"
+   claude mcp add --transport http calepin-notes https://your-server/mcp --header "Authorization: Bearer cpn_…"
    ```
 
-3. Démarrez votre agent. À son premier appel, il apparaît comme connecté.
+3. Start your agent. At its first call, it shows as connected.
 
-Le secret d'un jeton n'est affiché qu'une fois, à sa création. Un jeton se révoque à tout moment dans **Réglages › Agents IA** ; un jeton en lecture seule ne permet que de chercher et de lire.
+The secret of a token is shown only once, when it is created. A token can be revoked at any time in **Settings › AI agents**; a read-only token can only search and read.
 
-## 1. Demandez un plan, dans une note
+## 1. Ask for a plan, in a note
 
-Dites à votre agent ce que vous voulez, et demandez un plan plutôt que le travail lui-même :
+Tell your agent what you want, and ask for a plan rather than for the work itself:
 
-> Crée une note à partir du modèle « Plan d'implémentation » pour : ajouter une page de contact à mon site. Remplis les exigences, l'état actuel et les phases. Ne modifie rien d'autre pour l'instant.
+> Create a note from the "Implementation plan" template for: adding a contact page to my website. Fill in the requirements, the current state and the phases. Do not change anything else yet.
 
-Le modèle « Plan d'implémentation » est créé par l'assistant de premier lancement. Il contient un bloc d'instructions destiné aux agents :
+The "Implementation plan" template is created by the first-launch assistant. It holds a block of instructions for agents:
 
 ```
-<!-- agent: écris le plan avant tout changement… -->
+<!-- agent: write the plan before any change… -->
 ```
 
-L'agent qui crée une note à partir du modèle reçoit ces instructions ; la note créée ne les contient pas. Vous pouvez les modifier dans **Réglages › Modèles**.
+The agent creating a note from the template receives these instructions; the note it creates does not contain them. You can edit them in **Settings › Templates**.
 
-## 2. Relisez et annotez le plan
+## 2. Review and annotate the plan
 
-La nouvelle note apparaît dans votre liste, marquée comme non lue parce qu'un agent l'a écrite. Ouvrez-la et appropriez-vous-la :
+The new note appears in your list, marked as unread because an agent wrote it. Open it and make it yours:
 
-- corrigez une exigence, retirez une phase, réordonnez les étapes ;
-- écrivez vos remarques sous « Notes de relecture » ;
-- laissez le statut sur *actif* tant que le plan se discute.
+- correct a requirement, remove a phase, reorder the steps;
+- write your remarks under "Notes from the review";
+- leave the status on *active* while the plan is being discussed.
 
-Vos modifications et celles de l'agent sont synchronisées comme n'importe quelle note. Si vous modifiez tous les deux le même passage au même moment, la version de l'agent n'écrase pas la vôtre : une copie de conflit est gardée.
+Your changes and the agent's are synced like any other note. If both of you change the same passage at the same time, the agent's version does not overwrite yours: a conflict copy is kept.
 
-## 3. Laissez l'agent travailler à partir de la note
+## 3. Let the agent work from the note
 
-Quand le plan vous convient :
+When the plan suits you:
 
-> Travaille à partir de la note « Plan : page de contact ». Suis les phases dans l'ordre, coche chaque étape une fois finie et passe le statut à terminé à la fin.
+> Work from the note "Plan: contact page". Follow the phases in order, tick each step as you finish it, and set the status to completed at the end.
 
-Pendant qu'il travaille, vous le suivez dans l'application :
+While it works, you follow it in the app:
 
-- la note clignote dans la liste quand l'agent la lit ou y écrit ;
-- le panneau « Agents IA » de la barre latérale liste ses dernières actions ;
-- les étapes cochées apparaissent dans la note, et son statut passe d'*actif* à *terminé* ;
-- la note est marquée comme non lue chaque fois que l'agent y a écrit ;
-- l'historique de la note garde chaque version, avec son auteur.
+- the note blinks in the list when the agent reads or writes it;
+- the "AI agents" panel of the sidebar lists its latest actions;
+- ticked steps appear in the note, and its status goes from *active* to *completed*;
+- the note is marked as unread each time the agent has written in it;
+- the history of the note keeps every version, with its author.
 
-## Conseils
+## Tips
 
-- Un plan par tâche : un plan court est relu, un plan long est survolé.
-- Un plan qui a beaucoup changé mérite une seconde relecture avant le début du travail.
-- Pour une tâche répétée, créez votre propre modèle avec son bloc `<!-- agent: … -->`.
-- La note d'exemple « Planifier avec votre agent », créée par l'assistant, reprend ces étapes ; vous pouvez la supprimer.
+- One plan per task: a short plan is reviewed, a long one is skimmed.
+- A plan that changed a lot is worth a second review before the work starts.
+- For a recurring task, create your own template with its `<!-- agent: … -->` block.
+- The example note "Plan with your agent", created by the assistant, walks through these steps; you can delete it.

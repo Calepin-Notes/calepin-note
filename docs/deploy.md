@@ -1,45 +1,45 @@
-# Installer Calepin Notes sur un serveur
+# Installing Calepin Notes on a server
 
-Ce guide installe Calepin Notes sur un serveur Linux (un VPS) avec Docker, à votre nom de domaine, en HTTPS, avec de vrais e-mails et des sauvegardes chaque nuit. English version: [`deploy.en.md`](deploy.en.md).
+This guide installs Calepin Notes on a Linux server (a VPS) with Docker, on your own domain, over HTTPS, with real e-mails and nightly backups. Version française : [`deploy.fr.md`](deploy.fr.md).
 
-Tout se trouve dans `docker/` :
+Everything lives in `docker/`:
 
-| Fichier | Rôle |
+| File | Role |
 | --- | --- |
-| `Dockerfile` | Image de production (API + application web), sans droits root. |
-| `docker-compose.prod.yml` | Les services : `postgres`, `migrate`, `app`, `worker`, `caddy`. |
-| `.env.prod.example` | Modèle des réglages, à copier en `.env.prod`. |
-| `Caddyfile` | Proxy HTTPS (certificat Let's Encrypt automatique) et en-têtes de sécurité. |
+| `Dockerfile` | Production image (API + web app), not running as root. |
+| `docker-compose.prod.yml` | The services: `postgres`, `migrate`, `app`, `worker`, `caddy`. |
+| `.env.prod.example` | Settings template, to copy to `.env.prod`. |
+| `Caddyfile` | HTTPS proxy (automatic Let's Encrypt certificate) and security headers. |
 
-Les commandes ci-dessous se lancent depuis la racine du dépôt. Pour les raccourcir, définissez cet alias dans votre shell :
+Run the commands below from the repository root. To shorten them, define this alias in your shell:
 
 ```bash
 alias dc='docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod'
 ```
 
-## 1. Prérequis
+## 1. Requirements
 
-- Un serveur Linux 64 bits joignable depuis Internet, avec 1 Go de mémoire au moins (2 Go conseillés pour construire l'image) et assez de disque pour les notes, les pièces jointes et 11 sauvegardes.
-- Docker Engine avec le plugin Compose v2 (`docker compose version`). Suivez la documentation de Docker pour votre distribution.
-- Les ports **80** et **443** (TCP, plus UDP pour HTTP/3) ouverts dans le pare-feu du serveur et celui de l'hébergeur. Le port 80 sert à obtenir le certificat puis redirige vers HTTPS.
-- `git` pour récupérer le code.
-- Un nom de domaine (ou sous-domaine) dont vous gérez la zone DNS.
-- Un compte Resend (ou un autre fournisseur d'e-mails avec relais SMTP), voir [§ 5](#5-e-mails).
+- A 64-bit Linux server reachable from the Internet, with at least 1 GB of memory (2 GB recommended to build the image) and enough disk for the notes, the attachments and 11 backups.
+- Docker Engine with the Compose v2 plugin (`docker compose version`). Follow Docker's documentation for your distribution.
+- Ports **80** and **443** (TCP, plus UDP for HTTP/3) open in the server's firewall and the hosting provider's. Port 80 is used to get the certificate, then redirects to HTTPS.
+- `git` to fetch the code.
+- A domain (or subdomain) whose DNS zone you manage.
+- A Resend account (or another e-mail provider with an SMTP relay), see [§ 5](#5-e-mails).
 
 ## 2. DNS
 
-Créez, chez le gestionnaire de votre domaine, des enregistrements qui pointent vers le serveur :
+At your domain's DNS provider, create records pointing to the server:
 
-- `A` : `notes.example.com` → adresse IPv4 du serveur ;
-- `AAAA` : `notes.example.com` → adresse IPv6 du serveur, **seulement** si le serveur a une IPv6 joignable.
+- `A`: `notes.example.com` → the server's IPv4 address;
+- `AAAA`: `notes.example.com` → the server's IPv6 address, **only** if the server has a reachable IPv6 address.
 
-Le site de présentation (`site/`, avec le lien de téléchargement du `.dmg`) est servi par le même Caddy sur `SITE_DOMAIN`. Pour le publier, créez les mêmes enregistrements pour ce domaine aussi, et pour son `www.`, que Caddy redirige vers le domaine nu. L'instance officielle sert le site sur le domaine de la marque et l'application sur son sous-domaine `app.`. Sans `SITE_DOMAIN`, le site n'est servi que sur un nom local. Le site est en anglais sur `/` et en français sur `/fr/`, quelle que soit la langue du navigateur.
+The marketing site (`site/`, with the `.dmg` download link) is served by the same Caddy on `SITE_DOMAIN`. To publish it, create the same records for that domain too, and for its `www.`, which Caddy redirects to the bare domain. The official instance serves the site on the brand domain and the app on its `app.` subdomain. Without `SITE_DOMAIN`, the site is only served on a local name. The site is in English at `/` and in French at `/fr/`, whatever the browser's language.
 
-Vérifiez avant d'aller plus loin : `dig +short notes.example.com` doit renvoyer l'adresse du serveur. Caddy demande le certificat dès son démarrage ; si le DNS n'est pas encore propagé, il réessaie tout seul.
+Check before going further: `dig +short notes.example.com` must return the server's address. Caddy asks for the certificate as soon as it starts; if DNS has not propagated yet, it retries on its own.
 
-**Serveur sans IPv6** : ne publiez pas d'`AAAA` et mettez `DOCKER_IPV6=false` dans `.env.prod`. Avec IPv6, laissez `DOCKER_IPV6=true` (défaut) : c'est ce qui permet à l'application de voir la vraie adresse des clients IPv6.
+**Server without IPv6**: publish no `AAAA` record and set `DOCKER_IPV6=false` in `.env.prod`. With IPv6, keep `DOCKER_IPV6=true` (the default): it lets the app see the real address of IPv6 clients.
 
-## 3. Premier lancement
+## 3. First launch
 
 ```bash
 git clone https://github.com/calepin-notes/calepin-note.git calepin
@@ -48,107 +48,107 @@ cp docker/.env.prod.example docker/.env.prod
 chmod 600 docker/.env.prod
 ```
 
-`docker/.env.prod` contient vos secrets : il n'est jamais commité (il est ignoré par git) et ne doit pas sortir du serveur. Remplissez-le :
+`docker/.env.prod` holds your secrets: it is never committed (git ignores it) and must not leave the server. Fill it in:
 
-- `APP_DOMAIN` : le domaine de l'application, sans `https://`.
-- `SITE_DOMAIN` (facultatif) : le domaine du site de présentation, sans `https://`.
-- `DB_PASSWORD` : un mot de passe long et aléatoire, par exemple la sortie de `openssl rand -hex 32`. La base est créée avec lui au premier démarrage ; le changer ensuite dans ce fichier ne change pas celui de la base.
-- La partie e-mail (voir [§ 5](#5-e-mails)).
-- `APP_KEY` : générée par l'application elle-même :
+- `APP_DOMAIN`: the app's domain, without `https://`.
+- `SITE_DOMAIN` (optional): the marketing site's domain, without `https://`.
+- `DB_PASSWORD`: a long random password, for instance the output of `openssl rand -hex 32`. The database is created with it on first start; changing it in this file later does not change the database's.
+- The e-mail settings (see [§ 5](#5-e-mails)).
+- `APP_KEY`: generated by the app itself:
 
 ```bash
 dc build
 dc run --rm --no-deps app node ace generate:key --show
 ```
 
-Copiez la valeur affichée dans `APP_KEY=`. Gardez-la aussi dans votre gestionnaire de mots de passe : elle chiffre les sessions et les secrets de double authentification. La perdre ou la changer déconnecte tout le monde et rend la double authentification inutilisable (il reste les codes de récupération et `node ace two-factor:disable <email>`).
+Copy the printed value into `APP_KEY=`. Keep it in your password manager too: it encrypts the sessions and the two-factor secrets. Losing or changing it signs everyone out and breaks two-factor authentication (recovery codes and `node ace two-factor:disable <email>` remain).
 
-**Valeur contenant un `$`** : Docker Compose remplace `$…` dans `.env.prod`. Mettez une telle valeur entre apostrophes : `SMTP_PASSWORD='a$b'`.
+**Values containing a `$`**: Docker Compose expands `$…` in `.env.prod`. Put such a value between single quotes: `SMTP_PASSWORD='a$b'`.
 
-**Mentions légales** : avant d'ouvrir le service, vérifiez `web/src/legal/fr/notice.md` et `web/src/legal/en/notice.md` : identité et contact de l'éditeur, hébergeur. Si vous activez les copies hors site (voir [§ 7](#7-sauvegardes)), ajoutez-y le fournisseur de stockage et son pays, et mentionnez cette copie dans `privacy.md` (destinataires et durées de conservation). Ces pages sont intégrées à l'image : après chaque modification, reconstruisez-la (`dc up -d --build`). Les conditions d'utilisation et la politique de confidentialité décrivent un hébergement chez Hostinger en France et des e-mails envoyés par Resend : adaptez-les si votre installation diffère.
+**Legal notice**: before opening the service, check `web/src/legal/fr/notice.md` and `web/src/legal/en/notice.md`: the publisher's identity and contact, the host. If you enable the off-site copies (see [§ 7](#7-backups)), add the storage provider and its country there, and mention that copy in `privacy.md` (recipients and retention). These pages are built into the image: rebuild it after each change (`dc up -d --build`). The terms of use and the privacy policy describe hosting at Hostinger in France and e-mail sent by Resend: adapt them if your setup differs.
 
-Puis démarrez tout :
+Then start everything:
 
 ```bash
 dc up -d --build
 dc ps
 ```
 
-Au démarrage, `migrate` applique les migrations de la base puis s'arrête (état `exited (0)`, c'est normal). `app` ne démarre qu'après lui, `caddy` qu'une fois `app` en bonne santé. Ouvrez ensuite `https://notes.example.com`.
+On start, `migrate` applies the database migrations, then exits (state `exited (0)`, that is expected). `app` starts only after it, `caddy` once `app` is healthy. Then open `https://notes.example.com`.
 
-En cas de souci : `dc logs -f caddy` (certificat), `dc logs -f app`, `dc logs migrate`. L'application répond aussi à `https://notes.example.com/health`.
+If something goes wrong: `dc logs -f caddy` (certificate), `dc logs -f app`, `dc logs migrate`. The app also answers on `https://notes.example.com/health`.
 
-## 4. Premier compte
+## 4. First account
 
-L'inscription est ouverte (`REGISTRATION_OPEN=true`) : créez votre compte depuis la page d'accueil, puis cliquez le lien reçu par e-mail. Ce premier e-mail confirme aussi que l'envoi fonctionne.
+Registration is open (`REGISTRATION_OPEN=true`): create your account from the home page, then click the link you receive by e-mail. That first e-mail also confirms that sending works.
 
-Pour un usage personnel ou familial, une fois les comptes créés, fermez l'inscription : `REGISTRATION_OPEN=false` dans `.env.prod`, puis `dc up -d`. Les inscriptions restent de toute façon limitées par adresse IP (`REGISTRATION_LIMIT_PER_HOUR`).
+For personal or family use, once the accounts exist, close registration: `REGISTRATION_OPEN=false` in `.env.prod`, then `dc up -d`. Sign-ups are rate limited per IP address anyway (`REGISTRATION_LIMIT_PER_HOUR`).
 
 ## 5. E-mails
 
-L'application envoie des e-mails (vérification d'adresse, mot de passe oublié, changement d'adresse) par le relais SMTP de Resend, sur le port 587 avec STARTTLS. Dans Resend, vérifiez votre domaine d'envoi (ci-dessous) et créez une clé d'API limitée à l'envoi, puis dans `.env.prod` :
+The app sends e-mails (address verification, forgotten password, address change) through Resend's SMTP relay, on port 587 with STARTTLS. In Resend, verify your sending domain (below) and create an API key with sending access, then in `.env.prod`:
 
 ```dotenv
 MAIL_MAILER=smtp
 SMTP_HOST=smtp.resend.com
 SMTP_PORT=587
 SMTP_USERNAME=resend
-SMTP_PASSWORD=<clé d'API Resend>
+SMTP_PASSWORD=<Resend API key>
 MAIL_FROM_ADDRESS=notes@example.com
 # MAIL_FROM_NAME=Calepin Notes
 ```
 
-Vérifiez ces valeurs dans la documentation SMTP de Resend, elles peuvent changer. Tout autre fournisseur avec un relais SMTP sur le port 587 se règle de la même façon. L'application sait aussi passer par l'API de Resend (`MAIL_MAILER=resend` et `RESEND_API_KEY`) ; ce guide s'en tient au SMTP, qui permet de changer de fournisseur sans toucher au reste.
+Check these values against Resend's SMTP documentation, they may change. Any other provider with an SMTP relay on port 587 is set up the same way. The app can also use Resend's API (`MAIL_MAILER=resend` and `RESEND_API_KEY`); this guide sticks to SMTP, which lets you switch providers without touching anything else.
 
-**Domaine d'envoi (SPF, DKIM)** : `MAIL_FROM_ADDRESS` doit être sur un domaine que le fournisseur a vérifié, sinon les e-mails sont refusés ou finissent en spam. Ajoutez dans votre DNS **les enregistrements que le fournisseur affiche** pour ce domaine :
+**Sending domain (SPF, DKIM)**: `MAIL_FROM_ADDRESS` must be on a domain the provider has verified, otherwise e-mails are rejected or land in spam. Add to your DNS **the records the provider shows** for that domain:
 
-- **SPF** (`TXT`) : autorise ses serveurs à envoyer pour le domaine. Un domaine n'a qu'un seul enregistrement SPF : s'il en a déjà un, ajoutez-y l'`include:` du fournisseur au lieu d'en créer un second.
-- **DKIM** (`TXT` ou `CNAME`) : la clé qui signe les e-mails.
-- **DMARC** (`TXT` sur `_dmarc.`), recommandé : par exemple `v=DMARC1; p=none;` pour commencer.
+- **SPF** (`TXT`): allows its servers to send for the domain. A domain has a single SPF record: if it already has one, add the provider's `include:` to it instead of creating a second one.
+- **DKIM** (`TXT` or `CNAME`): the key that signs the e-mails.
+- **DMARC** (`TXT` on `_dmarc.`), recommended: for instance `v=DMARC1; p=none;` to start with.
 
-Attendez que le fournisseur affiche le domaine comme vérifié, puis testez avec « Mot de passe oublié ».
+Wait until the provider shows the domain as verified, then test with "Forgot password".
 
-## 6. Tâches planifiées et worker
+## 6. Scheduled jobs and worker
 
-Le service `worker` (`node ace queue:work`) exécute les tâches de fond, chaque nuit, heure de Paris :
+The `worker` service (`node ace queue:work`) runs the background jobs, every night, Paris time:
 
-| Heure | Tâche |
+| Time | Job |
 | --- | --- |
-| 2 h 30 | Sauvegarde (base + pièces jointes), rotation, copie hors du serveur |
-| 3 h 15 | Purge des résultats de synchronisation anciens |
-| 3 h 30 | Purge de l'activité des agents au-delà de la rétention |
-| 3 h 45 | Effacement des comptes supprimés depuis plus de 30 jours |
-| 4 h 00 | Purge des images qu'aucune note ne cite depuis 30 jours, et des fichiers orphelins |
+| 02:30 | Backup (database + attachments), rotation, off-site copy |
+| 03:15 | Purge of old sync results |
+| 03:30 | Purge of agent activity beyond retention |
+| 03:45 | Erasure of accounts deleted more than 30 days ago |
+| 04:00 | Purge of images no note has referenced for 30 days, and of orphan files |
 
-Une tâche manquée pendant que le worker était arrêté est lancée une fois à son redémarrage. Pour vérifier : `dc exec worker node ace queue:scheduler:list` et `dc logs worker`. Une tâche en échec n'est pas relancée et reste visible 30 jours dans la table `queue_jobs`.
+A run missed while the worker was stopped happens once when it starts again. To check: `dc exec worker node ace queue:scheduler:list` and `dc logs worker`. A failed job is not retried and stays visible for 30 days in the `queue_jobs` table.
 
-## 7. Sauvegardes
+## 7. Backups
 
-Chaque nuit, le worker écrit dans le volume Docker `backups` un dossier par sauvegarde (`database.dump`, au format `pg_dump -Fc`, et `attachments.tar.gz`). Il garde les 7 dernières et la dernière de chacun des 4 derniers dimanches.
+Every night, the worker writes one directory per backup into the `backups` Docker volume (`database.dump`, in `pg_dump -Fc` format, and `attachments.tar.gz`). It keeps the 7 latest and the latest of each of the 4 most recent Sundays.
 
 ```bash
-dc exec worker node ace backup:run    # sauvegarde à la main
-dc exec worker node ace backup:list   # locales et, si configurées, hors du serveur
+dc exec worker node ace backup:run    # back up now
+dc exec worker node ace backup:list   # local and, when configured, off-site
 ```
 
-Les volumes sont sur le disque du serveur (`docker volume inspect calepin-notes_backups` donne le chemin) : une panne du serveur les emporte avec lui. **Activez la copie hors du serveur.**
+Volumes live on the server's disk (`docker volume inspect calepin-notes_backups` gives the path): a server failure takes them along. **Turn on the off-site copy.**
 
-### Copie hors du serveur (S3, chiffrée)
+### Off-site copy (S3, encrypted)
 
-Le worker copie chaque nouvelle sauvegarde avec rclone vers le remote nommé par `BACKUP_RCLONE_REMOTE`, et y supprime par leur nom celles que la rotation retire. Ce n'est jamais un miroir : une sauvegarde locale perdue par erreur n'efface rien à distance.
+The worker copies each new backup with rclone to the remote named by `BACKUP_RCLONE_REMOTE`, and deletes there, by name, the ones the rotation removes. It is never a mirror: a local backup lost by mistake erases nothing remotely.
 
-Les remotes se définissent par des variables `RCLONE_CONFIG_<NOM>_*` dans `.env.prod`. Exemple : un bucket compatible S3 (Scaleway, OVHcloud, Backblaze B2, Cloudflare R2, AWS…), chiffré par un remote `crypt` posé dessus, pour que l'hébergeur du bucket ne lise pas vos notes :
+Remotes are defined with `RCLONE_CONFIG_<NAME>_*` variables in `.env.prod`. Example: an S3-compatible bucket (Scaleway, OVHcloud, Backblaze B2, Cloudflare R2, AWS…), encrypted by a `crypt` remote on top of it, so the bucket's host cannot read your notes:
 
-1. Créez un bucket et une clé d'accès limitée à ce bucket chez le fournisseur.
-2. Choisissez deux mots de passe longs (chiffrement et sel) et **gardez-les hors du serveur** : sans eux, les copies sont illisibles.
-3. Obscurcissez-les au format attendu par rclone :
+1. Create a bucket and an access key limited to that bucket at the provider.
+2. Pick two long passwords (encryption and salt) and **keep them off the server**: without them, the copies cannot be read.
+3. Obscure them into the format rclone expects:
 
    ```bash
-   dc run --rm --no-deps worker rclone obscure 'premier-mot-de-passe'
-   dc run --rm --no-deps worker rclone obscure 'second-mot-de-passe'
+   dc run --rm --no-deps worker rclone obscure 'first-password'
+   dc run --rm --no-deps worker rclone obscure 'second-password'
    ```
 
-4. Décommentez et remplissez dans `.env.prod` :
+4. Uncomment and fill in, in `.env.prod`:
 
    ```dotenv
    BACKUP_RCLONE_REMOTE=offsite:
@@ -159,67 +159,67 @@ Les remotes se définissent par des variables `RCLONE_CONFIG_<NOM>_*` dans `.env
    RCLONE_CONFIG_BUCKET_ACCESS_KEY_ID=…
    RCLONE_CONFIG_BUCKET_SECRET_ACCESS_KEY=…
    RCLONE_CONFIG_OFFSITE_TYPE=crypt
-   RCLONE_CONFIG_OFFSITE_REMOTE=bucket:mon-bucket/calepin
-   RCLONE_CONFIG_OFFSITE_PASSWORD=<sortie de rclone obscure>
-   RCLONE_CONFIG_OFFSITE_PASSWORD2=<sortie de rclone obscure>
+   RCLONE_CONFIG_OFFSITE_REMOTE=bucket:my-bucket/calepin
+   RCLONE_CONFIG_OFFSITE_PASSWORD=<output of rclone obscure>
+   RCLONE_CONFIG_OFFSITE_PASSWORD2=<output of rclone obscure>
    ```
 
-   `PROVIDER` prend le nom du fournisseur quand rclone le connaît (`Scaleway`, `AWS`, `Cloudflare`…), sinon `Other` (voir la documentation S3 de rclone).
+   `PROVIDER` takes the provider's name when rclone knows it (`Scaleway`, `AWS`, `Cloudflare`…), otherwise `Other` (see rclone's S3 documentation).
 
-5. Appliquez et testez : `dc up -d`, puis `dc exec worker node ace backup:run` doit afficher « … created and copied off-site », et `backup:list` lister la sauvegarde hors du serveur.
+5. Apply and test: `dc up -d`, then `dc exec worker node ace backup:run` must print "… created and copied off-site", and `backup:list` must list the backup off-site.
 
-### Restaurer
+### Restore
 
-La restauration remplace **toute** la base et **toutes** les pièces jointes. Les deux archives sont vérifiées avant d'effacer quoi que ce soit.
+A restore replaces **the whole** database and **all** attachments. Both archives are checked before anything is erased.
 
 ```bash
 dc exec worker node ace backup:list
 dc stop app worker
-dc run --rm worker node ace backup:restore <nom> --force
+dc run --rm worker node ace backup:restore <name> --force
 dc up -d
 ```
 
-Ajoutez `--from-remote` pour une sauvegarde qui n'existe plus que hors du serveur (serveur neuf, par exemple : installez comme au [§ 3](#3-premier-lancement) avec le même `.env.prod`, dont la même `APP_KEY`, puis restaurez).
+Add `--from-remote` for a backup that only exists off-site (a new server, for instance: install as in [§ 3](#3-first-launch) with the same `.env.prod`, including the same `APP_KEY`, then restore).
 
-**Faites un essai de restauration** de temps en temps, par exemple tous les trois mois, sur un second serveur ou une machine de test : une sauvegarde jamais restaurée n'est pas une sauvegarde.
+**Test a restore** now and then, for instance every three months, on a second server or a test machine: a backup that was never restored is not a backup.
 
-## 8. Mettre à jour
+## 8. Updating
 
-**Avec une release** (recommandé) : `pnpm release` pose un tag de version. GitHub construit l'image, puis la déploie ici en SSH avec sauvegarde préalable et contrôle de santé. Mise en place une seule fois et retour en arrière : [`release.md`](release.md).
+**With a release** (recommended): `pnpm release` pushes a version tag. GitHub builds the image, then deploys it here over SSH, with a backup first and a health check. One-time set-up and going back: [`release.md`](release.md).
 
-**À la main**, avec une image construite sur le serveur (sans `CALEPIN_IMAGE` dans `.env.prod`) :
+**By hand**, with an image built on the server (no `CALEPIN_IMAGE` in `.env.prod`):
 
 ```bash
 dc exec worker node ace backup:run
 git pull
 dc up -d --build
-dc up -d --no-deps --force-recreate caddy   # relit docker/Caddyfile
+dc up -d --no-deps --force-recreate caddy   # reads docker/Caddyfile again
 ```
 
-Une image construite ainsi n'a pas de numéro de version : l'application n'annonce pas ses nouveautés après la mise à jour. Pour l'annoncer, donnez-le : `APP_VERSION=0.4.0 dc up -d --build`.
+An image built this way has no version number: the app does not announce its news after the update. To announce them, give it: `APP_VERSION=0.4.0 dc up -d --build`.
 
-Une fois passé aux releases, le clone suit les tags (`git checkout` détaché) : `git pull` ne s'applique plus, utilisez `scripts/deploy.sh` (voir [`release.md`](release.md) § 4).
+Once on releases, the clone follows the tags (detached `git checkout`): `git pull` no longer applies, use `scripts/deploy.sh` instead (see [`release.md`](release.md) § 4).
 
-Les migrations s'appliquent toutes seules (service `migrate`) avant le redémarrage de l'application. Si la mise à jour change la version de `@adonisjs/queue` (voir le changelog), mettez aussi à jour ses tables : `dc stop worker`, puis `dc run --rm worker node ace queue:migrate --force`, puis `dc up -d`.
+Migrations run on their own (`migrate` service) before the app restarts. If the update changes the version of `@adonisjs/queue` (see the changelog), upgrade its tables too: `dc stop worker`, then `dc run --rm worker node ace queue:migrate --force`, then `dc up -d`.
 
-Faire le ménage des anciennes images de temps en temps : `docker image prune`.
+Clean up old images now and then: `docker image prune`.
 
-**Versions des images** : `postgres`, `caddy` et l'image Node.js de base sont figées dans `docker-compose.prod.yml` et `Dockerfile`. Elles avancent avec les mises à jour du dépôt. Ne changez jamais la version **majeure** de PostgreSQL (18) en place : la base ne démarrerait plus ; il faut sauvegarder, recréer le volume et restaurer.
+**Image versions**: `postgres`, `caddy` and the base Node.js image are pinned in `docker-compose.prod.yml` and `Dockerfile`. They move forward with the repository's updates. Never change PostgreSQL's **major** version (18) in place: the database would no longer start; back up, recreate the volume and restore instead.
 
-## 9. Application de bureau (macOS)
+## 9. Desktop app (macOS)
 
-L'application de bureau est compilée pour un seul serveur. Sur un Mac, depuis la racine du dépôt (prérequis dans [`desktop/README.md`](../desktop/README.md)) :
+The desktop app is built for one server. On a Mac, from the repository root (requirements in [`desktop/README.md`](../desktop/README.md)):
 
 ```bash
 VITE_SERVER_URL=https://notes.example.com pnpm desktop:build
 ```
 
-Le `.dmg` est écrit dans `desktop/src-tauri/target/release/bundle/dmg/`. Il n'est pas encore signé ni notarisé : un `.dmg` téléchargé est bloqué par Gatekeeper au premier lancement (procédure dans `desktop/README.md`). Publication d'une version et procédure d'installation pour les testeurs : [`desktop-release.md`](desktop-release.md).
+The `.dmg` is written to `desktop/src-tauri/target/release/bundle/dmg/`. It is not signed or notarized yet: a downloaded `.dmg` is blocked by Gatekeeper on first launch (steps in `desktop/README.md`). Publishing a version and installation steps for testers: [`desktop-release.md`](desktop-release.md).
 
-## 10. Réglages avancés et points d'attention
+## 10. Advanced settings and caveats
 
-- **Assistant IA vers un service à vous** : les fournisseurs proposés par nom sont autorisés par la politique de sécurité (CSP). Pour un service compatible OpenAI à votre propre adresse, ajoutez son origine à `CSP_CONNECT_EXTRA` (plusieurs séparées par des virgules, sans chemin). Les applications installées (PWA) gardent la politique de leur page en cache jusqu'à la prochaine version de l'application.
-- **Adresse des clients** : l'application ne croit `X-Forwarded-For` que venant du réseau Docker de la pile (Caddy). Si `172.30.0.0/24` ou `fd5c:a1e9:0:1::/64` entrent en conflit avec un réseau du serveur, changez `DOCKER_SUBNET` / `DOCKER_SUBNET_V6`. Après l'installation, vérifiez qu'un client IPv6 et un client IPv4 sont vus avec leur propre adresse : depuis chacun, tentez une connexion (même avec un mauvais mot de passe), puis listez les compteurs de limite de débit, qui portent l'adresse vue par l'application : `dc exec postgres psql -U calepin calepin -c "select key from rate_limits"`. Si les clients IPv6 apparaissent tous sous l'adresse de la passerelle Docker, ils partagent un même compteur : vérifiez que `DOCKER_IPV6` n'est pas à `false`.
-- **Limites de débit** : `AUTH_LIMIT_PER_MINUTE`, `EMAILS_LIMIT_PER_15_MINUTES`, `TWO_FACTOR_LIMIT_PER_MINUTE`, `REGISTRATION_LIMIT_PER_HOUR` (voir `server/.env.example`).
-- **Plusieurs instances de l'application** : réglez `APP_REPLICAS` (par exemple `2`) dans `.env.prod`, puis `dc up -d`. Caddy répartit les requêtes entre les conteneurs `app`. Les sessions, les compteurs de limite de débit et les signaux temps réel passent par PostgreSQL (`TRANSMIT_TRANSPORT=postgres`, déjà dans l'exemple), sans autre service. Avec `TRANSMIT_TRANSPORT=memory`, gardez une seule instance : les signaux d'une instance n'atteindraient pas les autres.
-- **Opérations utiles** : `dc exec app node ace two-factor:disable <email>` (compte bloqué par la double authentification), `dc exec postgres psql -U calepin calepin` (accès à la base).
+- **AI assistant on a service of your own**: the providers offered by name are allowed by the Content-Security-Policy. For an OpenAI-compatible service at your own address, add its origin to `CSP_CONNECT_EXTRA` (comma-separated, without a path). Installed apps (PWA) keep the policy of their cached page until the next release of the app.
+- **Client addresses**: the app trusts `X-Forwarded-For` only from the stack's Docker network (Caddy). If `172.30.0.0/24` or `fd5c:a1e9:0:1::/64` clash with a network of the server, change `DOCKER_SUBNET` / `DOCKER_SUBNET_V6`. After installing, check that an IPv6 client and an IPv4 client are each seen with their own address: from each one, try to sign in (even with a wrong password), then list the rate-limit counters, which carry the address the app sees: `dc exec postgres psql -U calepin calepin -c "select key from rate_limits"`. If IPv6 clients all show up as the Docker gateway's address, they share one counter: check that `DOCKER_IPV6` is not `false`.
+- **Rate limits**: `AUTH_LIMIT_PER_MINUTE`, `EMAILS_LIMIT_PER_15_MINUTES`, `TWO_FACTOR_LIMIT_PER_MINUTE`, `REGISTRATION_LIMIT_PER_HOUR` (see `server/.env.example`).
+- **Several app instances**: set `APP_REPLICAS` (for instance `2`) in `.env.prod`, then `dc up -d`. Caddy spreads the requests over the `app` containers. Sessions, rate-limit counters and real-time signals go through PostgreSQL (`TRANSMIT_TRANSPORT=postgres`, already in the example), with no other service. With `TRANSMIT_TRANSPORT=memory`, keep a single instance: the signals of one instance would not reach the others.
+- **Useful operations**: `dc exec app node ace two-factor:disable <email>` (account locked out by two-factor authentication), `dc exec postgres psql -U calepin calepin` (database access).
