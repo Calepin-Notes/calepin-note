@@ -303,7 +303,7 @@ jobs:
           {
             echo "Installers below: \`_aarch64.dmg\` (Apple silicon) or \`_x64.dmg\` (Intel) for macOS, \`-setup.exe\` for Windows,"
             echo "\`.AppImage\` or \`.deb\` for Linux."
-            echo "If your system blocks the first launch: [docs/desktop-release.md](https://github.com/$GH_REPO/blob/$TAG/docs/desktop-release.md#2-installer-lapplication-à-envoyer-aux-testeurs)."
+            echo "If your system blocks the first launch: [docs/desktop-release.md](https://github.com/$GH_REPO/blob/$TAG/docs/desktop-release.md#2-installing-the-app-send-this-to-testers)."
             echo
             node scripts/release_notes.mjs "$PREVIOUS" "$TAG" "$TAG"
           } > notes.md

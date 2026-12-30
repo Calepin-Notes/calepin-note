@@ -1,136 +1,136 @@
-# Écrire un plugin
+# Writing a plugin
 
-*[English version](plugins.en.md)*
+*[Version française](plugins.fr.md)*
 
-Un plugin ajoute des fonctions à l'application de bureau : des commandes et leurs raccourcis, des entrées dans la palette, des extensions de l'éditeur, une syntaxe Markdown, des boutons, des actions de menu, des sections dans la barre latérale. C'est un dossier local, avec un `manifest.json` et un module JavaScript. Les plugins ne fonctionnent que dans l'application de bureau, pas dans le navigateur.
+A plugin adds features to the desktop app: commands and their shortcuts, palette entries, editor extensions, Markdown syntax, buttons, menu actions, sidebar sections. It is a local folder holding a `manifest.json` and a JavaScript module. Plugins only work in the desktop app, not in the browser.
 
-> **Un plugin peut tout ce que peut l'application** : lire et modifier vos notes, agir sur votre compte, lire les clés de votre assistant IA. N'activez que du code que vous avez écrit ou en qui vous avez confiance. Ce n'est pas une barrière de sécurité : l'accord que vous donnez en l'activant, si.
+> **A plugin can do everything the app can**: read and change your notes, act on your account, read your AI assistant keys. Only turn on code you wrote or trust. This is not a security boundary: the consent you give when turning it on is.
 
-Deux plugins d'exemple sont dans [`examples/plugins/`](../examples/plugins/) : [Surligneur et Statistiques](#les-deux-exemples).
+Two example plugins are in [`examples/plugins/`](../examples/plugins/): [Surligneur and Statistiques](#the-two-examples).
 
-## Installer un plugin
+## Installing a plugin
 
-1. **Réglages › Plugins › Ouvrir le dossier des plugins**. C'est le sous-dossier `plugins/` du dossier de l'application, où `<identifiant>` est l'identifiant de l'application :
-   - `~/Library/Application Support/<identifiant>/plugins/` sur macOS ;
-   - `%APPDATA%\<identifiant>\plugins\` sur Windows ;
-   - `~/.config/<identifiant>/plugins/` sur Linux.
-2. Copiez-y le dossier du plugin. Le nom du dossier doit être l'`id` de son manifeste.
-3. **Actualiser**, puis activez le plugin et confirmez.
-4. **Recharger l'application** : les plugins s'exécutent au démarrage.
+1. **Settings › Plugins › Open the plugins folder**. It is the `plugins/` folder of the app's folder, where `<identifier>` is the app's identifier:
+   - `~/Library/Application Support/<identifier>/plugins/` on macOS;
+   - `%APPDATA%\<identifier>\plugins\` on Windows;
+   - `~/.config/<identifier>/plugins/` on Linux.
+2. Copy the plugin's folder there. The folder's name must be the `id` of its manifest.
+3. **Look again**, then turn the plugin on and confirm.
+4. **Reload the app**: plugins run when the app starts.
 
-Activer un plugin approuve **l'empreinte de ses fichiers** (SHA-256 de tous les chemins et de leur contenu). Si un fichier change, s'ajoute ou disparaît ensuite, le plugin reste désactivé jusqu'à ce que vous l'activiez de nouveau. Il en va de même quand vous modifiez votre propre plugin : chaque modification demande un nouvel accord, puis un rechargement.
+Turning a plugin on approves **the fingerprint of its files** (SHA-256 over every path and its bytes). If a file changes, appears or goes away afterwards, the plugin stays off until you turn it on again. The same goes for your own plugin while you work on it: each change needs a new approval, then a reload.
 
-États affichés dans Réglages › Plugins :
+States shown in Settings › Plugins:
 
-| État | Ce qu'il veut dire |
+| State | Meaning |
 | --- | --- |
-| Désactivé | Jamais activé, ou désactivé par vous. |
-| Actif après rechargement | Activé : il s'exécutera au prochain démarrage. |
-| Actif | Il s'est exécuté à ce démarrage. |
-| Actif, sans sa feuille de style | Son `styles` n'a pas pu être chargé. |
-| Démarrage trop long | `activate` a pris plus de 10 s : les plugins suivants ne l'ont pas attendu. |
-| Échec : … | `activate` (ou l'import du module) a levé une erreur, dont le message est affiché. |
-| Ses fichiers ont changé | À réactiver après vérification. |
-| Demande la version … | `minAppVersion` est plus récente que l'application. |
-| Pas un plugin : … | Manifeste absent ou invalide, avec la raison. |
+| Off | Never turned on, or turned off by you. |
+| On after a reload | Turned on: it runs at the next start. |
+| Running | It ran at this start. |
+| Running, without its style sheet | Its `styles` could not be loaded. |
+| Took too long to start | `activate` took over 10 s: the next plugins did not wait for it. |
+| Failed: … | `activate` (or importing the module) threw; its message is shown. |
+| Its files changed | Turn it on again once checked. |
+| Needs version … | `minAppVersion` is newer than the app. |
+| Not a plugin: … | Missing or invalid manifest, with the reason. |
 
-## Le manifeste
+## The manifest
 
-`plugins/<id>/manifest.json` :
+`plugins/<id>/manifest.json`:
 
 ```json
 {
   "id": "highlight",
   "name": "Surligneur",
   "version": "1.0.0",
-  "description": "Facultatif",
-  "author": "Facultatif",
+  "description": "Optional",
+  "author": "Optional",
   "main": "main.js",
   "styles": "styles.css",
   "minAppVersion": "0.1.0"
 }
 ```
 
-| Champ | Règle |
+| Field | Rule |
 | --- | --- |
-| `id` | Obligatoire. Minuscules, chiffres et tirets, 64 caractères au plus, identique au nom du dossier. |
-| `name`, `version` | Obligatoires, non vides. |
-| `description`, `author` | Facultatifs, affichés dans les réglages. |
-| `main` | Le module d'entrée, `main.js` par défaut. Chemin relatif, dans le dossier. |
-| `styles` | Facultatif : une feuille de style ajoutée après celles de l'application. |
-| `minAppVersion` | Facultatif : version minimale de l'application (`1`, `1.2` ou `1.2.3`). |
+| `id` | Required. Lower-case letters, digits and dashes, 64 characters at most, the same as the folder's name. |
+| `name`, `version` | Required, not empty. |
+| `description`, `author` | Optional, shown in the settings. |
+| `main` | The entry module, `main.js` by default. A relative path, inside the folder. |
+| `styles` | Optional: a style sheet added after the app's. |
+| `minAppVersion` | Optional: the oldest app version it runs on (`1`, `1.2` or `1.2.3`). |
 
-Le dossier tient en 1000 fichiers et 50 Mo au plus. Il ne contient que des fichiers et des dossiers (pas de lien symbolique). Les fichiers dont le nom commence par un point sont ignorés et ne sont pas servis.
+The folder holds 1000 files and 50 MB at most. It holds only files and folders (no symbolic link). Files whose name starts with a dot are ignored and never served.
 
-## Le module d'entrée
+## The entry module
 
-`main` est un module ES dont l'export par défaut reçoit l'API :
+`main` is an ES module whose default export receives the API:
 
 ```js
 // @ts-check
 /** @param {import('../calepin-plugin').PluginApi} api */
 export default function activate(api) {
-  api.commands.register({ id: 'hello', label: 'Dire bonjour', run: () => api.ui.notify('Bonjour !') })
+  api.commands.register({ id: 'hello', label: 'Say hello', run: () => api.ui.notify('Hello!') })
 }
 ```
 
-- `activate` est appelée **une fois**, au démarrage de chaque fenêtre (la fenêtre principale, présentation comprise, et chaque fenêtre de note). Elle peut être `async`.
-- Les plugins s'exécutent l'un après l'autre par ordre d'`id`, puis vient le `init.js` de l'utilisateur. Le suivant attend la fin d'`activate`, ou 10 s au plus.
-- Une erreur levée dans `activate` marque le plugin en échec. Ce qu'il a déjà enregistré reste en place, et l'application continue.
-- Un module peut en importer d'autres de son dossier (`import { x } from './x.js'`). Rien d'autre ne peut être chargé : pas de module d'un CDN, pas de fichier hors du dossier.
-- Ce qu'enregistre un plugin reste en place jusqu'au prochain rechargement : il n'existe pas de désenregistrement.
+- `activate` is called **once** when each window starts (the main window, presentation included, and each note window). It may be `async`.
+- Plugins run one after the other in `id` order, then the user's `init.js` runs. The next one waits for `activate` to finish, or 10 s at most.
+- An error thrown in `activate` marks the plugin as failed. What it registered before that stays, and the app goes on.
+- A module may import others from its folder (`import { x } from './x.js'`). Nothing else can be loaded: no module from a CDN, no file outside the folder.
+- What a plugin registers stays until the next reload: there is no unregistering.
 
-Le `init.js` de l'utilisateur (Réglages › Fichiers personnalisés) reçoit la même API quand il a un export par défaut, sous l'identité `init.js`.
+The user's `init.js` (Settings › Custom files) gets the same API when it has a default export, under the identity `init.js`.
 
-Chaque `id` ci-dessous suit la règle du manifeste (minuscules, chiffres, tirets) et doit être unique dans le plugin. Un libellé est du texte brut, coupé à 80 caractères. Ce que reçoit l'API est vérifié tout de suite : un objet invalide lève une `TypeError` dans `activate`.
+Every `id` below follows the manifest's rule (lower-case letters, digits, dashes) and must be unique within the plugin. A label is plain text, cut to 80 characters. What the API receives is checked at once: an invalid object throws a `TypeError` in `activate`.
 
-## L'API
+## The API
 
-### Commandes
+### Commands
 
 ```js
 api.commands.register({
   id: 'wrap',
-  label: 'Surligner la sélection',
+  label: 'Highlight the selection',
   bindings: ['mod+shift+h'],
   enabled: () => api.editor.view() !== null,
   run: () => { /* … */ },
 })
 ```
 
-- La commande apparaît dans la palette (Cmd/Ctrl+K) sous son libellé, et dans Réglages › Raccourcis clavier, où l'utilisateur peut changer ses raccourcis. Son identifiant complet est `plugin.<id du plugin>.<id>`.
-- `bindings` sont les raccourcis par défaut, dans la syntaxe de l'application :
-  - `mod` est Cmd sur macOS et Ctrl ailleurs ;
-  - les modificateurs sont `ctrl`, `alt` et `shift` ;
-  - une séquence s'écrit avec une espace : `g k`.
-- Un raccourci déjà pris par l'application, ou par un plugin dont l'id passe avant, est retiré : la commande reste dans la palette, sans ce raccourci. Entrée ou Tab seuls sont refusés.
-- `enabled` dit si la commande peut s'exécuter maintenant. Si elle lève une erreur, la commande est désactivée pour la session.
+- The command shows in the palette (Cmd/Ctrl+K) under its label, and in Settings › Keyboard shortcuts, where the user can change its keys. Its full id is `plugin.<plugin id>.<id>`.
+- `bindings` are the default shortcuts, in the app's syntax:
+  - `mod` is Cmd on macOS and Ctrl elsewhere;
+  - the other modifiers are `ctrl`, `alt` and `shift`;
+  - a sequence is written with a space: `g k`.
+- A key the app already uses, or a plugin whose id comes earlier, is dropped: the command stays in the palette, without that key. A bare Enter or Tab is refused.
+- `enabled` says whether the command can run now. If it throws, the command is turned off for the session.
 
-### Sources de la palette
+### Palette sources
 
 ```js
 api.palette.registerSource({
   id: 'snippets',
-  name: 'Extraits',
-  items: () => [{ id: 'date', label: 'Date du jour' }],
+  name: 'Snippets',
+  items: () => [{ id: 'date', label: "Today's date" }],
   choose: (itemId) => { /* … */ },
 })
 ```
 
-- `items()` est lue à chaque ouverture de la palette, et doit rendre sa liste tout de suite (pas de promesse). La liste est coupée à 200 entrées ; une entrée listée deux fois sous le même id n'apparaît qu'une fois.
-- Les entrées sont filtrées par la recherche de la palette et affichées avec `name`.
+- `items()` is read each time the palette opens and must return its list at once (no promise). The list is cut to 200 entries; an entry listed twice under one id shows once.
+- The entries are filtered by the palette's search and shown with `name`.
 
-### Éditeur
+### Editor
 
 ```js
 const { Decoration, MatchDecorator, ViewPlugin } = api.codemirror.view
-api.editor.registerExtension(/* une extension CodeMirror 6 */)
-const view = api.editor.view() // EditorView de la note ouverte, ou null
+api.editor.registerExtension(/* a CodeMirror 6 extension */)
+const view = api.editor.view() // the open note's EditorView, or null
 ```
 
-- Une extension doit être construite avec les modules de l'application, passés dans `api.codemirror` : `state`, `view`, `commands`, `language`, `autocomplete`. Une extension construite avec une autre copie de CodeMirror est refusée tout de suite.
-- L'extension s'applique aussi à l'éditeur déjà ouvert.
-- `api.editor.view()` donne l'éditeur de la note ouverte dans cette fenêtre, pour lire le texte (`view.state.doc.toString()`) ou le modifier (`view.dispatch(…)`). C'est la seule façon pour un plugin de modifier une note.
+- An extension must be built with the app's own modules, given in `api.codemirror`: `state`, `view`, `commands`, `language`, `autocomplete`. One built with another copy of CodeMirror is refused at once.
+- The extension also applies to the editor already open.
+- `api.editor.view()` gives the editor of the note open in this window, to read its text (`view.state.doc.toString()`) or change it (`view.dispatch(…)`). This is the only way a plugin can change a note.
 
 ### Markdown
 
@@ -140,74 +140,74 @@ api.markdown.registerRule((md) => {
 })
 ```
 
-- La règle reçoit l'analyseur [markdown-it](https://github.com/markdown-it/markdown-it) (version 15) de l'application. Elle s'exécute après les règles de l'application.
-- Elle s'applique à l'aperçu, à la présentation et à l'export HTML, mais jamais à la page publique d'une note partagée : un lecteur n'a pas vos plugins.
-- Le HTML produit est nettoyé comme le HTML d'une note : pas de script, de style, de formulaire, ni d'attribut `on…`.
-- Si une règle lève une erreur pendant un rendu, la note est rendue de nouveau sans les règles des plugins, et l'erreur est écrite dans la console. Une règle qui lève une erreur dès son installation est signalée par un avis, et les autres s'appliquent quand même.
-- Le plan de la note, les titres de la palette et le découpage en diapositives lisent la syntaxe de l'application seule : un titre créé par une règle n'y apparaît pas.
+- The rule receives the app's [markdown-it](https://github.com/markdown-it/markdown-it) parser (version 15). It runs after the app's rules.
+- It applies to the preview, the presentation and the HTML export, never to the public page of a shared note: a reader does not have your plugins.
+- Its HTML is sanitized like a note's own HTML: no script, style, form or `on…` attribute.
+- If a rule throws during a render, the note is rendered again without the plugins' rules, and the error is written to the console. A rule that throws while being installed is announced in a notice, and the others still apply.
+- The note's outline, the palette's headings and the cut into slides read the app's own syntax only: a heading made by a rule does not show there.
 
 ### Interface
 
 ```js
-api.ui.addHeaderButton({ id: 'stats', label: 'Statistiques', icon: 'hash', run: (note) => { /* … */ } })
-api.ui.addNoteAction({ id: 'copy', label: 'Copier les statistiques', run: async (note) => { /* … */ } })
-api.ui.addSidebarSection({ id: 'snippets', title: 'Extraits', items: () => [/* … */], choose: (itemId) => { /* … */ } })
-api.ui.notify('Statistiques copiées.')
+api.ui.addHeaderButton({ id: 'stats', label: 'Statistics', icon: 'hash', run: (note) => { /* … */ } })
+api.ui.addNoteAction({ id: 'copy', label: 'Copy the statistics', run: async (note) => { /* … */ } })
+api.ui.addSidebarSection({ id: 'snippets', title: 'Snippets', items: () => [/* … */], choose: (itemId) => { /* … */ } })
+api.ui.notify('Statistics copied.')
 ```
 
-- **Bouton d'en-tête** : affiché dans l'en-tête de la note ouverte, avec `label` en info-bulle. Choisissez `icon` dans une liste fixe : `puzzle` (par défaut), `star`, `bookmark`, `calendar`, `clock`, `link`, `list`, `sparkles`, `wand`, `hash`, `file-text`, `zap`.
-- **Action de note** : une entrée du menu d'actions de la note, absente pour une note à la corbeille. Le brouillon est enregistré avant l'appel.
-- **Section de barre latérale** : repliable. `items()` est relue à chaque affichage ou dépliage (200 entrées au plus). Au clavier, sa liste est un seul arrêt de tabulation : les flèches, Début et Fin la parcourent, et taper le début d'un `label` va à cette entrée.
-- **`notify(text)`** : un avis de quelques secondes, préfixé du nom du plugin. Texte brut, 200 caractères au plus. Un nouvel avis remplace le précédent.
-- `note` est une copie figée : `{ id, title, body, notebookId, status, pinned }`. `body` est le texte en cours d'édition. Modifier cette copie ne change rien : pour modifier la note, passez par `api.editor.view()`.
+- **Header button**: shown in the open note's header, `label` as its tooltip. Pick `icon` from a fixed list: `puzzle` (default), `star`, `bookmark`, `calendar`, `clock`, `link`, `list`, `sparkles`, `wand`, `hash`, `file-text`, `zap`.
+- **Note action**: an entry of the note's actions menu, not shown for a note in the trash. The draft is saved before the call.
+- **Sidebar section**: foldable. `items()` is read again each time the section is shown or unfolded (200 entries at most). From the keyboard, its list is one tab stop: the arrows, Home and End move through it, and typing the start of a `label` goes to that entry.
+- **`notify(text)`**: a notice of a few seconds, prefixed with the plugin's name. Plain text, 200 characters at most. A new notice replaces the previous one.
+- `note` is a frozen copy: `{ id, title, body, notebookId, status, pinned }`. `body` is the text being edited. Changing this copy changes nothing: to change the note, go through `api.editor.view()`.
 
-### Langue et identité
+### Language and identity
 
-- `api.locale()` renvoie la langue de l'application (`fr`, `en`), pour choisir les textes du plugin.
-- `api.plugin` renvoie `{ id, name, version }`, tirés du manifeste.
+- `api.locale()` returns the app's language (`fr`, `en`), to pick the plugin's texts.
+- `api.plugin` returns `{ id, name, version }`, taken from the manifest.
 
-## Erreurs
+## Errors
 
-Ce qu'un rappel du plugin lève ou rejette (`run`, `items`, `choose`, `enabled`) est écrit dans la console avec l'id du plugin. Un avis « … n'a pas pu terminer cette action » s'affiche, et l'application continue. Pour signaler un échec à l'utilisateur, il suffit donc de lever une erreur ou de rejeter la promesse.
+What a plugin's callback throws or rejects with (`run`, `items`, `choose`, `enabled`) is written to the console with the plugin's id. A notice "… could not finish that action" shows, and the app goes on. So to tell the user something failed, just throw or reject.
 
-## Limites
+## Limits
 
-Ce sont les limites de l'API, pas des protections : le code d'un plugin s'exécute dans la page de l'application.
+These are the API's limits, not protections: a plugin's code runs in the app's page.
 
-- Pas de désenregistrement : ce qui est ajouté reste jusqu'au rechargement.
-- L'API ne donne pas accès aux autres notes : seulement la note que l'application passe au plugin, et l'éditeur ouvert. Elle ne garantit pas qu'un plugin ne lit pas la base locale de l'application.
-- Un `fetch` vers une autre origine que celles de l'application échoue : la politique de sécurité de la page le bloque. Ce n'est pas une protection : un plugin peut toujours charger une image de n'importe où, ou appeler les commandes natives de l'application, y compris celles qui parlent au serveur avec votre session (voir l'avertissement du début).
-- Pour garder des données, utilisez `localStorage`. Il est partagé avec l'application : préfixez vos clés de l'id du plugin (`highlight:…`).
-- Les textes de l'interface passent par vous : choisissez-les avec `api.locale()`.
+- No unregistering: what is added stays until the reload.
+- The API gives no access to other notes: only the note the app hands the plugin, and the open editor. It does not keep a plugin from reading the app's local database.
+- A `fetch` to an origin other than the app's fails: the page's security policy blocks it. This is no protection: a plugin can still load an image from anywhere, or call the app's native commands, including those that talk to the server with your session (see the warning at the top).
+- To keep data, use `localStorage`. It is shared with the app: prefix your keys with the plugin's id (`highlight:…`).
+- The interface texts are yours to provide: pick them with `api.locale()`.
 
 ## Types
 
-[`examples/plugins/calepin-plugin.d.ts`](../examples/plugins/calepin-plugin.d.ts) décrit l'API avec les types de ce que chaque fonction accepte.
+[`examples/plugins/calepin-plugin.d.ts`](../examples/plugins/calepin-plugin.d.ts) describes the API, with types for what each function accepts.
 
-- **En JavaScript** : copiez ce fichier dans `plugins/`, à côté des dossiers des plugins, puis typez votre module avec JSDoc et `// @ts-check` (voir les exemples). Votre éditeur vérifie alors vos appels.
-- **En TypeScript** : importez les types, puis compilez votre plugin en un module ES. Les types de CodeMirror et de markdown-it viennent de vos propres dépendances de développement (`@codemirror/state` et `@codemirror/view` 6, `markdown-it` 15). À l'exécution, construisez toujours vos extensions avec `api.codemirror`.
+- **In JavaScript**: copy that file into `plugins/`, next to the plugin folders, then type your module with JSDoc and `// @ts-check` (see the examples). Your editor then checks your calls.
+- **In TypeScript**: import the types and build your plugin into an ES module. The CodeMirror and markdown-it types come from your own dev dependencies (`@codemirror/state` and `@codemirror/view` 6, `markdown-it` 15). At run time, always build your extensions with `api.codemirror`.
 
-## Mise au point
+## Debugging
 
-- Lancez l'application en développement (`pnpm desktop:dev` depuis le dépôt), puis ouvrez l'inspecteur de la fenêtre (clic droit › Inspecter). Les erreurs des plugins y sont écrites avec leur id.
-- Réglages › Plugins affiche l'échec d'`activate` avec son message.
-- Après chaque modification : activez de nouveau le plugin (ses fichiers ont changé), puis rechargez.
-- **Si l'application ne démarre plus à cause d'un plugin**, renommez son dossier ou déplacez-le hors de `plugins/`, puis redémarrez.
+- Run the app in development (`pnpm desktop:dev` from the repository), then open the window's inspector (right click › Inspect). Plugin errors are written there with their id.
+- Settings › Plugins shows a failed `activate` with its message.
+- After each change: turn the plugin on again (its files changed), then reload.
+- **If a plugin keeps the app from starting**, rename its folder or move it out of `plugins/`, then restart.
 
-## Les deux exemples
+## The two examples
 
-Copiez un dossier de [`examples/plugins/`](../examples/plugins/) dans `plugins/`, puis activez-le. Ensemble, les deux exemples utilisent toute l'API.
+Copy a folder of [`examples/plugins/`](../examples/plugins/) into `plugins/`, then turn it on. Together, the two examples use the whole API.
 
-**Surligneur** (`highlight`) :
-- `==texte==` devient `<mark>texte</mark>` dans l'aperçu, la présentation et l'export, avec du Markdown permis à l'intérieur (règle Markdown) ;
-- la même syntaxe est colorée dans l'éditeur, sauf dans le code, comme à l'aperçu (extension CodeMirror, arbre syntaxique lu avec `api.codemirror.language`, feuille `styles.css`) ;
-- **Cmd/Ctrl+Maj+H** surligne la sélection, ou retire le surlignage (commande avec raccourci, `api.editor.view()`).
-- Le contenu ne peut pas contenir de `=`, ni commencer ou finir par une espace.
+**Surligneur** (`highlight`):
+- `==text==` becomes `<mark>text</mark>` in the preview, the presentation and the export, with Markdown allowed inside (Markdown rule);
+- the same syntax is coloured in the editor, except in code, as in the preview (CodeMirror extension, syntax tree read with `api.codemirror.language`, `styles.css`);
+- **Cmd/Ctrl+Shift+H** highlights the selection, or takes the highlight off (command with a shortcut, `api.editor.view()`).
+- The text inside cannot hold a `=`, nor start or end with a space.
 
-**Statistiques** (`note-stats`) :
-- un bouton d'en-tête donne le nombre de mots et de caractères, et le temps de lecture (230 mots par minute), dans un avis ;
-- une action du menu les copie dans le presse-papiers ;
-- une commande donne les mêmes chiffres pour le texte en cours d'édition ;
-- la palette et une section de la barre latérale « Extraits » insèrent au curseur la date, l'heure, un séparateur ou une case à cocher ;
-- les textes sont en français et en anglais (`api.locale()`).
-- Les marques Markdown et le code sont comptés comme du texte.
+**Statistiques** (`note-stats`):
+- a header button gives the number of words and characters, and the reading time (230 words a minute), in a notice;
+- a menu action copies them to the clipboard;
+- a command gives the same figures for the text being edited;
+- the palette and a "Snippets" sidebar section insert the date, the time, a separator or a task box at the cursor;
+- its texts are in French and English (`api.locale()`).
+- Markdown marks and code count as text.

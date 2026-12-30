@@ -329,7 +329,7 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
 
 - Plugin API (issue #211, `web/src/plugins/api.ts`, the store
   `web/src/stores/plugin_registry.ts`; the authors' guide is
-  `docs/plugins.en.md`, their types and two examples in `examples/plugins/`,
+  `docs/plugins.md`, their types and two examples in `examples/plugins/`,
   issue #212): what `activate(api)` may add, also
   given to `init.js` when it has a default export (as plugin `init.js`):
   - `api.commands.register({ id, label, bindings?, run, enabled? })`: a
@@ -410,14 +410,14 @@ one from Apple silicon: `rustup target add x86_64-apple-darwin`, then
 `target/x86_64-apple-darwin/release/bundle/`). A release publishes both.
 
 A release (`pnpm release`, `.github/workflows/release.yml`, guide in
-`docs/release.en.md`) runs the same build on a runner of each system, with the
+`docs/release.md`) runs the same build on a runner of each system, with the
 version of its tag (`APP_VERSION`), and publishes the installers.
 
 ## First launch of an unsigned build
 
 There is no Apple Developer account yet (#115): the app only has an ad hoc
 signature and is not notarized. The release signs and notarizes it once the
-Apple secrets are set (`docs/release.en.md`, `resolveAppleSigning` in
+Apple secrets are set (`docs/release.md`, `resolveAppleSigning` in
 `scripts/tauri_config.mjs`). A `.dmg` built on your own Mac opens normally.
 One that was **downloaded** is blocked by Gatekeeper on its first launch:
 

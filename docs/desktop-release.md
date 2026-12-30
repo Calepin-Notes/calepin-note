@@ -1,103 +1,103 @@
-# Publier l'application de bureau macOS
+# Publishing the macOS desktop app
 
-Cette procédure produit le `.dmg` de l'application de bureau, le met en ligne et donne aux testeurs ce qu'il faut pour l'installer. English version: [`desktop-release.en.md`](desktop-release.en.md).
+This procedure builds the desktop app's `.dmg`, puts it online and gives testers what they need to install it. Version française : [`desktop-release.fr.md`](desktop-release.fr.md).
 
-L'application n'est **ni signée ni notarisée** : il n'y a pas encore de compte Apple Developer (#115). La release est prête à le faire dès que les [secrets Apple](release.md#signature-apple-macos) sont en place. D'ici là, elle s'installe quand même, mais macOS la bloque au premier lancement : la [partie 2](#2-installer-lapplication-à-envoyer-aux-testeurs) explique comment l'ouvrir.
+The app is **neither signed nor notarized**: there is no Apple Developer account yet (#115). The release is ready to do both once the [Apple secrets](release.md#apple-signature-macos) are set. Until then it installs anyway, but macOS blocks it on its first launch: [part 2](#2-installing-the-app-send-this-to-testers) explains how to open it.
 
-## 1. Publier une version (mainteneur)
+## 1. Publishing a version (maintainer)
 
-### Avant de commencer
+### Before you start
 
-- Le serveur de production répond en HTTPS (voir [`deploy.md`](deploy.md)). L'application est compilée **pour un seul serveur** : par défaut `https://<domaine du fichier de marque>`, sinon celui donné dans `VITE_SERVER_URL`.
-- Pour un build local, sur un Mac : Node 24, pnpm, les Xcode Command Line Tools (`xcode-select --install`) et Rust (rustup). Détails dans [`desktop/README.md`](../desktop/README.md).
+- The production server answers over HTTPS (see [`deploy.md`](deploy.md)). The app is built **for one server**: `https://<domain of the brand file>` by default, otherwise the one given in `VITE_SERVER_URL`.
+- For a local build, on a Mac: Node 24, pnpm, the Xcode Command Line Tools (`xcode-select --install`) and Rust (rustup). Details in [`desktop/README.md`](../desktop/README.md).
 
-### Étape 1 : tester le build sur un Mac
+### Step 1: test the build on a Mac
 
 ```bash
 pnpm install
-pnpm desktop:build                                              # serveur par défaut
-VITE_SERVER_URL=https://notes.example.com pnpm desktop:build    # un autre serveur
+pnpm desktop:build                                              # default server
+VITE_SERVER_URL=https://notes.example.com pnpm desktop:build    # another server
 ```
 
-Le `.dmg` est écrit dans `desktop/src-tauri/target/release/bundle/dmg/`. Ouvrez-le, glissez l'application dans Applications, lancez-la et vérifiez au moins :
+The `.dmg` is written to `desktop/src-tauri/target/release/bundle/dmg/`. Open it, drag the app to Applications, launch it and check at least:
 
-- la connexion à un compte ;
-- la synchronisation d'une note avec la version web ;
-- l'icône dans la barre des menus.
+- signing in to an account;
+- a note syncing with the web version;
+- the icon in the menu bar.
 
-Un `.dmg` construit sur votre propre Mac s'ouvre sans blocage Gatekeeper : ce test ne montre pas ce que verront les testeurs.
+A `.dmg` built on your own Mac opens without the Gatekeeper block: this test does not show what testers will see.
 
-### Étape 2 : publier
+### Step 2: publish
 
-L'application de bureau sort avec le reste, par un tag de version : `pnpm release minor` (ou `patch`, `major`, un numéro). Le workflow **Release** construit le `.dmg` avec ce numéro, pour le serveur de la variable `APP_URL`. Il met à jour le serveur, puis publie la release `vX.Y.Z` avec le `.dmg`. Mise en place et détails : [`release.md`](release.md).
+The desktop app ships with the rest, from a version tag: `pnpm release minor` (or `patch`, `major`, a number). The **Release** workflow builds the `.dmg` with that number, for the server in the `APP_URL` variable. It updates the server, then publishes the `vX.Y.Z` release with the `.dmg`. Set-up and details: [`release.md`](release.md).
 
-Le numéro de `desktop/package.json` ne sert plus qu'aux builds locaux : celui d'une release vient de son tag.
+The number in `desktop/package.json` only serves local builds now: a release takes its number from its tag.
 
-### Étape 3 : partager le lien
+### Step 3: share the link
 
-- Dépôt public : donnez le lien de la release, ou `https://github.com/<compte>/<dépôt>/releases/latest`, qui suit la dernière version publiée.
-- Dépôt privé : seuls les membres du dépôt peuvent télécharger. Téléchargez le `.dmg` et mettez-le ailleurs (votre site, un stockage partagé).
+- Public repository: give the release's link, or `https://github.com/<account>/<repository>/releases/latest`, which follows the latest published version.
+- Private repository: only the repository's members can download. Download the `.dmg` and host it elsewhere (your site, shared storage).
 
-Envoyez aux testeurs le lien et la partie 2 ci-dessous.
+Send testers the link and part 2 below.
 
-### Limites actuelles
+### Current limits
 
-- **Un `.dmg` par processeur** : `_aarch64.dmg` pour les puces Apple (M1 et suivants), `_x64.dmg` pour les Mac Intel. Un build local vise le processeur du Mac ; pour l'autre, `rustup target add x86_64-apple-darwin` puis `pnpm desktop:build --target x86_64-apple-darwin` (fichier dans `target/x86_64-apple-darwin/release/bundle/dmg/`).
-- **Mises à jour automatiques** : seulement pour les versions publiées avec la [clé de signature](release.md#clé-de-signature-des-mises-à-jour). Une version installée avant, et un build local, se mettent à jour à la main. Le `.deb` aussi (#284).
-- **Trousseau** : chaque build a une signature différente, donc macOS peut redemander le mot de passe du trousseau après une mise à jour.
+- **One `.dmg` per processor**: `_aarch64.dmg` for Apple silicon (M1 and later), `_x64.dmg` for Intel Macs. A local build targets the Mac's own processor; for the other one, `rustup target add x86_64-apple-darwin` then `pnpm desktop:build --target x86_64-apple-darwin` (file in `target/x86_64-apple-darwin/release/bundle/dmg/`).
+- **Automatic updates**: only for versions published with the [signing key](release.md#signing-key-of-the-updates). A version installed before that, and a local build, are updated by hand. So is the `.deb` (#284).
+- **Keychain**: each build has a different signature, so macOS may ask for the keychain password again after an update.
 
-## 2. Installer l'application (à envoyer aux testeurs)
+## 2. Installing the app (send this to testers)
 
-> Il faut un Mac sous macOS 12 ou plus récent et un compte sur le serveur.
+> You need a Mac on macOS 12 or later and an account on the server.
 
-### Installer
+### Install
 
-1. Téléchargez le fichier `.dmg` de votre Mac et ouvrez-le : `_aarch64` pour une puce Apple (M1 ou plus récent), `_x64` pour un processeur Intel (menu Pomme › À propos de ce Mac).
-2. Glissez l'application dans le dossier **Applications**.
-3. Éjectez le disque (icône dans le Finder) et supprimez le `.dmg` si vous voulez.
+1. Download the `.dmg` file of your Mac and open it: `_aarch64` for Apple silicon (M1 or later), `_x64` for an Intel processor (Apple menu › About This Mac).
+2. Drag the app to the **Applications** folder.
+3. Eject the disk (icon in the Finder) and delete the `.dmg` if you like.
 
-### Premier lancement
+### First launch
 
-L'application n'est pas encore signée par Apple : macOS la bloque la première fois. C'est normal, et il suffit de le faire une seule fois.
+The app is not signed by Apple yet: macOS blocks it the first time. This is expected, and you only do it once.
 
-1. Ouvrez l'application depuis Applications. macOS affiche un avertissement : cliquez sur **Terminé** (ou **OK**).
-2. Ouvrez **Réglages Système › Confidentialité et sécurité**.
-3. En bas de la page, à côté du message sur l'application bloquée, cliquez sur **Ouvrir quand même**, puis confirmez avec votre mot de passe ou Touch ID.
-4. L'application s'ouvre. Les lancements suivants se font normalement.
+1. Open the app from Applications. macOS shows a warning: click **Done** (or **OK**).
+2. Open **System Settings › Privacy & Security**.
+3. At the bottom of the page, next to the message about the blocked app, click **Open Anyway**, then confirm with your password or Touch ID.
+4. The app opens. Later launches work normally.
 
-**Si macOS dit que l'application « est endommagée »**, ouvrez le Terminal et lancez la commande suivante, en remplaçant `Calepin Notes` par le nom de l'application tel qu'il apparaît dans le dossier Applications :
+**If macOS says the app "is damaged"**, open Terminal and run the command below, replacing `Calepin Notes` with the app's name as it appears in the Applications folder:
 
 ```bash
 xattr -dr com.apple.quarantine "/Applications/Calepin Notes.app"
 ```
 
-Relancez ensuite l'application.
+Then launch the app again.
 
-### Mot de passe du trousseau
+### Keychain password
 
-L'application range votre session dans le trousseau de macOS. Après une mise à jour, macOS peut demander l'autorisation d'y accéder, car chaque version a une signature différente : saisissez le mot de passe de votre session Mac et cliquez sur **Toujours autoriser**.
+The app keeps your session in the macOS keychain. After an update, macOS may ask for permission to use it, because each version has a different signature: type your Mac account password and click **Always Allow**.
 
-### Mettre à jour
+### Update
 
-L'application se met à jour seule : elle télécharge la nouvelle version pendant que vous travaillez et l'installe quand vous la quittez. Vous la retrouvez à jour au lancement suivant, sans refaire « Ouvrir quand même ». Il faut que l'application soit dans Applications, pas ouverte depuis le disque du `.dmg`.
+The app updates itself: it downloads the new version while you work and installs it when you quit. You find it up to date at the next launch, without "Open Anyway" again. The app must be in Applications, not opened from the `.dmg` disk.
 
-Pour le faire à la main : téléchargez le nouveau `.dmg`, quittez l'application (icône dans la barre des menus › Quitter, ou Cmd+Q), puis glissez la nouvelle version dans Applications et choisissez **Remplacer**. Vos notes ne sont pas perdues : elles sont sur le serveur et dans les données de l'application. Il faudra peut-être refaire « Ouvrir quand même » et autoriser le trousseau.
+To do it by hand: download the new `.dmg`, quit the app (menu bar icon › Quit, or Cmd+Q), then drag the new version to Applications and choose **Replace**. Your notes are not lost: they are on the server and in the app's data. You may have to do "Open Anyway" and allow the keychain again.
 
-### Fermer ou quitter
+### Close or quit
 
-Fermer la fenêtre ne quitte pas l'application : elle reste dans la barre des menus, prête à servir. Pour la quitter, utilisez l'icône de la barre des menus › Quitter, ou Cmd+Q.
+Closing the window does not quit the app: it stays in the menu bar, ready to use. To quit, use the menu bar icon › Quit, or Cmd+Q.
 
-## 3. Windows et Linux (bêta, à envoyer aux testeurs)
+## 3. Windows and Linux (beta, send this to testers)
 
-Les fichiers sont sur la page de la release, à côté du `.dmg`. Ces versions n'ont pas encore été éprouvées comme celle de macOS.
+The files are on the release page, next to the `.dmg`. These versions have not been tried out the way the macOS one has.
 
 ### Windows
 
-Il faut Windows 10 ou 11, 64 bits. Ouvrez le fichier `-setup.exe` : l'application s'installe pour votre compte, sans droits d'administrateur. L'installateur n'est pas signé : si SmartScreen affiche « Windows a protégé votre ordinateur », cliquez sur **Informations complémentaires**, puis sur **Exécuter quand même**. S'il manque WebView2 (fourni avec Windows 11), l'installateur le télécharge. L'application se met ensuite à jour seule, quand vous la quittez ; vous pouvez aussi lancer le nouvel installateur.
+You need 64-bit Windows 10 or 11. Open the `-setup.exe` file: the app installs for your account, without administrator rights. The installer is not signed: if SmartScreen says "Windows protected your PC", click **More info**, then **Run anyway**. If WebView2 is missing (it comes with Windows 11), the installer downloads it. The app then updates itself when you quit it; you can also run the new installer.
 
 ### Linux
 
-Il faut un système 64 bits (x86-64), Ubuntu 22.04, Debian 12 ou plus récent.
+You need a 64-bit (x86-64) system, Ubuntu 22.04, Debian 12 or later.
 
-- **`.deb`** : `sudo apt install ./<fichier>.deb`. Pour mettre à jour, refaites-le avec le nouveau fichier.
-- **`.AppImage`** : `chmod +x <fichier>.AppImage`, puis ouvrez-le. Rien n'est installé ; le fichier est remplacé par la nouvelle version quand vous quittez l'application. S'il ne s'ouvre pas et parle de FUSE, installez `libfuse2` (`libfuse2t64` depuis Ubuntu 24.04).
+- **`.deb`**: `sudo apt install ./<file>.deb`. To update, do it again with the new file.
+- **`.AppImage`**: `chmod +x <file>.AppImage`, then open it. Nothing is installed; the file is replaced by the new version when you quit the app. If it does not open and mentions FUSE, install `libfuse2` (`libfuse2t64` since Ubuntu 24.04).

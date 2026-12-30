@@ -7,7 +7,7 @@
 # Backs up, records the image in docker/.env.prod (so a later `dc up -d` keeps
 # it), pulls it and restarts the stack, waiting for the containers to be healthy,
 # then recreates Caddy so that it reads the Caddyfile of the release.
-# Guide: docs/release.md (English: docs/release.en.md).
+# Guide: docs/release.md (French: docs/release.fr.md).
 set -eu
 
 fail() {

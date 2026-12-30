@@ -1,156 +1,156 @@
-# Publier une version
+# Releasing a version
 
-Un seul tag `vX.Y.Z` publie tout. English version: [`release.en.md`](release.en.md).
+One tag `vX.Y.Z` releases everything. Version française : [`release.fr.md`](release.fr.md).
 
 ```bash
-pnpm release minor        # ou patch, major, ou un numéro : pnpm release 1.4.0
+pnpm release minor        # or patch, major, or a number: pnpm release 1.4.0
 ```
 
-Le script pose le tag sur le dernier commit de `origin/main` et le pousse. Le workflow GitHub **Release** (`.github/workflows/release.yml`) prend alors le relais :
+The script tags the latest commit of `origin/main` and pushes the tag. The GitHub workflow **Release** (`.github/workflows/release.yml`) then takes over:
 
-| Étape | Ce qu'elle fait |
+| Job | What it does |
 | --- | --- |
-| `verify` | Refuse un tag qui n'est pas de la forme `vX.Y.Z` ou qui ne pointe pas sur un commit de `main`. |
-| `image` | Construit l'image de production et la pousse sur `ghcr.io/calepin-notes/calepin-note`, avec les tags `X.Y.Z`, `X.Y` et `latest`. |
-| `deploy` | Se connecte au serveur en SSH. Il y fait un `git checkout` du tag et lance `scripts/deploy.sh` : sauvegarde, `docker compose pull`, redémarrage, attente que les conteneurs soient sains, puis recréation de Caddy pour qu'il lise le `Caddyfile` de la version (quelques secondes de coupure ; si le serveur a son propre proxy, reportez-y vous-même les changements du `Caddyfile`). Il vérifie ensuite `https://<domaine>/health`, puis, si `SITE_DOMAIN` est réglé sur le serveur, que le site répond à un navigateur anglais et à un navigateur français (`scripts/check-site.sh`). |
-| `desktop` | Construit les installateurs avec le numéro `X.Y.Z`, un runner par système : deux `.dmg` macOS (puce Apple et Intel), `-setup.exe` Windows, `.AppImage` et `.deb` Linux, pour le serveur `APP_URL`. Tourne en même temps que `image` et `deploy`. |
-| `release` | Publie la release GitHub `vX.Y.Z` avec les installateurs et des notes écrites par `scripts/release_notes.mjs` : commits classés par type et entrées du changelog ajoutées depuis la dernière release publiée. Elle n'arrive qu'une fois le serveur passé à la même version. Chaque installateur y est aussi publié sous un nom fixe (`brand.desktopDownloads`, par exemple `Calepin-Notes-macOS.dmg`) : les boutons du site de présentation pointent vers `releases/latest/download/<ce nom>`, donc toujours vers la dernière version. Si les paquets sont signés, `scripts/desktop_updates.mjs` ajoute `latest.json`, que lisent les applications installées pour se mettre à jour. |
+| `verify` | Refuses a tag that is not `vX.Y.Z` or does not point to a commit of `main`. |
+| `image` | Builds the production image and pushes it to `ghcr.io/calepin-notes/calepin-note`, tagged `X.Y.Z`, `X.Y` and `latest`. |
+| `deploy` | Connects to the server over SSH. There it checks out the tag and runs `scripts/deploy.sh`: backup, `docker compose pull`, restart, wait until the containers are healthy, then recreate Caddy so that it reads the `Caddyfile` of the release (a few seconds of downtime; if the server has its own proxy, carry the changes of the `Caddyfile` over to it yourself). It then checks `https://<domain>/health` and, if `SITE_DOMAIN` is set on the server, that the site answers an English and a French browser (`scripts/check-site.sh`). |
+| `desktop` | Builds the installers with version `X.Y.Z`, one runner per system: two macOS `.dmg` (Apple silicon and Intel), Windows `-setup.exe`, Linux `.AppImage` and `.deb`, for the server `APP_URL`. Runs at the same time as `image` and `deploy`. |
+| `release` | Publishes the GitHub release `vX.Y.Z` with the installers and notes written by `scripts/release_notes.mjs`: commits sorted by type and changelog entries added since the last published release. It only happens once the server runs the same version. Each installer is also published under a fixed name (`brand.desktopDownloads`, e.g. `Calepin-Notes-macOS.dmg`): the marketing site's buttons point to `releases/latest/download/<that name>`, so always to the latest version. When the packages are signed, `scripts/desktop_updates.mjs` adds `latest.json`, which installed apps read to update themselves. |
 
-Le site de présentation (`site/`) est dans la même image : le déploiement le met à jour avec l'application.
+The marketing site (`site/`) is in the same image: the deployment updates it with the app.
 
-Les tests ne sont pas relancés : les PR fusionnées dans `main` les ont déjà passés. Le numéro de version n'est écrit que dans le tag. Aucun commit n'est créé, donc `main` ne change toujours que par des PR.
+Tests are not run again: the pull requests merged into `main` already passed them. The version number lives only in the tag. No commit is made, so `main` still changes through pull requests only.
 
-## 1. Mise en place (une seule fois)
+## 1. Set-up (once)
 
-### Sur le serveur
+### On the server
 
-1. Le serveur est installé selon [`deploy.md`](deploy.md), à partir d'un clone du dépôt. Chaque déploiement fait un `git checkout` du tag dans ce clone. Il ne doit donc contenir **aucune modification locale**, mentions légales comprises : elles passent par une PR, comme le reste. L'image est construite par GitHub à partir de `main`.
-2. Créez un utilisateur de déploiement, ou reprenez celui qui a installé le serveur. Il doit être propriétaire du clone et membre du groupe `docker`.
-3. Sur votre Mac, créez une clé SSH réservée au déploiement, sans phrase de passe, et autorisez-la sur le serveur :
+1. The server is installed as in [`deploy.md`](deploy.md), from a clone of the repository. Each deployment checks out the tag in that clone, so it must hold **no local change**, legal notice included: it goes through a pull request like everything else. The image is built by GitHub from `main`.
+2. Create a deploy user, or reuse the one that installed the server. It must own the clone and belong to the `docker` group.
+3. On your Mac, create an SSH key used only for deployment, without a passphrase, and allow it on the server:
 
    ```bash
    ssh-keygen -t ed25519 -f calepin-deploy -N '' -C calepin-deploy
-   ssh-copy-id -i calepin-deploy.pub <utilisateur>@<serveur>
-   ssh-keyscan -p 22 <serveur>          # empreinte du serveur, pour DEPLOY_KNOWN_HOSTS
+   ssh-copy-id -i calepin-deploy.pub <user>@<server>
+   ssh-keyscan -p 22 <server>           # server fingerprint, for DEPLOY_KNOWN_HOSTS
    ```
 
-4. Lisibilité de l'image : poussée par le workflow d'un dépôt public, elle hérite de sa visibilité (publique). Après la première release, vérifiez dans **Packages** du compte GitHub qu'elle est bien publique. Si elle est privée, connectez une fois le serveur au registre avec un jeton (classic) qui a seulement le droit `read:packages` :
+4. Image visibility: pushed by a workflow of a public repository, the image inherits its visibility (public). After the first release, check in the GitHub account's **Packages** that it is indeed public. If it is private, log the server in to the registry once with a (classic) token holding only `read:packages`:
 
    ```bash
-   echo <jeton> | docker login ghcr.io -u <compte GitHub> --password-stdin
+   echo <token> | docker login ghcr.io -u <GitHub account> --password-stdin
    ```
 
-### Sur GitHub
+### On GitHub
 
-Dans **Settings › Secrets and variables › Actions** :
+In **Settings › Secrets and variables › Actions**:
 
-| Nom | Type | Valeur |
+| Name | Kind | Value |
 | --- | --- | --- |
-| `DEPLOY_SSH_KEY` | secret | Contenu de la clé privée `calepin-deploy`. |
-| `DEPLOY_KNOWN_HOSTS` | secret | Sortie de `ssh-keyscan` : la connexion refuse tout serveur dont l'empreinte diffère. |
-| `DEPLOY_HOST` | variable | Nom ou adresse du serveur. |
-| `DEPLOY_USER` | variable | Utilisateur de déploiement. |
-| `DEPLOY_PATH` | variable | Chemin du clone sur le serveur, par exemple `/home/calepin/calepin`. |
-| `DEPLOY_PORT` | variable | Port SSH, si ce n'est pas 22. |
-| `APP_URL` | variable | Adresse publique de l'application, par exemple `https://app.calepinnotes.com`. Elle sert au contrôle `/health` et désigne le serveur pour lequel le `.dmg` est construit (vide : le domaine du fichier de marque). |
-| `IMAGE_PLATFORMS` | variable | Seulement pour un serveur ARM : `linux/arm64`. La valeur par défaut est `linux/amd64`. |
+| `DEPLOY_SSH_KEY` | secret | Content of the private key `calepin-deploy`. |
+| `DEPLOY_KNOWN_HOSTS` | secret | Output of `ssh-keyscan`: the connection refuses any server whose fingerprint differs. |
+| `DEPLOY_HOST` | variable | Name or address of the server. |
+| `DEPLOY_USER` | variable | Deploy user. |
+| `DEPLOY_PATH` | variable | Path of the clone on the server, e.g. `/home/calepin/calepin`. |
+| `DEPLOY_PORT` | variable | SSH port, when it is not 22. |
+| `APP_URL` | variable | Public address of the app, e.g. `https://app.calepinnotes.com`. Used for the `/health` check and as the server the `.dmg` is built for (empty: the domain of the brand file). |
+| `IMAGE_PLATFORMS` | variable | Only for an ARM server: `linux/arm64`. The default is `linux/amd64`. |
 
-Mettez les variables au niveau du **dépôt** : le job `desktop` lit `APP_URL` sans passer par l'environnement. Mettez les deux secrets `DEPLOY_*` dans l'environnement `production` (**Settings › Environments**), pas au niveau du dépôt : il ne les donne qu'au job `deploy`. Configurez-le aussi ainsi, ce qui est recommandé, car toute personne qui peut pousser sur le dépôt peut sinon déployer en poussant un tag :
+Put the variables at **repository** level: the `desktop` job reads `APP_URL` without the environment. Put the two `DEPLOY_*` secrets in the `production` environment (**Settings › Environments**), not at repository level: it hands them to the `deploy` job only. Also set it up as follows, which is recommended, since otherwise anyone who can push to the repository can deploy by pushing a tag:
 
-- **Required reviewers** : chaque déploiement attend votre approbation dans l'onglet du run. L'image et le `.dmg` se construisent en attendant.
-- **Deployment branches and tags** › *Selected branches and tags*, avec la règle de tag `v*.*.*` : aucun autre workflow, ni aucune branche, ne peut lire la clé SSH.
+- **Required reviewers**: each deployment waits for your approval in the run's page. The image and the `.dmg` build in the meantime.
+- **Deployment branches and tags** › *Selected branches and tags*, with the tag rule `v*.*.*`: no other workflow or branch can read the SSH key.
 
-Le premier déploiement fait passer le serveur de l'image construite sur place à celle du registre. `scripts/deploy.sh` ajoute `CALEPIN_IMAGE` et `CALEPIN_IMAGE_TAG` à `docker/.env.prod`, si bien qu'un `dc up -d` lancé plus tard à la main garde la même image.
+The first deployment moves the server from the image built on site to the registry's. `scripts/deploy.sh` adds `CALEPIN_IMAGE` and `CALEPIN_IMAGE_TAG` to `docker/.env.prod`, so a later manual `dc up -d` keeps the same image.
 
-### Clé de signature des mises à jour
+### Signing key of the updates
 
-L'application de bureau n'installe que des mises à jour signées par vous. Créez la clé une seule fois, sur votre ordinateur, depuis le dépôt :
+The desktop app only installs updates signed by you. Create the key once, on your computer, from the repository:
 
 ```bash
 pnpm --filter desktop exec tauri signer generate -w ~/.tauri/calepin-notes.key
 ```
 
-La commande demande un mot de passe et écrit deux fichiers. Ajoutez au niveau du **dépôt** (le job `desktop` n'a pas accès à l'environnement `production`) :
+The command asks for a password and writes two files. Add, at **repository** level (the `desktop` job has no access to the `production` environment):
 
-| Nom | Type | Valeur |
+| Name | Type | Value |
 | --- | --- | --- |
-| `TAURI_SIGNING_PRIVATE_KEY` | secret | Contenu de `~/.tauri/calepin-notes.key`. |
-| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | secret | Le mot de passe choisi. |
-| `DESKTOP_UPDATE_PUBLIC_KEY` | variable | Contenu de `~/.tauri/calepin-notes.key.pub`. |
+| `TAURI_SIGNING_PRIVATE_KEY` | secret | Content of `~/.tauri/calepin-notes.key`. |
+| `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | secret | The password you chose. |
+| `DESKTOP_UPDATE_PUBLIC_KEY` | variable | Content of `~/.tauri/calepin-notes.key.pub`. |
 
-**Gardez une copie de la clé et du mot de passe hors de GitHub** (gestionnaire de mots de passe). Si vous perdez l'un des deux, les applications déjà installées ne pourront plus se mettre à jour : il faudra les réinstaller à la main.
+**Keep a copy of the key and its password outside GitHub** (password manager). If you lose either, installed apps can no longer update: they have to be reinstalled by hand.
 
-Sans ces réglages, la release se publie normalement, mais les applications ne se mettent pas à jour. S'il manque une des deux clés, le build s'arrête. La première version publiée avec la clé s'installe à la main ; les suivantes arrivent seules.
+Without these settings the release is published as usual, but the apps do not update themselves. With only one of the two keys, the build stops. The first version published with the key is installed by hand; the next ones arrive on their own.
 
-### Signature Apple (macOS)
+### Apple signature (macOS)
 
-Sans elle, macOS bloque le premier lancement de l'application téléchargée (« Apple could not verify… »). Il faut un compte payant au [programme Apple Developer](https://developer.apple.com/programs/) ; un compte gratuit ne permet pas la notarisation. Avec une inscription individuelle, la signature porte votre nom légal, que tout le monde peut lire dans l'application.
+Without it, macOS blocks the first launch of the downloaded app ("Apple could not verify…"). It takes a paid account in the [Apple Developer Program](https://developer.apple.com/programs/); a free account cannot notarize. With an individual enrollment, the signature carries your legal name, which anyone can read in the app.
 
-1. **Certificat**, sur votre Mac, avec le compte titulaire (*Account Holder*) :
-   - Trousseaux d'accès › Assistant de certification › **Demander un certificat à une autorité de certificat**, enregistré sur le disque ;
-   - [Certificates, IDs & Profiles](https://developer.apple.com/account/resources/certificates/list) › **+** › **Developer ID Application**, avec ce fichier ; téléchargez le `.cer` et ouvrez-le ;
-   - Trousseaux d'accès › session › **Mes certificats** : clic droit sur « Developer ID Application: … » › Exporter, au format `.p12`, avec un mot de passe ;
-   - copiez-le en base64 : `openssl base64 -A -in certificat.p12 | pbcopy`.
-2. **Clé de notarisation** : [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) › Utilisateurs et accès › Intégrations › clés d'**équipe**, rôle **Developer**. Notez l'*Issuer ID* et le *Key ID*, puis téléchargez le `.p8` (une seule fois possible).
-3. Ajoutez ces cinq secrets au niveau du **dépôt** :
+1. **Certificate**, on your Mac, as the *Account Holder*:
+   - Keychain Access › Certificate Assistant › **Request a Certificate From a Certificate Authority**, saved to disk;
+   - [Certificates, IDs & Profiles](https://developer.apple.com/account/resources/certificates/list) › **+** › **Developer ID Application**, with that file; download the `.cer` and open it;
+   - Keychain Access › login › **My Certificates**: right-click "Developer ID Application: …" › Export, as a `.p12`, with a password;
+   - copy it as base64: `openssl base64 -A -in certificate.p12 | pbcopy`.
+2. **Notarization key**: [App Store Connect](https://appstoreconnect.apple.com/access/integrations/api) › Users and Access › Integrations › **team** keys, **Developer** role. Note the *Issuer ID* and the *Key ID*, then download the `.p8` (possible only once).
+3. Add these five secrets at **repository** level:
 
-| Nom | Type | Valeur |
+| Name | Type | Value |
 | --- | --- | --- |
-| `APPLE_CERTIFICATE` | secret | Le `.p12` en base64. |
-| `APPLE_CERTIFICATE_PASSWORD` | secret | Le mot de passe choisi à l'export. |
-| `APPLE_API_ISSUER` | secret | L'*Issuer ID*. |
-| `APPLE_API_KEY` | secret | Le *Key ID*. |
-| `APPLE_API_PRIVATE_KEY` | secret | Le contenu du fichier `.p8`, lignes `BEGIN` et `END` comprises. |
+| `APPLE_CERTIFICATE` | secret | The `.p12` as base64. |
+| `APPLE_CERTIFICATE_PASSWORD` | secret | The password chosen when exporting. |
+| `APPLE_API_ISSUER` | secret | The *Issuer ID*. |
+| `APPLE_API_KEY` | secret | The *Key ID*. |
+| `APPLE_API_PRIVATE_KEY` | secret | Content of the `.p8` file, `BEGIN` and `END` lines included. |
 
-Gardez une copie du `.p12`, de son mot de passe et du `.p8` hors de GitHub (gestionnaire de mots de passe).
+Keep a copy of the `.p12`, its password and the `.p8` outside GitHub (password manager).
 
-Les deux `.dmg` sont alors signés et l'application notarisée ; le job `desktop` vérifie ensuite que macOS l'accepte, sinon la release s'arrête. Sans aucun de ces secrets, la signature reste ad hoc et la release se publie comme avant. S'il en manque une partie, le build s'arrête et nomme ce qui manque (`APPLE_API_KEY_PATH` correspond au secret `APPLE_API_PRIVATE_KEY`). La notarisation dure en général quelques minutes, parfois bien plus pour un nouveau compte : si le job dépasse son délai, relancez-le.
+Both `.dmg` are then signed and the app notarized; the `desktop` job then checks that macOS accepts it, otherwise the release stops. With none of these secrets, the signature stays ad hoc and the release is published as before. With only some of them, the build stops and names what is missing (`APPLE_API_KEY_PATH` stands for the `APPLE_API_PRIVATE_KEY` secret). Notarization usually takes a few minutes, sometimes much longer for a new account: if the job times out, run it again.
 
-## 2. Publier
+## 2. Releasing
 
-1. Fusionnez dans `main` tout ce qui doit partir, avec son changelog et ses nouveautés : une entrée dans `web/src/whats_new/releases.ts`, numérotée comme la version à venir, avec sa date et 2 à 5 phrases courtes en français et en anglais, écrites pour les utilisateurs. L'application l'annonce une fois après la mise à jour. Une entrée dont le numéro dépasse celui de la version publiée reste cachée.
-2. Lancez, depuis n'importe quelle branche :
+1. Merge into `main` everything that should ship, with its changelog and its news: an entry in `web/src/whats_new/releases.ts`, numbered as the version to come, with its date and 2 to 5 short sentences in French and English, written for the users. The app announces it once after the update. An entry numbered higher than the version released stays hidden.
+2. Run, from any branch:
 
    ```bash
-   pnpm release patch        # 1.2.3 → 1.2.4 : corrections (ou fix)
-   pnpm release minor        # 1.2.3 → 1.3.0 : nouveautés (ou feat)
+   pnpm release patch        # 1.2.3 → 1.2.4: fixes (or fix)
+   pnpm release minor        # 1.2.3 → 1.3.0: features (or feat)
    pnpm release major        # 1.2.3 → 2.0.0
-   pnpm release 1.3.0        # un numéro précis
-   pnpm release patch --commit <sha>   # un autre commit de main que le dernier
-   pnpm release patch --dry-run        # affiche la version et les notes, ne crée rien
+   pnpm release 1.3.0        # a given number
+   pnpm release patch --commit <sha>   # another commit of main than the latest
+   pnpm release patch --dry-run        # shows the version and the notes, creates nothing
    ```
 
-   Le script récupère `origin`, calcule le numéro et refuse :
+   The script fetches `origin`, works out the number and refuses:
 
-   - un numéro qui n'est pas plus grand que le dernier tag `vX.Y.Z` ;
-   - un tag qui existe déjà ;
-   - une version sans aucun commit depuis la précédente ;
-   - des mentions légales qui contiennent encore des `[à compléter]`. `--skip-legal-check` lève ce contrôle pour un serveur qui n'est pas encore ouvert au public ;
-   - une version sans nouveautés : aucune entrée plus récente que le dernier tag. `--skip-whats-new` lève ce contrôle pour une version de corrections, qui n'annonce rien.
+   - a number that is not higher than the latest `vX.Y.Z` tag;
+   - a tag that already exists;
+   - a version without any commit since the previous one;
+   - a legal notice that still holds `[to be completed]` placeholders. `--skip-legal-check` lifts this check for a server not yet open to the public;
+   - a version without news: no entry newer than the latest tag. `--skip-whats-new` lifts this check for a release of fixes, which announces nothing.
 
-   Il affiche ensuite le commit visé, un aperçu des notes, et demande confirmation (`--yes` pour ne pas la demander). Les commits locaux qui ne sont pas sur `origin/main` ne partent pas, et le script le signale.
-   `scripts/release.mjs` et `scripts/release_notes.mjs` sont communs à plusieurs dépôts. Ce qui est propre à celui-ci (contrôles des mentions légales et des nouveautés, langue des notes) est dans `scripts/release_config.mjs`.
-3. Suivez le run dans **Actions › Release**. Comptez 15 à 30 minutes, surtout à cause du build macOS.
-4. Partagez le lien de la release, ou `https://github.com/calepin-notes/calepin-note/releases/latest`, avec la [procédure d'installation](desktop-release.md#2-installer-lapplication-à-envoyer-aux-testeurs) pour les testeurs.
+   It then shows the commit and a preview of the notes, and asks for confirmation (`--yes` skips the question). Local commits that are not on `origin/main` are not released, and the script says so.
+   `scripts/release.mjs` and `scripts/release_notes.mjs` are shared by several repositories. What is specific to this one (legal notice and news checks, language of the notes) is in `scripts/release_config.mjs`.
+3. Follow the run in **Actions › Release**. Allow 15 to 30 minutes, mostly for the macOS build.
+4. Share the release link, or `https://github.com/calepin-notes/calepin-note/releases/latest`, with the [install guide](desktop-release.md#2-installing-the-app-send-this-to-testers) for testers.
 
-Vous pouvez tester le `.dmg` sur un Mac avant de publier : `pnpm desktop:build` (voir [`desktop-release.md`](desktop-release.md)).
+You can test the `.dmg` on a Mac before releasing: `pnpm desktop:build` (see [`desktop-release.md`](desktop-release.md)).
 
-## 3. Quand une étape échoue
+## 3. When a job fails
 
-- **`verify`** : le tag ne pointe pas sur `main`. Supprimez-le (`git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z`), puis recommencez.
-- **`image` ou `desktop`** (panne passagère) : **Re-run failed jobs** sur le même run. Rien n'a été déployé ni publié.
-- **`deploy`** : `scripts/deploy.sh` s'arrête si les conteneurs ne deviennent pas sains en 5 minutes et affiche la commande pour revenir à la version précédente. La release n'est pas publiée. Regardez sur le serveur `dc ps` et `dc logs app migrate caddy`. Si c'est le contrôle du site qui échoue, la nouvelle version tourne déjà : relancez `sh scripts/check-site.sh https://<SITE_DOMAIN>` et regardez `dc logs caddy site`.
-- **`release`** : relancer le job remplace les installateurs de la release au lieu de la recréer.
+- **`verify`**: the tag does not point to `main`. Delete it (`git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z`) and start again.
+- **`image` or `desktop`** (transient failure): **Re-run failed jobs** on the same run. Nothing was deployed or published.
+- **`deploy`**: `scripts/deploy.sh` stops if the containers do not become healthy within 5 minutes, and prints the command to go back to the previous version. The release is not published. On the server, look at `dc ps` and `dc logs app migrate caddy`. If the check of the site is what fails, the new version is already running: run `sh scripts/check-site.sh https://<SITE_DOMAIN>` again and look at `dc logs caddy site`.
+- **`release`**: running the job again replaces the installers of the release instead of creating it again.
 
-Pour corriger un problème, faites une PR puis une nouvelle version (`pnpm release patch`). On ne déplace pas un tag déjà poussé.
+To fix a problem, open a pull request, then release a new version (`pnpm release patch`). A pushed tag is never moved.
 
-## 4. Revenir à une version précédente
+## 4. Going back to an earlier version
 
-Sur le serveur, depuis le clone :
+On the server, from the clone:
 
 ```bash
 git checkout --detach v1.2.3
 sh scripts/deploy.sh ghcr.io/calepin-notes/calepin-note 1.2.3
 ```
 
-Les migrations déjà appliquées **ne sont pas annulées**. Si la version fautive a modifié la base d'une façon que l'ancienne ne comprend pas, restaurez la sauvegarde prise juste avant le déploiement ([`deploy.md` § 7](deploy.md#7-sauvegardes)).
+Migrations already applied are **not undone**. If the faulty version changed the database in a way the older one does not understand, restore the backup taken just before the deployment ([`deploy.md` § 7](deploy.md#7-backups)).
