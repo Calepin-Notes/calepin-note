@@ -32,7 +32,11 @@ export interface TaskCheck {
  */
 export interface TaskChecksResponse {
   checks: TaskCheck[]
-  /** Value of `since` for the next call. */
+  /**
+   * Value of `since` for the next call, sent back unchanged. On the last page
+   * it is a few minutes before the last revision read: entries already
+   * received come again, to be stored by `id`.
+   */
   next_since: IsoDateTime
   /** Whether more entries are waiting after `next_since`. */
   has_more: boolean

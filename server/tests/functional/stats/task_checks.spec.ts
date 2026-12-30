@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import { expectedUserHeader } from '@calepin/shared'
+import { clockMargin } from '#helpers/task_checks'
 import { apiRateLimits } from '#start/limiter'
 import { setupHttpGroup } from '#tests/utils/http'
 import { exhaustLimiter, exhaustLimiterForTestClient } from '#tests/utils/sync'
@@ -31,7 +32,7 @@ test.group('Stats: task checks', (group) => {
         { id: second!.id, at: second!.createdAt.toUTC().toISO(), count: 1 },
         { id: third!.id, at: third!.createdAt.toUTC().toISO(), count: 2 },
       ],
-      next_since: third!.createdAt.toUTC().toISO(),
+      next_since: third!.createdAt.minus(clockMargin).toUTC().toISO(),
       has_more: false,
     })
   })
@@ -124,7 +125,37 @@ test.group('Stats: task checks', (group) => {
       response.body().checks.map((check: { id: string }) => check.id),
       [checked!.id]
     )
-    assert.equal(response.body().next_since, checked!.createdAt.toUTC().toISO())
+    assert.equal(response.body().next_since, checked!.createdAt.minus(clockMargin).toUTC().toISO())
+  })
+
+  test('counts a revision dated before the cursor of the previous answer', async ({
+    client,
+    assert,
+  }) => {
+    const user = await UserFactory.create()
+    const ask = (since?: string) =>
+      client
+        .get('/api/stats/task-checks')
+        .qs(since ? { since } : {})
+        .loginAs(user)
+        .header(expectedUserHeader, user.id)
+    await writeHistory(user, [
+      { at: minutesAgo(60), body: '- [ ] one' },
+      { at: minutesAgo(10), body: '- [x] one' },
+    ])
+    const first = await ask()
+    const [, late] = await writeHistory(user, [
+      { at: minutesAgo(50), body: '- [ ] two' },
+      { at: minutesAgo(12), body: '- [x] two' },
+    ])
+
+    const second = await ask(first.body().next_since)
+
+    second.assertStatus(200)
+    assert.include(
+      second.body().checks.map((check: { id: string }) => check.id),
+      late!.id
+    )
   })
 
   test('requires a session', async ({ client }) => {
