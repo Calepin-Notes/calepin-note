@@ -119,8 +119,20 @@ const navigationKeys = new Set([
 /** F1 to F24: they type nothing, so they need no modifier. */
 const functionKey = /^f\d{1,2}$/
 
+/** Leads from the text to the toolbar on screen: formatting, table, or format of a pasted link. */
+export const toolbarKey = 'alt+f10'
+
+/**
+ * Keys the editor binds for itself, absent from the shortcut list. A new one
+ * goes here (checked by `setup.spec.ts`): CodeMirror throws at every key
+ * press when a key is both a shortcut and the start of a sequence.
+ */
+const reservedEditorKeys: readonly string[] = [toolbarKey]
+
 /**
  * Why a binding cannot be given to a command of this context, or `null`:
+ * - `reserved`: where the editor is concerned, one of its own keys or a
+ *   sequence starting with it;
  * - `needsModifier`: in the editor, a key without Ctrl/Cmd or Alt types text
  *   (F1 to F12 do not);
  * - `navigationKey`: elsewhere, a sequence cannot start with a bare key that
@@ -130,7 +142,9 @@ const functionKey = /^f\d{1,2}$/
 export function bindingProblem(
   binding: string,
   context: ShortcutContext
-): 'needsModifier' | 'navigationKey' | null {
+): 'reserved' | 'needsModifier' | 'navigationKey' | null {
+  const reserved = reservedEditorKeys.some((key) => bindingsClash(key, binding))
+  if (reserved && contextsOverlap(context, 'editor')) return 'reserved'
   const first = binding.split(' ')[0] ?? ''
   if (hasCommandModifier(first)) return null
   const key = first.split('+').at(-1) ?? ''

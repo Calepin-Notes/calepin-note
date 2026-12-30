@@ -103,7 +103,7 @@ api.commands.register({
   - `mod` est Cmd sur macOS et Ctrl ailleurs ;
   - les modificateurs sont `ctrl`, `alt` et `shift` ;
   - une séquence s'écrit avec une espace : `g k`.
-- Un raccourci déjà pris par l'application, ou par un plugin dont l'id passe avant, est retiré : la commande reste dans la palette, sans ce raccourci. Entrée ou Tab seuls sont refusés.
+- Un raccourci déjà pris par l'application, ou par un plugin dont l'id passe avant, est retiré : la commande reste dans la palette, sans ce raccourci. Entrée ou Tab seuls sont refusés, de même qu'Alt+F10, qui mène aux barres d'outils de l'éditeur.
 - `enabled` dit si la commande peut s'exécuter maintenant. Si elle lève une erreur, la commande est désactivée pour la session.
 
 ### Sources de la palette

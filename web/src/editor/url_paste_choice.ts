@@ -1,6 +1,8 @@
 import { Prec, type EditorState, type Extension } from '@codemirror/state'
 import { keymap, showTooltip, type EditorView, type Tooltip } from '@codemirror/view'
+import { codeMirrorKey } from '@/helpers/key_display'
 import { nextFocusIndex } from '@/helpers/roving_focus'
+import { toolbarKey } from '@/helpers/shortcuts'
 import { linkMarkdown, type LinkFormat } from '@/helpers/url_paste'
 import { editorLabelsFacet } from './facets'
 import {
@@ -110,7 +112,7 @@ function choiceTooltip(state: EditorState): Tooltip | null {
 const choiceKeymap = Prec.highest(
   keymap.of([
     { key: 'Escape', run: closeUrlChoice },
-    { key: 'Alt-F10', run: (view) => Boolean(openLink(view.state)) && focusUrlChoice(view) },
+    { key: codeMirrorKey(toolbarKey), run: (view) => Boolean(openLink(view.state)) && focusUrlChoice(view) },
   ])
 )
 

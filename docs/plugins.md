@@ -103,7 +103,7 @@ api.commands.register({
   - `mod` is Cmd on macOS and Ctrl elsewhere;
   - the other modifiers are `ctrl`, `alt` and `shift`;
   - a sequence is written with a space: `g k`.
-- A key the app already uses, or a plugin whose id comes earlier, is dropped: the command stays in the palette, without that key. A bare Enter or Tab is refused.
+- A key the app already uses, or a plugin whose id comes earlier, is dropped: the command stays in the palette, without that key. A bare Enter or Tab is refused, and so is Alt+F10, which leads to the editor's toolbars.
 - `enabled` says whether the command can run now. If it throws, the command is turned off for the session.
 
 ### Palette sources

@@ -90,6 +90,15 @@ test('allows function keys alone in the editor: they type nothing', () => {
   expect(bindingProblem('f', 'editor')).toBe('needsModifier')
 })
 
+test('refuses Alt+F10, alone or starting a sequence, where the editor is concerned', () => {
+  expect(bindingProblem('alt+f10', 'editor')).toBe('reserved')
+  expect(bindingProblem('alt+f10 x', 'editor')).toBe('reserved')
+  expect(bindingProblem('alt+f10 x', 'app')).toBe('reserved')
+  expect(bindingProblem('alt+f10', 'list')).toBeNull()
+  expect(bindingProblem('mod+alt+f10', 'editor')).toBeNull()
+  expect(bindingProblem('mod+j alt+f10', 'editor')).toBeNull()
+})
+
 test('refuses a bare navigation or activation key to start an app or list binding', () => {
   expect(bindingProblem('enter', 'list')).toBe('navigationKey')
   expect(bindingProblem('space x', 'app')).toBe('navigationKey')

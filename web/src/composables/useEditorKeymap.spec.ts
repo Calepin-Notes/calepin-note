@@ -4,6 +4,7 @@ import { EditorState } from '@codemirror/state'
 import { EditorView, runScopeHandlers } from '@codemirror/view'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
 import { shortcutsExtension } from '@/editor/setup'
+import { urlPaste } from '@/editor/url_paste'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { useEditorKeymap } from './useEditorKeymap'
 
@@ -61,7 +62,7 @@ function press(keys: ReturnType<typeof useEditorKeymap>['value'], key: string, d
   const view = new EditorView({
     doc,
     selection: { anchor: 0, head: doc.length },
-    extensions: shortcutsExtension(keys),
+    extensions: [shortcutsExtension(keys), urlPaste()],
     parent: document.body,
   })
   runScopeHandlers(view, new KeyboardEvent('keydown', { key, ctrlKey: true }), 'editor')
@@ -93,4 +94,12 @@ test('has no key that is also the start of a sequence once every default is rest
 
   expect(press(result.value, 'b')).toBe('**text**')
   expect(press(result.value, 'i')).toBe('*text*')
+})
+
+test('keeps the editor keys working when a saved sequence starts with Alt+F10', () => {
+  useShortcutsStore().setBindings('format.bold', ['alt+f10 x'])
+  const { result } = withSetup(useEditorKeymap)
+
+  expect(press(result.value, 'i')).toBe('*text*')
+  expect(press(result.value, 'b')).toBe('**text**')
 })

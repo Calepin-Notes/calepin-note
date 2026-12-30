@@ -140,6 +140,15 @@ async function changeShortcut(page: Page, id: string, ...keys: string[]): Promis
   await expect(row(page, id)).toContainText('Custom')
 }
 
+/** Replaces the shortcuts kept on the device, as an earlier version may have saved them. */
+async function storeShortcuts(page: Page, overrides: Record<string, string[]>): Promise<void> {
+  await page.evaluate((value) => {
+    const key = Object.keys(localStorage).find((name) => name.startsWith('shortcuts.overrides'))
+    if (!key) throw new Error('No saved shortcuts')
+    localStorage.setItem(key, value)
+  }, JSON.stringify(overrides))
+}
+
 /** Writes in a new note, selects it all, and presses a key on it. */
 async function pressOnNewNote(page: Page, key: string) {
   await page.getByRole('button', { name: 'New note', exact: true }).click()
@@ -178,13 +187,35 @@ test('shortcuts saved with a key that also starts a sequence leave the editor wo
   await changeShortcut(page, 'format.bold', 'ControlOrMeta+Alt+y')
   await changeShortcut(page, 'format.italic', 'ControlOrMeta+b', 'x')
   // What restoring the default left on the device before it was refused.
-  await page.evaluate(() => {
-    const key = Object.keys(localStorage).find((name) => name.startsWith('shortcuts.overrides'))
-    if (!key) throw new Error('No saved shortcuts')
-    localStorage.setItem(key, JSON.stringify({ 'format.italic': ['mod+b x'] }))
-  })
+  await storeShortcuts(page, { 'format.italic': ['mod+b x'] })
 
   await page.goto('/')
   await page.reload()
   await expect(await pressOnNewNote(page, 'ControlOrMeta+b')).toHaveText('**word**')
+})
+
+test('Alt+F10 leads to the toolbars and cannot start a shortcut', async ({ page }) => {
+  await openShortcutSettings(page)
+  const bold = row(page, 'format.bold')
+  await bold.getByRole('button', { name: /^Change the shortcut/ }).click()
+  await bold.getByLabel('New shortcut').press('Alt+F10')
+  await expect(bold.getByRole('status')).toContainText('toolbars')
+  await expect(bold.getByRole('button', { name: 'Save' })).toBeDisabled()
+  await bold.getByLabel('New shortcut').press('x')
+  await expect(bold.getByRole('status')).toContainText('toolbars')
+  await expect(bold.getByRole('button', { name: 'Save' })).toBeDisabled()
+})
+
+test('a saved shortcut that starts with Alt+F10 leaves the editor working', async ({ page }) => {
+  await openShortcutSettings(page)
+  await changeShortcut(page, 'format.bold', 'ControlOrMeta+Alt+y')
+  await storeShortcuts(page, { 'format.bold': ['alt+f10 x'] })
+
+  await page.goto('/')
+  await page.reload()
+  await expect(await pressOnNewNote(page, 'ControlOrMeta+b')).toHaveText('**word**')
+  await page.keyboard.press('Alt+F10')
+  await expect(
+    page.getByRole('toolbar', { name: 'Formatting (Alt+F10)' }).getByRole('button').first()
+  ).toBeFocused()
 })

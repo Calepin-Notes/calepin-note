@@ -15,6 +15,7 @@
     "conflict": "Already used by “{command}” ({context}). Change or disable that one first.",
     "resetConflict": "The default shortcut is already used by “{command}” ({context}). Change or disable that one first.",
     "problems": {
+      "reserved": "This key leads to the editor's toolbars: choose another one.",
       "needsModifier": "In the editor, a shortcut needs Ctrl, ⌘ or Alt: other keys type text.",
       "navigationKey": "This key moves around or activates buttons: add Ctrl, ⌘ or Alt, or start with another key.",
       "textEditing": "This key moves the cursor or deletes text: choose another one."
