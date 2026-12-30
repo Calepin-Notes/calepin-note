@@ -1,6 +1,7 @@
 import { inject } from '@adonisjs/core'
 import type User from '#models/user'
 import AgentActivity from '#models/agent_activity'
+import AssistantPrompt from '#models/assistant_prompt'
 import Attachment from '#models/attachment'
 import Note from '#models/note'
 import NoteRevision from '#models/note_revision'
@@ -35,6 +36,7 @@ export default class AccountExportService {
       tags: await this.live(user, Tag),
       noteTags: await this.live(user, NoteTag),
       templates: await this.live(user, Template),
+      assistantPrompts: await this.live(user, AssistantPrompt),
       attachments: await this.live(user, Attachment),
       revisions: await this.revisions(user),
       sharedNotes: await this.live(user, SharedNote),

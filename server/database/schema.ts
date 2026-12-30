@@ -32,6 +32,29 @@ export class AgentActivitySchema extends BaseModel {
   declare userId: string
 }
 
+export class AssistantPromptSchema extends BaseModel {
+  static $columns = ['createdAt', 'deletedAt', 'id', 'instruction', 'name', 'revision', 'syncSeq', 'updatedAt', 'userId'] as const
+  $columns = AssistantPromptSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare deletedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare instruction: string
+  @column()
+  declare name: string
+  @column()
+  declare revision: number
+  @column()
+  declare syncSeq: number
+  @column.dateTime({ autoCreate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
+}
+
 export class AttachmentSchema extends BaseModel {
   static $columns = ['createdAt', 'deletedAt', 'filename', 'id', 'mimeType', 'noteId', 'revision', 'sha256', 'sizeBytes', 'syncSeq', 'unreferencedSince', 'updatedAt', 'userId'] as const
   $columns = AttachmentSchema.$columns

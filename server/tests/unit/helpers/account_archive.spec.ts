@@ -75,6 +75,7 @@ function snapshot(): AccountExportSnapshot {
       { ...base, id: 'l2', note_id: 'old', tag_id: 't1' },
     ],
     templates: [],
+    assistant_prompts: [],
     attachments: [attachment('a1', 'plan'), attachment('a2', 'old')],
     revisions: [
       {

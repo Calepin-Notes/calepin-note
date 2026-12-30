@@ -10,6 +10,7 @@ import { NoteFactory } from '#database/factories/note_factory'
 import { TagFactory } from '#database/factories/tag_factory'
 import { NoteTagFactory } from '#database/factories/note_tag_factory'
 import { TemplateFactory } from '#database/factories/template_factory'
+import { AssistantPromptFactory } from '#database/factories/assistant_prompt_factory'
 import { AttachmentFactory } from '#database/factories/attachment_factory'
 import { NoteRevisionFactory } from '#database/factories/note_revision_factory'
 import { SharedNoteFactory } from '#database/factories/shared_note_factory'
@@ -92,6 +93,7 @@ export interface SeededAccount {
  * An account with one of everything the export carries: a notebook « Work »
  * holding the note « Plan » (tag « idea », an image with its file, a
  * revision, a public link), a trashed note with its own image, a template,
+ * a prompt of the AI assistant,
  * an MCP token and an agent call.
  */
 export async function seedExportableAccount(user: User, fill = 7): Promise<SeededAccount> {
@@ -112,6 +114,7 @@ export async function seedExportableAccount(user: User, fill = 7): Promise<Seede
   const tag = await TagFactory.merge({ userId, name: 'idea' }).create()
   await NoteTagFactory.merge({ userId, noteId: note.id, tagId: tag.id }).create()
   await TemplateFactory.merge({ userId, title: 'Daily' }).create()
+  await AssistantPromptFactory.merge({ userId, name: 'Translate' }).create()
   const bytes = imageBytes('image/png', 300, fill)
   const attachment = await AttachmentFactory.merge({
     userId,

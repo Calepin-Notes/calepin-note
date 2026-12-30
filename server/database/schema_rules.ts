@@ -87,6 +87,7 @@ export default {
     tags: syncedTable,
     note_tags: syncedTable,
     templates: syncedTable,
+    assistant_prompts: syncedTable,
     note_revisions: {
       columns: {
         author_kind: {

@@ -41,23 +41,35 @@ test.group('helpers / sync_pull', () => {
     })
   })
 
-  test('reads the pull-only tables only when the client asks for them', ({ assert }) => {
-    const none = { includeActivity: false, includeAttachments: false, includeShares: false }
-    assert.deepEqual(entitiesToPull(none), syncEntities)
+  test('reads the optional tables only when the client asks for them', ({ assert }) => {
+    const none = {
+      includeActivity: false,
+      includeAttachments: false,
+      includeShares: false,
+      includeAssistantPrompts: false,
+    }
+    const always = syncEntities.filter((entity) => entity !== 'assistant_prompts')
+    assert.deepEqual(entitiesToPull(none), always)
+    assert.deepEqual(entitiesToPull({ ...none, includeAssistantPrompts: true }), syncEntities)
     assert.deepEqual(entitiesToPull({ ...none, includeActivity: true }), [
-      ...syncEntities,
+      ...always,
       'agent_activity',
     ])
     assert.deepEqual(entitiesToPull({ ...none, includeAttachments: true }), [
-      ...syncEntities,
+      ...always,
       'attachments',
     ])
     assert.deepEqual(entitiesToPull({ ...none, includeShares: true }), [
-      ...syncEntities,
+      ...always,
       'shared_notes',
     ])
     assert.deepEqual(
-      entitiesToPull({ includeActivity: true, includeAttachments: true, includeShares: true }),
+      entitiesToPull({
+        includeActivity: true,
+        includeAttachments: true,
+        includeShares: true,
+        includeAssistantPrompts: true,
+      }),
       [...syncEntities, ...pullOnlyEntities]
     )
   })

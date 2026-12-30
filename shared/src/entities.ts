@@ -61,6 +61,9 @@ export const entityFieldLimits = {
   tagColor: 32,
   title: 1000,
   body: 5_000_000,
+  /** A prompt of the user for the AI assistant. */
+  promptName: 60,
+  promptInstruction: 2000,
 } as const
 
 export interface Notebook extends SyncedEntityBase {
@@ -102,6 +105,12 @@ export interface Template extends SyncedEntityBase {
    * (SPEC §8.6), kept when the copy is edited; `null` for the user's own.
    */
   catalog_key: string | null
+}
+
+/** A prompt the user wrote for the inline AI assistant (SPEC §8.7). */
+export interface AssistantPrompt extends SyncedEntityBase {
+  name: string
+  instruction: string
 }
 
 /** Public user profile returned by `GET /api/auth/me`. */

@@ -63,3 +63,12 @@ export const templateDataValidator = vine.create({
     .optional(),
   ...clientTimestamps,
 })
+
+export const assistantPromptDataValidator = vine.create({
+  name: nulFreeString().minLength(1).maxLength(entityFieldLimits.promptName).optional(),
+  instruction: nulFreeString()
+    .minLength(1)
+    .maxLength(entityFieldLimits.promptInstruction)
+    .optional(),
+  ...clientTimestamps,
+})

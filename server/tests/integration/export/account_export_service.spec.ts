@@ -26,6 +26,7 @@ test.group('AccountExportService.collect', (group) => {
     assert.lengthOf(source.tags, 1)
     assert.lengthOf(source.noteTags, 1)
     assert.lengthOf(source.templates, 1)
+    assert.lengthOf(source.assistantPrompts, 1)
     assert.lengthOf(source.attachments, 2)
     assert.lengthOf(source.revisions, 1)
     assert.lengthOf(source.sharedNotes, 1)
@@ -50,13 +51,14 @@ test.group('AccountExportService.collect', (group) => {
         source.tags,
         source.noteTags,
         source.templates,
+        source.assistantPrompts,
         source.attachments,
         source.revisions,
         source.sharedNotes,
         source.accessTokens,
         source.agentActivity,
       ].map((rows) => rows.length),
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     )
   })
 

@@ -2,6 +2,7 @@ import type { AccountExportSnapshot, AccountExportSource } from '#types/account_
 import { BaseTransformer } from '@adonisjs/core/transformers'
 import AccountProfileTransformer from '#transformers/account_profile_transformer'
 import AgentActivityTransformer from '#transformers/agent_activity_transformer'
+import AssistantPromptTransformer from '#transformers/assistant_prompt_transformer'
 import AttachmentTransformer from '#transformers/attachment_transformer'
 import NoteRevisionTransformer from '#transformers/note_revision_transformer'
 import NoteTagTransformer from '#transformers/note_tag_transformer'
@@ -28,6 +29,9 @@ export default class AccountExportTransformer extends BaseTransformer<AccountExp
       tags: source.tags.map((row) => new TagTransformer(row).toObject()),
       note_tags: source.noteTags.map((row) => new NoteTagTransformer(row).toObject()),
       templates: source.templates.map((row) => new TemplateTransformer(row).toObject()),
+      assistant_prompts: source.assistantPrompts.map((row) =>
+        new AssistantPromptTransformer(row).toObject()
+      ),
       attachments: source.attachments.map((row) => new AttachmentTransformer(row).toObject()),
       revisions: source.revisions.map((row) => new NoteRevisionTransformer(row).toObject()),
       shared_links: source.sharedNotes.map((row) => new SharedNoteTransformer(row).toObject()),

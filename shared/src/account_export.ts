@@ -10,6 +10,7 @@ import type { AccessTokenSummary, AgentActivity } from './agents.js'
 import type { Attachment } from './attachments.js'
 import type { ThemeFamily } from './brand.js'
 import type {
+  AssistantPrompt,
   IsoDateTime,
   Locale,
   Note,
@@ -66,6 +67,8 @@ export interface AccountExportManifest {
   tags: Tag[]
   note_tags: NoteTag[]
   templates: Template[]
+  /** The user's own prompts for the AI assistant. */
+  assistant_prompts: AssistantPrompt[]
   attachments: AccountExportAttachment[]
   /** History of the exported notes, oldest first per note. */
   revisions: NoteRevision[]

@@ -3,6 +3,7 @@ import {
   maxPullLimit,
   maxPushMutations,
   pullIncludeActivityParam,
+  pullIncludeAssistantPromptsParam,
   pullIncludeAttachmentsParam,
   pullIncludeSharesParam,
   syncEntities,
@@ -30,14 +31,16 @@ export const syncPushValidator = vine.create({
 })
 
 /**
- * Query string of a pull: cursor, page size and whether the pull-only
+ * Query string of a pull: cursor, page size and whether the optional
  * tables are wanted (`pullIncludeActivityParam`,
- * `pullIncludeAttachmentsParam`, `pullIncludeSharesParam`).
+ * `pullIncludeAttachmentsParam`, `pullIncludeSharesParam`,
+ * `pullIncludeAssistantPromptsParam`).
  */
 export const syncPullValidator = vine.create({
   [pullIncludeActivityParam]: vine.boolean().optional(),
   [pullIncludeAttachmentsParam]: vine.boolean().optional(),
   [pullIncludeSharesParam]: vine.boolean().optional(),
+  [pullIncludeAssistantPromptsParam]: vine.boolean().optional(),
   since: vine.number().withoutDecimals().min(0).max(Number.MAX_SAFE_INTEGER).optional(),
   limit: vine.number().withoutDecimals().range([1, maxPullLimit]).optional(),
 })

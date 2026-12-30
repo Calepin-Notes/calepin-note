@@ -9,6 +9,7 @@ import type AccessTokenTransformer from '#transformers/access_token_transformer'
 import type AccountExportTransformer from '#transformers/account_export_transformer'
 import type AccountProfileTransformer from '#transformers/account_profile_transformer'
 import type AgentActivityTransformer from '#transformers/agent_activity_transformer'
+import type AssistantPromptTransformer from '#transformers/assistant_prompt_transformer'
 import type AttachmentTransformer from '#transformers/attachment_transformer'
 import type AuthUserTransformer from '#transformers/auth_user_transformer'
 import type NoteRevisionSummaryTransformer from '#transformers/note_revision_summary_transformer'
@@ -38,6 +39,10 @@ export namespace Data {
   export type AgentActivity = InferData<AgentActivityTransformer>
   export namespace AgentActivity {
     export type Variants = InferVariants<AgentActivityTransformer>
+  }
+  export type AssistantPrompt = InferData<AssistantPromptTransformer>
+  export namespace AssistantPrompt {
+    export type Variants = InferVariants<AssistantPromptTransformer>
   }
   export type Attachment = InferData<AttachmentTransformer>
   export namespace Attachment {

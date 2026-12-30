@@ -3,6 +3,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import {
   defaultPullLimit,
   pullIncludeActivityParam,
+  pullIncludeAssistantPromptsParam,
   pullIncludeAttachmentsParam,
   pullIncludeSharesParam,
   syncClientHeader,
@@ -39,6 +40,7 @@ export default class SyncController {
       includeActivity: query[pullIncludeActivityParam] ?? false,
       includeAttachments: query[pullIncludeAttachmentsParam] ?? false,
       includeShares: query[pullIncludeSharesParam] ?? false,
+      includeAssistantPrompts: query[pullIncludeAssistantPromptsParam] ?? false,
     })
     return serialize.withoutWrapping({
       changes: SyncChangeTransformer.transform(page.changes),

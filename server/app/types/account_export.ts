@@ -12,6 +12,7 @@ import type Note from '#models/note'
 import type Tag from '#models/tag'
 import type NoteTag from '#models/note_tag'
 import type Template from '#models/template'
+import type AssistantPrompt from '#models/assistant_prompt'
 import type Attachment from '#models/attachment'
 import type NoteRevision from '#models/note_revision'
 import type SharedNote from '#models/shared_note'
@@ -34,6 +35,7 @@ export interface AccountExportSource {
   tags: Tag[]
   noteTags: NoteTag[]
   templates: Template[]
+  assistantPrompts: AssistantPrompt[]
   attachments: Attachment[]
   revisions: NoteRevision[]
   sharedNotes: SharedNote[]

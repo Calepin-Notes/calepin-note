@@ -4,7 +4,14 @@
  */
 import type { IsoDateTime, Note, Uuid } from './entities.js'
 
-export const syncEntities = ['notebooks', 'notes', 'tags', 'note_tags', 'templates'] as const
+export const syncEntities = [
+  'notebooks',
+  'notes',
+  'tags',
+  'note_tags',
+  'templates',
+  'assistant_prompts',
+] as const
 export type SyncEntity = (typeof syncEntities)[number]
 
 export function isSyncEntity(value: unknown): value is SyncEntity {
@@ -69,6 +76,13 @@ export const pullIncludeActivityParam = 'include_activity'
  * enables it later must pull again from `since=0` to get the older rows.
  */
 export const pullIncludeAttachmentsParam = 'include_attachments'
+
+/**
+ * Same for the user's prompts of the AI assistant (issue #134):
+ * `include_assistant_prompts=1`. They are pushed like the other synced
+ * entities, but a client built before them has no table for them.
+ */
+export const pullIncludeAssistantPromptsParam = 'include_assistant_prompts'
 
 /** Error codes of the sync and revision APIs (`{ message, code }` bodies). */
 export const syncErrorCodes = {
