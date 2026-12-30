@@ -1,7 +1,10 @@
 import { createSocket, type Socket } from 'node:dgram'
 import type { Resolver } from 'node:dns/promises'
+import { once } from 'node:events'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
-import { isIP, type AddressInfo } from 'node:net'
+import { connect, isIP, type AddressInfo, type Socket as TcpSocket } from 'node:net'
+import { setTimeout as delay } from 'node:timers/promises'
+import { Worker } from 'node:worker_threads'
 import HostResolver from '#services/host_resolver'
 import PageFetchPolicy from '#services/page_fetch_policy'
 import PageFetchSlots from '#services/page_fetch_slots'
@@ -103,6 +106,50 @@ export async function startPageServer(
         server.close(() => resolve())
       }),
   }
+}
+
+/** A port of 127.0.0.1 whose connections are never established. */
+export interface SilentPort {
+  port: number
+  close(): Promise<void>
+}
+
+/** Listens in a worker thread, says on which port, then blocks: nothing is ever accepted. */
+const silentListener = `
+const { parentPort } = require('node:worker_threads')
+const server = require('node:net').createServer()
+server.listen({ port: 0, host: '127.0.0.1', backlog: 1 }, () => {
+  parentPort.postMessage(server.address().port)
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0)
+})`
+
+/** Connections opened at most before the queue of the silent port must be full. */
+const maxQueuedConnections = 16
+
+/**
+ * A port that drops connection attempts without a word, like an address
+ * behind a firewall: its accept queue is filled first, and the system then
+ * ignores further ones. Close it in the test's cleanup.
+ */
+export async function startSilentPort(): Promise<SilentPort> {
+  const worker = new Worker(silentListener, { eval: true })
+  const [port] = (await once(worker, 'message')) as [number]
+  const sockets: TcpSocket[] = []
+  const close = async () => {
+    sockets.forEach((socket) => socket.destroy())
+    await worker.terminate()
+  }
+  // One after the other, until one is left without an answer.
+  while (sockets.length < maxQueuedConnections) {
+    const socket = connect(port, '127.0.0.1').on('error', () => {})
+    sockets.push(socket)
+    const answered = await Promise.race([once(socket, 'connect'), delay(200, null)])
+    if (!answered) {
+      return { port, close }
+    }
+  }
+  await close()
+  throw new Error('The silent port still accepts connections')
 }
 
 /** Records of the names a test DNS server knows. */

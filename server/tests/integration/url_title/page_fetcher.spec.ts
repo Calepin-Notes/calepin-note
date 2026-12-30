@@ -11,10 +11,13 @@ import {
   LoopbackFetchPolicy,
   startDnsServer,
   startPageServer,
+  startSilentPort,
   TestDnsHostResolver,
+  type SilentPort,
   type TestDnsServer,
   type TestPageServer,
 } from '#tests/utils/page_fetch'
+import type { ConnectionAttempt } from '#types/page_fetch'
 
 const html = '<html><head><title>Local page</title></head></html>'
 
@@ -411,7 +414,7 @@ class UnreachableAddressFetcher extends PageFetcher {
   protected override request(
     url: URL,
     address: string,
-    signal: AbortSignal
+    attempt: ConnectionAttempt
   ): Promise<IncomingMessage> {
     this.attempted.push(address)
     const code = this.unreachable[address]
@@ -419,7 +422,7 @@ class UnreachableAddressFetcher extends PageFetcher {
       return Promise.reject(Object.assign(new Error(code), { code }))
     }
     // Every reachable address is served by the local test server.
-    return super.request(url, '127.0.0.1', signal)
+    return super.request(url, '127.0.0.1', attempt)
   }
 }
 
@@ -487,11 +490,11 @@ test.group('PageFetcher: several addresses', (group) => {
     server = await startPageServer((_request, response) => sendHtml(response))
     const resolver = new FakeHostResolver({ 'multi.test': ['127.0.0.1', '::1'] })
     class RefusedFirstFetcher extends PageFetcher {
-      protected override request(url: URL, address: string, signal: AbortSignal) {
+      protected override request(url: URL, address: string, attempt: ConnectionAttempt) {
         // First address: port 1 of the loopback, where nothing listens.
         // Second one: served by the local test server.
         const target = address === '127.0.0.1' ? new URL('http://multi.test:1/') : url
-        return super.request(target, '127.0.0.1', signal)
+        return super.request(target, '127.0.0.1', attempt)
       }
     }
     const fetcher = new RefusedFirstFetcher(new AnyLoopbackPolicy(), resolver, new PageFetchSlots())
@@ -500,6 +503,87 @@ test.group('PageFetcher: several addresses', (group) => {
 
     assert.equal(text(page?.body), html)
     assert.lengthOf(server.requests, 1)
+  })
+})
+
+/** Deadline long enough for a share of it to be told apart from a slow machine. */
+class SharedDeadlinePolicy extends AnyLoopbackPolicy {
+  override readonly timeoutMs: number = 3000
+}
+
+/** Fetcher whose listed addresses are ports of the loopback, to play a mute one. */
+class PortPerAddressFetcher extends PageFetcher {
+  readonly attempted: string[] = []
+  ports: Record<string, number> = {}
+
+  protected override request(url: URL, address: string, attempt: ConnectionAttempt) {
+    this.attempted.push(address)
+    const target = new URL(url)
+    target.port = String(this.ports[address])
+    return super.request(target, '127.0.0.1', attempt)
+  }
+}
+
+function portPerAddressFetcher(ports: Record<string, number>, policy = new SharedDeadlinePolicy()) {
+  const resolver = new FakeHostResolver({ 'multi.test': Object.keys(ports) })
+  const fetcher = new PortPerAddressFetcher(policy, resolver, new PageFetchSlots())
+  fetcher.ports = ports
+  return fetcher
+}
+
+test.group('PageFetcher: addresses that never answer', (group) => {
+  let server: TestPageServer | undefined
+  let silent: SilentPort | undefined
+
+  group.each.teardown(async () => {
+    await Promise.all([server?.close(), silent?.close()])
+    server = undefined
+    silent = undefined
+  })
+
+  test('tries the next address when one stays silent', async ({ assert }) => {
+    silent = await startSilentPort()
+    server = await startPageServer((_request, response) => sendHtml(response))
+    const fetcher = portPerAddressFetcher({
+      '127.0.0.2': silent.port,
+      '127.0.0.3': silent.port,
+      '127.0.0.4': server.port,
+    })
+
+    const page = await fetcher.fetchHtml('http://multi.test/')
+
+    assert.equal(text(page?.body), html)
+    assert.deepEqual(fetcher.attempted, ['127.0.0.2', '127.0.0.3', '127.0.0.4'])
+  })
+
+  test('stays within the deadline of the fetch when every address is silent', async ({
+    assert,
+  }) => {
+    silent = await startSilentPort()
+    const fetcher = portPerAddressFetcher(
+      { '127.0.0.2': silent.port, '127.0.0.3': silent.port },
+      new AnyLoopbackPolicy()
+    )
+    const started = Date.now()
+
+    const page = await fetcher.fetchHtml('http://multi.test/')
+
+    assert.isNull(page)
+    assert.isBelow(Date.now() - started, 2000)
+    assert.deepEqual(fetcher.attempted, ['127.0.0.2', '127.0.0.3'])
+  })
+
+  test('leaves a connected address the rest of the deadline to answer', async ({ assert }) => {
+    // Half of the deadline is the share of the first address: the answer comes later.
+    server = await startPageServer((_request, response) => {
+      setTimeout(() => sendHtml(response), 1800)
+    })
+    const fetcher = portPerAddressFetcher({ '127.0.0.2': server.port, '127.0.0.3': server.port })
+
+    const page = await fetcher.fetchHtml('http://multi.test/')
+
+    assert.equal(text(page?.body), html)
+    assert.deepEqual(fetcher.attempted, ['127.0.0.2'])
   })
 })
 

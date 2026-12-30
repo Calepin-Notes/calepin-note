@@ -1,0 +1,5 @@
+# 2026-12-30 03:30 : adresses muettes, `since` dans le futur et messages de validation (#124)
+
+- **Titre d'une page collée** : une adresse qui ne répond pas n'empêche plus d'essayer les suivantes. `PageFetcher` donne à chaque connexion une part égale du temps restant entre les adresses encore à essayer (`server/app/helpers/connect_timeout.ts`). Ce délai ne compte que pour établir la connexion : une page lente garde tout le temps restant. Le délai total (5 s) et les vérifications d'adresse, de port, de redirection et de taille ne changent pas.
+- **`GET /api/stats/task-checks`** : un `since` dans le futur est ramené à 5 minutes avant maintenant, au lieu de maintenant. Une révision datée juste avant l'appel mais pas encore enregistrée n'est donc plus sautée. Le client range les tâches par identifiant : celles renvoyées deux fois ne comptent qu'une fois.
+- **Messages de validation** : les règles `isoDateTime`, `nulFree`, `timeZone` et `appVersion` ont leur message en français et en anglais (`server/resources/lang/{fr,en}/validator.json`). Un test vérifie que toute règle maison a le sien dans les deux langues.

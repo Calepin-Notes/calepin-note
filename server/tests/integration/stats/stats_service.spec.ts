@@ -227,6 +227,27 @@ test.group('StatsService: task checks', (group) => {
     assert.deepEqual(page, { checks: [], next_since: hoursAgo(1).toISO()!, has_more: false })
   })
 
+  test('a future since skips no revision committed after the call', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const service = await app.container.make(StatsService)
+    const first = await service.taskChecks(user, now.plus({ days: 1 }), { now })
+    // Stamped just before the call, by a transaction that committed after it.
+    const [, late] = await writeHistory(user, [
+      { at: hoursAgo(1), body: '- [ ] a' },
+      { at: now.minus({ seconds: 2 }), body: '- [x] a' },
+    ])
+
+    const second = await service.taskChecks(user, DateTime.fromISO(first.next_since), {
+      now: now.plus({ minutes: 1 }),
+    })
+
+    assert.deepEqual(first.checks, [])
+    assert.deepEqual(
+      second.checks.map((check) => check.id),
+      [late!.id]
+    )
+  })
+
   test('orders the events of several notes by time', async ({ assert }) => {
     const user = await UserFactory.create()
     const [, late] = await writeHistory(user, [

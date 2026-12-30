@@ -49,7 +49,8 @@ export default class StatsService {
    * listed when it checked at least one task, oldest first.
    *
    * - `since` is **inclusive** and kept within the history window
-   *   (`activityHistoryDays`); null means the whole window.
+   *   (`activityHistoryDays`); null means the whole window, and one in the
+   *   future is brought back to a few minutes before now.
    * - At most `pageSize` revisions are scanned per call, in
    *   `(created_at, id)` order. `next_since` is the instant of the last one
    *   scanned (the lower bound when none was): the client sends it back
