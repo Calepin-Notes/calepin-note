@@ -142,8 +142,10 @@ test('exports everything as a ZIP from a cold offline start', async ({ browser }
   await createNote(page, title, 'Kept safe offline')
   await openSettingsTab(page, 'Notes')
 
+  // The worker's file comes from the precache.
   const [download] = await Promise.all([
     page.waitForEvent('download'),
+    page.waitForEvent('worker', { predicate: (started) => started.url().includes('archive') }),
     page.getByRole('button', { name: 'Export everything' }).click(),
   ])
 

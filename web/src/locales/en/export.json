@@ -12,6 +12,7 @@
       "markdown": "Export as Markdown (ZIP)",
       "html": "Export as HTML (ZIP)"
     },
+    "progress": "Exporting… {done} of {total} notes",
     "busy": "Exporting…",
     "success": "Export complete: {fileName}",
     "missingImages": "{count} image is not in the archive: its file was not found. If you were offline, export again once connected. | {count} images are not in the archive: their files were not found. If you were offline, export again once connected.",

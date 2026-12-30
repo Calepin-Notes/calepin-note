@@ -1,9 +1,11 @@
-import { beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { noticeOf } from '@/test/notices'
-import { useExportsStore, type ExportOutcome } from './exports'
+import { useNoticesStore } from './notices'
+import { progressEveryMs, useExportsStore, type ExportOutcome } from './exports'
 
 beforeEach(() => setActivePinia(createPinia()))
+afterEach(() => vi.useRealTimers())
 
 const notice = () => noticeOf('export')
 
@@ -77,4 +79,43 @@ test('says how many images are not in the archive, until closed', async () => {
 
   expect(notice()?.text).toContain('2 images are not in the archive')
   expect(notice()?.duration).toBeNull()
+})
+
+test('tells the progress of a long export, at most once a second, then its outcome', async () => {
+  vi.useFakeTimers()
+  const exports = useExportsStore()
+  const { task, finish } = pendingExport()
+  const running = exports.run(task)
+
+  exports.advance(1, 80)
+  expect(notice()).toBeUndefined()
+  vi.advanceTimersByTime(progressEveryMs)
+  exports.advance(12, 80)
+  expect(notice()).toMatchObject({ text: 'Exporting… 12 of 80 notes', duration: null })
+  exports.advance(13, 80)
+  expect(notice()?.text).toBe('Exporting… 12 of 80 notes')
+  vi.advanceTimersByTime(progressEveryMs)
+  exports.advance(30, 80)
+  expect(notice()?.text).toBe('Exporting… 30 of 80 notes')
+
+  finish({ fileName: 'notes.zip' })
+  await running
+  expect(notice()?.text).toBe('Export complete: notes.zip')
+})
+
+test('does not bring back a progress the user closed', async () => {
+  vi.useFakeTimers()
+  const exports = useExportsStore()
+  const { task, finish } = pendingExport()
+  const running = exports.run(task)
+  vi.advanceTimersByTime(progressEveryMs)
+  exports.advance(12, 80)
+
+  useNoticesStore().dismiss('export')
+  vi.advanceTimersByTime(progressEveryMs)
+  exports.advance(30, 80)
+
+  expect(notice()).toBeUndefined()
+  finish({ fileName: 'notes.zip' })
+  await running
 })

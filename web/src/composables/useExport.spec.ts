@@ -75,6 +75,19 @@ test('exports a notebook with its sub-notebooks', async () => {
   ])
 })
 
+test('exports a notebook as HTML files', async () => {
+  const work = await useNotebooksStore().create({ name: 'Work', parentId: null })
+  await noteIn(work.id, 'Roadmap', '**Q3**')
+  await noteIn(work.id, 'Budget', 'Q4')
+  const { exportNotebook } = withSetup(useExport).result
+
+  await exportNotebook(work.id, 'html')
+
+  const files = await lastZip()
+  expect(Object.keys(files).toSorted()).toEqual(['Work/', 'Work/Budget.html', 'Work/Roadmap.html'])
+  expect(files['Work/Roadmap.html']).toContain('<strong>Q3</strong>')
+})
+
 test('puts the images in the ZIP and says how many are missing', async () => {
   const [catId, goneId] = ['0190c0de-0000-7000-8000-000000000001', '0190c0de-0000-7000-8000-000000000002']
   await noteIn(inboxId, 'Photos', `![cat](attachment:${catId}) ![gone](attachment:${goneId})`)

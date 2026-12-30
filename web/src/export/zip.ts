@@ -17,6 +17,9 @@ export interface ZipFile {
   mtime?: string
 }
 
+/** Loads fflate; ahead of time, it lets an archive be built later without the network. */
+export const loadZip = () => import('fflate')
+
 /**
  * Builds the archive: one directory entry per folder (empty notebooks
  * included, dated now), one file per entry; texts are deflated, images,
@@ -28,7 +31,7 @@ export async function zipFiles(
   files: readonly ZipFile[],
   folders: readonly string[] = []
 ): Promise<Uint8Array> {
-  const { strToU8, zip } = await import('fflate')
+  const { strToU8, zip } = await loadZip()
   const now = new Date()
   const entries: AsyncZippable = Object.fromEntries([
     ...folders.map((folder) => [folder, [{}, { mtime: zipTimestamp(undefined, now) }]]),

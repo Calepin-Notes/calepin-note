@@ -2,10 +2,13 @@ import { useI18n } from 'vue-i18n'
 import { fullArchiveName, type ExportFile, type ExportLibrary } from '@calepin/shared'
 import { readExportLibrary, readNoteExport } from '@/db/export_snapshot'
 import { useLocalDatabase } from '@/db/session'
-import { buildArchive, buildNoteFile, type Archive } from '@/export/exporter'
+import { buildArchive } from '@/export/archive_builder'
+import type { Archive } from '@/export/archive_jobs'
+import { buildNoteFile, htmlContent } from '@/export/exporter'
 import { downloadBlob } from '@/helpers/download'
 import { exportMimeTypes, notebookArchiveName, type ExportFormat } from '@/helpers/export_files'
 import { htmlDocument } from '@/helpers/html_document'
+import { createPacer } from '@/helpers/pacer'
 import { renderExportHtml } from '@/markdown/export_html'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { useEditorStore } from '@/stores/editor'
@@ -59,28 +62,33 @@ export function useExport() {
     return { ...save(data as Uint8Array<ArrayBuffer>, fileName, exportMimeTypes.zip), missingImages }
   }
 
+  /** The library, or one notebook and its sub-notebooks, in Markdown with its images. */
+  async function markdownArchive(rootNotebookId: string | null): Promise<Archive> {
+    const library = await snapshot(readExportLibrary)
+    return buildArchive({ kind: 'markdown', library, rootNotebookId }, attachments.archiveFiles)
+  }
+
+  /** Rendered here, note by note (the preview needs the DOM), then zipped. */
+  async function htmlArchive(rootNotebookId: string): Promise<Archive> {
+    const content = await htmlContent(await snapshot(readExportLibrary), {
+      rootNotebookId,
+      renderHtml,
+      onProgress: exports.advance,
+      pace: createPacer(),
+    })
+    return buildArchive({ kind: 'zip', content }, attachments.archiveFiles)
+  }
+
   /** « Exporter tout »: every note in Markdown with its images, in one ZIP. */
   function exportAll(): Promise<void> {
-    return exports.run(async () => {
-      const archive = await buildArchive(await snapshot(readExportLibrary), {
-        format: 'markdown',
-        renderHtml,
-        readAttachments: attachments.archiveFiles,
-      })
-      return saveArchive(archive, fullArchiveName(new Date()))
-    })
+    return exports.run(async () => saveArchive(await markdownArchive(null), fullArchiveName(new Date())))
   }
 
   /** A notebook and its sub-notebooks, in one ZIP. */
   function exportNotebook(id: string, format: ExportFormat): Promise<void> {
     return exports.run(async () => {
       const name = notebooks.byId.get(id)?.name ?? ''
-      const archive = await buildArchive(await snapshot(readExportLibrary), {
-        format,
-        rootNotebookId: id,
-        renderHtml,
-        readAttachments: attachments.archiveFiles,
-      })
+      const archive = await (format === 'markdown' ? markdownArchive(id) : htmlArchive(id))
       return saveArchive(archive, notebookArchiveName(name, new Date()))
     })
   }

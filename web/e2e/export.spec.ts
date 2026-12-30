@@ -2,6 +2,7 @@ import { copyFile, readFile } from 'node:fs/promises'
 import { expect, test, type Browser, type Download, type Page } from '@playwright/test'
 import { strFromU8, unzipSync } from 'fflate'
 import { brand } from '@calepin/shared'
+import { seedNotes } from './seed'
 import { signIn, signUp } from './session'
 import { openSettingsTab } from './settings'
 import { expectPushed } from './synced'
@@ -294,4 +295,39 @@ test('export everything while offline', async ({ page, context }) => {
   const files = await unzipDownload(download)
   expect(files[`Inbox/${title}.md`]?.endsWith('---\n\nkept')).toBe(true)
   await context.setOffline(false)
+})
+
+test('a notebook exports as HTML, telling its progress, zipped by the worker', async ({ page }) => {
+  const name = `Course ${unique()}`
+  const body = Array.from(
+    { length: 40 },
+    (_, index) => `## Part ${index}\n\n\`\`\`ts\nconst part: number = ${index}\n\`\`\`\n`
+  ).join('\n')
+  const notes = Array.from({ length: 150 }, (_, index) => ({
+    title: `Lesson ${index}`,
+    body: `${body}\nLesson **${index}**`,
+    updatedAt: new Date().toISOString(),
+  }))
+  await seedNotes(page, name, notes)
+  await page.reload()
+  await expect(page.getByTestId('notebook-tree').getByText(name)).toBeVisible()
+  await expect(page.getByTestId('sync-state')).toHaveText('Synced', { timeout: 20_000 })
+  await sidebar(page)
+    .getByRole('button', { name: `Actions for ${name}` })
+    .click()
+
+  const [download, worker] = await Promise.all([
+    page.waitForEvent('download', { timeout: 60_000 }),
+    page.waitForEvent('worker', { predicate: (started) => started.url().includes('archive') }),
+    page.getByRole('menuitem', { name: 'Export as HTML (ZIP)' }).click(),
+    expect(page.getByRole('status').getByTestId('export-notice')).toHaveText(/Exporting… \d+ of 150 notes/, {
+      timeout: 30_000,
+    }),
+  ])
+
+  expect(new URL(worker.url()).origin).toBe(new URL(page.url()).origin)
+  const files = await unzipDownload(download)
+  expect(Object.keys(files).filter((path) => path.endsWith('.html'))).toHaveLength(150)
+  expect(files[`${name}/Lesson 7.html`]).toContain('Lesson <strong>7</strong>')
+  await expect(page.getByTestId('export-notice')).toContainText('Export complete')
 })

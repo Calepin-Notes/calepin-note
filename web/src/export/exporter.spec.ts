@@ -3,7 +3,8 @@ import { strFromU8, unzipSync } from 'fflate'
 import type { ExportFile, ExportLibrary } from '@calepin/shared'
 import { buildNote, buildNoteTag, buildNotebook, buildTag } from '@/helpers/entities'
 import type { ArchivedAttachment } from './attachment_files'
-import { buildArchive, buildNoteFile } from './exporter'
+import { runArchiveJob } from './archive_jobs'
+import { buildNoteFile, htmlContent, type AttachmentReader } from './exporter'
 
 const ctx = (id: string) => ({ userId: 'u1', id, now: '2026-12-01T10:00:00.000Z' })
 
@@ -35,26 +36,48 @@ function unzipText(data: Uint8Array): Record<string, string> {
   return Object.fromEntries(Object.entries(unzipSync(data)).map(([path, bytes]) => [path, strFromU8(bytes)]))
 }
 
-type Request = Omit<Parameters<typeof buildArchive>[1], 'readAttachments'>
-
-/** Texts of an archive without images. */
-async function archived(source: ExportLibrary, request: Request): Promise<Record<string, string>> {
-  return unzipText((await buildArchive(source, { ...request, readAttachments: noAttachments })).data)
+function markdownArchive(source: ExportLibrary, readAttachments: AttachmentReader = noAttachments) {
+  return runArchiveJob({ kind: 'markdown', library: source, rootNotebookId: null }, readAttachments)
 }
 
 test('builds the full Markdown archive without trashed notes', async () => {
-  const files = await archived(library(), { format: 'markdown', renderHtml: fakeHtml })
+  const files = unzipText((await markdownArchive(library())).data)
   expect(Object.keys(files).toSorted()).toEqual(['Work/', 'Work/Projects/', 'Work/Projects/Plan- -Q3-.md'])
   expect(files['Work/Projects/Plan- -Q3-.md']).toContain('id: "plan"')
 })
 
-test('builds a notebook archive of HTML files through the renderer', async () => {
-  const files = await archived(library(), {
-    format: 'html',
-    rootNotebookId: 'projects',
-    renderHtml: fakeHtml,
-  })
-  expect(files).toEqual({ 'Projects/': '', 'Projects/Plan- -Q3-.html': '<html>Plan: "Q3"</html>' })
+test('lays a notebook out as HTML files through the renderer', async () => {
+  const content = await htmlContent(library(), { rootNotebookId: 'projects', renderHtml: fakeHtml })
+
+  expect(content.folders).toEqual(['Projects'])
+  expect(content.files).toMatchObject([
+    { path: 'Projects/Plan- -Q3-.html', content: '<html>Plan: "Q3"</html>' },
+  ])
+  expect(content.missingImages).toBe(0)
+})
+
+test('tells the progress and pauses before each HTML note', async () => {
+  const base = library()
+  const [plan] = base.notes
+  const notes = ['a', 'b', 'c'].flatMap((id) => (plan ? [{ ...plan, id, title: id }] : []))
+  const steps: string[] = []
+
+  await htmlContent(
+    { ...base, notes },
+    {
+      rootNotebookId: null,
+      renderHtml: async (file) => {
+        steps.push(`render ${file.note.title}`)
+        return ''
+      },
+      onProgress: (done, total) => steps.push(`${done}/${total}`),
+      pace: async () => {
+        steps.push('pause')
+      },
+    }
+  )
+
+  expect(steps).toEqual(['0/3', 'pause', 'render a', '1/3', 'pause', 'render b', '2/3', 'pause', 'render c'])
 })
 
 test('builds one note as a Markdown file named after its title', async () => {
@@ -78,7 +101,7 @@ test('still exports a note last updated at 1970 (device clock reset)', async () 
   const plan = base.notes[0] ?? buildNote(ctx('x'), { notebookId: 'x' })
   const reset = { ...plan, updated_at: '1970-01-01T00:00:00.000Z' }
 
-  const files = await archived({ ...base, notes: [reset] }, { format: 'markdown', renderHtml: fakeHtml })
+  const files = unzipText((await markdownArchive({ ...base, notes: [reset] })).data)
 
   expect(files['Work/Projects/Plan- -Q3-.md']).toContain('# Goals')
 })
@@ -95,11 +118,7 @@ function illustrated(body: string): ExportLibrary {
 test('adds the images of the notes and links to them by a relative path', async () => {
   const readAttachments = vi.fn(async () => new Map([[catId, { filename: 'my cat.png', bytes: catBytes }]]))
 
-  const archive = await buildArchive(illustrated(`![w:320 cat](attachment:${catId})`), {
-    format: 'markdown',
-    renderHtml: fakeHtml,
-    readAttachments,
-  })
+  const archive = await markdownArchive(illustrated(`![w:320 cat](attachment:${catId})`), readAttachments)
 
   const files = unzipSync(archive.data)
   expect(files[`attachments/${catId}/my cat.png`]).toEqual(catBytes)
@@ -111,25 +130,8 @@ test('adds the images of the notes and links to them by a relative path', async 
 })
 
 test('counts the images without a file and keeps their link', async () => {
-  const archive = await buildArchive(illustrated(`![gone](attachment:${goneId})`), {
-    format: 'markdown',
-    renderHtml: fakeHtml,
-    readAttachments: noAttachments,
-  })
+  const archive = await markdownArchive(illustrated(`![gone](attachment:${goneId})`))
 
   expect(archive.missingImages).toBe(1)
   expect(unzipText(archive.data)['Work/Projects/Plan- -Q3-.md']).toContain(`![gone](attachment:${goneId})`)
-})
-
-test('reads no attachment for an HTML archive, whose images are embedded', async () => {
-  const readAttachments = vi.fn(noAttachments)
-
-  const archive = await buildArchive(illustrated(`![cat](attachment:${catId})`), {
-    format: 'html',
-    renderHtml: fakeHtml,
-    readAttachments,
-  })
-
-  expect(readAttachments).not.toHaveBeenCalled()
-  expect(archive.missingImages).toBe(0)
 })

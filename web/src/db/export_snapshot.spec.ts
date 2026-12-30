@@ -2,7 +2,7 @@ import { afterEach, expect, test } from 'vitest'
 import { strFromU8, unzipSync } from 'fflate'
 import { closeTestDatabase, freshTestDatabase, TEST_USER_ID } from './test_database'
 import { buildNote, buildNoteTag, buildNotebook, buildTag } from '@/helpers/entities'
-import { buildArchive } from '@/export/exporter'
+import { runArchiveJob } from '@/export/archive_jobs'
 import { readExportLibrary, readNoteExport } from './export_snapshot'
 
 afterEach(closeTestDatabase)
@@ -71,11 +71,11 @@ test('exports 5 000 notes from the local database in reasonable time', async () 
   await db.note_tags.bulkPut(links)
 
   const started = performance.now()
-  const { data } = await buildArchive(await readExportLibrary(db), {
-    format: 'markdown',
-    renderHtml: () => Promise.reject(new Error('not used')),
-    readAttachments: async () => new Map(),
-  })
+  const library = await readExportLibrary(db)
+  const { data } = await runArchiveJob(
+    { kind: 'markdown', library, rootNotebookId: null },
+    async () => new Map()
+  )
   const elapsed = performance.now() - started
 
   const files = Object.entries(unzipSync(data)).filter(([path]) => path.endsWith('.md'))

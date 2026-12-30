@@ -70,3 +70,16 @@ test('releasing a notice already gone changes nothing', () => {
 
   expect(texts()).toEqual([])
 })
+
+test('changes the text of a notice in place, and nothing once it is closed', () => {
+  const store = useNoticesStore()
+  store.show({ key: 'export', text: '1 of 9', duration: null })
+  const id = store.notices[0]?.id
+
+  store.update('export', '2 of 9')
+  expect(store.notices).toMatchObject([{ id, text: '2 of 9' }])
+
+  store.dismiss('export')
+  store.update('export', '3 of 9')
+  expect(texts()).toEqual([])
+})

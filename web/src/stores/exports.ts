@@ -10,10 +10,16 @@ export interface ExportOutcome {
   missingImages?: number
 }
 
+/** Time between two looks at the progress: a quick export shows none, a screen reader is not flooded. */
+export const progressEveryMs = 1000
+
 /** Exports (SPEC §7, §8.8): one at a time, and a notice of the outcome of the last one. */
 export const useExportsStore = defineStore('exports', () => {
   const notices = useNoticesStore()
   const busy = ref(false)
+  /** When the progress was last said (or the export began), and whether it was. */
+  let lastProgress = 0
+  let progressShown = false
 
   /**
    * A failure stays until closed, with the library's own (English) reason
@@ -34,6 +40,17 @@ export const useExportsStore = defineStore('exports', () => {
     }
   }
 
+  /** Tells how far a long export is (issue #22). Closed by the user, it does not come back. */
+  function advance(done: number, total: number): void {
+    const now = Date.now()
+    if (now - lastProgress < progressEveryMs) return
+    lastProgress = now
+    const text = i18n.global.t('export.progress', { done, total })
+    if (progressShown) notices.update('export', text)
+    else notices.show({ key: 'export', text, duration: null })
+    progressShown = true
+  }
+
   /**
    * Runs one export (`task` resolves to what was downloaded, or
    * `null` when there was nothing to export). Ignored while another runs;
@@ -42,6 +59,8 @@ export const useExportsStore = defineStore('exports', () => {
   async function run(task: () => Promise<ExportOutcome | null>): Promise<void> {
     if (busy.value) return
     busy.value = true
+    lastProgress = Date.now()
+    progressShown = false
     notices.dismiss('export')
     try {
       const outcome = await task()
@@ -54,5 +73,5 @@ export const useExportsStore = defineStore('exports', () => {
     }
   }
 
-  return { busy, run }
+  return { busy, run, advance }
 })
