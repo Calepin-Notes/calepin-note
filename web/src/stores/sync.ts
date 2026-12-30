@@ -125,6 +125,11 @@ export const useSyncStore = defineStore('sync', () => {
     check: () => undefined,
   })
   let initialSync = idleWait()
+  /**
+   * Whether `waitForInitialSync` is still waiting: this device may not know
+   * the account's notebooks yet, nor the place that comes after them.
+   */
+  const initialSyncPending = ref(false)
 
   const state = computed<SyncState>(() => syncStateOf(status.value.problem, pendingCount.value))
   const problem = computed(() => status.value.problem)
@@ -179,7 +184,12 @@ export const useSyncStore = defineStore('sync', () => {
       onUnreachable: () => initialSync.cancel(),
       ...overrides,
     })
-    initialSync = waitForFirstPull(opened, () => status.value.syncing)
+    const wait = waitForFirstPull(opened, () => status.value.syncing)
+    initialSync = wait
+    initialSyncPending.value = true
+    void wait.done.then(() => {
+      if (initialSync === wait) initialSyncPending.value = false
+    })
     engine.start()
   }
 
@@ -196,6 +206,7 @@ export const useSyncStore = defineStore('sync', () => {
     conflicts.value = []
     failures.value = []
     initialSync = idleWait()
+    initialSyncPending.value = false
   }
 
   /**
@@ -251,6 +262,7 @@ export const useSyncStore = defineStore('sync', () => {
     isRefused,
     errorReason,
     lastSyncedAt,
+    initialSyncPending,
     start,
     stop,
     waitForInitialSync,

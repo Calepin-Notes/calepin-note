@@ -172,6 +172,44 @@ test('waits for the first pull when the browser reports offline but the server a
   await expect(sync.waitForInitialSync()).resolves.toBeUndefined()
 })
 
+test('says the initial sync is pending until the first pull is done', async () => {
+  const pull = Promise.withResolvers<undefined>()
+  vi.mocked(syncApi.pull).mockImplementation(async (since, limit) => {
+    await pull.promise
+    return structuredClone(server.pull(since, limit))
+  })
+  const sync = useSyncStore()
+  expect(sync.initialSyncPending).toBe(false)
+
+  await sync.start(TEST_USER_ID)
+  expect(sync.initialSyncPending).toBe(true)
+  pull.resolve(undefined)
+
+  await eventually(() => expect(sync.initialSyncPending).toBe(false))
+})
+
+test('no longer says the initial sync is pending once offline', async () => {
+  vi.mocked(syncApi.pull).mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+  const sync = useSyncStore()
+
+  await sync.start(TEST_USER_ID)
+
+  await eventually(() => expect(sync.initialSyncPending).toBe(false))
+  expect(sync.state).toBe('offline')
+})
+
+test('no longer says the initial sync is pending once stopped', async () => {
+  vi.mocked(syncApi.pull).mockRejectedValue(new ApiError(503, 'E_UNKNOWN'))
+  const sync = useSyncStore()
+  await sync.start(TEST_USER_ID)
+  await eventually(() => expect(sync.errorReason).toBe('server'))
+  expect(sync.initialSyncPending).toBe(true)
+
+  await sync.stop()
+
+  expect(sync.initialSyncPending).toBe(false)
+})
+
 test('keeps waiting when the browser says it went offline, until a cycle cannot reach the server', async () => {
   vi.mocked(syncApi.pull).mockReturnValue(new Promise(() => undefined))
   const sync = useSyncStore()

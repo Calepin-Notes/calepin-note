@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import { nextTick } from 'vue'
 import { buttonByText, cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
 import { useNotebooksStore } from '@/stores/notebooks'
+import { useSyncStore } from '@/stores/sync'
 import NotebookDialog from './NotebookDialog.vue'
 
 let inboxId: string
@@ -136,4 +138,30 @@ test('cancel closes without saving', async () => {
 
 test('limits the name to the server limit', () => {
   expect(nameInput(mountDialog({ notebookId: null })).attributes('maxlength')).toBe('200')
+})
+
+test('creates nothing until the first sync has brought the notebooks of the account', async () => {
+  const notebooks = useNotebooksStore()
+  const sync = useSyncStore()
+  sync.initialSyncPending = true
+  const wrapper = mountDialog({ notebookId: null })
+  await nameInput(wrapper).setValue('Ideas')
+  expect(buttonByText(wrapper, 'Create').attributes('disabled')).toBeDefined()
+  expect(wrapper.get('[role="status"]').text()).toContain('Loading your notebooks')
+
+  sync.initialSyncPending = false
+  await nextTick()
+
+  expect(wrapper.get('[role="status"]').text()).toBe('')
+  await buttonByText(wrapper, 'Create').trigger('click')
+  await eventually(() => expect(notebooks.all).toHaveLength(4))
+})
+
+test('still edits a notebook during the first sync', () => {
+  useSyncStore().initialSyncPending = true
+
+  const wrapper = mountDialog({ notebookId: workId })
+
+  expect(buttonByText(wrapper, 'Save').attributes('disabled')).toBeUndefined()
+  expect(wrapper.get('[role="status"]').text()).toBe('')
 })
