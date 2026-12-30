@@ -155,7 +155,8 @@ const backfillKeys = [
 /**
  * The server cursor is global and some entities are only sent when asked
  * for (`include_attachments`, `include_shares`,
- * `include_assistant_prompts`): a device whose cursor moved before it asked for them would never receive the older rows. Once
+ * `include_assistant_prompts`): a device whose cursor moved before it asked
+ * for them would never receive the older rows. Once
  * per device and per flag, rewinds the cursor to 0 so that the next pull
  * brings them (applying a page again is idempotent; pending local changes
  * are kept by `planPull`). A new device records every flag at once: its

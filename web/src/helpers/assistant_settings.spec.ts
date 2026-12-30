@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import {
+  accountPartOf,
   anthropicBaseUrl,
   assistantBaseUrl,
   assistantKey,
@@ -10,10 +11,13 @@ import {
   emptyAssistantKeys,
   endpointError,
   endpointUrl,
+  parseAccountAssistantSettings,
   parseAssistantKeys,
   parseAssistantSettings,
   providerBaseUrl,
   providerProfiles,
+  sameAccountSettings,
+  withAccountSettings,
   withinBase,
 } from './assistant_settings'
 
@@ -47,6 +51,65 @@ describe('parseAssistantSettings', () => {
     const settings = parseAssistantSettings(JSON.stringify({ models: { groq: 'm'.repeat(500) } }))
 
     expect(settings.models.groq).toHaveLength(200)
+  })
+})
+
+describe('settings of the account', () => {
+  const device = {
+    ...defaultAssistantSettings,
+    enabled: true,
+    provider: 'mistral' as const,
+    models: { ...defaultAssistantSettings.models, mistral: 'mistral-small', openai: '' },
+    customBaseUrl: 'https://llm.example.test/v1',
+  }
+
+  test('are the provider and the models typed, nothing else', () => {
+    expect(accountPartOf(device)).toEqual({
+      provider: 'mistral',
+      models: { mistral: 'mistral-small', ...(defaultAssistantSettings.models.openai && { openai: '' }) },
+    })
+  })
+
+  test('replace those of the device, whose switch and address stay', () => {
+    const settings = withAccountSettings(device, { provider: 'groq', models: { groq: 'llama' } })
+
+    expect(settings).toEqual({
+      enabled: true,
+      provider: 'groq',
+      models: { ...defaultAssistantSettings.models, groq: 'llama' },
+      customBaseUrl: device.customBaseUrl,
+    })
+  })
+
+  test.each([null, undefined])('leave the device alone while the account has none (%s)', (account) => {
+    expect(withAccountSettings(device, account)).toEqual(device)
+  })
+
+  test('survive a round trip through the account', () => {
+    expect(withAccountSettings(device, accountPartOf(device))).toEqual(device)
+  })
+
+  test.each([undefined, null, 'x', {}, { provider: 'other', models: {} }])(
+    'are none for an invalid value (%j)',
+    (value) => {
+      expect(parseAccountAssistantSettings(value)).toBeNull()
+    }
+  )
+
+  test('keep only the known fields of a stored value', () => {
+    const value = { provider: 'groq', models: { groq: 'llama', x: 'y' }, key: 'sk', enabled: true }
+
+    expect(parseAccountAssistantSettings(value)).toEqual({ provider: 'groq', models: { groq: 'llama' } })
+  })
+
+  test('are compared by value', () => {
+    const settings = { provider: 'groq' as const, models: { groq: 'a', openai: 'b' } }
+
+    expect(sameAccountSettings(settings, { provider: 'groq', models: { openai: 'b', groq: 'a' } })).toBe(true)
+    expect(sameAccountSettings(settings, { ...settings, models: { groq: 'a' } })).toBe(false)
+    expect(sameAccountSettings(settings, { ...settings, provider: 'openai' })).toBe(false)
+    expect(sameAccountSettings(settings, null)).toBe(false)
+    expect(sameAccountSettings(undefined, null)).toBe(true)
   })
 })
 

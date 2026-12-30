@@ -23,6 +23,7 @@ export default class AccountProfileTransformer extends BaseTransformer<User> {
       onboarding_completed_at: toIsoDateTimeOrNull(user.onboardingCompletedAt),
       last_seen_version: user.lastSeenVersion ?? null,
       mcp_enabled: user.mcpEnabled,
+      assistant_settings: user.assistantSettings ?? null,
       created_at: toIsoDateTime(user.createdAt),
     }
   }

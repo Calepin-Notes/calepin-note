@@ -4,6 +4,35 @@
  * and for the Content-Security-Policy that has to let these calls through.
  */
 
+/** Every provider the assistant offers; `custom` is any other OpenAI-compatible service. */
+export const assistantProviders = [
+  'anthropic',
+  'openai',
+  'mistral',
+  'gemini',
+  'openrouter',
+  'groq',
+  'deepseek',
+  'xai',
+  'ollama',
+  'lmstudio',
+  'custom',
+] as const
+export type AssistantProvider = (typeof assistantProviders)[number]
+
+/** Longest model identifier, in characters. */
+export const assistantModelMaxLength = 200
+
+/**
+ * Settings of the assistant that follow the account (SPEC §9). Never a
+ * key: the keys and the master switch stay on each device.
+ */
+export interface AssistantAccountSettings {
+  provider: AssistantProvider
+  /** Models typed by the user; a provider left out uses the default one. */
+  models: Partial<Record<AssistantProvider, string>>
+}
+
 /** Anthropic's API (its own format, through its SDK): its calls go nowhere else. */
 export const anthropicBaseUrl = 'https://api.anthropic.com'
 

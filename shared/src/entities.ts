@@ -4,6 +4,7 @@
  * the web client agree on their shape from day one.
  */
 
+import type { AssistantAccountSettings } from './assistant_providers.js'
 import type { ThemeFamily } from './brand.js'
 
 /** Languages of the interface, in the order the menus list them: the default one first. */
@@ -142,6 +143,11 @@ export interface AuthUser {
   lastSeenVersion: string | null
   /** Switch of the MCP access of the account (SPEC §8.7), on by default. */
   mcpEnabled: boolean
+  /**
+   * Provider and models of the AI assistant (SPEC §9); `null` until they
+   * are chosen, absent from the answer of an older server.
+   */
+  assistantSettings?: AssistantAccountSettings | null
   /** Whether two-factor authentication is on (SPEC §8.8). The secret never leaves the server. */
   twoFactorEnabled: boolean
   plan: Plan

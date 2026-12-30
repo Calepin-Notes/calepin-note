@@ -1,25 +1,20 @@
-import { anthropicBaseUrl, openAiCompatibleBaseUrls } from '@calepin/shared'
+import {
+  anthropicBaseUrl,
+  assistantModelMaxLength,
+  assistantProviders,
+  openAiCompatibleBaseUrls,
+  type AssistantAccountSettings,
+  type AssistantProvider,
+} from '@calepin/shared'
 
 /**
- * Settings of the inline AI assistant (SPEC §8.7, §9), kept on the device:
- * the calls leave from here with the user's own key, which never reaches
- * our server. Each parser accepts anything stored and falls back to the
- * default.
+ * Settings of the inline AI assistant (SPEC §8.7, §9). The provider and the
+ * models follow the account; the master switch and the keys stay on the
+ * device: the calls leave from here with the user's own key, which never
+ * reaches our server. Each parser accepts anything stored and falls back to
+ * the default.
  */
-export const assistantProviders = [
-  'anthropic',
-  'openai',
-  'mistral',
-  'gemini',
-  'openrouter',
-  'groq',
-  'deepseek',
-  'xai',
-  'ollama',
-  'lmstudio',
-  'custom',
-] as const
-export type AssistantProvider = (typeof assistantProviders)[number]
+export { assistantProviders, type AssistantProvider }
 
 export interface ProviderProfile {
   /**
@@ -78,7 +73,7 @@ export const defaultAssistantSettings: AssistantSettings = {
 
 export const emptyAssistantKeys: AssistantKeys = perProvider(() => '')
 
-export const assistantFieldLimits = { model: 200, baseUrl: 500, key: 500 } as const
+export const assistantFieldLimits = { model: assistantModelMaxLength, baseUrl: 500, key: 500 } as const
 
 function parseObject(raw: string | null): Record<string, unknown> {
   try {
@@ -108,6 +103,48 @@ export function parseAssistantSettings(raw: string | null): AssistantSettings {
     models: parsePerProvider(value.models, defaults.models, limits.model),
     customBaseUrl: text(value.customBaseUrl, defaults.customBaseUrl, limits.baseUrl),
   }
+}
+
+/** The settings that follow the account: never a key. Models left at their default are not sent. */
+export function accountPartOf(settings: AssistantSettings): AssistantAccountSettings {
+  const typed = assistantProviders.filter(
+    (provider) => settings.models[provider] !== defaultAssistantSettings.models[provider]
+  )
+  return {
+    provider: settings.provider,
+    models: Object.fromEntries(typed.map((provider) => [provider, settings.models[provider]])),
+  }
+}
+
+/** The settings of the account over those of the device; the device's alone while the account has none. */
+export function withAccountSettings(
+  device: AssistantSettings,
+  account: AssistantAccountSettings | null | undefined
+): AssistantSettings {
+  if (!account) return device
+  return {
+    ...device,
+    provider: account.provider,
+    models: { ...defaultAssistantSettings.models, ...account.models },
+  }
+}
+
+/** Account settings read from the device's storage; `null` for anything else. */
+export function parseAccountAssistantSettings(value: unknown): AssistantAccountSettings | null {
+  const provider = (value as { provider?: unknown } | null | undefined)?.provider
+  if (!assistantProviders.some((name) => name === provider)) return null
+  return accountPartOf(parseAssistantSettings(JSON.stringify(value)))
+}
+
+export function sameAccountSettings(
+  left: AssistantAccountSettings | null | undefined,
+  right: AssistantAccountSettings | null | undefined
+): boolean {
+  if (!left || !right) return !left && !right
+  return (
+    left.provider === right.provider &&
+    assistantProviders.every((provider) => left.models[provider] === right.models[provider])
+  )
 }
 
 export function parseAssistantKeys(raw: string | null): AssistantKeys {

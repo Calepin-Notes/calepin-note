@@ -62,6 +62,7 @@ function snapshot(): AccountExportSnapshot {
       onboarding_completed_at: null,
       last_seen_version: null,
       mcp_enabled: true,
+      assistant_settings: null,
       created_at: base.created_at,
     },
     notebooks: [notebook('work', 'Work'), notebook('empty', 'Empty', 'work')],

@@ -20,10 +20,10 @@ import BaseSection from '@/components/base/BaseSection.vue'
 import AssistantPrompts from './AssistantPrompts.vue'
 
 /**
- * « Assistant IA » (SPEC §8.7, §9): the master switch, the provider, its
- * model and the user's key, kept on this device only (hence the warning:
- * in this browser's storage, or in the system keychain of the desktop app),
- * and the user's own prompts.
+ * « Assistant IA » (SPEC §8.7, §9): the master switch and the user's key,
+ * kept on this device only (hence the warning: in this browser's storage, or
+ * in the system keychain of the desktop app); the provider, its model and the
+ * user's own prompts, which follow the account.
  */
 const { t } = useI18n()
 const assistant = useAssistantStore()

@@ -144,3 +144,17 @@ test('a profile cached before the agents switch existed has the access on', () =
   writeCachedUser(localStorage, { ...user, mcpEnabled: false })
   expect(readCachedUser(localStorage)?.mcpEnabled).toBe(false)
 })
+
+test('keeps the cached assistant settings, none for a profile cached before they existed', () => {
+  const assistantSettings = { provider: 'groq' as const, models: { groq: 'llama' } }
+
+  writeCachedUser(localStorage, { ...user, assistantSettings })
+  expect(readCachedUser(localStorage)?.assistantSettings).toEqual(assistantSettings)
+
+  writeCachedUser(localStorage, user)
+  expect(readCachedUser(localStorage)?.assistantSettings).toBeUndefined()
+
+  const invalid = { provider: 'other', models: {} } as unknown as typeof assistantSettings
+  writeCachedUser(localStorage, { ...user, assistantSettings: invalid })
+  expect(readCachedUser(localStorage)?.assistantSettings).toBeNull()
+})

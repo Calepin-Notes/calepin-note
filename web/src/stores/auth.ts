@@ -2,6 +2,7 @@ import { computed, onScopeDispose, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { isLocale } from '@calepin/shared'
 import type {
+  AssistantAccountSettings,
   AuthUser,
   LoginInput,
   RegisterInput,
@@ -54,6 +55,9 @@ async function closeServerSession(): Promise<void> {
     setPendingLogout(localStorage, logoutFailureOutcome(error) === 'retry')
   }
 }
+
+/** Pause after the last change of the assistant's settings before they are sent. */
+const assistantSettingsDelayMs = 1000
 
 let pendingLogoutRun: Promise<void> | null = null
 
@@ -186,15 +190,42 @@ export const useAuthStore = defineStore('auth', () => {
   /**
    * Changes account preferences: shown at once, kept on the device and
    * recorded on the server as soon as it answers (at once when online).
+   * `delayMs` waits for the end of what is being typed; kept on the device
+   * meanwhile, the change is sent at the next start if the app closes.
    */
-  function updatePreferences(preferences: AccountPreferences): void {
+  function updatePreferences(preferences: AccountPreferences, delayMs = 0): void {
     const current = user.value
     if (!current) return
     const pending = { ...readPendingAccountUpdate(localStorage, current.id), ...preferences }
     writePendingAccountUpdate(localStorage, current.id, pending)
     user.value = applyAccountPreferences(current, pending)
     writeCachedUser(localStorage, user.value)
-    void recordPreferences()
+    clearTimeout(delayedRecording)
+    if (delayMs === 0) void recordPreferences()
+    else delayedRecording = setTimeout(() => void recordPreferences(), delayMs)
+  }
+
+  let delayedRecording: ReturnType<typeof setTimeout> | undefined
+  onScopeDispose(() => clearTimeout(delayedRecording))
+
+  /** The provider and the models of the AI assistant (SPEC §9), typed one letter at a time. */
+  function updateAssistantSettings(assistantSettings: AssistantAccountSettings): void {
+    updatePreferences({ assistantSettings }, assistantSettingsDelayMs)
+  }
+
+  /**
+   * Gives the account the settings this device had before they followed it
+   * (issue #134), unless another device already did: the server is asked
+   * first, as the profile shown may be an older one. Best effort: tried
+   * again the next time the app opens.
+   */
+  async function offerAssistantSettings(assistantSettings: AssistantAccountSettings): Promise<void> {
+    await sessionCheck
+    const id = user.value?.id
+    if (!id || user.value?.assistantSettings) return
+    const profile = await authApi.me().catch(() => null)
+    if (profile?.id !== id || user.value?.id !== id || user.value.assistantSettings) return
+    if (profile.assistantSettings === null) updatePreferences({ assistantSettings })
   }
 
   let recording: Promise<void> | null = null
@@ -275,10 +306,10 @@ export const useAuthStore = defineStore('auth', () => {
   let accountOutdated = false
 
   /**
-   * Another device changed the color theme (issue #130) or the access of
-   * the agents (SPEC §8.7): takes those of the account, without a page
-   * load. One request at a time, so that an older answer never comes after
-   * a newer one.
+   * Another device changed the color theme (issue #130), the access of the
+   * agents (SPEC §8.7) or the assistant's settings (issue #134): takes those
+   * of the account, without a page load. One request at a time, so that an
+   * older answer never comes after a newer one.
    */
   function refreshAccount(): Promise<void> {
     accountOutdated = true
@@ -306,9 +337,11 @@ export const useAuthStore = defineStore('auth', () => {
 
   /** Shows what another device changed on the account. */
   function adoptAccount(shown: AuthUser, profile: AuthUser): void {
-    user.value = { ...shown, mcpEnabled: profile.mcpEnabled }
-    // A theme of this device still to send wins; it then reaches the others.
-    if (!readPendingAccountUpdate(localStorage, shown.id).theme) {
+    // What this device still has to send wins; it then reaches the others.
+    const pending = readPendingAccountUpdate(localStorage, shown.id)
+    const assistantSettings = pending.assistantSettings ?? profile.assistantSettings
+    user.value = { ...shown, mcpEnabled: profile.mcpEnabled, assistantSettings }
+    if (!pending.theme) {
       adoptTheme(profile.theme ?? defaultThemeFamily)
     }
     writeCachedUser(localStorage, user.value)
@@ -656,5 +689,7 @@ export const useAuthStore = defineStore('auth', () => {
     recordPreferences,
     refreshAccount,
     setMcpEnabled,
+    updateAssistantSettings,
+    offerAssistantSettings,
   }
 })

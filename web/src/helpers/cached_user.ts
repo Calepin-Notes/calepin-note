@@ -1,4 +1,5 @@
 import { isAppVersion, isLocale, isThemeFamily, plans, type AuthUser } from '@calepin/shared'
+import { parseAccountAssistantSettings } from './assistant_settings'
 
 /**
  * The signed-in profile is cached so the app opens offline (SPEC §2: the
@@ -39,6 +40,9 @@ function withThemeFields(user: AuthUser): AuthUser {
     twoFactorEnabled: raw.twoFactorEnabled === true,
     // Cached before the switch existed: on, as for every account (SPEC §8.7).
     mcpEnabled: raw.mcpEnabled !== false,
+    ...(raw.assistantSettings
+      ? { assistantSettings: parseAccountAssistantSettings(raw.assistantSettings) }
+      : {}),
   }
 }
 

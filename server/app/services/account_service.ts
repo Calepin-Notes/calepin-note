@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util'
 import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 import hash from '@adonisjs/core/services/hash'
@@ -32,11 +33,11 @@ export default class AccountService {
    * e-mails use the language too); the marks, set once and never moved,
    * that the theme step was shown and that the first-launch assistant was
    * finished or skipped; the last version whose news were seen, which
-   * never goes back; the switch of the MCP access. A new e-mail address or
-   * password needs the current password; every check runs before anything is
+   * never goes back; the switch of the MCP access; the provider and
+   * models of the AI assistant. A new e-mail address or password needs the current password; every check runs before anything is
    * written. A new address is only asked for (a link goes to it); a new
-   * password closes the account's other sessions. A new color theme or MCP
-   * switch is signalled to the user's open apps, `origin` naming the tab
+   * password closes the account's other sessions. A new color theme, MCP
+   * switch or assistant setting is signalled to the user's open apps, `origin` naming the tab
    * that asked for it.
    */
   async update(user: User, input: UpdateAccountInput, origin?: string): Promise<User> {
@@ -48,10 +49,13 @@ export default class AccountService {
 
     const newTheme = input.theme !== undefined && input.theme !== user.theme
     const newMcpAccess = input.mcpEnabled !== undefined && input.mcpEnabled !== user.mcpEnabled
+    const newAssistant =
+      input.assistantSettings !== undefined &&
+      !isDeepStrictEqual(input.assistantSettings, user.assistantSettings)
     this.applyPreferences(user, input)
     if (input.password !== undefined) user.password = input.password
     await user.save()
-    if (newTheme || newMcpAccess) {
+    if (newTheme || newMcpAccess || newAssistant) {
       this.realtime.notify(user.id, { type: 'account_changed', ...(origin && { origin }) })
     }
 
@@ -65,6 +69,7 @@ export default class AccountService {
     if (input.theme !== undefined) user.theme = input.theme
     if (input.locale !== undefined) user.locale = input.locale
     if (input.mcpEnabled !== undefined) user.mcpEnabled = input.mcpEnabled
+    if (input.assistantSettings !== undefined) user.assistantSettings = input.assistantSettings
     if (input.themeStepSeen) user.themeStepSeenAt ??= DateTime.now()
     if (input.onboardingCompleted) user.onboardingCompletedAt ??= DateTime.now()
     if (input.lastSeenVersion !== undefined) {

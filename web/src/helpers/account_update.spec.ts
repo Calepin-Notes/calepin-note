@@ -300,3 +300,31 @@ describe('first-launch assistant', () => {
     expect(needsOnboarding(older)).toBe(false)
   })
 })
+
+describe('assistant settings', () => {
+  const assistantSettings = { provider: 'mistral' as const, models: { mistral: 'small' } }
+
+  test('wait on the device, without anything that is not theirs', () => {
+    const extra = { ...assistantSettings, key: 'sk-secret' }
+    writePendingAccountUpdate(localStorage, 'u1', { assistantSettings: extra })
+
+    const pending = readPendingAccountUpdate(localStorage, 'u1')
+
+    expect(pending).toEqual({ assistantSettings })
+    expect(hasAccountPreferences(pending)).toBe(true)
+  })
+
+  test('are shown over those of the server, and kept when nothing waits', () => {
+    const profile = { ...user, assistantSettings: { provider: 'groq' as const, models: {} } }
+
+    expect(applyAccountPreferences(profile, { assistantSettings }).assistantSettings).toEqual(
+      assistantSettings
+    )
+    expect(applyAccountPreferences(profile, {}).assistantSettings).toEqual(profile.assistantSettings)
+  })
+
+  test('are compared by value', () => {
+    expect(sameAccountPreferences({ assistantSettings }, structuredClone({ assistantSettings }))).toBe(true)
+    expect(sameAccountPreferences({ assistantSettings }, {})).toBe(false)
+  })
+})

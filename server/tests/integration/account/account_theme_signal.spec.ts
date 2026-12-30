@@ -55,3 +55,25 @@ test.group('AccountService.update: signal of the MCP switch', (group) => {
     ])
   })
 })
+
+test.group('AccountService.update: signal of the assistant settings', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test("tells the user's open apps when they change, and only then", async ({ assert }) => {
+    const user = await UserFactory.create()
+    const { service, realtime } = makeAccountService()
+    const settings = { provider: 'openai' as const, models: { openai: 'gpt', mistral: 'small' } }
+
+    await service.update(user, { assistantSettings: settings }, tab)
+    const { mistral, openai } = settings.models
+    await service.update(
+      user,
+      { assistantSettings: { provider: 'openai', models: { mistral, openai } } },
+      tab
+    )
+
+    assert.deepEqual(realtime.sent, [
+      { userId: user.id, message: { type: 'account_changed', origin: tab } },
+    ])
+  })
+})

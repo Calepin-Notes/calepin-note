@@ -38,6 +38,11 @@ export default {
           decorators: [{ name: '@column' }],
           imports: [{ source: '@calepin/shared', typeImports: ['ThemeFamily'] }],
         },
+        assistant_settings: {
+          tsType: 'AssistantAccountSettings',
+          decorators: [{ name: '@column' }],
+          imports: [{ source: '@calepin/shared', typeImports: ['AssistantAccountSettings'] }],
+        },
         recovery_codes: {
           tsType: 'string[]',
           decorators: [{ name: '@column', args: { serializeAs: null } }],

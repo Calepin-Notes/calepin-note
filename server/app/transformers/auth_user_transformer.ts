@@ -25,6 +25,7 @@ export default class AuthUserTransformer extends BaseTransformer<User> {
       onboardingCompleted: Boolean(this.resource.onboardingCompletedAt),
       lastSeenVersion: this.resource.lastSeenVersion ?? null,
       mcpEnabled: this.resource.mcpEnabled,
+      assistantSettings: this.resource.assistantSettings ?? null,
       twoFactorEnabled: this.resource.isTwoFactorEnabled,
       plan: this.resource.plan,
       createdAt: this.resource.createdAt.toISO()!,

@@ -3,31 +3,42 @@ import { defineStore } from 'pinia'
 import { useKeychainRef } from '@/composables/useKeychainRef'
 import { useStoredRef } from '@/composables/useStoredRef'
 import {
+  accountPartOf,
   assistantReady,
+  defaultAssistantSettings,
   emptyAssistantKeys,
   providerBaseUrl,
   parseAssistantKeys,
   parseAssistantSettings,
+  sameAccountSettings,
+  withAccountSettings,
   type AssistantProvider,
   type AssistantSettings,
 } from '@/helpers/assistant_settings'
 import { desktopKeychain } from '@/helpers/desktop_keychain'
 import { declareAssistantProvider } from '@/helpers/desktop_provider'
 import { preferenceKey } from '@/helpers/preferences'
+import { useAuthStore } from './auth'
 import { useLibraryStore } from './library'
 
 /**
- * Settings of the inline AI assistant (SPEC §8.7, §9): the master switch,
- * the provider, the user's key and their own prompts. All of it stays on
- * this device, per account: the key never reaches our server. The web app
- * keeps the keys in its storage; the desktop app in the system keychain
+ * Settings of the inline AI assistant (SPEC §8.7, §9). The provider and the
+ * models follow the account (issue #134). The master switch, the keys and
+ * the address of a custom service stay on this device, per account: a key
+ * never reaches our server. The web app keeps the keys in its storage; the desktop app in the system keychain
  * (issue #111), or in its storage when the system has none it can use.
  */
 export const useAssistantStore = defineStore('assistant', () => {
   const library = useLibraryStore()
+  const auth = useAuthStore()
   const key = (name: string) => () => preferenceKey(library.userId, name)
 
-  const settings = useStoredRef(key('assistant.settings'), parseAssistantSettings)
+  /** What this device stored; the account's part of it is the last one used here. */
+  const deviceSettings = useStoredRef(key('assistant.settings'), parseAssistantSettings)
+  const accountSettings = computed(() =>
+    auth.user?.id === library.userId ? auth.user?.assistantSettings : null
+  )
+  const settings = computed(() => withAccountSettings(deviceSettings.value, accountSettings.value))
   const keychain = desktopKeychain()
   const keychainKeys = keychain
     ? useKeychainRef(() => library.userId, key('assistant.keys'), parseAssistantKeys, keychain)
@@ -48,7 +59,19 @@ export const useAssistantStore = defineStore('assistant', () => {
   }
 
   function update<K extends keyof AssistantSettings>(name: K, value: AssistantSettings[K]): void {
-    settings.value = { ...settings.value, [name]: value }
+    const before = accountPartOf(settings.value)
+    deviceSettings.value = { ...settings.value, [name]: value }
+    const after = accountPartOf(deviceSettings.value)
+    if (!sameAccountSettings(before, after)) auth.updateAssistantSettings(after)
+  }
+
+  /** Gives the account what was chosen on this device before the settings followed it (issue #134). */
+  async function offerToAccount(): Promise<void> {
+    if (accountSettings.value) return
+    const own = accountPartOf(deviceSettings.value)
+    if (!sameAccountSettings(own, accountPartOf(defaultAssistantSettings))) {
+      await auth.offerAssistantSettings(own)
+    }
   }
 
   function setModel(provider: AssistantProvider, value: string): void {
@@ -77,6 +100,7 @@ export const useAssistantStore = defineStore('assistant', () => {
     update,
     setModel,
     setKey,
+    offerToAccount,
     forgetKeys,
   }
 })
