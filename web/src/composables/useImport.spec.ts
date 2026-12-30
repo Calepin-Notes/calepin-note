@@ -3,11 +3,11 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { noteMarkdown } from '@calepin/shared'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
 import { fakeAttachmentServer, fakeCodec, imageFile } from '@/test/attachments'
-import { eventually } from '@/test/library'
 import { TEST_USER_ID } from '@/db/test_database'
 import appleNote from '../../../scripts/fixtures/apple-note.html?raw'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { useNotebooksStore } from '@/stores/notebooks'
+import { useNotesStore } from '@/stores/notes'
 import { useLocalDatabase } from '@/db/session'
 import * as report from '@/helpers/import_report'
 import { useImportsStore } from '@/stores/imports'
@@ -180,7 +180,7 @@ test('imports the images found next to the notes as their attachments', async ()
   const db = useLocalDatabase()
   const [note] = await db.notes.toArray()
   expect(note?.body).toMatch(
-    /^!\[My map\]\(attachment:[0-9a-f-]{36}\)\n\n!\[shared\]\(attachment:[0-9a-f-]{36}\)$/
+    /^!\[Map\]\(attachment:[0-9a-f-]{36}\)\n\n!\[shared\]\(attachment:[0-9a-f-]{36}\)$/
   )
   expect(note?.updated_at).toBe('2024-01-02T00:00:00.000Z')
   const attachments = await db.attachments.toArray()
@@ -189,7 +189,9 @@ test('imports the images found next to the notes as their attachments', async ()
     [note?.id, 'shared.webp'],
   ])
   expect(useImportsStore().report).toMatchObject({ notes: 1, images: 2, imageFailures: [], skipped: [] })
-  await eventually(() => expect(server.uploads).toHaveLength(2))
+  // Queued: they leave once the sync has sent the note.
+  expect(attachments.map((item) => item.upload_state)).toEqual(['pending', 'pending'])
+  expect(server.uploads).toEqual([])
 })
 
 test('imports inline data images and the images of an archive', async () => {
@@ -288,6 +290,61 @@ test('re-attaches images to notes imported without them, creating no note', asyn
       { note: 'export/Travel/trip.md', name: 'gone.png', reason: 'missing' },
     ],
   })
+})
+
+test('re-attaches images to a note renamed and moved since the import', async () => {
+  await startAttachments()
+  const other = await useNotebooksStore().create({ name: 'Elsewhere', parentId: null })
+  const file = () => picked('trip.md', '# Trip\n\n![The map](map.png)', 'export/Travel/trip.md')
+  const { importFiles, reattachImages } = withSetup(useImport).result
+  await importFiles([file()], null)
+  const db = useLocalDatabase()
+  const id = (await db.notes.toArray())[0]?.id ?? ''
+  await useNotesStore().update(id, { title: 'Holidays', notebook_id: other.id })
+
+  await reattachImages([file(), pickedImage('export/Travel/map.png')], null)
+
+  expect((await db.notes.get(id))?.body).toMatch(reference('The map'))
+  expect(useImportsStore().report).toMatchObject({ kind: 'reattach', images: 1, imageFailures: [] })
+})
+
+test('brings back the images of an archive whose notes kept their attachment references', async () => {
+  await startAttachments()
+  const id = '01a2c4c1-b368-70f8-8000-0123456789ab'
+  const zip = zipSync({
+    'Home/Pie.md': strToU8(`![w:320 My pie](attachment:${id})`),
+    [`attachments/${id}/photo.webp`]: strToU8('webp'),
+  })
+  const { importFiles } = withSetup(useImport).result
+
+  await importFiles([picked('export.zip', zip as Uint8Array<ArrayBuffer>)], null)
+
+  const [note] = await useLocalDatabase().notes.toArray()
+  expect(note?.body).toMatch(reference('w:320 My pie'))
+  expect(note?.body).not.toContain(id)
+  expect(useImportsStore().report).toMatchObject({ notes: 1, images: 1, imageFailures: [] })
+})
+
+test('copies the image the account still has for a note exported alone', async () => {
+  await startAttachments()
+  const { importFiles } = withSetup(useImport).result
+  await importFiles([picked('a.md', '![cat](cat.png)', 'x/a.md'), pickedImage('x/cat.png')], null)
+  const db = useLocalDatabase()
+  const [original] = await db.notes.toArray()
+  const unknown = '![gone](attachment:01a2c4c1-b368-70f8-8000-000000000000)'
+
+  await importFiles([picked('copy.md', `${original?.body} ${unknown}`)], null)
+
+  const copy = (await db.notes.toArray()).find((note) => note.title === 'copy')
+  expect(copy?.body).toMatch(reference('cat'))
+  expect(copy?.body).toContain('<!-- image: attachment:01a2c4c1')
+  expect(
+    await db.attachments
+      .where('note_id')
+      .equals(copy?.id ?? '')
+      .toArray()
+  ).toHaveLength(1)
+  expect(useImportsStore().report).toMatchObject({ images: 1, imageFailures: [{ reason: 'missing' }] })
 })
 
 test('changes nothing when images are re-attached a second time', async () => {

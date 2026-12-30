@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test, type Download, type Page } from '@playwright/test'
-import { strFromU8, unzipSync } from 'fflate'
+import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { attachmentStatus, expectImageShown, pastePng, pngBuffer } from './image'
 import { signIn, signUp } from './session'
 import { openSettingsTab } from './settings'
@@ -139,7 +139,7 @@ test('import a folder with an image next to a note: shown in the note, uploaded,
   await backToNotes(page)
   await notebookRow(page, target).click()
   await page.getByTestId('note-list').getByRole('button', { name: 'Note volante' }).click()
-  await expect(content(page)).toContainText('![photo](attachment:')
+  await expect(content(page)).toContainText('![Photo](attachment:')
   await expect(content(page)).not.toContainText('<!-- image: photo.png -->')
   await content(page).click()
   await page.keyboard.press('ControlOrMeta+e')
@@ -222,13 +222,13 @@ test('an imported note keeps the images written in a code block, a shorter fence
   await notebookRow(page, target).click()
   await page.getByTestId('note-list').getByRole('button', { name: 'Fences' }).click()
   const lines = content(page).locator('.cm-line').filter({ hasText: /png/ })
-  await expect(lines).toHaveText(['![sample](sample.png)', '<!-- image: missing.png -->'])
+  await expect(lines).toHaveText(['![sample](sample.png)', '<!-- image: missing.png alt="real" -->'])
   await expectPushed(page)
 
   await page.reload()
   await notebookRow(page, target).click()
   await page.getByTestId('note-list').getByRole('button', { name: 'Fences' }).click()
-  await expect(lines).toHaveText(['![sample](sample.png)', '<!-- image: missing.png -->'])
+  await expect(lines).toHaveText(['![sample](sample.png)', '<!-- image: missing.png alt="real" -->'])
 })
 
 test('imported notes keep the dates written in their files', async ({ page }) => {
@@ -341,6 +341,85 @@ async function pretendPlatform(page: Page, platform: string): Promise<void> {
   }, platform)
   await page.reload()
 }
+
+/** A photo as a camera writes it (JPEG, 12 megapixels), encoded by the browser. */
+async function cameraPhoto(page: Page): Promise<Buffer> {
+  const base64 = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = 4000
+    canvas.height = 3000
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('No canvas')
+    const sky = context.createLinearGradient(0, 0, 4000, 3000)
+    sky.addColorStop(0, 'navy')
+    sky.addColorStop(1, 'orange')
+    context.fillStyle = sky
+    context.fillRect(0, 0, 4000, 3000)
+    return canvas.toDataURL('image/jpeg', 0.9).split(',')[1] ?? ''
+  })
+  return Buffer.from(base64, 'base64')
+}
+
+test('an imported photo keeps its alt text, and an image of the same name in a folder above is not taken', async ({
+  page,
+}) => {
+  const target = `Alt ${unique()}`
+  await createNotebook(page, target)
+  await openImport(page, target)
+  const markdown = '![Sunset over the bay](img/sunset.jpg)\n\n![My cat](cat.png)'
+  const zip = zipSync({
+    'Bay.md': strToU8(markdown),
+    'img/sunset.jpg': new Uint8Array(await cameraPhoto(page)),
+    'Below/Cat.md': strToU8('![My cat](cat.png)'),
+    'cat.png': new Uint8Array(pngBuffer),
+  })
+
+  await page
+    .getByTestId('import-files-input')
+    .setInputFiles({ name: 'photos.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) })
+
+  await expect(page.getByTestId('import-report-images')).toHaveText('2 images imported')
+  await expect(page.getByTestId('import-report-image-failures')).toHaveText('1 image not imported')
+  await backToNotes(page)
+  await page.reload()
+  await notebookRow(page, target).click()
+  await page.getByTestId('note-list').getByRole('button', { name: 'Bay' }).click()
+  await expect(content(page)).toContainText('![Sunset over the bay](attachment:')
+  await expect(content(page)).toContainText('![My cat](attachment:')
+  await content(page).click()
+  await page.keyboard.press('ControlOrMeta+e')
+  const photo = preview(page).getByAltText('Sunset over the bay')
+  await expectImageShown(photo)
+  await expect
+    .poll(() => photo.evaluate((image: HTMLImageElement) => [image.naturalWidth, image.naturalHeight]))
+    .toEqual([1600, 1200])
+})
+
+test('an archive whose notes kept their attachment references brings its images back', async ({ page }) => {
+  const target = `Archive ${unique()}`
+  const id = '01a2c4c1-b368-70f8-8000-0123456789ab'
+  await createNotebook(page, target)
+  await openImport(page, target)
+  const zip = zipSync({
+    'Harbour.md': strToU8(`![The harbour](attachment:${id})`),
+    [`attachments/${id}/harbour.png`]: new Uint8Array(pngBuffer),
+  })
+
+  await page
+    .getByTestId('import-files-input')
+    .setInputFiles({ name: 'account.zip', mimeType: 'application/zip', buffer: Buffer.from(zip) })
+
+  await expect(page.getByTestId('import-report-images')).toHaveText('1 image imported')
+  await backToNotes(page)
+  await page.reload()
+  await notebookRow(page, target).click()
+  await page.getByTestId('note-list').getByRole('button', { name: 'Harbour' }).click()
+  await expect(content(page)).toContainText('![The harbour](attachment:')
+  await expect(content(page)).not.toContainText(id)
+  await content(page).click()
+  await page.keyboard.press('ControlOrMeta+e')
+  await expectImageShown(attachedImage(page))
+})
 
 test('the Apple Notes guide is not offered away from a Mac', async ({ page }) => {
   await pretendPlatform(page, 'Linux')

@@ -1,6 +1,6 @@
 import type { ImageRejection } from './image_processing'
 import { maxImportFileBytes, pathSegments } from './import_files'
-import { codeSegments, inlineImageName } from './import_text'
+import { codeSegments, inlineImageName, readImageMarker, type ImageMarker } from './import_text'
 
 /**
  * Images of imported notes (SPEC §8.8): which file a marker names, among
@@ -76,9 +76,32 @@ export function imageKey(path: string): string {
   return pathSegments(path).join('/').toLowerCase().replace(/-{2,}/g, '-')
 }
 
-/** Images by key; of two files with one key, the first is kept. */
+const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+const attachmentName = new RegExp(`^attachment:(${uuid})$`, 'i')
+/** Where the archives of the app keep a file: `attachments/<id>/<name>`. */
+const archivedPath = new RegExp(`(?:^|/)attachments/(${uuid})/[^/]+$`, 'i')
+
+/** Id of the attachment a note of the app names by its `attachment:<id>` reference, or null. */
+export function referencedAttachmentId(name: string): string | null {
+  return attachmentName.exec(name.trim())?.[1]?.toLowerCase() ?? null
+}
+
+/** Key of an attachment of the app, whatever the name of its file; none for another image. */
+function attachmentKeys(path: string): string[] {
+  const id = referencedAttachmentId(path) ?? archivedPath.exec(path)?.[1]?.toLowerCase()
+  return id === undefined ? [] : [`attachment:${id}`]
+}
+
+/**
+ * Images by key, those of an archive of the app also by attachment id; of
+ * two files with one key, the first is kept.
+ */
 export function buildImageIndex(images: readonly IndexedImage[]): ImageIndex {
-  return new Map(images.toReversed().map((image) => [imageKey(image.path), image]))
+  return new Map(
+    images
+      .toReversed()
+      .flatMap((image) => [imageKey(image.path), ...attachmentKeys(image.path)].map((key) => [key, image]))
+  )
 }
 
 /** Path without its `.` and `..` segments; null when it leaves the picked files. */
@@ -91,23 +114,36 @@ function normalizedPath(segments: readonly string[]): string[] | null {
 }
 
 /**
+ * Folders an image path may start from, likeliest first. Always the note's
+ * folder; those above it, up to the picked root, only for a path that says
+ * so: rooted (`/a.png`), or through a folder (`assets/a.png`), as some apps
+ * name images from the root of the vault. A bare name (`photo.png`) or an
+ * explicit `./` or `../` means one place only: a file of the same name
+ * further up is another image.
+ */
+function startingFolders(folders: readonly string[], name: string): (readonly string[])[] {
+  const path = name.replaceAll('\\', '/')
+  const mayStartAbove = path.includes('/') && !/^\.\.?\//.test(path)
+  if (!mayStartAbove) return [folders]
+  return Array.from({ length: folders.length + 1 }, (_unused, index) =>
+    folders.slice(0, folders.length - index)
+  )
+}
+
+/**
  * Keys an image named `name` by a note of `folders` may have, likeliest
- * first: relative to the note's folder, then to each folder above it up to
- * the picked root (notes of some apps name images from the root of the
- * vault, or with a leading `/`); with, then without, a `?query` or `#hash`.
+ * first (see `startingFolders`); with, then without, a `?query` or `#hash`;
+ * then by attachment id, for the references and archives of the app.
  */
 export function imageCandidates(folders: readonly string[], name: string): string[] {
   const names = [name, name.replace(/[?#].*$/, '')].filter((candidate) => candidate.trim() !== '')
-  const ancestors = Array.from({ length: folders.length + 1 }, (_unused, index) =>
-    folders.slice(0, folders.length - index)
-  )
   const keys = names.flatMap((candidate) =>
-    ancestors
+    startingFolders(folders, candidate)
       .map((folder) => normalizedPath([...folder, ...pathSegments(candidate)]))
       .filter((path) => path !== null && path.length > 0)
       .map((path) => imageKey((path ?? []).join('/')))
   )
-  return [...new Set(keys)]
+  return [...new Set([...keys, ...names.flatMap(attachmentKeys)])]
 }
 
 /** The picked image a note of `folders` names `name`, or null. */
@@ -161,25 +197,33 @@ const imageMarkerPattern = /<!-- image: ([^<>\n]*?) -->/g
  */
 export function mapImageMarkers(
   body: string,
-  replace: (name: string, index: number) => string | null
+  replace: (name: string, index: number, alt: string) => string | null
 ): string {
   let index = 0
   // A counter carried through the replacements: the callbacks run in the order of the text.
   const replaceIn = (text: string) =>
-    text.replace(imageMarkerPattern, (marker, name: string) => replace(name.trim(), index++) ?? marker)
+    text.replace(imageMarkerPattern, (marker, content: string) => {
+      const { name, alt } = readImageMarker(content)
+      return replace(name, index++, alt) ?? marker
+    })
   return codeSegments(body)
     .map((segment) => (segment.code ? segment.text : replaceIn(segment.text)))
     .join('')
 }
 
-/** Names of the image markers of a body, in order. */
-export function imageMarkerNames(body: string): string[] {
-  const names: string[] = []
-  mapImageMarkers(body, (name) => {
-    names.push(name)
+/** Image markers of a body, in order. */
+export function imageMarkers(body: string): ImageMarker[] {
+  const markers: ImageMarker[] = []
+  mapImageMarkers(body, (name, _index, alt) => {
+    markers.push({ name, alt })
     return null
   })
-  return names
+  return markers
+}
+
+/** Names of the image markers of a body, in order. */
+export function imageMarkerNames(body: string): string[] {
+  return imageMarkers(body).map((marker) => marker.name)
 }
 
 /** What a marker stands for: a picked file, a `data:` URI, or the reason there is none. */
@@ -252,8 +296,7 @@ export function replaceImageMarkers(body: string, slots: readonly MarkerSlot[]):
 
 /** What became of one marker: stored under `id` with its `reference`, or refused. */
 export type MarkerResult =
-  | { name: string; id: string; reference: string }
-  | { name: string; reason: ImageFailureReason }
+  { name: string; id: string; reference: string } | { name: string; reason: ImageFailureReason }
 
 /** Slots of the markers of a note, from what became of each. */
 export function markerSlots(results: readonly MarkerResult[]): MarkerSlot[] {

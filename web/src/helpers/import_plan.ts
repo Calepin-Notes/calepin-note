@@ -169,3 +169,31 @@ export function findImportedNotes<T extends PlacedNote>(query: ImportedNoteQuery
     (note) => note.notebook_id === notebookId && note.title === title && note.trashed_at === null
   )
 }
+
+/** A stored note and the images still missing from it, for `findMovedNote`. */
+export interface NoteAwaitingImages {
+  id: string
+  created_at: string
+  trashed_at: string | null
+  /** Names of its image markers. */
+  images: readonly string[]
+}
+
+/**
+ * The note an earlier import wrote for a file, renamed or moved since: it
+ * keeps the creation date read from the file and still waits for one of its
+ * images. Null when several notes fit: an image must not land in the wrong one.
+ */
+export function findMovedNote<T extends NoteAwaitingImages>(
+  file: Pick<NoteAwaitingImages, 'created_at' | 'images'>,
+  notes: readonly T[]
+): T | null {
+  const wanted = new Set(file.images)
+  const [found, ...others] = notes.filter(
+    (note) =>
+      note.trashed_at === null &&
+      note.created_at === file.created_at &&
+      note.images.some((name) => wanted.has(name))
+  )
+  return found && others.length === 0 ? found : null
+}

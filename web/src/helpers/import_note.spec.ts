@@ -87,5 +87,5 @@ test('leaves the title to the file name without heading', () => {
 test('removes and counts local images', () => {
   const draft = markdownDraft({ path: 'x.md', folders: [], text: 'A ![p](p.png) B' })
 
-  expect(draft).toMatchObject({ body: 'A <!-- image: p.png --> B', images: 1, inlineImages: [] })
+  expect(draft).toMatchObject({ body: 'A <!-- image: p.png alt="p" --> B', images: 1, inlineImages: [] })
 })

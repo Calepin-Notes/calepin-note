@@ -9,11 +9,13 @@ import {
   imageFailures,
   imageKey,
   imageMarkerNames,
+  imageMarkers,
   imageMimeType,
   mapImageMarkers,
   markerSlots,
   markerTargets,
   namedImageFile,
+  referencedAttachmentId,
   replaceImageMarkers,
   unusedImageIds,
   type IndexedImage,
@@ -72,20 +74,12 @@ test('looks next to the note first, then in the folders above it', () => {
 })
 
 test('resolves parent folders and refuses to leave the picked files', () => {
-  expect(imageCandidates(['export', 'Work'], '../shared/./a.png')).toEqual([
-    'export/shared/a.png',
-    'shared/a.png',
-  ])
+  expect(imageCandidates(['export', 'Work'], '../shared/./a.png')).toEqual(['export/shared/a.png'])
   expect(imageCandidates([], '../a.png')).toEqual([])
 })
 
 test('tries a name without its query or hash, and a rooted path from the folders above', () => {
-  expect(imageCandidates(['Work'], 'a.png?raw=1#top')).toEqual([
-    'work/a.png?raw=1#top',
-    'a.png?raw=1#top',
-    'work/a.png',
-    'a.png',
-  ])
+  expect(imageCandidates(['Work'], 'a.png?raw=1#top')).toEqual(['work/a.png?raw=1#top', 'work/a.png'])
   expect(imageCandidates(['vault', 'Work'], '/assets/a.png')).toContain('vault/assets/a.png')
   expect(imageCandidates([], '')).toEqual([])
 })
@@ -94,9 +88,37 @@ test('finds an image relative to the folder of the note', () => {
   const index = buildImageIndex([indexed('export/photo.png'), indexed('export/Work/photo.png')])
 
   expect(findImage(index, ['export', 'Work'], 'photo.png')?.path).toBe('export/Work/photo.png')
-  expect(findImage(index, ['export', 'Home'], 'photo.png')?.path).toBe('export/photo.png')
   expect(findImage(index, ['export'], 'Work/PHOTO.png')?.path).toBe('export/Work/photo.png')
   expect(findImage(index, ['export'], 'other.png')).toBeNull()
+})
+
+test.each(['photo.png', './photo.png', 'photo.png?raw=1'])(
+  'does not take the image of a folder above for the missing neighbour %s',
+  (name) => {
+    const index = buildImageIndex([indexed('export/photo.png'), indexed('photo.png')])
+
+    expect(findImage(index, ['export', 'Work'], name)).toBeNull()
+  }
+)
+
+test('does not look above the folder an explicit ../ names', () => {
+  const index = buildImageIndex([indexed('shared/a.png')])
+
+  expect(findImage(index, ['export', 'Work'], '../shared/a.png')).toBeNull()
+})
+
+const id = '01a2c4c1-b368-70f8-8000-0123456789ab'
+
+test('finds the image of an attachment reference in an archive of the app, whatever its name', () => {
+  const index = buildImageIndex([indexed('other.png'), indexed(`backup/attachments/${id}/My cat.webp`)])
+
+  expect(findImage(index, ['backup', 'Work'], `attachment:${id.toUpperCase()}`)?.path).toContain(
+    'My cat.webp'
+  )
+  expect(findImage(index, [], `../../attachments/${id}/renamed.webp`)?.path).toContain('My cat.webp')
+  expect(findImage(index, [], 'attachment:01a2c4c1-b368-70f8-8000-000000000000')).toBeNull()
+  expect(referencedAttachmentId(`attachment:${id}`)).toBe(id)
+  expect(referencedAttachmentId('photo.png')).toBeNull()
 })
 
 test('reads a base64 data URI into a typed file', async () => {
@@ -133,6 +155,15 @@ test('lists the markers of a body in order, but not those written as code', () =
   ].join('\n')
 
   expect(imageMarkerNames(body)).toEqual(['a.png', 'inline', 'my photo (1).png'])
+})
+
+test('gives the alt text a marker keeps with its name', () => {
+  const body = `${imageMarker('a.png', 'A "cat"')} <!-- image: b.png -->`
+
+  expect(imageMarkers(body)).toEqual([
+    { name: 'a.png', alt: 'A "cat"' },
+    { name: 'b.png', alt: '' },
+  ])
 })
 
 test('replaces the markers a callback answers for, counting them', () => {

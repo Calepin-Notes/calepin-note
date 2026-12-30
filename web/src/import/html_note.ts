@@ -3,6 +3,7 @@ import {
   imagePlaceholder,
   isDataSource,
   isRemoteSource,
+  markdownAlt,
   oneLine,
   splitKeywords,
 } from '@/helpers/import_text'
@@ -35,14 +36,14 @@ function metaContent(doc: Document, names: readonly string[]): string | undefine
   return meta?.getAttribute('content')?.trim() || undefined
 }
 
-/** Replaces local images by numbered placeholders; resolves to their sources. */
-function removeLocalImages(root: HTMLElement): string[] {
+/** Replaces local images by numbered placeholders; gives their sources and alt texts. */
+function removeLocalImages(root: HTMLElement): { source: string; alt: string }[] {
   const local = [...root.querySelectorAll('img')].filter(
     (image) => !isRemoteSource(image.getAttribute('src') ?? '')
   )
   return local.map((image, index) => {
     image.replaceWith(root.ownerDocument.createTextNode(imagePlaceholder(index)))
-    return image.getAttribute('src') ?? ''
+    return { source: image.getAttribute('src') ?? '', alt: markdownAlt(image.getAttribute('alt') ?? '') }
   })
 }
 
@@ -88,8 +89,11 @@ export function readHtmlNote(html: string): HtmlNote {
   }
   const unwanted = root.querySelectorAll('script, style, noscript, template, title, meta, link')
   for (const node of unwanted) node.remove()
-  const sources = removeLocalImages(root)
-  const images = { imageMarkers: sources.map(imageMarker), inlineImages: sources.filter(isDataSource) }
+  const removed = removeLocalImages(root)
+  const images = {
+    imageMarkers: removed.map(({ source, alt }) => imageMarker(source, alt)),
+    inlineImages: removed.map(({ source }) => source).filter(isDataSource),
+  }
   if (title) removeRepeatedTitle(root, title)
   removeTrailingBreaks(root)
   removeEmptyLines(root)

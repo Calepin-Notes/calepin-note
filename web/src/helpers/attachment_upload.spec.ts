@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'vitest'
 import { ApiError } from '@/api/errors'
-import { classifyUploadError, describeFailedUploads, stopsUploadPass } from './attachment_upload'
+import {
+  classifyUploadError,
+  describeFailedUploads,
+  stopsUploadPass,
+  waitingNoteDelay,
+} from './attachment_upload'
 
 describe('classifyUploadError', () => {
   test.each([
@@ -72,4 +77,9 @@ describe('describeFailedUploads', () => {
 
     expect(describeFailedUploads([file], [note], [body])).toHaveLength(1)
   })
+})
+
+test('looks again soon for a note still to be sent, never later than the sync itself runs', () => {
+  expect(waitingNoteDelay(1)).toBe(2_000)
+  expect(waitingNoteDelay(50)).toBe(30_000)
 })

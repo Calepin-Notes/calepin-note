@@ -184,6 +184,27 @@ test('a file whose note is not on the server yet does not block the next files',
   await until(async () => expect((await db.attachments.get('a'))?.upload_state).toBe('uploaded'))
 })
 
+test('sends no file while its note is still in the sync queue, however long, then sends it', async () => {
+  await db.notes.put({ id: 'n1', title: '', body: '', tags: [], revision: 0, deleted_at: null } as never)
+  await db.outbox.add({ entity: 'notes', id: 'n1', mutation_id: 'm1' } as never)
+  await store('a')
+  await db.attachments.put({ ...row('b'), note_id: 'n2' })
+  await db.attachment_blobs.put({ id: 'b', blob: new Blob(['b'], { type: 'image/webp' }) })
+
+  await uploader.run()
+  for (let minute = 0; minute < 20; minute += 1) await settle(60_000)
+  expect(server.uploads.map((upload) => upload.id)).toEqual(['b'])
+  expect((await db.attachments.get('a'))?.upload_state).toBe('pending')
+
+  await db.outbox.clear()
+  await db.notes.update('n1', { revision: 1 })
+  await until(async () => {
+    await settle(30_000)
+    expect((await db.attachments.get('a'))?.upload_state).toBe('uploaded')
+  })
+  expect(server.upload).toHaveBeenCalledTimes(2)
+})
+
 test('drops a file whose note no longer exists locally (404)', async () => {
   await store('a')
   await store('b')

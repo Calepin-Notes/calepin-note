@@ -3,7 +3,7 @@ import { entityFieldLimits, type Note, type NoteTag, type Notebook, type Tag } f
 import type { EntityWrite } from '@/db/writes'
 import { buildNotebook, buildTag, type EntityContext } from './entities'
 import type { ImportedNote } from './import_note'
-import { findImportedNotes, planImportChunk, type ImportPlanInput } from './import_plan'
+import { findImportedNotes, findMovedNote, planImportChunk, type ImportPlanInput } from './import_plan'
 
 const now = '2026-12-10T12:00:00.000Z'
 
@@ -245,4 +245,30 @@ test('compares the title as the import stored it, cut at its limit', () => {
   })
 
   expect(found).toHaveLength(1)
+})
+
+const created = '2024-01-02T00:00:00.000Z'
+const waiting = (id: string, overrides: object = {}) => ({
+  id,
+  created_at: created,
+  trashed_at: null,
+  images: ['map.png'],
+  ...overrides,
+})
+
+test('finds a note renamed or moved since the import by its creation date and its missing images', () => {
+  const notes = [
+    waiting('date', { created_at: now }),
+    waiting('trash', { trashed_at: now }),
+    waiting('other', { images: ['cat.png'] }),
+    waiting('found'),
+  ]
+
+  expect(findMovedNote({ created_at: created, images: ['map.png', 'b.png'] }, notes)?.id).toBe('found')
+})
+
+test('does not choose between two notes that both fit', () => {
+  const notes = [waiting('a'), waiting('b')]
+
+  expect(findMovedNote({ created_at: created, images: ['map.png'] }, notes)).toBeNull()
 })
