@@ -23,6 +23,7 @@ const user: AuthUser = {
   theme: 'calepin',
   themeStepSeen: true,
   twoFactorEnabled: true,
+  mcpEnabled: true,
   onboardingCompleted: true,
   lastSeenVersion: null,
   plan: 'free',

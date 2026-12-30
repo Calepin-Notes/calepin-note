@@ -8,13 +8,14 @@ import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 import BaseSection from '@/components/base/BaseSection.vue'
+import McpAccessToggle from './McpAccessToggle.vue'
 import TokenCreateDialog from './TokenCreateDialog.vue'
 import TokenRow from './TokenRow.vue'
 
 /**
  * « Agents IA » (SPEC §8.7, §10): MCP tokens, each shown once at creation
  * with the command that connects Claude Code, listed with their last use,
- * revocable. Online only: tokens live on the server.
+ * revocable, and the switch that cuts the access of them all. Online only: tokens live on the server.
  */
 const { t } = useI18n()
 const { tokens, state, load, create, revoke } = useAccessTokens()
@@ -41,6 +42,7 @@ onMounted(load)
 <template>
   <BaseSection :title="t('settings.agents.title')" :description="t('settings.agents.description')">
     <div class="flex flex-col gap-3" data-testid="agents-section">
+      <McpAccessToggle />
       <BaseAlert v-if="errorKey" tone="error">{{ t(errorKey) }}</BaseAlert>
       <p v-if="state === 'loading'" class="text-sm text-ink-soft">{{ t('common.loading') }}</p>
       <BaseAlert v-else-if="state === 'error'" tone="error">

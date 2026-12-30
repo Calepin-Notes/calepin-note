@@ -511,6 +511,22 @@ test('offline, the agent step says so, lets go on, and comes back with the netwo
   await expect(wizard(page).getByTestId('agent-ready')).toBeVisible()
 })
 
+test('the agent step has the switch that cuts the access of the agents', async ({ page }) => {
+  await enterAsNewAccount(page, 'onboarding-switch')
+  await next(page).click()
+  await next(page).click()
+  const setUp = wizard(page).getByRole('button', { name: 'Set up your AI agent' })
+  const access = wizard(page).getByRole('checkbox', { name: 'Let AI agents access my notes (MCP)' })
+  await expect(access).toBeChecked()
+
+  await access.click()
+  await expect(wizard(page).getByTestId('mcp-access-off')).toBeVisible()
+  await expect(setUp).toBeHidden()
+
+  await access.click()
+  await expect(setUp).toBeVisible()
+})
+
 test('two devices finishing offline, in two languages, end with one set of notebooks', async ({
   page,
   context,

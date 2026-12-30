@@ -101,7 +101,7 @@ Tous les identifiants sont des UUID v7 générés côté client.
 
 **Tables techniques**
 
-- `users` : `email` (unique), `password` (haché), `email_verified_at`, `locale`, `time_zone`, `theme` (thème de couleurs choisi, nul tant qu'aucun ne l'est), `theme_step_seen_at` (étape « Personnalisez » vue ou passée), `onboarding_completed_at` (assistant de premier lancement terminé ou passé), `last_seen_version` (dernière version dont les nouveautés ont été vues, ne recule jamais), `plan` (`free` par défaut), `plan_expires_at`, `storage_used_bytes`, `totp_secret` (chiffré), `recovery_codes` (hachés), `deleted_at`
+- `users` : `email` (unique), `password` (haché), `email_verified_at`, `locale`, `time_zone`, `theme` (thème de couleurs choisi, nul tant qu'aucun ne l'est), `theme_step_seen_at` (étape « Personnalisez » vue ou passée), `onboarding_completed_at` (assistant de premier lancement terminé ou passé), `last_seen_version` (dernière version dont les nouveautés ont été vues, ne recule jamais), `mcp_enabled` (accès MCP, vrai par défaut), `plan` (`free` par défaut), `plan_expires_at`, `storage_used_bytes`, `totp_secret` (chiffré), `recovery_codes` (hachés), `deleted_at`
 - `access_tokens` (jetons pour le MCP, rattachés à un utilisateur, avec nom et portée `read` ou `read_write`)
 - Côté client : `outbox`, `sync_state` (curseur `last_seq`), `conflicts`. La base Dexie est nommée d'après l'identifiant de l'utilisateur, pour que deux comptes sur le même appareil ne se mélangent jamais ; à la déconnexion, proposer d'effacer les données locales.
 
@@ -234,8 +234,9 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 
 - Serveur MCP (section 10) : chercher, lire, créer et modifier notes, carnets et tags.
 - Les réglages génèrent une commande de connexion prête à coller pour Claude Code et pour Codex, et une configuration JSON pour les autres agents.
+- Un interrupteur par compte, activé par défaut, coupe l'accès MCP. Désactivé, tout appel à `/mcp` est refusé avec un message clair ; les jetons sont conservés et refonctionnent dès la réactivation. Le panneau des agents reste visible et indique que l'accès est coupé. Si l'offre du compte exclut le MCP, l'accès reste refusé quel que soit l'interrupteur.
 - Si un agent modifie la note ouverte, le curseur et l'historique d'annulation de l'utilisateur sont conservés.
-- Activité des agents dans la barre latérale : agents connectés, notes lues, écrites ou mises à la corbeille. Une note clignote dans la liste pendant qu'un agent la lit ou l'écrit.
+- Activité des agents dans la barre latérale : agents connectés, dernière activité de chaque agent, notes lues, écrites ou mises à la corbeille. Une note clignote dans la liste pendant qu'un agent la lit ou l'écrit.
 - Marque « non lu » sur les notes créées ou modifiées par un agent, jusqu'à leur ouverture, synchronisée entre appareils.
 - Copie des identifiants de notes, carnets et tags depuis le menu contextuel.
 - Assistant IA en ligne : sélection d'un passage, description de la modification, remplacement. Préréglages (corriger, résumer, reformater, convertir en tableau ou liste, diagramme Mermaid) et prompts personnalisés. Clé d'API fournie par l'utilisateur (Anthropic ou compatible OpenAI), interrupteur général.
@@ -351,6 +352,7 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 - Monté sur `POST /mcp` dans l'application AdonisJS, transport Streamable HTTP, mode sans état.
 - Authentification par jeton `Authorization: Bearer`. Chaque jeton appartient à un utilisateur et ne donne accès qu'à ses notes. Un jeton `read` ne voit que les outils de lecture.
 - Les jetons sont stockés hachés, affichés une seule fois à la création, révocables, avec date de dernière utilisation.
+- Interrupteur du compte (§8.7) : l'offre est vérifiée d'abord, puis l'interrupteur ; coupé, `/mcp` répond 403 `E_MCP_DISABLED`, quel que soit le jeton. Un agent ne peut pas changer l'interrupteur avec son jeton.
 - Prévoir l'architecture pour ajouter OAuth plus tard (nécessaire pour certains clients distants), sans l'implémenter maintenant.
 
 **Outils**

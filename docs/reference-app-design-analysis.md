@@ -129,7 +129,6 @@ L'analyse du 9 décembre annonçait des bordures de 2 px, des rayons de 16 à 24
 | Visite guidée | #80 |
 | Sélecteur visuel de thèmes, autres thèmes | #79 |
 | Exemple « planifier avec son agent » | #84 |
-| Interrupteur du serveur MCP | #85 |
 | Contexte partagé entre agents et projets : section sur le site marketing (#252) ; la convention, la règle à coller, les modèles et le guide sont faits | #257 |
 
 ### Proposé pour la SPEC, non décidé

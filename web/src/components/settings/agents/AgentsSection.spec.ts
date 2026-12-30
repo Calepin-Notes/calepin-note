@@ -4,6 +4,7 @@ import { flushPromises } from '@vue/test-utils'
 import type { AccessTokenSummary } from '@calepin/shared'
 import { tokensApi } from '@/api/tokens'
 import { ApiError } from '@/api/errors'
+import { accountUser, signInAccount } from '@/test/account'
 import { dialogButton, mountWithStores } from '@/test/components'
 import AgentsSection from './AgentsSection.vue'
 
@@ -216,4 +217,15 @@ test('copies the secret', async () => {
   await wrapper.get('button[aria-label="Copy: Token"]').trigger('click')
 
   expect(writeText).toHaveBeenCalledWith('cpn_secret')
+})
+
+test('has the switch of the access above the tokens, which stay listed when it is off', async () => {
+  await signInAccount({ ...accountUser, mcpEnabled: false })
+  vi.spyOn(tokensApi, 'list').mockResolvedValue([token(1)])
+
+  const wrapper = await mountSection()
+
+  expect(wrapper.get<HTMLInputElement>('[data-testid="mcp-access"] input').element.checked).toBe(false)
+  expect(wrapper.find('[data-testid="mcp-access-off"]').exists()).toBe(true)
+  expect(wrapper.findAll('[data-testid="token-row"]')).toHaveLength(1)
 })

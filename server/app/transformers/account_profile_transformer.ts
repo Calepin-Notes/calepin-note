@@ -22,6 +22,7 @@ export default class AccountProfileTransformer extends BaseTransformer<User> {
       two_factor_enabled: user.isTwoFactorEnabled,
       onboarding_completed_at: toIsoDateTimeOrNull(user.onboardingCompletedAt),
       last_seen_version: user.lastSeenVersion ?? null,
+      mcp_enabled: user.mcpEnabled,
       created_at: toIsoDateTime(user.createdAt),
     }
   }

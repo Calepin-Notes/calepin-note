@@ -4,6 +4,7 @@ import {
   activityEntries,
   blinkingNotes,
   connectedAgents,
+  knownAgents,
   notesToBlink,
   isOwnSignal,
   pullsOnSignal,
@@ -27,7 +28,7 @@ function row(id: string, overrides: Partial<AgentActivity> = {}): AgentActivity 
   }
 }
 
-test('lists the agents seen recently, latest first, once each', () => {
+test('lists the agents, latest call first, once each, and those connected now', () => {
   const activity = [
     row('a', { token_name: 'laptop', created_at: '2026-12-09T11:58:00.000Z' }),
     row('b', { token_name: 'claude-code', created_at: '2026-12-09T11:59:30.000Z' }),
@@ -35,13 +36,18 @@ test('lists the agents seen recently, latest first, once each', () => {
     row('d', { token_name: 'old bot', created_at: '2026-12-09T10:00:00.000Z' }),
   ]
 
-  expect(connectedAgents(activity, now, 5 * 60_000)).toEqual([
+  const agents = knownAgents(activity)
+
+  expect(agents).toEqual([
     { name: 'claude-code', lastSeenAt: '2026-12-09T11:59:30.000Z' },
     { name: 'laptop', lastSeenAt: '2026-12-09T11:59:00.000Z' },
+    { name: 'old bot', lastSeenAt: '2026-12-09T10:00:00.000Z' },
   ])
+  expect(connectedAgents(agents, now, 5 * 60_000)).toEqual(agents.slice(0, 2))
 })
 
-test('has no connected agent without recent activity', () => {
+test('has no agent without activity', () => {
+  expect(knownAgents([])).toEqual([])
   expect(connectedAgents([], now, 60_000)).toEqual([])
 })
 

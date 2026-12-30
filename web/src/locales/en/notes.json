@@ -18,7 +18,9 @@
       "conflicts": "Conflicts",
       "agents": {
         "title": "AI agents",
-        "connected": "connected",
+        "connected": "connected · {when}",
+        "accessOff": "MCP access is off: no agent can reach your notes.",
+        "openSettings": "Open the settings",
         "count": "No agent connected | {n} agent connected | {n} agents connected",
         "noActivity": "No activity yet.",
         "unknownNote": "a deleted note",

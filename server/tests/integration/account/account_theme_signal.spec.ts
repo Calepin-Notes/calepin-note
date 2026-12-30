@@ -38,3 +38,20 @@ test.group('AccountService.update: signal of a new color theme', (group) => {
     assert.isEmpty(realtime.sent)
   })
 })
+
+test.group('AccountService.update: signal of the MCP switch', (group) => {
+  group.each.setup(() => testUtils.db().withGlobalTransaction())
+
+  test("tells the user's open apps when it changes, and only then", async ({ assert }) => {
+    const user = await UserFactory.create()
+    const { service, realtime } = makeAccountService()
+
+    await service.update(user, { mcpEnabled: true }, tab)
+    await service.update(user, { mcpEnabled: false }, tab)
+    await service.update(user, { mcpEnabled: false }, tab)
+
+    assert.deepEqual(realtime.sent, [
+      { userId: user.id, message: { type: 'account_changed', origin: tab } },
+    ])
+  })
+})

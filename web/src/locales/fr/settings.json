@@ -91,6 +91,10 @@
     "agents": {
       "title": "Agents IA",
       "description": "Permettez à un agent IA (Claude Code ou tout client MCP) de chercher, lire et écrire vos notes. Chaque agent reçoit son propre jeton, révocable à tout moment.",
+      "access": "Autoriser les agents IA à accéder à mes notes (MCP)",
+      "accessHint": "Désactivé, tout agent est aussitôt refusé. Vos jetons sont conservés et refonctionnent dès la réactivation.",
+      "accessOffline": "Ce réglage demande une connexion.",
+      "accessOff": "L'accès MCP est coupé : les agents sont refusés, vos jetons sont conservés.",
       "empty": "Aucun jeton pour l'instant : aucun agent n'accède à vos notes.",
       "new": "Nouveau jeton",
       "loadFailed": "Impossible de charger les jetons. Vérifiez votre connexion.",

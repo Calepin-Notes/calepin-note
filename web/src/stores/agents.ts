@@ -8,6 +8,7 @@ import {
   blinkingNotes,
   connectedAgents,
   isOwnSignal,
+  knownAgents,
   notesToBlink,
   pullsOnSignal,
 } from '@/helpers/agent_activity'
@@ -42,7 +43,13 @@ export const useAgentsStore = defineStore('agents', () => {
   let connection: RealtimeConnection | null = null
   let ticker: ReturnType<typeof setInterval> | null = null
 
-  const connected = computed(() => connectedAgents(library.agentActivity, now.value, agentConnectedWindowMs))
+  /** The account lets agents in (SPEC §8.7): off, `/mcp` refuses every call. */
+  const accessEnabled = computed(() => auth.user?.mcpEnabled !== false)
+  /** Every agent of the activity kept on the device, with its last call. */
+  const known = computed(() => knownAgents(library.agentActivity))
+  const connected = computed(() =>
+    accessEnabled.value ? connectedAgents(known.value, now.value, agentConnectedWindowMs) : []
+  )
   const titles = computed(() => new Map(library.notes.map((note) => [note.id, note.title])))
   const recentActivity = computed(() =>
     activityEntries(library.agentActivity, titles.value, activityPanelLimit)
@@ -70,7 +77,7 @@ export const useAgentsStore = defineStore('agents', () => {
       signalledAgents.value = new Set([...signalledAgents.value, message.token_name])
       if (message.note_id) blink([message.note_id])
     }
-    if (message.type === 'account_changed' && !isOwnSignal(message, syncClientId)) void auth.refreshTheme()
+    if (message.type === 'account_changed' && !isOwnSignal(message, syncClientId)) void auth.refreshAccount()
     if (pullsOnSignal(message, syncClientId)) sync.serverChanged()
   }
 
@@ -97,7 +104,7 @@ export const useAgentsStore = defineStore('agents', () => {
   function start(userId: string): void {
     stop()
     seenActivity = new Set(library.agentActivity.map((row) => row.id))
-    connection = connectRealtime(userId, receive, () => void auth.refreshTheme())
+    connection = connectRealtime(userId, receive, () => void auth.refreshAccount())
     ticker = setInterval(() => (now.value = Date.now()), tickMs)
   }
 
@@ -115,6 +122,9 @@ export const useAgentsStore = defineStore('agents', () => {
   }
 
   return {
+    now,
+    accessEnabled,
+    known,
     connected,
     recentActivity,
     blinking,

@@ -4,22 +4,30 @@ import { useI18n } from 'vue-i18n'
 import { Bot, Eye, PenLine, Trash2 } from 'lucide-vue-next'
 import type { AgentAction } from '@calepin/shared'
 import { useDateFormat } from '@/composables/useDateFormat'
-import type { ActivityEntry } from '@/helpers/agent_activity'
+import type { ActivityEntry, KnownAgent } from '@/helpers/agent_activity'
 import { useAgentsStore } from '@/stores/agents'
 import { useNavigationStore } from '@/stores/navigation'
-import BaseBadge from '@/components/base/BaseBadge.vue'
+import { settingsRoute } from '@/helpers/settings_tabs'
+import BaseLink from '@/components/base/BaseLink.vue'
 import SidebarSection from './SidebarSection.vue'
 
-/** Lines of activity shown in the sidebar. */
+/** Lines of activity, and agents, shown in the sidebar. */
 const shownLines = 5
 
 const { t } = useI18n()
-const { format } = useDateFormat()
+const { format, relative } = useDateFormat()
 const agents = useAgentsStore()
 const navigation = useNavigationStore()
 
 const icons: Record<AgentAction, typeof Eye> = { read: Eye, write: PenLine, trash: Trash2 }
 const lines = computed(() => agents.recentActivity.slice(0, shownLines))
+const connectedNames = computed(() => new Set(agents.connected.map((agent) => agent.name)))
+
+/** When the agent last called; said to be connected in words, not by a color. */
+function lastSeen(agent: KnownAgent): string {
+  const when = relative(agent.lastSeenAt, agents.now)
+  return connectedNames.value.has(agent.name) ? t('notes.sidebar.agents.connected', { when }) : when
+}
 
 function describe(entry: ActivityEntry): string {
   const title = entry.noteTitle?.trim() || t('notes.sidebar.agents.unknownNote')
@@ -29,15 +37,22 @@ function describe(entry: ActivityEntry): string {
 
 <template>
   <SidebarSection :title="t('notes.sidebar.agents.title')" collapse-id="agents" data-testid="sidebar-agents">
-    <p class="pl-1.5 text-xs text-ink-soft" data-testid="agent-count">
+    <p v-if="!agents.accessEnabled" class="pl-1.5 text-xs text-ink-soft" data-testid="agent-access-off">
+      {{ t('notes.sidebar.agents.accessOff') }}
+      <BaseLink :to="settingsRoute('ai')">{{ t('notes.sidebar.agents.openSettings') }}</BaseLink>
+    </p>
+    <p v-else class="pl-1.5 text-xs text-ink-soft" data-testid="agent-count">
       {{ t('notes.sidebar.agents.count', agents.connected.length) }}
     </p>
-    <ul v-if="agents.connected.length > 0" class="flex flex-wrap gap-1 pl-1.5" data-testid="connected-agents">
-      <li v-for="agent in agents.connected" :key="agent.name" class="flex">
-        <BaseBadge tone="surface" :icon="Bot">
-          <span class="max-w-32 truncate">{{ agent.name }}</span>
-          <span class="sr-only">{{ t('notes.sidebar.agents.connected') }}</span>
-        </BaseBadge>
+    <ul v-if="agents.known.length > 0" class="flex flex-col" data-testid="agent-list">
+      <li
+        v-for="agent in agents.known.slice(0, shownLines)"
+        :key="agent.name"
+        class="flex min-h-7 min-w-0 items-center gap-1.5 pl-1.5 text-xs"
+      >
+        <Bot class="size-3.5 shrink-0 text-ink-soft" aria-hidden="true" />
+        <span class="min-w-0 flex-1 truncate">{{ agent.name }}</span>
+        <time class="shrink-0 pr-1 text-ink-soft" :datetime="agent.lastSeenAt">{{ lastSeen(agent) }}</time>
       </li>
     </ul>
     <p v-if="lines.length === 0" class="pl-1.5 text-xs text-ink-soft" data-testid="agent-no-activity">

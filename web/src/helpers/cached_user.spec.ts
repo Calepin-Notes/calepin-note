@@ -21,6 +21,7 @@ const user: AuthUser = {
   onboardingCompleted: true,
   lastSeenVersion: '0.4.0',
   twoFactorEnabled: false,
+  mcpEnabled: true,
   plan: 'free',
   createdAt: '2026-01-01T00:00:00.000Z',
 }
@@ -132,4 +133,14 @@ test('a profile cached before the news of each version existed has seen none', (
   localStorage.setItem(CACHED_USER_KEY, JSON.stringify(older))
 
   expect(readCachedUser(localStorage)?.lastSeenVersion).toBeNull()
+})
+
+test('a profile cached before the agents switch existed has the access on', () => {
+  const older: Partial<AuthUser> = { ...user }
+  delete older.mcpEnabled
+  localStorage.setItem(CACHED_USER_KEY, JSON.stringify(older))
+  expect(readCachedUser(localStorage)?.mcpEnabled).toBe(true)
+
+  writeCachedUser(localStorage, { ...user, mcpEnabled: false })
+  expect(readCachedUser(localStorage)?.mcpEnabled).toBe(false)
 })

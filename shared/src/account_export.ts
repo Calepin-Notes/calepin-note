@@ -38,6 +38,7 @@ export interface AccountExportProfile {
   two_factor_enabled: boolean
   onboarding_completed_at: IsoDateTime | null
   last_seen_version: string | null
+  mcp_enabled: boolean
   created_at: IsoDateTime
 }
 

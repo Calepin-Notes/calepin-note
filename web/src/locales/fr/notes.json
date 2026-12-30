@@ -18,7 +18,9 @@
       "conflicts": "Conflits",
       "agents": {
         "title": "Agents IA",
-        "connected": "connecté",
+        "connected": "connecté · {when}",
+        "accessOff": "L'accès MCP est coupé : aucun agent n'accède à vos notes.",
+        "openSettings": "Ouvrir les réglages",
         "count": "Aucun agent connecté | {n} agent connecté | {n} agents connectés",
         "noActivity": "Aucune activité pour l'instant.",
         "unknownNote": "une note supprimée",

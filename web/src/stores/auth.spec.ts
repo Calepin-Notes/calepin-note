@@ -31,6 +31,7 @@ const user: AuthUser = {
   onboardingCompleted: true,
   lastSeenVersion: null,
   twoFactorEnabled: false,
+  mcpEnabled: true,
   plan: 'free',
   createdAt: '2026-12-08T00:00:00.000Z',
 }

@@ -1,8 +1,10 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
+import { accountApi } from '@/api/account'
 import { ApiError } from '@/api/errors'
 import { tokensApi } from '@/api/tokens'
+import { accountUser, signInAccount } from '@/test/account'
 import { testPlugins } from '@/test/components'
 import { startTestLibrary } from '@/test/library'
 import { onboardingRouter } from '@/test/onboarding'
@@ -197,4 +199,26 @@ test('a token of an earlier run in another language is found, under its own name
 
   expect(wrapper.get('[data-testid="agent-exists"]').text()).toContain('“Mon premier agent” already exists')
   expect(create).not.toHaveBeenCalled()
+})
+
+test('with the access of the agents cut, only the switch is left; back on, the token is still there', async () => {
+  vi.spyOn(tokensApi, 'create').mockResolvedValue(created)
+  await signInAccount()
+  vi.spyOn(accountApi, 'update').mockImplementation((input) =>
+    Promise.resolve({ ...accountUser, mcpEnabled: input.mcpEnabled === true })
+  )
+  const wrapper = await mountStep()
+  await setUp(wrapper).trigger('click')
+  await flushPromises()
+  const access = wrapper.get('[data-testid="mcp-access"] input')
+
+  await access.setValue(false)
+  await flushPromises()
+  expect(wrapper.find('[data-testid="agent-ready"]').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="agent-set-up"]').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="mcp-access-off"]').exists()).toBe(true)
+
+  await access.setValue(true)
+  await flushPromises()
+  expect(wrapper.get('[data-testid="copyable-value"]').text()).toContain('Bearer cpn_secret')
 })

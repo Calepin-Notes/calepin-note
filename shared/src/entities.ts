@@ -131,6 +131,8 @@ export interface AuthUser {
    * (SPEC §8.9); `null` until one is recorded.
    */
   lastSeenVersion: string | null
+  /** Switch of the MCP access of the account (SPEC §8.7), on by default. */
+  mcpEnabled: boolean
   /** Whether two-factor authentication is on (SPEC §8.8). The secret never leaves the server. */
   twoFactorEnabled: boolean
   plan: Plan

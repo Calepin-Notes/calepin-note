@@ -32,11 +32,12 @@ export default class AccountService {
    * e-mails use the language too); the marks, set once and never moved,
    * that the theme step was shown and that the first-launch assistant was
    * finished or skipped; the last version whose news were seen, which
-   * never goes back. A new e-mail address or password needs the
-   * current password; every check runs before anything is written. A new
-   * address is only asked for (a link goes to it); a new password closes
-   * the account's other sessions. A new color theme is signalled to the
-   * user's open apps, `origin` naming the tab that asked for it.
+   * never goes back; the switch of the MCP access. A new e-mail address or
+   * password needs the current password; every check runs before anything is
+   * written. A new address is only asked for (a link goes to it); a new
+   * password closes the account's other sessions. A new color theme or MCP
+   * switch is signalled to the user's open apps, `origin` naming the tab
+   * that asked for it.
    */
   async update(user: User, input: UpdateAccountInput, origin?: string): Promise<User> {
     if (input.email !== undefined || input.password !== undefined) {
@@ -46,10 +47,11 @@ export default class AccountService {
       input.email === undefined ? null : await this.emailChange.prepare(user, input.email)
 
     const newTheme = input.theme !== undefined && input.theme !== user.theme
+    const newMcpAccess = input.mcpEnabled !== undefined && input.mcpEnabled !== user.mcpEnabled
     this.applyPreferences(user, input)
     if (input.password !== undefined) user.password = input.password
     await user.save()
-    if (newTheme) {
+    if (newTheme || newMcpAccess) {
       this.realtime.notify(user.id, { type: 'account_changed', ...(origin && { origin }) })
     }
 
@@ -62,6 +64,7 @@ export default class AccountService {
     if (input.timeZone !== undefined) user.timeZone = input.timeZone
     if (input.theme !== undefined) user.theme = input.theme
     if (input.locale !== undefined) user.locale = input.locale
+    if (input.mcpEnabled !== undefined) user.mcpEnabled = input.mcpEnabled
     if (input.themeStepSeen) user.themeStepSeenAt ??= DateTime.now()
     if (input.onboardingCompleted) user.onboardingCompletedAt ??= DateTime.now()
     if (input.lastSeenVersion !== undefined) {
