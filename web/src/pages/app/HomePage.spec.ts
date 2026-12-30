@@ -543,3 +543,14 @@ test('without an alert, their block holds only placeholders, so that `empty:hidd
 
   expect(nodes.every((node) => node.nodeType === Node.COMMENT_NODE)).toBe(true)
 })
+
+test('asks for a reload once a newer version took the notes over', async () => {
+  const page = mountPage()
+  await eventually(() => expect(page.find('[data-testid="sidebar-column"]').exists()).toBe(true))
+
+  useLibraryStore().outdated = true
+  await flushPromises()
+
+  expect(page.get('[data-testid="library-error"]').text()).toContain('updated in another tab')
+  expect(page.find('[data-testid="sidebar-column"]').exists()).toBe(false)
+})

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { loadWithRetry, RETRY_DELAYS_MS } from './load_with_retry'
+import { loadWithRetry, onLoadFailed, RETRY_DELAYS_MS } from './load_with_retry'
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -39,4 +39,33 @@ test('gives up after the last delay, with the last error', async () => {
 
   await loaded
   expect(load).toHaveBeenCalledTimes(RETRY_DELAYS_MS.length + 1)
+})
+
+test('tells its listeners once every try is spent, and no more once they stop', async () => {
+  const listener = vi.fn()
+  const stop = onLoadFailed(listener)
+  const fail = async () => {
+    const loaded = expect(loadWithRetry(() => Promise.reject(interrupted))).rejects.toBe(interrupted)
+    await vi.runAllTimersAsync()
+    await loaded
+  }
+
+  await fail()
+  expect(listener).toHaveBeenCalledOnce()
+  stop()
+  await fail()
+
+  expect(listener).toHaveBeenCalledOnce()
+})
+
+test('says nothing of a file that loads in the end', async () => {
+  const listener = vi.fn()
+  const stop = onLoadFailed(listener)
+
+  const loaded = loadWithRetry(vi.fn().mockRejectedValueOnce(interrupted).mockResolvedValue('page'))
+  await vi.runAllTimersAsync()
+  await loaded
+
+  expect(listener).not.toHaveBeenCalled()
+  stop()
 })

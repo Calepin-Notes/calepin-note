@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia'
 import { flushPromises } from '@vue/test-utils'
 import type { RegisterSWOptions } from 'virtual:pwa-register/vue'
 import { buttonByText, mountWithStores } from '@/test/components'
+import { loadWithRetry } from '@/helpers/load_with_retry'
 import { useLibraryStore } from '@/stores/library'
 import { UPDATE_CHECK_INTERVAL_MS } from '@/composables/useAppUpdate'
 import UpdateBanner from './UpdateBanner.vue'
@@ -72,10 +73,15 @@ test('saves the open draft before activating the new version', async () => {
 
 test('never reloads on its own: the reload waits for the drafts to be saved', async () => {
   let saved = (): void => undefined
-  vi.spyOn(useLibraryStore(), 'flushPending').mockReturnValue(new Promise((resolve) => (saved = resolve)))
+  vi.spyOn(useLibraryStore(), 'flushPending')
+    .mockResolvedValueOnce()
+    .mockReturnValue(new Promise((resolve) => (saved = resolve)))
   const reload = vi.fn()
   vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, reload })
-  mountWithStores(UpdateBanner)
+  pwa.needRefresh.value = true
+  const wrapper = mountWithStores(UpdateBanner)
+  await buttonByText(wrapper, 'Reload').trigger('click')
+  await flushPromises()
 
   pwa.options.onNeedReload?.()
   await flushPromises()
@@ -134,4 +140,28 @@ test('keeps the banner with a translated error when the draft cannot be saved', 
   expect(pwa.updateServiceWorker).not.toHaveBeenCalled()
   expect(wrapper.get('[data-testid="app-update-error"]').text()).toContain('could not be saved')
   expect(buttonByText(wrapper, 'Reload').attributes('disabled')).toBeUndefined()
+})
+
+test('says that another tab moved to the new version', async () => {
+  pwa.needRefresh.value = true
+  const wrapper = mountWithStores(UpdateBanner)
+
+  pwa.options.onNeedReload?.()
+  await flushPromises()
+
+  expect(wrapper.text()).toContain('updated in another tab')
+  expect(buttonByText(wrapper, 'Reload').exists()).toBe(true)
+})
+
+test('asks for a reload when a part of the app is missing, unless the startup screen does', async () => {
+  vi.useFakeTimers()
+  const wrapper = mountWithStores(UpdateBanner, { starting: true })
+  const loaded = expect(loadWithRetry(() => Promise.reject(new TypeError('No file')))).rejects.toThrow()
+  await vi.runAllTimersAsync()
+  await loaded
+  expect(wrapper.text()).toBe('')
+
+  await wrapper.setProps({ starting: false })
+
+  expect(wrapper.text()).toContain('could not be loaded')
 })

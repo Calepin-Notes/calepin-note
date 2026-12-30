@@ -23,5 +23,5 @@ const columns = opensOnNotes(window.location.pathname, localStorage)
 <template>
   <StartupScreen v-if="starting" :columns="columns" :failed="failed" />
   <RouterView v-else />
-  <NoticeStack />
+  <NoticeStack :starting="starting" />
 </template>

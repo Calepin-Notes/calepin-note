@@ -1,7 +1,13 @@
 import { afterEach, expect, test } from 'vitest'
 import { buildNotebook } from '@/helpers/entities'
-import { closeTestDatabase, freshTestDatabase, TEST_USER_ID } from './test_database'
-import { closeLocalDatabase, deleteLocalDatabase, openLocalDatabase, useLocalDatabase } from './session'
+import { closeTestDatabase, freshTestDatabase, TEST_USER_ID, upgradeDatabase } from './test_database'
+import {
+  closeLocalDatabase,
+  deleteLocalDatabase,
+  LocalDatabaseOutdatedError,
+  openLocalDatabase,
+  useLocalDatabase,
+} from './session'
 
 const OTHER_USER_ID = '0190c0de-0000-7000-8000-000000000002'
 
@@ -41,4 +47,15 @@ test('wipes the data of a user and closes their open database', async () => {
   expect(() => useLocalDatabase()).toThrow()
   const reopened = await openLocalDatabase(TEST_USER_ID)
   expect(await reopened.notebooks.count()).toBe(0)
+})
+
+test('refuses a database upgraded by a newer version of the app, and leaves it as it is', async () => {
+  const name = (await freshTestDatabase()).name
+  closeLocalDatabase()
+  const newer = await upgradeDatabase(name)
+  newer.close()
+
+  await expect(openLocalDatabase(TEST_USER_ID)).rejects.toBeInstanceOf(LocalDatabaseOutdatedError)
+
+  expect(() => useLocalDatabase()).toThrow('Local database is not open')
 })
