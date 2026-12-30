@@ -63,7 +63,7 @@
       "model": "Modèle",
       "modelHint": "Identifiant du modèle, tel que votre fournisseur le nomme.",
       "baseUrl": "Adresse de l'API",
-      "baseUrlHint": "Tout service au format OpenAI. Adresse jusqu'à /v1, par exemple https://api.exemple.com/v1.",
+      "baseUrlHint": "Tout service au format OpenAI. Adresse jusqu'à /v1, par exemple https://api.exemple.com/v1. Elle est enregistrée sur votre compte : n'y mettez jamais de clé.",
       "confirmAddress": {
         "body": "L'adresse ci-dessous a été définie sur un autre appareil. Tant que vous ne l'avez pas confirmée, cet appareil ne lui envoie rien : ni votre clé, ni vos notes. Confirmez-la seulement si vous la reconnaissez.",
         "action": "Utiliser cette adresse"

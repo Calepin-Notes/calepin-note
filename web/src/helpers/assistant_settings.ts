@@ -110,27 +110,52 @@ export function parseAssistantSettings(raw: string | null): AssistantSettings {
   }
 }
 
-/** The settings that follow the account: never a key. Models left at their default are not sent. */
+/**
+ * What this device chose that can follow the account: never a key. The
+ * default provider counts only once the assistant was switched on.
+ */
 export function accountPartOf(settings: AssistantSettings): AssistantAccountSettings {
+  const { provider } = settings
   const typed = assistantProviders.filter(
-    (provider) => settings.models[provider] !== defaultAssistantSettings.models[provider]
+    (name) => settings.models[name] !== defaultAssistantSettings.models[name]
   )
-  const address = settings.customBaseUrl.trim()
+  const customBaseUrl = shareableAddress(settings.customBaseUrl)
   return {
-    provider: settings.provider,
-    models: Object.fromEntries(typed.map((provider) => [provider, settings.models[provider]])),
-    ...(isShareableAddress(address) ? { customBaseUrl: address } : {}),
+    ...(settings.enabled || provider !== defaultAssistantSettings.provider ? { provider } : {}),
+    ...(typed.length > 0
+      ? { models: Object.fromEntries(typed.map((name) => [name, settings.models[name]])) }
+      : {}),
+    ...(customBaseUrl ? { customBaseUrl } : {}),
   }
 }
 
+/** The fields of `own` the account never got: what it already has is left alone. */
+export function missingFromAccount(
+  account: AssistantAccountSettings | null | undefined,
+  own: AssistantAccountSettings
+): AssistantAccountSettings | null {
+  const models = Object.entries(own.models ?? {}).filter(
+    ([name]) => account?.models?.[name as AssistantProvider] === undefined
+  )
+  const missing: AssistantAccountSettings = {
+    ...(own.provider && !account?.provider ? { provider: own.provider } : {}),
+    ...(models.length > 0 ? { models: Object.fromEntries(models) } : {}),
+    ...(own.customBaseUrl && account?.customBaseUrl === undefined
+      ? { customBaseUrl: own.customBaseUrl }
+      : {}),
+  }
+  return Object.keys(missing).length > 0 ? missing : null
+}
+
 /**
- * Whether the address of a custom service may leave the device: a valid
- * one, without a user, a password or a query, where a key could hide.
+ * The address of a custom service as the account may have it: a valid one,
+ * without a user, a password or a query, where a key could hide. '' otherwise.
  */
-function isShareableAddress(address: string): boolean {
+export function shareableAddress(typed: string): string {
+  const address = typed.trim()
   const url = parseUrl(address)
-  if (!url || endpointError(address)) return false
-  return url.username === '' && url.password === '' && url.search === '' && url.hash === ''
+  if (!url || endpointError(address)) return ''
+  return url.username || url.password || url.search || url.hash ? '' : address
 }
 
 /**
@@ -143,11 +168,11 @@ export function addressToConfirm(
   device: AssistantSettings,
   account: AssistantAccountSettings | null | undefined
 ): string | null {
-  if (account?.provider !== 'custom' || !account.customBaseUrl) return null
+  if (!account?.customBaseUrl || (account.provider ?? device.provider) !== 'custom') return null
   return account.customBaseUrl === device.customBaseUrl.trim() ? null : account.customBaseUrl
 }
 
-/** The settings of the account over those of the device; the device's alone while the account has none. */
+/** The settings of the account over those of the device, which fill in what the account never got. */
 export function withAccountSettings(
   device: AssistantSettings,
   account: AssistantAccountSettings | null | undefined
@@ -155,8 +180,8 @@ export function withAccountSettings(
   if (!account) return device
   return {
     ...device,
-    provider: account.provider,
-    models: { ...defaultAssistantSettings.models, ...account.models },
+    provider: account.provider ?? device.provider,
+    models: { ...device.models, ...account.models },
     // Typed here: kept as typed, spaces included.
     customBaseUrl:
       account.customBaseUrl && account.customBaseUrl !== device.customBaseUrl.trim()
@@ -165,13 +190,27 @@ export function withAccountSettings(
   }
 }
 
-/** Account settings read from the device's storage; `null` for anything else. */
+/** Account settings, or a change to them, read from the device's storage; `null` for anything else. */
 export function parseAccountAssistantSettings(value: unknown): AssistantAccountSettings | null {
-  const provider = (value as { provider?: unknown } | null | undefined)?.provider
-  if (!assistantProviders.some((name) => name === provider)) return null
-  return accountPartOf(parseAssistantSettings(JSON.stringify(value)))
+  if (typeof value !== 'object' || value === null) return null
+  const raw = value as Record<string, unknown>
+  const provider = assistantProviders.find((name) => name === raw.provider)
+  const stored = (typeof raw.models === 'object' && raw.models !== null ? raw.models : {}) as Record<
+    string,
+    unknown
+  >
+  const models = assistantProviders
+    .filter((name) => typeof stored[name] === 'string')
+    .map((name) => [name, text(stored[name], '', assistantFieldLimits.model)])
+  const settings: AssistantAccountSettings = {
+    ...(provider ? { provider } : {}),
+    ...(models.length > 0 ? { models: Object.fromEntries(models) } : {}),
+    ...(typeof raw.customBaseUrl === 'string' ? { customBaseUrl: shareableAddress(raw.customBaseUrl) } : {}),
+  }
+  return Object.keys(settings).length > 0 ? settings : null
 }
 
+/** No address and an empty one are the same: neither is used. */
 export function sameAccountSettings(
   left: AssistantAccountSettings | null | undefined,
   right: AssistantAccountSettings | null | undefined
@@ -179,8 +218,8 @@ export function sameAccountSettings(
   if (!left || !right) return !left && !right
   return (
     left.provider === right.provider &&
-    left.customBaseUrl === right.customBaseUrl &&
-    assistantProviders.every((provider) => left.models[provider] === right.models[provider])
+    (left.customBaseUrl ?? '') === (right.customBaseUrl ?? '') &&
+    assistantProviders.every((provider) => left.models?.[provider] === right.models?.[provider])
   )
 }
 

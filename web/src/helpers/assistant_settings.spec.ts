@@ -12,6 +12,7 @@ import {
   emptyAssistantKeys,
   endpointError,
   endpointUrl,
+  missingFromAccount,
   parseAccountAssistantSettings,
   parseAssistantKeys,
   parseAssistantSettings,
@@ -94,19 +95,41 @@ describe('settings of the account', () => {
     expect(addressToConfirm(device, null)).toBeNull()
   })
 
-  test('replace those of the device, whose switch and address stay', () => {
+  test('replace those of the device, whose switch, address and other models stay', () => {
     const settings = withAccountSettings(device, { provider: 'groq', models: { groq: 'llama' } })
 
     expect(settings).toEqual({
       enabled: true,
       provider: 'groq',
-      models: { ...defaultAssistantSettings.models, groq: 'llama' },
+      models: { ...device.models, groq: 'llama' },
       customBaseUrl: device.customBaseUrl,
     })
   })
 
   test.each([null, undefined])('leave the device alone while the account has none (%s)', (account) => {
     expect(withAccountSettings(device, account)).toEqual(device)
+  })
+
+  test('count the default provider only once the assistant was switched on', () => {
+    expect(accountPartOf(defaultAssistantSettings)).toEqual({})
+    expect(accountPartOf({ ...defaultAssistantSettings, enabled: true })).toEqual({ provider: 'anthropic' })
+  })
+
+  test('are completed by what the account never got', () => {
+    const own = {
+      provider: 'mistral' as const,
+      models: { mistral: 'a', groq: 'b' },
+      customBaseUrl: 'https://a.test',
+    }
+
+    expect(missingFromAccount(null, own)).toEqual(own)
+    expect(missingFromAccount({ provider: 'groq', models: { groq: '' } }, own)).toEqual({
+      models: { mistral: 'a' },
+      customBaseUrl: 'https://a.test',
+    })
+    expect(missingFromAccount({ customBaseUrl: '' }, { customBaseUrl: 'https://a.test' })).toBeNull()
+    expect(missingFromAccount(own, own)).toBeNull()
+    expect(missingFromAccount(null, {})).toBeNull()
   })
 
   test('survive a round trip through the account', () => {

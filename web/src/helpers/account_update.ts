@@ -5,6 +5,7 @@ import {
   latestAppVersion,
   type AuthUser,
   type UpdateAccountInput,
+  mergeAssistantSettings,
 } from '@calepin/shared'
 import { parseAccountAssistantSettings, sameAccountSettings } from './assistant_settings'
 
@@ -111,7 +112,9 @@ export function applyAccountPreferences(user: AuthUser, preferences: AccountPref
     themeStepSeen: user.themeStepSeen || preferences.themeStepSeen === true,
     // Only ever set: a profile without the field (an older server) keeps none.
     ...(preferences.onboardingCompleted === true ? { onboardingCompleted: true } : {}),
-    ...(preferences.assistantSettings ? { assistantSettings: preferences.assistantSettings } : {}),
+    ...(preferences.assistantSettings
+      ? { assistantSettings: mergeAssistantSettings(user.assistantSettings, preferences.assistantSettings) }
+      : {}),
     // Never goes back, like on the server.
     lastSeenVersion: latestAppVersion(user.lastSeenVersion ?? null, preferences.lastSeenVersion ?? null),
   }

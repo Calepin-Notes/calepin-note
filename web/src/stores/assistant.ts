@@ -1,5 +1,6 @@
 import { computed, watch } from 'vue'
 import { defineStore } from 'pinia'
+import { mergeAssistantSettings, type AssistantAccountSettings } from '@calepin/shared'
 import { useKeychainRef } from '@/composables/useKeychainRef'
 import { useStoredRef } from '@/composables/useStoredRef'
 import { AssistantError } from '@/helpers/assistant_errors'
@@ -7,12 +8,13 @@ import {
   accountPartOf,
   addressToConfirm,
   assistantReady,
-  defaultAssistantSettings,
   emptyAssistantKeys,
   providerBaseUrl,
+  missingFromAccount,
   parseAssistantKeys,
   parseAssistantSettings,
   sameAccountSettings,
+  shareableAddress,
   withAccountSettings,
   type AssistantProvider,
   type AssistantSettings,
@@ -37,7 +39,7 @@ export const useAssistantStore = defineStore('assistant', () => {
   const key = (name: string) => () => preferenceKey(library.userId, name)
 
   /** What this device stored; its custom address is the one typed or confirmed here. */
-  const deviceSettings = useStoredRef(key('assistant.settings'), parseAssistantSettings)
+  const deviceSettings = useStoredRef(key('assistant.settings'), parseAssistantSettings, { acrossTabs: true })
   const accountSettings = computed(() =>
     auth.user?.id === library.userId ? auth.user?.assistantSettings : null
   )
@@ -48,7 +50,8 @@ export const useAssistantStore = defineStore('assistant', () => {
   const keychainKeys = keychain
     ? useKeychainRef(() => library.userId, key('assistant.keys'), parseAssistantKeys, keychain)
     : null
-  const keys = keychainKeys?.state ?? useStoredRef(key('assistant.keys'), parseAssistantKeys)
+  const keys =
+    keychainKeys?.state ?? useStoredRef(key('assistant.keys'), parseAssistantKeys, { acrossTabs: true })
 
   /** Whether the keys are in the system keychain (desktop app) rather than in this browser's storage. */
   const keysInKeychain = computed(() => keychainKeys?.inKeychain.value ?? false)
@@ -68,13 +71,20 @@ export const useAssistantStore = defineStore('assistant', () => {
   }
 
   function update<K extends keyof AssistantSettings>(name: K, value: AssistantSettings[K]): void {
-    const before = accountPartOf(settings.value)
     const next = { ...settings.value, [name]: value }
-    const after = accountPartOf(next)
     // Only typing an address confirms it: another change leaves the one to confirm as it is.
     const { customBaseUrl } = name === 'customBaseUrl' ? next : deviceSettings.value
     deviceSettings.value = { ...next, customBaseUrl }
-    if (!sameAccountSettings(before, after)) auth.updateAssistantSettings(after)
+    if (name === 'provider') record({ provider: next.provider })
+    if (name === 'customBaseUrl') record({ customBaseUrl: shareableAddress(next.customBaseUrl) })
+  }
+
+  /** Records on the account the fields that change, and only those. */
+  function record(change: AssistantAccountSettings): void {
+    const account = accountSettings.value ?? {}
+    if (!sameAccountSettings(account, mergeAssistantSettings(account, change))) {
+      auth.updateAssistantSettings(change)
+    }
   }
 
   /** « Use this address »: the one changed on another device is trusted here from now on. */
@@ -94,15 +104,16 @@ export const useAssistantStore = defineStore('assistant', () => {
 
   /** Gives the account what was chosen on this device before the settings followed it (issue #134). */
   async function offerToAccount(): Promise<void> {
-    if (accountSettings.value) return
+    const { userId } = library
     const own = accountPartOf(deviceSettings.value)
-    if (!sameAccountSettings(own, accountPartOf(defaultAssistantSettings))) {
-      await auth.offerAssistantSettings(own)
+    if (userId && missingFromAccount(accountSettings.value, own)) {
+      await auth.offerAssistantSettings(userId, own)
     }
   }
 
   function setModel(provider: AssistantProvider, value: string): void {
     update('models', { ...settings.value.models, [provider]: value })
+    record({ models: { [provider]: value } })
   }
 
   function setKey(provider: AssistantProvider, value: string): void {

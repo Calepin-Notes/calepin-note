@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { disposePinia, getActivePinia } from 'pinia'
-import type { AssistantAccountSettings, AuthUser } from '@calepin/shared'
+import { mergeAssistantSettings, type AssistantAccountSettings, type AuthUser } from '@calepin/shared'
 import { TEST_USER_ID } from '@/db/test_database'
 import { accountApi } from '@/api/account'
 import { authApi } from '@/api/auth'
@@ -33,7 +33,7 @@ const storageKey = `assistant.settings.${TEST_USER_ID}`
 function recordingServer() {
   return vi
     .spyOn(accountApi, 'update')
-    .mockImplementation(async (input) => profile(input.assistantSettings ?? null))
+    .mockImplementation(async (input) => profile(mergeAssistantSettings(null, input.assistantSettings ?? {})))
 }
 
 /** The desktop app's declaration of the provider's base address (issue #205), replaced. */
@@ -95,7 +95,7 @@ test('never sends a key nor the switch to our server', async () => {
 
   assistant.update('provider', 'mistral')
   await vi.advanceTimersByTimeAsync(1000)
-  expect(update.mock.calls).toEqual([[{ assistantSettings: { provider: 'mistral', models: {} } }]])
+  expect(update.mock.calls).toEqual([[{ assistantSettings: { provider: 'mistral' } }]])
   expect(JSON.stringify(readPendingAccountUpdate(localStorage, TEST_USER_ID))).not.toContain('sk-secret')
 })
 
@@ -114,7 +114,7 @@ test('offline, a change is shown and waits to be recorded', async () => {
   window.dispatchEvent(new Event('online'))
   await vi.advanceTimersByTimeAsync(0)
 
-  expect(online).toHaveBeenCalledExactlyOnceWith({ assistantSettings: { provider: 'groq', models: {} } })
+  expect(online).toHaveBeenCalledExactlyOnceWith({ assistantSettings: { provider: 'groq' } })
 })
 
 test('takes a change made on another device, keeping the keys of this one', async () => {
@@ -146,11 +146,77 @@ test('leaves the settings another device already gave the account', async () => 
   localStorage.setItem(storageKey, JSON.stringify({ enabled: true, ...mistral }))
   const update = recordingServer()
   await signInAccount(profile())
-  vi.spyOn(authApi, 'me').mockResolvedValue(profile({ provider: 'groq', models: {} }))
+  vi.spyOn(authApi, 'me').mockResolvedValue(profile({ provider: 'groq', models: { mistral: 'large' } }))
 
   await useAssistantStore().offerToAccount()
 
   expect(update).not.toHaveBeenCalled()
+})
+
+test('adds to the account the models only this device has', async () => {
+  localStorage.setItem(storageKey, JSON.stringify({ enabled: true, ...mistral }))
+  const update = recordingServer()
+  await signInAccount(profile())
+  vi.spyOn(authApi, 'me').mockResolvedValue(profile({ provider: 'groq' }))
+
+  await useAssistantStore().offerToAccount()
+  await vi.waitFor(() => expect(update).toHaveBeenCalled(), 2000)
+
+  expect(update).toHaveBeenCalledExactlyOnceWith({ assistantSettings: { models: { mistral: 'small' } } })
+})
+
+test('never offers the settings of one account to the next one signed in', async () => {
+  localStorage.setItem(storageKey, JSON.stringify({ enabled: true, ...mistral }))
+  await signInAccount(profile())
+  const auth = useAuthStore()
+  const other = { ...profile(), id: 'another-account' }
+  vi.spyOn(authApi, 'me').mockImplementation(async () => {
+    auth.$patch({ user: other })
+    return other
+  })
+
+  await useAssistantStore().offerToAccount()
+
+  expect(readPendingAccountUpdate(localStorage, other.id)).toEqual({})
+  expect(auth.user?.assistantSettings).toBeNull()
+})
+
+test('a change made offline leaves what another device changed meanwhile', async () => {
+  vi.useFakeTimers()
+  await signInAccount(profile(custom('https://mine.example.test/v1')))
+  vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+  const assistant = useAssistantStore()
+  assistant.setModel('custom', 'other-model')
+  await vi.advanceTimersByTimeAsync(1000)
+  vi.spyOn(authApi, 'me').mockResolvedValue(profile({ provider: 'groq', models: { groq: 'llama' } }))
+
+  await useAuthStore().refreshAccount()
+
+  expect(readPendingAccountUpdate(localStorage, TEST_USER_ID)).toEqual({
+    assistantSettings: { models: { custom: 'other-model' } },
+  })
+  expect(assistant.settings).toMatchObject({
+    provider: 'groq',
+    models: { groq: 'llama', custom: 'other-model' },
+  })
+})
+
+test('an address typed in another tab of this device needs no confirmation', async () => {
+  localStorage.setItem(
+    storageKey,
+    JSON.stringify({ enabled: true, ...custom('https://mine.example.test/v1') })
+  )
+  await signInAccount(profile(custom('https://new.example.test/v1')))
+  const assistant = useAssistantStore()
+  expect(assistant.unconfirmedAddress).not.toBeNull()
+
+  localStorage.setItem(
+    storageKey,
+    JSON.stringify({ enabled: true, ...custom('https://new.example.test/v1') })
+  )
+  window.dispatchEvent(new StorageEvent('storage', { key: storageKey }))
+
+  expect(assistant.unconfirmedAddress).toBeNull()
 })
 
 test('offers nothing when nothing was chosen here, nor to an older server', async () => {

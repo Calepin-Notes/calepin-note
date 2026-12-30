@@ -12,8 +12,9 @@ Issue #134.
 
 - Nouvelle colonne `users.assistant_settings` (JSON : `provider`, `models`, `customBaseUrl`), modifiée par `PATCH /api/account` (`assistantSettings`), renvoyée par `GET /api/auth/me` et présente dans l'export (`assistant_settings`).
 - Un changement s'affiche tout de suite, attend le réseau si besoin et arrive en direct sur les autres appareils (`account_changed`).
-- Un compte sans réglages reçoit ceux du premier appareil qui en a.
-
+- Seuls les champs changés sont envoyés, puis fusionnés par le serveur : deux appareils qui changent des réglages différents gardent les deux changements.
+- Au premier lancement, chaque appareil ajoute au compte ce que celui-ci n'a pas encore, sans remplacer ce qui s'y trouve.
+- Les onglets d'un même navigateur partagent ces réglages sans rechargement (`useStoredRef`, option `acrossTabs`).
 - **Adresse changée sur un autre appareil** : les clés sont rangées par fournisseur, donc toutes les adresses personnalisées partagent la même. L'appareil affiche la nouvelle adresse avec un bouton « Utiliser cette adresse » ; avant ce clic, il ne lui envoie ni clé ni texte, et l'application de bureau ne la déclare pas à sa partie native. Saisir une adresse vaut confirmation sur l'appareil.
 - Une adresse invalide, ou qui contient un identifiant, un mot de passe ou des paramètres, reste sur l'appareil.
 

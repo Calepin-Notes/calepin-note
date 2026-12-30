@@ -61,7 +61,7 @@ test.group('Account: assistant settings', (group) => {
     for (const invalid of [
       { provider: 'other', models: {} },
       { provider: 'openai', models: { openai: 'm'.repeat(201) } },
-      { provider: 'openai' },
+      { models: { openai: 42 } },
       { ...settings, customBaseUrl: 'h'.repeat(501) },
     ]) {
       const response = await client
@@ -73,6 +73,26 @@ test.group('Account: assistant settings', (group) => {
 
     await user.refresh()
     assert.isNull(user.assistantSettings)
+  })
+
+  test('changes only the fields given, the models one by one', async ({ client, assert }) => {
+    const user = await UserFactory.merge({ assistantSettings: settings }).create()
+
+    await client
+      .patch('/api/account')
+      .loginAs(user)
+      .json({ assistantSettings: { models: { groq: 'llama' } } })
+    await client
+      .patch('/api/account')
+      .loginAs(user)
+      .json({ assistantSettings: { provider: 'groq' } })
+
+    await user.refresh()
+    assert.deepEqual(user.assistantSettings as object, {
+      ...settings,
+      provider: 'groq',
+      models: { ...settings.models, groq: 'llama' },
+    })
   })
 
   test("leaves the other accounts' settings alone", async ({ client, assert }) => {

@@ -63,7 +63,7 @@
       "model": "Model",
       "modelHint": "Identifier of the model, as your provider names it.",
       "baseUrl": "API address",
-      "baseUrlHint": "Any service in the OpenAI format. Address up to /v1, for example https://api.example.com/v1.",
+      "baseUrlHint": "Any service in the OpenAI format. Address up to /v1, for example https://api.example.com/v1. It is saved on your account: never put a key in it.",
       "confirmAddress": {
         "body": "The address below was set on another device. Until you confirm it, this device sends it nothing: neither your key nor your notes. Confirm it only if you recognize it.",
         "action": "Use this address"

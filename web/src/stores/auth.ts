@@ -1,6 +1,6 @@
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
-import { isLocale } from '@calepin/shared'
+import { isLocale, mergeAssistantSettings } from '@calepin/shared'
 import type {
   AssistantAccountSettings,
   AuthUser,
@@ -11,6 +11,7 @@ import type {
   UpdateAccountInput,
 } from '@calepin/shared'
 import { authApi } from '@/api/auth'
+import { missingFromAccount } from '@/helpers/assistant_settings'
 import { accountApi } from '@/api/account'
 import { accountDeletionApi } from '@/api/account_deletion'
 import { pendingDeletionPurgeAt } from '@/helpers/account_deletion'
@@ -208,24 +209,37 @@ export const useAuthStore = defineStore('auth', () => {
   let delayedRecording: ReturnType<typeof setTimeout> | undefined
   onScopeDispose(() => clearTimeout(delayedRecording))
 
-  /** The provider and the models of the AI assistant (SPEC §9), typed one letter at a time. */
-  function updateAssistantSettings(assistantSettings: AssistantAccountSettings): void {
-    updatePreferences({ assistantSettings }, assistantSettingsDelayMs)
+  /**
+   * Changes the settings of the AI assistant the account keeps (SPEC §9),
+   * typed one letter at a time. Only the fields changed are sent, with those
+   * still waiting: what another device changed meanwhile stays.
+   */
+  function updateAssistantSettings(
+    change: AssistantAccountSettings,
+    delayMs = assistantSettingsDelayMs
+  ): void {
+    const id = user.value?.id
+    if (!id) return
+    const waiting = readPendingAccountUpdate(localStorage, id).assistantSettings
+    updatePreferences({ assistantSettings: mergeAssistantSettings(waiting, change) }, delayMs)
   }
 
   /**
-   * Gives the account the settings this device had before they followed it
-   * (issue #134), unless another device already did: the server is asked
-   * first, as the profile shown may be an older one. Best effort: tried
-   * again the next time the app opens.
+   * Gives the account of `userId` what its device chose before the settings
+   * followed the account (issue #134), leaving what the account already has:
+   * the server is asked first, as the profile shown may be an older one.
+   * Best effort: tried again the next time the app opens.
    */
-  async function offerAssistantSettings(assistantSettings: AssistantAccountSettings): Promise<void> {
+  async function offerAssistantSettings(userId: string, own: AssistantAccountSettings): Promise<void> {
     await sessionCheck
-    const id = user.value?.id
-    if (!id || user.value?.assistantSettings) return
+    if (user.value?.id !== userId) return
     const profile = await authApi.me().catch(() => null)
-    if (profile?.id !== id || user.value?.id !== id || user.value.assistantSettings) return
-    if (profile.assistantSettings === null) updatePreferences({ assistantSettings })
+    // Another account signed in meanwhile, or a server without these settings.
+    if (profile?.id !== userId || user.value?.id !== userId) return
+    if (profile.assistantSettings === undefined) return
+    const known = mergeAssistantSettings(profile.assistantSettings, user.value.assistantSettings ?? {})
+    const missing = missingFromAccount(known, own)
+    if (missing) updateAssistantSettings(missing, 0)
   }
 
   let recording: Promise<void> | null = null
@@ -339,7 +353,9 @@ export const useAuthStore = defineStore('auth', () => {
   function adoptAccount(shown: AuthUser, profile: AuthUser): void {
     // What this device still has to send wins; it then reaches the others.
     const pending = readPendingAccountUpdate(localStorage, shown.id)
-    const assistantSettings = pending.assistantSettings ?? profile.assistantSettings
+    const assistantSettings = pending.assistantSettings
+      ? mergeAssistantSettings(profile.assistantSettings, pending.assistantSettings)
+      : profile.assistantSettings
     user.value = { ...shown, mcpEnabled: profile.mcpEnabled, assistantSettings }
     if (!pending.theme) {
       adoptTheme(profile.theme ?? defaultThemeFamily)

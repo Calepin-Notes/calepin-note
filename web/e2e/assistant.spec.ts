@@ -239,7 +239,7 @@ test('a custom address changed on another device is called only once confirmed',
   await openSettings(page)
   await section(page).getByRole('checkbox', { name: 'Turn on the AI assistant' }).check()
   const typedElsewhere = recorded(page)
-  await section(page).getByLabel('API address').fill('https://new.example.test/v1')
+  await section(page).getByLabel('API address').fill('https://llm.example.test/v2')
   expect((await typedElsewhere).ok()).toBe(true)
 
   const outside: string[] = []
@@ -251,7 +251,7 @@ test('a custom address changed on another device is called only once confirmed',
   })
   await second.reload()
   const notice = second.getByTestId('assistant-confirm-address')
-  await expect(notice).toContainText('https://new.example.test/v1')
+  await expect(notice).toContainText('https://llm.example.test/v2')
   await second.getByRole('link', { name: 'Back to notes' }).click()
   await createNote(second, 'Assistant address', 'some text')
   await selectAll(second)
@@ -271,7 +271,7 @@ test('a custom address changed on another device is called only once confirmed',
   await prompt(second).getByLabel('Describe the change').fill('Rewrite.')
   await prompt(second).getByRole('button', { name: 'Propose' }).click()
   await expect(ghost(second)).toHaveText('Confirmed')
-  expect(new Set(outside)).toEqual(new Set(['https://new.example.test/v1/chat/completions']))
+  expect(new Set(outside)).toEqual(new Set(['https://llm.example.test/v2/chat/completions']))
   await context.close()
 })
 

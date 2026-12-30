@@ -33,12 +33,14 @@ const assistantModel = () => nulFreeString().maxLength(assistantModelMaxLength).
  * never reaches the database.
  */
 const assistantSettingsSchema = vine.object({
-  provider: vine.enum(assistantProviders),
-  models: vine.object(
-    Object.fromEntries(
-      assistantProviders.map((provider) => [provider, assistantModel()])
-    ) as Record<AssistantProvider, ReturnType<typeof assistantModel>>
-  ),
+  provider: vine.enum(assistantProviders).optional(),
+  models: vine
+    .object(
+      Object.fromEntries(
+        assistantProviders.map((provider) => [provider, assistantModel()])
+      ) as Record<AssistantProvider, ReturnType<typeof assistantModel>>
+    )
+    .optional(),
   customBaseUrl: nulFreeString().maxLength(assistantBaseUrlMaxLength).optional(),
 })
 

@@ -15,7 +15,7 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 - Reprise des prompts d'avant la synchronisation : au démarrage, avant le premier cycle, le client range dans Dexie et dans la file ceux de `localStorage`, avec leur identifiant, puis efface l'entrée. Un identifiant déjà connu (même supprimé) ou un contenu identique est ignoré : la reprise peut être rejouée.
 - Deux appareils qui apportent le même prompt chacun de leur côté : après un tirage, les prompts de même nom et de même consigne sont réduits au plus petit `id`, comme chaque appareil le ferait.
 
-Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont pas une entité : ils sont sur le compte (`users.assistant_settings`, `PATCH /api/account`), enregistrés comme le thème, avec le signal `account_changed`. Ni la clé ni l'interrupteur général ne quittent l'appareil. Une adresse personnalisée changée sur un autre appareil n'est appelée qu'une fois confirmée sur celui-ci.
+Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont pas une entité : ils sont sur le compte (`users.assistant_settings`, `PATCH /api/account`), avec le signal `account_changed`. Contrairement au thème, seuls les champs changés sont envoyés (un modèle à la fois) et le serveur les fusionne, la ligne du compte verrouillée : un changement fait hors ligne n'écrase pas les autres champs changés ailleurs ; sur un même champ, la dernière écriture gagne. Ni la clé ni l'interrupteur général ne quittent l'appareil. Une adresse personnalisée changée sur un autre appareil n'est appelée qu'une fois confirmée sur celui-ci.
 
 ## Serveur
 

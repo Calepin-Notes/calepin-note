@@ -3,8 +3,9 @@ import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 import hash from '@adonisjs/core/services/hash'
 import limiter from '@adonisjs/limiter/services/main'
-import type User from '#models/user'
-import { latestAppVersion, type UpdateAccountInput } from '@calepin/shared'
+import db from '@adonisjs/lucid/services/db'
+import User from '#models/user'
+import { latestAppVersion, mergeAssistantSettings, type UpdateAccountInput } from '@calepin/shared'
 import RealtimeService from '#services/realtime_service'
 import EmailChangeService from '#services/email_change_service'
 import UserSessions from '#services/user_sessions'
@@ -49,12 +50,8 @@ export default class AccountService {
 
     const newTheme = input.theme !== undefined && input.theme !== user.theme
     const newMcpAccess = input.mcpEnabled !== undefined && input.mcpEnabled !== user.mcpEnabled
-    const newAssistant =
-      input.assistantSettings !== undefined &&
-      !isDeepStrictEqual(input.assistantSettings, user.assistantSettings)
-    this.applyPreferences(user, input)
     if (input.password !== undefined) user.password = input.password
-    await user.save()
+    const newAssistant = await this.save(user, input)
     if (newTheme || newMcpAccess || newAssistant) {
       this.realtime.notify(user.id, { type: 'account_changed', ...(origin && { origin }) })
     }
@@ -64,12 +61,37 @@ export default class AccountService {
     return user
   }
 
+  /**
+   * Records the changes. Those of the assistant's settings are merged field
+   * by field into the stored ones, the account locked: two devices changing
+   * different fields at once both keep theirs. Returns whether they changed.
+   */
+  private async save(user: User, input: UpdateAccountInput): Promise<boolean> {
+    this.applyPreferences(user, input)
+    const change = input.assistantSettings
+    if (change === undefined) {
+      await user.save()
+      return false
+    }
+    return db.transaction(async (trx) => {
+      const stored = await User.query({ client: trx })
+        .where('id', user.id)
+        .forUpdate()
+        .firstOrFail()
+      const merged = mergeAssistantSettings(stored.assistantSettings, change)
+      const changed = !isDeepStrictEqual(merged, stored.assistantSettings)
+      // Through the row just read: `user` may hold older settings, and save nothing.
+      await stored.merge({ assistantSettings: merged }).save()
+      await user.merge({ assistantSettings: merged }).useTransaction(trx).save()
+      return changed
+    })
+  }
+
   private applyPreferences(user: User, input: UpdateAccountInput): void {
     if (input.timeZone !== undefined) user.timeZone = input.timeZone
     if (input.theme !== undefined) user.theme = input.theme
     if (input.locale !== undefined) user.locale = input.locale
     if (input.mcpEnabled !== undefined) user.mcpEnabled = input.mcpEnabled
-    if (input.assistantSettings !== undefined) user.assistantSettings = input.assistantSettings
     if (input.themeStepSeen) user.themeStepSeenAt ??= DateTime.now()
     if (input.onboardingCompleted) user.onboardingCompletedAt ??= DateTime.now()
     if (input.lastSeenVersion !== undefined) {
