@@ -113,3 +113,26 @@ test('a block that a busy device left without colors gets them a moment later', 
   await expect(panel.locator('.syntax-keyword').first()).toBeVisible()
   await expect(panel.locator('.code-block .line')).toHaveText(['export class Note {}'])
 })
+
+test('a huge line in a block stays plain without holding the page, the other lines have their colors', async ({
+  page,
+}) => {
+  await signUp(page, 'code-long-line')
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  const panel = page.getByTestId('note-panel')
+  await panel.getByRole('textbox', { name: 'Title' }).fill('Long')
+  await panel.getByRole('textbox', { name: 'Content' }).click()
+  await page.keyboard.insertText(`\`\`\`markdown\n# Title\n**bold** ${'*a _b '.repeat(3_000)}\n# End\n\`\`\`\n`)
+  await expect(panel).toHaveAttribute('data-saved', 'true')
+
+  await page.keyboard.press('ControlOrMeta+p')
+  const lines = panel.locator('.code-block .line')
+  await expect(lines).toHaveCount(3)
+  await expect(lines.nth(2).locator('[class^="syntax-"]').first()).toBeVisible()
+  await expect(lines.nth(1).locator('[class^="syntax-"]')).toHaveCount(0)
+
+  await page.reload()
+  await page.getByTestId('note-list').getByRole('button', { name: 'Long' }).click()
+  await expect(lines.nth(0).locator('[class^="syntax-"]').first()).toBeVisible()
+  await expect(lines.nth(1)).toContainText('**bold** *a _b *a _b')
+})

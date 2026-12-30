@@ -13,9 +13,15 @@ const cache = new BoundedCache(2_000_000, 500)
 /** Longer blocks stay plain: highlighting them on every pause would lag. */
 const maxCodeLength = 20_000
 /**
+ * Longer lines stay plain, the others of their block have their colors.
+ * Some grammars take a time that grows with the square of the line, and the
+ * time limit below does not stop them (Markdown: seconds on 20,000 characters).
+ */
+const maxLineLength = 1_000
+/**
  * Shiki stops coloring a line after this time (ms) and says nothing about
  * it: the rest of the line has no colors. Without it, a long line would hold
- * the page longer. Some grammars go well past it all the same (Markdown).
+ * the page longer.
  */
 const lineTimeLimit = 500
 /** Time (ms) a block may take, all its tries together, before it is left as it is. */
@@ -91,6 +97,7 @@ async function highlightOne(
   const lines = instance.codeToTokensBase(withoutFinalNewline(code), {
     lang,
     theme: codeTheme,
+    tokenizeMaxLineLength: maxLineLength,
     tokenizeTimeLimit: lineTimeLimit,
   })
   recordTime(key, Date.now() - start)
