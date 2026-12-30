@@ -217,12 +217,11 @@ test('an installation takes the language chosen in the app, offline too, and sta
   await visitor.close()
   const { context, page } = await openControlledApp(browser, reader)
   const client = await context.newCDPSession(page)
-  /** The manifest and the identity Chromium would install the app with. */
+  /** What Chromium reads to install the app; `id`, `start_url` and `scope` make its identity. */
   const installed = async () => {
     const { url, data, errors } = await client.send('Page.getAppManifest')
-    const { appId } = await client.send('Page.getAppId')
-    const { lang, description } = JSON.parse(data ?? '{}') as Record<string, string>
-    return { path: new URL(url).pathname, lang, description, errors, appId }
+    const { lang, description, id, start_url, scope } = JSON.parse(data ?? '{}') as Record<string, string>
+    return { path: new URL(url).pathname, lang, description, errors, identity: { id, start_url, scope } }
   }
   const english = await installed()
   expect(english).toMatchObject({ path: '/manifest.webmanifest', lang: 'en', description: brand.tagline.en })
@@ -239,8 +238,8 @@ test('an installation takes the language chosen in the app, offline too, and sta
     lang: 'fr',
     description: brand.tagline.fr,
     errors: [],
-    appId: english.appId,
+    identity: english.identity,
   })
-  expect(new URL(english.appId ?? '').pathname).toBe('/')
+  expect(english.identity.id).toBe('/')
   await context.close()
 })
