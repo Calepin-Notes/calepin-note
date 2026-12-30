@@ -6,6 +6,7 @@ import {
   formatChord,
   isApplePlatform,
   isMacComputer,
+  spokenKeys,
 } from './key_display'
 
 test('detects Apple platforms from client hints or the user agent', () => {
@@ -67,4 +68,17 @@ test('writes a binding for aria-keyshortcuts, in the names of the platform', () 
 test('leaves out of aria-keyshortcuts what it cannot tell', () => {
   expect(ariaKeyShortcuts('g n', false)).toBeUndefined()
   expect(ariaKeyShortcuts(undefined, false)).toBeUndefined()
+})
+
+test('names the modifiers of the platform, chord by chord', () => {
+  expect(spokenKeys('mod+shift+d', false)).toEqual([[{ name: 'control' }, { name: 'shift' }, { text: 'D' }]])
+  expect(spokenKeys('mod+alt+d', true)).toEqual([[{ name: 'command' }, { name: 'option' }, { text: 'D' }]])
+  expect(spokenKeys('g n', false)).toEqual([[{ text: 'G' }], [{ text: 'N' }]])
+})
+
+test('names the keys a screen reader would skip', () => {
+  expect(spokenKeys('mod+space', false)).toEqual([[{ name: 'control' }, { name: 'space' }]])
+  expect(spokenKeys('alt+arrowup', false)).toEqual([[{ name: 'alt' }, { name: 'arrowup' }]])
+  expect(spokenKeys('?', false)).toEqual([[{ name: 'question' }]])
+  expect(spokenKeys('f5', false)).toEqual([[{ text: 'F5' }]])
 })

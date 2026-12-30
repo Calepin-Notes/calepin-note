@@ -5,7 +5,7 @@ import { notebookOptions } from '@/helpers/notebook_tree'
 import { useNotebooksStore } from '@/stores/notebooks'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseDialog from '@/components/base/BaseDialog.vue'
-import BaseSelect from '@/components/base/BaseSelect.vue'
+import BaseSearchSelect from '@/components/base/BaseSearchSelect.vue'
 import BaseTextField from '@/components/base/BaseTextField.vue'
 import { fieldLimits } from '@/helpers/field_limits'
 import NotebookIconPicker from './NotebookIconPicker.vue'
@@ -67,7 +67,7 @@ async function save() {
       :maxlength="fieldLimits.notebookName"
       required
     />
-    <BaseSelect v-model="parent" :label="t('notes.notebook.parent')" :options="parentChoices" />
+    <BaseSearchSelect v-model="parent" :label="t('notes.notebook.parent')" :options="parentChoices" />
     <NotebookIconPicker v-model="icon" />
     <template #actions>
       <BaseButton variant="secondary" @click="open = false">{{ t('notes.confirm.cancel') }}</BaseButton>

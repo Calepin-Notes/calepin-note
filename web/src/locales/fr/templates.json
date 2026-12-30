@@ -2,7 +2,8 @@
   "templates": {
     "settings": {
       "title": "Modèles",
-      "description": "Démarrez une note à partir d'une structure toute prête : Ctrl/Cmd+T, ou le bouton d'une note vide.",
+      "description": "Démarrez une note à partir d'une structure toute prête : {keys}, ou le bouton d'une note vide.",
+      "descriptionNoKeys": "Démarrez une note à partir d'une structure toute prête, avec le bouton d'une note vide.",
       "empty": "Aucun modèle pour l'instant.",
       "add": "Nouveau modèle",
       "edit": "Modifier",
@@ -92,7 +93,8 @@
       "addedNotice": "« {title} » a été ajouté à vos modèles.",
       "close": "Fermer",
       "showInPicker": "Proposer la galerie en créant une note",
-      "showInPickerHint": "Dans le sélecteur de modèles (Ctrl/Cmd+T) et le menu de « Nouvelle note ». La galerie reste toujours ici.",
+      "showInPickerHint": "Dans le sélecteur de modèles ({keys}) et le menu de « Nouvelle note ». La galerie reste toujours ici.",
+      "showInPickerHintNoKeys": "Dans le sélecteur de modèles et le menu de « Nouvelle note ». La galerie reste toujours ici.",
       "addFailed": "Le modèle n'a pas pu être ajouté. Réessayez."
     },
     "newNoteMenu": {

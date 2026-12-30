@@ -25,11 +25,14 @@ function nameInput(wrapper: ReturnType<typeof mountDialog>) {
   return wrapper.get<HTMLInputElement>('input[type="text"]')
 }
 
-function parentLabels(wrapper: ReturnType<typeof mountDialog>) {
-  return wrapper
-    .get('select')
-    .findAll('option')
-    .map((option) => option.text())
+/** The field showing the parent notebook; opens its list. */
+function parentButton(wrapper: ReturnType<typeof mountDialog>) {
+  return wrapper.get('button[aria-haspopup="listbox"]')
+}
+
+async function parentLabels(wrapper: ReturnType<typeof mountDialog>) {
+  await parentButton(wrapper).trigger('click')
+  return wrapper.findAll('[role="option"]').map((option) => option.text())
 }
 
 test('creates a top-level notebook', async () => {
@@ -52,7 +55,7 @@ test('creates a top-level notebook', async () => {
 test('creates a notebook under the given parent', async () => {
   const notebooks = useNotebooksStore()
   const wrapper = mountDialog({ notebookId: null, parentId: workId })
-  expect(wrapper.get<HTMLSelectElement>('select').element.value).toBe(workId)
+  expect(parentButton(wrapper).text()).toBe('Work')
 
   await nameInput(wrapper).setValue('Projects')
   await buttonByText(wrapper, 'Create').trigger('click')
@@ -82,23 +85,40 @@ test('renames an existing notebook', async () => {
   expect(wrapper.emitted('saved')).toEqual([[workId]])
 })
 
-test('leaves the edited notebook and its subnotebooks out of the parent options', () => {
+test('leaves the edited notebook and its subnotebooks out of the parent options', async () => {
   const wrapper = mountDialog({ notebookId: workId })
 
-  expect(parentLabels(wrapper)).toEqual(['Top level', 'Inbox'])
+  expect(await parentLabels(wrapper)).toEqual(['Top level', 'Inbox'])
 })
 
-test('lists every notebook as a parent when creating', () => {
+test('lists every notebook as a parent when creating', async () => {
   const wrapper = mountDialog({ notebookId: null })
 
-  expect(parentLabels(wrapper)).toEqual(['Top level', 'Inbox', 'Work', 'Work / Sub'])
+  expect(await parentLabels(wrapper)).toEqual(['Top level', 'Inbox', 'Work', 'Work / Sub'])
+})
+
+test('finds the parent by typing part of its name', async () => {
+  const notebooks = useNotebooksStore()
+  const wrapper = mountDialog({ notebookId: null })
+  await nameInput(wrapper).setValue('Projects')
+
+  await parentButton(wrapper).trigger('click')
+  await wrapper.get('input[role="combobox"]').setValue('sub')
+  await wrapper.get('input[role="combobox"]').trigger('keydown', { key: 'Enter' })
+
+  expect(parentButton(wrapper).text()).toBe('Work / Sub')
+  expect(wrapper.emitted('saved')).toBeUndefined()
+  await buttonByText(wrapper, 'Create').trigger('click')
+  await eventually(() => expect(notebooks.all.find((n) => n.name === 'Projects')?.parent_id).toBe(subId))
 })
 
 test('moves a notebook under another parent', async () => {
   const notebooks = useNotebooksStore()
   const wrapper = mountDialog({ notebookId: subId })
 
-  await wrapper.get('select').setValue(inboxId)
+  await parentButton(wrapper).trigger('click')
+  await wrapper.get('input[role="combobox"]').setValue('inbox')
+  await wrapper.get('input[role="combobox"]').trigger('keydown', { key: 'Enter' })
   await buttonByText(wrapper, 'Save').trigger('click')
 
   await eventually(() => expect(notebooks.byId.get(subId)?.parent_id).toBe(inboxId))
