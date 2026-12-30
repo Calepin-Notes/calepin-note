@@ -59,10 +59,7 @@ test.group('helpers / sync_pull', () => {
       ...always,
       'attachments',
     ])
-    assert.deepEqual(entitiesToPull({ ...none, includeShares: true }), [
-      ...always,
-      'shared_notes',
-    ])
+    assert.deepEqual(entitiesToPull({ ...none, includeShares: true }), [...always, 'shared_notes'])
     assert.deepEqual(
       entitiesToPull({
         includeActivity: true,
