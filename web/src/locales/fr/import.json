@@ -4,6 +4,10 @@
     "description": "Importez des fichiers Markdown ou HTML. Les sous-dossiers deviennent des carnets imbriqués. Tout se fait sur cet appareil, même hors ligne.",
     "files": "Choisir des fichiers",
     "folder": "Choisir un dossier",
+    "drop": {
+      "hint": "Ou déposez ici des fichiers, des dossiers ou une archive .zip.",
+      "over": "Déposez pour importer."
+    },
     "formats": "Fichiers .md et .html, ou archive .zip (par exemple un « Exporter tout »).",
     "imagesNote": "Les images rangées avec les notes (même dossier ou même archive) et les images intégrées deviennent des pièces jointes. Une image introuvable ou refusée laisse un marqueur à sa place dans la note.",
     "target": {

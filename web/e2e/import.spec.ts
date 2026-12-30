@@ -2,7 +2,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { expect, test, type Download, type Page } from '@playwright/test'
+import { expect, test, type Download, type Locator, type Page } from '@playwright/test'
 import { strFromU8, strToU8, unzipSync, zipSync } from 'fflate'
 import { attachmentStatus, expectImageShown, pastePng, pngBuffer } from './image'
 import { signIn, signUp } from './session'
@@ -163,6 +163,55 @@ async function folderWithPieImage(): Promise<{ folder: string; remove: () => Pro
   await writeFile(join(assets, 'image-1.png'), pngBuffer)
   return { folder, remove: () => rm(root, { recursive: true, force: true }) }
 }
+
+/** Drops real files or folders of the disk, read by the browser as entries (Chromium only). */
+async function dropOnDisk(page: Page, target: Locator, files: string[]): Promise<void> {
+  await target.scrollIntoViewIfNeeded()
+  const box = await target.boundingBox()
+  if (!box) throw new Error('Nothing to drop on')
+  const client = await page.context().newCDPSession(page)
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+  const data = { items: [], files, dragOperationsMask: 1 }
+  for (const type of ['dragEnter', 'dragOver', 'drop'] as const) {
+    await client.send('Input.dispatchDragEvent', { type, ...point, data })
+  }
+  await client.detach()
+}
+
+test('drop a folder on the import: read like a picked one, kept after a reload', async ({ page }) => {
+  const target = `Dropped ${unique()}`
+  await createNotebook(page, target)
+  await openImport(page, target)
+
+  await dropOnDisk(page, page.getByTestId('import-drop-zone'), [fixtures])
+
+  await expect(page.getByTestId('import-report-notes')).toHaveText('3 notes imported')
+  await expect(page.getByTestId('import-report-notebooks')).toHaveText('3 notebooks created')
+  await expect(page.getByTestId('import-report-images')).toHaveText('1 image imported')
+  await page.getByTestId('import-report-skipped').click()
+  await expect(report(page)).toContainText('import/budget.pdf: unsupported format')
+
+  await backToNotes(page)
+  await expectPushed(page)
+  await page.reload()
+  await expand(page, target)
+  await expand(page, 'Travail')
+  await notebookRow(page, 'Projets').click()
+  await expect(page.getByTestId('note-list').getByRole('button', { name: 'Feuille de route' })).toBeVisible()
+})
+
+test('files dropped beside the import zone do not replace the app', async ({ page }) => {
+  await openSettingsTab(page, 'Notes')
+  const address = page.url()
+
+  await dropOnDisk(page, page.getByRole('heading', { name: 'Import', exact: true }), [
+    join(fixtures, 'loose.md'),
+  ])
+
+  await expect(page.getByTestId('import-drop-zone')).toBeVisible()
+  expect(page.url()).toBe(address)
+  await expect(report(page)).toBeHidden()
+})
 
 test('re-attach images to notes already imported, from the folder picked again', async ({ page }) => {
   const target = `Reattach ${unique()}`

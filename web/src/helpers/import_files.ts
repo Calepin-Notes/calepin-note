@@ -98,6 +98,17 @@ export interface SkippedFile {
   reason: SkipReason
 }
 
+/** A file dropped on the app, with its path below what was dropped. */
+export interface DroppedFile {
+  file: File
+  path: string
+  /** Whether the first folder of the path is left out of the notebooks (`folderNames`). */
+  stripRoot: boolean
+}
+
+/** What an import is given: picked files, or dropped ones with those that could not be read. */
+export type ImportInput = File | DroppedFile | SkippedFile
+
 /**
  * What the import does with a file: reads it (its kind), leaves it out
  * silently (`ignored`), or reports why it was skipped. An image is never a

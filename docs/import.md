@@ -7,8 +7,10 @@ Importer des notes depuis des fichiers, un dossier ou une archive ZIP (SPEC §8.
 Dans **Réglages › Import** :
 
 1. « Importer dans » : la racine (par défaut) ou un carnet existant.
-2. « Choisir un dossier » pour un dossier entier, ou « Choisir des fichiers » pour un ou plusieurs fichiers `.md`, `.markdown`, `.html`, `.htm` ou `.zip`.
+2. « Choisir un dossier » pour un dossier entier, ou « Choisir des fichiers » pour un ou plusieurs fichiers `.md`, `.markdown`, `.html`, `.htm` ou `.zip`. Sur un ordinateur, on peut aussi déposer fichiers, dossiers et archives dans le cadre en pointillés autour de ces boutons.
 3. Un compteur suit la progression (fichiers lus, images importées), puis un rapport liste ce qui a été créé et ce qui a été laissé de côté.
+
+Un dépôt suit les mêmes règles, les mêmes limites et donne le même rapport que les boutons ; les dossiers sont lus jusqu'au dernier sous-dossier, sauf les dossiers cachés. Un dossier déposé **seul** se comporte comme un dossier choisi : son nom ne crée pas de carnet. Déposé avec d'autres éléments, il devient un carnet, pour ne pas mélanger leurs contenus.
 
 Le bouton « Choisir un dossier » n'apparaît que si le navigateur sait choisir un dossier. Sur un téléphone, compressez le dossier en `.zip` et utilisez « Choisir des fichiers ».
 
@@ -86,7 +88,6 @@ Dans l'ordre : celles écrites dans le fichier, sinon la date de modification du
 - **Images** : le quota de 50 Mo est vérifié sur l'appareil ; si le serveur refuse malgré tout un fichier (autre appareil en train d'envoyer), l'indicateur de synchronisation le signale comme pour une image collée. Une image attend que sa note soit envoyée, aussi longtemps qu'il le faut.
 - **Réimport** : chaque fichier crée toujours une nouvelle note. Importer deux fois le même dossier duplique les notes (carnets et étiquettes sont, eux, fusionnés par nom). Aucune note existante n'est modifiée ni écrasée.
 - **Tailles** : un fichier de note de plus de 20 Mo est ignoré ; une archive est acceptée jusqu'à 500 Mo et n'est pas décompressée au-delà de 500 Mo (ses notes sont lues par groupes, jamais toutes en mémoire) ; une note de plus de 5 000 000 de caractères est coupée. Chaque cas est signalé dans le rapport.
-- **Glisser-déposer** d'un dossier : pas encore (issue #77).
 - **Très gros imports** (plusieurs milliers de notes) : la lecture se fait par lots de 200 fichiers sur le fil principal, et la synchronisation qui suit envoie beaucoup de lots (issue #78).
 
 ## Le rapport
@@ -121,6 +122,7 @@ Si l'import s'arrête en cours de route, les lots déjà écrits sont conservés
 | Rapport et découpage en lots | `web/src/helpers/import_report.ts` |
 | Lecture HTML et conversion en Markdown | `web/src/import/html_note.ts`, `web/src/import/html_to_markdown.ts` |
 | Archives ZIP | `web/src/import/unzip.ts` |
+| Fichiers et dossiers déposés | `web/src/import/dropped_files.ts`, `web/src/composables/useImportDrop.ts`, `web/src/helpers/file_drag.ts` |
 | Collecte des fichiers et lecture d'un fichier | `web/src/import/importer.ts` |
 | État, écriture par transaction | `web/src/stores/imports.ts` |
 | Orchestration | `web/src/composables/useImport.ts`, `web/src/composables/useImportImages.ts` (images d'une note) |
