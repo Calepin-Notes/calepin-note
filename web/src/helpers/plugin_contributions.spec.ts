@@ -41,6 +41,10 @@ test('refuses an empty label', () => {
   expect(() => checkLabel(undefined, 'label')).toThrow(TypeError)
 })
 
+test('refuses the key of the editor toolbars, which the user could not choose either', () => {
+  expect(() => checkBindings(['alt+f10 x'], 'command')).toThrow('alt+f10 x')
+})
+
 test('normalizes bindings and refuses one the app cannot read', () => {
   expect(checkBindings(['Mod+Shift+K', 'g  d'], 'command')).toEqual(['mod+shift+k', 'g d'])
   expect(checkBindings(undefined, 'command')).toEqual([])
