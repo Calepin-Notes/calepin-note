@@ -4,6 +4,7 @@ import { imageMarkerNames } from '@/helpers/import_images'
 import type { ImportedNote } from '@/helpers/import_note'
 import { findImportedNotes, findMovedNote } from '@/helpers/import_plan'
 import { batches, importBatchSize } from '@/helpers/import_report'
+import { createPacer } from '@/helpers/pacer'
 import { collectSources, parseSource, type ImportSource } from '@/import/importer'
 import { useImportsStore } from '@/stores/imports'
 import { useLibraryStore } from '@/stores/library'
@@ -24,7 +25,14 @@ export function useImport() {
   const library = useLibraryStore()
   const { attachNoteImages } = useImportImages()
 
+  /**
+   * Reading stays on the main thread: only HTML is slow to convert, and that
+   * needs the DOM (issue #78). Pauses keep the app responsive meanwhile.
+   */
+  const pace = createPacer()
+
   async function readOrSkip(source: ImportSource, now: string): Promise<ImportedNote | SkippedFile> {
+    await pace()
     try {
       return await parseSource(source, now)
     } catch {
