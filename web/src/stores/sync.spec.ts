@@ -173,9 +173,10 @@ test('waits for the first pull when the browser reports offline but the server a
 })
 
 test('says the initial sync is pending until the first pull is done', async () => {
-  const pull = Promise.withResolvers<undefined>()
+  let answer = () => {}
+  const answered = new Promise<void>((resolve) => (answer = resolve))
   vi.mocked(syncApi.pull).mockImplementation(async (since, limit) => {
-    await pull.promise
+    await answered
     return structuredClone(server.pull(since, limit))
   })
   const sync = useSyncStore()
@@ -183,7 +184,7 @@ test('says the initial sync is pending until the first pull is done', async () =
 
   await sync.start(TEST_USER_ID)
   expect(sync.initialSyncPending).toBe(true)
-  pull.resolve(undefined)
+  answer()
 
   await eventually(() => expect(sync.initialSyncPending).toBe(false))
 })

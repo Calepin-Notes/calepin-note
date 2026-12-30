@@ -13,9 +13,10 @@ test('a notebook created during the first sync of a device goes after those of t
   const first = await browser.newPage()
   const email = await signUp(first, 'notebook-first-sync')
   await first.close()
-  const answers = Promise.withResolvers<undefined>()
+  let answer = () => {}
+  const answered = new Promise<void>((resolve) => (answer = resolve))
   await page.route('**/api/sync/pull*', async (route) => {
-    await answers.promise
+    await answered
     await route.continue()
   })
   const tree = page.getByRole('tree', { name: 'Notebooks' })
@@ -31,7 +32,7 @@ test('a notebook created during the first sync of a device goes after those of t
     'Loading your notebooks. You can create this one right after.'
   )
   await expect(names).toHaveCount(0)
-  answers.resolve(undefined)
+  answer()
   await create.click()
 
   await expect(dialog).toBeHidden()

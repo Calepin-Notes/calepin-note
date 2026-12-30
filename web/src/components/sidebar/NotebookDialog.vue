@@ -77,7 +77,7 @@ async function save() {
     <BaseSearchSelect v-model="parent" :label="t('notes.notebook.parent')" :options="parentChoices" />
     <NotebookIconPicker v-model="icon" />
     <p role="status" class="text-sm text-ink-soft empty:hidden">
-      {{ waiting ? t('notes.notebook.waiting') : '' }}
+      <template v-if="waiting">{{ t('notes.notebook.waiting') }}</template>
     </p>
     <template #actions>
       <BaseButton variant="secondary" @click="open = false">{{ t('notes.confirm.cancel') }}</BaseButton>
