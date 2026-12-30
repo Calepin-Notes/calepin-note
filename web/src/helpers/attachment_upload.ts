@@ -21,6 +21,16 @@ export function classifyUploadError(error: unknown): UploadFailure {
   return 'failed'
 }
 
+/**
+ * True when the failure of one file is the failure of the whole queue: no
+ * network, no session, or too many requests (429: the limit is per user, the
+ * next files would be refused in turn). Otherwise the other files go on.
+ */
+export function stopsUploadPass(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return true
+  return error.isNetworkError || error.status === 429 || classifyUploadError(error) === 'halt'
+}
+
 /** Whole-file retries of a 422 (bytes damaged on the way) before it is given up. */
 export const maxChecksumRetries = 3
 

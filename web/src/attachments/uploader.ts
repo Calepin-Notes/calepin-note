@@ -7,8 +7,9 @@ import {
   classifyUploadError,
   maxChecksumRetries,
   maxMissingNoteAttempts,
-  type UploadFailure,
+  stopsUploadPass,
 } from '@/helpers/attachment_upload'
+import { requestedWait } from '@/helpers/sync_errors'
 import { backoffDelay } from '@/helpers/sync_timing'
 import { withExclusiveLock, type LockManagerLike } from '@/sync/lock'
 
@@ -26,13 +27,16 @@ export interface AttachmentUploaderOptions {
  * Sends the files kept in Dexie to the server, outside the sync mutation
  * queue (docs/sync-protocol.md, pièces jointes): every `pending` attachment
  * is `PUT` whole, then the queued deletions are `DELETE`d. A cut connection
- * stops the run; a server error or a missing note only puts that file on its
- * own exponential backoff (the others go on); the whole file is sent again.
+ * stops the run, and so does a 429, whose `Retry-After` nothing but the user
+ * cuts short; a server error or a missing note only puts that file on its own
+ * exponential backoff (the others go on); the whole file is sent again.
  * The queue is read from Dexie, so it survives a reload. One run at a time
  * across tabs (Web Locks).
  */
 export class AttachmentUploader {
   private failures = 0
+  /** No planned pass before this time (the server asked to wait). */
+  private heldUntil = 0
   private timer: ReturnType<typeof setTimeout> | null = null
   private running: Promise<void> | null = null
   private rerun = false
@@ -69,6 +73,7 @@ export class AttachmentUploader {
     this.coolTimers.forEach((timer) => clearTimeout(timer))
     this.coolTimers.clear()
     this.cooling.clear()
+    this.heldUntil = 0
     await this.running?.catch(() => undefined)
   }
 
@@ -79,7 +84,7 @@ export class AttachmentUploader {
 
   /**
    * The user asks for the refused files (`ids`) again: they go back to the
-   * queue, which runs at once, even while backing off.
+   * queue, which runs at once, even while backing off or held by a 429.
    */
   async retry(ids: readonly string[]): Promise<void> {
     await this.options.db.attachments
@@ -88,11 +93,14 @@ export class AttachmentUploader {
       .and((row) => row.upload_state === 'failed')
       .modify({ upload_state: 'pending' })
     this.failures = 0
+    this.heldUntil = 0
     this.schedule(0)
   }
 
-  private schedule(delay: number): void {
+  /** Replaces the planned pass by one in `requestedMs`, or at the end of the wait the server asked for. */
+  private schedule(requestedMs: number): void {
     if (this.stopped || this.halted) return
+    const delay = Math.max(requestedMs, this.heldUntil - Date.now())
     if (this.timer) clearTimeout(this.timer)
     this.timer = setTimeout(() => {
       this.timer = null
@@ -124,20 +132,22 @@ export class AttachmentUploader {
       if (!outcome.acquired) return this.schedule(backoffDelay(1))
       this.failures = 0
     } catch (error) {
-      this.handleFailure(classifyUploadError(error))
+      this.handleFailure(error)
     }
   }
 
-  private handleFailure(failure: UploadFailure): void {
-    if (failure === 'halt') {
+  private handleFailure(error: unknown): void {
+    if (classifyUploadError(error) === 'halt') {
       this.halted = true
       return
     }
     this.failures += 1
-    this.schedule(backoffDelay(this.failures))
+    const wait = requestedWait(error)
+    if (wait > 0) this.heldUntil = Date.now() + wait
+    this.schedule(wait || backoffDelay(this.failures))
   }
 
-  /** Throws only what stops the whole queue (network down, session lost); a file's own failure is handled per file. */
+  /** Throws only what stops the whole queue (network down, session lost, too many requests); a file's own failure is handled per file. */
   private async pass(): Promise<void> {
     await this.sendDeletions()
     const pending = await this.options.db.attachments.where('upload_state').equals('pending').toArray()
@@ -160,7 +170,7 @@ export class AttachmentUploader {
   /**
    * `DELETE`; a file already gone on the server counts as deleted, and a
    * refusal for good (400, 403, 409) is dropped so that it does not block the
-   * queue. Only the network or the session stop the pass.
+   * queue. Only the network, the server or the session stop the pass.
    */
   private async deleteRemote(id: string): Promise<void> {
     try {
@@ -207,11 +217,10 @@ export class AttachmentUploader {
   }
 
   private async onUploadError(attachment: LocalAttachment, error: unknown): Promise<void> {
-    const kind = classifyUploadError(error)
-    const isNetwork = error instanceof ApiError ? error.isNetworkError : !(error instanceof ApiError)
-    if (kind === 'halt' || (kind === 'retry' && isNetwork)) throw error
+    if (stopsUploadPass(error)) throw error
     const { id } = attachment
-    if (kind === 'failed' && !this.isChecksumRetry(id, error)) return this.setState(id, 'failed')
+    if (classifyUploadError(error) === 'failed' && !this.isChecksumRetry(id, error))
+      return this.setState(id, 'failed')
     const count = (this.attempts.get(id) ?? 0) + 1
     this.attempts.set(id, count)
     if (error instanceof ApiError && error.status === 404) return this.onNoteMissing(attachment, count)
@@ -237,13 +246,17 @@ export class AttachmentUploader {
     })
   }
 
-  /** Leaves this file out of the passes for a backoff; the others go on. */
+  /**
+   * Leaves this file out of the passes for a backoff; the others go on. When
+   * the whole queue is waiting by then, its next pass takes the file.
+   */
   private coolDown(id: string, count: number): void {
     this.cooling.add(id)
     const timer = setTimeout(() => {
       this.coolTimers.delete(timer)
       this.cooling.delete(id)
-      void this.run()
+      const isWaiting = this.failures > 0 || Date.now() < this.heldUntil
+      if (!isWaiting) void this.run()
     }, backoffDelay(count))
     this.coolTimers.add(timer)
   }
