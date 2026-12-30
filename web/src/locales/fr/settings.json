@@ -17,6 +17,10 @@
       "title": "Apparence",
       "description": "Le thème de couleurs suit votre compte sur tous vos appareils. Le mode clair ou sombre reste propre à cet appareil."
     },
+    "links": {
+      "title": "Liens",
+      "description": "Ce que l’éditeur et l’aperçu font des liens. Ces choix restent sur cet appareil."
+    },
     "storage": {
       "title": "Stockage et hors ligne",
       "description": "Vos notes sont enregistrées sur cet appareil et restent disponibles sans connexion.",

@@ -55,7 +55,7 @@ test('shows its title and a link per tab, without the desktop-only one on the we
 test.each<[SettingsTab, string[]]>([
   ['account', ['Account', 'Security', 'Sign out', 'Delete account']],
   ['appearance', ['Appearance']],
-  ['notes', ['Storage and offline', 'Import', 'Templates']],
+  ['notes', ['Storage and offline', 'Import', 'Links', 'Templates']],
   ['shortcuts', ['Keyboard shortcuts']],
   ['ai', ['AI assistant', 'AI agents', 'Project context for your agents']],
   ['about', ['Legal information']],

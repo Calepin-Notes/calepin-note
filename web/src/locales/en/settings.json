@@ -17,6 +17,10 @@
       "title": "Appearance",
       "description": "The color theme follows your account on all your devices. Light or dark is kept on this device."
     },
+    "links": {
+      "title": "Links",
+      "description": "What the editor and the preview do with links. These choices are kept on this device."
+    },
     "storage": {
       "title": "Storage and offline",
       "description": "Your notes are stored on this device and stay available without a connection.",

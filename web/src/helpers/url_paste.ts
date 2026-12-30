@@ -22,14 +22,13 @@ export function allowsTitleLookup(url: string): boolean {
 
 /**
  * The address of a paste made of one http(s) URL and nothing else (spaces
- * around it aside), whose title may be looked up; `null` for anything else,
- * an address too long to look up or one with a query string: that paste is
- * left as it is.
+ * around it aside); `null` for anything else or an address longer than the
+ * server accepts: that paste is left as it is.
  */
 export function pastedUrlOf(pasted: string): string | null {
   const url = pasted.trim()
   if (url.length > maxUrlTitleUrlLength || !singleWebUrl.test(url)) return null
-  return URL.canParse(url) && allowsTitleLookup(url) ? url : null
+  return URL.canParse(url) ? url : null
 }
 
 /**
@@ -53,7 +52,11 @@ export function linkLabelFromTitle(title: string | null | undefined): string | n
  * its parentheses could end the link early.
  */
 export function linkDestination(url: string): string {
-  if (!/[()<>]/.test(url)) return url
+  return /[()<>]/.test(url) ? inAngleBrackets(url) : url
+}
+
+/** `<` and `>` of the URL itself, encoded, cannot close the brackets. */
+function inAngleBrackets(url: string): string {
   return `<${url.replaceAll('<', '%3C').replaceAll('>', '%3E')}>`
 }
 
@@ -67,7 +70,7 @@ export interface LinkText {
 const writers: Record<LinkFormat, (link: LinkText) => string> = {
   titled: ({ url, label }) => (label ? `[${label}](${linkDestination(url)})` : url),
   bare: ({ url }) => url,
-  autolink: ({ url }) => `<${url}>`,
+  autolink: ({ url }) => inAngleBrackets(url),
 }
 
 /** Markdown of a pasted address in the given format. */
@@ -105,7 +108,9 @@ export function standsAloneOnLine(line: string): boolean {
 }
 
 const opensBeforeLink = /(?:^|[\s([«])$/u
-const closesAfterLink = /^(?:$|\s|[.,;:!?)\]"'»](?:\s|$))/u
+const closesAfterLink = /^[.,;:!?)\]"'»]*(?:\s|$)/u
+/** `[URL]: x` defines a reference: a title inside its brackets would break it. */
+const closesDefinition = /^[^\s\]]*\]:/u
 
 /**
  * Whether an address standing between `before` and `after` (the rest of its
@@ -116,10 +121,12 @@ const closesAfterLink = /^(?:$|\s|[.,;:!?)\]"'»](?:\s|$))/u
  *   nothing that makes it a link destination (`[text](`, a quote, `<`, as
  *   when pasting). Anything else is refused, `!` and `]` above all (an
  *   image, or a broken reference) and any character it may be glued to;
- * - after it: the end of the line, a space, or one closing
- *   `. , ; : ! ? ) ] " ' »` itself followed by a space or the end of the
- *   line. `?id=3`, `.html` or `](` go on with the address or with markup.
+ * - after it: the end of the line, a space, or closing characters
+ *   (`. , ; : ! ? ) ] " ' »`, one or several as in `(see URL).`) followed by
+ *   a space or the end of the line. `?id=3`, `.html` or `](` go on with the
+ *   address or with markup, and `]:` ends the label of a reference.
  */
 export function standsAsPastedUrl(before: string, after: string): boolean {
-  return !opensLinkDestination(before) && opensBeforeLink.test(before) && closesAfterLink.test(after)
+  const closes = closesAfterLink.test(after) && !closesDefinition.test(after)
+  return !opensLinkDestination(before) && opensBeforeLink.test(before) && closes
 }
