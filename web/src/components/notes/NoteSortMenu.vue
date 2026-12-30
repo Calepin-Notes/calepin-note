@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ArrowUpDown } from 'lucide-vue-next'
-import { sortModes, type SortMode } from '@/helpers/note_filters'
+import { sortModes, type ListSort } from '@/helpers/note_filters'
 import BaseMenu from '@/components/base/BaseMenu.vue'
 
 /**
@@ -11,18 +11,22 @@ import BaseMenu from '@/components/base/BaseMenu.vue'
  */
 interface Props {
   iconOnly?: boolean
+  /** A search looks for some text: its results can be sorted by relevance. */
+  relevance?: boolean
 }
 
-const props = withDefaults(defineProps<Props>(), { iconOnly: false })
-const mode = defineModel<SortMode>({ required: true })
+const props = withDefaults(defineProps<Props>(), { iconOnly: false, relevance: false })
+const mode = defineModel<ListSort>({ required: true })
 const { t } = useI18n()
 
 const modeLabel = computed(() => t(`notes.list.sortModes.${mode.value}`))
 /** Visible text of the button: none beside a lone icon, whose name tells it. */
 const shownMode = computed(() => (props.iconOnly ? '' : modeLabel.value))
 
+const modes = computed<ListSort[]>(() => (props.relevance ? ['relevance', ...sortModes] : [...sortModes]))
+
 const items = computed(() =>
-  sortModes.map((key) => ({
+  modes.value.map((key) => ({
     key,
     label: t(`notes.list.sortModes.${key}`),
     checked: key === mode.value,
@@ -30,7 +34,7 @@ const items = computed(() =>
 )
 
 function choose(key: string) {
-  const chosen = sortModes.find((candidate) => candidate === key)
+  const chosen = modes.value.find((candidate) => candidate === key)
   if (chosen) mode.value = chosen
 }
 </script>

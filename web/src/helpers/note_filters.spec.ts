@@ -84,3 +84,25 @@ test('allows new notes everywhere but in the trash and the conflicts', () => {
   expect(allowsNewNotes({ kind: 'trash' })).toBe(false)
   expect(allowsNewNotes({ kind: 'conflicts' })).toBe(false)
 })
+
+test('sorts by score under the pinned notes, ties in the chosen order', () => {
+  const listed = [
+    note('pinned', { title: 'Z', pinned: true }),
+    note('low', { title: 'A' }),
+    note('tie-b', { title: 'B' }),
+    note('tie-a', { title: 'Aa' }),
+  ]
+  const scores = new Map([
+    ['pinned', 1],
+    ['low', 1],
+    ['tie-b', 5],
+    ['tie-a', 5],
+  ])
+
+  expect(sortNotes(listed, 'title', scores).map((item) => item.id)).toEqual([
+    'pinned',
+    'tie-a',
+    'tie-b',
+    'low',
+  ])
+})

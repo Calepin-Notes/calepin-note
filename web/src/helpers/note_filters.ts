@@ -11,6 +11,8 @@ export type NoteView =
 
 export const sortModes = ['updated', 'created', 'title'] as const
 export type SortMode = (typeof sortModes)[number]
+/** What the sort menu offers: relevance only makes sense during a search. */
+export type ListSort = SortMode | 'relevance'
 
 export interface FilterContext {
   /** Notebook ids a notebook view covers (itself, plus descendants when collapsed). */
@@ -61,10 +63,18 @@ const comparators: Record<SortMode, (a: ListedNote, b: ListedNote) => number> = 
 }
 
 /**
- * Pinned notes first, then the chosen order.
+ * Pinned notes first, then the chosen order. With `scores` (search sorted by
+ * relevance), the best score comes first and the order settles the ties.
  */
-export function sortNotes<T extends ListedNote>(notes: readonly T[], mode: SortMode): T[] {
-  return notes.toSorted((a, b) => Number(b.pinned) - Number(a.pinned) || comparators[mode](a, b))
+export function sortNotes<T extends ListedNote>(
+  notes: readonly T[],
+  mode: SortMode,
+  scores: ReadonlyMap<string, number> | null = null
+): T[] {
+  const scoreOf = (note: T) => scores?.get(note.id) ?? 0
+  return notes.toSorted(
+    (a, b) => Number(b.pinned) - Number(a.pinned) || scoreOf(b) - scoreOf(a) || comparators[mode](a, b)
+  )
 }
 
 /**

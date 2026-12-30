@@ -160,3 +160,14 @@ test('splits a term into the words the index looks for', () => {
   expect(searchWords({ text: 'foo-bar', phrase: true })).toEqual(['foo-bar'])
   expect(searchWords({ text: '->', phrase: false })).toEqual(['->'])
 })
+
+test('scores a word of the title above one of the body, and the ids stay those of idsFor', () => {
+  const index = indexOf([note('body', 'Notes', 'the launch plan'), note('title', 'Launch', 'the other plan')])
+
+  for (const wanted of [term('launch'), term('launch', { phrase: true })]) {
+    const scores = index.scoresFor(wanted)
+
+    expect(new Set(scores.keys())).toEqual(index.idsFor(wanted))
+    expect(scores.get('title')).toBeGreaterThan(scores.get('body') ?? Infinity)
+  }
+})

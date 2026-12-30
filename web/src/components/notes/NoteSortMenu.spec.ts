@@ -1,12 +1,12 @@
 import { expect, test } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { testI18n } from '@/test/i18n'
-import type { SortMode } from '@/helpers/note_filters'
+import type { ListSort } from '@/helpers/note_filters'
 import NoteSortMenu from './NoteSortMenu.vue'
 
-function mountMenu(modelValue: SortMode = 'updated') {
+function mountMenu(modelValue: ListSort = 'updated', relevance = false) {
   return mount(NoteSortMenu, {
-    props: { modelValue },
+    props: { modelValue, relevance },
     global: { plugins: [testI18n()] },
     attachTo: document.body,
   })
@@ -51,4 +51,16 @@ test('as an icon, names its button after the setting and the current order', () 
 
   expect(wrapper.get('button').attributes('aria-label')).toBe('Sort by: Title')
   expect(wrapper.get('button').text()).toBe('')
+})
+
+test('offers relevance first during a search', async () => {
+  const wrapper = mountMenu('relevance', true)
+
+  expect(wrapper.get('button[aria-haspopup]').text()).toBe('Sort by Relevance')
+  await wrapper.get('button[aria-haspopup]').trigger('click')
+  const items = wrapper.findAll('[role="menuitemradio"]')
+
+  expect(items.map((item) => item.text())).toEqual(['Relevance', 'Date modified', 'Date created', 'Title'])
+  expect(items[0]?.attributes('aria-checked')).toBe('true')
+  wrapper.unmount()
 })

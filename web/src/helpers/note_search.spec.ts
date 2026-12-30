@@ -1,6 +1,14 @@
 import { expect, test } from 'vitest'
 import { parseSearchQuery, type Note } from '@calepin/shared'
-import { highlightTerms, keepMatches, matchingNoteIds, searchQueryKey, targetsNotebooks } from './note_search'
+import {
+  highlightTerms,
+  isRankable,
+  keepMatches,
+  matchingNoteIds,
+  relevanceScores,
+  searchQueryKey,
+  targetsNotebooks,
+} from './note_search'
 import { NoteSearchIndex } from './search_index'
 import type { NotePredicate } from './search_filters'
 
@@ -72,4 +80,20 @@ test('gives another key to another query or a term still being typed', () => {
   const key = searchQueryKey(parseSearchQuery('launch '))
   expect(searchQueryKey(parseSearchQuery('drinks '))).not.toBe(key)
   expect(searchQueryKey(parseSearchQuery('launch'))).not.toBe(key)
+})
+
+test('ranks by the texts looked for only, each adding to the score', () => {
+  const one = relevanceScores(parseSearchQuery('budget '), index)
+  const two = relevanceScores(parseSearchQuery('budget "weekly meeting" -beach'), index)
+
+  expect([...one.keys()].toSorted()).toEqual(['a', 'b'])
+  expect(one.get('b')).toBeGreaterThan(one.get('a') ?? Infinity)
+  expect(two.get('a')).toBeGreaterThan(one.get('a') ?? Infinity)
+  expect(two.has('c')).toBe(false)
+})
+
+test('filters and exclusions alone rank nothing', () => {
+  expect(isRankable(parseSearchQuery('tag:x -beach'))).toBe(false)
+  expect(isRankable(parseSearchQuery('tag:x beach'))).toBe(true)
+  expect(isRankable(parseSearchQuery(''))).toBe(false)
 })

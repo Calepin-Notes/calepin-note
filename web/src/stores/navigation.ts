@@ -2,7 +2,13 @@ import { computed, ref, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import type { Note } from '@calepin/shared'
 import { useStoredRef } from '@/composables/useStoredRef'
-import { filterNotes, sortNotes, type FilterContext, type NoteView } from '@/helpers/note_filters'
+import {
+  filterNotes,
+  sortNotes,
+  type FilterContext,
+  type ListSort,
+  type NoteView,
+} from '@/helpers/note_filters'
 import { descendantIds } from '@/helpers/notebook_tree'
 import { keepMatches } from '@/helpers/note_search'
 import type { NoteSummary } from '@/helpers/note_summary'
@@ -95,11 +101,24 @@ export const useNavigationStore = defineStore('navigation', () => {
     search.replacesNotebookScope && view.value.kind === 'notebook' ? { kind: 'all' } : view.value
   )
 
-  /** Notes of the view, narrowed by the active search; the sort order stays the user's. */
+  /**
+   * Order of the list as the sort menu shows it: relevance only lasts while
+   * a search looks for some text, then the remembered order is back.
+   */
+  const listSort = computed<ListSort>({
+    get: () => (search.byRelevance && search.rankable ? 'relevance' : sortMode.value),
+    set: (mode) => {
+      search.byRelevance = mode === 'relevance'
+      if (mode !== 'relevance') sortMode.value = mode
+    },
+  })
+
+  /** Notes of the view, narrowed by the active search; the sort order stays the user's, or relevance. */
   const visibleNotes = computed<NoteSummary[]>(() =>
     sortNotes(
       keepMatches(filterNotes(notes.all, searchedView.value, filterContext.value), search.matchingIds),
-      sortMode.value
+      sortMode.value,
+      search.scores
     )
   )
 
@@ -249,6 +268,7 @@ export const useNavigationStore = defineStore('navigation', () => {
     checkedIds,
     selecting,
     sortMode,
+    listSort,
     workspaceId,
     workspaceScope,
     expandedIds,

@@ -109,7 +109,8 @@
       "sortModes": {
         "updated": "Date de modification",
         "created": "Date de création",
-        "title": "Titre"
+        "title": "Titre",
+        "relevance": "Pertinence"
       },
       "count": "Aucune note | {n} note | {n} notes",
       "untitled": "Sans titre",
@@ -126,7 +127,7 @@
     "search": {
       "label": "Rechercher dans les notes",
       "placeholder": "Rechercher",
-      "hint": "Affinez avec book:, tag:, status:, title: ou body:. Mettez une expression entre guillemets, un signe moins devant un mot pour l’exclure.",
+      "hint": "Affinez avec book:, tag:, status:, title: ou body:. Un chemin comme book:Travail/Projets distingue deux carnets de même nom. Mettez une expression entre guillemets, un signe moins devant un mot pour l’exclure.",
       "clear": "Effacer la recherche",
       "noResults": "Aucune note ne correspond à « {query} ».",
       "searching": "Recherche…"

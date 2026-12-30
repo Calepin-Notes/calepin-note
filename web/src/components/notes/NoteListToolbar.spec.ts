@@ -4,6 +4,7 @@ import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/te
 import { eventually } from '@/test/library'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
+import { useSearchStore } from '@/stores/search'
 import { stubScreen } from '@/test/media'
 import NoteListToolbar from './NoteListToolbar.vue'
 
@@ -144,4 +145,20 @@ test('a phone has nothing to select in an empty list', () => {
 
   expect(wrapper.find('button[aria-label="Select notes"]').exists()).toBe(false)
   vi.unstubAllGlobals()
+})
+
+test('offers the sort by relevance only while a search looks for some text', async () => {
+  const wrapper = mountWithStores(NoteListToolbar)
+  const offered = async () => {
+    await wrapper.get('[data-testid="note-sort"] button').trigger('click')
+    const labels = wrapper.findAll('[role="menuitemradio"]').map((item) => item.text())
+    await wrapper.get('[data-testid="note-sort"] button').trigger('click')
+    return labels
+  }
+
+  expect(await offered()).not.toContain('Relevance')
+  useSearchStore().query = 'launch'
+  expect(await offered()).toContain('Relevance')
+  useSearchStore().query = 'tag:home'
+  expect(await offered()).not.toContain('Relevance')
 })

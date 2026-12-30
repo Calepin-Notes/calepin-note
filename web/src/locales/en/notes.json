@@ -109,7 +109,8 @@
       "sortModes": {
         "updated": "Date modified",
         "created": "Date created",
-        "title": "Title"
+        "title": "Title",
+        "relevance": "Relevance"
       },
       "count": "No notes | {n} note | {n} notes",
       "untitled": "Untitled",
@@ -126,7 +127,7 @@
     "search": {
       "label": "Search notes",
       "placeholder": "Search notes",
-      "hint": "Narrow with book:, tag:, status:, title: or body:. Quote a phrase, put a minus before a word to exclude it.",
+      "hint": "Narrow with book:, tag:, status:, title: or body:. A path such as book:Work/Projects tells apart notebooks of the same name. Quote a phrase, put a minus before a word to exclude it.",
       "clear": "Clear search",
       "noResults": "No notes match “{query}”.",
       "searching": "Searching…"

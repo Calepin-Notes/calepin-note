@@ -34,6 +34,20 @@ export function matchingNoteIds({ notes, index, query, predicates }: SearchInput
   return ordered.reduce((ids, term) => (ids.size === 0 ? ids : applyTerm(ids, term, index)), filtered)
 }
 
+/** Whether a query looks for some text: filters and exclusions alone rank nothing. */
+export function isRankable(query: SearchQuery): boolean {
+  return query.terms.some((term) => !term.negated)
+}
+
+/** How well each note matches the texts looked for, for the sort by relevance. */
+export function relevanceScores(query: SearchQuery, index: NoteSearchIndex): Map<string, number> {
+  const scores = new Map<string, number>()
+  for (const term of query.terms.filter((item) => !item.negated)) {
+    for (const [id, score] of index.scoresFor(term)) scores.set(id, (scores.get(id) ?? 0) + score)
+  }
+  return scores
+}
+
 /**
  * Identity of a parsed query: two inputs parsed the same way (extra spaces,
  * case of a qualifier) give the same results, so they share a key.

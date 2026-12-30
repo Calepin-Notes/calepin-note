@@ -38,6 +38,9 @@ const indexedFields: Record<SearchTextField, string[]> = {
   body: ['body'],
 }
 
+/** Relevance: a word of the title says more about a note than one of its body. */
+const fieldWeights = { title: 3, body: 1 }
+
 /** A term without letters or digits (`#`, `->`) gives MiniSearch no token: it is matched as text. */
 const hasWord = /[\p{L}\p{N}]/u
 
@@ -164,21 +167,35 @@ export class NoteSearchIndex {
    * body as written (`"**party"`) or as read, without its inline formatting.
    */
   idsFor(term: SearchTerm): Set<string> {
-    if (term.phrase || !hasWord.test(term.text)) return this.#idsWithText(term)
+    return new Set(this.scoresFor(term).keys())
+  }
+
+  /**
+   * How well each note a term matches does so (the ids are those of
+   * `idsFor`): MiniSearch's score for words, the fields that hold it for a
+   * phrase; in both, the title weighs more than the body.
+   */
+  scoresFor(term: SearchTerm): Map<string, number> {
+    if (term.phrase || !hasWord.test(term.text)) return this.#textScores(term)
     const results = this.#index.search(term.text, {
       fields: indexedFields[term.field],
       prefix: term.partial && !term.negated,
       combineWith: 'AND',
+      boost: fieldWeights,
     })
-    return new Set(results.map((result) => String(result.id)))
+    return new Map(results.map((result) => [String(result.id), result.score]))
   }
 
-  #idsWithText(term: SearchTerm): Set<string> {
+  #textScores(term: SearchTerm): Map<string, number> {
     const fields = indexedFields[term.field] as (keyof FoldedNote)[]
-    const matches = (id: string, folded: FoldedNote) =>
-      fields.some((field) => containsPhrase(folded[field].folded, term.text)) ||
-      (term.phrase && fields.includes('body') && this.#plainHolds(id, term.text))
-    return new Set([...this.#folded].filter(([id, folded]) => matches(id, folded)).map(([id]) => id))
+    const holds = (id: string, folded: FoldedNote, field: keyof FoldedNote) =>
+      containsPhrase(folded[field].folded, term.text) ||
+      (term.phrase && field === 'body' && this.#plainHolds(id, term.text))
+    const score = (id: string, folded: FoldedNote) =>
+      fields.filter((field) => holds(id, folded, field)).reduce((sum, field) => sum + fieldWeights[field], 0)
+    return new Map(
+      [...this.#folded].map(([id, folded]) => [id, score(id, folded)] as const).filter(([, sum]) => sum > 0)
+    )
   }
 
   #plainHolds(id: string, phrase: string): boolean {
