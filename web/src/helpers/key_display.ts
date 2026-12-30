@@ -1,4 +1,4 @@
-import type { Modifier } from './key_bindings'
+import { normalizeBinding, type Modifier } from './key_bindings'
 
 /**
  * How a binding is shown (⌘⇧D on macOS, Ctrl+Shift+D elsewhere) and how
@@ -25,6 +25,14 @@ export function isMacComputer(nav: NavigatorLike): boolean {
   const platform = nav.userAgentData?.platform ?? nav.userAgent
   const isPhoneOrTablet = /iphone|ipad|ipod/i.test(platform) || (nav.maxTouchPoints ?? 0) > 1
   return /mac/i.test(platform) && !isPhoneOrTablet
+}
+
+/** Platform names of CodeMirror's keymaps, whose bindings may differ on each. */
+export type KeyPlatform = 'mac' | 'win' | 'linux'
+
+export function keyPlatform(nav: NavigatorLike): KeyPlatform {
+  if (isApplePlatform(nav)) return 'mac'
+  return /linux|x11/i.test(nav.userAgentData?.platform ?? nav.userAgent) ? 'linux' : 'win'
 }
 
 /** On Apple platforms `ctrl` is the Control key (⌃), apart from Cmd (⌘). */
@@ -151,6 +159,7 @@ const punctuationNames: Record<string, string> = {
   '!': 'exclamation',
   '/': 'slash',
   '\\': 'backslash',
+  '|': 'verticalBar',
   '[': 'leftBracket',
   ']': 'rightBracket',
   '-': 'minus',
@@ -186,4 +195,27 @@ export function spokenKeys(binding: string, apple: boolean): SpokenKey[][] {
     const modifiers = parts.slice(0, -1).map((part) => ({ name: names[part as Modifier] }))
     return [...modifiers, spokenKey(parts.at(-1) ?? '')]
   })
+}
+
+/** Character Shift types with a key of the US layout CodeMirror's keymaps are written for. */
+const shiftedCharacters: Record<string, string> = { '\\': '|' }
+
+function modifierFromCodeMirror(name: string, platform: KeyPlatform): Modifier {
+  if (name === 'Alt') return 'alt'
+  if (name === 'Shift') return 'shift'
+  return name === 'Ctrl' && platform === 'mac' ? 'ctrl' : 'mod'
+}
+
+/**
+ * A key of a CodeMirror keymap (`Shift-Mod-k`, `Alt-A`) as the app writes
+ * and records it (`mod+shift+k`, `alt+shift+a`).
+ */
+export function bindingFromCodeMirror(key: string, platform: KeyPlatform): string {
+  const parts = key.split(/-(?!$)/)
+  const name = parts.at(-1) ?? ''
+  const modifiers = new Set(parts.slice(0, -1).map((part) => modifierFromCodeMirror(part, platform)))
+  if (/^[A-Z]$/.test(name)) modifiers.add('shift')
+  const shifted = modifiers.has('shift') ? shiftedCharacters[name] : undefined
+  if (shifted) modifiers.delete('shift')
+  return normalizeBinding([...modifiers, shifted ?? name].join('+')) ?? name.toLowerCase()
 }

@@ -4,7 +4,9 @@ import {
   codeMirrorKey,
   formatBinding,
   formatChord,
+  bindingFromCodeMirror,
   isApplePlatform,
+  keyPlatform,
   isMacComputer,
   spokenKeys,
 } from './key_display'
@@ -81,4 +83,24 @@ test('names the keys a screen reader would skip', () => {
   expect(spokenKeys('alt+arrowup', false)).toEqual([[{ name: 'alt' }, { name: 'arrowup' }]])
   expect(spokenKeys('?', false)).toEqual([[{ name: 'question' }]])
   expect(spokenKeys('f5', false)).toEqual([[{ text: 'F5' }]])
+})
+
+test('names the platform as the keymaps of CodeMirror do', () => {
+  expect(keyPlatform({ userAgent: 'x', userAgentData: { platform: 'macOS' } })).toBe('mac')
+  expect(keyPlatform({ userAgent: 'Mozilla/5.0 (X11; Linux x86_64)' })).toBe('linux')
+  expect(keyPlatform({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)' })).toBe('win')
+})
+
+test('reads a key of a CodeMirror keymap as the app writes it', () => {
+  expect(bindingFromCodeMirror('Shift-Mod-k', 'linux')).toBe('mod+shift+k')
+  expect(bindingFromCodeMirror('Alt-A', 'win')).toBe('alt+shift+a')
+  expect(bindingFromCodeMirror('Ctrl-Space', 'mac')).toBe('ctrl+space')
+  expect(bindingFromCodeMirror('Ctrl-Space', 'win')).toBe('mod+space')
+  expect(bindingFromCodeMirror('Cmd-ArrowLeft', 'mac')).toBe('mod+arrowleft')
+  expect(bindingFromCodeMirror('F3', 'win')).toBe('f3')
+})
+
+test('names the character Shift types, as the recorder does', () => {
+  expect(bindingFromCodeMirror('Shift-Mod-\\', 'linux')).toBe('mod+|')
+  expect(bindingFromCodeMirror('Mod-Alt-\\', 'linux')).toBe('mod+alt+\\')
 })

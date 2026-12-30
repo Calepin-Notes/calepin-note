@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { appCommands } from '@/commands/app_commands'
 import type { AppCommand, CommandInfo } from '@/commands/types'
+import { builtInCommands } from '@/editor/built_in_keys'
 import { editorCommands } from '@/editor/editor_commands'
 import { useEditorStore } from '@/stores/editor'
 import { useLayoutStore } from '@/stores/layout'
@@ -24,7 +25,8 @@ import { useTheme } from './useTheme'
 /**
  * The command registry (SPEC §8.5, §8.9): app and list commands bound to
  * the stores, those of the plugins (desktop app, #211: they may come after
- * the mount, hence computed lists), the editor's commands, and the
+ * the mount, hence computed lists), the editor's commands and CodeMirror's
+ * own (undo, search, cursors…), and the
  * bindings in effect for each.
  */
 export function useCommands() {
@@ -58,7 +60,21 @@ export function useCommands() {
     ...builtIn,
     ...withoutTakenBindings(plugins.commands, bound([...builtIn, ...editorCommands])),
   ])
-  const all = computed<CommandInfo[]>(() => [...app.value, ...editorCommands])
+  /**
+   * CodeMirror's own commands without the keys the app or the editor's
+   * commands take from them (Mod-I is italic). A key claimed only while an
+   * app command can run (Mod-[) still works the rest of the time.
+   */
+  const builtInEditor = computed<CommandInfo[]>(() =>
+    withoutTakenBindings(
+      builtInCommands,
+      bound([
+        ...app.value.filter((command) => command.context === 'app' && !command.enabled),
+        ...editorCommands,
+      ])
+    )
+  )
+  const all = computed<CommandInfo[]>(() => [...app.value, ...editorCommands, ...builtInEditor.value])
 
   /** Every command with the bindings in effect (reactive to the user's changes). */
   function bound<T extends CommandInfo>(commands: readonly T[]): (T & { bindings: readonly string[] })[] {

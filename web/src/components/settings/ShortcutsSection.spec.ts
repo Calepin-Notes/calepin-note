@@ -22,7 +22,7 @@ test('lists the commands by context with their shortcuts', () => {
 
 test('filters the commands by fuzzy search', async () => {
   const wrapper = mountWithStores(ShortcutsSection)
-  await wrapper.get('input').setValue('dupl')
+  await wrapper.get('input').setValue('duplicate the note')
   expect(wrapper.findAll('[data-command]').map((item) => item.attributes('data-command'))).toEqual([
     'note.duplicate',
   ])
@@ -36,13 +36,13 @@ test('changes a shortcut with the recorder', async () => {
   await row(wrapper, 'layout.toggleList').get('button').trigger('click')
   await row(wrapper, 'layout.toggleList')
     .get('input')
-    .trigger('keydown', { key: 'l', ctrlKey: true, shiftKey: true })
+    .trigger('keydown', { key: 'y', ctrlKey: true, shiftKey: true })
   const save = row(wrapper, 'layout.toggleList')
     .findAll('button')
     .find((button) => button.text() === 'Save')
   await save?.trigger('click')
 
-  expect(useShortcutsStore().overrides).toEqual({ 'layout.toggleList': ['mod+shift+l'] })
+  expect(useShortcutsStore().overrides).toEqual({ 'layout.toggleList': ['mod+shift+y'] })
   expect(row(wrapper, 'layout.toggleList').text()).toContain('Custom')
 })
 

@@ -66,3 +66,44 @@ test('disables, resets one and resets every shortcut', () => {
   result.resetAll()
   expect(shortcuts.overrides).toEqual({})
 })
+
+test("lists CodeMirror's own commands with the others of the editor", () => {
+  const { result } = withSetup(useShortcutSettings)
+
+  expect(commandOf(result, 'codemirror.undo')).toMatchObject({ context: 'editor', bindings: ['mod+z'] })
+  expect(commandOf(result, 'codemirror.selectNextOccurrence').bindings).toEqual(['mod+d'])
+})
+
+test('names the built-in command already using a binding, and frees it once disabled', () => {
+  const { result } = withSetup(useShortcutSettings)
+  expect(result.problemMessage(commandOf(result, 'format.bold'), 'mod+f')).toContain(
+    'Already used by “Find and replace in the note” (Editor)'
+  )
+
+  result.disable('codemirror.find')
+
+  expect(result.problemMessage(commandOf(result, 'format.bold'), 'mod+f')).toBeNull()
+})
+
+test('checks a built-in command like any other', () => {
+  const { result } = withSetup(useShortcutSettings)
+  const undo = commandOf(result, 'codemirror.undo')
+
+  expect(result.problemMessage(undo, 'mod+b')).toContain('Already used by “Bold”')
+  expect(result.problemMessage(undo, 'z')).toContain('needs Ctrl, ⌘ or Alt')
+  expect(result.problemMessage(undo, 'mod+alt+z')).toBeNull()
+})
+
+test('refuses the keys that move or delete in the text, where the shortcut would work', () => {
+  const { result } = withSetup(useShortcutSettings)
+
+  expect(result.problemMessage(commandOf(result, 'format.bold'), 'mod+backspace')).toContain('deletes text')
+  expect(result.problemMessage(commandOf(result, 'palette.open'), 'mod+arrowleft')).toContain('deletes text')
+  expect(result.problemMessage(commandOf(result, 'note.duplicate'), 'mod+arrowleft')).toBeNull()
+})
+
+test('accepts the key a command already has', () => {
+  const { result } = withSetup(useShortcutSettings)
+
+  expect(result.problemMessage(commandOf(result, 'history.back'), 'mod+[')).toBeNull()
+})

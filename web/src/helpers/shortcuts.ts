@@ -102,9 +102,13 @@ const navigationKeys = new Set([
   'pagedown',
 ])
 
+/** F1 to F24: they type nothing, so they need no modifier. */
+const functionKey = /^f\d{1,2}$/
+
 /**
  * Why a binding cannot be given to a command of this context, or `null`:
- * - `needsModifier`: in the editor, a key without Ctrl/Cmd or Alt types text;
+ * - `needsModifier`: in the editor, a key without Ctrl/Cmd or Alt types text
+ *   (F1 to F12 do not);
  * - `navigationKey`: elsewhere, a sequence cannot start with a bare key that
  *   moves the focus or activates a control (Enter, Tab, arrows…), Shift
  *   included (Shift+Tab, Shift+arrows).
@@ -115,8 +119,9 @@ export function bindingProblem(
 ): 'needsModifier' | 'navigationKey' | null {
   const first = binding.split(' ')[0] ?? ''
   if (hasCommandModifier(first)) return null
-  if (context === 'editor') return 'needsModifier'
-  return navigationKeys.has(first.split('+').at(-1) ?? '') ? 'navigationKey' : null
+  const key = first.split('+').at(-1) ?? ''
+  if (context === 'editor') return functionKey.test(key) ? null : 'needsModifier'
+  return navigationKeys.has(key) ? 'navigationKey' : null
 }
 
 /**

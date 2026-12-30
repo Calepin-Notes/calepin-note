@@ -1,11 +1,6 @@
-import {
-  autocompletion,
-  closeBrackets,
-  closeBracketsKeymap,
-  completionKeymap,
-} from '@codemirror/autocomplete'
-import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
-import { highlightSelectionMatches, searchKeymap } from '@codemirror/search'
+import { autocompletion, closeBrackets } from '@codemirror/autocomplete'
+import { history } from '@codemirror/commands'
+import { highlightSelectionMatches } from '@codemirror/search'
 import { Compartment, EditorState, type Extension } from '@codemirror/state'
 import {
   crosshairCursor,
@@ -14,15 +9,16 @@ import {
   EditorView,
   keymap,
   lineNumbers,
-  type KeyBinding,
   rectangularSelection,
   type ViewUpdate,
 } from '@codemirror/view'
 import type { WrapMode } from '@/helpers/editor_preferences'
 import { assistant, assistantEnabledExtension } from './assistant'
 import { imageInserterFacet, imageTransfer, type ImageInserter } from './attachments'
+import { builtInKeymap } from './built_in_keys'
 import { alertCompletions, emojiCompletions, languageCompletions, slashCompletions } from './completions'
 import { markdownDecorationsPlugin } from './decorations'
+import type { EditorKeys } from './editor_commands'
 import { imageSizeActions } from './image_size'
 import { editorLabelsFacet, wrapModeFacet, type EditorLabels } from './facets'
 import { listEditing } from './lists'
@@ -41,8 +37,8 @@ export interface EditorSetup {
   labels: EditorLabels
   ariaLabel: string
   links: NoteLinkProvider
-  /** Customisable shortcuts (SPEC §8.9), see `editorKeyBindings`. */
-  keyBindings: readonly KeyBinding[]
+  /** Customisable shortcuts (SPEC §8.9), see `editorKeys`. */
+  keys: EditorKeys
   onUpdate: (update: ViewUpdate) => void
   /** Stores image files as attachments and returns their Markdown references (paste, drop, `/image`). */
   insertImages?: ImageInserter
@@ -81,19 +77,9 @@ export function lineNumbersExtension(show: boolean): Extension {
   return show ? lineNumbers() : []
 }
 
-/** The user's shortcuts, reconfigured when they change; ahead of the built-in keys. */
-export function shortcutsExtension(bindings: readonly KeyBinding[]): Extension {
-  return keymap.of(bindings)
-}
-
-function editorKeymap(): Extension {
-  return keymap.of([
-    ...closeBracketsKeymap,
-    ...defaultKeymap,
-    ...searchKeymap,
-    ...historyKeymap,
-    ...completionKeymap,
-  ])
+/** The user's shortcuts, reconfigured when they change, ahead of the built-in keys they leave. */
+export function shortcutsExtension(keys: EditorKeys): Extension {
+  return [keymap.of(keys.bindings), builtInKeymap(keys.builtIn)]
 }
 
 /** Texts that follow the app's language: reconfigured when it changes. */
@@ -134,6 +120,8 @@ export function editorExtensions(setup: EditorSetup, options: EditorOptions): Ex
     highlightSelectionMatches(),
     closeBrackets(),
     autocompletion({
+      // Its keys come with the other built-in ones, which the user may change.
+      defaultKeymap: false,
       override: [
         slashCompletions,
         emojiCompletions,
@@ -143,8 +131,7 @@ export function editorExtensions(setup: EditorSetup, options: EditorOptions): Ex
       ],
     }),
     listEditing(),
-    compartments.shortcuts.of(shortcutsExtension(setup.keyBindings)),
-    editorKeymap(),
+    compartments.shortcuts.of(shortcutsExtension(setup.keys)),
     linkPaste,
     urlPaste(),
     compartments.urlTitles.of(urlTitlesExtension(urlTitleFetcherOf(setup, options))),

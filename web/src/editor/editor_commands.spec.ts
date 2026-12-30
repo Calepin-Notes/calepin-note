@@ -2,9 +2,12 @@ import { expect, test } from 'vitest'
 import { EditorSelection, EditorState } from '@codemirror/state'
 import { normalizeBinding } from '@/helpers/key_bindings'
 import { messages } from '@/locales'
-import { editorCommands, editorKeyBindings } from './editor_commands'
+import { editorCommands, editorKeys, type EditorKeymapSource } from './editor_commands'
+
+const editorKeyBindings = (source: EditorKeymapSource) => editorKeys(source).bindings
 
 const defaults = {
+  customizedBuiltIns: [],
   bindingsOf: (command: { bindings: readonly string[] }) => command.bindings,
   locale: () => 'en',
 }

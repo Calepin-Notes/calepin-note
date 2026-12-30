@@ -4,6 +4,7 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { undo } from '@codemirror/commands'
 import { EditorSelection, EditorState, type Extension } from '@codemirror/state'
 import { runScopeHandlers, type KeyBinding } from '@codemirror/view'
+import type { EditorKeys } from '@/editor/editor_commands'
 import type { EditorLabels } from '@/editor/facets'
 import { useCodeMirror } from './useCodeMirror'
 
@@ -23,11 +24,16 @@ const labels: EditorLabels = {
   alerts: {},
 }
 
+const keysOf = (bindings: KeyBinding[]): EditorKeys => ({
+  bindings,
+  builtIn: { customized: new Set(), bindings: [] },
+})
+
 function mountEditor(doc: string) {
   const state = {
     doc: ref(doc),
     ariaLabel: ref('Note content'),
-    keyBindings: ref<KeyBinding[]>([]),
+    keys: shallowRef<EditorKeys>(keysOf([])),
     pluginExtensions: shallowRef<readonly Extension[]>([]),
     onChange: vi.fn(),
     editor: null as ReturnType<typeof useCodeMirror> | null,
@@ -42,7 +48,7 @@ function mountEditor(doc: string) {
           options: ref({ readOnly: false, lineNumbers: false, wrap: 'smart' as const }),
           labels: ref(labels),
           ariaLabel: state.ariaLabel,
-          keyBindings: state.keyBindings,
+          keys: state.keys,
           pluginExtensions: state.pluginExtensions,
           links: { notes: () => [], body: async () => '', create: () => null, untitled: () => '' },
           onChange: state.onChange,
@@ -118,7 +124,7 @@ test('tracks the line of the cursor', () => {
 })
 
 test('runs the key bindings it is given, and the new ones once they change', async () => {
-  const { editor, keyBindings } = mountEditor('text')
+  const { editor, keys } = mountEditor('text')
   const first = vi.fn(() => true)
   const second = vi.fn(() => true)
   const view = editor?.view.value
@@ -126,10 +132,10 @@ test('runs the key bindings it is given, and the new ones once they change', asy
   const press = () =>
     runScopeHandlers(view, new KeyboardEvent('keydown', { key: 'y', ctrlKey: true }), 'editor')
 
-  keyBindings.value = [{ key: 'Ctrl-y', run: first }]
+  keys.value = keysOf([{ key: 'Ctrl-y', run: first }])
   await nextTick()
   press()
-  keyBindings.value = [{ key: 'Ctrl-y', run: second }]
+  keys.value = keysOf([{ key: 'Ctrl-y', run: second }])
   await nextTick()
   press()
 

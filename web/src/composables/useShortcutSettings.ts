@@ -3,7 +3,8 @@ import { useI18n } from 'vue-i18n'
 import { shortcutContexts, type CommandInfo, type ShortcutContext } from '@/commands/types'
 import { commandLabel } from '@/helpers/command_label'
 import { fuzzyFilter } from '@/helpers/fuzzy'
-import { bindingProblem, findConflict } from '@/helpers/shortcuts'
+import { textEditingKeys } from '@/editor/built_in_keys'
+import { bindingProblem, bindingsClash, contextsOverlap, findConflict } from '@/helpers/shortcuts'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { useCommands } from './useCommands'
 
@@ -38,11 +39,19 @@ export function useShortcutSettings() {
 
   /**
    * Why `binding` cannot be saved for `command`, or `null`: a key it may
-   * not use in its context, or the command that already uses it.
+   * not use in its context, one that moves or deletes in the text, or the
+   * command that already uses it. The key it already has is no problem.
    */
   function problemMessage(command: CommandInfo, binding: string): string | null {
-    const problem = bindingProblem(binding, command.context)
+    if (command.bindings.includes(binding)) return null
+    const problem = bindingProblem(binding, command.context) ?? textEditingProblem(command, binding)
     return problem ? t(`shortcuts.problems.${problem}`) : conflictMessage(command, binding)
+  }
+
+  /** Keys of the text itself (Ctrl+←, ⌥⌫…), which no command may take while typing. */
+  function textEditingProblem(command: CommandInfo, binding: string): 'textEditing' | null {
+    if (!contextsOverlap(command.context, 'editor')) return null
+    return textEditingKeys.some((key) => bindingsClash(key, binding)) ? 'textEditing' : null
   }
 
   /** Message naming the command that already uses `binding`, or `null`. */
