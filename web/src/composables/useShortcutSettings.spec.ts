@@ -136,3 +136,19 @@ test("restores a built-in command whose key is another command's by default", ()
 
   expect(result.resetProblem(commandOf(result, 'codemirror.selectParent'))).toBeNull()
 })
+
+test('refuses the key of the editor toolbars, alone or starting a sequence', () => {
+  const { result } = withSetup(useShortcutSettings)
+
+  for (const binding of ['alt+f10', 'alt+f10 x']) {
+    expect(result.problemMessage(commandOf(result, 'format.bold'), binding)).toContain('toolbars')
+    expect(result.problemMessage(commandOf(result, 'palette.open'), binding)).toContain('toolbars')
+  }
+})
+
+test('shows the default shortcut in place of a saved one that starts with Alt+F10', () => {
+  useShortcutsStore().setBindings('format.bold', ['alt+f10 x'])
+  const { result } = withSetup(useShortcutSettings)
+
+  expect(commandOf(result, 'format.bold')).toMatchObject({ customized: false, bindings: ['mod+b'] })
+})
