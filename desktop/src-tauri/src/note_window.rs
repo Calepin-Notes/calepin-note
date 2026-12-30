@@ -80,6 +80,8 @@ pub fn open<R: Runtime>(app: &AppHandle<R>, note_id: Option<&str>) -> Result<(),
         .disable_drag_drop_handler()
         .build()
         .map_err(|error| error.to_string())?;
+    #[cfg(target_os = "linux")]
+    crate::file_drop::watch(&window);
     // `focused` only makes the window key: from a global shortcut the app is
     // in the background (its main window maybe hidden), and macOS brings it
     // to the front only when asked to.

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
-import { fileTransfer, type FakeTree } from '@/test/file_drag'
-import { readDroppedItems } from './dropped_files'
+import { fakeFileDrop, fileTransfer, type FakeTree } from '@/test/file_drag'
+import { readDroppedItems, readNativeItems } from './dropped_files'
 
 const file = (name: string) => new File(['Text'], name)
 
@@ -65,4 +65,38 @@ test('reads the transfer during the event, before the browser empties it', async
   Object.assign(transfer, { items: [] })
 
   expect(await reading).toHaveLength(2)
+})
+
+test('lists the files of the native side, the name of a folder dropped alone set aside', async () => {
+  const native = fakeFileDrop({
+    'Vault/a.md': 'Text',
+    'Vault/link.md': { kind: 'unreadable' },
+    'Vault/.DS_Store': 'x',
+  })
+
+  const items = await readNativeItems(native)
+
+  expect(items).toMatchObject([
+    { path: 'Vault/a.md', stripRoot: true, file: { size: 4, lastModified: 1000 } },
+    { path: 'Vault/link.md', reason: 'unreadable' },
+  ])
+  expect(native.take).toHaveBeenCalledWith({ intoFolders: true })
+})
+
+test('keeps the folder names of the native side when several items are dropped', async () => {
+  const items = await readNativeItems(fakeFileDrop({ 'Work/a.md': 'a', 'b.md': 'b' }))
+
+  expect(items).toMatchObject([
+    { path: 'Work/a.md', stripRoot: false },
+    { path: 'b.md', stripRoot: false },
+  ])
+})
+
+test('reads a file of the native side only when it is needed', async () => {
+  const native = fakeFileDrop({ 'a.md': 'Text' })
+  const [item] = await readNativeItems(native)
+
+  expect(native.read).not.toHaveBeenCalled()
+  const bytes = item && 'file' in item ? await item.file.arrayBuffer() : null
+  expect(new TextDecoder().decode(bytes ?? undefined)).toBe('Text')
 })

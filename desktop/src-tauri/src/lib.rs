@@ -1,6 +1,8 @@
 mod assistant_keys;
 #[cfg(desktop)]
 mod deep_link;
+#[cfg(target_os = "linux")]
+mod file_drop;
 mod keychain;
 mod labels;
 mod local_api;
@@ -37,7 +39,8 @@ static HAS_TRAY: AtomicBool = AtomicBool::new(false);
 /// assistant's provider keys in the keychain (`assistant_keys`) and its
 /// calls to the provider (`provider_api`), and the user's own `init.js` and
 /// `styles.css` (`user_files`, served through a scheme of the app's own) and
-/// its local plugins (`plugins`, approved one by one).
+/// its local plugins (`plugins`, approved one by one), and, on Linux, the
+/// files the user drops on a window (`file_drop`).
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -92,7 +95,11 @@ pub fn run() {
             plugins::plugins_list,
             plugins::plugins_approve,
             plugins::plugins_revoke,
-            plugins::plugins_open_dir
+            plugins::plugins_open_dir,
+            #[cfg(target_os = "linux")]
+            file_drop::take_dropped_files,
+            #[cfg(target_os = "linux")]
+            file_drop::read_dropped_file
         ])
         // A page that reloads (or leaves) gives up its requests, the
         // real-time stream included: nothing would read their bodies.
@@ -104,6 +111,10 @@ pub fn run() {
                 // Its SPA declares the AI provider again (issue #205).
                 if let Some(provider) = webview.try_state::<provider_api::ProviderBase>() {
                     provider.forget(webview.label());
+                }
+                #[cfg(target_os = "linux")]
+                if let Some(dropped) = webview.try_state::<file_drop::DroppedFiles>() {
+                    dropped.forget(webview.label());
                 }
                 // The main window answers the local server's requests: it
                 // starts the server again once its SPA is mounted.
@@ -132,6 +143,13 @@ pub fn run() {
             assistant_keys::manage(app.handle());
             app.manage(provider_api::ProviderBase::default());
             app.manage(plugins::Gate::default());
+            #[cfg(target_os = "linux")]
+            {
+                app.manage(file_drop::DroppedFiles::default());
+                if let Some(window) = app.get_webview_window(tray::MAIN_WINDOW) {
+                    file_drop::watch(&window);
+                }
+            }
             match tray::create(app.handle()) {
                 Ok(_) => HAS_TRAY.store(true, Ordering::Relaxed),
                 Err(error) => eprintln!("no tray icon, closing the window quits: {error}"),
@@ -144,14 +162,18 @@ pub fn run() {
             Ok(())
         })
         .on_window_event(|window, event| {
-            // A closed window gives up its requests (note windows included)
-            // and its AI provider base (issue #205).
+            // A closed window gives up its requests (note windows included),
+            // its AI provider base (issue #205) and the files dropped on it.
             if let WindowEvent::Destroyed = event {
                 if let Some(api) = window.try_state::<server_api::ServerApi>() {
                     api.cancel_webview(window.label());
                 }
                 if let Some(provider) = window.try_state::<provider_api::ProviderBase>() {
                     provider.forget(window.label());
+                }
+                #[cfg(target_os = "linux")]
+                if let Some(dropped) = window.try_state::<file_drop::DroppedFiles>() {
+                    dropped.forget(window.label());
                 }
             }
             // A note window closes for good, like any window: the app and

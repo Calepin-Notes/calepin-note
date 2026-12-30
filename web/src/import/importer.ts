@@ -4,6 +4,7 @@ import {
   type DroppedFile,
   type ImportInput,
   type NoteFileKind,
+  type ReadableFile,
   type SkippedFile,
 } from '@/helpers/import_files'
 import { buildImageIndex, namedImageFile, type ImageIndex, type IndexedImage } from '@/helpers/import_images'
@@ -50,7 +51,7 @@ function pickedFile(file: File): DroppedFile {
 }
 
 /** Notes of an archive find their images in the archive, by their paths in it. */
-async function archiveSources(file: File, path: string): Promise<PickedFile> {
+async function archiveSources(file: ReadableFile, path: string): Promise<PickedFile> {
   try {
     const unzipped = await unzipNoteFiles(new Uint8Array(await file.arrayBuffer()))
     const images = buildImageIndex(unzipped.images)
@@ -67,13 +68,18 @@ async function archiveSources(file: File, path: string): Promise<PickedFile> {
   }
 }
 
+/** The file itself when it is the browser's, else its bytes. */
+async function contentOf(file: ReadableFile): Promise<Blob | Uint8Array<ArrayBuffer>> {
+  return file instanceof Blob ? file : new Uint8Array(await file.arrayBuffer())
+}
+
 async function fileSources(input: ImportInput): Promise<PickedFile> {
   if ('reason' in input) return { sources: [], skipped: [input], images: [] }
   const { file, path, stripRoot } = input instanceof File ? pickedFile(input) : input
   const kind = classifyImportFile(path, file.size)
   if (kind === 'ignored') return { sources: [], skipped: [], images: [] }
   if (kind === 'image') {
-    const image = { path, size: file.size, file: async () => namedImageFile(file, path) }
+    const image = { path, size: file.size, file: async () => namedImageFile(await contentOf(file), path) }
     return { sources: [], skipped: [], images: [image] }
   }
   if (kind === 'zip') return archiveSources(file, path)

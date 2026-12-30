@@ -15,6 +15,7 @@ import {
   contentSecurityPolicy,
   USER_FILES_SOURCES,
   deepLinkConfig,
+  fileDropCapability,
   mainCapability,
   noteCapability,
   resolveAppVersion,
@@ -170,8 +171,19 @@ test('never lets a note window approve, turn off or open the plugins', () => {
   }
 })
 
-test('declares the capability of the main window and of the note windows', () => {
-  assert.deepEqual(config().app.security.capabilities, [mainCapability(), noteCapability()])
+test('declares the capabilities of the main window, of the note windows and of the dropped files', () => {
+  assert.deepEqual(config().app.security.capabilities, [mainCapability(), noteCapability(), fileDropCapability()])
+})
+
+test('lets every window read the files dropped on it, on Linux only', () => {
+  const capability = fileDropCapability()
+
+  assert.deepEqual(capability.platforms, ['linux'])
+  assert.deepEqual(capability.windows, ['main', 'note-*'])
+  assert.deepEqual(capability.permissions, ['allow-take-dropped-files', 'allow-read-dropped-file'])
+  for (const { permissions } of [mainCapability(), noteCapability()]) {
+    assert.ok(!permissions.some((permission) => String(permission.identifier ?? permission).includes('dropped')))
+  }
 })
 
 test('declares only the main window: note windows are created at run time', () => {
@@ -435,7 +447,8 @@ test('declares in build.rs and registers every app command a window is granted',
     .map((path) => path.trim().split('::').pop())
     .filter(Boolean)
   const granted = new Set(
-    [...mainCapability().permissions, ...noteCapability().permissions]
+    [mainCapability(), noteCapability(), fileDropCapability()]
+      .flatMap(({ permissions }) => permissions)
       .filter((permission) => typeof permission === 'string' && !permission.includes(':'))
       .map((permission) => permission.replace(/^allow-/, '').replaceAll('-', '_'))
   )

@@ -98,9 +98,12 @@ export interface SkippedFile {
   reason: SkipReason
 }
 
+/** A file read only when needed: the browser's own, or one the desktop app reads (Linux). */
+export type ReadableFile = Pick<File, 'size' | 'lastModified' | 'arrayBuffer'>
+
 /** A file dropped on the app, with its path below what was dropped. */
 export interface DroppedFile {
-  file: File
+  file: ReadableFile
   path: string
   /** Whether the first folder of the path is left out of the notebooks (`folderNames`). */
   stripRoot: boolean

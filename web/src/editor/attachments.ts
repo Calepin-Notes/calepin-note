@@ -1,5 +1,7 @@
 import { Facet, StateField, type EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { desktopFileDrop, nativeImageFiles } from '@/helpers/desktop_file_drop'
+import { dropsHiddenFiles } from '@/helpers/file_drag'
 import { trackItems } from './tracked_items'
 
 /**
@@ -80,16 +82,20 @@ export function insertReferences(view: EditorView, references: readonly string[]
 }
 
 /**
- * Hands files to the app, then writes the references; false when this editor
- * has no inserter. A drop position follows the edits made while the files are
- * prepared; without one, the references go to the cursor as it is then.
+ * Hands files to the app (they may still be read), then writes the
+ * references; false when this editor has no inserter. A drop position follows
+ * the edits made while the files are prepared; without one, the references go
+ * to the cursor as it is then.
  */
-export async function addImages(view: EditorView, files: File[], pos?: number): Promise<boolean> {
+export async function addImages(view: EditorView, files: File[] | Promise<File[]>, pos?: number): Promise<boolean> {
   const inserter = view.state.facet(imageInserterFacet)
-  if (!inserter || view.state.readOnly || files.length === 0) return false
+  if (!inserter || view.state.readOnly) return false
+  if (Array.isArray(files) && files.length === 0) return false
   const id = drops.nextId()
   if (pos !== undefined) view.dispatch({ effects: drops.add.of({ id, pos }) })
-  const references = await inserter(files)
+  // Files already there reach the app at once, before anything else runs.
+  const read = Array.isArray(files) ? files : await files
+  const references = read.length > 0 ? await inserter(read) : []
   const anchored = view.state.field(dropsField, false)?.find((drop) => drop.id === id)?.pos
   if (anchored !== undefined) view.dispatch({ effects: drops.remove.of(id) })
   insertReferences(view, references, anchored ?? pos)
@@ -133,6 +139,14 @@ export function isFileOnlyPaste(data: Pick<DataTransfer, 'types'> | null | undef
   return !types.includes('text/plain') && !types.includes('text/html')
 }
 
+/** The files of a drop, those the browser hides included (the desktop app on Linux); null without any. */
+function droppedFiles(event: DragEvent): File[] | Promise<File[]> | null {
+  const files = attachableFilesOf(event.dataTransfer?.files)
+  if (files.length > 0) return files
+  const native = desktopFileDrop()
+  return native && dropsHiddenFiles(event) ? nativeImageFiles(native) : null
+}
+
 /** Paste and drop of files (text pastes and drops are left to CodeMirror); only images become attachments. */
 export const imageTransfer = EditorView.domEventHandlers({
   paste(event, view) {
@@ -144,8 +158,10 @@ export const imageTransfer = EditorView.domEventHandlers({
     return true
   },
   drop(event, view) {
-    const files = attachableFilesOf(event.dataTransfer?.files)
-    if (files.length === 0 || !view.state.facet(imageInserterFacet) || view.state.readOnly) return false
+    // Checked first: the native side lists a drop only once.
+    if (!view.state.facet(imageInserterFacet) || view.state.readOnly) return false
+    const files = droppedFiles(event)
+    if (!files) return false
     event.preventDefault()
     const pos = view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? undefined
     void addImages(view, files, pos)

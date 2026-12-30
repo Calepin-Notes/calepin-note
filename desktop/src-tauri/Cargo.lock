@@ -940,6 +940,7 @@ dependencies = [
  "axum",
  "cookie_store",
  "getrandom 0.3.4",
+ "gtk",
  "keyring-core",
  "libc",
  "percent-encoding",
