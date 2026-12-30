@@ -3,6 +3,7 @@ import { computed, defineAsyncComponent, type Component } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 import { isDesktop } from '@/api/server_url'
+import { loadWithRetry } from '@/helpers/load_with_retry'
 import { mainContentId } from '@/helpers/skip_link'
 import {
   availableSettingsTabs,
@@ -25,13 +26,21 @@ const tabs = availableSettingsTabs(isDesktop())
 
 /** Each tab loads with its first visit; the PWA precaches them all for offline use. */
 const panels: Record<SettingsTab, Component> = {
-  account: defineAsyncComponent(() => import('@/components/settings/tabs/AccountTab.vue')),
-  appearance: defineAsyncComponent(() => import('@/components/settings/tabs/AppearanceTab.vue')),
-  notes: defineAsyncComponent(() => import('@/components/settings/tabs/NotesTab.vue')),
-  shortcuts: defineAsyncComponent(() => import('@/components/settings/tabs/ShortcutsTab.vue')),
-  ai: defineAsyncComponent(() => import('@/components/settings/tabs/AiTab.vue')),
-  advanced: defineAsyncComponent(() => import('@/components/settings/tabs/AdvancedTab.vue')),
-  about: defineAsyncComponent(() => import('@/components/settings/tabs/AboutTab.vue')),
+  account: defineAsyncComponent(() =>
+    loadWithRetry(() => import('@/components/settings/tabs/AccountTab.vue'))
+  ),
+  appearance: defineAsyncComponent(() =>
+    loadWithRetry(() => import('@/components/settings/tabs/AppearanceTab.vue'))
+  ),
+  notes: defineAsyncComponent(() => loadWithRetry(() => import('@/components/settings/tabs/NotesTab.vue'))),
+  shortcuts: defineAsyncComponent(() =>
+    loadWithRetry(() => import('@/components/settings/tabs/ShortcutsTab.vue'))
+  ),
+  ai: defineAsyncComponent(() => loadWithRetry(() => import('@/components/settings/tabs/AiTab.vue'))),
+  advanced: defineAsyncComponent(() =>
+    loadWithRetry(() => import('@/components/settings/tabs/AdvancedTab.vue'))
+  ),
+  about: defineAsyncComponent(() => loadWithRetry(() => import('@/components/settings/tabs/AboutTab.vue'))),
 }
 
 /** The router only lets valid tabs through; the default covers a bare test route. */

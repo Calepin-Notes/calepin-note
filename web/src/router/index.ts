@@ -8,6 +8,7 @@ import {
 import { sharedNotePathPrefix } from '@calepin/shared'
 import { useAuthStore } from '@/stores/auth'
 import { themeStepQuery, themeStepRedirect } from '@/helpers/account_update'
+import { loadWithRetry } from '@/helpers/load_with_retry'
 import { sameAddress } from '@/helpers/redirect'
 import { NOTE_WINDOW_PATH, NOTE_WINDOW_ROUTE } from '@/helpers/note_window'
 import { PRESENTATION_PATH, PRESENTATION_ROUTE } from '@/helpers/presentation'
@@ -37,16 +38,20 @@ const routes: RouteRecordRaw[] = [
   {
     // Signed-in layout: opens the local library and syncs it for its children.
     path: '/',
-    component: () => import('@/pages/app/HomePage.vue'),
+    component: () => loadWithRetry(() => import('@/pages/app/HomePage.vue')),
     meta: { requiresAuth: true },
     children: [
-      { path: '', name: 'home', component: () => import('@/components/app/AppShell.vue') },
+      {
+        path: '',
+        name: 'home',
+        component: () => loadWithRetry(() => import('@/components/app/AppShell.vue')),
+      },
       {
         // One tab per topic (issue #235). A tab shown only in the desktop
         // app is refused on the web by the guard below.
         path: `settings/:tab(${SETTINGS_TABS.join('|')})`,
         name: 'settings',
-        component: () => import('@/pages/app/SettingsPage.vue'),
+        component: () => loadWithRetry(() => import('@/pages/app/SettingsPage.vue')),
       },
       {
         // A bare, old (`/settings#templates`) or unknown settings address:
@@ -58,14 +63,22 @@ const routes: RouteRecordRaw[] = [
           hash: to.hash,
         }),
       },
-      { path: 'stats', name: 'stats', component: () => import('@/pages/app/StatsPage.vue') },
-      { path: 'help', name: 'help', component: () => import('@/pages/app/HelpPage.vue') },
+      {
+        path: 'stats',
+        name: 'stats',
+        component: () => loadWithRetry(() => import('@/pages/app/StatsPage.vue')),
+      },
+      {
+        path: 'help',
+        name: 'help',
+        component: () => loadWithRetry(() => import('@/pages/app/HelpPage.vue')),
+      },
       {
         // Presentation mode of a note (desktop app, SPEC §8.10), over the
         // whole window; `?slide=` keeps the slide shown across a reload.
         path: `${PRESENTATION_PATH.slice(1)}/:id`,
         name: PRESENTATION_ROUTE,
-        component: () => import('@/pages/app/PresentationPage.vue'),
+        component: () => loadWithRetry(() => import('@/pages/app/PresentationPage.vue')),
       },
     ],
   },
@@ -75,61 +88,61 @@ const routes: RouteRecordRaw[] = [
     // web too (a tab on this path behaves like a note window), harmless.
     path: `${NOTE_WINDOW_PATH}/:id?`,
     name: NOTE_WINDOW_ROUTE,
-    component: () => import('@/pages/app/NoteWindowPage.vue'),
+    component: () => loadWithRetry(() => import('@/pages/app/NoteWindowPage.vue')),
     meta: { requiresAuth: true },
   },
   {
     // Theme step of the first entry (SPEC §8.9), shown once per account.
     path: '/welcome',
     name: 'welcome',
-    component: () => import('@/pages/app/WelcomePage.vue'),
+    component: () => loadWithRetry(() => import('@/pages/app/WelcomePage.vue')),
     meta: { requiresAuth: true },
   },
   {
     path: '/login',
     name: 'login',
-    component: () => import('@/pages/auth/LoginPage.vue'),
+    component: () => loadWithRetry(() => import('@/pages/auth/LoginPage.vue')),
     meta: { guestOnly: true },
   },
   {
     path: '/register',
     name: 'register',
-    component: () => import('@/pages/auth/RegisterPage.vue'),
+    component: () => loadWithRetry(() => import('@/pages/auth/RegisterPage.vue')),
     meta: { guestOnly: true },
   },
   {
     path: '/forgot-password',
     name: 'forgot-password',
-    component: () => import('@/pages/auth/ForgotPasswordPage.vue'),
+    component: () => loadWithRetry(() => import('@/pages/auth/ForgotPasswordPage.vue')),
   },
   {
     path: '/reset-password',
     name: 'reset-password',
-    component: () => import('@/pages/auth/ResetPasswordPage.vue'),
+    component: () => loadWithRetry(() => import('@/pages/auth/ResetPasswordPage.vue')),
   },
   {
     path: '/verify-email',
     name: 'verify-email',
-    component: () => import('@/pages/auth/VerifyEmailPage.vue'),
+    component: () => loadWithRetry(() => import('@/pages/auth/VerifyEmailPage.vue')),
   },
   {
     // Link of an e-mail change, opened from the new address, signed in or not.
     path: '/confirm-email-change',
     name: 'confirm-email-change',
-    component: () => import('@/pages/auth/ConfirmEmailChangePage.vue'),
+    component: () => loadWithRetry(() => import('@/pages/auth/ConfirmEmailChangePage.vue')),
   },
   {
     // Public page of a shared note (SPEC §8.8): for anyone who has the link.
     path: `${sharedNotePathPrefix}:slug`,
     name: 'shared-note',
-    component: () => import('@/pages/shared/SharedNotePage.vue'),
+    component: () => loadWithRetry(() => import('@/pages/shared/SharedNotePage.vue')),
     meta: { public: true },
   },
   {
     // Terms, privacy policy and legal notice (SPEC §9), signed in or not.
     path: '/legal/:page',
     name: 'legal',
-    component: () => import('@/pages/legal/LegalPage.vue'),
+    component: () => loadWithRetry(() => import('@/pages/legal/LegalPage.vue')),
     meta: { public: true },
   },
   { path: '/:pathMatch(.*)*', redirect: { name: 'home' } },

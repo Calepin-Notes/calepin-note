@@ -5,6 +5,10 @@
       "account": "Account: {email}",
       "search": "Search and commands"
     },
+    "startup": {
+      "failed": "The app could not load. Check your connection, then reload.",
+      "reload": "Reload"
+    },
     "library": {
       "loadError": "Your notes could not be opened on this device. Try again.",
       "retry": "Try again"

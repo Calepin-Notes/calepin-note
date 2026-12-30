@@ -110,3 +110,42 @@ test('shows the structure of the page while the first files load', async ({ page
   await expect(page.getByTestId('list-column')).toBeVisible()
   await expect(startup).toHaveCount(0)
 })
+
+/** Refuses the file of the notes screen: the first `times` requests, or every one. */
+async function refuseNotesScreen(page: Page, times = Infinity): Promise<{ asked: () => number }> {
+  let asked = 0
+  await page.route(/\/assets\/AppShell-.*\.js$/, async (route) => {
+    asked += 1
+    await (asked <= times ? route.abort('aborted') : route.continue())
+  })
+  return { asked: () => asked }
+}
+
+test('opens the notes although the loading of their screen was interrupted', async ({ page }) => {
+  await signUp(page, 'startup')
+  await createNote(page, 'Still there')
+  const file = await refuseNotesScreen(page, 1)
+
+  await page.reload()
+
+  await expect(noteList(page).getByRole('button', { name: 'Still there' })).toBeVisible()
+  expect(file.asked()).toBeGreaterThan(1)
+})
+
+test('offers to reload when the first page cannot load, and opens after it', async ({ page }) => {
+  await signUp(page, 'startup')
+  await createNote(page, 'Still there')
+  await refuseNotesScreen(page)
+
+  await page.reload()
+
+  const startup = page.getByTestId('startup-screen')
+  await expect(startup.getByRole('alert')).toContainText('The app could not load')
+  await expect(startup.getByText('Loading…')).toHaveCount(0)
+  await expect(page.getByRole('main')).toHaveCount(1)
+  expect(await violations(page)).toEqual([])
+
+  await page.unroute(/\/assets\/AppShell-.*\.js$/)
+  await startup.getByRole('button', { name: 'Reload' }).click()
+  await expect(noteList(page).getByRole('button', { name: 'Still there' })).toBeVisible()
+})

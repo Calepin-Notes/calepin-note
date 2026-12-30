@@ -1,5 +1,6 @@
 import type { KatexOptions } from 'katex'
 import { escapeHtml } from '@/helpers/code_html'
+import { loadWithRetry } from '@/helpers/load_with_retry'
 
 /**
  * KaTeX math of the preview and the export (SPEC §8.3), loaded on demand:
@@ -15,11 +16,17 @@ type Katex = typeof import('katex').default
 let katex: Katex | null = null
 let loading: Promise<void> | null = null
 
-/** Loads KaTeX once; resolves when math can be rendered. */
+/** Loads KaTeX once; resolves when math can be rendered. A failure is not kept: the next call asks again. */
 export function loadMath(): Promise<void> {
-  loading ??= import('katex').then((module) => {
-    katex = module.default
-  })
+  loading ??= loadWithRetry(() => import('katex')).then(
+    (module) => {
+      katex = module.default
+    },
+    (error: unknown) => {
+      loading = null
+      throw error
+    }
+  )
   return loading
 }
 

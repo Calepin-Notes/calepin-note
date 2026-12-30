@@ -33,3 +33,20 @@ test.each([false, true])('has one main region and one title (columns: %s)', (col
   expect(wrapper.findAll('main')).toHaveLength(1)
   expect(wrapper.findAll('h1').map((title) => title.text())).toEqual(['Calepin Notes'])
 })
+
+test.each([false, true])(
+  'says the app could not load, with a button to reload (columns: %s)',
+  async (columns) => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { ...window.location, reload })
+
+    const wrapper = mountWithStores(StartupScreen, { columns, failed: true })
+    await wrapper.get('button').trigger('click')
+
+    expect(wrapper.get('[role="alert"]').text()).toContain('The app could not load')
+    expect(wrapper.find('[role="status"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="startup-columns"]').exists()).toBe(false)
+    expect(wrapper.findAll('h1')).toHaveLength(1)
+    expect(reload).toHaveBeenCalledTimes(1)
+  }
+)
