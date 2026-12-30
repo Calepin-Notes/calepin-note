@@ -117,8 +117,8 @@ test('a built-in key of the editor is changed, and stays so after a reload', asy
 
   await page.getByRole('link', { name: 'Back to notes' }).click()
   await page.reload()
-  await page.getByRole('button', { name: 'New note', exact: true }).first().click()
-  const content = page.getByRole('textbox', { name: 'Note content' })
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  const content = page.getByTestId('note-panel').getByRole('textbox', { name: 'Content' })
   await content.click()
   await page.keyboard.type('kept')
   await page.keyboard.press('ControlOrMeta+z')
