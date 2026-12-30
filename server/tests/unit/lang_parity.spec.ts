@@ -25,6 +25,19 @@ async function languageKeys(locale: string): Promise<string[]> {
   return perFile.flat().sort()
 }
 
+/** Names of the rules reported by the validators: `field.report(message, name, …)`. */
+async function customRuleNames(): Promise<string[]> {
+  const directory = app.validatorsPath()
+  const entries = await readdir(directory, { recursive: true })
+  const sources = await Promise.all(
+    entries
+      .filter((entry) => entry.endsWith('.ts'))
+      .map((entry) => readFile(`${directory}/${entry}`, 'utf8'))
+  )
+  const reportCall = /field\.report\(\s*(?:'[^']*'|`[^`]*`),\s*'(\w+)'/g
+  return sources.flatMap((source) => [...source.matchAll(reportCall)].map((match) => match[1]))
+}
+
 test.group('Server language files', () => {
   test('fr and en hold exactly the same keys', async ({ assert }) => {
     const [fr, en] = await Promise.all([languageKeys('fr'), languageKeys('en')])
@@ -33,10 +46,18 @@ test.group('Server language files', () => {
     assert.deepEqual(fr, en)
   })
 
-  test('the message of the httpUrl rule exists in both languages', async ({ assert }) => {
-    const key = 'validator.json.shared.messages.httpUrl'
+  test('the message of every custom validation rule exists in both languages', async ({
+    assert,
+  }) => {
+    const [rules, fr, en] = await Promise.all([
+      customRuleNames(),
+      languageKeys('fr'),
+      languageKeys('en'),
+    ])
+    const keys = rules.map((rule) => `validator.json.shared.messages.${rule}`)
 
-    assert.include(await languageKeys('fr'), key)
-    assert.include(await languageKeys('en'), key)
+    assert.includeMembers(rules, ['httpUrl', 'isoDateTime', 'nulFree', 'timeZone', 'appVersion'])
+    assert.includeMembers(fr, keys)
+    assert.includeMembers(en, keys)
   })
 })

@@ -5,15 +5,27 @@ import { toIsoDateTime } from '#helpers/iso_date_time'
 import type { ScannedRevision, TaskCheckScan } from '#types/stats'
 
 /**
- * Instant a task check scan starts from: `since`, kept between the start of
- * the history window (`activityHistoryDays` before `now`) and `now`. A
- * missing `since` means the whole window; a future one is brought back to
- * `now`, so that the cursor answered to the client never runs ahead of the
- * revisions still to be written.
+ * How far before now a `since` in the future is brought back. A revision is
+ * stamped before its transaction commits: one stamped just before the call
+ * may still be invisible to it. Far longer than a write transaction lasts.
+ */
+export const futureSinceMargin = { minutes: 5 } as const
+
+/**
+ * Instant a task check scan starts from: `since`, never before the start of
+ * the history window (`activityHistoryDays` before `now`). A missing `since`
+ * means the whole window. One in the future (another server instance ahead
+ * of this one, or a forged request) is brought back to `futureSinceMargin`
+ * before `now`, so that the cursor answered to the client never runs ahead
+ * of the revisions still to be written or committed. Entries answered twice
+ * are harmless: the client stores them by id.
  */
 export function taskChecksLowerBound(since: DateTime | null, now: DateTime): DateTime {
   const floor = now.minus({ days: activityHistoryDays })
-  return DateTime.min(DateTime.max(since ?? floor, floor), now)
+  if (!since) {
+    return floor
+  }
+  return since > now ? now.minus(futureSinceMargin) : DateTime.max(since, floor)
 }
 
 /**

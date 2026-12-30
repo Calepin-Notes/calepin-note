@@ -9,7 +9,11 @@
       "httpUrl": "Saisissez une URL http ou https.",
       "regex": "Format invalide.",
       "requiredIfMissing": "Ce champ est obligatoire.",
-      "notWith": "Envoyez un seul des deux codes."
+      "notWith": "Envoyez un seul des deux codes.",
+      "isoDateTime": "Saisissez une date et une heure ISO 8601 avec un fuseau horaire.",
+      "nulFree": "Ne doit pas contenir de caractère nul.",
+      "timeZone": "Saisissez un fuseau horaire valide, par exemple Europe/Paris.",
+      "appVersion": "Saisissez une version, par exemple 1.2.3."
     }
   }
 }

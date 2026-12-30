@@ -7,11 +7,12 @@ import HostResolver from '#services/host_resolver'
 import PageFetchPolicy from '#services/page_fetch_policy'
 import PageFetchSlots from '#services/page_fetch_slots'
 import { rejectOnAbort } from '#helpers/abort'
+import { ConnectTimeoutError, connectTimeoutShare } from '#helpers/connect_timeout'
 import { ipv4First } from '#helpers/ip_address'
 import { isConnectError } from '#helpers/network_errors'
 import { parseFetchableUrl, redirectTarget, urlHostname, urlPort } from '#helpers/outbound_url'
 import { isHtmlContentType, isIdentityEncoding } from '#helpers/page_title'
-import type { FetchedPage, VettedTarget } from '#types/page_fetch'
+import type { ConnectionAttempt, FetchDeadline, FetchedPage, VettedTarget } from '#types/page_fetch'
 
 /**
  * Nothing of the user's request is forwarded: these are the only headers
@@ -32,7 +33,8 @@ const requestHeaders = {
  * - the host is resolved here and refused when ANY of its addresses is not
  *   allowed; the connection is then opened to a vetted address itself
  *   (the name is never resolved a second time: no DNS rebinding), IPv4
- *   first, the next one when the connection cannot be established;
+ *   first, the next one when the connection cannot be established, or not
+ *   within its share of the time left;
  * - redirections are followed by hand, each hop vetted the same way;
  * - one deadline for the whole fetch, a cap on the bytes read, HTML only;
  * - a cap on the fetches running at once (`PageFetchSlots`): beyond it the
@@ -59,9 +61,12 @@ export default class PageFetcher {
     }
     // Everything below ends with the signal: the slot is held for the
     // deadline at most.
-    const signal = AbortSignal.timeout(this.policy.timeoutMs)
+    const deadline: FetchDeadline = {
+      signal: AbortSignal.timeout(this.policy.timeoutMs),
+      endsAt: performance.now() + this.policy.timeoutMs,
+    }
     try {
-      return await this.follow(parseFetchableUrl(rawUrl), signal)
+      return await this.follow(parseFetchableUrl(rawUrl), deadline)
     } catch {
       return null
     } finally {
@@ -70,14 +75,14 @@ export default class PageFetcher {
   }
 
   /** Requests are sent one after the other: each depends on the previous answer. */
-  private async follow(first: URL | null, signal: AbortSignal): Promise<FetchedPage | null> {
+  private async follow(first: URL | null, deadline: FetchDeadline): Promise<FetchedPage | null> {
     let url = first
     for (let hop = 0; url && hop <= this.policy.maxRedirects; hop++) {
-      const target = await this.vet(url, signal)
+      const target = await this.vet(url, deadline.signal)
       if (!target) {
         return null
       }
-      const response = await this.connect(target, signal)
+      const response = await this.connect(target, deadline)
       const next = redirectTarget(response.statusCode ?? 0, response.headers.location, url)
       if (!next) {
         return this.readHtml(response)
@@ -108,14 +113,22 @@ export default class PageFetcher {
    * Response of the first vetted address a connection can be established
    * to. One after the other, within the deadline of the fetch: a host
    * listed with an address this server has no route to (IPv6 without IPv6
-   * connectivity) is still read. Any other failure ends the fetch.
+   * connectivity), or one that never answers, is still read. Any other
+   * failure ends the fetch.
    */
-  private async connect(target: VettedTarget, signal: AbortSignal): Promise<IncomingMessage> {
+  private async connect(target: VettedTarget, deadline: FetchDeadline): Promise<IncomingMessage> {
     let failure: unknown = new Error('No address to connect to')
     // One after the other: the next address is only tried once this one failed.
-    for (const address of target.addresses) {
+    for (const [index, address] of target.addresses.entries()) {
+      const connectTimeoutMs = connectTimeoutShare(
+        deadline.endsAt - performance.now(),
+        target.addresses.length - index
+      )
       try {
-        return await this.request(target.url, address, signal)
+        return await this.request(target.url, address, {
+          signal: deadline.signal,
+          connectTimeoutMs,
+        })
       } catch (error) {
         if (!isConnectError(error)) {
           throw error
@@ -128,9 +141,14 @@ export default class PageFetcher {
 
   /**
    * Opens a fresh connection to a vetted address (never to the host name)
-   * and resolves with the response once its headers are received.
+   * and resolves with the response once its headers are received. Rejects
+   * with a connect error when the connection is not established in time.
    */
-  protected request(url: URL, address: string, signal: AbortSignal): Promise<IncomingMessage> {
+  protected request(
+    url: URL,
+    address: string,
+    { signal, connectTimeoutMs }: ConnectionAttempt
+  ): Promise<IncomingMessage> {
     const hostname = urlHostname(url)
     const options: RequestOptions & { servername?: string } = {
       method: 'GET',
@@ -148,7 +166,16 @@ export default class PageFetcher {
     }
     const transport = url.protocol === 'https:' ? https : http
     return new Promise((resolve, reject) => {
-      transport.request(options, resolve).on('error', reject).end()
+      const request = transport.request(options, resolve).on('error', reject)
+      const timer = setTimeout(
+        () => request.destroy(new ConnectTimeoutError(connectTimeoutMs)),
+        connectTimeoutMs
+      )
+      const stopTimer = () => clearTimeout(timer)
+      // `agent: false`: the socket is always a new one, not connected yet.
+      request.on('socket', (socket) => socket.once('connect', stopTimer))
+      request.on('close', stopTimer)
+      request.end()
     })
   }
 

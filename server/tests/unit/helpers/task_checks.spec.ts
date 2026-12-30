@@ -1,7 +1,12 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import { activityHistoryDays } from '@calepin/shared'
-import { revisionTaskChecks, taskChecksLowerBound, taskChecksPage } from '#helpers/task_checks'
+import {
+  futureSinceMargin,
+  revisionTaskChecks,
+  taskChecksLowerBound,
+  taskChecksPage,
+} from '#helpers/task_checks'
 import type { ScannedRevision } from '#types/stats'
 
 const now = DateTime.fromISO('2026-06-15T12:00:00.000Z', { zone: 'utc' })
@@ -33,10 +38,18 @@ test.group('helpers / task_checks / lower bound', () => {
     assert.equal(taskChecksLowerBound(since, now).toMillis(), since.toMillis())
   })
 
-  test('brings a future since back to now', ({ assert }) => {
-    const since = now.plus({ days: 1 })
+  test('keeps a since up to now, the cursor of a revision just written', ({ assert }) => {
+    const since = now.minus({ milliseconds: 1 })
 
-    assert.equal(taskChecksLowerBound(since, now).toMillis(), now.toMillis())
+    assert.equal(taskChecksLowerBound(since, now).toMillis(), since.toMillis())
+    assert.equal(taskChecksLowerBound(now, now).toMillis(), now.toMillis())
+  })
+
+  test('brings a future since back to a margin before now', ({ assert }) => {
+    const expected = now.minus(futureSinceMargin).toMillis()
+
+    assert.equal(taskChecksLowerBound(now.plus({ milliseconds: 1 }), now).toMillis(), expected)
+    assert.equal(taskChecksLowerBound(now.plus({ days: 1 }), now).toMillis(), expected)
   })
 })
 

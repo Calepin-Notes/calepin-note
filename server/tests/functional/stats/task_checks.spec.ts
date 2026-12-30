@@ -85,6 +85,48 @@ test.group('Stats: task checks', (group) => {
       response.assertStatus(422)
     })
 
+  test('words the refusal of since in the language of the account ({$self})')
+    .with(['fr', 'en'] as const)
+    .run(async ({ client }, locale) => {
+      const user = await UserFactory.merge({ locale }).create()
+      const messages = {
+        fr: 'Saisissez une date et une heure ISO 8601 avec un fuseau horaire.',
+        en: 'Enter an ISO 8601 date and time with a time zone.',
+      }
+
+      const response = await client
+        .get('/api/stats/task-checks')
+        .qs({ since: 'yesterday' })
+        .loginAs(user)
+        .header(expectedUserHeader, user.id)
+
+      response.assertStatus(422)
+      response.assertBodyContains({
+        errors: [{ field: 'since', rule: 'isoDateTime', message: messages[locale] }],
+      } as never)
+    })
+
+  test('answers a future since from a margin before now', async ({ client, assert }) => {
+    const user = await UserFactory.create()
+    const [, checked] = await writeHistory(user, [
+      { at: minutesAgo(30), body: '- [ ] one' },
+      { at: minutesAgo(1), body: '- [x] one' },
+    ])
+
+    const response = await client
+      .get('/api/stats/task-checks')
+      .qs({ since: DateTime.utc().plus({ days: 1 }).toISO() })
+      .loginAs(user)
+      .header(expectedUserHeader, user.id)
+
+    response.assertStatus(200)
+    assert.deepEqual(
+      response.body().checks.map((check: { id: string }) => check.id),
+      [checked!.id]
+    )
+    assert.equal(response.body().next_since, checked!.createdAt.toUTC().toISO())
+  })
+
   test('requires a session', async ({ client }) => {
     const response = await client.get('/api/stats/task-checks')
 
