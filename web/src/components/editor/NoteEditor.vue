@@ -13,6 +13,7 @@ import { useEditBar } from '@/composables/useEditBar'
 import { useEditorKeymap } from '@/composables/useEditorKeymap'
 import { useEditorLabels } from '@/composables/useEditorLabels'
 import { useNoteLinkProvider } from '@/composables/useNoteLinkProvider'
+import { usePaletteEditorCommands } from '@/composables/usePaletteEditorCommands'
 import { useAssistantStore } from '@/stores/assistant'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
@@ -76,6 +77,13 @@ const editor = useCodeMirror(host, {
 watch(editor.view, (view) => plugins.setEditorView(view), { immediate: true })
 onBeforeUnmount(() => {
   if (plugins.editorView === editor.view.value) plugins.setEditorView(null)
+})
+
+usePaletteEditorCommands({
+  view: editor.view,
+  readOnly: () => props.readOnly,
+  assistant: () => assistantStore.available,
+  run: editor.run,
 })
 
 watch(editor.cursorLine, (line) => emit('cursor', line))

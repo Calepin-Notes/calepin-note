@@ -1,4 +1,4 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { useStoredRef } from '@/composables/useStoredRef'
 import {
@@ -14,6 +14,13 @@ import { preferenceKey } from '@/helpers/preferences'
 import { useLibraryStore } from './library'
 import { useNavigationStore } from './navigation'
 import { useNotesStore } from './notes'
+
+/** The editor on screen, as the command palette sees it: it runs the editor's commands by id. */
+export interface EditorCommandTarget {
+  /** Whether a command can run now (read when the palette opens). */
+  canRun: (id: string) => boolean
+  run: (id: string) => void
+}
 
 /**
  * State of the editor column (SPEC §8.1, §8.2): display mode and options
@@ -39,6 +46,8 @@ export const useEditorStore = defineStore('editor', () => {
   const outlineRequest = ref(0)
   /** Line (1-based) of the cursor or at the top of the view, for the outline (SPEC §8.5). */
   const activeLine = ref(1)
+  /** The editor of an editable note, while it is on screen. */
+  const commandTarget = shallowRef<EditorCommandTarget | null>(null)
 
   const mode = computed(() => preferences.value.mode)
   const exists = (id: string) => Boolean(notes.byId.get(id))
@@ -90,6 +99,15 @@ export const useEditorStore = defineStore('editor', () => {
     navigation.open(noteId)
   }
 
+  function setCommandTarget(target: EditorCommandTarget): void {
+    commandTarget.value = target
+  }
+
+  /** The editor leaves the screen; one that already took its place is kept. */
+  function clearCommandTarget(target: EditorCommandTarget): void {
+    if (commandTarget.value === target) commandTarget.value = null
+  }
+
   function reset(): void {
     history.value = emptyHistory
     reveal.value = null
@@ -106,6 +124,9 @@ export const useEditorStore = defineStore('editor', () => {
     actionsRequest,
     outlineRequest,
     activeLine,
+    commandTarget,
+    setCommandTarget,
+    clearCommandTarget,
     canGoBack: computed(() => canStep(history.value, -1, exists)),
     canGoForward: computed(() => canStep(history.value, 1, exists)),
     setMode,
