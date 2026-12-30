@@ -25,6 +25,12 @@ test('builds the manifest from the brand file', () => {
   })
 })
 
+test('the French manifest differs by its texts only: the installed app stays the same', () => {
+  const french = pwaManifest('fr')
+
+  expect(french).toEqual({ ...pwaManifest(), lang: 'fr', description: brand.tagline.fr })
+})
+
 test('declares the 192, 512 and maskable icons of the logo kit, which exist in public/', () => {
   const icons = pwaManifest().icons ?? []
 
@@ -39,7 +45,7 @@ test('declares the 192, 512 and maskable icons of the logo kit, which exist in p
 test('precaches html, scripts, styles, woff2 fonts and icons, but not the woff duplicates', () => {
   const [pattern] = PRECACHE_GLOB_PATTERNS
 
-  expect(PRECACHE_GLOB_PATTERNS).toHaveLength(1)
+  expect(PRECACHE_GLOB_PATTERNS.slice(1)).toEqual(['manifest.fr.webmanifest'])
   expect(pattern).toMatch(/\{(?:\w+,)*html(?:,\w+)*\}/)
   expect(['js', 'css', 'woff2', 'svg', 'ico'].every((ext) => pattern?.includes(ext))).toBe(true)
   expect(pattern).not.toMatch(/[{,]woff[,}]/)

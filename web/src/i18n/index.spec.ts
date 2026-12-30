@@ -53,3 +53,18 @@ test('ignores an unknown language in the address', async () => {
   expect(i18n.global.locale.value).toBe('fr')
   expect(window.location.search).toBe('')
 })
+
+test('the web app manifest follows the language, at the opening and when it changes', async () => {
+  const link = document.createElement('link')
+  link.rel = 'manifest'
+  link.setAttribute('href', '/manifest.webmanifest')
+  document.head.append(link)
+  localStorage.setItem(LOCALE_STORAGE_KEY, 'fr')
+
+  const { setLocale } = await openApp()
+  expect(link.getAttribute('href')).toBe('/manifest.fr.webmanifest')
+  setLocale('en')
+
+  expect(link.getAttribute('href')).toBe('/manifest.webmanifest')
+  link.remove()
+})

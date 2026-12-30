@@ -1,6 +1,6 @@
 import type { ManifestOptions, VitePWAOptions } from 'vite-plugin-pwa'
 import { brand, themeColors } from '@calepin/shared/brand'
-import { defaultLocale } from '@calepin/shared'
+import { defaultLocale, locales, manifestFileName, type Locale } from '@calepin/shared'
 
 /**
  * Largest file the service worker precaches. The biggest chunk is Mermaid's
@@ -16,9 +16,13 @@ export const PRECACHE_MAX_FILE_BYTES = 2 * 1024 * 1024
  * The whole app shell, Shiki grammars, Mermaid and KaTeX included (SPEC §7).
  * Only woff2 fonts: every browser the app supports picks them over the
  * .woff duplicates. Manifest icons and the manifest itself are added by
- * the plugin (`includeManifestIcons`), so PNGs are not globbed twice.
+ * the plugin (`includeManifestIcons`), so PNGs are not globbed twice; the
+ * manifests of the other languages are named here.
  */
-export const PRECACHE_GLOB_PATTERNS = ['**/*.{html,js,css,woff2,svg,ico}']
+export const PRECACHE_GLOB_PATTERNS = [
+  '**/*.{html,js,css,woff2,svg,ico}',
+  ...locales.filter((locale) => locale !== defaultLocale).map(manifestFileName),
+]
 
 /**
  * Navigations the service worker never answers with the app shell: the
@@ -34,13 +38,18 @@ export const NAVIGATE_FALLBACK_DENYLIST = [/^\/api\//, /^\/mcp$/]
  * applied by the `<meta name="theme-color" media="(prefers-color-scheme:
  * dark)">` of index.html, which browsers prefer over the manifest once the
  * page is loaded. The experimental `user_preferences` member is not used.
+ *
+ * One manifest per language, linked by the app (`helpers/manifest_link.ts`):
+ * the `*_localized` members follow the browser's language, not the one chosen
+ * in the app. They differ by their texts only: `id` names the installed app
+ * whatever the manifest's address, so it must stay the same in all of them.
  */
-export function pwaManifest(): Partial<ManifestOptions> {
+export function pwaManifest(locale: Locale = defaultLocale): Partial<ManifestOptions> {
   return {
     name: brand.name,
     short_name: brand.shortName,
-    description: brand.tagline[defaultLocale],
-    lang: defaultLocale,
+    description: brand.tagline[locale],
+    lang: locale,
     id: '/',
     start_url: '/',
     scope: '/',

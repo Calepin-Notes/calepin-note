@@ -153,7 +153,7 @@ Tous les identifiants sont des UUID v7 générés côté client.
 - Aucune ressource chargée depuis un CDN.
 - Appeler `navigator.storage.persist()` au premier lancement et afficher le résultat dans les réglages.
 - Session longue durée (cookie de 90 jours renouvelé). Si la session expire hors ligne, l'application reste utilisable et demande la reconnexion au retour du réseau, sans vider la file d'attente.
-- Manifeste complet : nom, icônes, `display: standalone`, couleurs clair et sombre.
+- Manifeste complet : nom, icônes, `display: standalone`, couleurs clair et sombre. Un manifeste par langue, celle choisie dans l'application (pas celle du navigateur), avec le même `id` : une application déjà installée reste la même.
 - Bouton « Exporter tout » (archive ZIP de fichiers .md avec en-tête YAML, et leurs images) accessible hors ligne, comme filet de sécurité.
 - Documenter dans le README la limite connue : iOS peut purger le stockage d'une PWA non utilisée pendant plusieurs semaines ; seules des modifications non encore synchronisées seraient alors perdues.
 

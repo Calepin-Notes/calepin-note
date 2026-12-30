@@ -23,13 +23,15 @@ test.group('static file headers', () => {
     assert.deepEqual(headers, { 'Cache-Control': 'public, max-age=31536000, immutable' })
   })
 
-  test('revalidates the service worker and the manifest', ({ assert }) => {
+  test('revalidates the service worker and the manifests', ({ assert }) => {
     assert.deepEqual(staticFileHeaders(join(publicDir, 'sw.js'), policy), {
       'Cache-Control': 'no-cache',
     })
-    assert.deepEqual(staticFileHeaders(join(publicDir, 'manifest.webmanifest'), policy), {
-      'Cache-Control': 'no-cache',
-    })
+    for (const manifest of ['manifest.webmanifest', 'manifest.fr.webmanifest']) {
+      assert.deepEqual(staticFileHeaders(join(publicDir, manifest), policy), {
+        'Cache-Control': 'no-cache',
+      })
+    }
   })
 
   test('adds nothing to the other files', ({ assert }) => {

@@ -20,6 +20,14 @@ export function isLocale(value: unknown): value is Locale {
 }
 
 /**
+ * File of the web app manifest written in `locale`. The default language
+ * keeps the name it had when it was the only one.
+ */
+export function manifestFileName(locale: Locale): string {
+  return locale === defaultLocale ? 'manifest.webmanifest' : `manifest.${locale}.webmanifest`
+}
+
+/**
  * Plans an account can hold (`users.plan`, CHECK constraint). Version 1 has
  * the free plan only; a paid plan is added here, in a migration updating the
  * constraint, and in the server plan catalogue (`PlanService`).
