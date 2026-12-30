@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { undo } from '@codemirror/commands'
 import { EditorState } from '@codemirror/state'
+import { EditorView, runScopeHandlers } from '@codemirror/view'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
+import { shortcutsExtension } from '@/editor/setup'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { useEditorKeymap } from './useEditorKeymap'
 
@@ -52,4 +54,43 @@ test('leaves a disabled built-in command without a key', () => {
 
   expect(result.value.bindings.some((binding) => binding.run === undo)).toBe(false)
   expect(result.value.builtIn.customized.has(undo)).toBe(true)
+})
+
+/** Presses Ctrl + a key in an editor that has the keymap in effect. */
+function press(keys: ReturnType<typeof useEditorKeymap>['value'], key: string, doc = 'text') {
+  const view = new EditorView({
+    doc,
+    selection: { anchor: 0, head: doc.length },
+    extensions: shortcutsExtension(keys),
+    parent: document.body,
+  })
+  runScopeHandlers(view, new KeyboardEvent('keydown', { key, ctrlKey: true }), 'editor')
+  const text = view.state.doc.toString()
+  view.destroy()
+  return text
+}
+
+test('keeps the editor keys working when a saved sequence starts with the key of another command', () => {
+  const { result } = withSetup(useEditorKeymap)
+  useShortcutsStore().setBindings('format.bold', ['mod+i x'])
+
+  expect(press(result.value, 'i')).toBe('*text*')
+  expect(result.value.bindings.map((binding) => binding.key)).not.toContain('Mod-i x')
+})
+
+test('keeps the editor keys working when a saved sequence starts with a key of the app', () => {
+  const { result } = withSetup(useEditorKeymap)
+  useShortcutsStore().setBindings('format.bold', ['mod+k x'])
+
+  expect(press(result.value, 'i')).toBe('*text*')
+})
+
+test('has no key that is also the start of a sequence once every default is restored', () => {
+  const { result } = withSetup(useEditorKeymap)
+  useShortcutsStore().setBindings('format.italic', ['mod+alt+y'])
+  useShortcutsStore().setBindings('format.bold', ['mod+i x'])
+  useShortcutsStore().resetAll()
+
+  expect(press(result.value, 'b')).toBe('**text**')
+  expect(press(result.value, 'i')).toBe('*text*')
 })

@@ -3,6 +3,7 @@ import type { Command, KeyBinding } from '@codemirror/view'
 import type { CommandInfo } from '@/commands/types'
 import { codeMirrorKey } from '@/helpers/key_display'
 import { startsWithModKey } from '@/helpers/key_bindings'
+import { withoutShadowedSequences } from '@/helpers/shortcuts'
 import { openAssistant } from './assistant'
 import type { BuiltInCommand, BuiltInKeyChanges } from './built_in_keys'
 import { toggleBold, toggleItalic } from './formatting'
@@ -88,11 +89,15 @@ export interface EditorKeys {
 
 /**
  * The editor's keymap: app-wide shortcuts first, then the editor commands
- * and the built-in ones the user changed, with the user's bindings. An app shortcut is claimed only while its
- * command can run: CodeMirror then does nothing with the key, which goes on
- * to the app's handler on `window` (`useKeyboardShortcuts`, which runs it:
- * running it here too would run it twice). Otherwise CodeMirror keeps its
- * own binding (Mod-[ and Mod-] indent without history to go through).
+ * and the built-in ones the user changed, with the user's bindings. An app
+ * shortcut is claimed only while its command can run: CodeMirror then does
+ * nothing with the key, which goes on to the app's handler on `window`
+ * (`useKeyboardShortcuts`, which runs it: running it here too would run it
+ * twice). Otherwise CodeMirror keeps its own binding (Mod-[ and Mod-] indent
+ * without history to go through).
+ *
+ * Saved shortcuts may hold a key that also starts a sequence (a default
+ * restored or added since): the sequence is then left out.
  */
 export function editorKeys(source: EditorKeymapSource): EditorKeys {
   const claimed = source.appCommands.flatMap((command) =>
@@ -104,7 +109,11 @@ export function editorKeys(source: EditorKeymapSource): EditorKeys {
   const builtIn = source.customizedBuiltIns.flatMap((command) =>
     source.bindingsOf(command).map((binding) => ({ binding, run: command.run, scope: command.scope }))
   )
-  const all: (Omit<KeyBinding, 'key'> & { binding: string })[] = [...claimed, ...own, ...builtIn]
+  const all = withoutShadowedSequences<Omit<KeyBinding, 'key'> & { binding: string }>([
+    ...claimed,
+    ...own,
+    ...builtIn,
+  ])
   return {
     bindings: all.map(({ binding, ...rest }) => ({ ...rest, key: codeMirrorKey(binding) })),
     builtIn: {

@@ -76,6 +76,12 @@ export function useCommands() {
   )
   const all = computed<CommandInfo[]>(() => [...app.value, ...editorCommands, ...builtInEditor.value])
 
+  /** Default bindings of a command as declared, those another command takes from it included. */
+  function defaultsOf(id: string): readonly string[] {
+    const declared: CommandInfo[] = [...builtIn, ...plugins.commands, ...editorCommands, ...builtInCommands]
+    return declared.find((command) => command.id === id)?.bindings ?? []
+  }
+
   /** Every command with the bindings in effect (reactive to the user's changes). */
   function bound<T extends CommandInfo>(commands: readonly T[]): (T & { bindings: readonly string[] })[] {
     return commands.map((command) => ({ ...command, bindings: shortcuts.bindingsOf(command) }))
@@ -86,5 +92,5 @@ export function useCommands() {
     return command.enabled?.() ?? true
   }
 
-  return { app, all, bound, isEnabled }
+  return { app, all, bound, defaultsOf, isEnabled }
 }

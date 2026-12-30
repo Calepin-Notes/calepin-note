@@ -10,6 +10,7 @@ import {
   parseShortcutOverrides,
   withOverride,
   type BoundCommand,
+  withoutShadowedSequences,
 } from './shortcuts'
 
 const commands: BoundCommand[] = [
@@ -139,4 +140,13 @@ test('gives a binding two plugins want to the first one listed', () => {
   )
 
   expect(kept.map((command) => command.bindings)).toEqual([['mod+alt+x'], []])
+})
+
+test('leaves out a sequence whose first key is a binding of its own', () => {
+  const entries = ['mod+i x', 'mod+i', 'mod+k s', 'mod+ii'].map((binding) => ({ binding }))
+  expect(withoutShadowedSequences(entries).map((entry) => entry.binding)).toEqual([
+    'mod+i',
+    'mod+k s',
+    'mod+ii',
+  ])
 })

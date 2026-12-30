@@ -4,7 +4,13 @@ import { shortcutContexts, type CommandInfo, type ShortcutContext } from '@/comm
 import { commandLabel } from '@/helpers/command_label'
 import { fuzzyFilter } from '@/helpers/fuzzy'
 import { textEditingKeys } from '@/editor/built_in_keys'
-import { bindingProblem, bindingsClash, contextsOverlap, findConflict } from '@/helpers/shortcuts'
+import {
+  bindingProblem,
+  bindingsClash,
+  contextsOverlap,
+  findConflict,
+  type ShortcutConflict,
+} from '@/helpers/shortcuts'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { useCommands } from './useCommands'
 
@@ -20,7 +26,7 @@ export interface ShortcutGroup {
 export function useShortcutSettings() {
   const { t } = useI18n()
   const shortcuts = useShortcutsStore()
-  const { all, bound } = useCommands()
+  const { all, bound, defaultsOf } = useCommands()
   const filter = ref('')
 
   const commands = computed(() => bound(all.value))
@@ -57,18 +63,36 @@ export function useShortcutSettings() {
   /** Message naming the command that already uses `binding`, or `null`. */
   function conflictMessage(command: CommandInfo, binding: string): string | null {
     const conflict = findConflict(binding, command, commands.value)
-    const other = conflict ? all.value.find((candidate) => candidate.id === conflict.commandId) : undefined
-    if (!other) return null
-    return t('shortcuts.conflict', {
-      command: commandLabel(other, t),
-      context: t(`shortcuts.contexts.${other.context}`),
-    })
+    return conflict && t('shortcuts.conflict', namesOf(conflict))
+  }
+
+  /**
+   * Why the default shortcut of `command` cannot be restored, or `null`:
+   * the user gave its keys, or a sequence starting with them, to another
+   * command. Defaults alone never get in the way of each other.
+   */
+  function resetProblem(command: CommandInfo): string | null {
+    const changed = commands.value.filter(shortcuts.isCustomized)
+    const conflict = defaultsOf(command.id)
+      .map((binding) => findConflict(binding, command, changed))
+      .find((found) => found !== null)
+    return conflict ? t('shortcuts.resetConflict', namesOf(conflict)) : null
+  }
+
+  /** The command of a conflict and its context, as the messages name them. */
+  function namesOf({ commandId }: ShortcutConflict): { command: string; context: string } {
+    const other = all.value.find((candidate) => candidate.id === commandId)
+    return {
+      command: other ? commandLabel(other, t) : commandId,
+      context: other ? t(`shortcuts.contexts.${other.context}`) : '',
+    }
   }
 
   return {
     filter,
     groups,
     problemMessage,
+    resetProblem,
     save: (id: string, binding: string) => shortcuts.setBindings(id, [binding]),
     disable: shortcuts.disable,
     reset: shortcuts.reset,
