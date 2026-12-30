@@ -14,6 +14,12 @@ import UpdateBanner from './UpdateBanner.vue'
  * passes for an alert before); the polite region is always there, so that
  * screen readers announce what comes into it.
  */
+interface Props {
+  /** The startup screen is on. */
+  starting?: boolean
+}
+
+const props = withDefaults(defineProps<Props>(), { starting: false })
 const { t } = useI18n()
 const store = useNoticesStore()
 
@@ -38,7 +44,7 @@ async function close(notice: Notice, run?: () => unknown): Promise<void> {
     class="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-center max-md:bottom-24"
     data-testid="notice-stack"
   >
-    <UpdateBanner />
+    <UpdateBanner :starting="props.starting" />
     <div
       v-for="group in groups"
       :key="group.tone"

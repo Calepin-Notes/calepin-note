@@ -4,17 +4,34 @@ import { localDatabaseName } from '@/helpers/local_database'
 
 let current: LocalDatabase | null = null
 
+/** A newer version of the app upgraded the database: this one must not write to it. */
+export class LocalDatabaseOutdatedError extends Error {
+  constructor() {
+    super('The local database belongs to a newer version of the app')
+    this.name = 'LocalDatabaseOutdatedError'
+  }
+}
+
 /**
- * Opens (or reuses) the database of the signed-in user.
+ * Opens (or reuses) the database of the signed-in user. Dexie would open a
+ * database upgraded by a newer version of the app and let this one write rows
+ * in their old shape (issue #26): refused with `LocalDatabaseOutdatedError`.
  */
 export async function openLocalDatabase(userId: string): Promise<LocalDatabase> {
   if (current?.name === localDatabaseName(userId)) {
     return current
   }
   closeLocalDatabase()
-  current = LocalDatabase.forUser(userId)
-  await current.open()
-  return current
+  const db = LocalDatabase.forUser(userId)
+  current = db
+  await db.open()
+  // IndexedDB counts ten times Dexie's versions (its own repairs add units).
+  if (Math.floor(db.backendDB().version / 10) > db.verno) {
+    db.close()
+    if (current === db) current = null
+    throw new LocalDatabaseOutdatedError()
+  }
+  return db
 }
 
 /**

@@ -64,7 +64,7 @@ const showsEmailBanner = computed(() => {
 
 const { loadFailed, retrying, open: openLibrary, retry, close: closeLocalSession } = useLocalSession()
 
-const libraryFailed = computed(() => loadFailed.value || library.failed)
+const libraryFailed = computed(() => loadFailed.value || library.failed || library.outdated)
 
 onMounted(openLibrary)
 // Desktop app: `calepin://note/<id>` links open their note here (SPEC §8.10).
@@ -157,7 +157,7 @@ watch(
     </div>
     <main v-if="libraryFailed" class="m-3">
       <h1 class="sr-only">{{ brand.name }}</h1>
-      <LibraryLoadError :pending="retrying" @retry="retry" />
+      <LibraryLoadError :pending="retrying" :outdated="library.outdated" @retry="retry" />
     </main>
     <StartupColumns v-else-if="!library.ready && route.name === 'home'" />
     <p v-else-if="!library.ready" class="m-3 text-ink-soft">{{ t('common.loading') }}</p>

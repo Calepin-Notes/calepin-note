@@ -11,6 +11,7 @@
     },
     "library": {
       "loadError": "Your notes could not be opened on this device. Try again.",
+      "outdated": "The app was updated in another tab, and this one runs the previous version. Reload the page to go on: your notes are saved on this device.",
       "retry": "Try again"
     },
     "notices": {

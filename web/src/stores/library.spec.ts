@@ -1,9 +1,11 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import 'fake-indexeddb/auto'
+import Dexie from 'dexie'
 import { buildNote, buildNotebook } from '@/helpers/entities'
-import { TEST_USER_ID } from '@/db/test_database'
-import { useLocalDatabase } from '@/db/session'
+import { TEST_USER_ID, upgradeDatabase } from '@/db/test_database'
+import { LocalDatabaseOutdatedError, useLocalDatabase } from '@/db/session'
 import { eventually, startTestLibrary } from '@/test/library'
-import { useLibraryStore } from './library'
+import { upgradeGraceMs, useLibraryStore } from './library'
 
 afterEach(() => useLibraryStore().stop())
 
@@ -138,4 +140,54 @@ test('ignores a failure reported once the library is stopped', async () => {
   library.reportFailure()
 
   expect(library.failed).toBe(false)
+})
+
+test('gives way to a newer version: last edits saved first, then nothing written any more', async () => {
+  const library = await startTestLibrary()
+  const note = buildNote(library.newContext(), { notebookId: 'nb' })
+  library.onBeforeStop(() =>
+    library.transact((tx) => tx.put([{ entity: 'notes', record: { ...note, body: 'Typed last' } }]))
+  )
+
+  const newer = await upgradeDatabase(useLocalDatabase().name)
+
+  expect(library.outdated).toBe(true)
+  expect(await newer.table('notes').get(note.id)).toMatchObject({ body: 'Typed last' })
+  await expect(
+    library.transact((tx) => tx.put([{ entity: 'notes', record: { ...note, body: 'Old shape' } }]))
+  ).rejects.toThrow()
+  expect(await newer.table('notes').get(note.id)).toMatchObject({ body: 'Typed last' })
+  newer.close()
+})
+
+test('never holds the upgrade back when the last edits cannot be saved in time', async () => {
+  const library = await startTestLibrary()
+  library.onBeforeStop(() => new Promise(() => undefined))
+  const started = Date.now()
+
+  const newer = await upgradeDatabase(useLocalDatabase().name)
+
+  expect(newer.isOpen()).toBe(true)
+  expect(Date.now() - started).toBeLessThan(upgradeGraceMs * 2)
+  newer.close()
+})
+
+test('says so when the database already belongs to a newer version', async () => {
+  const library = await startTestLibrary()
+  const name = useLocalDatabase().name
+  await library.stop()
+  const newer = await upgradeDatabase(name)
+
+  await expect(library.start(TEST_USER_ID)).rejects.toBeInstanceOf(LocalDatabaseOutdatedError)
+
+  expect(library).toMatchObject({ outdated: true, ready: false })
+  newer.close()
+})
+
+test('a database deleted elsewhere is a failure, not an update', async () => {
+  const library = await startTestLibrary()
+
+  await Dexie.delete(useLocalDatabase().name)
+
+  expect(library).toMatchObject({ failed: true, outdated: false })
 })

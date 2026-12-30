@@ -11,6 +11,7 @@
     },
     "library": {
       "loadError": "Impossible d'ouvrir vos notes sur cet appareil. Réessayez.",
+      "outdated": "L’application a été mise à jour dans un autre onglet, et celui-ci tourne encore sur la version précédente. Rechargez la page pour continuer : vos notes sont enregistrées sur cet appareil.",
       "retry": "Réessayer"
     },
     "notices": {

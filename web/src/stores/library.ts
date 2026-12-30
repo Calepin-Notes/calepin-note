@@ -13,7 +13,7 @@ import type {
   Template,
 } from '@calepin/shared'
 import type { LocalDatabase } from '@/db/database'
-import { closeLocalDatabase, openLocalDatabase } from '@/db/session'
+import { closeLocalDatabase, LocalDatabaseOutdatedError, openLocalDatabase } from '@/db/session'
 import { runWrite, type WriteTransaction } from '@/db/writes'
 import { newId, nowIso } from '@/helpers/clock'
 import type { EntityContext } from '@/helpers/entities'
@@ -27,14 +27,22 @@ import type { NoteSummary } from '@/helpers/note_summary'
 /** Agent tool calls kept in memory for the activity panel. */
 export const recentActivityLimit = 200
 
+/** How long a newer version waits for the last edits of this tab before its upgrade (ms). */
+export const upgradeGraceMs = 2000
+
 export const useLibraryStore = defineStore('library', () => {
   const userId = ref<string | null>(null)
   const ready = ref(false)
   /**
    * Set when the open database stops working (a live query failed, or
-   * another tab deleted or upgraded it): the shown data is no longer live.
+   * another tab deleted it): the shown data is no longer live.
    */
   const failed = ref(false)
+  /**
+   * A newer version of the app, in another tab, upgrades or has upgraded the
+   * database (issue #26): this one no longer touches it, only a reload helps.
+   */
+  const outdated = ref(false)
   const notebooks = shallowRef<Notebook[]>([])
   /** Notebooks including soft-deleted ones (to place trashed notes). */
   const notebookRows = shallowRef<Notebook[]>([])
@@ -116,16 +124,22 @@ export const useLibraryStore = defineStore('library', () => {
    * mirror. On failure everything is closed again, so `start` can be retried.
    */
   async function open(id: string): Promise<void> {
-    if (userId.value === id && db && ready.value && !failed.value) return
+    if (userId.value === id && db && ready.value && !failed.value && !outdated.value) return
     await close()
     try {
       const opened = await openLocalDatabase(id)
       db = opened
       userId.value = id
-      // Another tab deleting (wipe at sign-out) or upgrading the database
-      // closes it here: the data on screen is no longer live.
-      opened.on('versionchange', () => {
-        failed.value = true
+      // Another tab deleting the database (wipe at sign-out) closes it here:
+      // the data on screen is no longer live.
+      opened.on('versionchange', (event) => {
+        if (!event.newVersion) {
+          failed.value = true
+          return true
+        }
+        void giveWay(opened)
+        // Not Dexie's own handling: it would open the upgraded database again.
+        return false
       })
       await Promise.all([
         mirror(notebooks, () => opened.notebooks.toArray(), notebookRows),
@@ -139,15 +153,30 @@ export const useLibraryStore = defineStore('library', () => {
       ready.value = true
     } catch (error) {
       await close()
+      outdated.value = error instanceof LocalDatabaseOutdatedError
       throw error
     }
   }
 
   /**
-   * Saves pending edits registered with `onBeforeStop`.
+   * Lets a newer version upgrade the database: the edits under way are saved
+   * in their old shape first, then it is closed for good. The upgrade waits
+   * for that, never longer than `upgradeGraceMs`.
+   */
+  async function giveWay(opened: LocalDatabase): Promise<void> {
+    if (outdated.value) return
+    const flushed = flushPending().catch(() => undefined)
+    outdated.value = true
+    await Promise.race([flushed, new Promise((resolve) => setTimeout(resolve, upgradeGraceMs))])
+    opened.close()
+  }
+
+  /**
+   * Saves pending edits registered with `onBeforeStop`. Given up to a newer
+   * version, the database takes none: they were saved then (`giveWay`).
    */
   async function flushPending(): Promise<void> {
-    if (db) await Promise.all([...flushers].map((flush) => flush()))
+    if (db && !outdated.value) await Promise.all([...flushers].map((flush) => flush()))
   }
 
   async function close(): Promise<void> {
@@ -160,6 +189,7 @@ export const useLibraryStore = defineStore('library', () => {
     userId.value = null
     ready.value = false
     failed.value = false
+    outdated.value = false
     notebooks.value = []
     notebookRows.value = []
     notes.value = []
@@ -249,6 +279,7 @@ export const useLibraryStore = defineStore('library', () => {
     userId,
     ready,
     failed,
+    outdated,
     notebooks,
     notebookRows,
     notes,
