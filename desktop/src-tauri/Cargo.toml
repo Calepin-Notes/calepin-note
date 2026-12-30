@@ -63,6 +63,8 @@ windows-sys = { version = "0.61", features = ["Win32_UI_WindowsAndMessaging"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 zbus-secret-service-keyring-store = { version = "2", features = ["crypto-rust"] }
+# Files dropped on a window (src/file_drop.rs); same version as Tauri's own.
+gtk = "0.19"
 
 [target.'cfg(any(target_os = "macos", windows, target_os = "linux"))'.dependencies]
 # System-wide shortcuts: show/hide the window, quick note.

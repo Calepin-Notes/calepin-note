@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { dragEvent, fileTransfer } from '@/test/file_drag'
-import { carriesFiles, guardFileDrops } from './file_drag'
+import { dragEvent, fileTransfer, hiddenFileTransfer } from '@/test/file_drag'
+import { carriesFiles, dropsHiddenFiles, guardFileDrops, mayHideFiles } from './file_drag'
 
 let release: () => void
 beforeEach(() => {
@@ -29,6 +29,17 @@ test('tells files of the computer from other drags', () => {
   expect(carriesFiles(dragEvent('drop', files()))).toBe(true)
   expect(carriesFiles(dragEvent('drop', text()))).toBe(false)
   expect(carriesFiles(dragEvent('drop', null))).toBe(false)
+})
+
+test('tells the files WebKitGTK hides from a web link, on the drop only', () => {
+  const link = 'https://example.test/'
+
+  expect(mayHideFiles(dragEvent('dragover', hiddenFileTransfer()))).toBe(true)
+  expect(mayHideFiles(dragEvent('dragover', files()))).toBe(false)
+  expect(mayHideFiles(dragEvent('dragover', text()))).toBe(false)
+  expect(dropsHiddenFiles(dragEvent('drop', hiddenFileTransfer()))).toBe(true)
+  expect(dropsHiddenFiles(dragEvent('drop', hiddenFileTransfer(link)))).toBe(false)
+  expect(dropsHiddenFiles(dragEvent('drop', files()))).toBe(false)
 })
 
 test('keeps the browser from opening files dropped where nothing takes them', () => {

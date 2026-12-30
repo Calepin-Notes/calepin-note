@@ -12,7 +12,9 @@ fn main() {
     // every window; `user_files_info` (the user's `init.js` and `styles.css`)
     // to every window, `user_files_open_dir` to the main window;
     // `plugins_list` to every window, `plugins_approve`, `plugins_revoke`
-    // and `plugins_open_dir` (local plugins) to the main window.
+    // and `plugins_open_dir` (local plugins) to the main window;
+    // `take_dropped_files` and `read_dropped_file` (files dropped on a window)
+    // to every window, on Linux only.
     let attributes =
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
             "set_tray_locale",
@@ -36,6 +38,8 @@ fn main() {
             "plugins_approve",
             "plugins_revoke",
             "plugins_open_dir",
+            "take_dropped_files",
+            "read_dropped_file",
         ]));
     tauri_build::try_build(attributes).expect("failed to run tauri-build");
 }

@@ -223,6 +223,22 @@ export function noteCapability() {
 }
 
 /**
+ * The files the user drops on a window (issue #468,
+ * src-tauri/src/file_drop.rs), on Linux only: WebKitGTK gives the page none.
+ * Every window lists and reads what was dropped on it, nothing else; it
+ * never names a path. macOS and Windows give the page the files themselves.
+ */
+export function fileDropCapability() {
+  return {
+    identifier: 'file-drop',
+    description: 'On Linux, a window reads the files the user has just dropped on it.',
+    platforms: ['linux'],
+    windows: [MAIN_WINDOW, NOTE_WINDOWS],
+    permissions: ['allow-take-dropped-files', 'allow-read-dropped-file'],
+  }
+}
+
+/**
  * The URL scheme the system hands to the app (`brand.urlScheme`, issue #108):
  * written to the bundle's Info.plist on macOS, registered at run time on
  * Linux; src-tauri/src/deep_link.rs reads it back to check each link.
@@ -348,7 +364,7 @@ export function buildTauriConfig(
       ],
       security: {
         csp: contentSecurityPolicy({ dev }),
-        capabilities: [mainCapability(), noteCapability()],
+        capabilities: [mainCapability(), noteCapability(), fileDropCapability()],
       },
     },
     plugins: {

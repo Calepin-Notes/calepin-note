@@ -197,6 +197,19 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   is just text. No `text/uri-list`: a terminal given a URL pastes the bare
   URL instead of the Markdown link. Inside the app the same drag still moves
   the notes onto a notebook.
+- Files dropped on the editor or on the import zone (issue #468). macOS and
+  Windows give the page real files. WebKitGTK hides them from it on purpose
+  (a page could otherwise write a `file://` address in a drag of its own and
+  have the file read), so on Linux only `src-tauri/src/file_drop.rs` notes the
+  dropped paths from GTK's own signals. The page still gets its `drop` event,
+  without files: it then calls `take_dropped_files`, which lists what was just
+  dropped on this window, and `read_dropped_file` with the number a listed file
+  was given. It never names a path. A drag that started in the app is ignored,
+  links inside a dropped folder are not followed, a file must still be the one
+  that was listed, at most 500 MB. The two commands are granted by the
+  `file-drop` capability, on Linux only; the page's side is
+  `web/src/helpers/desktop_file_drop.ts`. Once a WebKitGTK gives the files to
+  the page again, the page reads them itself and these commands stay unused.
 - Cmd+Shift+P (Ctrl+Shift+P elsewhere, also in the palette) presents the
   open note (issue #110): the SPA saves the draft and shows `/present/<id>`
   over the main window, the note cut into slides at its top-level `#` and

@@ -1,3 +1,4 @@
+import type { DesktopFileDrop, NativeEntry } from '@/helpers/desktop_file_drop'
 import { isIgnoredPath, type DroppedFile, type SkippedFile } from '@/helpers/import_files'
 
 /** What a drop holds: files with their paths, and what could not be read. */
@@ -70,4 +71,24 @@ async function readPicked(picked: readonly Picked[]): Promise<DroppedItem[]> {
  */
 export function readDroppedItems(transfer: DataTransfer): Promise<DroppedItem[]> {
   return readPicked(pickedItems(transfer))
+}
+
+function nativeItem(entry: NativeEntry, native: DesktopFileDrop, alone: boolean): DroppedItem {
+  const { path } = entry
+  if (entry.kind !== 'file') return { path, reason: 'unreadable' }
+  const { id, size, modified } = entry
+  const file = { size, lastModified: modified, arrayBuffer: () => native.read(id) }
+  return { file, path, stripRoot: alone && path.includes('/') }
+}
+
+/**
+ * The same, for a drop whose files the browser hides (the desktop app on
+ * Linux): the native side lists them, each one being read when needed.
+ */
+export async function readNativeItems(native: DesktopFileDrop): Promise<DroppedItem[]> {
+  const entries = await native.take({ intoFolders: true })
+  const alone = new Set(entries.map((entry) => entry.item)).size === 1
+  return entries
+    .filter((entry) => !isIgnoredPath(entry.path))
+    .map((entry) => nativeItem(entry, native, alone))
 }

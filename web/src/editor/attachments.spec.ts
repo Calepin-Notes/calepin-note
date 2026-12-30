@@ -1,6 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { EditorState } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
+import { desktopFileDrop } from '@/helpers/desktop_file_drop'
+import { dragEvent, fakeFileDrop, hiddenFileTransfer } from '@/test/file_drag'
 import {
   addImages,
   attachableFilesOf,
@@ -13,6 +15,11 @@ import {
   referenceInsertion,
   type ImageInserter,
 } from './attachments'
+
+vi.mock('@/helpers/desktop_file_drop', async (original) => ({
+  ...(await original<object>()),
+  desktopFileDrop: vi.fn(() => null),
+}))
 
 const png = new File(['x'], 'cat.png', { type: 'image/png' })
 const text = new File(['x'], 'a.txt', { type: 'text/plain' })
@@ -187,6 +194,41 @@ test('dropping an image file stores it and writes the reference', async () => {
 
   expect(event.defaultPrevented).toBe(true)
   await vi.waitFor(() => expect(target.state.doc.toString()).toContain('![cat](attachment:1)'))
+})
+
+test('dropping an image the browser hides reads it through the native side', async () => {
+  vi.mocked(desktopFileDrop).mockReturnValue(fakeFileDrop({ 'cat.png': 'pixels' }))
+  const inserter = vi.fn<ImageInserter>(async () => ['![cat](attachment:1)'])
+  const target = editor('', inserter)
+  const event = dragEvent('drop', hiddenFileTransfer())
+
+  target.contentDOM.dispatchEvent(event)
+
+  expect(event.defaultPrevented).toBe(true)
+  await vi.waitFor(() => expect(target.state.doc.toString()).toContain('![cat](attachment:1)'))
+  expect(inserter.mock.calls[0]?.[0]).toMatchObject([{ name: 'cat.png', type: 'image/png' }])
+})
+
+test('a web link is not asked to the native side, nor a drop on a read-only note', () => {
+  const native = fakeFileDrop({ 'cat.png': 'pixels' })
+  vi.mocked(desktopFileDrop).mockReturnValue(native)
+  const inserter = vi.fn(async () => [])
+
+  editor('', inserter).contentDOM.dispatchEvent(dragEvent('drop', hiddenFileTransfer('https://example.test/')))
+  editor('', inserter, { readOnly: true }).contentDOM.dispatchEvent(dragEvent('drop', hiddenFileTransfer()))
+
+  expect(native.take).not.toHaveBeenCalled()
+  expect(inserter).not.toHaveBeenCalled()
+})
+
+test('writes nothing when no file could be read', async () => {
+  const inserter = vi.fn(async () => ['![a](x)'])
+  const target = editor('text', inserter)
+
+  expect(await addImages(target, Promise.resolve([]), 0)).toBe(true)
+
+  expect(inserter).not.toHaveBeenCalled()
+  expect(target.state.doc.toString()).toBe('text')
 })
 
 test('addImages reports whether the editor can take images', async () => {

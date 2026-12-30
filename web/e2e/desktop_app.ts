@@ -10,7 +10,8 @@ export interface NativeCall {
  * Plays the native side of the desktop app for the desktop build of the SPA
  * opened in a browser: `api_fetch` is a plain `fetch` (the preview server
  * proxies the API), the session cookie staying the browser's. Every other
- * command gives its entry of `answers`, or nothing. The files of the
+ * command gives its entry of `answers`, or nothing; `{ base64 }` stands for
+ * the bytes of a binary answer. The files of the
  * `userfiles` scheme are asked from `/userfiles/`, for a `page.route`. Call
  * it before the first `goto`.
  */
@@ -79,7 +80,9 @@ export async function playNativeSide(page: Page, answers: Record<string, unknown
           return null
         }
         calls.push({ command, args })
-        return answers[command] ?? null
+        const answer = answers[command] ?? null
+        const binary = (answer as { base64?: string } | null)?.base64
+        return binary === undefined ? answer : Uint8Array.from(atob(binary), (c) => c.charCodeAt(0)).buffer
       },
     }
     Object.assign(window, { __TAURI_INTERNALS__: internals, nativeCalls: calls })

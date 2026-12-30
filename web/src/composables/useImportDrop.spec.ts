@@ -1,5 +1,5 @@
 import { beforeEach, expect, test, vi } from 'vitest'
-import { dragEvent, fileTransfer } from '@/test/file_drag'
+import { dragEvent, fakeFileDrop, fileTransfer, hiddenFileTransfer } from '@/test/file_drag'
 import type { DroppedItem } from '@/import/dropped_files'
 import { useImportDrop } from './useImportDrop'
 
@@ -66,6 +66,42 @@ test('ignores a dragged note or text', () => {
   const event = dragEvent('drop', { types: ['text/plain'], items: [] } as unknown as DataTransfer)
 
   drop.onDrop(event)
+
+  expect(event.defaultPrevented).toBe(false)
+  expect(take).not.toHaveBeenCalled()
+})
+
+test('takes the files WebKitGTK hides through the native side', async () => {
+  const native = fakeFileDrop({ 'a.md': 'Text' })
+  drop = useImportDrop({ busy: () => busy, take, native })
+  const over = dragEvent('dragover', hiddenFileTransfer())
+  const event = dragEvent('drop', hiddenFileTransfer())
+
+  drop.onDragOver(over)
+  expect(drop.over.value).toBe(true)
+  drop.onDrop(event)
+
+  expect([over.defaultPrevented, event.defaultPrevented]).toEqual([true, true])
+  expect(await take.mock.calls[0]?.[0]).toMatchObject([{ path: 'a.md', stripRoot: false }])
+})
+
+test('leaves a web link alone, the native side included', () => {
+  const native = fakeFileDrop({})
+  drop = useImportDrop({ busy: () => busy, take, native })
+  const event = dragEvent('drop', hiddenFileTransfer('https://example.test/'))
+
+  drop.onDrop(event)
+
+  expect(event.defaultPrevented).toBe(false)
+  expect(native.take).not.toHaveBeenCalled()
+  expect(take).not.toHaveBeenCalled()
+})
+
+test('ignores a list of addresses where the browser gives the files itself', () => {
+  const event = dragEvent('dragover', hiddenFileTransfer())
+
+  drop.onDragOver(event)
+  drop.onDrop(dragEvent('drop', hiddenFileTransfer()))
 
   expect(event.defaultPrevented).toBe(false)
   expect(take).not.toHaveBeenCalled()
