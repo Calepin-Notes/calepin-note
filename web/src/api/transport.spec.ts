@@ -173,6 +173,27 @@ test('desktop: fetches one token for the requests that start together', async ()
   }
 })
 
+test('desktop: a request aborted while it waits for the token leaves it to the others', async () => {
+  desktop()
+  let giveToken: (response: Response) => void = () => undefined
+  nativeFetch.mockImplementation((url: string) =>
+    url.endsWith('/api/auth/me')
+      ? new Promise<Response>((resolve) => (giveToken = resolve))
+      : Promise.resolve(answer([], 204))
+  )
+  const controller = new AbortController()
+  const aborted = httpFetch('/api/url-title', { method: 'POST', signal: controller.signal })
+  const kept = httpFetch('/api/sync/push', { method: 'POST' })
+  await vi.waitFor(() => expect(nativeFetch).toHaveBeenCalledTimes(1))
+
+  controller.abort(new Error('too slow'))
+
+  await expect(aborted).rejects.toThrow('too slow')
+  giveToken(answer(['XSRF-TOKEN=fresh; Path=/']))
+  expect((await kept).status).toBe(204)
+  expect(nativeFetch.mock.calls.map(([url]) => url as string)).toEqual(['/api/auth/me', '/api/sync/push'])
+})
+
 test('desktop: tries again for a token after a failed attempt', async () => {
   desktop()
   nativeFetch

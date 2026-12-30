@@ -1,6 +1,7 @@
 import { readCookie, readSetCookie, setCookiesOf } from '@/helpers/cookies'
 import { toApiError } from '@/api/errors'
 import { isDesktop } from '@/api/server_url'
+import { untilAborted } from '@/helpers/abort'
 
 const XSRF_COOKIE = 'XSRF-TOKEN'
 const XSRF_HEADER = 'X-XSRF-TOKEN'
@@ -57,9 +58,13 @@ function bootstrapCsrf(): Promise<void> {
   return csrfBootstrap
 }
 
-/** A state-changing request with the CSRF header (fetching a token first when none is known). */
+/**
+ * A state-changing request with the CSRF header (fetching a token first when
+ * none is known). Aborted while it waits for the token, it leaves the shared
+ * GET to the other requests.
+ */
 async function sendWithCsrf(path: string, init: RequestInit): Promise<{ response: Response; sentToken: string | null }> {
-  if (desktopXsrf === null) await bootstrapCsrf()
+  if (desktopXsrf === null) await untilAborted(bootstrapCsrf(), init.signal)
   const sentToken = desktopXsrf
   const headers = new Headers(init.headers)
   for (const [name, value] of Object.entries(csrfHeaders())) headers.set(name, value)
