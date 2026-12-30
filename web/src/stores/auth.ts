@@ -270,26 +270,27 @@ export const useAuthStore = defineStore('auth', () => {
     theme.setFamily(family)
   }
 
-  let themeRefresh: Promise<void> | null = null
-  /** The account's theme changed since it was last asked for. */
-  let themeOutdated = false
+  let accountRefresh: Promise<void> | null = null
+  /** The account changed elsewhere since it was last asked for. */
+  let accountOutdated = false
 
   /**
-   * Another device changed the color theme (issue #130): takes the one of
-   * the account, without a page load. One request at a time, so that an
-   * older answer never comes after a newer one.
+   * Another device changed the color theme (issue #130) or the access of
+   * the agents (SPEC §8.7): takes those of the account, without a page
+   * load. One request at a time, so that an older answer never comes after
+   * a newer one.
    */
-  function refreshTheme(): Promise<void> {
-    themeOutdated = true
-    themeRefresh ??= readAccountTheme().finally(() => {
-      themeRefresh = null
+  function refreshAccount(): Promise<void> {
+    accountOutdated = true
+    accountRefresh ??= readAccount().finally(() => {
+      accountRefresh = null
     })
-    return themeRefresh
+    return accountRefresh
   }
 
-  async function readAccountTheme(): Promise<void> {
-    while (themeOutdated) {
-      themeOutdated = false
+  async function readAccount(): Promise<void> {
+    while (accountOutdated) {
+      accountOutdated = false
       // What is on its way may answer a profile older than the change.
       await sessionCheck
       await recording
@@ -298,13 +299,34 @@ export const useAuthStore = defineStore('auth', () => {
       const profile = await authApi.me().catch(() => null)
       if (profile?.id !== shown.id || user.value?.id !== shown.id) return
       // Changed here meanwhile: the answer may be older than that change.
-      if (user.value !== shown) themeOutdated = true
-      // A choice of this device still to send wins; it then reaches the others.
-      else if (!readPendingAccountUpdate(localStorage, shown.id).theme) {
-        adoptTheme(profile.theme ?? defaultThemeFamily)
-        writeCachedUser(localStorage, user.value)
-      }
+      if (user.value !== shown) accountOutdated = true
+      else adoptAccount(shown, profile)
     }
+  }
+
+  /** Shows what another device changed on the account. */
+  function adoptAccount(shown: AuthUser, profile: AuthUser): void {
+    user.value = { ...shown, mcpEnabled: profile.mcpEnabled }
+    // A theme of this device still to send wins; it then reaches the others.
+    if (!readPendingAccountUpdate(localStorage, shown.id).theme) {
+      adoptTheme(profile.theme ?? defaultThemeFamily)
+    }
+    writeCachedUser(localStorage, user.value)
+  }
+
+  /**
+   * Turns the access of the agents on or off (SPEC §8.7). Unlike the
+   * preferences, never shown ahead of the server: someone who cuts the
+   * access must know that it is really cut. Throws when the server did not
+   * take it (offline included).
+   */
+  async function setMcpEnabled(enabled: boolean): Promise<void> {
+    // The answer of a preference on its way may predate this change.
+    await recording
+    const updated = await accountApi.update({ mcpEnabled: enabled })
+    if (user.value?.id !== updated.id) return
+    user.value = { ...user.value, mcpEnabled: updated.mcpEnabled }
+    writeCachedUser(localStorage, user.value)
   }
 
   // The color theme chosen anywhere in the app (picker, command palette) is recorded.
@@ -632,6 +654,7 @@ export const useAuthStore = defineStore('auth', () => {
     completeOnboarding,
     recordSeenVersion,
     recordPreferences,
-    refreshTheme,
+    refreshAccount,
+    setMcpEnabled,
   }
 })

@@ -97,3 +97,16 @@ export class AgentTokenRevokedError extends DomainException {
     })
   }
 }
+
+/**
+ * The account turned its MCP access off (SPEC §8.7): every call is refused,
+ * the tokens are kept and work again once it is back on.
+ */
+export class McpDisabledError extends DomainException {
+  constructor() {
+    super(
+      'MCP access is turned off for this account. Its owner can turn it on again in Settings > AI and agents; this token will then work as before.',
+      { status: 403, code: agentErrorCodes.mcpDisabled }
+    )
+  }
+}

@@ -15,6 +15,7 @@
   "E_SHARED_NOTE_NOT_FOUND": "Cette note partagée n'existe pas ou n'est plus partagée.",
   "E_TOKEN_LIMIT_REACHED": "Votre offre ne permet pas d'autre jeton. Révoquez-en un avant d'en créer un nouveau.",
   "E_PLAN_MCP_NOT_INCLUDED": "Votre offre n'inclut pas l'accès des agents d'IA (MCP).",
+  "E_MCP_DISABLED": "L'accès des agents d'IA (MCP) est coupé pour ce compte. Réactivez-le dans Réglages › IA et agents : le même jeton refonctionnera.",
   "E_ACCOUNT_PENDING_DELETION": "Ce compte est en cours de suppression.",
   "E_ACCOUNT_RESTORE_EXPIRED": "Reconnectez-vous pour annuler la suppression de votre compte.",
   "E_EMAIL_UNCHANGED": "C'est déjà votre adresse e-mail.",

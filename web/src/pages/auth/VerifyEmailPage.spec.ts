@@ -20,6 +20,7 @@ const verified: AuthUser = {
   theme: null,
   themeStepSeen: false,
   twoFactorEnabled: false,
+  mcpEnabled: true,
   onboardingCompleted: false,
   lastSeenVersion: null,
   plan: 'free',

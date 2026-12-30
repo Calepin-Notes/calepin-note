@@ -15,6 +15,7 @@ export const accountUser: AuthUser = {
   theme: 'calepin',
   themeStepSeen: true,
   twoFactorEnabled: false,
+  mcpEnabled: true,
   onboardingCompleted: true,
   lastSeenVersion: null,
   plan: 'free',

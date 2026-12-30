@@ -27,6 +27,7 @@ test.group('AuthUserTransformer', (group) => {
       'id',
       'lastSeenVersion',
       'locale',
+      'mcpEnabled',
       'onboardingCompleted',
       'plan',
       'theme',
@@ -46,6 +47,14 @@ test.group('AuthUserTransformer', (group) => {
 
     assert.isNull(new AuthUserTransformer(user).toObject().lastSeenVersion)
     assert.equal(new AuthUserTransformer(upToDate).toObject().lastSeenVersion, '0.4.0')
+  })
+
+  test('reports the MCP switch, on for a new account', async ({ assert }) => {
+    const user = await UserFactory.create()
+    const off = await UserFactory.merge({ mcpEnabled: false }).create()
+
+    assert.isTrue(new AuthUserTransformer(user).toObject().mcpEnabled)
+    assert.isFalse(new AuthUserTransformer(off).toObject().mcpEnabled)
   })
 
   test('reports no theme and an unseen theme step for a new account', async ({ assert }) => {

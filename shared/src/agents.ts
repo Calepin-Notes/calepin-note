@@ -232,8 +232,8 @@ export function userChannel(userId: Uuid): string {
  * - `changed`: the server data changed, pull now instead of waiting;
  *   `origin` is the client tab whose push caused it (`syncClientHeader`),
  *   absent when an agent or an older client wrote;
- * - `account_changed`: the account's color theme changed, read it again;
- *   `origin` as above. Nothing to pull.
+ * - `account_changed`: the account's color theme or its MCP switch changed,
+ *   read them again; `origin` as above. Nothing to pull.
  */
 export type RealtimeMessage =
   | {

@@ -37,6 +37,8 @@ function withThemeFields(user: AuthUser): AuthUser {
     lastSeenVersion: isAppVersion(raw.lastSeenVersion) ? raw.lastSeenVersion : null,
     // Cached before two-factor authentication existed: off until the server says otherwise.
     twoFactorEnabled: raw.twoFactorEnabled === true,
+    // Cached before the switch existed: on, as for every account (SPEC §8.7).
+    mcpEnabled: raw.mcpEnabled !== false,
   }
 }
 

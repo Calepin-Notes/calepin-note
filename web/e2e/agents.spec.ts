@@ -82,7 +82,7 @@ test('an agent writes a note: it shows up unread with its activity, then is read
   await expect(item).toBeVisible({ timeout: 35_000 })
   await expect(item.getByTestId('note-agent-unread')).toHaveText('Written by an agent')
   await expect(sidebar(page).getByTestId('agent-activity')).toContainText('e2e agent wrote Agent plan')
-  await expect(sidebar(page).getByTestId('connected-agents')).toContainText('e2e agent')
+  await expect(sidebar(page).getByTestId('agent-list')).toContainText('e2e agent')
 
   await item.getByRole('button', { name: /Agent plan/ }).click()
   await expect(item.getByTestId('note-agent-unread')).toBeHidden()
@@ -186,4 +186,34 @@ test('a revoked token stops working at once', async ({ page }) => {
   await expect(page.getByTestId('agents-section')).toContainText('No token yet')
 
   expect((await callTool(secret, 'list_tags', {})).status).toBe(401)
+})
+
+test('the access of the agents is cut, survives a reload, then works again with the same token', async ({
+  page,
+}) => {
+  await signUp(page, 'agents-switch')
+  const secret = await createToken(page, 'switch agent')
+  const access = page.getByRole('checkbox', { name: 'Let AI agents access my notes (MCP)' })
+  await expect(access).toBeChecked()
+  expect((await callTool(secret, 'list_notebooks', {})).status).toBe(200)
+
+  await access.click()
+  await expect(page.getByTestId('mcp-access-off')).toBeVisible()
+  await expect(access).not.toBeChecked()
+  expect((await callTool(secret, 'list_notebooks', {})).status).toBe(403)
+
+  await page.reload()
+  await expect(access).not.toBeChecked()
+  await expect(page.getByTestId('agents-section').getByTestId('token-row')).toContainText('switch agent')
+  await page.getByRole('link', { name: 'Back to notes' }).click()
+  const notice = sidebar(page).getByTestId('agent-access-off')
+  await expect(notice).toContainText('MCP access is off')
+  await expect(sidebar(page).getByTestId('agent-list')).toContainText('switch agent')
+
+  await notice.getByRole('link', { name: 'Open the settings' }).click()
+  await access.click()
+  await expect(page.getByTestId('mcp-access-off')).toBeHidden()
+  expect((await callTool(secret, 'list_notebooks', {})).status).toBe(200)
+  await page.getByRole('link', { name: 'Back to notes' }).click()
+  await expect(sidebar(page).getByTestId('agent-count')).toHaveText('1 agent connected')
 })

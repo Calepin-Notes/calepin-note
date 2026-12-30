@@ -1,12 +1,15 @@
 import 'fake-indexeddb/auto'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { RouterLinkStub } from '@vue/test-utils'
 import type { AgentActivity } from '@calepin/shared'
 import { useLocalDatabase } from '@/db/session'
 import { TEST_USER_ID } from '@/db/test_database'
 import { cleanUpLibraryTest, mountWithStores, startLibraryWithInbox } from '@/test/components'
 import { eventually } from '@/test/library'
+import { accountUser, signInAccount } from '@/test/account'
 import { useNavigationStore } from '@/stores/navigation'
 import { useNotesStore } from '@/stores/notes'
+import { settingsRoute } from '@/helpers/settings_tabs'
 import SidebarAgents from './SidebarAgents.vue'
 
 vi.mock('@/api/realtime', () => ({ connectRealtime: () => ({ close: () => undefined }) }))
@@ -38,7 +41,7 @@ test('says that no agent is connected and that nothing happened yet', () => {
 
   expect(wrapper.get('[data-testid="agent-count"]').text()).toBe('No agent connected')
   expect(wrapper.get('[data-testid="agent-no-activity"]').text()).toBe('No activity yet.')
-  expect(wrapper.find('[data-testid="connected-agents"]').exists()).toBe(false)
+  expect(wrapper.find('[data-testid="agent-list"]').exists()).toBe(false)
   expect(wrapper.find('[data-testid="agent-activity"]').exists()).toBe(false)
 })
 
@@ -53,7 +56,7 @@ test('counts the connected agents', async () => {
   await eventually(() => expect(wrapper.get('[data-testid="agent-count"]').text()).toBe('2 agents connected'))
 })
 
-test('shows the connected agents and what they did to notes', async () => {
+test('shows the agents and what they did to notes', async () => {
   const note = await useNotesStore().create(inboxId, { title: 'Plan' })
   await useLocalDatabase().agent_activity.bulkPut([
     activity('a1', { note_id: note.id, action: 'read', created_at: '2026-01-01T10:00:00.000Z' }),
@@ -62,8 +65,8 @@ test('shows the connected agents and what they did to notes', async () => {
 
   const wrapper = mountWithStores(SidebarAgents)
 
-  await eventually(() => expect(wrapper.find('[data-testid="connected-agents"]').exists()).toBe(true))
-  expect(wrapper.get('[data-testid="connected-agents"]').text()).toContain('claude-code')
+  await eventually(() => expect(wrapper.find('[data-testid="agent-list"]').exists()).toBe(true))
+  expect(wrapper.get('[data-testid="agent-list"]').text()).toContain('claude-code')
   expect(wrapper.get('[data-testid="agent-count"]').text()).toBe('1 agent connected')
   expect(wrapper.find('[data-testid="agent-no-activity"]').exists()).toBe(false)
   const lines = wrapper.findAll('[data-testid="agent-activity"] li').map((line) => line.text())
@@ -88,4 +91,38 @@ test('names a deleted note and does not open it', async () => {
 
   await eventually(() => expect(wrapper.text()).toContain('claude-code wrote a deleted note'))
   expect(wrapper.get('[data-testid="agent-activity"] button').attributes('disabled')).toBeDefined()
+})
+
+test('shows the last activity of each agent, latest first, connected or not', async () => {
+  const twoHoursAgo = new Date(Date.now() - 2 * 3_600_000).toISOString()
+  await useLocalDatabase().agent_activity.bulkPut([
+    activity('a1', { token_id: 2, token_name: 'codex', created_at: twoHoursAgo }),
+    activity('a2'),
+  ])
+
+  const wrapper = mountWithStores(SidebarAgents)
+
+  await eventually(() => expect(wrapper.findAll('[data-testid="agent-list"] li')).toHaveLength(2))
+  const [latest, older] = wrapper.findAll('[data-testid="agent-list"] li')
+  expect(latest?.text()).toContain('claude-code')
+  expect(latest?.text()).toContain('connected ·')
+  expect(older?.text()).toContain('codex')
+  expect(older?.text()).not.toContain('connected')
+  expect(older?.get('time').attributes('datetime')).toBe(twoHoursAgo)
+  expect(older?.get('time').text()).not.toBe('')
+  expect(wrapper.get('[data-testid="agent-count"]').text()).toBe('1 agent connected')
+})
+
+test('stays visible with the access cut, and leads to the switch', async () => {
+  await signInAccount({ ...accountUser, mcpEnabled: false })
+  await useLocalDatabase().agent_activity.put(activity('a1'))
+
+  const wrapper = mountWithStores(SidebarAgents)
+
+  await eventually(() => expect(wrapper.find('[data-testid="agent-list"]').exists()).toBe(true))
+  const notice = wrapper.get('[data-testid="agent-access-off"]')
+  expect(notice.text()).toContain('MCP access is off')
+  expect(notice.getComponent(RouterLinkStub).props('to')).toEqual(settingsRoute('ai'))
+  expect(wrapper.find('[data-testid="agent-count"]').exists()).toBe(false)
+  expect(wrapper.get('[data-testid="agent-list"]').text()).not.toContain('connected')
 })

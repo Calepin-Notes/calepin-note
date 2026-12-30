@@ -87,6 +87,10 @@
     "agents": {
       "title": "AI agents",
       "description": "Let an AI agent (Claude Code or any MCP client) search, read and write your notes. Each agent gets its own token; revoke it at any time.",
+      "access": "Let AI agents access my notes (MCP)",
+      "accessHint": "Turned off, every agent is refused at once. Your tokens are kept and work again as soon as you turn it back on.",
+      "accessOffline": "Changing this needs a connection.",
+      "accessOff": "MCP access is off: agents are refused, your tokens are kept.",
       "empty": "No token yet: no agent can reach your notes.",
       "new": "New token",
       "loadFailed": "The tokens cannot be loaded. Check your connection.",

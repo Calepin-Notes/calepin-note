@@ -13,7 +13,10 @@ import { themeFamilyStorageKey, themeStorageKey } from '@/helpers/theme'
 import { accountUser, signInAccount } from '@/test/account'
 import { useAuthStore } from './auth'
 
-/** A color theme picked on another device or in another tab shows here at once (issue #130). */
+/**
+ * A color theme picked on another device or in another tab shows here at
+ * once (issue #130), and so does the access of the agents (issue #85).
+ */
 
 const withTheme = (theme: ThemeFamily | null): AuthUser => ({ ...accountUser, theme })
 
@@ -47,7 +50,7 @@ test('takes the theme picked on another device, and records nothing back', async
   const update = vi.spyOn(accountApi, 'update')
   vi.spyOn(authApi, 'me').mockResolvedValue(withTheme('nord'))
 
-  await useAuthStore().refreshTheme()
+  await useAuthStore().refreshAccount()
   await settle()
 
   expect(useTheme().family.value).toBe('nord')
@@ -56,11 +59,11 @@ test('takes the theme picked on another device, and records nothing back', async
   expect(update).not.toHaveBeenCalled()
 })
 
-test('changes nothing but the theme', async () => {
+test('leaves the language and the light or dark mode alone', async () => {
   useTheme().setPreference('dark')
   vi.spyOn(authApi, 'me').mockResolvedValue({ ...withTheme('nord'), locale: 'fr' })
 
-  await useAuthStore().refreshTheme()
+  await useAuthStore().refreshAccount()
 
   expect(useTheme().preference.value).toBe('dark')
   expect(useAuthStore().user?.locale).toBe('en')
@@ -72,7 +75,7 @@ test('a choice of this device still to send wins over the one of the account', a
   await settle()
   vi.spyOn(authApi, 'me').mockResolvedValue(withTheme('nord'))
 
-  await useAuthStore().refreshTheme()
+  await useAuthStore().refreshAccount()
   await settle()
 
   expect(useTheme().family.value).toBe('gruvbox')
@@ -87,7 +90,7 @@ test('a choice made and recorded while the profile was read is not undone by the
     .mockResolvedValue(withTheme('gruvbox'))
   vi.spyOn(accountApi, 'update').mockResolvedValue(withTheme('gruvbox'))
   const calls = me.mock.calls.length
-  const refreshed = useAuthStore().refreshTheme()
+  const refreshed = useAuthStore().refreshAccount()
   await settle()
   useTheme().setFamily('gruvbox')
   await settle()
@@ -103,9 +106,9 @@ test('a choice made and recorded while the profile was read is not undone by the
 test('two signals in a row end on the last theme, one request at a time', async () => {
   const answers: Array<(profile: AuthUser) => void> = []
   const me = vi.spyOn(authApi, 'me').mockImplementation(() => new Promise((resolve) => answers.push(resolve)))
-  const first = useAuthStore().refreshTheme()
+  const first = useAuthStore().refreshAccount()
   await settle()
-  const second = useAuthStore().refreshTheme()
+  const second = useAuthStore().refreshAccount()
   await settle()
   expect(answers).toHaveLength(1)
 
@@ -123,8 +126,8 @@ test("ignores another account's profile, and a server out of reach", async () =>
     .mockResolvedValueOnce({ ...withTheme('nord'), id: 'someone-else' })
     .mockRejectedValueOnce(new ApiError(0, 'E_NETWORK'))
 
-  await useAuthStore().refreshTheme()
-  await useAuthStore().refreshTheme()
+  await useAuthStore().refreshAccount()
+  await useAuthStore().refreshAccount()
 
   expect(useTheme().family.value).toBe('calepin')
 })
@@ -153,4 +156,34 @@ test('light or dark picked in another tab stays there', async () => {
   await settle()
 
   expect(useTheme().preference.value).toBe('system')
+})
+
+test('takes the access of the agents cut on another device, even with a theme still to send', async () => {
+  vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+  useTheme().setFamily('gruvbox')
+  await settle()
+  vi.spyOn(authApi, 'me').mockResolvedValue({ ...withTheme('nord'), mcpEnabled: false })
+
+  await useAuthStore().refreshAccount()
+
+  expect(useAuthStore().user?.mcpEnabled).toBe(false)
+  expect(readCachedUser(localStorage)?.mcpEnabled).toBe(false)
+  expect(useTheme().family.value).toBe('gruvbox')
+})
+
+test('records the access of the agents, taking nothing else from the answer', async () => {
+  vi.spyOn(accountApi, 'update').mockResolvedValue({ ...withTheme('nord'), mcpEnabled: false })
+
+  await useAuthStore().setMcpEnabled(false)
+
+  expect(useAuthStore().user).toMatchObject({ mcpEnabled: false, theme: 'calepin' })
+  expect(readCachedUser(localStorage)?.mcpEnabled).toBe(false)
+})
+
+test('a change the server did not take is thrown and changes nothing', async () => {
+  vi.spyOn(accountApi, 'update').mockRejectedValue(new ApiError(0, 'E_NETWORK'))
+
+  await expect(useAuthStore().setMcpEnabled(false)).rejects.toBeInstanceOf(ApiError)
+
+  expect(useAuthStore().user?.mcpEnabled).toBe(true)
 })

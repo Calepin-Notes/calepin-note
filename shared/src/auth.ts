@@ -63,6 +63,8 @@ export interface UpdateAccountInput {
    * a device still on an older version leaves a newer one in place.
    */
   lastSeenVersion?: string
+  /** Switch of the MCP access (SPEC §8.7): off, every call to `/mcp` is refused and the tokens are kept. */
+  mcpEnabled?: boolean
 }
 
 /** Body of `POST /api/account/email/confirm`: the token of the link sent to the new address. */

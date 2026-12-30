@@ -36,6 +36,7 @@ export const updateAccountValidator = vine.create({
   themeStepSeen: vine.literal(true).optional(),
   onboardingCompleted: vine.literal(true).optional(),
   lastSeenVersion: vine.string().use(appVersionRule()).optional(),
+  mcpEnabled: vine.boolean({ strict: true }).optional(),
 })
 
 /** `POST /api/account/email/confirm`: the token of the link sent to the new address. */

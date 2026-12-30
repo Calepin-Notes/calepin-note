@@ -1,22 +1,14 @@
 import type { AgentAction, AgentActivity, RealtimeMessage } from '@calepin/shared'
 
-/** An agent seen recently, newest first in `connectedAgents`. */
-export interface ConnectedAgent {
+/** An agent that called the server, with its last call. */
+export interface KnownAgent {
   name: string
   lastSeenAt: string
 }
 
-/**
- * Agents (token names) that called a tool in the last `windowMs`: the
- * agents shown as connected in the sidebar.
- */
-export function connectedAgents(
-  activity: readonly AgentActivity[],
-  now: number,
-  windowMs: number
-): ConnectedAgent[] {
-  const recent = activity.filter((row) => Date.parse(row.created_at) >= now - windowMs)
-  return [...Map.groupBy(recent, (row) => row.token_name)]
+/** Agents (token names) of the activity kept on the device, latest call first. */
+export function knownAgents(activity: readonly AgentActivity[]): KnownAgent[] {
+  return [...Map.groupBy(activity, (row) => row.token_name)]
     .map(([name, rows]) => ({
       name,
       lastSeenAt:
@@ -26,6 +18,14 @@ export function connectedAgents(
           .at(-1) ?? '',
     }))
     .toSorted((a, b) => b.lastSeenAt.localeCompare(a.lastSeenAt))
+}
+
+/**
+ * Agents that called a tool in the last `windowMs`: those shown as
+ * connected in the sidebar.
+ */
+export function connectedAgents(agents: readonly KnownAgent[], now: number, windowMs: number): KnownAgent[] {
+  return agents.filter((agent) => Date.parse(agent.lastSeenAt) >= now - windowMs)
 }
 
 /** One line of the activity panel. */

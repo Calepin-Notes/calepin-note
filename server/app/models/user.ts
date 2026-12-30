@@ -30,8 +30,9 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
   @beforeCreate()
   static assignId(user: User) {
     user.id ??= uuidv7()
-    // Same as the column default, but known to the model right after create.
+    // Same as the column defaults, but known to the model right after create.
     user.timeZone ??= defaultTimeZone
+    user.mcpEnabled ??= true
   }
 
   @beforeSave()

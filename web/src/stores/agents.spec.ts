@@ -68,24 +68,24 @@ test('makes a note blink on a signal and asks the sync to pull', () => {
 
 test('reads the theme of the account again when another device changed it, without a pull', () => {
   const agents = useAgentsStore()
-  const refreshTheme = vi.spyOn(useAuthStore(), 'refreshTheme').mockResolvedValue()
+  const refreshAccount = vi.spyOn(useAuthStore(), 'refreshAccount').mockResolvedValue()
   const serverChanged = vi.spyOn(useSyncStore(), 'serverChanged')
 
   agents.receive({ type: 'account_changed', origin: syncClientId })
-  expect(refreshTheme).not.toHaveBeenCalled()
+  expect(refreshAccount).not.toHaveBeenCalled()
 
   agents.receive({ type: 'account_changed' })
-  expect(refreshTheme).toHaveBeenCalledTimes(1)
+  expect(refreshAccount).toHaveBeenCalledTimes(1)
   expect(serverChanged).not.toHaveBeenCalled()
 })
 
 test('reads it again when the channel comes back: a signal may have been missed', () => {
-  const refreshTheme = vi.spyOn(useAuthStore(), 'refreshTheme').mockResolvedValue()
+  const refreshAccount = vi.spyOn(useAuthStore(), 'refreshAccount').mockResolvedValue()
   useAgentsStore().start(TEST_USER_ID)
 
   vi.mocked(connectRealtime).mock.calls[0]?.[2]?.()
 
-  expect(refreshTheme).toHaveBeenCalledTimes(1)
+  expect(refreshAccount).toHaveBeenCalledTimes(1)
 })
 
 test('stops blinking after the blink duration', () => {
