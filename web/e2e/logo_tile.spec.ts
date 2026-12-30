@@ -21,20 +21,44 @@ const tile = (page: Page) => page.getByTestId('logo-tile').filter({ visible: tru
 const rgb = `rgb(${[1, 3, 5].map((start) => parseInt(logoTileColor.slice(start, start + 2), 16)).join(', ')})`
 
 /**
+ * The startup screens draw the logo too, at the same place: each one that
+ * gives way takes its logo away, and a measure begun on it finds nothing
+ * (issue #448). Waits for the page that stays.
+ */
+async function expectStarted(page: Page): Promise<void> {
+  // Something of the app is there: before it, no startup screen does not mean the start is over.
+  await expect(tile(page)).toHaveCount(1)
+  await expect(page.getByTestId('startup-screen')).toHaveCount(0)
+  await expect(page.getByTestId('startup-columns')).toHaveCount(0)
+}
+
+/** The tile and the drawing in it, measured together: never one before a change of layout and one after. */
+function boxes(page: Page): Promise<{ outer: DOMRect; inner: DOMRect }> {
+  return tile(page).evaluate((element) => {
+    const image = element.querySelector('img')
+    if (!image) throw new Error('No logo on the tile')
+    return {
+      outer: element.getBoundingClientRect().toJSON() as DOMRect,
+      inner: image.getBoundingClientRect().toJSON() as DOMRect,
+    }
+  })
+}
+
+/**
  * The tile has its color and leaves about a third of the symbol's height free
  * around the drawing. In the full logo's file (80 units high) the symbol is
  * 52 units high, with 8 units free beside it and 14 above; the symbol's own
  * file has no margin.
  */
 async function expectTile(page: Page, version: 'full' | 'symbol'): Promise<void> {
+  await expectStarted(page)
   await expect(tile(page)).toHaveCount(1)
   await expect(tile(page)).toHaveCSS('background-color', rgb)
   const image = tile(page).getByRole('img', { name: 'Calepin Notes' })
   await expect
     .poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
     .toBeGreaterThan(0)
-  const [outer, inner] = [await tile(page).boundingBox(), await image.boundingBox()]
-  if (!outer || !inner) throw new Error('The logo is not on screen')
+  const { outer, inner } = await boxes(page)
   const unit = inner.height / 80
   const file =
     version === 'full'
