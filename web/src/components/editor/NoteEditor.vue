@@ -5,7 +5,6 @@ import type { Command } from '@codemirror/view'
 import { fetchUrlTitle } from '@/api/url_title'
 import { promptPlacement } from '@/helpers/assistant_placement'
 import type { EditorPreferences } from '@/helpers/editor_preferences'
-import { useAssistantFailureText } from '@/composables/useAssistantFailureText'
 import { useAssistant } from '@/composables/useAssistant'
 import { useCodeMirror } from '@/composables/useCodeMirror'
 import { useEditBar } from '@/composables/useEditBar'
@@ -17,9 +16,8 @@ import { useAssistantStore } from '@/stores/assistant'
 import { useAssistantPromptsStore } from '@/stores/assistant_prompts'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
-import BaseAlert from '@/components/base/BaseAlert.vue'
-import BaseButton from '@/components/base/BaseButton.vue'
 import AssistantPrompt from './AssistantPrompt.vue'
+import AssistantFailureAlert from './AssistantFailureAlert.vue'
 import AssistantProposalBar from './AssistantProposalBar.vue'
 import KeyboardEditBar from './KeyboardEditBar.vue'
 import SelectionToolbar from './SelectionToolbar.vue'
@@ -146,8 +144,6 @@ const proposalPhase = computed(() => {
   return phase === 'loading' || phase === 'ready' ? phase : null
 })
 
-const failureText = useAssistantFailureText()
-
 const inTable = computed(() => Boolean(editor.table.value))
 const showsTable = computed(
   () => inTable.value && !props.readOnly && focusWithin.value && !editBar.enabled.value
@@ -229,22 +225,14 @@ defineExpose({ revealLines: editor.revealLines, topLine: editor.topLine })
       @accept="assistant.accept"
       @discard="assistant.dismiss"
     />
-    <BaseAlert
+    <AssistantFailureAlert
       v-if="assistant.failure.value"
-      tone="error"
-      class="absolute inset-x-2 bottom-2 z-20"
-      data-testid="assistant-error"
-    >
-      <p class="break-words">{{ failureText(assistant.failure.value) }}</p>
-      <div class="mt-1 flex flex-wrap gap-2">
-        <BaseButton v-if="assistantStore.available && !props.readOnly" @click="assistant.retry">
-          {{ t('assistant.errors.retry') }}
-        </BaseButton>
-        <BaseButton variant="secondary" @click="assistant.dismiss">
-          {{ t('assistant.errors.dismiss') }}
-        </BaseButton>
-      </div>
-    </BaseAlert>
+      :failure="assistant.failure.value"
+      :can-retry="assistantStore.available && !props.readOnly"
+      :at-top="editBar.enabled.value"
+      @retry="assistant.retry"
+      @dismiss="assistant.dismiss"
+    />
     <KeyboardEditBar
       v-if="showsEditBar"
       :bottom="editBar.bottom.value"

@@ -9,10 +9,10 @@
 
 ## Éditeur
 
-- Une demande en erreur garde son passage marqué : **Réessayer** la renvoie avec la même consigne, le texte et les réglages du moment. Modifier le passage, changer de note ou « Fermer » abandonne la demande.
+- Une demande en erreur garde son passage marqué : **Réessayer** la renvoie avec la même consigne, le texte et les réglages du moment. Modifier le passage, changer de note ou « Fermer » abandonne la demande. Sur téléphone, l'erreur s'affiche en haut, au-dessus de la barre d'édition.
 - Un refus du modèle est affiché avec les mots du fournisseur (`stop_details.explanation` chez Anthropic, `delta.refusal` au format OpenAI). La bascule vers un autre modèle d'Anthropic est retirée.
 
 ## Technique
 
 - Les appels partent toujours de l'appareil, jamais de notre serveur ; l'application de bureau passe par le client natif, tenu à l'adresse du fournisseur. La Content-Security-Policy est inchangée.
-- Fichiers créés : `web/src/api/assistant_provider.ts` (accès au fournisseur, extrait de `assistant.ts`), `web/src/api/assistant_models.ts`, `web/src/helpers/assistant_models.ts`, `web/src/composables/useProviderCheck.ts`, `web/src/composables/useAssistantFailureText.ts`, `web/src/components/settings/assistant/AssistantProviderCheck.vue`.
+- Fichiers créés : `web/src/api/assistant_provider.ts` (accès au fournisseur, extrait de `assistant.ts`), `web/src/api/assistant_models.ts`, `web/src/helpers/assistant_models.ts`, `web/src/composables/useProviderCheck.ts`, `web/src/composables/useAssistantFailureText.ts`, `web/src/components/editor/AssistantFailureAlert.vue`, `web/src/components/settings/assistant/AssistantProviderCheck.vue`.

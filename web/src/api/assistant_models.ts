@@ -15,7 +15,9 @@ function anthropicModels(access: ProviderAccess): Promise<string[]> {
   return withAnthropic(access, async (client) => {
     const ids: string[] = []
     // Most recent first: kept in that order.
-    for await (const model of client.models.list({ limit: pageSize }, { signal: access.signal })) {
+    // No retry of the SDK's own: someone waits for the answer, and can ask again.
+    const options = { signal: access.signal, maxRetries: 0 }
+    for await (const model of client.models.list({ limit: pageSize }, options)) {
       ids.push(model.id)
     }
     return ids

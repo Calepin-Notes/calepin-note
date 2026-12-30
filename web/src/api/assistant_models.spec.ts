@@ -61,6 +61,16 @@ test('a key refused by Anthropic is unauthorized', async () => {
   expect(await failureOf(testKey(access))).toMatchObject({ code: 'unauthorized' })
 })
 
+test('a rate limit of Anthropic is told at once, without a retry', async () => {
+  const error = { type: 'error', error: { type: 'rate_limit_error', message: 'slow down' } }
+  const { access, sent } = accessTo({}, () =>
+    Response.json(error, { status: 429, headers: { 'retry-after': '30' } })
+  )
+
+  expect(await failureOf(testKey(access))).toMatchObject({ code: 'rate_limited' })
+  expect(sent).toHaveLength(1)
+})
+
 test('lists the models of an OpenAI-compatible provider at its own address', async () => {
   const { access, sent } = accessTo({ provider: 'mistral' }, () => Response.json({ data: [{ id: 'm1' }] }))
 

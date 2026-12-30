@@ -66,7 +66,10 @@ export async function withAnthropic<T>(
     if (error instanceof AssistantError) throw error
     if (error instanceof Anthropic.APIUserAbortError) throw error
     if (error instanceof Anthropic.APIConnectionError) throw new AssistantError('network')
-    if (error instanceof Anthropic.APIError) throw statusFailure(error.status ?? 0, error.message)
+    if (error instanceof Anthropic.APIError) {
+      // The provider's own words, without what the SDK adds to them.
+      throw statusFailure(error.status ?? 0, error.apiMessage ?? error.message)
+    }
     throw error
   }
 }

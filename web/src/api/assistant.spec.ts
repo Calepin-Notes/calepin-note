@@ -172,7 +172,7 @@ describe('streamEdit with Anthropic', () => {
     )
 
     expect(failure.code).toBe('provider')
-    expect(failure.detail).toContain('model: nope')
+    expect(failure.detail).toBe('model: nope')
   })
 
   test('fails as a network error when the provider cannot be reached', async () => {

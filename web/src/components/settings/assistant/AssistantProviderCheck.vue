@@ -57,7 +57,7 @@ const answer = computed(() => {
     </div>
     <p
       role="status"
-      class="text-sm break-words empty:hidden"
+      class="text-sm break-words"
       :class="check.failure.value ? 'text-danger' : 'text-ink-soft'"
       data-testid="assistant-check-answer"
     >

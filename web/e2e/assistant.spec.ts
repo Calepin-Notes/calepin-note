@@ -48,7 +48,10 @@ function sse(events: { event?: string; data: unknown }[]): string {
     .join('')
 }
 
-function anthropicBody(text: string): string {
+function anthropicBody(text: string, refusal?: string): string {
+  const stop = refusal
+    ? { stop_reason: 'refusal', stop_details: { type: 'refusal', category: null, explanation: refusal } }
+    : { stop_reason: 'end_turn' }
   const usage = { input_tokens: 1, output_tokens: 1 }
   const message = { id: 'msg_e2e', type: 'message', role: 'assistant', model: 'm', content: [], usage }
   return sse([
@@ -64,7 +67,7 @@ function anthropicBody(text: string): string {
     { event: 'content_block_stop', data: { type: 'content_block_stop', index: 0 } },
     {
       event: 'message_delta',
-      data: { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage },
+      data: { type: 'message_delta', delta: { ...stop, stop_sequence: null }, usage },
     },
     { event: 'message_stop', data: { type: 'message_stop' } },
   ])
@@ -516,6 +519,55 @@ test('a request that failed is sent again and its proposal is applied', async ({
   expect(calls[1]?.body.messages).toEqual(calls[0]?.body.messages)
   await reopen(page, 'Assistant retry')
   await expect(content(page)).toHaveText('the cat')
+})
+
+test('a refusal is shown in the words of the provider, and no other model is asked', async ({ page }) => {
+  const calls = await mockProvider(
+    page,
+    'https://api.anthropic.com/v1/messages',
+    stream(anthropicBody('', 'This request goes against the usage policy.'))
+  )
+  await setUpAssistant(page)
+  await createNote(page, 'Assistant refusal', 'some text')
+  await selectAll(page)
+
+  await assistantButton(page).click()
+  await prompt(page).getByRole('button', { name: 'Summarize' }).click()
+
+  await expect(page.getByTestId('assistant-error')).toContainText(
+    'The AI provider declined this request. (This request goes against the usage policy.)'
+  )
+  await expect(content(page)).toHaveText('some text')
+  expect(calls).toHaveLength(1)
+  expect(calls[0]?.body).not.toHaveProperty('fallbacks')
+})
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  test('the error stays clear of the edit bar, and the request is sent again', async ({ page }) => {
+    let attempts = 0
+    await mockProvider(page, 'https://api.anthropic.com/v1/messages', (route) => {
+      attempts += 1
+      if (attempts > 1) return stream(anthropicBody('shorter'))(route)
+      const error = { type: 'error', error: { type: 'invalid_request_error', message: 'model: gone' } }
+      return route.fulfill({ status: 400, headers: cors, json: error })
+    })
+    await setUpAssistant(page)
+    await createNote(page, 'Assistant phone', 'some text')
+    await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+    await page.setViewportSize({ width: 390, height: 700 })
+    await page.getByRole('button', { name: 'All notes' }).tap()
+    await noteList(page).getByRole('button', { name: 'Assistant phone' }).tap()
+    await content(page).tap()
+    await selectAll(page)
+    await assistantButton(page).click()
+    await prompt(page).getByRole('button', { name: 'Summarize' }).click()
+
+    await page.getByTestId('assistant-error').getByRole('button', { name: 'Try again' }).click()
+
+    await expect(ghost(page)).toHaveText('shorter')
+  })
 })
 
 test('switching the assistant off removes it from the editor', async ({ page }) => {

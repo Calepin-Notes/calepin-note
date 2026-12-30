@@ -125,6 +125,18 @@ test('offers no key test to a local model', () => {
   expect(button(check, 'Show the models').attributes('disabled')).toBeUndefined()
 })
 
+test('asks nothing at an address changed on another device and not confirmed here', () => {
+  const store = useAssistantStore()
+  store.update('provider', 'custom')
+  store.update('customBaseUrl', 'https://llm.example.test/v1')
+  store.setKey('custom', 'sk')
+  vi.spyOn(store, 'unconfirmedAddress', 'get').mockReturnValue('https://llm.example.test/v1')
+  const check = mountCheck()
+
+  expect(button(check, 'Show the models').attributes('disabled')).toBeDefined()
+  expect(button(check, 'Test the key').attributes('disabled')).toBeDefined()
+})
+
 test('changing the provider aborts the call and drops its late answer', async () => {
   let access: ProviderAccess | undefined
   let resolve: (ids: string[]) => void = () => undefined
