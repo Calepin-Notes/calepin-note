@@ -240,7 +240,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 - Activité des agents dans la barre latérale : agents connectés, dernière activité de chaque agent, notes lues, écrites ou mises à la corbeille. Une note clignote dans la liste pendant qu'un agent la lit ou l'écrit.
 - Marque « non lu » sur les notes créées ou modifiées par un agent, jusqu'à leur ouverture, synchronisée entre appareils.
 - Copie des identifiants de notes, carnets et tags depuis le menu contextuel.
-- Assistant IA en ligne : sélection d'un passage, description de la modification, remplacement. Préréglages (corriger, résumer, reformater, convertir en tableau ou liste, diagramme Mermaid) et prompts personnalisés. Clé d'API fournie par l'utilisateur (Anthropic ou compatible OpenAI), interrupteur général.
+- Assistant IA en ligne : sélection d'un passage, description de la modification, remplacement. Préréglages (corriger, résumer, reformater, convertir en tableau ou liste, diagramme Mermaid) et prompts personnalisés. Clé d'API fournie par l'utilisateur (Anthropic ou compatible OpenAI), interrupteur général. Les réglages proposent la liste des modèles du fournisseur, avec saisie libre en secours, et un bouton pour tester la clé. Une demande en erreur peut être relancée. Un refus du modèle est affiché tel quel, sans bascule vers un autre modèle.
 - Suggestions de modification en texte fantôme (Tab accepte, Échap ignore).
 
 ### 8.8 Export, import et partage

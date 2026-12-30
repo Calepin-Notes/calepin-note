@@ -48,7 +48,10 @@ function sse(events: { event?: string; data: unknown }[]): string {
     .join('')
 }
 
-function anthropicBody(text: string): string {
+function anthropicBody(text: string, refusal?: string): string {
+  const stop = refusal
+    ? { stop_reason: 'refusal', stop_details: { type: 'refusal', category: null, explanation: refusal } }
+    : { stop_reason: 'end_turn' }
   const usage = { input_tokens: 1, output_tokens: 1 }
   const message = { id: 'msg_e2e', type: 'message', role: 'assistant', model: 'm', content: [], usage }
   return sse([
@@ -64,7 +67,7 @@ function anthropicBody(text: string): string {
     { event: 'content_block_stop', data: { type: 'content_block_stop', index: 0 } },
     {
       event: 'message_delta',
-      data: { type: 'message_delta', delta: { stop_reason: 'end_turn', stop_sequence: null }, usage },
+      data: { type: 'message_delta', delta: { ...stop, stop_sequence: null }, usage },
     },
     { event: 'message_stop', data: { type: 'message_stop' } },
   ])
@@ -455,6 +458,116 @@ test('a key refused by the provider is reported and the note is left alone', asy
   )
   await expect(ghost(page)).toHaveCount(0)
   await expect(content(page)).toHaveText('some text')
+})
+
+test('the settings list the models of the provider, test the key, and keep the model picked', async ({
+  page,
+}) => {
+  const models = ['claude-e2e-a', 'claude-e2e-b'].map((id) => ({ id, type: 'model', display_name: id }))
+  const asked: (string | undefined)[] = []
+  let accepted = false
+  await page.route('https://api.anthropic.com/v1/models**', (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    asked.push(route.request().headers().authorization)
+    const refused = { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }
+    return accepted
+      ? route.fulfill({ headers: cors, json: { data: models, has_more: false } })
+      : route.fulfill({ status: 401, headers: cors, json: refused })
+  })
+  await setUpAssistant(page)
+  await openSettings(page)
+  const answer = page.getByTestId('assistant-check-answer')
+  expect(asked).toEqual([])
+
+  await section(page).getByRole('button', { name: 'Test the key' }).click()
+  await expect(answer).toHaveText('The AI provider refused the key. Check it in the settings.')
+  accepted = true
+  await section(page).getByRole('button', { name: 'Test the key' }).click()
+  await expect(answer).toHaveText('The key works.')
+  await section(page).getByRole('button', { name: 'Show the models' }).click()
+  await expect(answer).toHaveText('2 models available.')
+  await section(page).getByRole('button', { name: 'Models of the provider' }).click()
+  await page.getByRole('option', { name: 'claude-e2e-b' }).click()
+
+  await expect(section(page).getByRole('textbox', { name: 'Model' })).toHaveValue('claude-e2e-b')
+  await page.reload()
+  await expect(section(page).getByRole('textbox', { name: 'Model' })).toHaveValue('claude-e2e-b')
+  expect(new Set(asked)).toEqual(new Set([`Bearer ${key}`]))
+})
+
+test('a request that failed is sent again and its proposal is applied', async ({ page }) => {
+  let attempts = 0
+  const calls = await mockProvider(page, 'https://api.anthropic.com/v1/messages', (route) => {
+    attempts += 1
+    if (attempts > 1) return stream(anthropicBody('the cat'))(route)
+    const error = { type: 'error', error: { type: 'invalid_request_error', message: 'model: gone' } }
+    return route.fulfill({ status: 400, headers: cors, json: error })
+  })
+  await setUpAssistant(page)
+  await createNote(page, 'Assistant retry', 'teh cat')
+  await selectAll(page)
+  await assistantButton(page).click()
+  await prompt(page).getByRole('button', { name: 'Summarize' }).click()
+  await expect(page.getByTestId('assistant-error')).toContainText('model: gone')
+
+  await page.getByTestId('assistant-error').getByRole('button', { name: 'Try again' }).click()
+  await expect(proposal(page)).toContainText('Accept')
+  await page.keyboard.press('Tab')
+
+  await expect(content(page)).toHaveText('the cat')
+  expect(calls).toHaveLength(2)
+  expect(calls[1]?.body.messages).toEqual(calls[0]?.body.messages)
+  await reopen(page, 'Assistant retry')
+  await expect(content(page)).toHaveText('the cat')
+})
+
+test('a refusal is shown in the words of the provider, and no other model is asked', async ({ page }) => {
+  const calls = await mockProvider(
+    page,
+    'https://api.anthropic.com/v1/messages',
+    stream(anthropicBody('', 'This request goes against the usage policy.'))
+  )
+  await setUpAssistant(page)
+  await createNote(page, 'Assistant refusal', 'some text')
+  await selectAll(page)
+
+  await assistantButton(page).click()
+  await prompt(page).getByRole('button', { name: 'Summarize' }).click()
+
+  await expect(page.getByTestId('assistant-error')).toContainText(
+    'The AI provider declined this request. (This request goes against the usage policy.)'
+  )
+  await expect(content(page)).toHaveText('some text')
+  expect(calls).toHaveLength(1)
+  expect(calls[0]?.body).not.toHaveProperty('fallbacks')
+})
+
+test.describe('on a phone', () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  test('the error stays clear of the edit bar, and the request is sent again', async ({ page }) => {
+    let attempts = 0
+    await mockProvider(page, 'https://api.anthropic.com/v1/messages', (route) => {
+      attempts += 1
+      if (attempts > 1) return stream(anthropicBody('shorter'))(route)
+      const error = { type: 'error', error: { type: 'invalid_request_error', message: 'model: gone' } }
+      return route.fulfill({ status: 400, headers: cors, json: error })
+    })
+    await setUpAssistant(page)
+    await createNote(page, 'Assistant phone', 'some text')
+    await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+    await page.setViewportSize({ width: 390, height: 700 })
+    await page.getByRole('button', { name: 'All notes' }).tap()
+    await noteList(page).getByRole('button', { name: 'Assistant phone' }).tap()
+    await content(page).tap()
+    await selectAll(page)
+    await assistantButton(page).click()
+    await prompt(page).getByRole('button', { name: 'Summarize' }).click()
+
+    await page.getByTestId('assistant-error').getByRole('button', { name: 'Try again' }).click()
+
+    await expect(ghost(page)).toHaveText('shorter')
+  })
 })
 
 test('switching the assistant off removes it from the editor', async ({ page }) => {

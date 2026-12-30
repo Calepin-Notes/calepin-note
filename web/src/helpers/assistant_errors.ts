@@ -34,6 +34,19 @@ export class AssistantError extends Error {
   }
 }
 
+/** A failure as the interface shows it. */
+export interface AssistantFailure {
+  code: AssistantErrorCode
+  detail: string
+}
+
+/** Any error of a call, as a failure to show. */
+export function failureOf(error: unknown): AssistantFailure {
+  return error instanceof AssistantError
+    ? { code: error.code, detail: error.detail }
+    : { code: 'provider', detail: '' }
+}
+
 const statusCodes: Record<number, AssistantErrorCode> = {
   401: 'unauthorized',
   403: 'unauthorized',
@@ -47,8 +60,9 @@ export function statusFailure(status: number, detail = ''): AssistantError {
   return new AssistantError(statusCodes[status] ?? 'provider', shown)
 }
 
-/** The message of an OpenAI-style error body (`{ error: { message } }`), or ''. */
+/** The message of an OpenAI-style error body (`{ error: { message } }`, in an array at Gemini), or ''. */
 export function openaiErrorMessage(body: unknown): string {
+  if (Array.isArray(body)) return openaiErrorMessage(body[0])
   if (typeof body !== 'object' || body === null) return ''
   const error = (body as Record<string, unknown>).error
   if (typeof error === 'string') return error
@@ -66,6 +80,8 @@ export async function openaiFailure(response: Response): Promise<AssistantError>
 export interface OpenaiStreamEvent {
   /** Piece of the reply carried by the event. */
   text: string
+  /** Piece of the model's own words when it refuses. */
+  refusal: string
   /** Set when the event says the reply cannot be used. */
   failure: AssistantError | null
 }
@@ -74,6 +90,14 @@ const finishFailures: Record<string, AssistantErrorCode> = {
   length: 'truncated',
   content_filter: 'refused',
 }
+
+function textField(record: unknown, name: string): string {
+  if (typeof record !== 'object' || record === null) return ''
+  const value = (record as Record<string, unknown>)[name]
+  return typeof value === 'string' ? value : ''
+}
+
+const nothing: OpenaiStreamEvent = { text: '', refusal: '', failure: null }
 
 function parseJson(data: string): unknown {
   try {
@@ -85,19 +109,21 @@ function parseJson(data: string): unknown {
 
 /**
  * Reads one `data` payload of a chat completion stream: the text of its
- * first choice and whether it ends the reply badly (cut short, filtered,
- * or an error sent mid-stream). `[DONE]` and unknown payloads carry nothing.
+ * first choice, the words of a refusal, and whether it ends the reply badly
+ * (cut short, filtered, or an error sent mid-stream). `[DONE]` and unknown payloads carry nothing.
  */
 export function openaiStreamEvent(data: string): OpenaiStreamEvent {
   const body = parseJson(data)
-  if (typeof body !== 'object' || body === null) return { text: '', failure: null }
+  if (typeof body !== 'object' || body === null) return nothing
   const record = body as Record<string, unknown>
-  if (record.error) return { text: '', failure: new AssistantError('provider', openaiErrorMessage(body)) }
+  if (record.error) return { ...nothing, failure: new AssistantError('provider', openaiErrorMessage(body)) }
   const choice = Array.isArray(record.choices) ? (record.choices[0] as unknown) : null
-  if (typeof choice !== 'object' || choice === null) return { text: '', failure: null }
+  if (typeof choice !== 'object' || choice === null) return nothing
   const { delta, finish_reason: finish } = choice as Record<string, unknown>
-  const content =
-    typeof delta === 'object' && delta !== null ? (delta as Record<string, unknown>).content : ''
   const code = typeof finish === 'string' ? finishFailures[finish] : undefined
-  return { text: typeof content === 'string' ? content : '', failure: code ? new AssistantError(code) : null }
+  return {
+    text: textField(delta, 'content'),
+    refusal: textField(delta, 'refusal'),
+    failure: code ? new AssistantError(code) : null,
+  }
 }

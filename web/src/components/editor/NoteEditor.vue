@@ -3,8 +3,6 @@ import { computed, onBeforeUnmount, ref, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { Command } from '@codemirror/view'
 import { fetchUrlTitle } from '@/api/url_title'
-import { isDesktop } from '@/api/server_url'
-import { assistantErrorKey } from '@/helpers/assistant_errors'
 import { promptPlacement } from '@/helpers/assistant_placement'
 import type { EditorPreferences } from '@/helpers/editor_preferences'
 import { useAssistant } from '@/composables/useAssistant'
@@ -18,9 +16,8 @@ import { useAssistantStore } from '@/stores/assistant'
 import { useAssistantPromptsStore } from '@/stores/assistant_prompts'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
-import BaseAlert from '@/components/base/BaseAlert.vue'
-import BaseButton from '@/components/base/BaseButton.vue'
 import AssistantPrompt from './AssistantPrompt.vue'
+import AssistantFailureAlert from './AssistantFailureAlert.vue'
 import AssistantProposalBar from './AssistantProposalBar.vue'
 import KeyboardEditBar from './KeyboardEditBar.vue'
 import SelectionToolbar from './SelectionToolbar.vue'
@@ -109,7 +106,9 @@ function onFocusOut(event: FocusEvent): void {
 const toolbarPosition = computed(() => {
   const box = wrapper.value?.getBoundingClientRect()
   const { empty, top, left } = editor.selection.value
-  const hidden = props.readOnly || !focusWithin.value || editBar.enabled.value || editor.assistant.value
+  // A failed request leaves its passage free for another one.
+  const busy = editor.assistant.value && editor.assistant.value.phase !== 'failed'
+  const hidden = props.readOnly || !focusWithin.value || editBar.enabled.value || busy
   if (empty || !box || hidden) return null
   return { top: top - box.top - 4, left: Math.max(left - box.left, 0) }
 })
@@ -121,9 +120,6 @@ function onScroll(): void {
   scrolls.value += 1
   emit('scroll', editor.topLine())
 }
-
-// A failure is about the note it happened in.
-watch(() => props.noteId, assistant.clearFailure)
 
 /** Size kept free for the assistant's prompt panel (its `w-80 max-h-80`). */
 const promptPanel = { width: 320, height: 320 }
@@ -146,13 +142,6 @@ const assistantPlacement = computed(() => {
 const proposalPhase = computed(() => {
   const phase = editor.assistant.value?.phase
   return phase === 'loading' || phase === 'ready' ? phase : null
-})
-
-const failureText = computed(() => {
-  const failure = assistant.failure.value
-  if (!failure) return ''
-  const message = t(`assistant.errors.${assistantErrorKey(failure.code, isDesktop())}`)
-  return failure.detail ? t('assistant.errors.detail', { message, detail: failure.detail }) : message
 })
 
 const inTable = computed(() => Boolean(editor.table.value))
@@ -236,17 +225,14 @@ defineExpose({ revealLines: editor.revealLines, topLine: editor.topLine })
       @accept="assistant.accept"
       @discard="assistant.dismiss"
     />
-    <BaseAlert
+    <AssistantFailureAlert
       v-if="assistant.failure.value"
-      tone="error"
-      class="absolute inset-x-2 bottom-2 z-20"
-      data-testid="assistant-error"
-    >
-      <p>{{ failureText }}</p>
-      <BaseButton variant="secondary" class="mt-1" @click="assistant.clearFailure">
-        {{ t('assistant.errors.dismiss') }}
-      </BaseButton>
-    </BaseAlert>
+      :failure="assistant.failure.value"
+      :can-retry="assistantStore.available && !props.readOnly"
+      :at-top="editBar.enabled.value"
+      @retry="assistant.retry"
+      @dismiss="assistant.dismiss"
+    />
     <KeyboardEditBar
       v-if="showsEditBar"
       :bottom="editBar.bottom.value"
