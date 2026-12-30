@@ -2,6 +2,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath, URL } from 'node:url'
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { strFromU8, unzipSync } from 'fflate'
+import { brand } from '@calepin/shared/brand'
 import { accountButton, signIn, signUp } from './session'
 import { openSettingsTab } from './settings'
 
@@ -36,10 +37,13 @@ const notebookTree = (page: Page) => page.getByTestId('notebook-tree')
  * Signs in, then reloads once the service worker is active (its precache
  * complete): from then on the worker controls the page.
  */
-async function openControlledApp(browser: Browser): Promise<{ context: BrowserContext; page: Page }> {
+async function openControlledApp(
+  browser: Browser,
+  account = email
+): Promise<{ context: BrowserContext; page: Page }> {
   const context = await browser.newContext()
   const page = await context.newPage()
-  await signIn(page, email, { goto: true })
+  await signIn(page, account, { goto: true })
   await expect(notebookTree(page).getByText('Inbox')).toBeVisible()
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready
@@ -202,4 +206,41 @@ test('offers to reload when a new version is deployed, and reloads on demand onl
     await writeFile(builtWorker, original)
     await context.close()
   }
+})
+
+test('an installation takes the language chosen in the app, offline too, and stays the same app', async ({
+  browser,
+}) => {
+  // An account of its own: the language is kept on the account.
+  const visitor = await browser.newPage()
+  const reader = await signUp(visitor, 'offline-language')
+  await visitor.close()
+  const { context, page } = await openControlledApp(browser, reader)
+  const client = await context.newCDPSession(page)
+  /** The manifest and the identity Chromium would install the app with. */
+  const installed = async () => {
+    const { url, data, errors } = await client.send('Page.getAppManifest')
+    const { appId } = await client.send('Page.getAppId')
+    const { lang, description } = JSON.parse(data ?? '{}') as Record<string, string>
+    return { path: new URL(url).pathname, lang, description, errors, appId }
+  }
+  const english = await installed()
+  expect(english).toMatchObject({ path: '/manifest.webmanifest', lang: 'en', description: brand.tagline.en })
+
+  await accountButton(page, reader).click()
+  await page.getByRole('menuitemradio', { name: 'Français' }).click()
+  await expect.poll(async () => (await installed()).path).toBe('/manifest.fr.webmanifest')
+  await context.setOffline(true)
+  await page.reload()
+
+  await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+  await expect.poll(installed).toEqual({
+    path: '/manifest.fr.webmanifest',
+    lang: 'fr',
+    description: brand.tagline.fr,
+    errors: [],
+    appId: english.appId,
+  })
+  expect(new URL(english.appId ?? '').pathname).toBe('/')
+  await context.close()
 })

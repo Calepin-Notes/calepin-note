@@ -23,6 +23,9 @@ function pwaOptionsUsed(): { disable?: boolean; manifest?: unknown } {
   return (VitePWA.mock.calls[0] as unknown as [{ disable?: boolean; manifest?: unknown }])[0]
 }
 
+const pluginNames = (mode: string) =>
+  (configFor(mode).plugins ?? []).flat().map((plugin) => (plugin as { name?: string }).name)
+
 const dir = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 
 test('builds the web app into server/public, with the service worker', () => {
@@ -77,10 +80,12 @@ test('adds the origins of CSP_CONNECT_EXTRA to the preview policy', () => {
   )
 })
 
-test('only the desktop build moves the side by side breakpoint', () => {
-  const pluginNames = (mode: string) =>
-    (configFor(mode).plugins ?? []).flat().map((plugin) => (plugin as { name?: string }).name)
+test('only the web build has manifests in the other languages', () => {
+  expect(pluginNames('production')).toContain('calepin-localized-manifests')
+  expect(pluginNames(DESKTOP_MODE)).not.toContain('calepin-localized-manifests')
+})
 
+test('only the desktop build moves the side by side breakpoint', () => {
   expect(pluginNames(DESKTOP_MODE)).toContain('calepin-desktop-breakpoint')
   expect(pluginNames('production')).not.toContain('calepin-desktop-breakpoint')
 })

@@ -12,6 +12,7 @@ import {
 } from '@calepin/shared'
 import { brandPlugin } from './build/brand_plugin.ts'
 import { desktopBreakpointPlugin } from './build/desktop_breakpoint.ts'
+import { localizedManifestsPlugin } from './build/manifest_plugin.ts'
 import { pwaOptions } from './build/pwa_config.ts'
 
 /** Vite mode of the desktop (Tauri) build: `vite --mode desktop`. */
@@ -42,7 +43,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       brandPlugin(brandCss),
       vue(),
-      ...(desktop ? [desktopBreakpointPlugin()] : []),
+      ...(desktop ? [desktopBreakpointPlugin()] : [localizedManifestsPlugin()]),
       tailwindcss(),
       // The desktop app ships its own files: no service worker, no manifest.
       VitePWA({ ...pwaOptions(), disable: desktop }),
