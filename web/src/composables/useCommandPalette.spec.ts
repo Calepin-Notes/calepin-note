@@ -199,3 +199,45 @@ test('offers a plugin command with its own label', () => {
 
   expect(result.items.value.find((item) => item.key === 'command:plugin.p.go')?.label).toBe('Insert date')
 })
+
+function editorTarget(canRun: (id: string) => boolean = () => true) {
+  const target = { canRun, run: vi.fn() }
+  useEditorStore().setCommandTarget(target)
+  return target
+}
+
+test("offers the editor's commands with their keys while a note is edited only", () => {
+  const { result } = withSetup(useCommandPalette)
+  usePaletteStore().show()
+  expect(keysOf(result.items.value, 'command')).not.toContain('command:format.bold')
+
+  const target = editorTarget()
+  const bold = result.items.value.find((item) => item.key === 'command:format.bold')
+  expect(bold).toMatchObject({ label: 'Bold', bindings: ['mod+b'] })
+
+  useEditorStore().clearCommandTarget(target)
+  expect(keysOf(result.items.value, 'command')).not.toContain('command:format.bold')
+})
+
+test('leaves out the editor commands that cannot run now', () => {
+  editorTarget((id) => id !== 'assistant.edit')
+  const { result } = withSetup(useCommandPalette)
+  usePaletteStore().show()
+
+  expect(keysOf(result.items.value, 'command')).toContain('command:lines.sort')
+  expect(keysOf(result.items.value, 'command')).not.toContain('command:assistant.edit')
+})
+
+test('hands a chosen editor command to the editor, once the palette is closed', async () => {
+  const target = editorTarget()
+  const palette = usePaletteStore()
+  const { result } = withSetup(useCommandPalette)
+  palette.show()
+  target.run.mockImplementation(() => expect(palette.open).toBe(false))
+  const sort = result.items.value.find((item) => item.key === 'command:lines.sort')
+  if (!sort) throw new Error('missing item')
+
+  await result.choose(sort)
+
+  expect(target.run).toHaveBeenCalledExactlyOnceWith('lines.sort')
+})

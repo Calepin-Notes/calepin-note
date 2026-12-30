@@ -1,6 +1,7 @@
 import { computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
-import type { AppCommand } from '@/commands/types'
+import type { AppCommand, CommandInfo } from '@/commands/types'
+import { editorCommands } from '@/editor/editor_commands'
 import { commandLabel } from '@/helpers/command_label'
 import { notebookPathLabels } from '@/helpers/notebook_tree'
 import { pluginPaletteItems, type PaletteItem } from '@/helpers/palette'
@@ -17,7 +18,7 @@ import { useCommands } from './useCommands'
 
 /**
  * Items of the command palette and what choosing one does (SPEC §8.5):
- * run a command, show a notebook or a tag, reveal a heading or a task of
+ * run a command (the editor's own while a note is edited), show a notebook or a tag, reveal a heading or a task of
  * the open note in the editor and the preview, or hand a plugin's item
  * back to its source.
  */
@@ -32,17 +33,25 @@ export function useCommandPalette() {
   const { app, bound, isEnabled } = useCommands()
   const commandsById = computed(() => new Map(app.value.map((command) => [command.id, command])))
 
-  const commandItems = computed<PaletteItem[]>(() =>
-    bound(app.value.filter((command) => command.inPalette !== false && isEnabled(command))).map(
-      (command) => ({
-        key: `command:${command.id}`,
-        kind: 'command',
-        target: command.id,
-        label: commandLabel(command, t),
-        bindings: command.bindings,
-      })
-    )
-  )
+  /**
+   * The editor's commands it can run now, while an editable note is in it.
+   * Read again each time the palette opens: a selection is not reactive.
+   */
+  const runnableEditorCommands = computed(() => {
+    const target = palette.open ? editor.commandTarget : null
+    return target ? editorCommands.filter(({ id }) => target.canRun(id)) : []
+  })
+
+  const commandItems = computed<PaletteItem[]>(() => {
+    const appWide = app.value.filter((command) => command.inPalette !== false && isEnabled(command))
+    return bound<CommandInfo>([...appWide, ...runnableEditorCommands.value]).map((command) => ({
+      key: `command:${command.id}`,
+      kind: 'command',
+      target: command.id,
+      label: commandLabel(command, t),
+      bindings: command.bindings,
+    }))
+  })
 
   const libraryItems = computed<PaletteItem[]>(() => {
     const paths = notebookPathLabels(notebooks.all)
@@ -102,6 +111,12 @@ export function useCommandPalette() {
     ...pluginItems.value,
   ])
 
+  /** An app command, or one the editor runs on its text. */
+  function runCommand({ target }: PaletteItem): unknown {
+    const command: AppCommand | undefined = commandsById.value.get(target)
+    return command ? command.run() : editor.commandTarget?.run(target)
+  }
+
   function choosePluginItem({ source, target }: PaletteItem): unknown {
     const found = plugins.paletteSources.find((candidate) => candidate.key === source?.key)
     return found ? plugins.call(found.owner, () => found.value.choose(target)) : undefined
@@ -119,7 +134,7 @@ export function useCommandPalette() {
   }
 
   const actions: Record<PaletteItem['kind'], (item: PaletteItem) => unknown> = {
-    command: ({ target }) => (commandsById.value.get(target) as AppCommand | undefined)?.run(),
+    command: runCommand,
     notebook: ({ target }) => showNotebook(target),
     tag: ({ target }) => navigation.show({ kind: 'tag', id: target }),
     heading: revealItem,

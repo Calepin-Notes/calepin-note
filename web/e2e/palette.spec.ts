@@ -86,3 +86,31 @@ test('jumps to a heading and a task of the open note', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(preview(page).getByRole('checkbox')).toBeInViewport()
 })
+
+test("runs the editor's commands on the open note, only while it is edited", async ({ page }) => {
+  const title = `Palette editor ${Date.now()}`
+  const content = panel(page).getByRole('textbox', { name: 'Content' })
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill(title)
+  await content.click()
+  await page.keyboard.insertText('pear\napple')
+  await page.keyboard.press('ControlOrMeta+a')
+
+  await openPalette(page, '>sort')
+  await expect(palette(page).getByRole('option', { name: /Sort/ }).first()).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(palette(page)).toBeHidden()
+  await expect(content).toBeFocused()
+  await expect(content.locator('.cm-line')).toHaveText(['apple', 'pear'])
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+
+  await page.reload()
+  await noteList(page).getByRole('button', { name: title }).click()
+  await expect(content.locator('.cm-line')).toHaveText(['apple', 'pear'])
+
+  await page.keyboard.press('ControlOrMeta+e')
+  await expect(preview(page)).toBeVisible()
+  await expect(content).toBeHidden()
+  await openPalette(page, '>bold')
+  await expect(palette(page).getByRole('option', { name: /^Bold/ })).toHaveCount(0)
+})
