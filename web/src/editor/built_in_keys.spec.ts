@@ -3,6 +3,7 @@ import { history, redo, undo } from '@codemirror/commands'
 import { findNext, openSearchPanel, searchPanelOpen } from '@codemirror/search'
 import { EditorView, keymap, runScopeHandlers, type Command } from '@codemirror/view'
 import { normalizeBinding } from '@/helpers/key_bindings'
+import { spokenKeys } from '@/helpers/key_display'
 import { messages } from '@/locales'
 import { builtInCommandsOf, builtInKeymap, textEditingKeysOf, type BuiltInKeyChanges } from './built_in_keys'
 
@@ -41,6 +42,13 @@ test.each(platforms)('gives every command a unique id, a label and a key of Code
   expect(
     commands.flatMap((command) => command.bindings).filter((binding) => normalizeBinding(binding) !== binding)
   ).toEqual([])
+})
+
+test.each(platforms)('has a word for every key a screen reader would skip (%s)', (platform) => {
+  const bindings = builtInCommandsOf(platform).flatMap((command) => command.bindings)
+  const read = bindings.flatMap((binding) => spokenKeys(binding, platform === 'mac').flat())
+
+  expect(read.flatMap(({ text }) => text ?? []).filter((text) => !/^[A-Z0-9]+$/.test(text))).toEqual([])
 })
 
 test('follows the keys of each platform', () => {

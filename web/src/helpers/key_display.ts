@@ -159,6 +159,7 @@ const punctuationNames: Record<string, string> = {
   '!': 'exclamation',
   '/': 'slash',
   '\\': 'backslash',
+  '|': 'verticalBar',
   '[': 'leftBracket',
   ']': 'rightBracket',
   '-': 'minus',
