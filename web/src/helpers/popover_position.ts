@@ -109,3 +109,34 @@ export function highlightRect(anchor: Rect, padding = 4): Rect {
     height: anchor.height + padding * 2,
   }
 }
+
+export interface PanelPosition {
+  top: number
+  left: number
+  /** Least width of the panel: the one of its field. */
+  width: number
+}
+
+/**
+ * Where the panel of a field goes: under it and as wide, aligned on its
+ * start; above when only that side has room, or the most of it. Kept inside
+ * the viewport.
+ */
+export function placePanel(
+  anchor: Rect,
+  panel: Size,
+  viewport: Size,
+  { gap = 4, margin = 8 }: PopoverPositionOptions = {}
+): PanelPosition {
+  const below = anchor.top + anchor.height + gap
+  const above = anchor.top - gap - panel.height
+  const roomBelow = viewport.height - margin - below
+  const roomAbove = anchor.top - gap - margin
+  const goesBelow = panel.height <= roomBelow || roomBelow >= roomAbove
+  const width = Math.max(panel.width, anchor.width)
+  return {
+    top: clamp(goesBelow ? below : above, margin, viewport.height - margin - panel.height),
+    left: clamp(anchor.left, margin, viewport.width - margin - width),
+    width: anchor.width,
+  }
+}

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { highlightRect, isInViewport, placePopover } from './popover_position'
+import { highlightRect, isInViewport, placePopover, placePanel } from './popover_position'
 
 const viewport = { width: 1000, height: 800 }
 const popover = { width: 300, height: 150 }
@@ -83,4 +83,26 @@ test('grows the highlight around the anchor', () => {
     width: 108,
     height: 38,
   })
+})
+
+const screen = { width: 400, height: 600 }
+
+test('puts the panel of a field under it, as wide', () => {
+  const field = { top: 100, left: 20, width: 200, height: 30 }
+  expect(placePanel(field, { width: 200, height: 150 }, screen)).toEqual({ top: 134, left: 20, width: 200 })
+})
+
+test('puts the panel above a field at the bottom of the screen', () => {
+  const field = { top: 540, left: 20, width: 200, height: 30 }
+  expect(placePanel(field, { width: 200, height: 150 }, screen).top).toBe(386)
+})
+
+test('keeps a panel wider than its field inside the screen', () => {
+  const field = { top: 100, left: 300, width: 80, height: 30 }
+  expect(placePanel(field, { width: 224, height: 150 }, screen).left).toBe(168)
+})
+
+test('keeps the most of a panel too tall for either side on screen', () => {
+  const field = { top: 200, left: 20, width: 200, height: 30 }
+  expect(placePanel(field, { width: 200, height: 500 }, screen).top).toBe(92)
 })

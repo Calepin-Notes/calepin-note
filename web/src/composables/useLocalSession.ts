@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAgentsStore } from '@/stores/agents'
 import { useAttachmentsStore } from '@/stores/attachments'
@@ -57,6 +57,17 @@ export function useLocalSession() {
       if (!overtaken()) loadFailed.value = true
     }
   }
+
+  // Upgraded by a newer version: nothing here may read or write it any more.
+  watch(
+    () => library.outdated,
+    async (outdated) => {
+      if (!outdated) return
+      agents.stop()
+      await attachments.stop().catch(() => undefined)
+      await sync.stop().catch(() => undefined)
+    }
+  )
 
   /** Stops syncing and closes what is left of the failed database, then opens it again. */
   async function retry(): Promise<void> {

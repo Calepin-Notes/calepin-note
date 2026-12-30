@@ -137,3 +137,53 @@ export function codeMirrorKey(binding: string): string {
     })
     .join(' ')
 }
+
+/** A key told in words: the name of a translation, or a character read as it is. */
+export type SpokenKey = { name: string; text?: undefined } | { text: string; name?: undefined }
+
+/** Characters screen readers skip or read in the wrong language. */
+const punctuationNames: Record<string, string> = {
+  ',': 'comma',
+  '.': 'period',
+  ';': 'semicolon',
+  ':': 'colon',
+  '?': 'question',
+  '!': 'exclamation',
+  '/': 'slash',
+  '\\': 'backslash',
+  '[': 'leftBracket',
+  ']': 'rightBracket',
+  '-': 'minus',
+  '=': 'equal',
+  "'": 'apostrophe',
+  '`': 'backquote',
+}
+
+/** Names of `shortcuts.keys` for the modifiers of the platform. */
+const appleModifierNames: Record<Modifier, string> = {
+  ctrl: 'control',
+  mod: 'command',
+  alt: 'option',
+  shift: 'shift',
+}
+const otherModifierNames: Record<Modifier, string> = {
+  ctrl: 'control',
+  mod: 'control',
+  alt: 'alt',
+  shift: 'shift',
+}
+
+function spokenKey(key: string): SpokenKey {
+  const name = punctuationNames[key] ?? (Object.hasOwn(codeMirrorKeys, key) ? key : undefined)
+  return name ? { name } : { text: key.charAt(0).toUpperCase() + key.slice(1) }
+}
+
+/** The keys of each chord of a binding, to be told in words (`shortcuts.keys`). */
+export function spokenKeys(binding: string, apple: boolean): SpokenKey[][] {
+  const names = apple ? appleModifierNames : otherModifierNames
+  return binding.split(' ').map((chord) => {
+    const parts = chord.split('+')
+    const modifiers = parts.slice(0, -1).map((part) => ({ name: names[part as Modifier] }))
+    return [...modifiers, spokenKey(parts.at(-1) ?? '')]
+  })
+}

@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAnchorScroll } from '@/composables/useAnchorScroll'
+import { useTemplatePickerKeys } from '@/composables/useTemplatePickerKeys'
 import { FileText, Plus } from 'lucide-vue-next'
 import type { Template } from '@calepin/shared'
 import { useTemplatesStore } from '@/stores/templates'
@@ -20,6 +21,12 @@ import TemplateSyntaxHelp from './TemplateSyntaxHelp.vue'
  */
 const { t } = useI18n()
 const templates = useTemplatesStore()
+const pickerKeys = useTemplatePickerKeys()
+const description = computed(() =>
+  pickerKeys.value
+    ? t('templates.settings.description', { keys: pickerKeys.value })
+    : t('templates.settings.descriptionNoKeys')
+)
 const editorOpen = ref(false)
 const editing = ref<Template | null>(null)
 const deleting = ref<Template | null>(null)
@@ -59,7 +66,7 @@ async function confirmDelete(): Promise<void> {
 
 <template>
   <div id="templates" ref="root" class="scroll-mt-4">
-    <BaseSection :title="t('templates.settings.title')" :description="t('templates.settings.description')">
+    <BaseSection :title="t('templates.settings.title')" :description="description">
       <div class="flex flex-col gap-3" data-testid="templates-settings">
         <p v-if="templates.all.length === 0" class="text-sm text-ink-soft">
           {{ t('templates.settings.empty') }}

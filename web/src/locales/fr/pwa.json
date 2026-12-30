@@ -2,6 +2,8 @@
   "pwa": {
     "update": {
       "available": "Nouvelle version disponible.",
+      "elsewhere": "L’application a été mise à jour dans un autre onglet. Rechargez celui-ci pour utiliser la nouvelle version.",
+      "missing": "Une partie de l’application n’a pas pu être chargée. Rechargez la page pour continuer : vos notes sont enregistrées avant.",
       "reload": "Recharger",
       "reloading": "Rechargement…",
       "failed": "Le rechargement a échoué : la note ouverte n’a pas pu être enregistrée. Vos modifications restent dans cet onglet ; réessayez."

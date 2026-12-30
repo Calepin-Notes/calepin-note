@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useId } from 'vue'
+import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ChevronDown } from 'lucide-vue-next'
 import { fuzzyFilter } from '@/helpers/fuzzy'
 import { isComposingKey } from '@/helpers/keyboard'
 import { useActiveOption } from '@/composables/useActiveOption'
+import { useAnchoredPanel } from '@/composables/useAnchoredPanel'
 import type { SelectOption } from './BaseSelect.vue'
 import BaseFuzzyText from './BaseFuzzyText.vue'
 
@@ -12,7 +13,8 @@ import BaseFuzzyText from './BaseFuzzyText.vue'
  * A select whose list is filtered by fuzzy search (notebook menus, SPEC
  * §8.5). The button opens a panel with a search field (combobox) above
  * the matching options: arrows move, Enter picks, Escape closes and gives
- * the focus back to the button.
+ * the focus back to the button. The panel is drawn above everything, so a
+ * dialog holding the field does not cut it.
  */
 interface Props {
   label: string
@@ -30,7 +32,9 @@ const open = ref(false)
 const query = ref('')
 const root = ref<HTMLElement | null>(null)
 const trigger = ref<HTMLButtonElement | null>(null)
+const panel = ref<HTMLElement | null>(null)
 const input = ref<HTMLInputElement | null>(null)
+const { position, show: showPanel, place } = useAnchoredPanel(trigger, panel, open)
 
 const matches = computed(() => fuzzyFilter(props.options, query.value, (option) => option.label))
 const { active, onArrow } = useActiveOption(matches, { keyOf: (option) => option.value, resetOn: query })
@@ -53,7 +57,7 @@ async function show() {
   query.value = ''
   open.value = true
   document.addEventListener('pointerdown', onDocumentPointer)
-  await nextTick()
+  await showPanel()
   input.value?.focus()
 }
 
@@ -84,6 +88,8 @@ function onFocusOut(event: FocusEvent) {
   if (next && !root.value?.contains(next)) close()
 }
 
+/** Filtering changes the height of a list placed above its button. */
+watch(matches, place, { flush: 'post' })
 onBeforeUnmount(() => close())
 </script>
 
@@ -116,7 +122,10 @@ onBeforeUnmount(() => close())
     </button>
     <div
       v-if="open"
-      class="absolute top-full right-0 left-0 z-20 mt-1 flex min-w-56 flex-col gap-1 rounded-control border border-line bg-surface p-1 shadow-float"
+      ref="panel"
+      popover="manual"
+      class="fixed inset-auto m-0 flex min-w-56 flex-col gap-1 rounded-control border border-line bg-surface p-1 text-ink shadow-float"
+      :style="{ top: `${position.top}px`, left: `${position.left}px`, width: `${position.width}px` }"
     >
       <input
         ref="input"

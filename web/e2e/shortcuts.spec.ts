@@ -83,3 +83,24 @@ test('the shortcut list opens from the palette and can be searched', async ({ pa
   await expect(section(page).locator('[data-command]')).toHaveCount(1)
   await expect(row(page, 'note.duplicate')).toBeVisible()
 })
+
+test('screen readers get the names of the keys, and texts follow the shortcut in effect', async ({
+  page,
+}) => {
+  await openShortcutSettings(page)
+  const template = row(page, 'template.new')
+  await expect(template.getByText(/^(Control|Command) T$/)).toBeAttached()
+  await template.getByRole('button', { name: /^Change the shortcut/ }).click()
+  await template.getByLabel('New shortcut').press('ControlOrMeta+Shift+y')
+  await template.getByRole('button', { name: 'Save' }).click()
+  await expect(template.getByText(/^(Control|Command) Shift Y$/)).toBeAttached()
+
+  await page.reload()
+  await page
+    .getByRole('navigation', { name: 'Settings sections' })
+    .getByRole('link', { name: 'Notes' })
+    .click()
+  const templates = page.locator('#templates')
+  await expect(templates).toContainText(/ready-made structure: (Ctrl\+Shift\+|⌘⇧)Y, or the button/)
+  await expect(templates).toContainText(/template picker \((Ctrl\+Shift\+|⌘⇧)Y\)/)
+})
