@@ -196,3 +196,73 @@ test('the search shortcut puts the focus in the search field', async ({ page }) 
   await page.keyboard.press('ControlOrMeta+Shift+f')
   await expect(searchField(page)).toBeFocused()
 })
+
+async function createNotebook(page: Page, name: string, parent?: string): Promise<void> {
+  const sidebar = page.getByRole('navigation', { name: 'Sidebar' })
+  if (parent) {
+    await sidebar.getByRole('button', { name: `Actions for ${parent}` }).click()
+    await page.getByRole('menuitem', { name: 'New subnotebook' }).click()
+  } else {
+    await sidebar.getByRole('button', { name: 'New notebook' }).click()
+  }
+  const dialog = page.getByRole('dialog', { name: 'New notebook' })
+  await dialog.getByLabel('Name').fill(name)
+  await dialog.getByRole('button', { name: 'Create' }).click()
+  await expect(dialog).toBeHidden()
+}
+
+test('a path in book: tells apart two notebooks of the same name, also after a reload', async ({ page }) => {
+  const word = uniqueWord()
+  await createNotebook(page, `${word} work`)
+  await createNotebook(page, `${word} projects`, `${word} work`)
+  // A new notebook opens at once: the note goes there.
+  await createNote(page, `${word} office`, 'Desk')
+  await createNotebook(page, `${word} home`)
+  await createNotebook(page, `${word} projects`, `${word} home`)
+  await createNote(page, `${word} garden`, 'Shed')
+  const items = page.getByTestId('note-item')
+
+  await searchField(page).fill(`book:"${word} projects"`)
+  await expect(items).toHaveCount(2)
+
+  await searchField(page).fill(`book:"${word} work/${word} projects"`)
+  await expect(items).toHaveCount(1)
+  await expect(noteList(page)).toContainText(`${word} office`)
+
+  await page.reload()
+  await searchField(page).fill(`book:"${word} home / ${word} projects"`)
+  await expect(items).toHaveCount(1)
+  await expect(noteList(page)).toContainText(`${word} garden`)
+})
+
+test('sorts a search by relevance when asked, the usual order comes back after it and a reload', async ({
+  page,
+}) => {
+  const word = uniqueWord()
+  await createNote(page, `${word} guide`, 'The best match, by its title')
+  await createNote(page, 'Travel notes', `A long page that names ${word} once among many other words`)
+  const first = noteList(page).getByTestId('note-item').first()
+  const sort = page.getByTestId('note-sort').getByRole('button')
+
+  await sort.click()
+  await expect(page.getByRole('menuitemradio', { name: 'Relevance' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+
+  await searchField(page).fill(word)
+  await expect(page.getByTestId('note-item')).toHaveCount(2)
+  await expect(first).toContainText('Travel notes')
+  await sort.click()
+  await page.getByRole('menuitemradio', { name: 'Relevance' }).click()
+  await expect(sort).toHaveText('Sort by Relevance')
+  await expect(first).toContainText(`${word} guide`)
+
+  await searchField(page).fill('')
+  await expect(sort).toHaveText('Sort by Date modified')
+  await expect(first).toContainText('Travel notes')
+
+  await page.reload()
+  await searchField(page).fill(word)
+  await expect(page.getByTestId('note-item')).toHaveCount(2)
+  await expect(sort).toHaveText('Sort by Date modified')
+  await expect(first).toContainText('Travel notes')
+})

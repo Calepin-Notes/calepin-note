@@ -299,3 +299,61 @@ test('holds the results and reports the library failure when the index reads kee
     vi.useRealTimers()
   }
 })
+
+/** The listed titles, in the order of the list. */
+const orderedTitles = () => useNavigationStore().visibleNotes.map((note) => note.title)
+
+async function searchTwoLaunches(): Promise<void> {
+  const notes = useNotesStore()
+  const plan = await notes.create(inboxId, { title: 'Launch' })
+  await notes.update(plan.id, { body: 'Nothing else' })
+  await notes.update(ids.meeting ?? '', { body: 'Launch agenda, edited last' })
+  useNavigationStore().sortMode = 'title'
+  useSearchStore().query = 'launch'
+  await eventually(() => expect(orderedTitles()).toEqual(['Launch', 'Roadmap', 'Weekly meeting']))
+  await notes.update(plan.id, { title: 'Zero launch' })
+  await eventually(() => expect(orderedTitles()).toEqual(['Roadmap', 'Weekly meeting', 'Zero launch']))
+}
+
+test('sorts by relevance once chosen, and gives the remembered order back after the search', async () => {
+  await searchTwoLaunches()
+  const navigation = useNavigationStore()
+
+  navigation.listSort = 'relevance'
+
+  expect(orderedTitles()[0]).toBe('Zero launch')
+  expect(navigation.sortMode).toBe('title')
+  useSearchStore().clear()
+  expect(navigation.listSort).toBe('title')
+  expect(orderedTitles()).toEqual(['Groceries', 'Roadmap', 'Weekly meeting', 'Zero launch'])
+})
+
+test('another order ends the sort by relevance', async () => {
+  await searchTwoLaunches()
+  const navigation = useNavigationStore()
+  navigation.listSort = 'relevance'
+
+  navigation.listSort = 'title'
+
+  expect(navigation.listSort).toBe('title')
+  expect(orderedTitles()).toEqual(['Roadmap', 'Weekly meeting', 'Zero launch'])
+})
+
+test('a search without text keeps the remembered order', async () => {
+  const navigation = useNavigationStore()
+  navigation.listSort = 'relevance'
+
+  useSearchStore().query = 'book:Work/Projects'
+
+  await eventually(() => expect(orderedTitles()).toEqual(['Roadmap']))
+  expect(navigation.listSort).toBe('updated')
+})
+
+test('forgets the sort by relevance when the library stops (sign-out)', async () => {
+  const search = useSearchStore()
+  search.byRelevance = true
+
+  useLibraryStore().stop()
+
+  await eventually(() => expect(search.byRelevance).toBe(false))
+})

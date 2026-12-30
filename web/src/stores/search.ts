@@ -2,7 +2,14 @@ import { computed, markRaw, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import { isBlankSearch, parseSearchQuery } from '@calepin/shared'
 import { messages } from '@/locales'
-import { highlightTerms, matchingNoteIds, searchQueryKey, targetsNotebooks } from '@/helpers/note_search'
+import {
+  highlightTerms,
+  isRankable,
+  matchingNoteIds,
+  relevanceScores,
+  searchQueryKey,
+  targetsNotebooks,
+} from '@/helpers/note_search'
 import type { ListedNote } from '@/helpers/note_summary'
 import { filterPredicates, statusNames } from '@/helpers/search_filters'
 import { NoteSearchIndex } from '@/helpers/search_index'
@@ -15,6 +22,8 @@ import { useTagsStore } from './tags'
 interface HeldMatches {
   key: string
   ids: ReadonlySet<string>
+  /** Relevance of the notes, when the list is sorted by it. */
+  scores: ReadonlyMap<string, number> | null
 }
 
 const noMatches: ReadonlySet<string> = new Set()
@@ -32,6 +41,12 @@ export const useSearchStore = defineStore('search', () => {
   const tags = useTagsStore()
 
   const query = ref('')
+  /**
+   * The user sorts results by relevance. Kept for the session, like the
+   * query, and without effect outside a search: the remembered order of the
+   * list never changes (SPEC §8.5).
+   */
+  const byRelevance = ref(false)
   /**
    * Set by `focusSearch` until the search field takes the focus: a field
    * mounted after the request (note list shown again) still takes it.
@@ -59,6 +74,8 @@ export const useSearchStore = defineStore('search', () => {
 
   const parsed = computed(() => parseSearchQuery(query.value))
   const active = computed(() => !isBlankSearch(parsed.value))
+  /** The search looks for some text: its results can be sorted by relevance. */
+  const rankable = computed(() => isRankable(parsed.value))
   const highlights = computed(() => highlightTerms(parsed.value))
   /** Phrases looked for in the bodies, as typed. */
   const bodyPhrases = computed(() =>
@@ -95,7 +112,8 @@ export const useSearchStore = defineStore('search', () => {
       query: parsed.value,
       predicates: predicates.value,
     })
-    return { key: queryKey.value, ids }
+    const scores = byRelevance.value ? relevanceScores(parsed.value, index) : null
+    return { key: queryKey.value, ids, scores }
   })
 
   /**
@@ -111,6 +129,11 @@ export const useSearchStore = defineStore('search', () => {
     if (pending.value || !complete.value) return noMatches
     return complete.value.ids
   })
+
+  /** Relevance of the listed notes, or `null` when the list keeps the user's order. */
+  const scores = computed(() =>
+    byRelevance.value && rankable.value && !pending.value ? (complete.value?.scores ?? null) : null
+  )
 
   /**
    * The index follows the library: a large one (opening it, a big sync
@@ -130,6 +153,7 @@ export const useSearchStore = defineStore('search', () => {
     () => {
       indexer.stop()
       clear()
+      byRelevance.value = false
       focusPending.value = false
     }
   )
@@ -164,6 +188,9 @@ export const useSearchStore = defineStore('search', () => {
 
   return {
     query,
+    byRelevance,
+    rankable,
+    scores,
     focusPending,
     building,
     pending,

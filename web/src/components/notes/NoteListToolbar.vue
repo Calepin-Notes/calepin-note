@@ -6,6 +6,7 @@ import { allowsNewNotes } from '@/helpers/note_filters'
 import { useScreen } from '@/composables/useScreen'
 import { useViewTitle } from '@/composables/useViewTitle'
 import { useNavigationStore } from '@/stores/navigation'
+import { useSearchStore } from '@/stores/search'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import NoteSearchField from './NoteSearchField.vue'
@@ -20,6 +21,7 @@ import NewNoteMenu from '@/components/templates/NewNoteMenu.vue'
 const emit = defineEmits<{ create: []; emptyTrash: [] }>()
 const { t } = useI18n()
 const navigation = useNavigationStore()
+const search = useSearchStore()
 const title = useViewTitle()
 /** A phone creates notes from the floating button, and one row holds the rest: only the templates stay here. */
 const { isPhone } = useScreen()
@@ -90,7 +92,7 @@ const count = computed(() => navigation.visibleNotes.length)
     </div>
     <div class="flex flex-col gap-2 max-md:flex-row max-md:items-center max-md:gap-1">
       <NoteSearchField class="max-md:min-w-0 max-md:flex-1" />
-      <NoteSortMenu v-model="navigation.sortMode" :icon-only="isPhone" />
+      <NoteSortMenu v-model="navigation.listSort" :icon-only="isPhone" :relevance="search.rankable" />
     </div>
   </div>
 </template>
