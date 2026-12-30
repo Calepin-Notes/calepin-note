@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAgentsStore } from '@/stores/agents'
+import { useAssistantPromptsStore } from '@/stores/assistant_prompts'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { useAuthStore } from '@/stores/auth'
 import { useEditorStore } from '@/stores/editor'
@@ -25,6 +26,7 @@ export function useLocalSession() {
   const sync = useSyncStore()
   const agents = useAgentsStore()
   const attachments = useAttachmentsStore()
+  const assistantPrompts = useAssistantPromptsStore()
 
   const loadFailed = ref(false)
   const retrying = ref(false)
@@ -46,6 +48,8 @@ export function useLocalSession() {
     loadFailed.value = false
     try {
       await library.start(userId)
+      if (overtaken()) return
+      await assistantPrompts.importFromDevice()
       if (overtaken()) return
       await sync.start(userId)
       if (overtaken()) return

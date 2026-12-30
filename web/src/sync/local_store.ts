@@ -10,6 +10,7 @@ import {
 } from '@calepin/shared'
 import type { LocalDatabase } from '@/db/database'
 import { runWrite } from '@/db/writes'
+import { duplicatePrompts } from '@/helpers/assistant_prompt_records'
 import { reconcileDefaultNotebooks } from '@/helpers/default_notebook'
 import { entityKey } from '@/helpers/outbox'
 import { prepareBatch } from '@/helpers/sync_batch'
@@ -25,6 +26,8 @@ export const syncStateKeys = {
   attachmentsBackfilled: 'attachments_backfilled',
   /** Same for the public links of notes (`include_shares`). */
   sharesBackfilled: 'shares_backfilled',
+  /** Same for the prompts of the AI assistant (`include_assistant_prompts`). */
+  assistantPromptsBackfilled: 'assistant_prompts_backfilled',
 } as const
 
 /** Every table a sync transaction may touch. */
@@ -142,13 +145,17 @@ export async function readCursor(db: LocalDatabase): Promise<number> {
   return typeof entry?.value === 'number' ? entry.value : 0
 }
 
-/** Flags of the pull-only entities sent only when asked for, each needing one pull from 0. */
-const backfillKeys = [syncStateKeys.attachmentsBackfilled, syncStateKeys.sharesBackfilled] as const
+/** Flags of the entities sent only when asked for, each needing one pull from 0. */
+const backfillKeys = [
+  syncStateKeys.attachmentsBackfilled,
+  syncStateKeys.sharesBackfilled,
+  syncStateKeys.assistantPromptsBackfilled,
+] as const
 
 /**
  * The server cursor is global and some entities are only sent when asked
- * for (`include_attachments`, `include_shares`): a device whose cursor
- * moved before it asked for them would never receive the older rows. Once
+ * for (`include_attachments`, `include_shares`,
+ * `include_assistant_prompts`): a device whose cursor moved before it asked for them would never receive the older rows. Once
  * per device and per flag, rewinds the cursor to 0 so that the next pull
  * brings them (applying a page again is idempotent; pending local changes
  * are kept by `planPull`). A new device records every flag at once: its
@@ -171,11 +178,18 @@ export async function hasCompletedInitialPull(db: LocalDatabase): Promise<boolea
   return (await db.sync_state.get(syncStateKeys.initialPullDone))?.value === true
 }
 
-/** Keeps one default notebook after a pull, by an ordinary local write. */
+/**
+ * Keeps one default notebook and one copy of each prompt after a pull, by
+ * ordinary local writes: two devices may have added the same ones apart.
+ */
 export async function reconcileDefaults(db: LocalDatabase, now: string): Promise<void> {
   await runWrite(db, async (tx) => {
     const changed = reconcileDefaultNotebooks(await tx.all('notebooks'), now)
-    await tx.put(changed.map((record) => ({ entity: 'notebooks' as const, record })))
+    const prompts = duplicatePrompts(await tx.all('assistant_prompts'), now)
+    await tx.put([
+      ...changed.map((record) => ({ entity: 'notebooks' as const, record })),
+      ...prompts.map((record) => ({ entity: 'assistant_prompts' as const, record })),
+    ])
   })
 }
 

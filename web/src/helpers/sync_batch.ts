@@ -62,6 +62,7 @@ const referenceFields: Record<SyncEntity, readonly (readonly [field: string, tar
     ['tag_id', 'tags'],
   ],
   templates: [],
+  assistant_prompts: [],
 }
 
 /** Bytes of `{"mutations":[]}` around the mutations. */

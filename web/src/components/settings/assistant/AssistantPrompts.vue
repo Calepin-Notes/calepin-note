@@ -4,7 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { Pencil, Plus, Trash2 } from 'lucide-vue-next'
 import { promptLimits, type CustomPrompt } from '@/helpers/assistant_prompts'
 import { focusMainIfLost } from '@/helpers/skip_link'
-import { useAssistantStore } from '@/stores/assistant'
+import { useAssistantPromptsStore } from '@/stores/assistant_prompts'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import BaseTextArea from '@/components/base/BaseTextArea.vue'
@@ -13,20 +13,21 @@ import ConfirmDialog from '@/components/base/ConfirmDialog.vue'
 
 /**
  * The user's own prompts for the AI assistant (SPEC §8.7): a name and the
- * instruction sent with the selected passage. Kept on this device.
+ * instruction sent with the selected passage. They follow the account
+ * (issue #134).
  */
 const { t } = useI18n()
-const assistant = useAssistantStore()
+const prompts = useAssistantPromptsStore()
 /** The prompt in the form: a new one has no id yet. */
 const draft = ref<{ id?: string; name: string; instruction: string } | null>(null)
 
-function edit(prompt: CustomPrompt): void {
-  draft.value = { ...prompt }
+function edit({ id, name, instruction }: CustomPrompt): void {
+  draft.value = { id, name, instruction }
 }
 
-function save(): void {
+async function save(): Promise<void> {
   if (!draft.value) return
-  assistant.savePrompt(draft.value)
+  await prompts.save(draft.value)
   draft.value = null
 }
 
@@ -42,7 +43,7 @@ function askRemoval(prompt: CustomPrompt): void {
 async function remove(): Promise<void> {
   const id = removing.value?.id
   if (!id) return
-  assistant.removePrompt(id)
+  await prompts.remove(id)
   // Its form goes with it: saving would bring the prompt back.
   if (draft.value?.id === id) draft.value = null
   await nextTick()
@@ -54,12 +55,12 @@ async function remove(): Promise<void> {
   <div class="flex flex-col gap-2" data-testid="assistant-prompts">
     <h3 class="text-title-group text-ink">{{ t('assistant.settings.prompts.title') }}</h3>
     <p class="text-sm text-ink-soft">{{ t('assistant.settings.prompts.description') }}</p>
-    <p v-if="assistant.prompts.length === 0" class="text-sm text-ink-soft">
+    <p v-if="prompts.all.length === 0" class="text-sm text-ink-soft">
       {{ t('assistant.settings.prompts.empty') }}
     </p>
     <ul v-else class="flex flex-col gap-2">
       <li
-        v-for="prompt in assistant.prompts"
+        v-for="prompt in prompts.all"
         :key="prompt.id"
         class="flex items-center gap-2 rounded-control bg-surface p-2"
         data-testid="assistant-prompt-row"
@@ -105,7 +106,7 @@ async function remove(): Promise<void> {
       </div>
     </form>
     <BaseButton
-      v-else-if="assistant.canAddPrompt"
+      v-else-if="prompts.canAdd"
       variant="secondary"
       class="self-start"
       @click="draft = { name: '', instruction: '' }"

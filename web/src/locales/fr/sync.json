@@ -71,7 +71,8 @@
         "notes": "Note :",
         "tags": "Tag :",
         "note_tags": "Tag d'une note :",
-        "templates": "Modèle :"
+        "templates": "Modèle :",
+        "assistant_prompts": "Prompt de l'assistant :"
       }
     }
   }

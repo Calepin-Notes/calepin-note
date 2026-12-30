@@ -1,3 +1,6 @@
+import { entityFieldLimits } from '@calepin/shared'
+import { clampText } from './field_limits'
+
 /**
  * What the inline AI assistant sends and gets back (SPEC §8.7): the presets,
  * the user's own prompts, the request built around the selected passage and
@@ -24,7 +27,19 @@ export interface CustomPrompt {
   instruction: string
 }
 
-export const promptLimits = { name: 60, instruction: 2000, count: 50 } as const
+/** Longest name and instruction (the server's limits), and how many prompts can be added by hand. */
+export const promptLimits = {
+  name: entityFieldLimits.promptName,
+  instruction: entityFieldLimits.promptInstruction,
+  count: 50,
+} as const
+
+/** A name and an instruction as stored, trimmed and cut to their limits; `null` when one is blank. */
+export function cleanPrompt(input: Omit<CustomPrompt, 'id'>): Omit<CustomPrompt, 'id'> | null {
+  const name = clampText(input.name.trim(), promptLimits.name).trim()
+  const instruction = clampText(input.instruction.trim(), promptLimits.instruction).trim()
+  return name === '' || instruction === '' ? null : { name, instruction }
+}
 
 function isPrompt(value: unknown): value is CustomPrompt {
   if (typeof value !== 'object' || value === null) return false
@@ -32,20 +47,21 @@ function isPrompt(value: unknown): value is CustomPrompt {
   return typeof id === 'string' && typeof name === 'string' && typeof instruction === 'string'
 }
 
-/** The user's prompts as stored on the device; anything else is dropped. */
+/**
+ * The user's prompts as earlier versions stored them on the device (they
+ * follow the account since issue #134); anything else is dropped.
+ */
 export function parseCustomPrompts(raw: string | null): CustomPrompt[] {
   try {
     const value: unknown = JSON.parse(raw ?? 'null')
     if (!Array.isArray(value)) return []
     return value
       .filter(isPrompt)
-      .filter((prompt) => prompt.name.trim() !== '' && prompt.instruction.trim() !== '')
+      .flatMap((prompt) => {
+        const clean = cleanPrompt(prompt)
+        return clean ? [{ id: prompt.id, ...clean }] : []
+      })
       .slice(0, promptLimits.count)
-      .map(({ id, name, instruction }) => ({
-        id,
-        name: name.slice(0, promptLimits.name),
-        instruction: instruction.slice(0, promptLimits.instruction),
-      }))
   } catch {
     return []
   }

@@ -1,6 +1,7 @@
 import {
   expectedUserHeader,
   pullIncludeActivityParam,
+  pullIncludeAssistantPromptsParam,
   pullIncludeAttachmentsParam,
   pullIncludeSharesParam,
   syncClientHeader,
@@ -59,6 +60,7 @@ export const syncApi = {
       [pullIncludeActivityParam]: 'true',
       [pullIncludeAttachmentsParam]: '1',
       [pullIncludeSharesParam]: '1',
+      [pullIncludeAssistantPromptsParam]: '1',
     })
     return unwrapData(
       await apiRequest<SyncPullResponse | { data: SyncPullResponse }>(

@@ -270,7 +270,7 @@ test('upgrades a v7 database: the task check cache is added, nothing else change
   const db = new LocalDatabase(name)
   await db.open()
 
-  expect(db.verno).toBe(11)
+  expect(db.verno).toBe(12)
   expect((await db.sync_state.get('last_seq'))?.value).toBe(9)
   expect(await db.github_snippets.count()).toBe(1)
   expect(await db.task_checks.count()).toBe(0)
@@ -316,7 +316,7 @@ test('upgrades a v8 database: the public links table is added empty, the cursor 
   const db = new LocalDatabase(name)
   await db.open()
 
-  expect(db.verno).toBe(11)
+  expect(db.verno).toBe(12)
   expect((await db.sync_state.get('last_seq'))?.value).toBe(9)
   expect(await db.notes.count()).toBe(1)
   expect(await db.shared_notes.count()).toBe(0)
@@ -346,7 +346,7 @@ test('upgrades a v9 database: stored templates get a null gallery key, other fie
   const db = new LocalDatabase(name)
   await db.open()
 
-  expect(db.verno).toBe(11)
+  expect(db.verno).toBe(12)
   expect(await db.templates.get('t1')).toEqual({
     ...base,
     id: 't1',
@@ -372,9 +372,28 @@ test('upgrades a v10 database: a snippet was last used when fetched, garbled bin
   const db = new LocalDatabase(name)
   await db.open()
 
-  expect(db.verno).toBe(11)
+  expect(db.verno).toBe(12)
   expect(await db.github_snippets.toArray()).toEqual([
     { ...snippet, key: 'text', code: 'const a = 1', used_at: '2026-12-10T00:00:00.000Z' },
   ])
+  db.close()
+})
+
+test('upgrades a v11 database: the assistant prompts table is added empty, nothing else changes', async () => {
+  const v11 = new Dexie(name)
+  v11.version(11).stores({ templates: 'id', outbox: '++seq, mutation_id, [entity+id]', sync_state: 'key' })
+  await v11.table('templates').put({ id: 't1', title: 'Daily' })
+  await v11.table('outbox').add({ entity: 'templates', id: 't1', mutation_id: 'm1' })
+  await v11.table('sync_state').put({ key: 'last_seq', value: 12 })
+  v11.close()
+
+  const db = new LocalDatabase(name)
+  await db.open()
+
+  expect(db.verno).toBe(12)
+  expect(await db.assistant_prompts.count()).toBe(0)
+  expect(await db.templates.get('t1')).toEqual({ id: 't1', title: 'Daily' })
+  expect(await db.outbox.toArray()).toEqual([{ seq: 1, entity: 'templates', id: 't1', mutation_id: 'm1' }])
+  expect((await db.sync_state.get('last_seq'))?.value).toBe(12)
   db.close()
 })

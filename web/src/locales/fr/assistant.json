@@ -83,7 +83,7 @@
       },
       "prompts": {
         "title": "Vos prompts",
-        "description": "Des consignes que vous réutilisez, proposées à côté des préréglages.",
+        "description": "Des consignes que vous réutilisez, proposées à côté des préréglages. Elles suivent votre compte sur tous vos appareils.",
         "empty": "Aucun prompt personnel pour l'instant.",
         "add": "Nouveau prompt",
         "name": "Nom",
@@ -93,7 +93,7 @@
         "edit": "Modifier {name}",
         "remove": "Supprimer {name}",
         "removeTitle": "Supprimer ce prompt ?",
-        "removeBody": "« {name} » sera supprimé de cet appareil.",
+        "removeBody": "« {name} » sera supprimé de votre compte, sur tous vos appareils.",
         "full": "Vous avez atteint la limite de {count} prompts."
       }
     }

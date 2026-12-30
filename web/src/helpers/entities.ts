@@ -1,4 +1,13 @@
-import type { Note, NoteStatus, NoteTag, Notebook, SyncedEntityBase, Tag, Template } from '@calepin/shared'
+import type {
+  AssistantPrompt,
+  Note,
+  NoteStatus,
+  NoteTag,
+  Notebook,
+  SyncedEntityBase,
+  Tag,
+  Template,
+} from '@calepin/shared'
 import type { PastelToken } from '@calepin/shared/brand'
 import { cleanNotebookName, limitNoteText } from './field_limits'
 import { cleanTagName } from './tags'
@@ -72,6 +81,13 @@ export function buildTemplate(
     ...limitNoteText({ title: input.title.trim(), body: input.body ?? '' }),
     catalog_key: input.catalogKey ?? null,
   }
+}
+
+export function buildAssistantPrompt(
+  context: EntityContext,
+  { name, instruction }: Pick<AssistantPrompt, 'name' | 'instruction'>
+): AssistantPrompt {
+  return { ...baseFields(context), name, instruction }
 }
 
 /**

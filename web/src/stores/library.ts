@@ -4,6 +4,7 @@ import type { Subscription } from 'dexie'
 import { liveQuery } from 'dexie'
 import type {
   AgentActivity,
+  AssistantPrompt,
   Note,
   NoteTag,
   Notebook,
@@ -47,6 +48,8 @@ export const useLibraryStore = defineStore('library', () => {
   const tags = shallowRef<Tag[]>([])
   const noteTags = shallowRef<NoteTag[]>([])
   const templates = shallowRef<Template[]>([])
+  /** The user's own prompts for the AI assistant. */
+  const assistantPrompts = shallowRef<AssistantPrompt[]>([])
   /** Public links of notes, revoked ones included (the shares store keeps the active ones). */
   const sharedNotes = shallowRef<SharedNote[]>([])
   /** Latest agent tool calls, newest first (`recentActivityLimit` at most). */
@@ -133,6 +136,7 @@ export const useLibraryStore = defineStore('library', () => {
         mirror(tags, () => opened.tags.toArray()),
         mirror(noteTags, () => opened.note_tags.toArray()),
         mirror(templates, () => opened.templates.toArray()),
+        mirror(assistantPrompts, () => opened.assistant_prompts.toArray()),
         mirror(sharedNotes, () => opened.shared_notes.toArray()),
         mirrorActivity(opened),
       ])
@@ -166,6 +170,7 @@ export const useLibraryStore = defineStore('library', () => {
     tags.value = []
     noteTags.value = []
     templates.value = []
+    assistantPrompts.value = []
     sharedNotes.value = []
     agentActivity.value = []
   }
@@ -255,6 +260,7 @@ export const useLibraryStore = defineStore('library', () => {
     tags,
     noteTags,
     templates,
+    assistantPrompts,
     sharedNotes,
     agentActivity,
     start,

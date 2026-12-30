@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { nextTick } from 'vue'
 import { TEST_USER_ID } from '@/db/test_database'
-import { promptLimits } from '@/helpers/assistant_prompts'
 import { emptyAssistantKeys } from '@/helpers/assistant_settings'
 import { startTestLibrary } from '@/test/library'
 import { useAssistantStore } from './assistant'
@@ -89,49 +88,6 @@ test('forgets the keys, in memory and in storage', async () => {
   expect(assistant.available).toBe(false)
   await nextTick()
   expect(stored('assistant.keys')).not.toContain('sk-ant-test')
-})
-
-test('adds a prompt of the user, trimmed, and stores it', async () => {
-  const assistant = useAssistantStore()
-
-  assistant.savePrompt({ name: '  Translate ', instruction: ' Translate into English. ' })
-  await nextTick()
-
-  expect(assistant.prompts).toHaveLength(1)
-  expect(assistant.prompts[0]).toMatchObject({ name: 'Translate', instruction: 'Translate into English.' })
-  expect(assistant.prompts[0]?.id).not.toBe('')
-  expect(stored('assistant.prompts')).toContain('Translate into English.')
-})
-
-test('ignores a prompt without a name or an instruction', () => {
-  const assistant = useAssistantStore()
-
-  assistant.savePrompt({ name: ' ', instruction: 'x' })
-  assistant.savePrompt({ name: 'x', instruction: '' })
-
-  expect(assistant.prompts).toEqual([])
-})
-
-test('replaces a prompt saved again with its id, and removes one', () => {
-  const assistant = useAssistantStore()
-  assistant.savePrompt({ name: 'One', instruction: 'First' })
-  assistant.savePrompt({ name: 'Two', instruction: 'Second' })
-  const [one, two] = assistant.prompts
-
-  assistant.savePrompt({ id: one?.id, name: 'One bis', instruction: 'Changed' })
-  assistant.removePrompt(two?.id ?? '')
-
-  expect(assistant.prompts).toEqual([{ id: one?.id, name: 'One bis', instruction: 'Changed' }])
-})
-
-test('stops adding prompts at the limit', () => {
-  const assistant = useAssistantStore()
-  for (let index = 0; index < promptLimits.count + 2; index += 1) {
-    assistant.savePrompt({ name: `Prompt ${index}`, instruction: 'x' })
-  }
-
-  expect(assistant.prompts).toHaveLength(promptLimits.count)
-  expect(assistant.canAddPrompt).toBe(false)
 })
 
 test('declares no provider to the native side while switched off, in the desktop app', () => {

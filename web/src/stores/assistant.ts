@@ -1,9 +1,7 @@
 import { computed, watch } from 'vue'
 import { defineStore } from 'pinia'
-import { v7 as uuidv7 } from 'uuid'
 import { useKeychainRef } from '@/composables/useKeychainRef'
 import { useStoredRef } from '@/composables/useStoredRef'
-import { parseCustomPrompts, promptLimits, type CustomPrompt } from '@/helpers/assistant_prompts'
 import {
   assistantReady,
   emptyAssistantKeys,
@@ -35,13 +33,11 @@ export const useAssistantStore = defineStore('assistant', () => {
     ? useKeychainRef(() => library.userId, key('assistant.keys'), parseAssistantKeys, keychain)
     : null
   const keys = keychainKeys?.state ?? useStoredRef(key('assistant.keys'), parseAssistantKeys)
-  const prompts = useStoredRef(key('assistant.prompts'), parseCustomPrompts)
 
   /** Whether the keys are in the system keychain (desktop app) rather than in this browser's storage. */
   const keysInKeychain = computed(() => keychainKeys?.inKeychain.value ?? false)
   /** Switched on and configured: the editor offers the assistant. */
   const available = computed(() => assistantReady(settings.value, keys.value))
-  const canAddPrompt = computed(() => prompts.value.length < promptLimits.count)
   /** The base address the assistant's calls go under; none while it is off. */
   const providerBase = computed(() => (settings.value.enabled ? providerBaseUrl(settings.value) : ''))
 
@@ -73,37 +69,14 @@ export const useAssistantStore = defineStore('assistant', () => {
     keys.value = { ...emptyAssistantKeys }
   }
 
-  /** Adds a prompt, or replaces the one with the same id. Blank ones are ignored. */
-  function savePrompt(prompt: Omit<CustomPrompt, 'id'> & { id?: string }): void {
-    const name = prompt.name.trim().slice(0, promptLimits.name)
-    const instruction = prompt.instruction.trim().slice(0, promptLimits.instruction)
-    if (name === '' || instruction === '') return
-    const existing = prompts.value.some(({ id }) => id === prompt.id)
-    if (existing) {
-      prompts.value = prompts.value.map((item) =>
-        item.id === prompt.id ? { ...item, name, instruction } : item
-      )
-      return
-    }
-    if (canAddPrompt.value) prompts.value = [...prompts.value, { id: uuidv7(), name, instruction }]
-  }
-
-  function removePrompt(id: string): void {
-    prompts.value = prompts.value.filter((prompt) => prompt.id !== id)
-  }
-
   return {
     settings,
     keys,
     keysInKeychain,
-    prompts,
     available,
-    canAddPrompt,
     update,
     setModel,
     setKey,
     forgetKeys,
-    savePrompt,
-    removePrompt,
   }
 })

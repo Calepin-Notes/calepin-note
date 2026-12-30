@@ -83,7 +83,7 @@
       },
       "prompts": {
         "title": "Your prompts",
-        "description": "Instructions you reuse, offered next to the presets.",
+        "description": "Instructions you reuse, offered next to the presets. They follow your account on all your devices.",
         "empty": "No prompt of your own yet.",
         "add": "New prompt",
         "name": "Name",
@@ -93,7 +93,7 @@
         "edit": "Edit {name}",
         "remove": "Delete {name}",
         "removeTitle": "Delete this prompt?",
-        "removeBody": "“{name}” will be deleted from this device.",
+        "removeBody": "“{name}” will be deleted from your account, on all your devices.",
         "full": "You have reached the limit of {count} prompts."
       }
     }
