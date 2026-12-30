@@ -1,5 +1,5 @@
-import { afterEach, expect, test } from 'vitest'
-import { history, undo } from '@codemirror/commands'
+import { afterEach, expect, test, vi } from 'vitest'
+import { history, redo, undo } from '@codemirror/commands'
 import { findNext, openSearchPanel, searchPanelOpen } from '@codemirror/search'
 import { EditorView, keymap, runScopeHandlers, type Command } from '@codemirror/view'
 import { normalizeBinding } from '@/helpers/key_bindings'
@@ -69,10 +69,31 @@ test("runs CodeMirror's keys", () => {
 test('leaves out the keys of a customized command only', () => {
   const editor = mountEditor({ customized: new Set([undo]) })
 
-  expect(press(editor, 'z')).toBe(false)
+  press(editor, 'z')
   expect(editor.state.doc.toString()).toBe('text!')
   press(editor, 'f')
   expect(searchPanelOpen(editor.state)).toBe(true)
+})
+
+test("keeps the browser's own undo and redo off the keys of a customized command", () => {
+  const editor = mountEditor({ customized: new Set([undo, redo]) })
+  const shifted = new KeyboardEvent('keydown', { key: 'Z', keyCode: 90, ctrlKey: true, shiftKey: true })
+
+  expect(press(editor, 'z')).toBe(true)
+  expect(press(editor, 'y')).toBe(true)
+  expect(runScopeHandlers(editor, shifted, 'editor')).toBe(true)
+  expect(editor.state.doc.toString()).toBe('text!')
+})
+
+test('leaves the old key of undo to the command or the sequence it was given to', () => {
+  const run = vi.fn(() => true)
+  const customized = new Set([undo])
+
+  press(mountEditor({ customized, bindings: ['mod+z'] }, [{ key: 'Mod-z', run }]), 'z')
+  expect(run).toHaveBeenCalledOnce()
+  view?.destroy()
+  const editor = mountEditor({ customized, bindings: ['mod+z x'] }, [{ key: 'Mod-z x', run }])
+  expect(() => press(editor, 'z')).not.toThrow()
 })
 
 test('keeps one of the two commands a key and its Shift variant run', () => {

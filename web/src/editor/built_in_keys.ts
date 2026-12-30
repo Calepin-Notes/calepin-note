@@ -136,6 +136,17 @@ export function textEditingKeysOf(platform: KeyPlatform): string[] {
 export const builtInCommands: readonly BuiltInCommand[] = builtInCommandsOf(keyPlatform(navigator))
 export const textEditingKeys: readonly string[] = textEditingKeysOf(keyPlatform(navigator))
 
+/**
+ * Keys on which the browser undoes and redoes by itself. CodeMirror's
+ * history answers that too (`beforeinput`), so a key taken away from the
+ * command would still work: it is then made to do nothing.
+ */
+function nativeHistoryKeys(customized: ReadonlySet<Command>, platform: KeyPlatform): KeyBinding[] {
+  const redoKeys = platform === 'mac' ? ['Mod-Shift-z'] : ['Mod-y', 'Mod-Shift-z']
+  const keys = [...(customized.has(undo) ? ['Mod-z'] : []), ...(customized.has(redo) ? redoKeys : [])]
+  return keys.map((key) => ({ key, run: () => true }))
+}
+
 /** What the user's shortcuts change in the built-in keys. */
 export interface BuiltInKeyChanges {
   /** Built-in commands given other keys, or none: CodeMirror's keys for them are left out. */
@@ -154,10 +165,11 @@ export function builtInKeymap(
   platform: KeyPlatform = keyPlatform(navigator)
 ): Extension {
   const sequences = changes.bindings.filter((binding) => binding.includes(' '))
+  const startsSequence = (binding: string) => sequences.some((sequence) => bindingsClash(sequence, binding))
   const kept = (keys: readonly BuiltInKey[]): KeyBinding[] =>
     keys
       .filter((key) => !changes.customized.has(key.run))
-      .filter((key) => !sequences.some((sequence) => bindingsClash(sequence, key.binding)))
+      .filter((key) => !startsSequence(key.binding))
       .map(({ key, run, source }) => ({
         key,
         run,
@@ -165,5 +177,11 @@ export function builtInKeymap(
         preventDefault: source.preventDefault,
         stopPropagation: source.stopPropagation,
       }))
-  return [Prec.highest(keymap.of(kept(completionKeys(platform)))), keymap.of(kept(textKeys(platform)))]
+  const silenced = nativeHistoryKeys(changes.customized, platform).filter(
+    ({ key = '' }) => !startsSequence(bindingFromCodeMirror(key, platform))
+  )
+  return [
+    Prec.highest(keymap.of(kept(completionKeys(platform)))),
+    keymap.of([...kept(textKeys(platform)), ...silenced]),
+  ]
 }

@@ -111,6 +111,9 @@ test('a built-in key of the editor is changed, and stays so after a reload', asy
   await undo.getByRole('button', { name: /^Change the shortcut/ }).click()
   await undo.getByLabel('New shortcut').press('ControlOrMeta+b')
   await expect(undo).toContainText('Already used by “Bold”')
+  // Closed and opened again: keys pressed within a second make one sequence.
+  await undo.getByLabel('New shortcut').press('Escape')
+  await undo.getByRole('button', { name: /^Change the shortcut/ }).click()
   await undo.getByLabel('New shortcut').press('ControlOrMeta+Alt+z')
   await undo.getByRole('button', { name: 'Save' }).click()
   await expect(undo).toContainText('Custom')
