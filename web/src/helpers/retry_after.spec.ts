@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { retryAfterMs } from './retry_after'
+import { askedWaitMs, retryAfterMs } from './retry_after'
 import { syncTimings } from './sync_timing'
 
 const now = Date.parse('2026-12-29T10:00:00.000Z')
@@ -47,4 +47,12 @@ test.each(['', 'soon', '-5', '1.5', '12 s', '2026'.concat('-12-29')])(
 
 test('answers null without the header', () => {
   expect(waitOf({})).toBeNull()
+})
+
+test('only a 429 asks for a wait', () => {
+  const headers = { 'Retry-After': '42' }
+
+  expect(askedWaitMs(new Response(null, { status: 429, headers }))).toBe(42_000)
+  expect(askedWaitMs(new Response(null, { status: 429 }))).toBeNull()
+  expect(askedWaitMs(new Response(null, { status: 503, headers }))).toBeNull()
 })
