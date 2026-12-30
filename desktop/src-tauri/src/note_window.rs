@@ -74,6 +74,10 @@ pub fn open<R: Runtime>(app: &AppHandle<R>, note_id: Option<&str>) -> Result<(),
         .inner_size(720.0, 640.0)
         .min_inner_size(360.0, 320.0)
         .focused(true)
+        // Tauri takes the drops of a window for itself unless told not to:
+        // an image dropped on the editor would never reach it (issue #461).
+        // The main window's: `dragDropEnabled` in scripts/tauri_config.mjs.
+        .disable_drag_drop_handler()
         .build()
         .map_err(|error| error.to_string())?;
     // `focused` only makes the window key: from a global shortcut the app is

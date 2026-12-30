@@ -1,4 +1,7 @@
+import { fileURLToPath } from 'node:url'
 import { expect, test, type Page } from '@playwright/test'
+import { dropOnDisk } from './file_drop'
+import { expectImageShown } from './image'
 import { signUp } from './session'
 import { expectPushed } from './synced'
 
@@ -9,6 +12,8 @@ import { expectPushed } from './synced'
  * The native part (Cmd/Ctrl+Shift+N, the window itself) only exists in the
  * desktop build.
  */
+
+const photo = fileURLToPath(new URL('./fixtures/import/photo.png', import.meta.url))
 
 const syncTimeout = { timeout: 20_000 }
 
@@ -56,4 +61,31 @@ test('an edit in the main window reaches the note window of the same note', asyn
   await page.keyboard.insertText('Typed in the main window')
 
   await expect(content(noteWindow)).toHaveText('Typed in the main window')
+})
+
+test('an image dropped on the note window joins the note, beside the editor it leaves the page alone', async ({
+  page,
+}) => {
+  await signUp(page, 'note-window-drop')
+  const noteWindow = await page.context().newPage()
+  await noteWindow.goto('/note-window')
+  await expect(noteWindow).toHaveURL(/\/note-window\/[0-9a-f-]+$/)
+  await titleField(noteWindow).fill('Dropped photo')
+  await expect(content(noteWindow)).toBeVisible()
+  const address = noteWindow.url()
+
+  await dropOnDisk(noteWindow, noteWindow.getByTestId('sync-state'), [photo])
+
+  await expect(titleField(noteWindow)).toHaveValue('Dropped photo')
+  await expect(content(noteWindow)).toHaveText('')
+  expect(noteWindow.url()).toBe(address)
+
+  await dropOnDisk(noteWindow, content(noteWindow), [photo])
+
+  await expect(content(noteWindow)).toContainText('![photo](attachment:')
+  await expect(panel(noteWindow)).toHaveAttribute('data-saved', 'true')
+  await noteWindow.reload()
+  await expect(content(noteWindow)).toContainText('![photo](attachment:')
+  await panel(noteWindow).getByRole('button', { name: 'Preview only' }).click()
+  await expectImageShown(panel(noteWindow).getByTestId('note-preview').locator('img[data-attachment-id]'))
 })
