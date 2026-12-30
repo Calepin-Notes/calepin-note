@@ -95,13 +95,14 @@ Tous les identifiants sont des UUID v7 générés côté client.
 - `note_tags` : `note_id`, `tag_id`
 - `note_revisions` (serveur seulement) : `note_id`, `title`, `body`, `author` (`user` ou nom du jeton MCP), `created_at`. Une ligne à chaque modification acceptée, 50 dernières conservées par note.
 - `templates` : `title`, `body`, `catalog_key` (clé de l'entrée de la galerie dont le modèle est une copie, sinon nul)
+- `assistant_prompts` (prompts personnalisés de l'assistant IA) : `name`, `instruction`
 - `attachments` : `note_id`, `filename`, `mime_type` (images uniquement), `size_bytes`, `sha256`. Le fichier est stocké sur disque côté serveur et dans IndexedDB côté client, envoyé hors de la file de mutations, avec reprise en cas de coupure.
 - `shared_notes` : `note_id`, `public_slug`, `created_at`, `revoked_at` (partage par lien public, page en lecture seule sans aucune donnée du compte).
 - `agent_activity` (serveur, tirée par les clients) : `token_name`, `action` (`read`, `write`, `trash`), `note_id`, `created_at`. Conserver 30 jours.
 
 **Tables techniques**
 
-- `users` : `email` (unique), `password` (haché), `email_verified_at`, `locale`, `time_zone`, `theme` (thème de couleurs choisi, nul tant qu'aucun ne l'est), `theme_step_seen_at` (étape « Personnalisez » vue ou passée), `onboarding_completed_at` (assistant de premier lancement terminé ou passé), `last_seen_version` (dernière version dont les nouveautés ont été vues, ne recule jamais), `mcp_enabled` (accès MCP, vrai par défaut), `plan` (`free` par défaut), `plan_expires_at`, `storage_used_bytes`, `totp_secret` (chiffré), `recovery_codes` (hachés), `deleted_at`
+- `users` : `email` (unique), `password` (haché), `email_verified_at`, `locale`, `time_zone`, `theme` (thème de couleurs choisi, nul tant qu'aucun ne l'est), `theme_step_seen_at` (étape « Personnalisez » vue ou passée), `onboarding_completed_at` (assistant de premier lancement terminé ou passé), `last_seen_version` (dernière version dont les nouveautés ont été vues, ne recule jamais), `mcp_enabled` (accès MCP, vrai par défaut), `assistant_settings` (réglages non secrets de l'assistant IA, nul tant qu'aucun n'est choisi ; jamais de clé), `plan` (`free` par défaut), `plan_expires_at`, `storage_used_bytes`, `totp_secret` (chiffré), `recovery_codes` (hachés), `deleted_at`
 - `access_tokens` (jetons pour le MCP, rattachés à un utilisateur, avec nom et portée `read` ou `read_write`)
 - Côté client : `outbox`, `sync_state` (curseur `last_seq`), `conflicts`. La base Dexie est nommée d'après l'identifiant de l'utilisateur, pour que deux comptes sur le même appareil ne se mélangent jamais ; à la déconnexion, proposer d'effacer les données locales.
 
@@ -339,6 +340,8 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 
 - Les appels au fournisseur d'IA partent directement de l'appareil de l'utilisateur avec sa propre clé. La clé n'est jamais envoyée ni stockée sur notre serveur : trousseau du système dans l'application de bureau, stockage local du navigateur dans l'application web, avec un avertissement clair.
 - Un interrupteur général désactive toute fonction d'IA en ligne.
+- Les prompts personnalisés et les réglages non secrets (fournisseur, modèle, adresse du service) suivent le compte. La clé d'API et l'interrupteur général restent propres à chaque appareil. À la première synchronisation, les prompts déjà présents sur l'appareil sont ajoutés à ceux du compte, sans doublon.
+- Quand l'adresse d'un service personnalisé a été changée sur un autre appareil, chaque appareil affiche la nouvelle adresse avec un bouton « Utiliser cette adresse ». Ni la clé ni le texte des notes ne partent avant cette confirmation. Les fournisseurs proposés par leur nom ne sont pas concernés.
 
 **Préparation à l'offre payante (sans paiement en version 1)**
 

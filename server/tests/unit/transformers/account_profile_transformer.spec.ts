@@ -18,6 +18,7 @@ test.group('AccountProfileTransformer', () => {
       onboardingCompletedAt: null,
       lastSeenVersion: '0.4.0',
       mcpEnabled: false,
+      assistantSettings: { provider: 'groq', models: { groq: 'llama' } },
     }).make()
 
     assert.deepEqual(new AccountProfileTransformer(user).toObject(), {
@@ -32,6 +33,7 @@ test.group('AccountProfileTransformer', () => {
       onboarding_completed_at: null,
       last_seen_version: '0.4.0',
       mcp_enabled: false,
+      assistant_settings: { provider: 'groq', models: { groq: 'llama' } },
       created_at: '2026-03-04T05:06:07.089Z',
     })
   })
@@ -44,6 +46,7 @@ test.group('AccountProfileTransformer', () => {
     assert.isNull(output.theme)
     assert.isNull(output.email_verified_at)
     assert.isNull(output.last_seen_version)
+    assert.isNull(output.assistant_settings)
   })
 
   test('never exposes the password, the two-factor secret nor the recovery codes', async ({

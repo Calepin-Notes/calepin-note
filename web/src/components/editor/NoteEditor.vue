@@ -15,6 +15,7 @@ import { useEditorLabels } from '@/composables/useEditorLabels'
 import { useNoteLinkProvider } from '@/composables/useNoteLinkProvider'
 import { usePaletteEditorCommands } from '@/composables/usePaletteEditorCommands'
 import { useAssistantStore } from '@/stores/assistant'
+import { useAssistantPromptsStore } from '@/stores/assistant_prompts'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import BaseAlert from '@/components/base/BaseAlert.vue'
@@ -47,6 +48,7 @@ const { t } = useI18n()
 const { editorLabels } = useEditorLabels()
 const attachments = useAttachmentsStore()
 const assistantStore = useAssistantStore()
+const assistantPrompts = useAssistantPromptsStore()
 const plugins = usePluginRegistryStore()
 const wrapper = ref<HTMLElement | null>(null)
 const host = ref<HTMLElement | null>(null)
@@ -223,7 +225,7 @@ defineExpose({ revealLines: editor.revealLines, topLine: editor.topLine })
     <AssistantPrompt
       v-if="assistantPlacement"
       :placement="assistantPlacement"
-      :prompts="assistantStore.prompts"
+      :prompts="assistantPrompts.all"
       @submit="assistant.submit"
       @cancel="assistant.dismiss"
     />

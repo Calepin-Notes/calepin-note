@@ -17,7 +17,7 @@ export interface SyncedRow extends LucidRow, SyncedRowFields {
   updatedAt: DateTime
 }
 
-/** A synced Lucid model class (notebooks, notes, tags, note_tags, templates). */
+/** A synced Lucid model class (notebooks, notes, tags, note_tags, templates, assistant_prompts). */
 export type SyncedModel = LucidModel & { new (): SyncedRow }
 
 /** A payload that passed its entity validator (wire keys, parsed dates). */

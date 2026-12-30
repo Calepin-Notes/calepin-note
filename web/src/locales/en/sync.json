@@ -71,7 +71,8 @@
         "notes": "Note:",
         "tags": "Tag:",
         "note_tags": "Tag on a note:",
-        "templates": "Template:"
+        "templates": "Template:",
+        "assistant_prompts": "Assistant prompt:"
       }
     }
   }

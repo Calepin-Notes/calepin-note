@@ -38,6 +38,22 @@ test('opens the local database, syncs it and gives it its default notebook', asy
   await eventually(() => expect(useNotebooksStore().defaultNotebook).not.toBeNull())
 })
 
+test('brings the assistant prompts kept on this device into the account before the first sync', async () => {
+  const kept = [{ id: '0190c0de-0000-7000-8000-000000000009', name: 'One', instruction: 'First' }]
+  localStorage.setItem(`assistant.prompts.${TEST_USER_ID}`, JSON.stringify(kept))
+  const { result } = withSetup(useLocalSession)
+
+  await result.open()
+
+  await eventually(() => expect(useLibraryStore().assistantPrompts).toMatchObject(kept))
+  await eventually(() =>
+    expect(syncApi.push).toHaveBeenCalledWith(
+      [expect.objectContaining({ entity: 'assistant_prompts', id: kept[0]?.id })],
+      TEST_USER_ID
+    )
+  )
+})
+
 test('an opening overtaken by a close starts nothing more, and is no failure', async () => {
   const startSync = vi.spyOn(useSyncStore(), 'start')
   const { result } = withSetup(useLocalSession)

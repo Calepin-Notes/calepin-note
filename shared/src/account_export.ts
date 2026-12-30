@@ -7,9 +7,11 @@
  * hashes or session data.
  */
 import type { AccessTokenSummary, AgentActivity } from './agents.js'
+import type { AssistantAccountSettings } from './assistant_providers.js'
 import type { Attachment } from './attachments.js'
 import type { ThemeFamily } from './brand.js'
 import type {
+  AssistantPrompt,
   IsoDateTime,
   Locale,
   Note,
@@ -39,6 +41,8 @@ export interface AccountExportProfile {
   onboarding_completed_at: IsoDateTime | null
   last_seen_version: string | null
   mcp_enabled: boolean
+  /** Provider, models and custom address of the AI assistant; its keys never reach the server. */
+  assistant_settings: AssistantAccountSettings | null
   created_at: IsoDateTime
 }
 
@@ -66,6 +70,8 @@ export interface AccountExportManifest {
   tags: Tag[]
   note_tags: NoteTag[]
   templates: Template[]
+  /** The user's own prompts for the AI assistant. */
+  assistant_prompts: AssistantPrompt[]
   attachments: AccountExportAttachment[]
   /** History of the exported notes, oldest first per note. */
   revisions: NoteRevision[]

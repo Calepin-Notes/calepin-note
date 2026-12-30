@@ -21,6 +21,7 @@ test.group('AuthUserTransformer', (group) => {
     const output = new AuthUserTransformer(user).toObject()
 
     assert.deepEqual(Object.keys(output).sort(), [
+      'assistantSettings',
       'createdAt',
       'email',
       'emailVerified',
@@ -55,6 +56,17 @@ test.group('AuthUserTransformer', (group) => {
 
     assert.isTrue(new AuthUserTransformer(user).toObject().mcpEnabled)
     assert.isFalse(new AuthUserTransformer(off).toObject().mcpEnabled)
+  })
+
+  test('gives the assistant settings of the account, null until they are chosen', async ({
+    assert,
+  }) => {
+    const settings = { provider: 'mistral' as const, models: { mistral: 'mistral-small' } }
+    const user = await UserFactory.create()
+    const chosen = await UserFactory.merge({ assistantSettings: settings }).create()
+
+    assert.isNull(new AuthUserTransformer(user).toObject().assistantSettings)
+    assert.deepEqual(new AuthUserTransformer(chosen).toObject().assistantSettings, settings)
   })
 
   test('reports no theme and an unseen theme step for a new account', async ({ assert }) => {

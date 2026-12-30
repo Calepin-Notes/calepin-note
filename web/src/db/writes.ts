@@ -1,5 +1,14 @@
 import Dexie from 'dexie'
-import type { Note, NoteTag, Notebook, SyncEntity, SyncedEntityBase, Tag, Template } from '@calepin/shared'
+import type {
+  AssistantPrompt,
+  Note,
+  NoteTag,
+  Notebook,
+  SyncEntity,
+  SyncedEntityBase,
+  Tag,
+  Template,
+} from '@calepin/shared'
 import { newId } from '@/helpers/clock'
 import type { NoteSummary } from '@/helpers/note_summary'
 import { outboxEntry } from '@/helpers/outbox'
@@ -11,6 +20,7 @@ export interface EntityRecords {
   tags: Tag
   note_tags: NoteTag
   templates: Template
+  assistant_prompts: AssistantPrompt
 }
 
 export type EntityWrite = {
@@ -122,6 +132,7 @@ export async function runWrite<T>(db: LocalDatabase, work: (tx: WriteTransaction
     db.tags,
     db.note_tags,
     db.templates,
+    db.assistant_prompts,
     db.outbox,
     db.conflicts,
   ]

@@ -4,9 +4,18 @@ Complète SPEC §6 ; en cas d'écart, SPEC.md fait foi. Ce document fixe les cho
 
 ## Entités synchronisées
 
-`notebooks`, `notes`, `tags`, `note_tags`, `templates` (`syncEntities` dans `shared/src/sync.ts`). Les pièces jointes arrivent en phase 9.
+`notebooks`, `notes`, `tags`, `note_tags`, `templates`, `assistant_prompts` (`syncEntities` dans `shared/src/sync.ts`). Les pièces jointes arrivent en phase 9.
 
 `agent_activity` (phase 7) est **tirée seulement** (`pullOnlyEntities`) : le serveur l'écrit à chaque appel d'outil MCP, sous le même verrou et avec un `sync_seq` comme les autres ; un tirage la renvoie avec les autres changements **seulement si le client la demande** (`include_activity=true`, `pullIncludeActivityParam`) : un client construit avant la phase 7 n'a pas cette table et ferait échouer toute sa page ; sans le paramètre, le curseur avance sur les seules entités synchronisées. Une poussée qui la contient est refusée en bloc (422). Le client la range telle quelle dans la table Dexie `agent_activity` (version 4 du schéma), sans base ni file, et supprime les lignes de plus de 30 jours à chaque page tirée ; le serveur purge les siennes avec `node ace agents:purge-activity`.
+
+`assistant_prompts` (issue #134) : prompts personnalisés de l'assistant IA (`name`, `instruction`), synchronisés dans les deux sens, dernière écriture gagnante, comme `templates`.
+
+- Le tirage ne les renvoie que si `include_assistant_prompts=1`, pour la même raison que l'activité ; le client remet son curseur à 0 une fois par appareil (`assistant_prompts_backfilled` dans `sync_state`).
+- Table Dexie `assistant_prompts` (version 12 du schéma).
+- Reprise des prompts d'avant la synchronisation : au démarrage, avant le premier cycle, le client range dans Dexie et dans la file ceux de `localStorage`, avec leur identifiant, puis efface l'entrée. Un identifiant déjà connu (même supprimé) ou un contenu identique est ignoré : la reprise peut être rejouée.
+- Deux appareils qui apportent le même prompt chacun de leur côté : après un tirage, les prompts de même nom et de même consigne sont réduits au plus petit `id`, comme chaque appareil le ferait.
+
+Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont pas une entité : ils sont sur le compte (`users.assistant_settings`, `PATCH /api/account`), avec le signal `account_changed`. Contrairement au thème, seuls les champs changés sont envoyés (un modèle à la fois) et le serveur les fusionne, la ligne du compte verrouillée : un changement fait hors ligne n'écrase pas les autres champs changés ailleurs ; sur un même champ, la dernière écriture gagne. Ni la clé ni l'interrupteur général ne quittent l'appareil. Une adresse personnalisée changée sur un autre appareil n'est appelée qu'une fois confirmée sur celui-ci.
 
 ## Serveur
 

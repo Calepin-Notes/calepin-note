@@ -73,6 +73,10 @@ test.group('Account export: GET /api/export', (group) => {
       ['Daily']
     )
     assert.deepEqual(
+      manifest.assistant_prompts.map((prompt) => prompt.name),
+      ['Translate']
+    )
+    assert.deepEqual(
       manifest.revisions.map((revision) => revision.body),
       ['v1']
     )

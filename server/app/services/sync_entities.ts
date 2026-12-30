@@ -2,6 +2,8 @@ import type { PulledEntity, PullOnlyEntity, SyncEntity } from '@calepin/shared'
 import type { PulledModel, PulledRow, SyncedEntityDefinition } from '#types/sync'
 import AgentActivity from '#models/agent_activity'
 import AgentActivityTransformer from '#transformers/agent_activity_transformer'
+import AssistantPrompt from '#models/assistant_prompt'
+import AssistantPromptTransformer from '#transformers/assistant_prompt_transformer'
 import Attachment from '#models/attachment'
 import AttachmentTransformer from '#transformers/attachment_transformer'
 import Notebook from '#models/notebook'
@@ -17,6 +19,7 @@ import TagTransformer from '#transformers/tag_transformer'
 import NoteTagTransformer from '#transformers/note_tag_transformer'
 import TemplateTransformer from '#transformers/template_transformer'
 import {
+  assistantPromptDataValidator,
   noteDataValidator,
   noteTagDataValidator,
   notebookDataValidator,
@@ -81,6 +84,16 @@ export const syncedEntities: Record<SyncEntity, SyncedEntityDefinition> = {
     unique: null,
     validate: (data) => templateDataValidator.validate(data),
     toWire: (row) => new TemplateTransformer(row as Template).toObject(),
+  },
+  assistant_prompts: {
+    model: AssistantPrompt,
+    fields: ['name', 'instruction'],
+    nullable: [],
+    requiredOnCreate: ['name', 'instruction'],
+    references: [],
+    unique: null,
+    validate: (data) => assistantPromptDataValidator.validate(data),
+    toWire: (row) => new AssistantPromptTransformer(row as AssistantPrompt).toObject(),
   },
 }
 

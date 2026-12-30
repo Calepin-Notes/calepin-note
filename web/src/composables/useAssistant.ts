@@ -77,7 +77,7 @@ export function useAssistant(source: AssistantSource) {
     view.focus()
     try {
       await streamEdit({
-        settings: store.settings,
+        settings: store.settingsForCall(),
         keys: store.keys,
         request,
         signal: controller.signal,

@@ -10,6 +10,7 @@ export const assistantErrorCodes = [
   'truncated',
   'empty',
   'provider',
+  'unconfirmed',
 ] as const
 export type AssistantErrorCode = (typeof assistantErrorCodes)[number]
 

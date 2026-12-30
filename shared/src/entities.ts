@@ -4,6 +4,7 @@
  * the web client agree on their shape from day one.
  */
 
+import type { AssistantAccountSettings } from './assistant_providers.js'
 import type { ThemeFamily } from './brand.js'
 
 /** Languages of the interface, in the order the menus list them: the default one first. */
@@ -69,6 +70,9 @@ export const entityFieldLimits = {
   tagColor: 32,
   title: 1000,
   body: 5_000_000,
+  /** A prompt of the user for the AI assistant. */
+  promptName: 60,
+  promptInstruction: 2000,
 } as const
 
 export interface Notebook extends SyncedEntityBase {
@@ -112,6 +116,12 @@ export interface Template extends SyncedEntityBase {
   catalog_key: string | null
 }
 
+/** A prompt the user wrote for the inline AI assistant (SPEC §8.7). */
+export interface AssistantPrompt extends SyncedEntityBase {
+  name: string
+  instruction: string
+}
+
 /** Public user profile returned by `GET /api/auth/me`. */
 export interface AuthUser {
   id: Uuid
@@ -141,6 +151,11 @@ export interface AuthUser {
   lastSeenVersion: string | null
   /** Switch of the MCP access of the account (SPEC §8.7), on by default. */
   mcpEnabled: boolean
+  /**
+   * Provider, models and custom address of the AI assistant (SPEC §9); `null` until they
+   * are chosen, absent from the answer of an older server.
+   */
+  assistantSettings?: AssistantAccountSettings | null
   /** Whether two-factor authentication is on (SPEC §8.8). The secret never leaves the server. */
   twoFactorEnabled: boolean
   plan: Plan

@@ -1,6 +1,7 @@
 import Dexie, { type EntityTable, type Table } from 'dexie'
 import type {
   AgentActivity,
+  AssistantPrompt,
   Attachment,
   Note,
   NoteTag,
@@ -130,6 +131,7 @@ export class LocalDatabase extends Dexie {
   tags!: EntityTable<Tag, 'id'>
   note_tags!: EntityTable<NoteTag, 'id'>
   templates!: EntityTable<Template, 'id'>
+  assistant_prompts!: EntityTable<AssistantPrompt, 'id'>
   outbox!: EntityTable<OutboxEntry, 'seq'>
   bases!: Table<BaseEntry, [SyncEntity, string]>
   sync_state!: EntityTable<SyncStateEntry, 'key'>
@@ -226,6 +228,11 @@ export class LocalDatabase extends Dexie {
           row.used_at = row.fetched_at
         })
       })
+    // v12 (issue #134): the user's prompts for the AI assistant, synced like
+    // templates. The table starts empty: the sync engine pulls again from 0
+    // once (`ensurePullBackfill`), and the prompts kept in the device's
+    // storage until then are added by `useAssistantPromptsStore`.
+    this.version(12).stores({ assistant_prompts: 'id' })
     this.use(noteSummariesMiddleware)
   }
 

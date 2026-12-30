@@ -1,25 +1,21 @@
-import { anthropicBaseUrl, openAiCompatibleBaseUrls } from '@calepin/shared'
+import {
+  anthropicBaseUrl,
+  assistantBaseUrlMaxLength,
+  assistantModelMaxLength,
+  assistantProviders,
+  openAiCompatibleBaseUrls,
+  type AssistantAccountSettings,
+  type AssistantProvider,
+} from '@calepin/shared'
 
 /**
- * Settings of the inline AI assistant (SPEC §8.7, §9), kept on the device:
- * the calls leave from here with the user's own key, which never reaches
- * our server. Each parser accepts anything stored and falls back to the
- * default.
+ * Settings of the inline AI assistant (SPEC §8.7, §9). The provider, the
+ * models and the address of a custom service follow the account; the master switch and the keys stay on the
+ * device: the calls leave from here with the user's own key, which never
+ * reaches our server. Each parser accepts anything stored and falls back to
+ * the default.
  */
-export const assistantProviders = [
-  'anthropic',
-  'openai',
-  'mistral',
-  'gemini',
-  'openrouter',
-  'groq',
-  'deepseek',
-  'xai',
-  'ollama',
-  'lmstudio',
-  'custom',
-] as const
-export type AssistantProvider = (typeof assistantProviders)[number]
+export { assistantProviders, type AssistantProvider }
 
 export interface ProviderProfile {
   /**
@@ -78,7 +74,11 @@ export const defaultAssistantSettings: AssistantSettings = {
 
 export const emptyAssistantKeys: AssistantKeys = perProvider(() => '')
 
-export const assistantFieldLimits = { model: 200, baseUrl: 500, key: 500 } as const
+export const assistantFieldLimits = {
+  model: assistantModelMaxLength,
+  baseUrl: assistantBaseUrlMaxLength,
+  key: 500,
+} as const
 
 function parseObject(raw: string | null): Record<string, unknown> {
   try {
@@ -108,6 +108,119 @@ export function parseAssistantSettings(raw: string | null): AssistantSettings {
     models: parsePerProvider(value.models, defaults.models, limits.model),
     customBaseUrl: text(value.customBaseUrl, defaults.customBaseUrl, limits.baseUrl),
   }
+}
+
+/**
+ * What this device chose that can follow the account: never a key. The
+ * default provider counts only once the assistant was switched on.
+ */
+export function accountPartOf(settings: AssistantSettings): AssistantAccountSettings {
+  const { provider } = settings
+  const typed = assistantProviders.filter(
+    (name) => settings.models[name] !== defaultAssistantSettings.models[name]
+  )
+  const customBaseUrl = shareableAddress(settings.customBaseUrl)
+  return {
+    ...(settings.enabled || provider !== defaultAssistantSettings.provider ? { provider } : {}),
+    ...(typed.length > 0
+      ? { models: Object.fromEntries(typed.map((name) => [name, settings.models[name]])) }
+      : {}),
+    ...(customBaseUrl ? { customBaseUrl } : {}),
+  }
+}
+
+/** The fields of `own` the account never got: what it already has is left alone. */
+export function missingFromAccount(
+  account: AssistantAccountSettings | null | undefined,
+  own: AssistantAccountSettings
+): AssistantAccountSettings | null {
+  const models = Object.entries(own.models ?? {}).filter(
+    ([name]) => account?.models?.[name as AssistantProvider] === undefined
+  )
+  const missing: AssistantAccountSettings = {
+    ...(own.provider && !account?.provider ? { provider: own.provider } : {}),
+    ...(models.length > 0 ? { models: Object.fromEntries(models) } : {}),
+    ...(own.customBaseUrl && account?.customBaseUrl === undefined
+      ? { customBaseUrl: own.customBaseUrl }
+      : {}),
+  }
+  return Object.keys(missing).length > 0 ? missing : null
+}
+
+/**
+ * The address of a custom service as the account may have it: a valid one,
+ * without a user, a password or a query, where a key could hide. '' otherwise.
+ */
+export function shareableAddress(typed: string): string {
+  const address = typed.trim()
+  const url = parseUrl(address)
+  if (!url || endpointError(address)) return ''
+  return url.username || url.password || url.search || url.hash ? '' : address
+}
+
+/**
+ * The account's address of a custom service when this device has not
+ * confirmed it: it was changed on another device. Neither the key, shared
+ * by every custom address, nor a note may go there before the user agrees
+ * (SPEC §9). `null` when there is nothing to confirm.
+ */
+export function addressToConfirm(
+  device: AssistantSettings,
+  account: AssistantAccountSettings | null | undefined
+): string | null {
+  if (!account?.customBaseUrl || (account.provider ?? device.provider) !== 'custom') return null
+  return account.customBaseUrl === device.customBaseUrl.trim() ? null : account.customBaseUrl
+}
+
+/** The settings of the account over those of the device, which fill in what the account never got. */
+export function withAccountSettings(
+  device: AssistantSettings,
+  account: AssistantAccountSettings | null | undefined
+): AssistantSettings {
+  if (!account) return device
+  return {
+    ...device,
+    provider: account.provider ?? device.provider,
+    models: { ...device.models, ...account.models },
+    // Typed here: kept as typed, spaces included.
+    customBaseUrl:
+      account.customBaseUrl && account.customBaseUrl !== device.customBaseUrl.trim()
+        ? account.customBaseUrl
+        : device.customBaseUrl,
+  }
+}
+
+/** Account settings, or a change to them, read from the device's storage; `null` for anything else. */
+export function parseAccountAssistantSettings(value: unknown): AssistantAccountSettings | null {
+  if (typeof value !== 'object' || value === null) return null
+  const raw = value as Record<string, unknown>
+  const provider = assistantProviders.find((name) => name === raw.provider)
+  const stored = (typeof raw.models === 'object' && raw.models !== null ? raw.models : {}) as Record<
+    string,
+    unknown
+  >
+  const models = assistantProviders
+    .filter((name) => typeof stored[name] === 'string')
+    .map((name) => [name, text(stored[name], '', assistantFieldLimits.model)])
+  const settings: AssistantAccountSettings = {
+    ...(provider ? { provider } : {}),
+    ...(models.length > 0 ? { models: Object.fromEntries(models) } : {}),
+    ...(typeof raw.customBaseUrl === 'string' ? { customBaseUrl: shareableAddress(raw.customBaseUrl) } : {}),
+  }
+  return Object.keys(settings).length > 0 ? settings : null
+}
+
+/** No address and an empty one are the same: neither is used. */
+export function sameAccountSettings(
+  left: AssistantAccountSettings | null | undefined,
+  right: AssistantAccountSettings | null | undefined
+): boolean {
+  if (!left || !right) return !left && !right
+  return (
+    left.provider === right.provider &&
+    (left.customBaseUrl ?? '') === (right.customBaseUrl ?? '') &&
+    assistantProviders.every((provider) => left.models?.[provider] === right.models?.[provider])
+  )
 }
 
 export function parseAssistantKeys(raw: string | null): AssistantKeys {

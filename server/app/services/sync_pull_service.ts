@@ -16,6 +16,8 @@ export interface PullCursor {
   includeAttachments?: boolean
   /** Also read the public links (`pullIncludeSharesParam`). */
   includeShares?: boolean
+  /** Also read the prompts of the AI assistant (`pullIncludeAssistantPromptsParam`). */
+  includeAssistantPrompts?: boolean
 }
 
 /**
@@ -39,6 +41,7 @@ export default class SyncPullService {
           includeActivity: cursor.includeActivity ?? false,
           includeAttachments: cursor.includeAttachments ?? false,
           includeShares: cursor.includeShares ?? false,
+          includeAssistantPrompts: cursor.includeAssistantPrompts ?? false,
         })) {
           pages.push(await this.readTable(trx, { entity, ownerId: user.id, cursor }))
         }

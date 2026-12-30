@@ -6,6 +6,7 @@ import { NotebookFactory } from '#database/factories/notebook_factory'
 import { NoteFactory } from '#database/factories/note_factory'
 import { TagFactory } from '#database/factories/tag_factory'
 import { NoteTagFactory } from '#database/factories/note_tag_factory'
+import { AssistantPromptFactory } from '#database/factories/assistant_prompt_factory'
 import { TemplateFactory } from '#database/factories/template_factory'
 import { NoteRevisionFactory } from '#database/factories/note_revision_factory'
 import { AgentActivityFactory } from '#database/factories/agent_activity_factory'
@@ -22,7 +23,7 @@ const agentNoteIndex = 1
  * Two users, to check per-user isolation by hand. Password of both: see
  * DEFAULT_TEST_PASSWORD in database/factories/user_factory.ts. Each one
  * gets nested notebooks, notes in every status (one pinned, one in the
- * trash), tags, a template, a short note history, an MCP token, some agent
+ * trash), tags, a template, a prompt of the AI assistant, a short note history, an MCP token, some agent
  * activity (a note written by the agent stays unread) and public links (the
  * first note is shared, the third one was and its link is revoked). The
  * first-launch assistant is marked as done, as they already hold content:
@@ -83,6 +84,11 @@ export default class MainSeeder extends BaseSeeder {
         .map((note, index) => ({ userId: user.id, noteId: note.id, tagId: tags[index]!.id }))
     ).createMany(3)
     await TemplateFactory.merge({ userId: user.id, title: 'Meeting notes' }).create()
+    await AssistantPromptFactory.merge({
+      userId: user.id,
+      name: 'To English',
+      instruction: 'Translate into English.',
+    }).create()
 
     const [first] = notes
     await NoteRevisionFactory.merge({

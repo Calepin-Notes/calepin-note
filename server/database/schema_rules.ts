@@ -38,6 +38,11 @@ export default {
           decorators: [{ name: '@column' }],
           imports: [{ source: '@calepin/shared', typeImports: ['ThemeFamily'] }],
         },
+        assistant_settings: {
+          tsType: 'AssistantAccountSettings',
+          decorators: [{ name: '@column' }],
+          imports: [{ source: '@calepin/shared', typeImports: ['AssistantAccountSettings'] }],
+        },
         recovery_codes: {
           tsType: 'string[]',
           decorators: [{ name: '@column', args: { serializeAs: null } }],
@@ -87,6 +92,7 @@ export default {
     tags: syncedTable,
     note_tags: syncedTable,
     templates: syncedTable,
+    assistant_prompts: syncedTable,
     note_revisions: {
       columns: {
         author_kind: {

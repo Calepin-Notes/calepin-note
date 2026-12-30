@@ -86,6 +86,15 @@ export function templatePayload(id: string, overrides: Payload = {}): Payload {
   }
 }
 
+export function assistantPromptPayload(id: string, overrides: Payload = {}): Payload {
+  return {
+    ...clientFields(id),
+    name: faker.lorem.words(2),
+    instruction: faker.lorem.sentence(),
+    ...overrides,
+  }
+}
+
 interface MutationInput {
   entity: SyncEntity
   id: string
@@ -124,6 +133,7 @@ export function pullAs(
     include_activity?: boolean
     include_attachments?: boolean
     include_shares?: boolean
+    include_assistant_prompts?: boolean
   } = {}
 ) {
   return client.get('/api/sync/pull').qs(query).loginAs(user).header(expectedUserHeader, user.id)

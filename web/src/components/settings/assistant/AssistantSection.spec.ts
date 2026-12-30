@@ -1,6 +1,9 @@
 import { beforeEach, expect, test } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { mount, type VueWrapper } from '@vue/test-utils'
+import { accountUser } from '@/test/account'
+import { useAuthStore } from '@/stores/auth'
+import { useLibraryStore } from '@/stores/library'
 import { useAssistantStore } from '@/stores/assistant'
 import { testI18n } from '@/test/i18n'
 import AssistantSection from './AssistantSection.vue'
@@ -165,4 +168,21 @@ test('switched on, shows the prompts of the user', async () => {
   await wrapper.get('input[type="checkbox"]').setValue(true)
 
   expect(wrapper.find('[data-testid="assistant-prompts"]').exists()).toBe(true)
+})
+
+test('an address changed on another device is shown with a button to confirm it', async () => {
+  const address = 'https://new.example.test/v1'
+  const assistantSettings = { provider: 'custom' as const, models: { custom: 'm' }, customBaseUrl: address }
+  useAuthStore().$patch({ user: { ...accountUser, assistantSettings } })
+  useLibraryStore().$patch({ userId: accountUser.id })
+  const wrapper = mountSection()
+  await wrapper.get('input[type="checkbox"]').setValue(true)
+
+  const notice = wrapper.get('[data-testid="assistant-confirm-address"]')
+  expect(notice.text()).toContain(address)
+  expect(status(wrapper).attributes('data-status')).toBe('unconfirmed')
+  await notice.get('button').trigger('click')
+
+  expect(wrapper.find('[data-testid="assistant-confirm-address"]').exists()).toBe(false)
+  expect(status(wrapper).attributes('data-status')).toBe('ready')
 })

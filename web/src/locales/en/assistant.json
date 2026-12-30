@@ -37,6 +37,7 @@
       "truncated": "The reply was cut short: select a shorter passage.",
       "empty": "The AI provider sent an empty reply.",
       "provider": "The AI provider returned an error.",
+      "unconfirmed": "The address of the AI service was changed on another device. Confirm it in the settings before using it here.",
       "detail": "{message} ({detail})",
       "dismiss": "Dismiss"
     },
@@ -62,7 +63,11 @@
       "model": "Model",
       "modelHint": "Identifier of the model, as your provider names it.",
       "baseUrl": "API address",
-      "baseUrlHint": "Any service in the OpenAI format. Address up to /v1, for example https://api.example.com/v1.",
+      "baseUrlHint": "Any service in the OpenAI format. Address up to /v1, for example https://api.example.com/v1. It is saved on your account: never put a key in it.",
+      "confirmAddress": {
+        "body": "The address below was set on another device. Until you confirm it, this device sends it nothing: neither your key nor your notes. Confirm it only if you recognize it.",
+        "action": "Use this address"
+      },
       "corsHint": "The service must accept calls made from a browser (CORS). The desktop app reaches it either way.",
       "endpoint": "API address: {url}",
       "localHint": "The model runs on this device: nothing goes out to the Internet. The local server must allow calls from this page (allowed origins, CORS), or use the desktop app, which does not need it.",
@@ -79,11 +84,12 @@
       "status": {
         "ready": "The assistant is ready.",
         "incomplete": "Fill in the model and the key to use the assistant.",
+        "unconfirmed": "Confirm the address to use the assistant on this device.",
         "off": "The assistant is off."
       },
       "prompts": {
         "title": "Your prompts",
-        "description": "Instructions you reuse, offered next to the presets.",
+        "description": "Instructions you reuse, offered next to the presets. They follow your account on all your devices.",
         "empty": "No prompt of your own yet.",
         "add": "New prompt",
         "name": "Name",
@@ -93,7 +99,7 @@
         "edit": "Edit {name}",
         "remove": "Delete {name}",
         "removeTitle": "Delete this prompt?",
-        "removeBody": "“{name}” will be deleted from this device.",
+        "removeBody": "“{name}” will be deleted from your account, on all your devices.",
         "full": "You have reached the limit of {count} prompts."
       }
     }

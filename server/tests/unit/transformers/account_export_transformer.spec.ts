@@ -10,6 +10,7 @@ import { NoteFactory } from '#database/factories/note_factory'
 import { TagFactory } from '#database/factories/tag_factory'
 import { NoteTagFactory } from '#database/factories/note_tag_factory'
 import { TemplateFactory } from '#database/factories/template_factory'
+import { AssistantPromptFactory } from '#database/factories/assistant_prompt_factory'
 import { AttachmentFactory } from '#database/factories/attachment_factory'
 import { NoteRevisionFactory } from '#database/factories/note_revision_factory'
 import { SharedNoteFactory } from '#database/factories/shared_note_factory'
@@ -60,6 +61,7 @@ async function source(): Promise<AccountExportSource> {
     tags: [tag],
     noteTags: [await NoteTagFactory.merge({ ...synced, noteId: note.id, tagId: tag.id }).make()],
     templates: [await TemplateFactory.merge(synced).make()],
+    assistantPrompts: [await AssistantPromptFactory.merge(synced).make()],
     attachments: [await AttachmentFactory.merge({ ...synced, noteId: note.id }).make()],
     revisions: [revision],
     sharedNotes: [await SharedNoteFactory.merge({ ...synced, noteId: note.id }).make()],
@@ -77,6 +79,7 @@ test.group('AccountExportTransformer', () => {
     assert.deepEqual(Object.keys(output).sort(), [
       'access_tokens',
       'agent_activity',
+      'assistant_prompts',
       'attachments',
       'note_tags',
       'notebooks',
@@ -90,6 +93,7 @@ test.group('AccountExportTransformer', () => {
     assert.equal(output.profile.id, input.user.id)
     assert.equal(output.notes[0]!.id, input.notes[0]!.id)
     assert.equal(output.notes[0]!.body, input.notes[0]!.body)
+    assert.equal(output.assistant_prompts[0]!.name, input.assistantPrompts[0]!.name)
     assert.equal(output.revisions[0]!.body, input.revisions[0]!.body)
     assert.equal(output.shared_links[0]!.public_slug, input.sharedNotes[0]!.publicSlug)
     assert.equal(output.agent_activity[0]!.tool, input.agentActivity[0]!.tool)

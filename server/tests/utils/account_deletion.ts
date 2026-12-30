@@ -18,6 +18,7 @@ import { NoteFactory } from '#database/factories/note_factory'
 import { SharedNoteFactory } from '#database/factories/shared_note_factory'
 import { SyncMutationFactory } from '#database/factories/sync_mutation_factory'
 import { TemplateFactory } from '#database/factories/template_factory'
+import { AssistantPromptFactory } from '#database/factories/assistant_prompt_factory'
 import { imageBytes, sha256Of } from '#tests/utils/attachments'
 
 /** A table holding rows of an account, and the column naming the owner. */
@@ -53,7 +54,7 @@ export async function rowCountsOf(userId: string): Promise<Record<string, number
 
 /**
  * Fills every user-owned table with rows of the account (notes, notebooks,
- * tags, templates, history, links, sync results, agent activity, tokens,
+ * tags, templates, assistant prompts, history, links, sync results, agent activity, tokens,
  * e-mail links, a session) and stores one attachment file on disk.
  * Answers the attachment id.
  */
@@ -63,6 +64,7 @@ export async function seedAccountData(user: User): Promise<string> {
   await NoteRevisionFactory.merge({ userId: user.id, noteId: note.id }).create()
   await SharedNoteFactory.merge({ userId: user.id, noteId: note.id }).create()
   await TemplateFactory.merge({ userId: user.id }).create()
+  await AssistantPromptFactory.merge({ userId: user.id }).create()
   await SyncMutationFactory.merge({ userId: user.id }).create()
   await AgentActivityFactory.merge({ userId: user.id, noteId: note.id }).create()
   const tokens = await app.container.make(AccessTokenService)

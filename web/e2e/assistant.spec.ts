@@ -4,7 +4,8 @@ import { openSettingsTab } from './settings'
 
 /**
  * Inline AI assistant (SPEC §8.7, §9): set up in the settings with the
- * user's own key, kept on the device; a selected passage, a preset or a
+ * user's own key, kept on the device (the prompts, the provider and the
+ * models follow the account); a selected passage, a preset or a
  * prompt, the proposal as ghost text, Tab to accept and Escape to drop it.
  * The provider is mocked: no test goes out on the network.
  */
@@ -116,6 +117,8 @@ async function openSettings(page: Page): Promise<void> {
 async function setUpAssistant(page: Page): Promise<void> {
   await openSettings(page)
   await section(page).getByRole('checkbox', { name: 'Turn on the AI assistant' }).check()
+  // The account keeps the provider chosen by an earlier test of this file.
+  await section(page).getByLabel('Provider').selectOption('anthropic')
   await section(page).getByLabel('API key').fill(key)
   await expect(page.getByTestId('assistant-status')).toHaveText('The assistant is ready.')
   await page.getByRole('link', { name: 'Back to notes' }).click()
@@ -170,6 +173,106 @@ test('the settings are kept on the device after a reload, and the key never goes
   await expect(section(page).getByLabel('API key')).toHaveAttribute('type', 'password')
   await expect(page.getByTestId('assistant-status')).toHaveText('The assistant is ready.')
   expect(sentToServer.some((body) => body.includes(key))).toBe(false)
+})
+
+test('the prompts, the provider and the model follow the account; the key and the switch stay on the device', async ({
+  page,
+  browser,
+}) => {
+  await openSettings(page)
+  await section(page).getByRole('checkbox', { name: 'Turn on the AI assistant' }).check()
+  await section(page).getByLabel('Provider').selectOption({ label: 'DeepSeek' })
+  await section(page).getByLabel('API key').fill('sk-first-device')
+  const recorded = page.waitForResponse(
+    (response) => response.url().endsWith('/api/account') && response.request().method() === 'PATCH'
+  )
+  await section(page).getByLabel('Model').fill('deepseek-e2e')
+  expect((await recorded).ok()).toBe(true)
+  const pushed = page.waitForResponse(
+    (response) => response.url().includes('/api/sync/push') && response.ok()
+  )
+  await section(page).getByRole('button', { name: 'New prompt' }).click()
+  await section(page).getByLabel('Name').fill('Follows me')
+  await section(page).getByLabel('Instruction').fill('Make it shorter.')
+  await section(page).getByRole('button', { name: 'Save' }).click()
+  await pushed
+
+  const context = await browser.newContext()
+  const second = await context.newPage()
+  await signIn(second, email, { goto: true })
+  await openSettings(second)
+
+  const enabled = section(second).getByRole('checkbox', { name: 'Turn on the AI assistant' })
+  await expect(enabled).not.toBeChecked()
+  await enabled.check()
+  await expect(section(second).getByLabel('Provider')).toHaveValue('deepseek')
+  await expect(section(second).getByLabel('Model')).toHaveValue('deepseek-e2e')
+  await expect(section(second).getByLabel('API key')).toHaveValue('')
+  await expect(second.getByTestId('assistant-prompt-row').filter({ hasText: 'Follows me' })).toBeVisible()
+  await second.reload()
+  await expect(section(second).getByLabel('Model')).toHaveValue('deepseek-e2e')
+  await expect(second.getByTestId('assistant-prompt-row').filter({ hasText: 'Follows me' })).toBeVisible()
+  await context.close()
+})
+
+test('a custom address changed on another device is called only once confirmed', async ({
+  page,
+  browser,
+}) => {
+  const recorded = (on: Page) =>
+    on.waitForResponse(
+      (response) => response.url().endsWith('/api/account') && response.request().method() === 'PATCH'
+    )
+  const context = await browser.newContext()
+  const second = await context.newPage()
+  await signIn(second, email, { goto: true })
+  await openSettings(second)
+  await section(second).getByRole('checkbox', { name: 'Turn on the AI assistant' }).check()
+  await section(second).getByLabel('Provider').selectOption('custom')
+  await section(second).getByLabel('Model').fill('local-model')
+  const typedHere = recorded(second)
+  await section(second).getByLabel('API address').fill('https://old.example.test/v1')
+  expect((await typedHere).ok()).toBe(true)
+  await section(second).getByLabel('API key').fill('sk-second-device')
+  await expect(second.getByTestId('assistant-status')).toHaveText('The assistant is ready.')
+
+  await openSettings(page)
+  await section(page).getByRole('checkbox', { name: 'Turn on the AI assistant' }).check()
+  const typedElsewhere = recorded(page)
+  await section(page).getByLabel('API address').fill('https://llm.example.test/v2')
+  expect((await typedElsewhere).ok()).toBe(true)
+
+  const outside: string[] = []
+  await second.route('https://*.example.test/**', (route) => {
+    outside.push(route.request().url())
+    return route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: cors })
+      : stream(openaiBody('Confirmed'))(route)
+  })
+  await second.reload()
+  const notice = second.getByTestId('assistant-confirm-address')
+  await expect(notice).toContainText('https://llm.example.test/v2')
+  await second.getByRole('link', { name: 'Back to notes' }).click()
+  await createNote(second, 'Assistant address', 'some text')
+  await selectAll(second)
+  await expect(second.getByTestId('selection-toolbar')).toBeVisible()
+  await expect(assistantButton(second)).toHaveCount(0)
+  expect(outside).toEqual([])
+
+  await openSettings(second)
+  await notice.getByRole('button', { name: 'Use this address' }).click()
+  await expect(notice).toHaveCount(0)
+  await second.reload()
+  await expect(second.getByTestId('assistant-status')).toHaveText('The assistant is ready.')
+  await second.getByRole('link', { name: 'Back to notes' }).click()
+  await noteList(second).getByRole('button', { name: 'Assistant address' }).click()
+  await selectAll(second)
+  await assistantButton(second).click()
+  await prompt(second).getByLabel('Describe the change').fill('Rewrite.')
+  await prompt(second).getByRole('button', { name: 'Propose' }).click()
+  await expect(ghost(second)).toHaveText('Confirmed')
+  expect(new Set(outside)).toEqual(new Set(['https://llm.example.test/v2/chat/completions']))
+  await context.close()
 })
 
 test('a preset proposes a change as ghost text, Tab replaces the passage and the note keeps it', async ({
@@ -258,9 +361,9 @@ test('a prompt of the user, with any other OpenAI-compatible service, is offered
   await section(page).getByLabel('Name').fill('To English')
   await section(page).getByLabel('Instruction').fill('Translate into English.')
   await section(page).getByRole('button', { name: 'Save' }).click()
-  await expect(page.getByTestId('assistant-prompt-row')).toContainText('To English')
+  await expect(page.getByTestId('assistant-prompt-row').filter({ hasText: 'To English' })).toBeVisible()
   await page.reload()
-  await expect(page.getByTestId('assistant-prompt-row')).toContainText('To English')
+  await expect(page.getByTestId('assistant-prompt-row').filter({ hasText: 'To English' })).toBeVisible()
   await page.getByRole('link', { name: 'Back to notes' }).click()
   await createNote(page, 'Assistant custom', 'Bonjour le monde')
   await selectAll(page)

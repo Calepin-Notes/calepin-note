@@ -1,6 +1,6 @@
 # Politique de confidentialité
 
-Dernière mise à jour : 26 décembre 2026.
+Dernière mise à jour : 30 décembre 2026.
 
 ## Responsable du traitement
 
@@ -10,6 +10,7 @@ Le responsable du traitement est l'éditeur de {{name}}, dont l'identité et les
 
 - **Compte** : adresse e-mail, mot de passe haché (jamais en clair), langue, fuseau horaire, thème choisi, offre, espace de stockage utilisé et, si vous l'activez, le secret de double authentification (chiffré) et les codes de secours (hachés).
 - **Contenus** : vos notes, carnets, étiquettes, modèles et leur historique de versions, synchronisés entre vos appareils.
+- **Assistant IA** : les prompts que vous écrivez, le fournisseur choisi, les noms de vos modèles et l'adresse de votre propre service si vous en utilisez un, stockés sur notre serveur pour vous suivre sur tous vos appareils. La clé de votre fournisseur n'en fait pas partie.
 - **Pièces jointes** : les images et fichiers que vous ajoutez à vos notes, stockés sur notre serveur et comptés dans votre espace de stockage.
 - **Sessions** : un cookie de session, valable 90 jours et renouvelé, nécessaire pour rester connecté.
 - **Partages** : pour chaque note partagée par lien public, le lien et sa date de création, jusqu'au retrait du partage.
@@ -24,7 +25,7 @@ Vos notes sont aussi conservées sur chacun de vos appareils, pour que l'applica
 
 ## Assistant IA en ligne
 
-La clé de votre fournisseur d'IA reste sur votre appareil : elle n'est jamais envoyée ni stockée sur notre serveur. Les demandes partent directement de votre appareil vers le fournisseur que vous avez choisi, selon ses propres conditions.
+La clé de votre fournisseur d'IA reste sur votre appareil : elle n'est jamais envoyée ni stockée sur notre serveur. Ces prompts et ces réglages sont stockés sur notre serveur avec votre compte, exportés et supprimés avec lui. Les demandes partent directement de votre appareil vers le fournisseur que vous avez choisi, selon ses propres conditions.
 
 ## Ce que nous ne faisons pas
 

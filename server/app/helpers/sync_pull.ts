@@ -1,9 +1,4 @@
-import {
-  pulledEntities,
-  pullOnlyEntities,
-  type PullOnlyEntity,
-  type PulledEntity,
-} from '@calepin/shared'
+import { pulledEntities, type PullOnlyEntity, type PulledEntity } from '@calepin/shared'
 
 export interface PulledChange<Row extends { syncSeq: number }> {
   entity: PulledEntity
@@ -34,27 +29,35 @@ export function mergePullPages<Row extends { syncSeq: number }>(
   }
 }
 
-/** Which pull-only tables a client asked for. */
+/** Which optional tables a client asked for. */
 export interface PullOptions {
   includeActivity: boolean
   includeAttachments: boolean
   includeShares: boolean
+  includeAssistantPrompts: boolean
 }
 
+/** Tables a client receives only when it asks for them. */
+type OptionalEntity = PullOnlyEntity | 'assistant_prompts'
+
 /**
- * Tables a pull reads: the pull-only ones (agent activity, attachments, public links)
- * only when the client asked for them, so that a client built before they
+ * Tables a pull reads: those added after the first release (agent
+ * activity, attachments, public links, prompts of the AI assistant) only when the client asked for them, so that a client built before they
  * existed never receives rows for a table it does not have.
  */
 export function entitiesToPull(options: PullOptions): readonly PulledEntity[] {
-  const optional: Record<PullOnlyEntity, boolean> = {
+  const optional: Record<OptionalEntity, boolean> = {
     agent_activity: options.includeActivity,
     attachments: options.includeAttachments,
     shared_notes: options.includeShares,
+    assistant_prompts: options.includeAssistantPrompts,
   }
-  return pulledEntities.filter((entity) => !isPullOnlyEntity(entity) || optional[entity])
+  return pulledEntities.filter((entity) => !isOptional(entity, optional) || optional[entity])
 }
 
-function isPullOnlyEntity(entity: PulledEntity): entity is PullOnlyEntity {
-  return (pullOnlyEntities as readonly string[]).includes(entity)
+function isOptional(
+  entity: PulledEntity,
+  optional: Record<OptionalEntity, boolean>
+): entity is OptionalEntity {
+  return Object.hasOwn(optional, entity)
 }

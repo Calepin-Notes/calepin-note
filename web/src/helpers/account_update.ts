@@ -5,7 +5,9 @@ import {
   latestAppVersion,
   type AuthUser,
   type UpdateAccountInput,
+  mergeAssistantSettings,
 } from '@calepin/shared'
+import { parseAccountAssistantSettings, sameAccountSettings } from './assistant_settings'
 
 /**
  * Account preferences changed on this device and not yet recorded on the
@@ -51,7 +53,7 @@ export function adoptsDeviceTheme(
 /** The preferences a device records on its own; the time zone is sent at once. */
 export type AccountPreferences = Pick<
   UpdateAccountInput,
-  'theme' | 'locale' | 'themeStepSeen' | 'onboardingCompleted' | 'lastSeenVersion'
+  'theme' | 'locale' | 'themeStepSeen' | 'onboardingCompleted' | 'lastSeenVersion' | 'assistantSettings'
 >
 
 function parsePreferences(value: unknown): AccountPreferences {
@@ -63,6 +65,8 @@ function parsePreferences(value: unknown): AccountPreferences {
   if (raw.themeStepSeen === true) preferences.themeStepSeen = true
   if (raw.onboardingCompleted === true) preferences.onboardingCompleted = true
   if (isAppVersion(raw.lastSeenVersion)) preferences.lastSeenVersion = raw.lastSeenVersion
+  const assistantSettings = parseAccountAssistantSettings(raw.assistantSettings)
+  if (assistantSettings) preferences.assistantSettings = assistantSettings
   return preferences
 }
 
@@ -72,7 +76,8 @@ export function hasAccountPreferences(preferences: AccountPreferences): boolean 
     preferences.locale !== undefined ||
     preferences.themeStepSeen === true ||
     preferences.onboardingCompleted === true ||
-    preferences.lastSeenVersion !== undefined
+    preferences.lastSeenVersion !== undefined ||
+    preferences.assistantSettings !== undefined
   )
 }
 
@@ -107,6 +112,9 @@ export function applyAccountPreferences(user: AuthUser, preferences: AccountPref
     themeStepSeen: user.themeStepSeen || preferences.themeStepSeen === true,
     // Only ever set: a profile without the field (an older server) keeps none.
     ...(preferences.onboardingCompleted === true ? { onboardingCompleted: true } : {}),
+    ...(preferences.assistantSettings
+      ? { assistantSettings: mergeAssistantSettings(user.assistantSettings, preferences.assistantSettings) }
+      : {}),
     // Never goes back, like on the server.
     lastSeenVersion: latestAppVersion(user.lastSeenVersion ?? null, preferences.lastSeenVersion ?? null),
   }
@@ -118,7 +126,8 @@ export function sameAccountPreferences(left: AccountPreferences, right: AccountP
     left.locale === right.locale &&
     (left.themeStepSeen === true) === (right.themeStepSeen === true) &&
     (left.onboardingCompleted === true) === (right.onboardingCompleted === true) &&
-    left.lastSeenVersion === right.lastSeenVersion
+    left.lastSeenVersion === right.lastSeenVersion &&
+    sameAccountSettings(left.assistantSettings, right.assistantSettings)
   )
 }
 

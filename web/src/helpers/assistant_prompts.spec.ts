@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest'
 import {
   assistantPresets,
   buildEditRequest,
+  cleanPrompt,
   cleanProposal,
   contextLimit,
   fitProposal,
@@ -46,6 +47,22 @@ describe('parseCustomPrompts', () => {
     expect(prompts).toHaveLength(promptLimits.count)
     expect(prompts[0]?.name).toHaveLength(promptLimits.name)
     expect(prompts[0]?.instruction).toHaveLength(promptLimits.instruction)
+  })
+})
+
+describe('cleanPrompt', () => {
+  test('trims both texts and cuts them to their limits', () => {
+    const long = { name: `  ${'n'.repeat(100)}`, instruction: `${'i'.repeat(3000)}  ` }
+
+    expect(cleanPrompt(long)).toEqual({
+      name: 'n'.repeat(promptLimits.name),
+      instruction: 'i'.repeat(promptLimits.instruction),
+    })
+  })
+
+  test('is null when a text is blank', () => {
+    expect(cleanPrompt({ name: ' ', instruction: 'x' })).toBeNull()
+    expect(cleanPrompt({ name: 'x', instruction: ' ' })).toBeNull()
   })
 })
 

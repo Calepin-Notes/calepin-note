@@ -37,6 +37,7 @@
       "truncated": "La réponse a été coupée : sélectionnez un passage plus court.",
       "empty": "Le fournisseur d'IA a renvoyé une réponse vide.",
       "provider": "Le fournisseur d'IA a renvoyé une erreur.",
+      "unconfirmed": "L'adresse du service d'IA a été changée sur un autre appareil. Confirmez-la dans les réglages avant de l'utiliser ici.",
       "detail": "{message} ({detail})",
       "dismiss": "Fermer"
     },
@@ -62,7 +63,11 @@
       "model": "Modèle",
       "modelHint": "Identifiant du modèle, tel que votre fournisseur le nomme.",
       "baseUrl": "Adresse de l'API",
-      "baseUrlHint": "Tout service au format OpenAI. Adresse jusqu'à /v1, par exemple https://api.exemple.com/v1.",
+      "baseUrlHint": "Tout service au format OpenAI. Adresse jusqu'à /v1, par exemple https://api.exemple.com/v1. Elle est enregistrée sur votre compte : n'y mettez jamais de clé.",
+      "confirmAddress": {
+        "body": "L'adresse ci-dessous a été définie sur un autre appareil. Tant que vous ne l'avez pas confirmée, cet appareil ne lui envoie rien : ni votre clé, ni vos notes. Confirmez-la seulement si vous la reconnaissez.",
+        "action": "Utiliser cette adresse"
+      },
       "corsHint": "Le service doit accepter les appels faits depuis un navigateur (CORS). L'application de bureau le joint dans tous les cas.",
       "endpoint": "Adresse de l'API : {url}",
       "localHint": "Le modèle tourne sur cet appareil : rien ne sort sur Internet. Le serveur local doit autoriser les appels venant de cette page (origines autorisées, CORS), ou utilisez l'application de bureau, qui n'en a pas besoin.",
@@ -79,11 +84,12 @@
       "status": {
         "ready": "L'assistant est prêt.",
         "incomplete": "Renseignez le modèle et la clé pour utiliser l'assistant.",
+        "unconfirmed": "Confirmez l'adresse pour utiliser l'assistant sur cet appareil.",
         "off": "L'assistant est désactivé."
       },
       "prompts": {
         "title": "Vos prompts",
-        "description": "Des consignes que vous réutilisez, proposées à côté des préréglages.",
+        "description": "Des consignes que vous réutilisez, proposées à côté des préréglages. Elles suivent votre compte sur tous vos appareils.",
         "empty": "Aucun prompt personnel pour l'instant.",
         "add": "Nouveau prompt",
         "name": "Nom",
@@ -93,7 +99,7 @@
         "edit": "Modifier {name}",
         "remove": "Supprimer {name}",
         "removeTitle": "Supprimer ce prompt ?",
-        "removeBody": "« {name} » sera supprimé de cet appareil.",
+        "removeBody": "« {name} » sera supprimé de votre compte, sur tous vos appareils.",
         "full": "Vous avez atteint la limite de {count} prompts."
       }
     }
