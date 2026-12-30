@@ -54,6 +54,7 @@
     "@japa/plugin-adonisjs": "^5.2.0",
     "@japa/runner": "^5.4.0",
     "@modelcontextprotocol/client": "^2.4.0",
+    "@peculiar/x509": "^3.1.1",
     "@poppinss/ts-exec": "^1.5.2",
     "@types/archiver": "^8.0.0",
     "@types/luxon": "^3.7.6",

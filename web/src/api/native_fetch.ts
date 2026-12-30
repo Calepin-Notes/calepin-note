@@ -12,6 +12,7 @@
  * (`api_fetch_cancel`).
  */
 import type { Channel } from '@tauri-apps/api/core'
+import { abortError, untilAborted } from '@/helpers/abort'
 
 /**
  * Where a request goes, as the native side reads it: a path on the app's
@@ -94,21 +95,6 @@ export function channelBody(channel: Channel<BodyMessage>, cancel: () => void): 
       controller.error(reason)
     })
   return { stream, stop }
-}
-
-/** The error `fetch` rejects with once its signal aborted. */
-function abortError(signal: AbortSignal): unknown {
-  return signal.reason ?? new DOMException('The operation was aborted.', 'AbortError')
-}
-
-/** `pending`, or a rejection as soon as `signal` aborts. */
-function untilAborted<T>(pending: Promise<T>, signal: AbortSignal | null | undefined): Promise<T> {
-  if (!signal) return pending
-  return new Promise<T>((resolve, reject) => {
-    const abort = () => reject(abortError(signal))
-    signal.addEventListener('abort', abort, { once: true })
-    pending.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
-  })
 }
 
 /** The `Response` of a head and its streamed body. */

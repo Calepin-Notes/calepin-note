@@ -1,5 +1,7 @@
 import { test } from '@japa/runner'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { once } from 'node:events'
+import { brotliCompressSync, constants, gzipSync } from 'node:zlib'
 import app from '@adonisjs/core/services/app'
 import { brand } from '@calepin/shared'
 import HostResolver from '#services/host_resolver'
@@ -23,6 +25,18 @@ const html = '<html><head><title>Local page</title></head></html>'
 
 function sendHtml(response: ServerResponse, body: string = html) {
   response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(body)
+}
+
+function sendCompressed(response: ServerResponse, encoding: string, body: Buffer) {
+  response.writeHead(200, { 'content-type': 'text/html', 'content-encoding': encoding }).end(body)
+}
+
+/** What the decompression bombs expand to. */
+const bombed = Buffer.alloc(64 * 1024 * 1024)
+
+/** Deadline too long to be what ends a read. */
+class PatientLoopbackPolicy extends LoopbackFetchPolicy {
+  override readonly timeoutMs: number = 5000
 }
 
 function redirect(response: ServerResponse, location: string, status: number = 302) {
@@ -105,13 +119,75 @@ test.group('PageFetcher: reading a page', (group) => {
     assert.isNull(await loopbackFetcher().fetchHtml(`${server.origin}/`))
   })
 
-  test('answers null for a compressed body', async ({ assert }) => {
+  test('reads a page compressed with {encoding} although asked for uncompressed')
+    .with([
+      { encoding: 'gzip', compressed: gzipSync(html) },
+      { encoding: 'br', compressed: brotliCompressSync(html) },
+    ])
+    .run(async ({ assert }, { encoding, compressed }) => {
+      server = await startPageServer((_request, response) => {
+        sendCompressed(response, encoding, compressed)
+      })
+
+      const page = await loopbackFetcher().fetchHtml(`${server.origin}/`)
+
+      assert.equal(text(page?.body), html)
+      assert.equal(server.requests[0].headers['accept-encoding'], 'identity')
+    })
+
+  test('answers null for a body encoded with "{$self}"')
+    .with(['deflate', 'zstd', 'gzip, gzip'])
+    .run(async ({ assert }, encoding) => {
+      server = await startPageServer((_request, response) => {
+        sendCompressed(response, encoding, gzipSync(html))
+      })
+
+      assert.isNull(await loopbackFetcher().fetchHtml(`${server.origin}/`))
+    })
+
+  test('answers null for a body that is not compressed as announced', async ({ assert }) => {
     server = await startPageServer((_request, response) => {
-      response.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' }).end('x')
+      sendCompressed(response, 'gzip', Buffer.from(html))
     })
 
     assert.isNull(await loopbackFetcher().fetchHtml(`${server.origin}/`))
   })
+
+  test('answers null when a compressed body stalls past the deadline', async ({ assert }) => {
+    server = await startPageServer((_request, response) => {
+      response.writeHead(200, { 'content-type': 'text/html', 'content-encoding': 'gzip' })
+      response.write(gzipSync(html).subarray(0, 20))
+    })
+    const started = Date.now()
+
+    assert.isNull(await loopbackFetcher().fetchHtml(`${server.origin}/`))
+    assert.isBelow(Date.now() - started, 2000)
+  })
+
+  test('stops a decompression bomb ({encoding}) at the size cap and drops the connection')
+    .with([
+      { encoding: 'gzip', bomb: gzipSync(bombed) },
+      {
+        encoding: 'br',
+        bomb: brotliCompressSync(bombed, { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } }),
+      },
+    ])
+    .run(async ({ assert }, { encoding, bomb }) => {
+      let dropped: Promise<unknown> | undefined
+      server = await startPageServer((_request, response) => {
+        dropped = once(response, 'close')
+        // Never ended: only the fetcher can close the connection.
+        response.writeHead(200, { 'content-type': 'text/html', 'content-encoding': encoding })
+        response.write(bomb)
+      })
+      const policy = new PatientLoopbackPolicy()
+
+      const page = await loopbackFetcher(policy).fetchHtml(`${server.origin}/`)
+      await dropped
+
+      assert.lengthOf(page?.body ?? [], policy.maxBodyBytes)
+      assert.isAbove(bombed.length / bomb.length, 500)
+    })
 
   test('answers null for status {$self}')
     .with([304, 401, 404, 500])

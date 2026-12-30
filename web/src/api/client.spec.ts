@@ -54,3 +54,47 @@ test('no wait without the header, nor on another status', async () => {
   await expect(apiRequest('GET', '/api/sync/pull')).rejects.toMatchObject({ status: 429, retryAfterMs: null })
   await expect(apiRequest('GET', '/api/sync/pull')).rejects.toMatchObject({ status: 503, retryAfterMs: null })
 })
+
+/** A request that only ends when its signal aborts, as `fetch` does. */
+function neverAnswers(_path: string, init: RequestInit = {}): Promise<Response> {
+  return new Promise((_resolve, reject) => {
+    init.signal?.addEventListener('abort', () => reject(init.signal?.reason as Error))
+  })
+}
+
+test('an aborted request fails as a network error', async () => {
+  const fetchMock = vi.fn(neverAnswers)
+  vi.stubGlobal('fetch', fetchMock)
+  const controller = new AbortController()
+
+  const request = apiRequest('POST', '/api/url-title', {}, {}, { signal: controller.signal })
+  controller.abort()
+
+  await expect(request).rejects.toMatchObject({ status: 0, code: 'E_NETWORK' })
+  expect(fetchMock.mock.calls[0]?.[1]?.signal).toBe(controller.signal)
+})
+
+test('a request aborted while its answer arrives fails too', async () => {
+  const controller = new AbortController()
+  const body = new ReadableStream({
+    start: (stream) => controller.signal.addEventListener('abort', () => stream.error(controller.signal.reason)),
+  })
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body)))
+
+  const request = apiRequest('GET', '/api/sync/pull', undefined, {}, { signal: controller.signal })
+  setTimeout(() => controller.abort())
+
+  await expect(request).rejects.toMatchObject({ status: 0, code: 'E_NETWORK' })
+})
+
+test('desktop: the signal reaches the native transport', async () => {
+  vi.stubEnv('MODE', 'desktop')
+  vi.stubEnv('VITE_SERVER_URL', 'https://notes.example.test')
+  vi.mocked(nativeFetch).mockImplementation(neverAnswers)
+  const controller = new AbortController()
+
+  const request = apiRequest('GET', '/api/sync/pull', undefined, {}, { signal: controller.signal })
+  setTimeout(() => controller.abort())
+
+  await expect(request).rejects.toMatchObject({ status: 0, code: 'E_NETWORK' })
+})

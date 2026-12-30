@@ -10,7 +10,7 @@ export default class PageFetchPolicy {
   /** Whole fetch, DNS and redirections included. */
   readonly timeoutMs: number = 5000
 
-  /** Bytes read from a response body before the connection is dropped. */
+  /** Bytes read from a response body, received or decompressed, before the connection is dropped. */
   readonly maxBodyBytes: number = 256 * 1024
 
   /** Redirections followed, each one vetted like the first URL. */

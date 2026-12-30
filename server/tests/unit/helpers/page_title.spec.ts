@@ -7,7 +7,6 @@ import {
   decodeHtmlEntities,
   extractTitle,
   isHtmlContentType,
-  isIdentityEncoding,
   truncateText,
 } from '#helpers/page_title'
 
@@ -41,14 +40,6 @@ test.group('helpers / page_title / content type', () => {
   test('answers null without a charset parameter', ({ assert }) => {
     assert.isNull(charsetFromContentType('text/html'))
     assert.isNull(charsetFromContentType(undefined))
-  })
-
-  test('tells an identity body from a compressed one', ({ assert }) => {
-    assert.isTrue(isIdentityEncoding(undefined))
-    assert.isTrue(isIdentityEncoding(''))
-    assert.isTrue(isIdentityEncoding('Identity'))
-    assert.isFalse(isIdentityEncoding('gzip'))
-    assert.isFalse(isIdentityEncoding('br'))
   })
 })
 

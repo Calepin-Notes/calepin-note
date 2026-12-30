@@ -142,6 +142,24 @@ test('the format choice keeps the address bare, from the keyboard', async ({ pag
   await expect(content(page)).toHaveText(`${address} stays`)
 })
 
+test('a lookup that never answers is stopped after 8 seconds and the address stays bare', async ({ page }) => {
+  await mockTitle(page, 'Never given')
+  await createNote(page, 'Too slow')
+  const stopped = page.waitForEvent('requestfailed', {
+    predicate: (request) => request.url().endsWith('/api/url-title'),
+    timeout: 15_000,
+  })
+
+  await pasteText(page, address)
+
+  expect((await stopped).failure()?.errorText).toBe('net::ERR_ABORTED')
+  await page.keyboard.insertText(' stays')
+  await expect(content(page)).toHaveText(`${address} stays`)
+
+  await reopen(page, 'Too slow')
+  await expect(content(page)).toHaveText(`${address} stays`)
+})
+
 test('with the lookup turned off, nothing is sent, the address stays bare and the setting survives a reload', async ({
   page,
 }) => {

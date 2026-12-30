@@ -139,13 +139,3 @@ export function extractTitle(html: string): string | null {
   const title = truncateText(text, maxUrlTitleLength).trim()
   return title === '' ? null : title
 }
-
-/**
- * Whether a `Content-Encoding` header leaves the body as it is. The fetch
- * asks for `identity`; a compressed answer is not read (no decompression of
- * untrusted data on the server).
- */
-export function isIdentityEncoding(contentEncoding: string | undefined): boolean {
-  const encoding = (contentEncoding ?? '').trim().toLowerCase()
-  return encoding === '' || encoding === 'identity'
-}

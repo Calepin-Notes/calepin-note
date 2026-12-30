@@ -8,15 +8,18 @@ import PageFetchPolicy from '#services/page_fetch_policy'
 import PageFetchSlots from '#services/page_fetch_slots'
 import { rejectOnAbort } from '#helpers/abort'
 import { ConnectTimeoutError, connectTimeoutShare } from '#helpers/connect_timeout'
+import { decodedBytes, readableEncoding, type ReadableEncoding } from '#helpers/content_encoding'
 import { ipv4First } from '#helpers/ip_address'
 import { isConnectError } from '#helpers/network_errors'
 import { parseFetchableUrl, redirectTarget, urlHostname, urlPort } from '#helpers/outbound_url'
-import { isHtmlContentType, isIdentityEncoding } from '#helpers/page_title'
+import { isHtmlContentType } from '#helpers/page_title'
 import type { ConnectionAttempt, FetchDeadline, FetchedPage, VettedTarget } from '#types/page_fetch'
 
 /**
  * Nothing of the user's request is forwarded: these are the only headers
- * sent, with the `Host` of the target. No cookie, no contact detail.
+ * sent, with the `Host` of the target. No cookie, no contact detail. The
+ * page is asked for uncompressed; gzip and brotli are still read, for the
+ * servers that compress whatever they are asked.
  */
 const requestHeaders = {
   'user-agent': `Mozilla/5.0 (compatible; ${brand.slug})`,
@@ -36,7 +39,8 @@ const requestHeaders = {
  *   first, the next one when the connection cannot be established, or not
  *   within its share of the time left;
  * - redirections are followed by hand, each hop vetted the same way;
- * - one deadline for the whole fetch, a cap on the bytes read, HTML only;
+ * - one deadline for the whole fetch, HTML only, a cap on the bytes read,
+ *   as received and once decompressed (decompression bombs);
  * - a cap on the fetches running at once (`PageFetchSlots`): beyond it the
  *   answer is `null` at once, nothing waits.
  */
@@ -182,30 +186,22 @@ export default class PageFetcher {
   private async readHtml(response: IncomingMessage): Promise<FetchedPage | null> {
     const status = response.statusCode ?? 0
     const contentType = response.headers['content-type']
-    const isReadable =
-      status >= 200 &&
-      status < 300 &&
-      contentType !== undefined &&
-      isHtmlContentType(contentType) &&
-      isIdentityEncoding(response.headers['content-encoding'])
-    if (!isReadable) {
+    const encoding = readableEncoding(response.headers['content-encoding'])
+    const isHtml =
+      status >= 200 && status < 300 && contentType !== undefined && isHtmlContentType(contentType)
+    if (!isHtml || !encoding) {
       response.destroy()
       return null
     }
-    return { body: await this.readCapped(response), contentType }
+    return { body: await this.readCapped(response, encoding), contentType }
   }
 
-  /** Reads the body up to the cap; leaving the loop drops the connection. */
-  private async readCapped(response: IncomingMessage): Promise<Uint8Array> {
-    const chunks: Buffer[] = []
-    let size = 0
-    for await (const chunk of response as AsyncIterable<Buffer>) {
-      chunks.push(chunk)
-      size += chunk.length
-      if (size >= this.policy.maxBodyBytes) {
-        break
-      }
-    }
-    return Buffer.concat(chunks).subarray(0, this.policy.maxBodyBytes)
+  /** Reads the decoded body up to the cap, then drops the connection. */
+  private async readCapped(
+    response: IncomingMessage,
+    encoding: ReadableEncoding
+  ): Promise<Uint8Array> {
+    const body = decodedBytes(response, encoding, this.policy.maxBodyBytes)
+    return Buffer.concat(await Array.fromAsync(body))
   }
 }

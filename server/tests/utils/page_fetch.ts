@@ -1,7 +1,8 @@
 import { createSocket, type Socket } from 'node:dgram'
 import type { Resolver } from 'node:dns/promises'
 import { once } from 'node:events'
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
+import { createServer as createTlsServer } from 'node:https'
 import { connect, isIP, type AddressInfo, type Socket as TcpSocket } from 'node:net'
 import { setTimeout as delay } from 'node:timers/promises'
 import { Worker } from 'node:worker_threads'
@@ -9,6 +10,7 @@ import HostResolver from '#services/host_resolver'
 import PageFetchPolicy from '#services/page_fetch_policy'
 import PageFetchSlots from '#services/page_fetch_slots'
 import PageFetcher from '#services/page_fetcher'
+import type { ServerCertificate } from '#tests/utils/certificates'
 import type { FetchedPage } from '#types/page_fetch'
 
 /**
@@ -74,7 +76,7 @@ export function htmlPage(
   return { body: new TextEncoder().encode(html), contentType }
 }
 
-/** A local HTTP server on 127.0.0.1 and the requests it received. */
+/** A local HTTP or HTTPS server on 127.0.0.1 and the requests it received. */
 export interface TestPageServer {
   origin: string
   port: number
@@ -83,21 +85,23 @@ export interface TestPageServer {
 }
 
 /**
- * Starts an HTTP server on a free port of 127.0.0.1 only. Close it in the
- * test's cleanup.
+ * Starts an HTTP server on a free port of 127.0.0.1 only, or an HTTPS one
+ * when given a certificate. Close it in the test's cleanup.
  */
 export async function startPageServer(
-  handler: (request: IncomingMessage, response: ServerResponse) => void
+  handler: (request: IncomingMessage, response: ServerResponse) => void,
+  certificate?: ServerCertificate
 ): Promise<TestPageServer> {
   const requests: IncomingMessage[] = []
-  const server: Server = createServer((request, response) => {
+  const listener = (request: IncomingMessage, response: ServerResponse) => {
     requests.push(request)
     handler(request, response)
-  })
+  }
+  const server = certificate ? createTlsServer(certificate, listener) : createServer(listener)
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   const { port } = server.address() as AddressInfo
   return {
-    origin: `http://127.0.0.1:${port}`,
+    origin: `${certificate ? 'https' : 'http'}://127.0.0.1:${port}`,
     port,
     requests,
     close: () =>

@@ -61,10 +61,19 @@ test('sends nothing while offline', async () => {
   expect(fetchMock).not.toHaveBeenCalled()
 })
 
-test('gives up after the timeout', async () => {
-  mockFetch(new Promise<Response>(() => undefined))
+test('gives up after the timeout and stops the request', async () => {
+  let signal: AbortSignal | null | undefined
+  const fetchMock = vi.fn((_path: string, init: RequestInit) => {
+    signal = init.signal
+    return new Promise<Response>((_resolve, reject) => {
+      signal?.addEventListener('abort', () => reject(signal?.reason as Error))
+    })
+  })
+  vi.stubGlobal('fetch', fetchMock)
 
   expect(await fetchUrlTitle('https://example.test', { timeoutMs: 20 })).toBeNull()
+
+  expect(signal?.aborted).toBe(true)
 })
 
 test('never sends an address with a query string', async () => {
