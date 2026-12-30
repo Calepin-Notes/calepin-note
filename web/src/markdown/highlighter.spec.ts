@@ -46,6 +46,17 @@ test('leaves very long blocks plain', async () => {
   expect(cachedHighlight(code, 'ts')).toBeNull()
 })
 
+test('leaves a very long line plain, and colors the lines around it', async () => {
+  const longLine = 'let a = 1; '.repeat(100)
+  const code = `let b = 2\n${longLine}\nlet c = 3\n`
+
+  expect(await highlightBlocks([{ code, lang: 'ts' }])).toBe(true)
+
+  const lines = cachedHighlight(code, 'ts')?.split('\n') ?? []
+  expect(lines.map((line) => line.includes('syntax-'))).toEqual([true, false, true])
+  expect(lines[1]).toContain(longLine)
+})
+
 test.each([
   ['a final newline', 'let a = 1\nlet b = 2\n', 2],
   ['no final newline', 'let a = 1\nlet b = 2', 2],
