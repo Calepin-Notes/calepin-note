@@ -2,6 +2,7 @@ import type { Attachment } from '@calepin/shared'
 import { csrfHeaders, httpFetch } from '@/api/transport'
 import { ApiError, toApiError } from '@/api/errors'
 import { expectedUserHeaders, unwrapData } from '@/api/sync'
+import { askedWaitMs } from '@/helpers/retry_after'
 
 /** Request headers of `PUT /api/attachments/:id` (the body is the raw file). */
 export const attachmentHeaders = {
@@ -30,7 +31,10 @@ async function send(path: string, init: RequestInit): Promise<Response> {
   } catch {
     throw new ApiError(0, 'E_NETWORK')
   }
-  if (!response.ok) throw toApiError(response.status, await response.json().catch(() => null))
+  if (!response.ok) {
+    const payload: unknown = await response.json().catch(() => null)
+    throw toApiError(response.status, payload, askedWaitMs(response))
+  }
   return response
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { ApiError } from '@/api/errors'
-import { classifyUploadError, describeFailedUploads } from './attachment_upload'
+import { classifyUploadError, describeFailedUploads, stopsUploadPass } from './attachment_upload'
 
 describe('classifyUploadError', () => {
   test.each([
@@ -22,6 +22,20 @@ describe('classifyUploadError', () => {
 
   test('retries an error that is not an API error (a local failure)', () => {
     expect(classifyUploadError(new Error('IndexedDB'))).toBe('retry')
+  })
+})
+
+describe('stopsUploadPass', () => {
+  test.each([
+    [new ApiError(0, 'E_NETWORK'), true],
+    [new Error('IndexedDB'), true],
+    [new ApiError(401, 'E_UNKNOWN'), true],
+    [new ApiError(429, 'E_TOO_MANY_REQUESTS'), true],
+    [new ApiError(503, 'E_UNKNOWN'), false],
+    [new ApiError(404, 'E_NOTE_NOT_FOUND'), false],
+    [new ApiError(413, 'E_ATTACHMENT_TOO_LARGE'), false],
+  ])('says whether %o concerns the whole queue: %s', (error, expected) => {
+    expect(stopsUploadPass(error)).toBe(expected)
   })
 })
 

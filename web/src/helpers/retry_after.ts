@@ -12,6 +12,11 @@ function httpDate(value: string): number | null {
   return Number.isNaN(time) ? null : time
 }
 
+/** The wait a refused request asks for, in ms: only a 429 carries one, any other status answers null. */
+export function askedWaitMs(response: Response): number | null {
+  return response.status === 429 ? retryAfterMs(response.headers, Date.now()) : null
+}
+
 /**
  * How long a refused request must wait, in ms, from its `Retry-After`
  * header: a number of seconds or an HTTP date, bounded. The date is counted

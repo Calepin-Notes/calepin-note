@@ -41,7 +41,7 @@ function newUploader(): AttachmentUploader {
 }
 
 beforeEach(async () => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
   db = await freshTestDatabase()
   server = fakeAttachmentServer()
   uploader = newUploader()
@@ -228,6 +228,108 @@ test('a server error on one file does not block the next files', async () => {
   await uploader.run()
 
   expect((await db.attachments.get('b'))?.upload_state).toBe('uploaded')
+})
+
+/** The server refuses for now: too many requests (issue #426). */
+const tooMany = (retryAfterMs: number | null) =>
+  new ApiError(429, 'E_TOO_MANY_REQUESTS', {}, {}, retryAfterMs)
+
+/** Checks that the queue sends nothing before `ms`, then sends everything. */
+async function expectResumesAfter(ms: number, sentBefore: number): Promise<void> {
+  await settle(ms - 1)
+  expect(server.upload).toHaveBeenCalledTimes(sentBefore)
+  await settle(1)
+  await until(async () =>
+    expect(await db.attachments.where('upload_state').equals('uploaded').count()).toBe(
+      await db.attachments.count()
+    )
+  )
+}
+
+test('a 429 stops the pass, keeps every file pending and resumes after the wait it asks for', async () => {
+  for (const id of ['a', 'b', 'c']) await store(id)
+  server.uploadErrors.push(tooMany(42_000))
+
+  await uploader.run()
+
+  expect(server.upload).toHaveBeenCalledTimes(1)
+  expect(await db.attachments.where('upload_state').equals('pending').count()).toBe(3)
+  await expectResumesAfter(42_000, 1)
+  expect(server.uploads.map((upload) => upload.id)).toEqual(['a', 'b', 'c'])
+})
+
+test('a 429 without a wait stops the pass and keeps the usual backoff', async () => {
+  await store('a')
+  await store('b')
+  server.uploadErrors.push(tooMany(null))
+
+  await uploader.run()
+
+  expect(server.upload).toHaveBeenCalledTimes(1)
+  await expectResumesAfter(backoffDelay(1), 1)
+})
+
+test('back online, a new file or a pass asked for meanwhile does not cut the wait of a 429 short', async () => {
+  await store('a')
+  server.uploadErrors.push(tooMany(42_000))
+  const running = uploader.run()
+  void uploader.run()
+  await running
+
+  window.dispatchEvent(new Event('online'))
+  await store('b')
+  uploader.kick()
+
+  await expectResumesAfter(42_000, 1)
+})
+
+test.each([
+  ['asked for', 42_000, 42_000],
+  ['of the usual backoff', null, backoffDelay(1)],
+])('the backoff of one file does not cut the wait %s by a 429 short', async (_name, asked, wait) => {
+  await store('a')
+  await store('b')
+  server.uploadErrors.push(new ApiError(503, 'E_UNKNOWN'))
+  server.uploadErrors.push(tooMany(asked))
+
+  await uploader.run()
+
+  expect(server.upload).toHaveBeenCalledTimes(2)
+  await expectResumesAfter(wait, 2)
+})
+
+test('files refused by 429 again and again are never given up', async () => {
+  await store('a')
+  for (let attempt = 0; attempt < 12; attempt += 1) server.uploadErrors.push(tooMany(2_000))
+
+  for (let attempt = 1; attempt <= 12; attempt += 1) await uploader.run()
+
+  expect(server.upload).toHaveBeenCalledTimes(12)
+  expect((await db.attachments.get('a'))?.upload_state).toBe('pending')
+})
+
+test('a retry asked for by the user does not wait for the end of a 429', async () => {
+  await store('a')
+  server.uploadErrors.push(tooMany(42_000))
+  await uploader.run()
+  await store('bad', 'failed')
+
+  await uploader.retry(['bad'])
+  await settle(0)
+
+  await until(() => expect(server.uploads.map((upload) => upload.id).sort()).toEqual(['a', 'bad']))
+})
+
+test('a 429 on a deletion keeps it queued and makes the uploads wait too', async () => {
+  await db.attachment_deletions.put({ id: 'x' })
+  await store('a')
+  server.removeErrors.push(tooMany(42_000))
+
+  await uploader.run()
+
+  expect(await db.attachment_deletions.toArray()).toEqual([{ id: 'x' }])
+  await expectResumesAfter(42_000, 0)
+  expect(await db.attachment_deletions.count()).toBe(0)
 })
 
 test('sends the DELETE right after an upload when the file was deleted while it was in flight', async () => {
