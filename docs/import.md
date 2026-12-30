@@ -41,7 +41,7 @@ Une image qui ne peut pas être importée laisse à sa place un commentaire invi
 
 - introuvable dans les fichiers choisis ;
 - pas une image, format non pris en charge (SVG, HEIC selon le navigateur), image illisible ;
-- trop volumineuse (fichier de plus de 20 Mo, plus de 50 millions de pixels, impossible à ramener sous 1 Mo, GIF animé à redimensionner ; un GIF fixe est converti) ;
+- trop volumineuse (fichier de plus de 20 Mo, plus de 50 millions de pixels, impossible à ramener sous 1 Mo, GIF animé à redimensionner) ;
 - espace des pièces jointes du compte plein (50 Mo, compté sur l'appareil avant d'enregistrer) ;
 - enregistrement impossible sur l'appareil.
 
