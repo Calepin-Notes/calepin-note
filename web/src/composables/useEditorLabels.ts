@@ -75,6 +75,7 @@ export function useEditorLabels() {
       errors: {
         not_found: t('editor.preview.githubSnippet.notFound'),
         too_large: t('editor.preview.githubSnippet.tooLarge'),
+        binary: t('editor.preview.githubSnippet.binary'),
         network: t('editor.preview.githubSnippet.network'),
         offline: t('editor.preview.githubSnippet.offline'),
       },

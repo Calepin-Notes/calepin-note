@@ -3,7 +3,7 @@ import { parseGithubPermalink, type GithubPermalink } from '@calepin/shared'
 import { fetchGithubFile, type GithubFileResult } from '@/api/github'
 import type { LocalDatabase } from '@/db/database'
 import { closeTestDatabase, freshTestDatabase } from '@/db/test_database'
-import { githubSnippetMaxAgeMs, githubSnippetRetryMs } from '@/helpers/github_snippets'
+import { githubSnippetMaxAgeMs, githubSnippetRetryMs, githubSnippetUseMs } from '@/helpers/github_snippets'
 import {
   cachedGithubSnippet,
   loadGithubSnippets,
@@ -82,6 +82,7 @@ test('fetches the lines, remembers them and stores them in the local cache', asy
       end_line: 3,
       truncated: false,
       fetched_at: '2026-12-10T12:00:00.000Z',
+      used_at: '2026-12-10T12:00:00.000Z',
     },
   ])
 })
@@ -231,6 +232,56 @@ test.each(['not_found', 'too_large', 'network'] as const)(
     expect(await db.github_snippets.count()).toBe(0)
   }
 )
+
+test('a binary file fails with its own reason, stores nothing and is not asked again for another range', async () => {
+  const fetch = answers(ok('\uFFFDPNG\n\0\0\nIHDR\n'))
+  const first = permalink('main', 'L1', 'logo.png')
+  const other = permalink('main', 'L2-L3', 'logo.png')
+
+  await loadGithubSnippets([first])
+  await loadGithubSnippets([other])
+
+  expect(cachedGithubSnippet(first)).toEqual({ status: 'failed', reason: 'binary' })
+  expect(cachedGithubSnippet(other)).toEqual({ status: 'failed', reason: 'binary' })
+  expect(fetch).toHaveBeenCalledTimes(1)
+  expect(await db.github_snippets.count()).toBe(0)
+})
+
+const usedAt = async () => (await db.github_snippets.toArray()).map((row) => row.used_at)
+
+test('showing a cached snippet in a new session writes its last use, not its fetch date', async () => {
+  answers(ok())
+  await loadGithubSnippets([permalink(sha)])
+  newSession()
+  vi.setSystemTime(start + 30 * githubSnippetMaxAgeMs)
+
+  await loadGithubSnippets([permalink(sha)])
+
+  expect(await db.github_snippets.toArray()).toMatchObject([
+    {
+      fetched_at: new Date(start).toISOString(),
+      used_at: new Date(start + 30 * githubSnippetMaxAgeMs).toISOString(),
+    },
+  ])
+})
+
+test('a snippet shown all along is marked as used once an hour at most', async () => {
+  answers(ok())
+  await loadGithubSnippets([permalink(sha)])
+  const write = vi.spyOn(db.github_snippets, 'where')
+
+  vi.setSystemTime(start + githubSnippetUseMs - 1000)
+  await loadGithubSnippets([permalink(sha)])
+  expect(write).not.toHaveBeenCalled()
+
+  vi.setSystemTime(start + githubSnippetUseMs + 1000)
+  await loadGithubSnippets([permalink(sha)])
+  await loadGithubSnippets([permalink(sha)])
+  expect(write).toHaveBeenCalledTimes(1)
+  await vi.waitFor(async () =>
+    expect(await usedAt()).toEqual([new Date(start + githubSnippetUseMs + 1000).toISOString()])
+  )
+})
 
 test('lines past the end of the file are not found', async () => {
   answers(ok('only\n'))

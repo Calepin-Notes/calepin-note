@@ -114,6 +114,8 @@ export interface GithubSnippetRow {
   end_line: number
   truncated: boolean
   fetched_at: string
+  /** Last time the preview showed it (to the hour): the cache keeps the latest. */
+  used_at: string
 }
 
 /**
@@ -212,6 +214,18 @@ export class LocalDatabase extends Dexie {
             template.catalog_key ??= null
           })
       )
+    // v11 (issue #122): GitHub snippets are pruned by last use, not by the
+    // date they were fetched. The garbled text of binary files, which used to
+    // be cached as code, is dropped.
+    this.version(11)
+      .stores({ github_snippets: 'key, used_at' })
+      .upgrade(async (tx) => {
+        const snippets = tx.table<GithubSnippetRow>('github_snippets')
+        await snippets.filter(({ code }) => /[\0\uFFFD]/.test(code)).delete()
+        await snippets.toCollection().modify((row) => {
+          row.used_at = row.fetched_at
+        })
+      })
     this.use(noteSummariesMiddleware)
   }
 

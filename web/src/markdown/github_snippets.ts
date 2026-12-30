@@ -1,7 +1,7 @@
 import { githubRawUrl, githubSnippetKey, type GithubPermalink } from '@calepin/shared'
 import { fetchGithubFile, maxGithubFileBytes } from '@/api/github'
-import type { LocalDatabase } from '@/db/database'
-import { readGithubSnippet, saveGithubSnippet } from '@/db/github_snippets'
+import type { GithubSnippetRow, LocalDatabase } from '@/db/database'
+import { readGithubSnippet, saveGithubSnippet, touchGithubSnippets } from '@/db/github_snippets'
 import { useLocalDatabase } from '@/db/session'
 import { BoundedCache } from '@/helpers/bounded_cache'
 import { nowIso } from '@/helpers/clock'
@@ -10,6 +10,7 @@ import {
   githubSnippetFromFile,
   githubSnippetNeedsLoad,
   isGithubSnippetStale,
+  isGithubSnippetUseOld,
   toGithubSnippetRow,
   type GithubSnippetFailure,
   type GithubSnippetMemo,
@@ -27,6 +28,8 @@ import type { GithubSnippetLines } from '@calepin/shared'
  * - A commit SHA never changes: once cached, it is never fetched again.
  * - A branch or tag is fetched again when its copy is older than a day and
  *   the device is online; the copy stays when that fails.
+ * - The cache keeps the snippets shown last: showing one writes its last use,
+ *   at most once an hour.
  * - What is known belongs to the open database (one user): it is dropped
  *   when another one opens.
  */
@@ -97,15 +100,17 @@ function remember(context: LoadContext, key: string, memo: GithubSnippetMemo): b
   return JSON.stringify(before) !== JSON.stringify(memo.state)
 }
 
-const loaded = (snippet: GithubSnippetLines, fetchedAt: string, attemptedAt: number): GithubSnippetMemo => ({
-  state: { status: 'loaded', snippet },
-  fetchedAt,
+const loaded = (row: GithubSnippetRow, attemptedAt: number): GithubSnippetMemo => ({
+  state: { status: 'loaded', snippet: fromGithubSnippetRow(row) },
+  fetchedAt: row.fetched_at,
+  usedAt: row.used_at,
   attemptedAt,
 })
 
 const failed = (reason: GithubSnippetFailure, attemptedAt: number): GithubSnippetMemo => ({
   state: { status: 'failed', reason },
   fetchedAt: null,
+  usedAt: null,
   attemptedAt,
 })
 
@@ -113,7 +118,24 @@ const failed = (reason: GithubSnippetFailure, attemptedAt: number): GithubSnippe
 async function recall({ key }: Wanted, context: LoadContext): Promise<boolean> {
   if (!context.db || memos.get(key)?.state.status === 'loaded') return false
   const row = await readGithubSnippet(context.db, key).catch(() => undefined)
-  return row ? remember(context, key, loaded(fromGithubSnippetRow(row), row.fetched_at, 0)) : false
+  return row ? remember(context, key, loaded(row, 0)) : false
+}
+
+/** Writes the last use of the cached snippets among these keys, unless it was written recently. */
+async function touch(keys: readonly string[], { db, now }: LoadContext): Promise<void> {
+  if (!db || db !== owner) return
+  const usedAt = nowIso()
+  const old = keys.filter((key) => {
+    const memo = memos.get(key)
+    return memo?.state.status === 'loaded' && isGithubSnippetUseOld(memo.usedAt ?? '', now)
+  })
+  if (old.length === 0) return
+  for (const key of old) {
+    const memo = memos.get(key)
+    if (memo) memos.set(key, { ...memo, usedAt })
+  }
+  // A cache that cannot be written only loses the order of its purge.
+  await touchGithubSnippets(db, old, usedAt).catch(() => undefined)
 }
 
 /** The lines of a link from GitHub (one request per file at a time). */
@@ -153,12 +175,16 @@ async function refresh({ key, link }: Wanted, context: LoadContext): Promise<boo
   const row = toGithubSnippetRow(link, result, nowIso())
   // A full or unavailable local database only costs the offline copy.
   if (context.db === owner && context.db) await saveGithubSnippet(context.db, row).catch(() => undefined)
-  return remember(context, key, loaded(result, row.fetched_at, context.now))
+  return remember(context, key, loaded(row, context.now))
 }
 
 async function run(wanted: readonly Wanted[], context: LoadContext): Promise<void> {
   const recalled = await Promise.all(wanted.map((item) => recall(item, context)))
   if (recalled.some(Boolean)) notify()
+  await touch(
+    wanted.map(({ key }) => key),
+    context
+  )
   if (!context.network) return
   await Promise.all(
     wanted.map(async (item) => {
@@ -185,6 +211,10 @@ export function loadGithubSnippets(
   const context: LoadContext = { db: openDatabase(), network: options.network ?? true, now: Date.now() }
   scopeTo(context.db)
   const unique = [...new Map(links.map((link) => [githubSnippetKey(link), link]))]
+  void touch(
+    unique.map(([key]) => key),
+    context
+  )
   const wanted = unique
     .map(([key, link]) => ({ key, link }))
     .filter(({ key, link }) => githubSnippetNeedsLoad(memos.get(key), link.ref, context.now))

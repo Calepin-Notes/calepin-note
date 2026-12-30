@@ -1,15 +1,11 @@
 import { onScopeDispose, ref, watch, type Ref } from 'vue'
 import type { GithubPermalink } from '@calepin/shared'
 import type { GithubSnippetState } from '@/helpers/github_snippets'
-import {
-  cachedGithubSnippet,
-  loadGithubSnippets,
-  onGithubSnippetsChange,
-  retryGithubSnippets,
-} from '@/markdown/github_snippets'
+import { cachedGithubSnippet, onGithubSnippetsChange, retryGithubSnippets } from '@/markdown/github_snippets'
 import { cachedHighlight, hasCutHighlights, highlightBlocks } from '@/markdown/highlighter'
 import { renderMarkdown, type PluginMarkdown } from '@/markdown/renderer'
 import type { PreviewLabels } from '@/markdown/env'
+import { createSnippetRequests } from './snippet_requests'
 
 /** Pause before coloring again a block that a busy device left without colors, in ms. */
 const cutRetryDelay = 2_000
@@ -19,8 +15,9 @@ const cutRetryDelay = 2_000
  * pause in typing; code blocks are highlighted as soon as Shiki has their
  * language, which triggers one more render. A GitHub link alone in its
  * paragraph shows the code it points to (SPEC §8.3): a placeholder first,
- * then the code once the local cache or the network has it; links that
- * failed are tried again when the network comes back. With the device
+ * then the code once the local cache or the network has it (a link being
+ * typed waits a moment, see `createSnippetRequests`); links that failed are
+ * tried again when the network comes back. With the device
  * setting off (`githubSnippets`), such a link stays a link and nothing is
  * asked, not even to the local cache; changing the setting renders again.
  */
@@ -30,6 +27,11 @@ function previewSnippet(link: GithubPermalink): GithubSnippetState {
 }
 
 export interface PreviewHtmlOptions {
+  /**
+   * Id of the note being edited, which tells typing from opening another
+   * note. Left out, the source is not typed and its links never wait.
+   */
+  editedNote?: Ref<string | undefined>
   /** Pause in typing before a render, in ms. */
   delay?: number
   /** While true (a diagram is full screen), renders wait. */
@@ -45,12 +47,22 @@ export function usePreviewHtml(
   labels: Ref<PreviewLabels>,
   options: PreviewHtmlOptions = {}
 ) {
-  const { delay = 120, paused = ref(false), githubSnippets = ref(true), plugins = ref(null) } = options
+  const {
+    delay = 120,
+    editedNote = ref(undefined),
+    paused = ref(false),
+    githubSnippets = ref(true),
+    plugins = ref(null),
+  } = options
+  const snippetRequests = createSnippetRequests()
   const html = ref('')
   let timer: ReturnType<typeof setTimeout> | undefined
   let retryTimer: ReturnType<typeof setTimeout> | undefined
   let generation = 0
   let held = false
+  /** The source changed since the last render. */
+  let changed = false
+  let shownNote = editedNote.value
 
   /**
    * Renders now, then once more when new highlighting is ready: only once,
@@ -71,18 +83,26 @@ export function usePreviewHtml(
     })
     html.value = result.html
     if (afterHighlight) return
-    // Its results come through `onGithubSnippetsChange`, whichever preview asked.
-    if (result.githubLinks.length > 0) void loadGithubSnippets(result.githubLinks).catch(() => undefined)
+    askSnippets(result.githubLinks)
     void highlightBlocks(result.codeBlocks)
-      .then((changed) => {
+      .then((colored) => {
         if (current !== generation) return
-        if (changed) render(true)
+        if (colored) render(true)
         if (hasCutHighlights(result.codeBlocks)) retryTimer = setTimeout(refresh, cutRetryDelay)
       })
       .catch(() => undefined)
   }
 
+  function askSnippets(links: readonly GithubPermalink[]): void {
+    const sameNote = editedNote.value !== undefined && editedNote.value === shownNote
+    if (!sameNote) snippetRequests.reset()
+    shownNote = editedNote.value
+    snippetRequests.ask(links, sameNote && changed)
+    changed = false
+  }
+
   function schedule(): void {
+    changed = true
     clearTimeout(timer)
     if (paused.value) {
       held = true
@@ -121,6 +141,7 @@ export function usePreviewHtml(
     generation += 1
     clearTimeout(timer)
     clearTimeout(retryTimer)
+    snippetRequests.reset()
     stopListening()
     window.removeEventListener('online', onOnline)
   })

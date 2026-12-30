@@ -24,12 +24,18 @@ import PreviewSearch from './PreviewSearch.vue'
  */
 interface Props {
   source: string
+  /** Id of the note when its source is being edited. */
+  noteId?: string
   readOnly?: boolean
   /** Terms of the note list's search, marked in the preview. */
   highlightTerms?: readonly string[]
 }
 
-const props = withDefaults(defineProps<Props>(), { readOnly: false, highlightTerms: () => [] })
+const props = withDefaults(defineProps<Props>(), {
+  noteId: undefined,
+  readOnly: false,
+  highlightTerms: () => [],
+})
 const emit = defineEmits<{
   toggleTask: [line: number]
   openLink: [link: NoteLink]
@@ -44,6 +50,7 @@ const fullscreen = ref(false)
 const editor = useEditorStore()
 const plugins = usePluginRegistryStore()
 const { html } = usePreviewHtml(toRef(props, 'source'), previewLabels, {
+  editedNote: toRef(props, 'noteId'),
   paused: fullscreen,
   githubSnippets: computed(() => editor.preferences.githubSnippets),
   plugins: computed(() => plugins.markdown),

@@ -118,6 +118,7 @@ watch(
     <LazyNotePreview
       v-if="showsPreview"
       ref="previewPane"
+      :note-id="props.note.id"
       :source="props.body"
       :read-only="props.readOnly"
       :highlight-terms="search.active ? search.highlights.body : []"

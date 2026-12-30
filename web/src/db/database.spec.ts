@@ -230,11 +230,16 @@ test('lists GitHub snippets by fetch date, for pruning', async () => {
   const db = new LocalDatabase(name)
   const snippet = { code: 'x', start_line: 1, end_line: 1, truncated: false }
   await db.github_snippets.bulkPut([
-    { ...snippet, key: 'recent', fetched_at: '2026-12-10T00:00:00.000Z' },
-    { ...snippet, key: 'old', fetched_at: '2026-01-01T00:00:00.000Z' },
+    {
+      ...snippet,
+      key: 'recent',
+      fetched_at: '2026-01-01T00:00:00.000Z',
+      used_at: '2026-12-10T00:00:00.000Z',
+    },
+    { ...snippet, key: 'old', fetched_at: '2026-06-01T00:00:00.000Z', used_at: '2026-06-01T00:00:00.000Z' },
   ])
 
-  expect(await db.github_snippets.orderBy('fetched_at').primaryKeys()).toEqual(['old', 'recent'])
+  expect(await db.github_snippets.orderBy('used_at').primaryKeys()).toEqual(['old', 'recent'])
   db.close()
 })
 
@@ -259,13 +264,13 @@ test('upgrades a v7 database: the task check cache is added, nothing else change
     github_snippets: 'key, fetched_at',
   })
   await v7.table('sync_state').put({ key: 'last_seq', value: 9 })
-  await v7.table('github_snippets').put({ key: 'k', fetched_at: '2026-12-10T00:00:00.000Z' })
+  await v7.table('github_snippets').put({ key: 'k', code: 'x', fetched_at: '2026-12-10T00:00:00.000Z' })
   v7.close()
 
   const db = new LocalDatabase(name)
   await db.open()
 
-  expect(db.verno).toBe(10)
+  expect(db.verno).toBe(11)
   expect((await db.sync_state.get('last_seq'))?.value).toBe(9)
   expect(await db.github_snippets.count()).toBe(1)
   expect(await db.task_checks.count()).toBe(0)
@@ -311,7 +316,7 @@ test('upgrades a v8 database: the public links table is added empty, the cursor 
   const db = new LocalDatabase(name)
   await db.open()
 
-  expect(db.verno).toBe(10)
+  expect(db.verno).toBe(11)
   expect((await db.sync_state.get('last_seq'))?.value).toBe(9)
   expect(await db.notes.count()).toBe(1)
   expect(await db.shared_notes.count()).toBe(0)
@@ -341,7 +346,7 @@ test('upgrades a v9 database: stored templates get a null gallery key, other fie
   const db = new LocalDatabase(name)
   await db.open()
 
-  expect(db.verno).toBe(10)
+  expect(db.verno).toBe(11)
   expect(await db.templates.get('t1')).toEqual({
     ...base,
     id: 't1',
@@ -350,5 +355,26 @@ test('upgrades a v9 database: stored templates get a null gallery key, other fie
     catalog_key: null,
   })
   expect(await db.outbox.count()).toBe(0)
+  db.close()
+})
+
+test('upgrades a v10 database: a snippet was last used when fetched, garbled binary files go', async () => {
+  const v10 = new Dexie(name)
+  v10.version(10).stores({ github_snippets: 'key, fetched_at', notes: 'id, notebook_id, updated_at' })
+  const snippet = { start_line: 1, end_line: 1, truncated: false, fetched_at: '2026-12-10T00:00:00.000Z' }
+  await v10.table('github_snippets').bulkPut([
+    { ...snippet, key: 'text', code: 'const a = 1' },
+    { ...snippet, key: 'nul', code: 'PNG\0\0' },
+    { ...snippet, key: 'undecodable', code: '\uFFFDPNG' },
+  ])
+  v10.close()
+
+  const db = new LocalDatabase(name)
+  await db.open()
+
+  expect(db.verno).toBe(11)
+  expect(await db.github_snippets.toArray()).toEqual([
+    { ...snippet, key: 'text', code: 'const a = 1', used_at: '2026-12-10T00:00:00.000Z' },
+  ])
   db.close()
 })
