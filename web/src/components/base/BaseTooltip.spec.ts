@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import { TOOLTIP_DELAY } from '@/composables/useTooltip'
+import { testI18n } from '@/test/i18n'
 import BaseIconButton from './BaseIconButton.vue'
 import BaseMenu from './BaseMenu.vue'
 import BasePopover from './BasePopover.vue'
@@ -27,6 +28,7 @@ async function hover(wrapper: ReturnType<typeof mount>): Promise<void> {
 test('names an icon button with its keys, under it', async () => {
   const wrapper = mount(BaseIconButton, {
     props: { label: 'Preview only', binding: 'mod+e' },
+    global: { plugins: [testI18n()] },
     attachTo: document.body,
   })
   expect(wrapper.find('[data-testid="tooltip"]').exists()).toBe(false)
@@ -43,6 +45,7 @@ test('names an icon button with its keys, under it', async () => {
 test('repeats nothing to assistive technologies, which get the name and the keys', async () => {
   const wrapper = mount(BaseIconButton, {
     props: { label: 'Preview only', binding: 'mod+e' },
+    global: { plugins: [testI18n()] },
     attachTo: document.body,
   })
 

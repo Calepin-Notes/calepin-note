@@ -2,7 +2,8 @@
   "templates": {
     "settings": {
       "title": "Templates",
-      "description": "Start notes from a ready-made structure: Ctrl/Cmd+T, or the button of an empty note.",
+      "description": "Start notes from a ready-made structure: {keys}, or the button of an empty note.",
+      "descriptionNoKeys": "Start notes from a ready-made structure, with the button of an empty note.",
       "empty": "No template yet.",
       "add": "New template",
       "edit": "Edit",
@@ -92,7 +93,8 @@
       "addedNotice": "“{title}” was added to your templates.",
       "close": "Close",
       "showInPicker": "Offer the gallery when creating a note",
-      "showInPickerHint": "In the template picker (Ctrl/Cmd+T) and the \"New note\" menu. The gallery always stays here.",
+      "showInPickerHint": "In the template picker ({keys}) and the \"New note\" menu. The gallery always stays here.",
+      "showInPickerHintNoKeys": "In the template picker and the \"New note\" menu. The gallery always stays here.",
       "addFailed": "The template could not be added. Try again."
     },
     "newNoteMenu": {

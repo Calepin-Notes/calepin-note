@@ -95,7 +95,7 @@ test('creates a subnotebook from the menu and shows it', async () => {
   const wrapper = mountWithStores(SidebarNotebooks)
 
   await chooseAction(wrapper, 'Work', 'New subnotebook')
-  expect(wrapper.get<HTMLSelectElement>('dialog select').element.value).toBe(workId)
+  expect(wrapper.get('dialog button[aria-haspopup="listbox"]').text()).toBe('Work')
   await wrapper.get('dialog input[type="text"]').setValue('Projects')
   await dialogButton(wrapper, 'Create').trigger('click')
 
@@ -111,7 +111,7 @@ test('creates new notebooks inside the workspace', async () => {
 
   await wrapper.get('button[aria-label="New notebook"]').trigger('click')
 
-  expect(wrapper.get<HTMLSelectElement>('dialog select').element.value).toBe(workId)
+  expect(wrapper.get('dialog button[aria-haspopup="listbox"]').text()).toBe('Work')
 })
 
 test('edits a notebook from its menu without changing the view', async () => {

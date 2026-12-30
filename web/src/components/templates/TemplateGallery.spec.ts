@@ -10,6 +10,7 @@ import {
   testPlugins,
 } from '@/test/components'
 import { eventually } from '@/test/library'
+import { useShortcutsStore } from '@/stores/shortcuts'
 import { useTemplatesStore } from '@/stores/templates'
 import { templateCatalog } from '@/templates_catalog/catalog'
 import TemplateGallery from './TemplateGallery.vue'
@@ -216,4 +217,16 @@ test('adding the same entry again clears the announcement first, so it is read a
   await entryButton(wrapper, 'Bug report', 'Add to my templates').trigger('click')
 
   expect(wrapper.get('[data-testid="gallery-notice"]').text()).toBe('')
+})
+
+test('tells the shortcut of the picker in effect, or none when disabled', async () => {
+  const shortcuts = useShortcutsStore()
+  const wrapper = mountWithStores(TemplateGallery)
+  expect(wrapper.text()).toContain('In the template picker (Ctrl+T or Ctrl+Alt+T)')
+
+  shortcuts.disable('template.new')
+  await flushPromises()
+
+  expect(wrapper.text()).toContain('In the template picker and the "New note" menu.')
+  shortcuts.resetAll()
 })

@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import { CircleAlert } from 'lucide-vue-next'
 import { chordFromEvent } from '@/helpers/key_bindings'
 import { formatBinding, isApplePlatform } from '@/helpers/key_display'
+import { useKeyNames } from '@/composables/useKeyNames'
 import { isComposingKey } from '@/helpers/keyboard'
 import { recordChord } from '@/helpers/key_sequences'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -22,6 +23,7 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{ save: [binding: string]; cancel: [] }>()
 const { t } = useI18n()
+const { spoken } = useKeyNames()
 const id = useId()
 const field = ref<HTMLInputElement | null>(null)
 const chords = ref<string[]>([])
@@ -73,6 +75,7 @@ onMounted(() => field.value?.focus())
       role="status"
     >
       <CircleAlert v-if="problem" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span v-if="binding" class="sr-only">{{ spoken(binding) }}</span>
       <span class="min-w-0">{{ problem ?? t('shortcuts.record.help') }}</span>
     </p>
     <div class="flex flex-wrap gap-2">

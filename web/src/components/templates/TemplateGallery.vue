@@ -7,6 +7,7 @@ import { templateCatalog, type CatalogTemplate, type CatalogTheme } from '@/temp
 import { filterGallery, galleryThemes } from '@/helpers/template_gallery'
 import { useTemplatesStore } from '@/stores/templates'
 import { useAnchorScroll } from '@/composables/useAnchorScroll'
+import { useTemplatePickerKeys } from '@/composables/useTemplatePickerKeys'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -22,6 +23,12 @@ import TemplateGalleryPreview from './TemplateGalleryPreview.vue'
  */
 const { t, locale } = useI18n()
 const templates = useTemplatesStore()
+const pickerKeys = useTemplatePickerKeys()
+const pickerHint = computed(() =>
+  pickerKeys.value
+    ? t('templates.gallery.showInPickerHint', { keys: pickerKeys.value })
+    : t('templates.gallery.showInPickerHintNoKeys')
+)
 const query = ref('')
 const theme = ref<CatalogTheme | null>(null)
 const previewed = ref<CatalogTemplate | null>(null)
@@ -82,7 +89,7 @@ async function add(entry: CatalogTemplate): Promise<void> {
     <BaseToggle
       v-model="templates.showGallery"
       :label="t('templates.gallery.showInPicker')"
-      :hint="t('templates.gallery.showInPickerHint')"
+      :hint="pickerHint"
       data-testid="gallery-show-in-picker"
     />
     <BaseSearchField v-model="query" :label="t('templates.gallery.search')" label-shown />
