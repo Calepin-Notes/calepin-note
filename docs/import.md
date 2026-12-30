@@ -25,11 +25,12 @@ Le bouton « Choisir un dossier » n'apparaît que si le navigateur sait choisir
 
 ### Images
 
-Une image **locale** d'une note (`![](chemin)` en Markdown, `<img src>` en HTML ou dans du Markdown) devient une pièce jointe de la note, par le même chemin qu'une image collée dans l'éditeur : redimensionnée (1600 px au plus), réencodée en WebP sans métadonnées, 1 Mo au plus, enregistrée sur l'appareil puis envoyée au serveur par la file des pièces jointes. La note contient alors la référence habituelle `![nom](attachment:<id>)` ; le texte alternatif est le nom du fichier.
+Une image **locale** d'une note (`![](chemin)` en Markdown, `<img src>` en HTML ou dans du Markdown) devient une pièce jointe de la note, par le même chemin qu'une image collée dans l'éditeur : redimensionnée (1600 px au plus), réencodée en WebP sans métadonnées, 1 Mo au plus, enregistrée sur l'appareil puis envoyée au serveur par la file des pièces jointes. La note contient alors la référence habituelle `![nom](attachment:<id>)` ; le texte alternatif d'origine est gardé (`![Mon chat](cat.png)`, `alt` en HTML), y compris une taille (`w:320 Mon chat`). Une image sans texte alternatif prend le nom de son fichier, comme dans l'éditeur.
 
 | Source de l'image | Ce qui se passe |
 | --- | --- |
-| Chemin relatif (`photo.png`, `images/a.png`, `../commun/b.jpg`, `Mon%20image.png`) | Cherchée parmi les fichiers choisis : d'abord depuis le dossier de la note, puis depuis chaque dossier au-dessus jusqu'à la racine choisie (certaines applications écrivent les chemins depuis la racine du coffre, ou avec un `/` en tête). Sans tenir compte de la casse ; un `?…` ou `#…` final est ignoré s'il le faut. |
+| Chemin relatif (`photo.png`, `images/a.png`, `../commun/b.jpg`, `Mon%20image.png`) | Cherchée parmi les fichiers choisis, depuis le dossier de la note. Un chemin qui passe par un dossier (`images/a.png`) ou commence par `/` est cherché ensuite depuis chaque dossier au-dessus, jusqu'à la racine choisie : certaines applications écrivent les chemins depuis la racine du coffre. Un nom seul (`photo.png`), `./…` et `../…` désignent un seul endroit : une image du même nom dans un dossier parent n'est pas prise. Sans tenir compte de la casse ; un `?…` ou `#…` final est ignoré s'il le faut. |
+| `attachment:<id>` (archive du compte faite par le serveur, export antérieur au 25 décembre 2026, note exportée seule) | Cherchée sous `attachments/<id>/` parmi les fichiers choisis, sinon parmi les images du compte (copiée pour la nouvelle note). |
 | `data:` (base64 ou encodage URL) | Décodée et attachée. |
 | Dossier `<titre>.assets/` du script d'export de Notes d'Apple | Cas du chemin relatif : le HTML exporté y fait déjà référence. Aucune adaptation du script. |
 | `http://`, `https://`, `//…` | Conservée telle quelle, non téléchargée. |
@@ -37,7 +38,7 @@ Une image **locale** d'une note (`![](chemin)` en Markdown, `<img src>` en HTML 
 
 Les images doivent donc être **choisies avec les notes** : « Choisir un dossier », ou une archive `.zip` qui les contient. Avec « Choisir des fichiers » sur des `.md` seuls, elles sont introuvables. Une image d'une archive n'est cherchée que dans cette archive.
 
-Une image qui ne peut pas être importée laisse à sa place un commentaire invisible à l'aperçu, `<!-- image: Tarte.assets/image-1.png -->` (`<!-- image: inline -->` pour une image `data:`), et figure dans le rapport avec la note concernée et la raison :
+Une image qui ne peut pas être importée laisse à sa place un commentaire invisible à l'aperçu, `<!-- image: Tarte.assets/image-1.png alt="Une tarte" -->` (`inline` à la place du nom pour une image `data:`, pas de `alt` si l'image n'en avait pas), et figure dans le rapport avec la note concernée et la raison :
 
 - introuvable dans les fichiers choisis ;
 - pas une image, format non pris en charge (SVG, HEIC selon le navigateur), image illisible ;
@@ -58,7 +59,7 @@ Hors ligne, tout fonctionne de la même façon : les images sont visibles tout d
 - aucune note n'est créée, le texte n'est pas modifié, la date de modification de la note est conservée ;
 - recommencer ne change rien de plus : une note sans marqueur est laissée telle quelle.
 
-Une note renommée ou déplacée depuis l'import n'est pas retrouvée : ses images sont signalées « note introuvable dans le carnet choisi ». Les images `data:` sont rattachées seulement si la note a encore autant de marqueurs `inline` que le fichier a d'images intégrées.
+Une note renommée ou déplacée depuis l'import est retrouvée par sa date de création (lue dans le fichier) et ses images manquantes, si elle est seule dans ce cas ; sinon ses images sont signalées « note introuvable dans le carnet choisi ». Les dates d'une archive `.zip` dont les fichiers n'en contiennent pas sont celles de l'import : une telle note doit garder son titre et son carnet. Les images `data:` sont rattachées seulement si la note a encore autant de marqueurs `inline` que le fichier a d'images intégrées.
 
 ### Titre
 
@@ -82,7 +83,7 @@ Dans l'ordre : celles écrites dans le fichier, sinon la date de modification du
 
 ## Limites actuelles
 
-- **Images** : le texte alternatif d'origine n'est pas repris (le nom du fichier le remplace). Le quota de 50 Mo est vérifié sur l'appareil ; si le serveur refuse malgré tout un fichier (autre appareil en train d'envoyer), l'indicateur de synchronisation le signale comme pour une image collée. Sur un très gros import, une image dont la note met plus de quelques minutes à atteindre le serveur peut être abandonnée par la file d'envoi (limite existante des pièces jointes, liée à l'issue #78). Une référence `attachment:` restée dans un export (archive antérieure au 25 décembre 2026, image introuvable au moment de l'export, note exportée seule en `.md`, archive du serveur) n'est pas une image du dossier : elle devient un marqueur.
+- **Images** : le quota de 50 Mo est vérifié sur l'appareil ; si le serveur refuse malgré tout un fichier (autre appareil en train d'envoyer), l'indicateur de synchronisation le signale comme pour une image collée. Une image attend que sa note soit envoyée, aussi longtemps qu'il le faut.
 - **Réimport** : chaque fichier crée toujours une nouvelle note. Importer deux fois le même dossier duplique les notes (carnets et étiquettes sont, eux, fusionnés par nom). Aucune note existante n'est modifiée ni écrasée.
 - **Tailles** : un fichier de note de plus de 20 Mo est ignoré ; une archive est acceptée jusqu'à 500 Mo et n'est pas décompressée au-delà de 500 Mo (ses notes sont lues par groupes, jamais toutes en mémoire) ; une note de plus de 5 000 000 de caractères est coupée. Chaque cas est signalé dans le rapport.
 - **Glisser-déposer** d'un dossier : pas encore (issue #77).
@@ -127,6 +128,6 @@ Si l'import s'arrête en cours de route, les lots déjà écrits sont conservés
 
 Les écritures passent par le chemin habituel (`library.transact` → `tx.put`), donc chaque enregistrement a sa mutation dans la file de synchronisation. Aucune route ni migration serveur : le serveur accepte déjà les dates fournies par le client à la création.
 
-Les images suivent le chemin de l'éditeur : `attachments.attachImage` (store) → `AttachmentLibrary.add` → Dexie (`attachments`, `attachment_blobs`) → `AttachmentUploader`. Elles sont attachées **après** l'écriture du lot de notes (la file d'envoi abandonne un fichier dont la note n'existe pas sur l'appareil), puis les marqueurs de la note stockée sont remplacés dans une seconde écriture (`imports.writeImageReferences`), ce qui ajoute une mutation par note illustrée. Un import interrompu entre les deux laisse des marqueurs, que « Rattacher des images » reprend. `turndown` et `@joplin/turndown-plugin-gfm` (tableaux sans ligne d'en-tête) sont chargés à la demande, comme `fflate`.
+Les images suivent le chemin de l'éditeur : `attachments.attachImage` (store) → `AttachmentLibrary.add` → Dexie (`attachments`, `attachment_blobs`) → `AttachmentUploader`. Elles sont attachées **après** l'écriture du lot de notes (la file d'envoi abandonne un fichier dont la note n'existe pas sur l'appareil), puis les marqueurs de la note stockée sont remplacés dans une seconde écriture (`imports.writeImageReferences`), ce qui n'ajoute une mutation que si la première est déjà partie (la file regroupe les écritures d'une même note). Un import interrompu entre les deux laisse des marqueurs, que « Rattacher des images » reprend. `turndown` et `@joplin/turndown-plugin-gfm` (tableaux sans ligne d'en-tête) sont chargés à la demande, comme `fflate`.
 
 Tests : un fichier Vitest par module, et `web/e2e/import.spec.ts` (Playwright) avec les fichiers de `web/e2e/fixtures/import/`.

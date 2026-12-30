@@ -220,6 +220,14 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     return (await library?.blob(id)) ?? null
   }
 
+  /** The file of an attachment this account has, under its name; null for an unknown, deleted or unreachable one. */
+  async function namedFile(id: string): Promise<File | null> {
+    const known = await library?.get(id)
+    if (!known || known.deleted_at !== null) return null
+    const blob = await file(id)
+    return blob && new File([blob], known.filename, { type: known.mime_type })
+  }
+
   /**
    * Files of the images shown by exported notes, by id: those of this device
    * first, then the others from the server. An image out of reach is left out.
@@ -254,6 +262,7 @@ export const useAttachmentsStore = defineStore('attachments', () => {
     objectUrl,
     cachedObjectUrl,
     file,
+    namedFile,
     archiveFiles,
     dataUri,
   }

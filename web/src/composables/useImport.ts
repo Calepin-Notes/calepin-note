@@ -2,7 +2,7 @@ import { nowIso } from '@/helpers/clock'
 import type { SkippedFile } from '@/helpers/import_files'
 import { imageMarkerNames } from '@/helpers/import_images'
 import type { ImportedNote } from '@/helpers/import_note'
-import { findImportedNotes } from '@/helpers/import_plan'
+import { findImportedNotes, findMovedNote } from '@/helpers/import_plan'
 import { batches, importBatchSize } from '@/helpers/import_report'
 import { collectSources, parseSource, type ImportSource } from '@/import/importer'
 import { useImportsStore } from '@/stores/imports'
@@ -82,18 +82,32 @@ export function useImport() {
     })
   }
 
-  /** Attaches the images of one note file to the notes an earlier import wrote for it. */
-  async function reattachSource(source: ImportSource, targetId: string | null): Promise<void> {
-    const note = await readOrSkip(source, nowIso())
-    if ('reason' in note || note.images === 0) return
+  /** Ids of the notes an earlier import wrote for a file: where it put them, else renamed or moved since. */
+  async function importedNoteIds(note: ImportedNote, targetId: string | null): Promise<string[]> {
     const fallback = library.notebooks.find((notebook) => notebook.is_default) ?? library.notebooks[0]
-    const stored = findImportedNotes({
+    const inPlace = findImportedNotes({
       note,
       notes: library.notes,
       notebooks: library.notebooks,
       targetId,
       defaultNotebookId: fallback?.id ?? '',
     })
+    if (inPlace.length > 0) return inPlace.map((item) => item.id)
+    // Bodies are read only for the few notes with the creation date of the file.
+    const sameDate = library.notes.filter((item) => item.created_at === note.created_at)
+    const bodies = await library.readNotes(sameDate.map((item) => item.id))
+    const moved = findMovedNote(
+      { created_at: note.created_at, images: imageMarkerNames(note.body) },
+      bodies.map((item) => ({ ...item, images: imageMarkerNames(item.body) }))
+    )
+    return moved ? [moved.id] : []
+  }
+
+  /** Attaches the images of one note file to the notes an earlier import wrote for it. */
+  async function reattachSource(source: ImportSource, targetId: string | null): Promise<void> {
+    const note = await readOrSkip(source, nowIso())
+    if ('reason' in note || note.images === 0) return
+    const stored = await importedNoteIds(note, targetId)
     if (stored.length === 0) {
       const failures = imageMarkerNames(note.body).map((name) => ({
         note: note.path,
@@ -102,7 +116,7 @@ export function useImport() {
       }))
       return imports.recordImages({ attached: 0, failures })
     }
-    for (const { id } of stored) await attachImagesOf({ note, source }, id)
+    for (const id of stored) await attachImagesOf({ note, source }, id)
   }
 
   /**

@@ -2,15 +2,17 @@ import { pathSegments } from '@/helpers/import_files'
 import {
   dataUriFile,
   imageFailures,
-  imageMarkerNames,
+  imageMarkers,
   markerSlots,
   markerTargets,
+  referencedAttachmentId,
   unusedImageIds,
   type ImageFailureReason,
   type ImageIndex,
   type MarkerResult,
   type MarkerTarget,
 } from '@/helpers/import_images'
+import { imageMarkdown } from '@/helpers/image_markdown'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { useImportsStore } from '@/stores/imports'
 import { useLibraryStore } from '@/stores/library'
@@ -38,8 +40,20 @@ export function useImportImages() {
   const imports = useImportsStore()
   const library = useLibraryStore()
 
+  /**
+   * An `attachment:<id>` reference without its file among the picked ones
+   * (a note exported alone): the account's own image, when it has it.
+   */
+  async function ownImage(name: string): Promise<File | null> {
+    const id = referencedAttachmentId(name)
+    return id === null ? null : attachments.namedFile(id)
+  }
+
   async function fileOf(target: MarkerTarget): Promise<File | ImageFailureReason> {
-    if ('reason' in target) return target.reason
+    if ('reason' in target) {
+      const own = target.reason === 'missing' ? await ownImage(target.name) : null
+      return own ?? target.reason
+    }
     if ('uri' in target) return dataUriFile(target.uri) ?? 'unreadable'
     try {
       return await target.image.file()
@@ -48,11 +62,13 @@ export function useImportImages() {
     }
   }
 
-  async function attach(noteId: string, target: MarkerTarget): Promise<MarkerResult> {
+  /** The image keeps the alt text of its marker; without one, it gets its file name, as in the editor. */
+  async function attach(noteId: string, target: MarkerTarget, alt: string): Promise<MarkerResult> {
     const file = await fileOf(target)
     if (typeof file === 'string') return { name: target.name, reason: file }
     const attached = await attachments.attachImage(noteId, file, { withinQuota: true })
-    return { name: target.name, ...attached }
+    if ('reason' in attached || alt === '') return { name: target.name, ...attached }
+    return { name: target.name, ...attached, reference: imageMarkdown(attached.id, alt) }
   }
 
   /**
@@ -61,16 +77,17 @@ export function useImportImages() {
    */
   async function attachNoteImages(note: NoteImages): Promise<void> {
     const [stored] = await library.readNotes([note.noteId])
-    const names = stored ? imageMarkerNames(stored.body) : []
-    if (names.length === 0) return
-    const targets = markerTargets(names, {
-      folders: pathSegments(note.path).slice(0, -1),
-      inline: note.inline,
-      index: note.index,
-    })
+    const markers = stored ? imageMarkers(stored.body) : []
+    if (markers.length === 0) return
+    const targets = markerTargets(
+      markers.map((marker) => marker.name),
+      { folders: pathSegments(note.path).slice(0, -1), inline: note.inline, index: note.index }
+    )
     const results: MarkerResult[] = []
     // One after the other: one decoded image in memory at a time.
-    for (const target of targets) results.push(await attach(note.noteId, target))
+    for (const [index, target] of targets.entries()) {
+      results.push(await attach(note.noteId, target, markers[index]?.alt ?? ''))
+    }
     const used = await imports.writeImageReferences(note.noteId, markerSlots(results))
     await Promise.all(unusedImageIds(results, used).map((id) => attachments.remove(id)))
     imports.recordImages({ attached: used.length, failures: imageFailures(note.path, results, used) })

@@ -1,5 +1,6 @@
 import { attachmentUrl, syncErrorCodes, type Attachment, type Note } from '@calepin/shared'
 import { ApiError } from '@/api/errors'
+import { backoffDelay, syncTimings } from './sync_timing'
 
 /**
  * What the upload queue does after a failed `PUT` or `DELETE`:
@@ -36,6 +37,15 @@ export const maxChecksumRetries = 3
 
 /** Attempts while the note of a file is still unknown to the server (404) before the file is given up. */
 export const maxMissingNoteAttempts = 8
+
+/**
+ * Delay before looking again at files whose note is still in the sync queue,
+ * after `waits` looks: short for a note just written, never longer than the
+ * sync's own period, so that they leave soon after their note.
+ */
+export function waitingNoteDelay(waits: number): number {
+  return Math.min(backoffDelay(waits), syncTimings.intervalMs)
+}
 
 /** An image the server refused, as the sync indicator lists it. */
 export interface FailedUpload {

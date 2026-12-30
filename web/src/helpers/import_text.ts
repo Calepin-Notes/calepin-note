@@ -83,27 +83,79 @@ export function isDataSource(source: string): boolean {
   return /^\s*<?\s*data:/i.test(source)
 }
 
+/** Characters that would end the marker, its quotes or its line, or open code, as HTML entities. */
+const altEntities: Record<string, string> = {
+  '&amp;': '&',
+  '&quot;': '"',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&#45;': '-',
+  '&#96;': '`',
+}
+const entityOf = new Map(Object.entries(altEntities).map(([entity, character]) => [character, entity]))
+
+function encodedAlt(alt: string): string {
+  return oneLine(alt).replace(/[&"<>`]|-(?=-)/g, (character) => entityOf.get(character) ?? character)
+}
+
+/** Text of an attribute: the few entities a marker or an HTML image needs. */
+function decodedAlt(alt: string): string {
+  return alt.replace(/&(?:amp|quot|lt|gt|#45|#96);/g, (entity) => altEntities[entity] ?? entity)
+}
+
+/** Alt text of an HTML image, written so that it stays the alt text of a Markdown image, in a table too. */
+export function markdownAlt(text: string): string {
+  return oneLine(text)
+    .replaceAll('[', '(')
+    .replaceAll(']', ')')
+    .replaceAll('`', "'")
+    .replace(/[\\|]/g, String.raw`\$&`)
+}
+
 /**
  * Comment left where a local image was: invisible in the preview, it is
  * replaced by the attachment once the image is stored, and stays when the
  * image cannot be imported, so that it can be attached later. Names the
- * file as referenced, or `inline` for a `data:` image.
+ * file as referenced, or `inline` for a `data:` image, and keeps the alt
+ * text of the image (Markdown): `<!-- image: a.png alt="A cat" -->`.
  */
-export function imageMarker(source: string): string {
+export function imageMarker(source: string, alt = ''): string {
   const trimmed = source.trim().replace(/^<|>$/g, '')
   const name = isDataSource(trimmed) ? inlineImageName : decoded(trimmed.replace(/^file:\/\//i, ''))
+  const kept = encodedAlt(alt)
   return `<!-- image: ${name
     .replace(/-{2,}/g, '-')
     .replace(/[<>\r\n]/g, ' ')
-    .trim()} -->`
+    .trim()}${kept ? `${markerAltOpening}${kept}"` : ''} -->`
+}
+
+const markerAltOpening = ' alt="'
+
+export interface ImageMarker {
+  /** The image as the note names it. */
+  name: string
+  /** Alt text of the image, empty when it had none. */
+  alt: string
+}
+
+/** Reads what stands between `<!-- image: ` and ` -->`; markers of earlier imports have no alt text. */
+export function readImageMarker(content: string): ImageMarker {
+  const text = content.trim()
+  const opening = text.endsWith('"') ? text.lastIndexOf(markerAltOpening) : -1
+  if (opening < 0) return { name: text, alt: '' }
+  return {
+    name: text.slice(0, opening).trim(),
+    alt: decodedAlt(text.slice(opening + markerAltOpening.length, -1)),
+  }
 }
 
 /**
  * Brackets, angle brackets and quotes never run past the next opening one:
  * each attempt stops early, so hostile text (`![![![…`) is read in linear time.
  */
-const markdownImage = /!\[[^\][]*\]\(\s*(<[^<>\n]*>|[^)\s]+)(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)/
+const markdownImage = /!\[([^\][]*)\]\(\s*(<[^<>\n]*>|[^)\s]+)(?:\s+(?:"[^"\n]*"|'[^'\n]*'))?\s*\)/
 const htmlImage = /<img\b[^<>]*?\bsrc\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)'|([^\s<>]+))[^<>]*>/
+const htmlAlt = /\salt\s*=\s*(?:"([^"<>]*)"|'([^'<>]*)'|([^\s"'<>]+))/i
 const inlineCode = /(`[^`\n]*`)/
 
 /** A Markdown image or an HTML one, in one pass: images are found in the order of the text. */
@@ -117,13 +169,18 @@ export interface Stripped {
   inline: string[]
 }
 
+function htmlImageAlt(tag: string): string {
+  const [, ...values] = htmlAlt.exec(tag) ?? []
+  return markdownAlt(decodedAlt(values.find((value) => value !== undefined) ?? ''))
+}
+
 function stripFromText(text: string): Stripped {
   const sources: string[] = []
-  const body = text.replace(localImage, (match: string, ...groups: (string | undefined)[]) => {
+  const body = text.replace(localImage, (match: string, alt?: string, ...groups: (string | undefined)[]) => {
     const source = groups.slice(0, 4).find((group) => group !== undefined) ?? ''
     if (isRemoteSource(source.replace(/^</, ''))) return match
     sources.push(source)
-    return imageMarker(source)
+    return imageMarker(source, alt ?? htmlImageAlt(match))
   })
   return { body, images: sources.length, inline: sources.filter(isDataSource) }
 }

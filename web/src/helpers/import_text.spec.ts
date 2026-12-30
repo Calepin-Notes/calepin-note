@@ -9,8 +9,10 @@ import {
   isDataSource,
   isRemoteSource,
   leadingHeading,
+  markdownAlt,
   markdownListItem,
   oneLine,
+  readImageMarker,
   restoreImageMarkers,
   splitKeywords,
   stripLocalImages,
@@ -65,6 +67,34 @@ test('keeps a marker from closing its own comment', () => {
   expect(imageMarker('a-->b.png')).toBe('<!-- image: a- b.png -->')
 })
 
+test('keeps the alt text in the marker, whatever it holds', () => {
+  const alt = `A "big" <cat> & a dog -- at \`home\` --> &quot;`
+
+  const marker = imageMarker('a.png', alt)
+
+  expect(marker).toMatch(/^<!-- image: a\.png alt="[^"<>`]*" -->$/)
+  expect(marker.slice(4, -3)).not.toContain('--')
+  expect(readImageMarker(marker.slice('<!-- image: '.length, -' -->'.length))).toEqual({ name: 'a.png', alt })
+})
+
+test('reads the markers of earlier imports, which have no alt text', () => {
+  expect(readImageMarker('Pie.assets/my photo.png')).toEqual({ name: 'Pie.assets/my photo.png', alt: '' })
+})
+
+test('writes the alt text of an HTML image so that it stays one in Markdown', () => {
+  expect(markdownAlt(' A [big]\n cat | `dog` ')).toBe("A (big) cat \\| 'dog'")
+})
+
+test('reads the alt text of an HTML image written in Markdown, whatever its quotes', () => {
+  const alts = ['<img src=a.png alt=cat>', "<img alt='a cat' src=a.png>", '<img data-alt="no" src="a.png">']
+
+  expect(alts.map((tag) => stripLocalImages(tag).body)).toEqual([
+    '<!-- image: a.png alt="cat" -->',
+    '<!-- image: a.png alt="a cat" -->',
+    '<!-- image: a.png -->',
+  ])
+})
+
 test('replaces local images by markers and counts them', () => {
   const markdown = [
     'Before ![photo](images/a.png "A title") after',
@@ -74,9 +104,9 @@ test('replaces local images by markers and counts them', () => {
 
   expect(stripLocalImages(markdown)).toEqual({
     body: [
-      'Before <!-- image: images/a.png --> after',
+      'Before <!-- image: images/a.png alt="photo" --> after',
       '<!-- image: my file.jpg -->',
-      '<!-- image: inline -->',
+      '<!-- image: inline alt="x" -->',
     ].join('\n'),
     images: 3,
     inline: ['data:image/png;base64,AAAA'],
@@ -95,7 +125,9 @@ test('leaves fenced code blocks untouched', () => {
   const stripped = stripLocalImages(markdown)
 
   expect(stripped.images).toBe(1)
-  expect(stripped.body).toBe('Text\n\n```md\n![sample](local.png)\n```\n\n<!-- image: local.png -->\n')
+  expect(stripped.body).toBe(
+    'Text\n\n```md\n![sample](local.png)\n```\n\n<!-- image: local.png alt="real" -->\n'
+  )
 })
 
 test('keeps a trailing # that belongs to the title', () => {
@@ -125,7 +157,7 @@ test('leaves an unclosed fenced block and tilde fences untouched', () => {
 
   expect(stripLocalImages(unclosed)).toEqual({ body: unclosed, images: 0, inline: [] })
   expect(stripLocalImages(tildes)).toEqual({
-    body: '~~~\n![a](a.png)\n```\n![b](b.png)\n~~~\n<!-- image: c.png -->',
+    body: '~~~\n![a](a.png)\n```\n![b](b.png)\n~~~\n<!-- image: c.png alt="c" -->',
     images: 1,
     inline: [],
   })
@@ -136,7 +168,7 @@ test('leaves a shorter fence shown inside a longer one untouched', () => {
 
   expect(stripLocalImages(markdown)).toEqual({ body: markdown, images: 0, inline: [] })
   expect(stripLocalImages(`${markdown}![real](e.png)`)).toEqual({
-    body: `${markdown}<!-- image: e.png -->`,
+    body: `${markdown}<!-- image: e.png alt="real" -->`,
     images: 1,
     inline: [],
   })
@@ -150,7 +182,7 @@ test('a fence with an info string does not close a block', () => {
 
 test('closes a fenced block written with Windows line endings', () => {
   expect(stripLocalImages('```\r\n![a](a.png)\r\n```\r\n![b](b.png)\r\n').body).toBe(
-    '```\r\n![a](a.png)\r\n```\r\n<!-- image: b.png -->\r\n'
+    '```\r\n![a](a.png)\r\n```\r\n<!-- image: b.png alt="b" -->\r\n'
   )
 })
 
@@ -158,7 +190,7 @@ test('leaves images written in inline code untouched', () => {
   const markdown = 'Write `<img src="a.png">` or `![a](a.png)`, then ![b](b.png)'
 
   expect(stripLocalImages(markdown)).toEqual({
-    body: 'Write `<img src="a.png">` or `![a](a.png)`, then <!-- image: b.png -->',
+    body: 'Write `<img src="a.png">` or `![a](a.png)`, then <!-- image: b.png alt="b" -->',
     images: 1,
     inline: [],
   })

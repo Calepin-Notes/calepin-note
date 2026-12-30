@@ -8,7 +8,9 @@ import {
   maxChecksumRetries,
   maxMissingNoteAttempts,
   stopsUploadPass,
+  waitingNoteDelay,
 } from '@/helpers/attachment_upload'
+import { isPendingCreation } from '@/helpers/sync_batch'
 import { requestedWait } from '@/helpers/sync_errors'
 import { backoffDelay } from '@/helpers/sync_timing'
 import { withExclusiveLock, type LockManagerLike } from '@/sync/lock'
@@ -23,13 +25,28 @@ export interface AttachmentUploaderOptions {
   kickDelayMs?: number
 }
 
+/** Notes of these files the server has never received, and that the sync still has to send. */
+async function unsentNotes(db: LocalDatabase, files: readonly LocalAttachment[]): Promise<Set<string>> {
+  const ids = [...new Set(files.map((file) => file.note_id))]
+  if (ids.length === 0) return new Set()
+  const summaries = await db.note_summaries.bulkGet(ids)
+  const created = summaries.flatMap((note) => (isPendingCreation(note) && note ? [note.id] : []))
+  const queued = await db.outbox
+    .where('[entity+id]')
+    .anyOf(created.map((id) => ['notes', id]))
+    .toArray()
+  return new Set(queued.map((entry) => entry.id))
+}
+
 /**
  * Sends the files kept in Dexie to the server, outside the sync mutation
  * queue (docs/sync-protocol.md, pièces jointes): every `pending` attachment
  * is `PUT` whole, then the queued deletions are `DELETE`d. A cut connection
  * stops the run, and so does a 429, whose `Retry-After` nothing but the user
  * cuts short; a server error or a missing note only puts that file on its own
- * exponential backoff (the others go on); the whole file is sent again.
+ * exponential backoff (the others go on); the whole file is sent again. A file
+ * whose note is still in the sync queue is not sent at all, however long that
+ * takes (a large import): the server would refuse it.
  * The queue is read from Dexie, so it survives a reload. One run at a time
  * across tabs (Web Locks).
  */
@@ -40,6 +57,8 @@ export class AttachmentUploader {
   private timer: ReturnType<typeof setTimeout> | null = null
   private running: Promise<void> | null = null
   private rerun = false
+  /** Passes in a row that left files behind because their note was still to be sent. */
+  private waits = 0
   private halted = false
   private stopped = true
   /** Failed attempts per file, and the files waiting out their own backoff. */
@@ -131,6 +150,8 @@ export class AttachmentUploader {
       // Another tab holds the lock: it sends what we wrote; look again later.
       if (!outcome.acquired) return this.schedule(backoffDelay(1))
       this.failures = 0
+      // A pass already planned (a new file) is sooner: it looks at the waiting ones too.
+      if (this.waits > 0 && !this.timer) this.schedule(waitingNoteDelay(this.waits))
     } catch (error) {
       this.handleFailure(error)
     }
@@ -151,8 +172,11 @@ export class AttachmentUploader {
   private async pass(): Promise<void> {
     await this.sendDeletions()
     const pending = await this.options.db.attachments.where('upload_state').equals('pending').toArray()
+    const unsent = await unsentNotes(this.options.db, pending)
+    this.waits = unsent.size > 0 ? this.waits + 1 : 0
     for (const attachment of pending) {
       if (this.stopped) return
+      if (unsent.has(attachment.note_id)) continue
       if (this.cooling.has(attachment.id)) continue
       await this.upload(attachment)
     }
