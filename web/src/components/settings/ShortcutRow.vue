@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { CommandInfo } from '@/commands/types'
 import { commandLabel } from '@/helpers/command_label'
+import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseKbd from '@/components/base/BaseKbd.vue'
 import ShortcutRecorder from './ShortcutRecorder.vue'
@@ -15,18 +16,34 @@ interface Props {
   command: CommandInfo & { customized: boolean }
   /** Why a binding cannot be saved (forbidden key, conflict), or `null`. */
   problemOf: (binding: string) => string | null
+  /** Why the default shortcut cannot be restored (conflict), or `null`. */
+  resetProblem: string | null
 }
 
 const props = defineProps<Props>()
 const emit = defineEmits<{ save: [binding: string]; disable: []; reset: [] }>()
 const { t } = useI18n()
 const recording = ref(false)
+/** A restore was refused: its reason shows for as long as it holds. */
+const resetRefused = ref(false)
 const label = computed(() => commandLabel(props.command, t))
 
 function save(binding: string): void {
   recording.value = false
   emit('save', binding)
 }
+
+function reset(): void {
+  resetRefused.value = props.resetProblem !== null
+  if (!resetRefused.value) emit('reset')
+}
+
+watch(
+  () => [props.resetProblem, props.command.customized],
+  ([problem, customized]) => {
+    if (problem === null || !customized) resetRefused.value = false
+  }
+)
 </script>
 
 <template>
@@ -67,9 +84,10 @@ function save(binding: string): void {
         v-if="props.command.customized"
         variant="secondary"
         :aria-label="t('shortcuts.resetFor', { command: label })"
-        @click="emit('reset')"
+        @click="reset"
         >{{ t('shortcuts.reset') }}</BaseButton
       >
     </div>
+    <BaseAlert v-if="resetRefused && !recording" tone="error">{{ props.resetProblem }}</BaseAlert>
   </li>
 </template>

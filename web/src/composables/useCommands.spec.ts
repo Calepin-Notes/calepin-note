@@ -68,3 +68,12 @@ test("takes from CodeMirror's commands the keys the editor's and the app's alway
   expect(bindingsOf('codemirror.selectParent')).toEqual(['mod+i'])
   expect(bindingsOf('codemirror.selectAllOccurrences')).toEqual([])
 })
+
+test('keeps the declared defaults of a command, whatever takes them', () => {
+  const { result } = withSetup(useCommands)
+  useShortcutsStore().setBindings('format.bold', ['mod+z'])
+
+  expect(result.defaultsOf('codemirror.undo')).toEqual(['mod+z'])
+  expect(result.defaultsOf('format.bold')).toEqual(['mod+b'])
+  expect(result.defaultsOf('unknown')).toEqual([])
+})

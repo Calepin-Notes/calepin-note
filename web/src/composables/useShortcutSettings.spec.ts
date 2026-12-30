@@ -107,3 +107,32 @@ test('accepts the key a command already has', () => {
 
   expect(result.problemMessage(commandOf(result, 'history.back'), 'mod+[')).toBeNull()
 })
+
+test('names the command that took the default key of a changed one, until it leaves it', () => {
+  const { result } = withSetup(useShortcutSettings)
+  result.save('format.italic', 'mod+alt+y')
+  expect(result.resetProblem(commandOf(result, 'format.italic'))).toBeNull()
+
+  result.save('format.bold', 'mod+i x')
+  expect(result.resetProblem(commandOf(result, 'format.italic'))).toBe(
+    'The default shortcut is already used by “Bold” (Editor). Change or disable that one first.'
+  )
+
+  result.disable('format.bold')
+  expect(result.resetProblem(commandOf(result, 'format.italic'))).toBeNull()
+})
+
+test('names the command that took the default key of a built-in one', () => {
+  const { result } = withSetup(useShortcutSettings)
+  result.save('codemirror.undo', 'mod+alt+z')
+  result.save('format.bold', 'mod+z')
+
+  expect(result.resetProblem(commandOf(result, 'codemirror.undo'))).toContain('already used by “Bold”')
+})
+
+test("restores a built-in command whose key is another command's by default", () => {
+  const { result } = withSetup(useShortcutSettings)
+  result.save('codemirror.selectParent', 'mod+alt+y')
+
+  expect(result.resetProblem(commandOf(result, 'codemirror.selectParent'))).toBeNull()
+})

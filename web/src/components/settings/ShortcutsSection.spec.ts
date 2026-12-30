@@ -77,3 +77,16 @@ test('disables and restores a shortcut, and restores everything', async () => {
     ?.trigger('click')
   expect(useShortcutsStore().overrides).toEqual({})
 })
+
+test('refuses to restore a key given to another command since, and names it', async () => {
+  useShortcutsStore().setBindings('format.italic', ['mod+alt+y'])
+  useShortcutsStore().setBindings('format.bold', ['mod+i x'])
+  const wrapper = mountWithStores(ShortcutsSection)
+  const restore = row(wrapper, 'format.italic')
+    .findAll('button')
+    .find((button) => button.text() === 'Restore')
+  await restore?.trigger('click')
+
+  expect(row(wrapper, 'format.italic').get('[role="alert"]').text()).toContain('already used by “Bold”')
+  expect(useShortcutsStore().overrides).toHaveProperty(['format.italic'])
+})

@@ -64,6 +64,20 @@ export function bindingsClash(a: string, b: string): boolean {
   return longer === shorter || longer.startsWith(`${shorter} `)
 }
 
+/**
+ * The bindings without the sequences whose first keys are a binding of
+ * their own (`mod+i x` next to `mod+i`): the shorter one wins, as in
+ * `resolveSequence`. CodeMirror refuses a keymap holding both, and no key
+ * of the editor would work.
+ */
+export function withoutShadowedSequences<T extends { binding: string }>(entries: readonly T[]): T[] {
+  const bindings = new Set(entries.map((entry) => entry.binding))
+  return entries.filter(({ binding }) => {
+    const chords = binding.split(' ')
+    return !chords.some((_, index) => index > 0 && bindings.has(chords.slice(0, index).join(' ')))
+  })
+}
+
 export interface ShortcutConflict {
   commandId: string
   binding: string

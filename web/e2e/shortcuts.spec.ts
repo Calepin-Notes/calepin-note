@@ -129,3 +129,62 @@ test('a built-in key of the editor is changed, and stays so after a reload', asy
   await page.keyboard.press('ControlOrMeta+Alt+z')
   await expect(content).not.toContainText('kept')
 })
+
+/** Records a shortcut, one key after the other, for a command of the list. */
+async function changeShortcut(page: Page, id: string, ...keys: string[]): Promise<void> {
+  await row(page, id)
+    .getByRole('button', { name: /^Change the shortcut/ })
+    .click()
+  for (const key of keys) await row(page, id).getByLabel('New shortcut').press(key)
+  await row(page, id).getByRole('button', { name: 'Save' }).click()
+  await expect(row(page, id)).toContainText('Custom')
+}
+
+/** Writes in a new note, selects it all, and presses a key on it. */
+async function pressOnNewNote(page: Page, key: string) {
+  await page.getByRole('button', { name: 'New note', exact: true }).click()
+  const content = page.getByTestId('note-panel').getByRole('textbox', { name: 'Content' })
+  await content.click()
+  await page.keyboard.type('word')
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.press(key)
+  return content
+}
+
+test('a default shortcut whose key was given to another command is not restored', async ({ page }) => {
+  await openShortcutSettings(page)
+  await changeShortcut(page, 'format.bold', 'ControlOrMeta+Alt+y')
+  await changeShortcut(page, 'format.italic', 'ControlOrMeta+b', 'x')
+
+  const restore = row(page, 'format.bold').getByRole('button', { name: /^Restore the default/ })
+  await restore.click()
+  await expect(row(page, 'format.bold').getByRole('alert')).toContainText('already used by “Italic”')
+  await expect(row(page, 'format.bold')).toContainText('Custom')
+
+  await row(page, 'format.italic')
+    .getByRole('button', { name: /^Restore the default/ })
+    .click()
+  await expect(row(page, 'format.bold').getByRole('alert')).toBeHidden()
+  await restore.click()
+  await expect(row(page, 'format.bold')).not.toContainText('Custom')
+
+  await page.getByRole('link', { name: 'Back to notes' }).click()
+  await page.reload()
+  await expect(await pressOnNewNote(page, 'ControlOrMeta+b')).toHaveText('**word**')
+})
+
+test('shortcuts saved with a key that also starts a sequence leave the editor working', async ({ page }) => {
+  await openShortcutSettings(page)
+  await changeShortcut(page, 'format.bold', 'ControlOrMeta+Alt+y')
+  await changeShortcut(page, 'format.italic', 'ControlOrMeta+b', 'x')
+  // What restoring the default left on the device before it was refused.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((name) => name.startsWith('shortcuts.overrides'))
+    if (!key) throw new Error('No saved shortcuts')
+    localStorage.setItem(key, JSON.stringify({ 'format.italic': ['mod+b x'] }))
+  })
+
+  await page.goto('/')
+  await page.reload()
+  await expect(await pressOnNewNote(page, 'ControlOrMeta+b')).toHaveText('**word**')
+})

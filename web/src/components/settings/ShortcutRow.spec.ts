@@ -14,10 +14,11 @@ const bold: CommandInfo & { customized: boolean } = {
 
 function mountRow(
   command: Partial<typeof bold> = {},
-  problemOf: (binding: string) => string | null = () => null
+  problemOf: (binding: string) => string | null = () => null,
+  resetProblem: string | null = null
 ) {
   return mount(ShortcutRow, {
-    props: { command: { ...bold, ...command }, problemOf },
+    props: { command: { ...bold, ...command }, problemOf, resetProblem },
     global: { plugins: [testI18n()] },
     attachTo: document.body,
   })
@@ -45,6 +46,21 @@ test('says when there is no shortcut and offers no Disable then', () => {
 test('marks a custom shortcut and offers to restore it', async () => {
   const wrapper = mountRow({ customized: true })
   expect(wrapper.text()).toContain('Custom')
+  await button(wrapper, 'Restore')?.trigger('click')
+  expect(wrapper.emitted('reset')).toHaveLength(1)
+  wrapper.unmount()
+})
+
+test('explains why the default cannot be restored, until it can', async () => {
+  const wrapper = mountRow({ customized: true }, undefined, 'Taken by Italic')
+  expect(wrapper.text()).not.toContain('Taken by Italic')
+
+  await button(wrapper, 'Restore')?.trigger('click')
+  expect(wrapper.get('[role="alert"]').text()).toContain('Taken by Italic')
+  expect(wrapper.emitted('reset')).toBeUndefined()
+
+  await wrapper.setProps({ resetProblem: null })
+  expect(wrapper.find('[role="alert"]').exists()).toBe(false)
   await button(wrapper, 'Restore')?.trigger('click')
   expect(wrapper.emitted('reset')).toHaveLength(1)
   wrapper.unmount()
