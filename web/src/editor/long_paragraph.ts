@@ -23,14 +23,16 @@ const maxLength = 16_000
 const cutInterval = 32
 /** Characters of a line that decide whether it is a cut. */
 const hashedLength = 64
-/** Lines before a cut searched for emphasis, code or a link that goes on after it. */
+/** From `maxLength` on, only these lines before a cut are searched for what goes on after it… */
 const spanLines = 3
+/** …and from this length on none is: a part never grows without limit. */
+const anyLineLength = 2 * maxLength
 
-/** What could open another block than a paragraph at the start of a line, or be part of a table. */
+/** What could open another block than a paragraph at the start of a line. */
 const otherBlockStart =
-  /^(?:[#>=<]|~~~|```|[-+*](?:\s|$)|(?:[-*_]\s*){3,}$|-+\s*$|\d{1,9}[.)]|\[[^\]]*(?:\]:|$))/
-const linkDefinition = /^\[[^\]]*\]:/
-const tableStart = /^.*\n[ \t]*[|:-][ \t|:-]*(?:\n|$)/
+  /^(?:#{1,6}(?:\s|$)|=+\s*$|[><]|~~~|```|[-+*](?:\s|$)|(?:[-*_]\s*){3,}$|-+\s*$|\d{1,9}[.)](?:\s|$)|\[(?:\\.|[^\]\\])*(?:\]:|$))/
+const linkDefinition = /^\[(?:\\.|[^\]\\])*\]:/
+const tableDelimiters = /^[ \t>]*[|:-][ \t|:-]*$/
 const blankLine = /\n[ \t>]*\n/
 
 /** Whether a line's own text picks it as a cut (FNV-1a hash). */
@@ -53,16 +55,45 @@ function continuesSameBlocks(cx: BlockContext, line: Line): boolean {
   return line.markers.length === quotes && onlyQuotes.every((name) => name === 'Blockquote')
 }
 
-/** Emphasis, code or a link opened in the lines above ends in this line or the next one. */
+/**
+ * Emphasis, code or a link opened in the lines above ends in this line or
+ * the next one. Read from the start of the part, as backticks and stars
+ * pair from there; past `maxLength`, where every line may be tried, only
+ * from the last lines.
+ */
 function splitsInline(cx: BlockContext, text: string, content: string): boolean {
-  let start = content.length
+  if (content.length >= anyLineLength) return false
+  const whole = content.length < maxLength
+  let start = whole ? -1 : content.length
   for (let count = 0; count < spanLines && start > 0; count += 1) start = content.lastIndexOf('\n', start - 1)
   const above = content.slice(start + 1)
-  // The line break itself belongs to a hard break, which ends the line: it may be cut after.
   const lineStart = above.length + 1
-  return cx.parser
-    .parseInline(`${above}\n${text}\n${cx.peekLine()}`, 0)
-    .some((element) => element.from < lineStart && element.to > lineStart)
+  return (
+    cx.parser
+      .parseInline(`${above}\n${text}\n${cx.peekLine()}`, 0)
+      // A hard break ends right at the line's start: kept too, unless the part gets too long.
+      .some(({ from, to }) => from < lineStart && (whole ? to >= lineStart : to > lineStart))
+  )
+}
+
+interface LeafStart {
+  /** A table or a link definition, never cut. */
+  other: boolean
+  /** A pipe in the first line: the parser then sees no table start further down. */
+  pipe: boolean
+}
+
+/** Read once per block: its text grows with each line. */
+const leafStarts = new WeakMap<LeafBlock, LeafStart>()
+
+function leafStart(leaf: LeafBlock): LeafStart {
+  const known = leafStarts.get(leaf)
+  if (known) return known
+  const [first = '', second = ''] = leaf.content.split('\n', 2)
+  const pipe = first.includes('|')
+  const start = { other: (pipe && tableDelimiters.test(second)) || linkDefinition.test(leaf.content), pipe }
+  leafStarts.set(leaf, start)
+  return start
 }
 
 function cutsBefore(cx: BlockContext, line: Line, leaf: LeafBlock): boolean {
@@ -71,8 +102,12 @@ function cutsBefore(cx: BlockContext, line: Line, leaf: LeafBlock): boolean {
   // Cheapest checks first: this runs for every line of a long paragraph.
   const text = line.text.slice(line.pos)
   if (length < maxLength && !isCutLine(text)) return false
-  if (text.includes('|') || otherBlockStart.test(text) || !continuesSameBlocks(cx, line)) return false
-  if (tableStart.test(leaf.content) || linkDefinition.test(leaf.content)) return false
+  if (otherBlockStart.test(text) || !continuesSameBlocks(cx, line)) return false
+  const { other, pipe } = leafStart(leaf)
+  const hasPipe = text.includes('|')
+  // The next part finds the tables this one would, and does not start one itself.
+  if (other || (length < maxLength && hasPipe !== pipe)) return false
+  if (hasPipe && tableDelimiters.test(cx.peekLine())) return false
   return !splitsInline(cx, text, leaf.content)
 }
 

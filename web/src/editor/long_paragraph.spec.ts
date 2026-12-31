@@ -106,6 +106,50 @@ test('never cuts inside emphasis, code or a link that spans two or three lines',
 })
 
 test.each([
+  [
+    'code over two lines, close together',
+    (i: number) => `See ${i} \`code\nover ${i}\` two lines\nplain ${i}`,
+  ],
+  ['hard breaks', (i: number) => (i % 2 ? `Verse ${i}\\` : `Verse ${i} goes on`)],
+  ['pipes', (i: number) => `2026-01-01 | INFO ${i} | see [x](https://example.com)`],
+  ['hashtags and decimal numbers', (i: number) => (i % 2 ? `#tag${i} text` : `2.${i} litres of *water*`)],
+])('keeps the inline nodes of a cut paragraph with %s', (_name, lineOf) => {
+  const doc = Array.from({ length: 1500 }, (_, index) => lineOf(index)).join('\n')
+
+  const tree = parse(doc)
+
+  expect(countOf(tree, 'Paragraph')).toBeGreaterThan(5)
+  expect(inlineNodes(tree)).toEqual(inlineNodes(parse(doc, uncut)))
+})
+
+test.each([
+  ['the same line again and again', 'the same words'],
+  ['emphasis over every line break', 'end* of one and *start'],
+  ['a hard break on every line', 'the same verse\\'],
+])('cuts a paragraph made of %s, with parts of bounded length', (_name, line) => {
+  const doc = Array.from({ length: 10_000 }, () => line).join('\n')
+  const lengths: number[] = []
+
+  parse(doc).iterate({
+    enter: ({ name, from, to }) => void (name === 'Paragraph' && lengths.push(to - from)),
+  })
+
+  expect(Math.max(...lengths)).toBeLessThan(33_000)
+})
+
+test('starts no table and no link definition the uncut paragraph does not have', () => {
+  const definitions = Array.from({ length: 1000 }, (_, index) => `[a\\]${index}]: https://example.com`)
+  const texts = [
+    ['Notes | draft', ...plainLines(300), '| a | b |', '| - | - |', '| 1 | 2 |'],
+    ['Intro', ...definitions],
+  ]
+  for (const lines of texts) {
+    const doc = lines.join('\n')
+    expect(inlineNodes(parse(doc))).toEqual(inlineNodes(parse(doc, uncut)))
+  }
+})
+
+test.each([
   ['a paragraph of ordinary length', plainLines(30).join('\n')],
   [
     'a long table',
@@ -169,6 +213,7 @@ test('gives the same tree after any edit as a parse from scratch', () => {
     mixedLines(300)
       .map((line) => `> ${line}`)
       .join('\n'),
+    Array.from({ length: 300 }, (_, i) => `a | ${i} \`code\nover\` *b\nc* ${i} | d`).join('\n'),
     `# Title\n${mixedLines(200).join('\n')}\n\n- item\n- item\n\n${plainLines(200).join('\n')}`,
   ]
   for (const text of texts) {
