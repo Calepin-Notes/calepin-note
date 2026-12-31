@@ -36,10 +36,11 @@ interface TemplatedFields extends Omit<CreateAgentNoteInput, 'template'> {
 type NoteChanges = Partial<Pick<Note, 'title' | 'body' | 'status' | 'notebookId' | 'trashedAt'>>
 
 /**
- * Notes as the MCP tools read and write them (SPEC §10). Every method runs
- * inside `EntityWriteService.transaction()`; every write goes through the
- * sync write path (revision, `sync_seq`, history authored by the token)
- * and sets `agent_unread`.
+ * Notes as the MCP tools read and write them (SPEC §10). Writes run inside
+ * `EntityWriteService.transaction()`, reads in the transaction `ToolRunner`
+ * gives them, outside the sync lock for a reading tool. Every write goes
+ * through the sync write path (revision, `sync_seq`, history authored by
+ * the token) and sets `agent_unread`.
  */
 @inject()
 export default class AgentNoteService {

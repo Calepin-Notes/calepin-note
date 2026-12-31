@@ -18,7 +18,8 @@ import { signUp } from './session'
  *   `maxOpenNoteMs`;
  * - note of 10,000 lines: from a keystroke to the next frame after it,
  *   `maxAverageKeyMs` on average and `maxKeyMs` at worst, typing in bursts
- *   so that draft saves run in between.
+ *   so that draft saves run in between; the same budget whether the note has
+ *   sections or is one single paragraph (issue #52: seconds per key before).
  */
 const listSize = 5000
 const maxRenderedRows = 60
@@ -132,9 +133,7 @@ test('a list of 5,000 notes renders a few rows, scrolls fluidly, opens the last 
 
 /**
  * A long note shaped like a real one: sections with a heading, a short
- * paragraph and a list, ten lines each. (One single 10,000-line paragraph
- * would be parsed again as a whole by the Markdown highlighter at every
- * keystroke: a block is its unit of incremental parsing.)
+ * paragraph and a list, ten lines each.
  */
 function longBody(lineCount: number): string {
   const section = (index: number) => [
@@ -152,6 +151,14 @@ function longBody(lineCount: number): string {
   return Array.from({ length: lineCount / 10 }, (_, index) => section(index))
     .flat()
     .join('\n')
+}
+
+/** One paragraph: no blank line, inline Markdown on each line (`src/editor/long_paragraph.ts`). */
+function singleParagraph(lineCount: number): string {
+  return Array.from(
+    { length: lineCount },
+    (_, index) => `Line ${index + 1} of it, with *emphasis*, \`code\` and a [link](https://example.com).`
+  ).join('\n')
 }
 
 /** Records, for each keystroke, the time from the key event to the frame after it. */
@@ -174,18 +181,18 @@ function keyLatencies(page: Page): Promise<number[]> {
   return page.evaluate(() => (window as unknown as { e2eKeyLatencies: number[] }).e2eKeyLatencies)
 }
 
-test('typing in a note of 10,000 lines stays fluid and the text is kept after a reload', async ({ page }) => {
-  await signUp(page, 'perf-editor')
+/** Opens a note of this text in a new account, types at its start and holds the keys to the budget. */
+async function typeInLongNote(page: Page, account: string, body: string): Promise<void> {
+  await signUp(page, account)
   await waitForSynced(page)
-  await seedNotes(page, 'Long', [
-    { title: 'Long note', body: longBody(longNoteLines), updatedAt: new Date().toISOString() },
-  ])
+  await seedNotes(page, 'Long', [{ title: 'Long note', body, updatedAt: new Date().toISOString() }])
   await page.reload()
   await waitForSynced(page)
 
+  const firstLine = body.slice(0, body.indexOf('\n'))
   await noteList(page).getByRole('button', { name: 'Long note' }).click()
   const content = panel(page).getByRole('textbox', { name: 'Content' })
-  await expect(content).toContainText('Section 1')
+  await expect(content).toContainText(firstLine)
   await content.click()
   await page.keyboard.press('ControlOrMeta+Home')
   await probeKeyLatency(page)
@@ -211,6 +218,24 @@ test('typing in a note of 10,000 lines stays fluid and the text is kept after a 
   await page.reload()
   await noteList(page).getByRole('button', { name: 'Long note' }).click()
   await expect(panel(page).getByRole('textbox', { name: 'Content' })).toContainText(
-    'Fluid typing check ## Section 1'
+    `Fluid typing check ${firstLine}`
   )
+}
+
+test('typing in a note of 10,000 lines stays fluid and the text is kept after a reload', async ({ page }) => {
+  await typeInLongNote(page, 'perf-editor', longBody(longNoteLines))
+})
+
+test('typing in one paragraph of 10,000 lines stays fluid too, with its Markdown highlighted', async ({
+  page,
+}) => {
+  await typeInLongNote(page, 'perf-paragraph', singleParagraph(longNoteLines))
+
+  // At the end too, far after the last blank line: there is none.
+  const content = panel(page).getByRole('textbox', { name: 'Content' })
+  await content.click()
+  await page.keyboard.press('ControlOrMeta+End')
+  const lastLine = content.locator('.cm-line').last()
+  await expect(lastLine).toContainText(`Line ${longNoteLines} of it`)
+  await expect(lastLine.getByText('emphasis', { exact: true })).toHaveCSS('font-style', 'italic')
 })

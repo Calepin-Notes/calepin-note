@@ -1,5 +1,6 @@
 import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
+import db from '@adonisjs/lucid/services/db'
 import type { CallToolResult } from '@modelcontextprotocol/server'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { AgentAction } from '@calepin/shared'
@@ -34,7 +35,11 @@ export interface ToolImage {
 export interface ToolCallSpec {
   tool: string
   action: AgentAction
-  /** Whether the call writes: the apps are then told to pull at once. */
+  /**
+   * Whether the call may write: it then runs under the user's sync lock, and
+   * the apps are told to pull at once. The work of a call that does not
+   * write runs outside the lock and must only read.
+   */
   writes: boolean
 }
 
@@ -49,12 +54,17 @@ function jsonResult(data: unknown, isError = false, images: ToolImage[] = []): C
   }
 }
 
+/** The work of a tool, given the transaction it runs in. */
+type ToolWork = (trx: TransactionClientContract) => Promise<ToolOutcome>
+
 /**
- * Runs every MCP tool call the same way (SPEC §10): one transaction under
- * the user's sync lock, the activity row in it, the SSE signals after the
- * commit. A domain error becomes a tool error the agent can read and
- * recover from; anything else is logged (never with note content) and
- * reported without details.
+ * Runs every MCP tool call the same way (SPEC §10): the work, its activity
+ * row, then the SSE signals after the commit. A writing tool runs in one
+ * transaction under the user's sync lock, activity row included; a reading
+ * tool takes that lock only to record its activity, so that a slow search
+ * never holds back the user's sync pushes (issue #47). A domain error
+ * becomes a tool error the agent can read and recover from; anything else
+ * is logged (never with note content) and reported without details.
  */
 @inject()
 export default class ToolRunner {
@@ -64,27 +74,64 @@ export default class ToolRunner {
     private realtime: RealtimeService
   ) {}
 
-  async run(
-    caller: AgentCaller,
-    spec: ToolCallSpec,
-    work: (trx: TransactionClientContract) => Promise<ToolOutcome>
-  ): Promise<CallToolResult> {
+  async run(caller: AgentCaller, spec: ToolCallSpec, work: ToolWork): Promise<CallToolResult> {
     try {
-      const outcome = await this.writer.transaction(caller.user.id, async (trx) => {
-        await this.activity.holdToken(trx, caller)
-        const result = await work(trx)
-        await this.activity.record(trx, caller, {
-          tool: spec.tool,
-          action: recordedAction(spec.action, result.wrote),
-          noteId: result.noteId,
-        })
-        return result
-      })
+      const outcome = spec.writes
+        ? await this.write(caller, spec, work)
+        : await this.read(caller, spec, work)
       this.signal(caller, spec, outcome)
       return jsonResult(outcome.data, false, outcome.images)
     } catch (error) {
       return this.failure(caller, spec, error)
     }
+  }
+
+  /** The work and its activity row, committed together under the sync lock. */
+  private write(caller: AgentCaller, spec: ToolCallSpec, work: ToolWork): Promise<ToolOutcome> {
+    return this.writer.transaction(caller.user.id, async (trx) => {
+      await this.activity.holdToken(trx, caller)
+      const outcome = await work(trx)
+      await this.record(trx, { caller, spec, outcome })
+      return outcome
+    })
+  }
+
+  /**
+   * The work outside the sync lock, then its activity row in a short locked
+   * transaction. The work's queries share one REPEATABLE READ snapshot: a
+   * push committed between two of them is not half seen. The token is
+   * checked again when recording: revoked in the meantime, the agent gets
+   * an error, not the data.
+   */
+  private async read(
+    caller: AgentCaller,
+    spec: ToolCallSpec,
+    work: ToolWork
+  ): Promise<ToolOutcome> {
+    const outcome = await db.transaction(
+      async (trx) => {
+        await this.activity.checkToken(trx, caller)
+        return work(trx)
+      },
+      { isolationLevel: 'repeatable read' }
+    )
+    await this.writer.transaction(caller.user.id, async (trx) => {
+      await this.activity.holdToken(trx, caller)
+      await this.record(trx, { caller, spec, outcome })
+    })
+    return outcome
+  }
+
+  private async record(
+    trx: TransactionClientContract,
+    call: { caller: AgentCaller; spec: ToolCallSpec; outcome: ToolOutcome }
+  ): Promise<void> {
+    const { caller, spec, outcome } = call
+    await this.activity.record(trx, caller, {
+      tool: spec.tool,
+      action: recordedAction(spec.action, outcome.wrote),
+      noteId: outcome.noteId,
+    })
   }
 
   private signal(caller: AgentCaller, spec: ToolCallSpec, outcome: ToolOutcome): void {

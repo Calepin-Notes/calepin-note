@@ -5,6 +5,7 @@ import ace from '@adonisjs/core/services/ace'
 import db from '@adonisjs/lucid/services/db'
 import testUtils from '@adonisjs/core/services/test_utils'
 import { agentActivityRetentionDays } from '@calepin/shared'
+import type User from '#models/user'
 import AgentsPurgeActivity from '#commands/agents_purge_activity'
 import AgentActivityService from '#services/agent_activity_service'
 import EntityWriteService from '#services/entity_write_service'
@@ -99,6 +100,27 @@ test.group('AgentActivityService', (group) => {
       .catch((caught: unknown) => caught)
 
     assert.instanceOf(error, AgentTokenRevokedError)
+  })
+
+  test('checks a live token and refuses a foreign or revoked one', async ({ assert }) => {
+    const [alice, bob] = await UserFactory.createMany(2)
+    const { id: tokenId } = await createAgentToken(alice!, { name: 'agent' })
+    const service = await app.container.make(AgentActivityService)
+    const check = (user: User) =>
+      db
+        .transaction((trx) =>
+          service.checkToken(trx, { user, tokenId, tokenName: 'agent', canWrite: false })
+        )
+        .catch((caught: unknown) => caught)
+
+    const live = await check(alice!)
+    const foreign = await check(bob!)
+    await db.from('auth_access_tokens').where('id', tokenId).delete()
+    const revoked = await check(alice!)
+
+    assert.isUndefined(live)
+    assert.instanceOf(foreign, AgentTokenRevokedError)
+    assert.instanceOf(revoked, AgentTokenRevokedError)
   })
 
   test('announces a call on the user channel', async ({ assert }) => {

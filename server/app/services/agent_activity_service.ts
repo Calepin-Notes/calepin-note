@@ -28,16 +28,27 @@ export default class AgentActivityService {
    * on the caller's user: a token is only ever read for its owner.
    */
   async holdToken(trx: TransactionClientContract, caller: AgentCaller): Promise<void> {
-    const token = await trx
+    const token = await this.callerToken(trx, caller).forShare().first()
+    if (!token) throw new AgentTokenRevokedError()
+  }
+
+  /**
+   * Refuses a token revoked since the request was authenticated, without
+   * holding it: a revocation does not wait for a long read. No row lock on
+   * purpose: under REPEATABLE READ it would fail each time a parallel call
+   * of the same token updates `last_used_at`.
+   */
+  async checkToken(trx: TransactionClientContract, caller: AgentCaller): Promise<void> {
+    const token = await this.callerToken(trx, caller).first()
+    if (!token) throw new AgentTokenRevokedError()
+  }
+
+  private callerToken(trx: TransactionClientContract, caller: AgentCaller) {
+    return trx
       .from('auth_access_tokens')
       .select('id')
       .where('id', caller.tokenId)
       .where('tokenable_id', caller.user.id)
-      .forShare()
-      .first()
-    if (!token) {
-      throw new AgentTokenRevokedError()
-    }
   }
 
   /**
