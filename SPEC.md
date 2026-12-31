@@ -9,7 +9,7 @@
 
 Tu es le développeur principal de **Calepin Notes**, une application de prise de notes Markdown inspirée d'une application de référence. Je l'utiliserai d'abord pour moi, puis je la commercialiserai : elle est donc multi-utilisateur dès le départ, chaque compte ayant ses données strictement cloisonnées.
 
-« Calepin Notes » est un nom de travail, pas encore validé juridiquement. Le code est hébergé dans l'organisation GitHub `calepin-notes`, dépôt `calepin-notes` (privé). Le nom, le slogan et les couleurs de marque doivent être définis à un seul endroit (`shared/brand.ts`) et jamais écrits en dur ailleurs, y compris dans le manifeste PWA, les e-mails et le nom du serveur MCP.
+« Calepin Notes » est un nom de travail, pas encore validé juridiquement. Le code est hébergé dans l'organisation GitHub `calepin-notes`, dépôt `calepin-note` (public pour lecture seulement : tous droits réservés, voir `LICENSE`). Le nom, le slogan et les couleurs de marque doivent être définis à un seul endroit (`shared/brand.ts`) et jamais écrits en dur ailleurs, y compris dans le manifeste PWA, les e-mails et le nom du serveur MCP.
 
 Elle doit :
 

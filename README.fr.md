@@ -163,9 +163,9 @@ Depuis **Réglages › Compte**, section « Supprimer le compte », avec le mot 
 - **Délai de grâce** : 30 jours. Une connexion avec le bon mot de passe (et le bon code) n'ouvre pas de session mais propose « Annuler la suppression ».
 - **Purge** : `node ace accounts:purge-deleted` efface les comptes supprimés depuis plus de 30 jours, avec toutes leurs lignes (cascade) et leurs pièces jointes sur le disque. En production, le worker la lance chaque nuit (job `PurgeDeletedAccounts`, 3 h 45, heure de Paris) ; la commande reste disponible et peut être relancée sans risque.
 
-## Installer sur un serveur
+## Serveur de production
 
-Guide complet pour un VPS avec Docker, HTTPS, e-mails et sauvegardes : [`docs/deploy.fr.md`](docs/deploy.fr.md) (English: [`docs/deploy.md`](docs/deploy.md)). Publier une version (image, déploiement, installateurs) en un tag : [`docs/release.fr.md`](docs/release.fr.md).
+Guide du serveur du service officiel (VPS avec Docker, HTTPS, e-mails et sauvegardes), réservé à son exploitant : installer l'application sur un autre serveur n'est pas autorisé (voir [Licence](#licence)) : [`docs/deploy.fr.md`](docs/deploy.fr.md) (English: [`docs/deploy.md`](docs/deploy.md)). Publier une version (image, déploiement, installateurs) en un tag : [`docs/release.fr.md`](docs/release.fr.md).
 
 ## Sauvegardes
 
@@ -174,7 +174,7 @@ En production, le worker sauvegarde chaque nuit, à 2 h 30 (heure de Paris) et a
 - **Hors du serveur** : avec `BACKUP_RCLONE_REMOTE` et un remote rclone défini par des variables `RCLONE_CONFIG_<NOM>_*`, chaque sauvegarde est aussi copiée hors du serveur, par exemple dans un bucket S3 chiffré par un remote `crypt` (exemple dans `docker/.env.prod.example`). Les sauvegardes retirées par la rotation y sont supprimées par leur nom ; la copie distante n'est jamais un miroir.
 - **À la main** : dans le worker, seul service qui monte le volume `backups` (lancée dans `app`, la sauvegarde serait perdue au prochain redémarrage) : `docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod exec worker node ace backup:run` (avant une mise à jour), et de même `backup:list`.
 - **Restauration** : elle remplace toute la base et toutes les pièces jointes. Rien n'est effacé tant que les deux archives n'ont pas été lues en entier ; la base est ensuite remplacée en une seule transaction, schéma compris : après le retour à une sauvegarde antérieure à une mise à jour, les migrations de la version installée s'appliquent de nouveau au redémarrage. Ajouter `--from-remote` pour une sauvegarde qui n'existe plus que hors du serveur.
-- **Données personnelles** : un compte purgé reste dans les sauvegardes jusqu'à leur rotation, soit au plus environ 5 semaines, y compris hors du serveur. À mentionner dans la politique de confidentialité de l'instance.
+- **Données personnelles** : un compte purgé reste dans les sauvegardes jusqu'à leur rotation, soit au plus environ 5 semaines, y compris hors du serveur. La politique de confidentialité du service le mentionne.
 
 ```bash
 docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod stop app worker
@@ -189,3 +189,7 @@ Voir `server/.env.example`. Notables : `APP_URL` (liens des e-mails), `REGISTRAT
 ## Limites connues
 
 - iOS peut purger le stockage d'une PWA non utilisée pendant plusieurs semaines ; seules des modifications non encore synchronisées seraient alors perdues. L'état du stockage persistant est affiché dans **Réglages › Notes**, section « Stockage et hors ligne », d'où l'on peut aussi exporter toutes ses notes par précaution.
+
+## Licence
+
+Tous droits réservés : voir [`LICENSE`](LICENSE) (en anglais). Le code est public pour être lu, pas pour être réutilisé, et l'auto-hébergement n'est pas autorisé. Seuls les fichiers de [`examples/plugins/`](examples/plugins/) peuvent être copiés, pour écrire des plugins pour l'application.

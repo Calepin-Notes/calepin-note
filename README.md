@@ -163,9 +163,9 @@ From **Settings › Account**, section "Delete account", with the password (and 
 - **Grace period**: 30 days. Signing in with the right password (and the right code) does not open a session but offers "Cancel deletion".
 - **Purge**: `node ace accounts:purge-deleted` erases the accounts deleted more than 30 days ago, with all their rows (cascade) and their attachments on disk. In production, the worker runs it every night (`PurgeDeletedAccounts` job, 3:45, Paris time); the command remains available and is safe to run again.
 
-## Installing on a server
+## Production server
 
-Full guide for a VPS with Docker, HTTPS, e-mails and backups: [`docs/deploy.md`](docs/deploy.md) (French: [`docs/deploy.fr.md`](docs/deploy.fr.md)). Releasing a version (image, deployment, installers) with one tag: [`docs/release.md`](docs/release.md).
+Guide of the official service's server (VPS with Docker, HTTPS, e-mails and backups), for its operator only: installing the app on another server is not allowed (see [License](#license)): [`docs/deploy.md`](docs/deploy.md) (French: [`docs/deploy.fr.md`](docs/deploy.fr.md)). Releasing a version (image, deployment, installers) with one tag: [`docs/release.md`](docs/release.md).
 
 ## Backups
 
@@ -174,7 +174,7 @@ In production, every night at 2:30 (Paris time), before the purges, the worker b
 - **Off the server**: with `BACKUP_RCLONE_REMOTE` and an rclone remote defined by `RCLONE_CONFIG_<NAME>_*` variables, each backup is also copied off the server, for example to an S3 bucket encrypted by a `crypt` remote (example in `docker/.env.prod.example`). Backups removed by the rotation are deleted there by name; the remote copy is never a mirror.
 - **By hand**: in the worker, the only service that mounts the `backups` volume (run in `app`, the backup would be lost at the next restart): `docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod exec worker node ace backup:run` (before an update), and likewise `backup:list`.
 - **Restoring**: it replaces the whole database and all the attachments. Nothing is erased until both archives have been read in full; the database is then replaced in a single transaction, schema included: after going back to a backup older than an update, the migrations of the installed version are applied again at restart. Add `--from-remote` for a backup that only exists off the server.
-- **Personal data**: a purged account stays in the backups until they rotate, about 5 weeks at most, off the server included. Mention it in the privacy policy of your instance.
+- **Personal data**: a purged account stays in the backups until they rotate, about 5 weeks at most, off the server included. The privacy policy of the service mentions it.
 
 ```bash
 docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod stop app worker
@@ -189,3 +189,7 @@ See `server/.env.example`. Notable ones: `APP_URL` (links in e-mails), `REGISTRA
 ## Known limits
 
 - iOS may purge the storage of a PWA left unused for several weeks; only changes not synced yet would then be lost. The state of persistent storage is shown in **Settings › Notes**, section "Storage and offline", where you can also export all your notes to be safe.
+
+## License
+
+All rights reserved: see [`LICENSE`](LICENSE). The code is public to be read, not to be reused, and self-hosting is not allowed. Only the files of [`examples/plugins/`](examples/plugins/) may be copied, to write plugins for the app.
