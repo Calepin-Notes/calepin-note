@@ -407,7 +407,7 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 14. **Application de bureau** : emballage Tauri, raccourcis globaux, barre système, fenêtre séparée, glisser-déposer vers un terminal, serveur HTTP local, mode présentation.
 15. **Plugins** : API, chargement des plugins locaux, `init.js` et `styles.css`, documentation et deux plugins d'exemple.
 16. **Déploiement** : Dockerfile de production, Caddy (HTTPS automatique), sauvegarde quotidienne de PostgreSQL avec rotation, README d'installation sur un VPS, compilation et signature des installateurs de bureau.
-17. **Application native de téléphone** : prototype iOS dans le simulateur puis sur un iPhone, stockage et secrets, partage, widget, notifications locales, puis Android (8.10 ter). Plan : `docs/mobile-app-plan.md`.
+18. **Application native de téléphone** : prototype iOS dans le simulateur puis sur un iPhone, stockage et secrets, partage, widget, notifications locales, puis Android (8.10 ter). Plan : `docs/mobile-app-plan.md`.
 
 Chaque phase couvre tous les points de la section 8 qui la concernent. À la fin de chaque phase, donne la liste des points de la section 8 couverts et restants. Le produit n'est considéré comme livré qu'une fois toute la section 8 couverte, hors 8.10 bis.
 

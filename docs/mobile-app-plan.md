@@ -1,4 +1,4 @@
-# Plan: native phone app (phase 17, SPEC §8.10 ter, issue #97)
+# Plan: native phone app (phase 18, SPEC §8.10 ter, issue #97)
 
 Personal use first: iOS at least, Android after it. No App Store, no TestFlight, no paid Apple account. Nothing here is implemented yet.
 
@@ -61,8 +61,26 @@ One issue, one branch and one pull request each; approval between slices.
 - **The owner's Mac**: `tauri ios dev` in the simulator, then on the iPhone, following a written checklist per slice.
 - **macOS CI**: none for now, its minutes are billed.
 
+## Notifications: proposal, not approved yet
+
+Local notifications are scheduled by the app while it is open. They can announce what the device already knows, never what happens on the server while the app is closed.
+
+| Notification | Needs | Suggested order |
+| --- | --- | --- |
+| Changes not sent yet, some hours after leaving the app | Nothing new: the outbox | 1 |
+| The app must be reinstalled tomorrow (7-day signature) | The expiry date of the provisioning profile, read natively | 1 |
+| Reminder on a note, at a date and time | A synced reminder on the note, so a change of data model, sync, web and MCP | 2 |
+| Recurring reminder (daily note, weekly review) | A setting on the device | 3 |
+
+Out of reach without push: a note changed by an AI agent, a sync conflict made on another device, a sign-in from a new device. A reminder set on another device is only scheduled on the phone once the app has been opened there.
+
+Every notification is off until the user turns it on, and shows no note text on the lock screen unless they choose so.
+
+## Decisions
+
+- 2026-12-31: reinstalling every 7 days is acceptable for now.
+
 ## Open questions
 
-1. What should a notification announce? The app has no reminders or due dates today, so this would be a new feature: a reminder set on a note, a sync that has been failing for a while, or something else.
-2. Is reinstalling every 7 days acceptable? If not, the paid account is the way out, even without the App Store.
-3. iPhone model and iOS version, to set the minimum version.
+1. Which notifications of the table are kept?
+2. iPhone model and iOS version, to set the minimum version.
