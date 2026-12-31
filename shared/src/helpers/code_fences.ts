@@ -83,7 +83,8 @@ function enterItems(line: Rest, items: number[]): Rest {
   if (separator.test(line.text)) return line
   let rest = line
   for (;;) {
-    const marker = rest.column - contentColumn(items) < codeIndent ? listMarker.exec(rest.text) : null
+    const marker =
+      rest.column - contentColumn(items) < codeIndent ? listMarker.exec(rest.text) : null
     if (!marker) return rest
     const end = rest.column + marker[0].length
     const content = skipIndent(rest.text.slice(marker[0].length), end)

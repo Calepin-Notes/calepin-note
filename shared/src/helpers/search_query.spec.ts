@@ -13,7 +13,10 @@ function term(text: string, overrides: Partial<SearchTerm> = {}): SearchTerm {
 }
 
 test('parses plain words, the last one still being typed', () => {
-  expect(parseSearchQuery('weekly meet').terms).toEqual([term('weekly'), term('meet', { partial: true })])
+  expect(parseSearchQuery('weekly meet').terms).toEqual([
+    term('weekly'),
+    term('meet', { partial: true }),
+  ])
 })
 
 test('a trailing space completes the last word', () => {
@@ -28,7 +31,9 @@ test('reads a quoted phrase as one term', () => {
 })
 
 test('an unclosed quote runs to the end and stays partial', () => {
-  expect(parseSearchQuery('"weekly mee').terms).toEqual([term('weekly mee', { phrase: true, partial: true })])
+  expect(parseSearchQuery('"weekly mee').terms).toEqual([
+    term('weekly mee', { phrase: true, partial: true }),
+  ])
 })
 
 test('excludes words and phrases with a minus', () => {
@@ -56,7 +61,9 @@ test('reads book:, tag: and status: as filters, quoted values included', () => {
 })
 
 test('qualifiers are case-insensitive', () => {
-  expect(parseSearchQuery('TAG:Home').filters).toEqual([{ kind: 'tag', value: 'Home', negated: false }])
+  expect(parseSearchQuery('TAG:Home').filters).toEqual([
+    { kind: 'tag', value: 'Home', negated: false },
+  ])
 })
 
 test('keeps an unknown qualifier as text', () => {

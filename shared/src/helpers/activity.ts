@@ -103,7 +103,11 @@ export function activityStreaks(
   const runEndingAt = (day: DayKey): number => {
     let length = 0
     // Sequential walk with an early exit: no array method expresses it.
-    for (let cursor = day; cursor >= range.from && isActive(cursor); cursor = shiftDay(cursor, -1)) {
+    for (
+      let cursor = day;
+      cursor >= range.from && isActive(cursor);
+      cursor = shiftDay(cursor, -1)
+    ) {
       length += 1
     }
     return length

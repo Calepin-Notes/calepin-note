@@ -21,6 +21,8 @@ export function relativeLuminance(hex: string): number {
 
 /** Contrast ratio of two `#RRGGBB` colors, from 1 to 21, whatever their order. */
 export function contrastRatio(first: string, second: string): number {
-  const [lighter, darker] = [relativeLuminance(first), relativeLuminance(second)].sort((a, b) => b - a)
+  const [lighter, darker] = [relativeLuminance(first), relativeLuminance(second)].sort(
+    (a, b) => b - a
+  )
   return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05)
 }

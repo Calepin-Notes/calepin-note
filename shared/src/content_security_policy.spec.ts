@@ -59,11 +59,9 @@ test('keeps scripts to the app itself and blocks framing and plugins', () => {
 })
 
 test('parses a comma-separated list of origins', () => {
-  expect(parseCspOrigins(' https://LLM.example.test , http://10.0.0.2:8080,http://[::1]:8000')).toEqual([
-    'https://llm.example.test',
-    'http://10.0.0.2:8080',
-    'http://[::1]:8000',
-  ])
+  expect(
+    parseCspOrigins(' https://LLM.example.test , http://10.0.0.2:8080,http://[::1]:8000')
+  ).toEqual(['https://llm.example.test', 'http://10.0.0.2:8080', 'http://[::1]:8000'])
   expect(parseCspOrigins(undefined)).toEqual([])
   expect(parseCspOrigins('  ')).toEqual([])
 })

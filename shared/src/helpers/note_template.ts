@@ -84,9 +84,9 @@ const flowItem = /"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^,]+/g
 const escapeSequence = /\\(?!\{\{)(u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8}|x[0-9A-Fa-f]{2}|.)/g
 
 const shortUnescapes: Record<string, string> = {
-  n: '\n',
-  t: '\t',
-  r: '\r',
+  'n': '\n',
+  't': '\t',
+  'r': '\r',
   '0': '\0',
 }
 
@@ -258,7 +258,9 @@ export function removeAgentBlocks(text: string): string {
   const ranges = agentBlocks(text).map((block) => removedRange(text, block))
   const keptStarts = [0, ...ranges.map(([, end]) => end)]
   const keptEnds = [...ranges.map(([start]) => start), text.length]
-  return keptStarts.map((from, index) => text.slice(from, Math.max(from, keptEnds[index] ?? from))).join('')
+  return keptStarts
+    .map((from, index) => text.slice(from, Math.max(from, keptEnds[index] ?? from)))
+    .join('')
 }
 
 /** Text of the `<!-- agent: … -->` blocks, for agents reading the template. */
@@ -325,7 +327,8 @@ function placeholderValue(
   const style = dateStylesByName.get(key)
   if (!style) return null
   const pattern = format?.trim() ?? ''
-  if (pattern !== '') return formatDatePattern(context.now, pattern, context.locale, context.timeZone)
+  if (pattern !== '')
+    return formatDatePattern(context.now, pattern, context.locale, context.timeZone)
   return formatDate(context.now.toISOString(), context.locale, style, context.timeZone)
 }
 
@@ -334,10 +337,13 @@ function placeholderValue(
  * ones; unknown placeholders are left as they are, backslash included.
  */
 export function fillPlaceholders(text: string, context: PlaceholderContext): string {
-  return text.replace(placeholder, (match, backslash: string, name: string, format: string | undefined) => {
-    if (backslash === '') return placeholderValue(name, format, context) ?? match
-    return isPlaceholder(name, format) ? match.slice(1) : match
-  })
+  return text.replace(
+    placeholder,
+    (match, backslash: string, name: string, format: string | undefined) => {
+      if (backslash === '') return placeholderValue(name, format, context) ?? match
+      return isPlaceholder(name, format) ? match.slice(1) : match
+    }
+  )
 }
 
 /**
