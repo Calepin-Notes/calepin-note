@@ -54,7 +54,10 @@
     },
     "format": {
       "bold": "Gras",
-      "italic": "Italique"
+      "italic": "Italique",
+      "bullet": "Liste à puces",
+      "ordered": "Liste numérotée",
+      "task": "Liste à cocher"
     },
     "lines": {
       "join": "Joindre les lignes",

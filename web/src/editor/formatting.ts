@@ -1,6 +1,14 @@
 import { EditorSelection, type ChangeSpec, type EditorState, type StateCommand } from '@codemirror/state'
 import { applyLineKind, type LineKind } from '@/helpers/line_prefix'
+import {
+  commonKind,
+  conversionEdits,
+  selectedItems,
+  type ItemLines,
+  type ListKind,
+} from '@/helpers/list_conversion'
 import type { AlertType } from '@/markdown/env'
+import { listAt, noteLists } from '@/markdown/lists'
 
 /**
  * Formatting commands of the editor (SPEC §8.2): shared by the keyboard
@@ -64,6 +72,46 @@ export function setLineKind(kind: LineKind): StateCommand {
   }
 }
 
+/** Items a list command works on: the whole list around a lone cursor, the selected lines otherwise. */
+function itemsToConvert(
+  state: EditorState,
+  body: string,
+  lines: string[]
+): { items: ItemLines[]; whole: boolean } {
+  const selected = selectedLineNumbers(state).map((number) => number - 1)
+  const [line = 0] = selected
+  const isCursor = state.selection.ranges.length === 1 && state.selection.main.empty
+  const list = isCursor ? listAt(body, line) : null
+  if (list) return { items: list.items, whole: true }
+  // An empty line is where a list starts being typed: it takes the marker.
+  if (isCursor) return { items: [{ start: line, end: line + 1 }], whole: false }
+  const items = noteLists(body).flatMap((found) => found.items)
+  return { items: selectedItems(lines, items, selected), whole: false }
+}
+
+/**
+ * Turns a list into another kind: all of it when the cursor is in it, only
+ * the selected lines when there is a selection. Already of that kind, they
+ * lose their markers (toggle).
+ */
+export function convertList(kind: ListKind): StateCommand {
+  return ({ state, dispatch }) => {
+    const body = state.doc.toString()
+    const lines = body.split('\n')
+    const { items, whole } = itemsToConvert(state, body, lines)
+    if (items.length === 0) return false
+    const target = commonKind(lines, items) === kind ? 'plain' : kind
+    const changes = state.changes(
+      conversionEdits(lines, items, target, { paragraphs: whole }).map((edit) => {
+        const start = state.doc.line(edit.line + 1).from
+        return { from: start + edit.from, to: start + edit.to, insert: edit.insert }
+      })
+    )
+    dispatch(state.update({ changes, selection: state.selection.map(changes, 1), userEvent: 'input.format' }))
+    return true
+  }
+}
+
 /** Wraps the selection in a link and puts the cursor where the URL goes. */
 export const insertLink: StateCommand = ({ state, dispatch }) => {
   const transaction = state.changeByRange((range) => {
@@ -86,7 +134,10 @@ export function insertAlert(type: AlertType): StateCommand {
       .sliceDoc(first.from, last.to)
       .split('\n')
       .map((line) => `> ${line}`.trimEnd())
-    const insert = [`> [!${type.toUpperCase()}]`, ...(body.length === 1 && body[0] === '>' ? ['> '] : body)].join('\n')
+    const insert = [
+      `> [!${type.toUpperCase()}]`,
+      ...(body.length === 1 && body[0] === '>' ? ['> '] : body),
+    ].join('\n')
     dispatch(
       state.update({
         changes: { from: first.from, to: last.to, insert },
