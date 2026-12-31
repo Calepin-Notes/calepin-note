@@ -3,7 +3,7 @@ import { siteLinks, sitePath } from './links'
 
 const brand = {
   appDomain: 'app.example.com',
-  repository: 'owner/repo',
+  downloadsRepository: 'owner/repo',
   desktopDownloads: { macos: 'App.dmg', macosIntel: 'App-Intel.dmg', windows: 'App.exe', appImage: 'App.AppImage', deb: 'App.deb' },
 } as const
 
@@ -21,6 +21,10 @@ test('downloads the installers of the latest release under their fixed names', (
     appImage: `${latest}/App.AppImage`,
     deb: `${latest}/App.deb`,
   })
+})
+
+test('lists the releases of the downloads repository', () => {
+  expect(siteLinks(brand, 'en').releases).toBe('https://github.com/owner/repo/releases')
 })
 
 test('links the legal pages served by the app', () => {

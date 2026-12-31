@@ -93,7 +93,7 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   `scripts/tauri_config.mjs`.
 - The app updates itself without a word (`src-tauri/src/updates.rs`, issue
   #116, `tauri-plugin-updater`). 30 s after the launch, then every 6 h, it
-  reads `latest.json` in the latest GitHub release and downloads a newer
+  reads `latest.json` in the latest release of `brand.downloadsRepository` and downloads a newer
   version to `updates/` in its cache directory. Quitting installs it; if the
   app was killed instead (computer turned off), the next launch installs it
   and starts the app again. Packages are signed, and the signature covers the

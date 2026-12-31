@@ -98,7 +98,7 @@ describe('brand', () => {
     expect(brand.desktopDownloads.windows).toMatch(/^[\w.-]+\.exe$/)
     expect(brand.desktopDownloads.appImage).toMatch(/^[\w.-]+\.AppImage$/)
     expect(brand.desktopDownloads.deb).toMatch(/^[\w.-]+\.deb$/)
-    expect(brand.repository).toMatch(/^[\w.-]+\/[\w.-]+$/)
+    expect(brand.downloadsRepository).toMatch(/^[\w.-]+\/[\w.-]+$/)
   })
 
   test('gives the oldest macOS of the desktop app as a version number', () => {
