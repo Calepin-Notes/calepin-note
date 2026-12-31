@@ -71,7 +71,7 @@ export function activityGrid(
   const sinceWeekStart = (dayOfWeek(options.today) - options.weekStart + 7) % 7
   const firstDay = shiftDay(options.today, -sinceWeekStart - (options.weeks - 1) * 7)
   return Array.from({ length: options.weeks }, (_, week) =>
-    Array.from({ length: 7 }, (_, weekday) => {
+    Array.from({ length: 7 }, (_day, weekday) => {
       const day = shiftDay(firstDay, week * 7 + weekday)
       return { day, count: counts.get(day) ?? 0, future: day > options.today }
     })

@@ -155,7 +155,7 @@ export function readYamlLines(lines: readonly string[]): Map<string, YamlValue> 
  * text. No closing delimiter: there is no front matter.
  */
 export function splitFrontMatter(source: string): { yaml: string[] | null; body: string } {
-  const text = source.replace(/^﻿/, '')
+  const text = source.replace(/^\uFEFF/, '')
   const lines = text.split('\n')
   if (lines[0]?.trimEnd() !== '---') return { yaml: null, body: text }
   const end = lines.findIndex((line, index) => index > 0 && /^(?:---|\.\.\.)\s*$/.test(line))

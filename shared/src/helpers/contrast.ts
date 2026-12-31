@@ -14,7 +14,7 @@ function linearChannel(value: number): number {
 export function relativeLuminance(hex: string): number {
   if (!hexColor.test(hex)) throw new Error(`Not a #RRGGBB color: ${hex}`)
   const [red, green, blue] = [1, 3, 5].map((start) =>
-    linearChannel(parseInt(hex.slice(start, start + 2), 16) / 255)
+    linearChannel(Number.parseInt(hex.slice(start, start + 2), 16) / 255)
   )
   return 0.2126 * (red ?? 0) + 0.7152 * (green ?? 0) + 0.0722 * (blue ?? 0)
 }

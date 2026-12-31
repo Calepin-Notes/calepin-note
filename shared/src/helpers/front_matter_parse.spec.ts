@@ -123,9 +123,9 @@ test('does not take two horizontal rules around prose for front matter', () => {
 })
 
 test('drops a pinned or status value named like an object method', () => {
-  const { fields } = parseFrontMatter('---\npinned: constructor\nstatus: toString\n---\nbody')
+  const parsed = parseFrontMatter('---\npinned: constructor\nstatus: toString\n---\nbody')
 
-  expect(fields).toEqual({})
+  expect(parsed.fields).toEqual({})
 })
 
 test('drops a trailing comment after a long run of spaces in linear time', () => {

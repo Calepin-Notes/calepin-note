@@ -52,10 +52,10 @@ test('formats a local calendar day as YYYY-MM-DD with padding', () => {
 })
 
 test('formats a moment in the requested time zone', () => {
-  const iso = '2026-12-08T23:30:00Z'
+  const lateEvening = '2026-12-08T23:30:00Z'
 
-  expect(formatDate(iso, 'en', 'date', 'UTC')).toBe('Dec 8, 2026')
-  expect(formatDate(iso, 'en', 'date', 'Asia/Tokyo')).toBe('Dec 9, 2026')
+  expect(formatDate(lateEvening, 'en', 'date', 'UTC')).toBe('Dec 8, 2026')
+  expect(formatDate(lateEvening, 'en', 'date', 'Asia/Tokyo')).toBe('Dec 9, 2026')
 })
 
 test('builds a formatter once per locale, style and time zone', () => {

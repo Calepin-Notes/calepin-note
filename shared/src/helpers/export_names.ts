@@ -15,6 +15,7 @@ export const untitledFileName = 'untitled'
 export const maxFileNameBytes = 120
 
 const forbiddenChars = /[/\\:*?"<>|]/g
+// eslint-disable-next-line no-control-regex -- control characters are what is removed
 const controlChars = /[\u0000-\u001F\u007F-\u009F\u2028\u2029]/g
 const reservedWindowsNames = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³])$/i
 

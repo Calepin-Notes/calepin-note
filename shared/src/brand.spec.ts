@@ -38,7 +38,7 @@ import { contrastRatio, relativeLuminance } from './helpers/contrast.js'
 /** `color-mix(in srgb, <color> <share>, <base>)`, as the browser computes it. */
 function mixHex(color: string, base: string, share: number): string {
   const channels = (hex: string) =>
-    [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16))
+    [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16))
   const mixed = channels(color).map((value, index) =>
     Math.round(value * share + (channels(base)[index] ?? 0) * (1 - share))
   )
@@ -49,7 +49,7 @@ function mixHex(color: string, base: string, share: number): string {
 function colorDistance(first: string, second: string): number {
   const oklab = (hex: string): number[] => {
     const [red = 0, green = 0, blue = 0] = [1, 3, 5]
-      .map((start) => parseInt(hex.slice(start, start + 2), 16) / 255)
+      .map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255)
       .map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4))
     const long = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue)
     const medium = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue)
@@ -67,7 +67,7 @@ function colorDistance(first: string, second: string): number {
 /** Hue of a `#RRGGBB` color, in degrees. */
 function hueOf(hex: string): number {
   const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((start) =>
-    parseInt(hex.slice(start, start + 2), 16)
+    Number.parseInt(hex.slice(start, start + 2), 16)
   )
   const max = Math.max(red, green, blue)
   const range = max - Math.min(red, green, blue)

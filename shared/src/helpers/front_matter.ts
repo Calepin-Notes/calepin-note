@@ -36,6 +36,7 @@ const shortEscapes: Record<string, string> = {
  * DEL, and the characters YAML 1.1 reads as line breaks (NEL, LS, PS) or
  * that are not printable (BOM, U+FFFE, U+FFFF).
  */
+// eslint-disable-next-line no-control-regex -- control characters are what is escaped
 const needsEscape = /[\\"\u0000-\u001F\u007F-\u009F\u2028\u2029\uFEFF\uFFFE\uFFFF]/g
 
 function escapeChar(char: string): string {

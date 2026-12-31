@@ -50,7 +50,7 @@ function unescapeDoubleQuoted(inner: string): string {
     escapeSequence,
     (_match, hex2?: string, hex4?: string, hex8?: string, char?: string) => {
       const hex = hex2 ?? hex4 ?? hex8
-      if (hex !== undefined) return codePointText(parseInt(hex, 16)) ?? _match
+      if (hex !== undefined) return codePointText(Number.parseInt(hex, 16)) ?? _match
       return shortUnescape(char ?? '')
     }
   )
@@ -178,7 +178,7 @@ function toFields(entries: readonly RawEntry[]): Partial<NoteFrontMatter> {
   })
 }
 
-const opening = /^﻿?---[ \t]*\r?\n/
+const opening = /^\uFEFF?---[ \t]*\r?\n/
 const closing = /^---[ \t]*$/
 
 /**
