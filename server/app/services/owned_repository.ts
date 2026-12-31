@@ -77,6 +77,14 @@ export default class OwnedRepository<M extends OwnedModelClass> {
     return row
   }
 
+  async createMany(rows: readonly Writable<M>[]): Promise<Row<M>[]> {
+    const owned = rows.map((data) => ({ ...stripOwner(data), userId: this.ownerId }))
+    return this.model.createMany(
+      owned as unknown as Attributes<M>[],
+      this.trx ? { client: this.trx } : undefined
+    )
+  }
+
   async update(id: string, data: Writable<M>): Promise<Row<M>> {
     const row = await this.findOrFail(id)
     row.merge(stripOwner(data, true) as Attributes<M>)

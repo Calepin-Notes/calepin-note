@@ -1,6 +1,7 @@
 import type { SyncEntity, SyncMutation, SyncedEntityBase } from '@calepin/shared'
 import type { OutboxEntry } from '@/db/database'
 import { buildMutation, entityKey } from './outbox'
+import { loggedTaskChecks, mergeTaskLogs } from './task_log'
 
 /**
  * Batch preparation of a push (docs/sync-protocol.md "File d'attente" and
@@ -134,7 +135,19 @@ export function planGroup(group: EntityGroup, record: SyncedEntityBase | null): 
   if (nothingToSend) return { ...emptyPlan(), drop: seqs }
   const first = group.entries[0] as OutboxEntry
   const payload = buildMutation(group.entity, record, first.mutation_id)
-  return { mutations: [payload], freeze: [{ ...first, payload }], drop: seqs.slice(1) }
+  const frozen = group.entity === 'notes' ? withTaskChecks(group, first, payload) : { ...first, payload }
+  return { mutations: [frozen.payload], freeze: [frozen], drop: seqs.slice(1) }
+}
+
+/** The frozen entry of a note, with the tasks checked by all its entries when they are known. */
+function withTaskChecks(
+  group: EntityGroup,
+  first: OutboxEntry,
+  payload: SyncMutation
+): OutboxEntry & { payload: SyncMutation } {
+  const log = mergeTaskLogs(group.entries)
+  if (!log || payload.op === 'delete') return { ...first, payload }
+  return { ...first, task_log: log, payload: { ...payload, task_checks: loggedTaskChecks(log) } }
 }
 
 /** Mutable state of one planning pass. */

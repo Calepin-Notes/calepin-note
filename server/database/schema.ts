@@ -157,6 +157,23 @@ export class NoteTagSchema extends BaseModel {
   declare userId: string
 }
 
+export class NoteTaskCheckSchema extends BaseModel {
+  static $columns = ['checkedAt', 'count', 'createdAt', 'id', 'noteId', 'userId'] as const
+  $columns = NoteTaskCheckSchema.$columns
+  @column.dateTime()
+  declare checkedAt: DateTime
+  @column()
+  declare count: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare noteId: string
+  @column()
+  declare userId: string
+}
+
 export class NotebookSchema extends BaseModel {
   static $columns = ['createdAt', 'deletedAt', 'icon', 'id', 'isDefault', 'name', 'parentId', 'position', 'revision', 'syncSeq', 'updatedAt', 'userId'] as const
   $columns = NotebookSchema.$columns

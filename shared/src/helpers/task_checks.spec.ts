@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { countNewlyCheckedTasks, markdownTasks } from './task_checks.js'
+import { countNewlyCheckedTasks, markdownTasks, taskChanges } from './task_checks.js'
 
 test('lists the tasks of a body with their line and state', () => {
   const body = '# Plan\n\n- [ ] write\n- [x] read\n1. [X] numbered\n> - [ ] quoted'
@@ -67,4 +67,40 @@ test('counts duplicates of the same text separately', () => {
 
 test('counts a check and ignores an uncheck in the same change', () => {
   expect(countNewlyCheckedTasks('- [x] a\n- [ ] b', '- [ ] a\n- [x] b')).toBe(1)
+})
+
+test('counts nothing when the text of a checked task is edited', () => {
+  expect(countNewlyCheckedTasks('- [x] buy milk\n- [ ] b', '- [x] buy oat milk\n- [ ] b')).toBe(0)
+})
+
+test('counts a task checked next to a checked one that is reworded', () => {
+  expect(countNewlyCheckedTasks('- [x] milk\n- [ ] b', '- [x] oat milk\n- [x] b')).toBe(1)
+})
+
+test('counts a task checked while another checked one is removed', () => {
+  expect(countNewlyCheckedTasks('- [x] a\n- [ ] b', '- [x] b')).toBe(1)
+})
+
+test('tells checked, added, unchecked and removed tasks apart', () => {
+  expect(taskChanges('- [ ] a\n- [x] b', '- [x] a\n- [ ] b\n- [x] c')).toEqual({
+    checked: ['a'],
+    added: ['c'],
+    unchecked: ['b'],
+    removed: [],
+  })
+  expect(taskChanges('- [x] a\n- [x] a', '- [x] a')).toEqual({
+    checked: [],
+    added: [],
+    unchecked: [],
+    removed: ['a'],
+  })
+})
+
+test('lists no change between two identical bodies', () => {
+  expect(taskChanges('- [x] a', '- [x] a')).toEqual({
+    checked: [],
+    added: [],
+    unchecked: [],
+    removed: [],
+  })
 })

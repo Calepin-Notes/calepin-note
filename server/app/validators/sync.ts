@@ -25,6 +25,8 @@ export const syncPushValidator = vine.create({
         id: vine.string().uuid(),
         base_revision: vine.number({ strict: true }).withoutDecimals().min(0).nullable(),
         data: vine.object({}).allowUnknownProperties(),
+        // Read by `parseLoggedTaskChecks`: a bad value never refuses the push.
+        task_checks: vine.any().optional(),
       })
     )
     .maxLength(maxPushMutations),

@@ -1,4 +1,4 @@
-import Dexie from 'dexie'
+import Dexie, { type PromiseExtended } from 'dexie'
 import type {
   AssistantPrompt,
   Note,
@@ -11,7 +11,8 @@ import type {
 } from '@calepin/shared'
 import { newId } from '@/helpers/clock'
 import type { NoteSummary } from '@/helpers/note_summary'
-import { outboxEntry } from '@/helpers/outbox'
+import { outboxEntry, type NewOutboxEntry } from '@/helpers/outbox'
+import { taskLog } from '@/helpers/task_log'
 import type { ConflictEntry, LocalDatabase } from './database'
 
 export interface EntityRecords {
@@ -89,17 +90,44 @@ export function queueWrites(db: LocalDatabase, writes: readonly EntityWrite[]): 
   // awaiting those inside a transaction let it commit before the caller's
   // next operation (PrematureCommitError).
   const groups = [...Map.groupBy(writes, (write) => write.entity)]
-  const stored = groups.reduce<Promise<unknown>>(
-    (previous, [entity, group]) =>
-      previous.then(() => db.table(entity).bulkPut(group.map((write) => write.record))),
-    Dexie.Promise.resolve()
-  )
-  return stored.then(() => queueOutbox(db, writes))
+  return storedBodies(db, writes).then((bodies) => {
+    const entries = outboxEntries(writes, bodies)
+    const stored = groups.reduce<Promise<unknown>>(
+      (previous, [entity, group]) =>
+        previous.then(() => db.table(entity).bulkPut(group.map((write) => write.record))),
+      Dexie.Promise.resolve()
+    )
+    return stored.then(() => queueOutbox(db, entries))
+  })
 }
 
-function queueOutbox(db: LocalDatabase, writes: readonly EntityWrite[]): Promise<void> {
-  if (writes.length === 0) return Dexie.Promise.resolve()
-  const entries = writes.map((write) => outboxEntry(write.entity, write.record.id, newId()))
+type NoteBodies = Map<string, string>
+
+/** Bodies of the written notes before the write, by note id. */
+function storedBodies(db: LocalDatabase, writes: readonly EntityWrite[]): PromiseExtended<NoteBodies> {
+  const ids = writes.flatMap((write) => (write.entity === 'notes' ? [write.record.id] : []))
+  if (ids.length === 0) return Dexie.Promise.resolve(new Map())
+  return db.notes
+    .bulkGet(ids)
+    .then((notes) => new Map(notes.flatMap((note) => (note ? [[note.id, note.body] as const] : []))))
+}
+
+/** One entry per write; those of notes tell which tasks the write checked, and when. */
+function outboxEntries(writes: readonly EntityWrite[], stored: NoteBodies): NewOutboxEntry[] {
+  // A note written twice in one call: its second write is compared with the first.
+  const bodies = new Map(stored)
+  return writes.map((write) => {
+    const entry = outboxEntry(write.entity, write.record.id, newId())
+    if (write.entity !== 'notes') return entry
+    const { id, body, updated_at } = write.record
+    const task_log = taskLog(bodies.get(id), body, updated_at)
+    bodies.set(id, body)
+    return { ...entry, task_log }
+  })
+}
+
+function queueOutbox(db: LocalDatabase, entries: readonly NewOutboxEntry[]): Promise<void> {
+  if (entries.length === 0) return Dexie.Promise.resolve()
   return db.outbox.bulkAdd(entries).then(() => undefined)
 }
 

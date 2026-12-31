@@ -56,6 +56,16 @@ test.group('Owner scope', (group) => {
   })
   group.each.setup(() => testUtils.db().withGlobalTransaction())
 
+  test('rows created together all belong to the owner, whatever they claim', async ({ assert }) => {
+    const [alice, bob] = await UserFactory.createMany(2)
+    const rows = ['one', 'two'].map((label) => ({ id: uuidv7(), label, userId: bob!.id }))
+
+    await new OwnedRepository(Probe, alice!.id).createMany(rows)
+
+    assert.lengthOf(await new OwnedRepository(Probe, alice!.id).query(), 2)
+    assert.lengthOf(await new OwnedRepository(Probe, bob!.id).query(), 0)
+  })
+
   test('the owner reads their own entity', async ({ assert }) => {
     const { alice, probe } = await twoUsersWithProbe()
 

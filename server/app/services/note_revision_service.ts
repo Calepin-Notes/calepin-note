@@ -68,6 +68,8 @@ export default class NoteRevisionService {
         attributes: { title: revision.title, body: revision.body, updatedAt: DateTime.now() },
         author: appRevisionAuthor,
         forceHistory: true,
+        // The tasks of the restored version were checked back then, not now.
+        taskChecks: [],
       })
     })
   }
