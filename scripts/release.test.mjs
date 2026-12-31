@@ -275,7 +275,7 @@ test('the release workflow keeps untrusted values out of its shell scripts', () 
 })
 
 test('the release workflow replaces the files of an existing release instead of failing', () => {
-  assert.match(workflowJobs().release, /gh release upload "\$TAG" installers\/\* --clobber/)
+  assert.match(workflowJobs().release, /gh release upload "\$TAG" installers\/\* --clobber --repo "\$1"/)
 })
 
 test('the release job also publishes each installer under the fixed name the site links', () => {
@@ -294,6 +294,34 @@ test('the release job also publishes each installer under the fixed name the sit
     assert.ok(release.includes(`${variable}: ${name}\n`), name)
     assert.ok(release.includes(`cp installers/${pattern} "installers/$${variable}"`), pattern)
   }
+})
+
+test('the release workflow publishes the installers in the downloads repository of the brand file', () => {
+  const [, repository] = read('shared/src/brand.ts').match(/downloadsRepository: '(.+?)'/)
+  const { verify, release } = workflowJobs()
+
+  assert.ok(read('.github/workflows/release.yml').includes(`\n  DOWNLOADS_REPO: ${repository}\n`), repository)
+  assert.match(release, /"https:\/\/github\.com\/\$DOWNLOADS_REPO\/releases\/download\/\$TAG"/)
+  // Checked before the deployment: the site links to it.
+  assert.match(verify, /DOWNLOADS_REPO_TOKEN/)
+  assert.match(verify, /"public true"/)
+  assert.match(verify, /-X POST "repos\/\$DOWNLOADS_REPO\/releases\/generate-notes"/)
+})
+
+test('the release job also publishes in this repository, after the downloads one, for the apps installed before it', () => {
+  const { release } = workflowJobs()
+  const downloads = release.indexOf('publish "$DOWNLOADS_REPO" public_notes.md')
+  const code = release.indexOf('publish "$GH_REPO" notes.md --verify-tag')
+
+  assert.ok(downloads > 0)
+  assert.ok(code > downloads)
+})
+
+test('the public notes hold no commit of this repository', () => {
+  const { release } = workflowJobs()
+
+  assert.match(release, /install_guide > public_notes\.md\n/)
+  assert.doesNotMatch(release, /release_notes\.mjs.*public_notes/)
 })
 
 test('the release workflow builds the installers of every system', () => {
