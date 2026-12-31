@@ -32,8 +32,10 @@ export function tokenAuthor(caller: AgentCaller): RevisionAuthor {
 
 /**
  * Notebooks, tags and templates as the MCP tools see them (SPEC §10).
- * Every method runs inside `EntityWriteService.transaction()` and reads
- * through the owner scope: another user's entity is reported as missing.
+ * Writes run inside `EntityWriteService.transaction()`, reads in the
+ * transaction `ToolRunner` gives them, outside the sync lock for a reading
+ * tool. All go through the owner scope: another user's entity is reported
+ * as missing.
  */
 @inject()
 export default class AgentLibraryService {
