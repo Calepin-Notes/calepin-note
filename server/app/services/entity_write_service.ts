@@ -1,17 +1,15 @@
+import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import {
-  appRevisionAuthor,
-  maxNoteRevisions,
-  type LoggedTaskChecks,
-  type RevisionAuthor,
-} from '@calepin/shared'
+import { appRevisionAuthor, type LoggedTaskChecks, type RevisionAuthor } from '@calepin/shared'
 import type { SyncedModel, SyncedRow } from '#types/sync'
 import Note from '#models/note'
 import NoteRevision from '#models/note_revision'
 import NoteTaskCheck from '#models/note_task_check'
+import User from '#models/user'
 import OwnedRepository from '#services/owned_repository'
+import PlanService from '#services/plan_service'
 import { hasContentChange } from '#helpers/sync_payload'
 import { datedTaskChecks } from '#helpers/task_checks'
 
@@ -48,10 +46,14 @@ interface RecordedChange {
  * The single write path of synced entities, shared by sync pushes, revision
  * restores and (phase 7) MCP tools (SPEC §6, §10): every accepted change
  * bumps `revision`, takes a new `sync_seq` and, for a note whose content
- * changes, adds a `note_revisions` row (latest 50 kept) and records the
+ * changes, adds a `note_revisions` row (the latest ones kept,
+ * as many as the plan allows) and records the
  * tasks the user checked (`note_task_checks`).
  */
+@inject()
 export default class EntityWriteService {
+  constructor(private plans: PlanService) {}
+
   /**
    * Runs `work` in a transaction holding the per-user advisory lock. The
    * writes of one user are thus committed one at a time, in `sync_seq`
@@ -170,8 +172,9 @@ export default class EntityWriteService {
       authorKind: author.kind,
       createdAt: DateTime.now(),
     })
-    // One statement: the subquery selects the ids beyond the latest
-    // `maxNoteRevisions`, nothing else.
+    const owner = await User.findOrFail(note.userId, { client: trx })
+    // One statement: the subquery selects the ids beyond the latest ones the
+    // plan keeps, nothing else.
     const stale = revisions
       .query()
       .clearSelect()
@@ -179,7 +182,7 @@ export default class EntityWriteService {
       .where('note_revisions.note_id', note.id)
       .orderBy('note_revisions.revision', 'desc')
       .orderBy('note_revisions.created_at', 'desc')
-      .offset(maxNoteRevisions)
+      .offset(this.plans.maxNoteRevisions(owner))
     await revisions.query().whereIn('note_revisions.id', stale).delete()
   }
 }

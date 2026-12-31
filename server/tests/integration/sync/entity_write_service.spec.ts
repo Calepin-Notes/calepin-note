@@ -124,6 +124,29 @@ test.group('EntityWriteService', (group) => {
     assert.equal(revisions.at(-1).title, 'newest')
   })
 
+  test('keeps more history rows on the paid plan', async ({ assert }) => {
+    const user = await UserFactory.apply('pro').create()
+    const note = await NoteFactory.merge({ userId: user.id, revision: maxNoteRevisions }).create()
+    await NoteRevisionFactory.merge(
+      Array.from({ length: maxNoteRevisions }, (_, index) => ({
+        userId: user.id,
+        noteId: note.id,
+        revision: index + 1,
+      }))
+    ).createMany(maxNoteRevisions)
+    const writer = await app.container.make(EntityWriteService)
+
+    await writer.transaction(user.id, (trx) =>
+      writer.update(new OwnedRepository(Note, user.id, trx), note, {
+        attributes: { title: 'newest' },
+        author: appRevisionAuthor,
+      })
+    )
+
+    const revisions = await db.from('note_revisions').where('note_id', note.id)
+    assert.lengthOf(revisions, maxNoteRevisions + 1)
+  })
+
   test('holds the per-user advisory lock inside the transaction', async ({ assert }) => {
     const user = await UserFactory.create()
     const writer = await app.container.make(EntityWriteService)

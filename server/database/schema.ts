@@ -434,7 +434,7 @@ export class UserTokenSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['assistantSettings', 'createdAt', 'deletedAt', 'email', 'emailVerifiedAt', 'id', 'lastSeenVersion', 'locale', 'mcpEnabled', 'onboardingCompletedAt', 'password', 'plan', 'planExpiresAt', 'recoveryCodes', 'storageUsedBytes', 'theme', 'themeStepSeenAt', 'timeZone', 'totpLastStep', 'totpSecret', 'updatedAt'] as const
+  static $columns = ['assistantSettings', 'createdAt', 'deletedAt', 'email', 'emailVerifiedAt', 'id', 'lastSeenVersion', 'locale', 'mcpEnabled', 'onboardingCompletedAt', 'password', 'plan', 'planExpiresAt', 'recoveryCodes', 'storageUsedBytes', 'theme', 'themeStepSeenAt', 'timeZone', 'totpLastStep', 'totpSecret', 'unlimitedAccessTokens', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column()
   declare assistantSettings: AssistantAccountSettings | null
@@ -476,6 +476,8 @@ export class UserSchema extends BaseModel {
   declare totpLastStep: number | null
   @column({ serializeAs: null })
   declare totpSecret: string | null
+  @column()
+  declare unlimitedAccessTokens: boolean
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }

@@ -9,7 +9,7 @@ import { isAnimatedGif, isGifHead, readImageSize, type ImageSize } from './image
 /**
  * Client-side preparation of an image before it becomes an attachment
  * (SPEC §8): at most `maxAttachmentDimension` px on the longest side, at
- * most `maxAttachmentBytes`, encoded as WebP, with no metadata (EXIF / GPS).
+ * most the size the plan allows, encoded as WebP, with no metadata (EXIF / GPS).
  * Pure logic over a codec, so
  * it is tested without a canvas; the browser codec lives in
  * `attachments/browser_codec.ts`.
@@ -111,7 +111,11 @@ function assertAcceptedEncoding(blob: Blob): void {
  * never decoded; the decoded size is checked too, for the formats whose
  * header is not read and for a file that lies.
  */
-export async function processImage(file: Blob, codec: ImageCodec): Promise<ProcessedImage> {
+export async function processImage(
+  file: Blob,
+  codec: ImageCodec,
+  maxBytes = maxAttachmentBytes
+): Promise<ProcessedImage> {
   assertImage(file)
   const declared = await readImageSize(file)
   if (declared) assertWithinPixelCap(declared)
@@ -119,7 +123,7 @@ export async function processImage(file: Blob, codec: ImageCodec): Promise<Proce
   const image = await decode(file, codec)
   try {
     assertWithinPixelCap(image)
-    return await fitAndEncode(file, image, codec, gif)
+    return await fitAndEncode(file, image, codec, { gif, maxBytes })
   } finally {
     image.close?.()
   }
@@ -129,11 +133,11 @@ async function fitAndEncode(
   file: Blob,
   image: DecodedImage,
   codec: ImageCodec,
-  gif: boolean
+  { gif, maxBytes }: { gif: boolean; maxBytes: number }
 ): Promise<ProcessedImage> {
   const fitted = fitWithin(image.width, image.height)
   const unchanged = fitted.width === image.width && fitted.height === image.height
-  if (gif && unchanged && file.size <= maxAttachmentBytes) {
+  if (gif && unchanged && file.size <= maxBytes) {
     // The stored type is the blob's: it must say GIF, whatever the file declared.
     const blob = file.type === 'image/gif' ? file : file.slice(0, file.size, 'image/gif')
     return { blob, width: image.width, height: image.height, reencoded: false }
@@ -145,7 +149,7 @@ async function fitAndEncode(
     for (const quality of qualitySteps) {
       const blob = await codec.encode(image, width, height, quality)
       assertAcceptedEncoding(blob)
-      if (blob.size <= maxAttachmentBytes) return { blob, width, height, reencoded: true }
+      if (blob.size <= maxBytes) return { blob, width, height, reencoded: true }
     }
     width = Math.max(1, Math.round(width * shrinkFactor))
     height = Math.max(1, Math.round(height * shrinkFactor))

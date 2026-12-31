@@ -1,4 +1,5 @@
 import { isAppVersion, isLocale, isThemeFamily, plans, type AuthUser } from '@calepin/shared'
+import { parseAttachmentLimits } from './attachment_limits'
 import { parseAccountAssistantSettings } from './assistant_settings'
 
 /**
@@ -27,8 +28,11 @@ function isAuthUser(value: unknown): value is AuthUser {
  */
 function withThemeFields(user: AuthUser): AuthUser {
   const raw = user as unknown as Record<string, unknown>
+  const { attachmentLimits: cachedLimits, ...profile } = user
+  const attachmentLimits = parseAttachmentLimits(cachedLimits)
   return {
-    ...user,
+    ...profile,
+    ...(attachmentLimits ? { attachmentLimits } : {}),
     theme: isThemeFamily(raw.theme) ? raw.theme : null,
     themeStepSeen: typeof raw.themeStepSeen === 'boolean' ? raw.themeStepSeen : true,
     verificationExempt: raw.verificationExempt === true,

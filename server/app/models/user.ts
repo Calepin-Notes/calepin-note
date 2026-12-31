@@ -33,6 +33,7 @@ export default class User extends compose(UserSchema, withAuthFinder(hash)) {
     // Same as the column defaults, but known to the model right after create.
     user.timeZone ??= defaultTimeZone
     user.mcpEnabled ??= true
+    user.unlimitedAccessTokens ??= true
   }
 
   @beforeSave()

@@ -158,3 +158,12 @@ test('keeps the cached assistant settings, none for a profile cached before they
   writeCachedUser(localStorage, { ...user, assistantSettings: invalid })
   expect(readCachedUser(localStorage)?.assistantSettings).toBeNull()
 })
+
+test('keeps the cached image limits of the plan, and drops unreadable ones', () => {
+  const attachmentLimits = { maxFileBytes: 10, storageQuotaBytes: 200 }
+  writeCachedUser(localStorage, { ...user, plan: 'pro', attachmentLimits })
+  expect(readCachedUser(localStorage)).toEqual({ ...user, plan: 'pro', attachmentLimits })
+
+  localStorage.setItem(CACHED_USER_KEY, JSON.stringify({ ...user, attachmentLimits: { maxFileBytes: 'x' } }))
+  expect(readCachedUser(localStorage)).toEqual(user)
+})

@@ -43,6 +43,8 @@ export interface LocalApiOperations {
   listTemplates(): unknown
   listAttachments(noteId: string): Promise<unknown>
   readAttachment(id: string): Promise<unknown>
+  /** Largest image the plan of the account accepts, in bytes. */
+  maxAttachmentBytes(): number
   /** Answers `{ created, attachment }`: false when the note already held this file. */
   addAttachment(noteId: string, input: AddAttachmentInput): Promise<{ created: boolean; attachment: unknown }>
 }
@@ -83,7 +85,7 @@ const runners: Record<LocalApiOperation, (call: Call) => unknown> = {
   addAttachment: async (call) => {
     const { created, attachment } = await call.operations.addAttachment(
       call.id,
-      addAttachmentInput(body(call))
+      addAttachmentInput(body(call), call.operations.maxAttachmentBytes())
     )
     // Sending the same file again stores nothing: 200, not 201.
     return new Answered(created ? 201 : 200, attachment)

@@ -273,7 +273,7 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   ```
 
   Attachments (issue #198) travel as base64 inside the JSON body, both ways,
-  like the MCP tools: files are small (1 MB, phase 9) and the native relay
+  like the MCP tools: files are small (1 MB, 10 MB on the Pro plan) and the native relay
   stays a UTF-8 pipe. The type is read from the bytes (PNG, JPEG, WebP,
   GIF; else 415); the image is stored like a pasted one (resized, metadata
   stripped, queued for upload), so the answer gives the stored name and

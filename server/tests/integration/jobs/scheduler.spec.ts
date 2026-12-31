@@ -13,6 +13,7 @@ const jobOfPurgeCommand: Record<string, string> = {
   'agents:purge-activity': 'PurgeAgentActivity',
   'accounts:purge-deleted': 'PurgeDeletedAccounts',
   'attachments:purge-unused': 'PurgeUnusedAttachments',
+  'revisions:purge-excess': 'PurgeExcessRevisions',
 }
 
 /** Names of the Ace commands of the app that purge data (`*:purge-*`). */
@@ -39,7 +40,7 @@ test.group('Scheduler (start/scheduler.ts)', (group) => {
     return () => QueueManager.restore()
   })
 
-  test('schedules the backup then the four purges every night, Paris time', ({ assert }) => {
+  test('schedules the backup then the five purges every night, Paris time', ({ assert }) => {
     const timing = schedules.map(({ id, name, cronExpression, timezone, status }) => ({
       id,
       name,
@@ -84,6 +85,13 @@ test.group('Scheduler (start/scheduler.ts)', (group) => {
         timezone: 'Europe/Paris',
         status: 'active',
       },
+      {
+        id: 'purge-excess-revisions',
+        name: 'PurgeExcessRevisions',
+        cronExpression: '15 4 * * *',
+        timezone: 'Europe/Paris',
+        status: 'active',
+      },
     ])
   })
 
@@ -94,6 +102,7 @@ test.group('Scheduler (start/scheduler.ts)', (group) => {
     assert.deepEqual(payloadOf('purge-agent-activity'), { days: agentActivityRetentionDays })
     assert.deepEqual(payloadOf('purge-deleted-accounts'), {})
     assert.deepEqual(payloadOf('purge-unused-attachments'), { days: unusedAttachmentRetentionDays })
+    assert.deepEqual(payloadOf('purge-excess-revisions'), {})
     assert.deepEqual(payloadOf('backup'), {})
   })
 

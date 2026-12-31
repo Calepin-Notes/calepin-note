@@ -1,26 +1,18 @@
 import * as z from 'zod/v4'
 import type { McpServer } from '@modelcontextprotocol/server'
-import {
-  base64Length,
-  isBase64,
-  maxAttachmentBytes,
-  maxAttachmentFilenameLength,
-} from '@calepin/shared'
+import { base64Length, isBase64, maxAttachmentFilenameLength } from '@calepin/shared'
 import { attachmentView } from '#helpers/agent_views'
 import { entityId, name } from '#mcp/schemas'
 import { unusedAttachmentRetentionDays } from '#constants/attachments'
 import type { ToolContext } from '#mcp/read_tools'
 
-/** Exact base64 length (padding included) of a file of `maxAttachmentBytes`. */
-const maxEncodedLength = base64Length(maxAttachmentBytes)
-
-const fileData = z
-  .string()
-  .max(maxEncodedLength)
-  .refine(isBase64, 'must be standard base64 text, without a data: prefix or line breaks')
-  .describe(
-    `The image file, base64-encoded (png, jpeg, webp or gif, at most ${maxAttachmentBytes} bytes)`
-  )
+/** Base64 text of an image of at most `maxBytes` (padding included in its length). */
+const fileData = (maxBytes: number) =>
+  z
+    .string()
+    .max(base64Length(maxBytes))
+    .refine(isBase64, 'must be standard base64 text, without a data: prefix or line breaks')
+    .describe(`The image file, base64-encoded (png, jpeg, webp or gif, at most ${maxBytes} bytes)`)
 
 /** Attachment tools every token sees (SPEC §10). */
 export function registerAttachmentReadTools(server: McpServer, context: ToolContext): void {
@@ -69,7 +61,7 @@ export function registerAttachmentReadTools(server: McpServer, context: ToolCont
 
 /** Attachment tool of `read_write` tokens (SPEC §10). */
 export function registerAttachmentWriteTools(server: McpServer, context: ToolContext): void {
-  const { caller, runner, attachments } = context
+  const { caller, runner, attachments, maxAttachmentBytes } = context
 
   server.registerTool(
     'add_attachment',
@@ -79,7 +71,7 @@ export function registerAttachmentWriteTools(server: McpServer, context: ToolCon
       inputSchema: z.object({
         note_id: entityId('note'),
         filename: name(maxAttachmentFilenameLength),
-        data: fileData,
+        data: fileData(maxAttachmentBytes),
       }),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },

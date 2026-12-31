@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { attachmentMimeTypes, maxAttachmentBytes, maxAttachmentsBytesPerUser } from '@calepin/shared'
+import { attachmentMimeTypes } from '@calepin/shared'
 import type { LocalAttachment } from '@/db/database'
 import {
   attachmentFile,
@@ -52,11 +52,13 @@ test('answers 415 for a file that is not an accepted image', () => {
   })
 })
 
+const limits = { maxFileBytes: 10, storageQuotaBytes: 200 }
+
 test('turns each reason the attachments store gives into a status and a code', () => {
   const answers = (
     ['not_image', 'unsupported', 'unreadable', 'too_large', 'animated_too_large', 'quota', 'storage'] as const
   ).map((reason) => {
-    const error = attachmentRefusal(reason)
+    const error = attachmentRefusal(reason, limits)
     return [error.status, error.code]
   })
 
@@ -73,14 +75,10 @@ test('turns each reason the attachments store gives into a status and a code', (
 
 test('tells a script the limit it went past in every 413', () => {
   const details = (['too_large', 'animated_too_large', 'quota'] as const).map(
-    (reason) => attachmentRefusal(reason).details
+    (reason) => attachmentRefusal(reason, limits).details
   )
 
-  expect(details).toEqual([
-    { max_bytes: maxAttachmentBytes },
-    { max_bytes: maxAttachmentBytes, reason: 'animated_gif' },
-    { max_bytes: maxAttachmentsBytesPerUser },
-  ])
+  expect(details).toEqual([{ max_bytes: 10 }, { max_bytes: 10, reason: 'animated_gif' }, { max_bytes: 200 }])
 })
 
 function row(id: string, fields: Partial<LocalAttachment> = {}): LocalAttachment {

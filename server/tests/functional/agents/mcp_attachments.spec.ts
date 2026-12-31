@@ -6,6 +6,7 @@ import AttachmentStorage from '#services/attachment_storage'
 import EntityWriteService from '#services/entity_write_service'
 import AgentAttachmentService from '#services/agent_attachment_service'
 import type { AgentCaller } from '#types/agents'
+import type User from '#models/user'
 import db from '@adonisjs/lucid/services/db'
 import { attachmentErrorCodes, maxAttachmentBytes, noteErrorCodes } from '@calepin/shared'
 import { setupHttpGroup } from '#tests/utils/http'
@@ -19,8 +20,8 @@ import { planCatalogue } from '#constants/plans'
 
 const freeStorageQuota = planCatalogue.free.storageQuotaBytes
 
-async function agentSetup(ability: 'read' | 'read_write' = 'read_write') {
-  const user = await UserFactory.create()
+async function agentSetup(ability: 'read' | 'read_write' = 'read_write', owner?: User) {
+  const user = owner ?? (await UserFactory.create())
   const notebook = await NotebookFactory.merge({ userId: user.id, isDefault: true }).create()
   const note = await NoteFactory.merge({ userId: user.id, notebookId: notebook.id }).create()
   const { secret } = await createAgentToken(user, { ability, name: 'laptop agent' })
@@ -226,6 +227,22 @@ test.group('MCP: add_attachment', (group) => {
       data: imageBytes('image/png', maxAttachmentBytes).toString('base64'),
     })
 
+    assert.isFalse(isError)
+    await agent.close()
+  })
+
+  test('accepts a file over 1 MB on the paid plan, and says its limit', async ({ assert }) => {
+    const { note, agent } = await agentSetup('read_write', await UserFactory.apply('pro').create())
+
+    const { tools } = await agent.listTools()
+    const { isError } = await callTool(agent, 'add_attachment', {
+      note_id: note.id,
+      filename: 'large.png',
+      data: imageBytes('image/png', maxAttachmentBytes + 1).toString('base64'),
+    })
+
+    const tool = tools.find(({ name }) => name === 'add_attachment')
+    assert.include(JSON.stringify(tool?.inputSchema), `at most ${10 * 1024 ** 2} bytes`)
     assert.isFalse(isError)
     await agent.close()
   })

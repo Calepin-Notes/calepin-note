@@ -9,6 +9,7 @@ import { UserFactory } from '#database/factories/user_factory'
 import { NotebookFactory } from '#database/factories/notebook_factory'
 import { NoteFactory } from '#database/factories/note_factory'
 import { TagFactory } from '#database/factories/tag_factory'
+import PlanService from '#services/plan_service'
 import { FailingCreateWriter } from '#tests/utils/sync_fakes'
 import {
   countRows,
@@ -92,7 +93,10 @@ test.group('Sync push: poison mutations never block the queue', (group) => {
     const user = await UserFactory.create()
     const notebook = await NotebookFactory.merge({ userId: user.id }).create()
     const [bad, good] = [uuidv7(), uuidv7()]
-    app.container.swap(EntityWriteService, () => new FailingCreateWriter(bad))
+    app.container.swap(
+      EntityWriteService,
+      async (resolver) => new FailingCreateWriter(await resolver.make(PlanService), bad)
+    )
 
     try {
       const response = await pushAs(client, user, [
