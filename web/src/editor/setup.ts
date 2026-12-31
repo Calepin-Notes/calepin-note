@@ -25,6 +25,7 @@ import { listEditing } from './lists'
 import { markdownSupport } from './markdown_support'
 import { noteLinkCompletions, noteLinkProviderFacet, type NoteLinkProvider } from './note_link_completion'
 import { linkPaste } from './paste'
+import { claimShortcuts } from './plugin_keys'
 import { editorLook } from './theme'
 import { urlPaste, urlTitlesExtension, type UrlTitleFetcher } from './url_paste'
 
@@ -79,7 +80,7 @@ export function lineNumbersExtension(show: boolean): Extension {
 
 /** The user's shortcuts, reconfigured when they change, ahead of the built-in keys they leave. */
 export function shortcutsExtension(keys: EditorKeys): Extension {
-  return [keymap.of(keys.bindings), builtInKeymap(keys.builtIn)]
+  return [keymap.of(keys.bindings), claimShortcuts(keys.builtIn.bindings), builtInKeymap(keys.builtIn)]
 }
 
 /** Texts that follow the app's language: reconfigured when it changes. */

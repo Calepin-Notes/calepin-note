@@ -14,6 +14,7 @@
     "resetFor": "Restore the default shortcut of “{command}”",
     "conflict": "Already used by “{command}” ({context}). Change or disable that one first.",
     "resetConflict": "The default shortcut is already used by “{command}” ({context}). Change or disable that one first.",
+    "pluginConflict": "Conflict with the plugin “{plugin}”, which uses {key} in the editor: your shortcut wins, the plugin's key does nothing there.",
     "problems": {
       "reserved": "This key leads to the editor's toolbars: choose another one.",
       "needsModifier": "In the editor, a shortcut needs Ctrl, ⌘ or Alt: other keys type text.",

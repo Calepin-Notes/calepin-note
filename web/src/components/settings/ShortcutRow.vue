@@ -18,6 +18,8 @@ interface Props {
   problemOf: (binding: string) => string | null
   /** Why the default shortcut cannot be restored (conflict), or `null`. */
   resetProblem: string | null
+  /** What a binding takes from a plugin, or `null`: it can be saved all the same. */
+  warningOf: (binding: string) => string | null
 }
 
 const props = defineProps<Props>()
@@ -26,6 +28,9 @@ const { t } = useI18n()
 const recording = ref(false)
 /** A restore was refused: its reason shows for as long as it holds. */
 const resetRefused = ref(false)
+const warnings = computed(() =>
+  props.command.bindings.map(props.warningOf).filter((warning) => warning !== null)
+)
 const label = computed(() => commandLabel(props.command, t))
 
 function save(binding: string): void {
@@ -63,6 +68,7 @@ watch(
     <ShortcutRecorder
       v-if="recording"
       :problem-of="props.problemOf"
+      :warning-of="props.warningOf"
       @save="save"
       @cancel="recording = false"
     />
@@ -88,6 +94,7 @@ watch(
         >{{ t('shortcuts.reset') }}</BaseButton
       >
     </div>
+    <BaseAlert v-if="warnings.length > 0 && !recording">{{ warnings.join(' ') }}</BaseAlert>
     <BaseAlert v-if="resetRefused && !recording" tone="error">{{ props.resetProblem }}</BaseAlert>
   </li>
 </template>

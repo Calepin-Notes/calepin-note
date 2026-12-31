@@ -3,9 +3,12 @@ import { mount } from '@vue/test-utils'
 import { testI18n } from '@/test/i18n'
 import ShortcutRecorder from './ShortcutRecorder.vue'
 
-function mountRecorder(problemOf: (binding: string) => string | null = () => null) {
+function mountRecorder(
+  problemOf: (binding: string) => string | null = () => null,
+  warningOf: (binding: string) => string | null = () => null
+) {
   return mount(ShortcutRecorder, {
-    props: { problemOf },
+    props: { problemOf, warningOf },
     global: { plugins: [testI18n()] },
     attachTo: document.body,
   })
@@ -115,4 +118,15 @@ test('records Control apart from Cmd on Apple platforms', async () => {
   await cmd.get('input').trigger('keydown', { key: 'e', metaKey: true })
   expect((cmd.get('input').element as HTMLInputElement).value).toBe('⌘E')
   cmd.unmount()
+})
+
+test('shows a warning and still saves', async () => {
+  const wrapper = mountRecorder(undefined, () => 'Wins over a plugin')
+  await wrapper.get('input').trigger('keydown', { key: 'y', ctrlKey: true })
+
+  expect(wrapper.get('[role=status]').text()).toContain('Wins over a plugin')
+  expect(wrapper.get('input').attributes('aria-invalid')).toBeUndefined()
+  await saveButton(wrapper)?.trigger('click')
+  expect(wrapper.emitted('save')).toEqual([['mod+y']])
+  wrapper.unmount()
 })

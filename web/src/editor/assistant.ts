@@ -9,9 +9,10 @@ import {
   type StateCommand,
   type Transaction,
 } from '@codemirror/state'
-import { Decoration, EditorView, keymap, WidgetType, type DecorationSet } from '@codemirror/view'
+import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view'
 import { fitProposal } from '@/helpers/assistant_prompts'
 import { editorLabelsFacet } from './facets'
+import { appKeymap } from './plugin_keys'
 
 /**
  * Inline AI assistant inside the editor (SPEC §8.7). A session follows one
@@ -199,7 +200,7 @@ export const dismissAssistant: StateCommand = ({ state, dispatch }) => {
 }
 
 const assistantKeymap = Prec.highest(
-  keymap.of([
+  appKeymap([
     { key: 'Tab', run: acceptAssistantProposal },
     { key: 'Escape', run: dismissAssistant },
   ])

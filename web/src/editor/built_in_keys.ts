@@ -39,6 +39,7 @@ import type { CommandInfo } from '@/commands/types'
 import { hasCommandModifier } from '@/helpers/key_bindings'
 import { bindingFromCodeMirror, keyPlatform, type KeyPlatform } from '@/helpers/key_display'
 import { bindingsClash } from '@/helpers/shortcuts'
+import { claimSharedKeys, claimShortcuts } from './plugin_keys'
 
 /** A command CodeMirror brings with its own keys (undo, search, cursors…). */
 export interface BuiltInCommand extends CommandInfo {
@@ -166,22 +167,27 @@ export function builtInKeymap(
 ): Extension {
   const sequences = changes.bindings.filter((binding) => binding.includes(' '))
   const startsSequence = (binding: string) => sequences.some((sequence) => bindingsClash(sequence, binding))
+  const keptKeys = (keys: readonly BuiltInKey[]): BuiltInKey[] =>
+    keys.filter((key) => !changes.customized.has(key.run)).filter((key) => !startsSequence(key.binding))
   const kept = (keys: readonly BuiltInKey[]): KeyBinding[] =>
-    keys
-      .filter((key) => !changes.customized.has(key.run))
-      .filter((key) => !startsSequence(key.binding))
-      .map(({ key, run, source }) => ({
-        key,
-        run,
-        scope: source.scope,
-        preventDefault: source.preventDefault,
-        stopPropagation: source.stopPropagation,
-      }))
+    keptKeys(keys).map(({ key, run, source }) => ({
+      key,
+      run,
+      scope: source.scope,
+      preventDefault: source.preventDefault,
+      stopPropagation: source.stopPropagation,
+    }))
   const silenced = nativeHistoryKeys(changes.customized, platform).filter(
     ({ key = '' }) => !startsSequence(bindingFromCodeMirror(key, platform))
   )
+  const listed = new Set(customizable.map(([, run]) => run))
+  const bindingsOf = (keys: readonly BuiltInKey[]) => keys.map((key) => key.binding)
+  const inEffect = keptKeys(allKeys(platform))
   return [
     Prec.highest(keymap.of(kept(completionKeys(platform)))),
     keymap.of([...kept(textKeys(platform)), ...silenced]),
+    claimShortcuts(bindingsOf(inEffect.filter((key) => listed.has(key.run)))),
+    claimSharedKeys(bindingsOf(inEffect.filter((key) => !listed.has(key.run)))),
+    claimSharedKeys(silenced.map(({ key = '' }) => bindingFromCodeMirror(key, platform))),
   ]
 }

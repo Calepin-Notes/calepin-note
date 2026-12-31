@@ -5,10 +5,11 @@ import { bindingFromCodeMirror, keyPlatform, type KeyPlatform } from '@/helpers/
 import { bindingProblem } from '@/helpers/shortcuts'
 import { messages } from '@/locales'
 import { builtInCommandsOf, textEditingKeysOf } from './built_in_keys'
+import { claimedKeys } from './plugin_keys'
 import { editorExtensions, type EditorSetup } from './setup'
 
-/** Every key the editor binds, the user's shortcuts apart, as the app writes them. */
-function boundKeys(platform: KeyPlatform): string[] {
+/** The whole editor, without shortcuts of the user. */
+function editorState(): EditorState {
   const setup: EditorSetup = {
     labels: { ...messages.en.editor, createNote: (title: string) => title } as never,
     ariaLabel: 'Content',
@@ -16,7 +17,7 @@ function boundKeys(platform: KeyPlatform): string[] {
     keys: { bindings: [], builtIn: { customized: new Set(), bindings: [] } },
     onUpdate: () => undefined,
   }
-  const state = EditorState.create({
+  return EditorState.create({
     extensions: editorExtensions(setup, {
       readOnly: false,
       lineNumbers: true,
@@ -24,7 +25,11 @@ function boundKeys(platform: KeyPlatform): string[] {
       assistant: true,
     }),
   })
-  const names = state
+}
+
+/** Every key the editor binds, as the app writes them. */
+function boundKeys(platform: KeyPlatform): string[] {
+  const names = editorState()
     .facet(keymap)
     .flat()
     .flatMap((binding) => {
@@ -49,4 +54,14 @@ test('has no key of its own that a shortcut could take without a warning', () =>
 
   expect(keys).toContain('alt+f10')
   expect(unguarded).toEqual([])
+})
+
+// A plugin's keys make way for those the app declares (#487): a keymap of the
+// app added without `appKeymap` would let a plugin break every key again.
+test('declares every key it binds, so that no plugin sequence starts with one', () => {
+  const claimed = new Set(claimedKeys(editorState()))
+
+  const undeclared = boundKeys(keyPlatform(navigator)).filter((key) => !claimed.has(key))
+
+  expect(undeclared).toEqual([])
 })
