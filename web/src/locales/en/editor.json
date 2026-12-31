@@ -134,6 +134,7 @@
       "fullscreen": "Full screen",
       "diagram": "Diagram: arrow keys to move, + and - to zoom, 0 to reset",
       "diagramError": "This diagram could not be drawn: {message}",
+      "diagramPartMissing": "This diagram uses a layout that is not on this device yet. Connect to the internet, then open the note again or reload the page.",
       "search": "Find in preview",
       "searchPrevious": "Previous match",
       "searchNext": "Next match",

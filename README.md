@@ -50,7 +50,7 @@ pnpm test:e2e                             # Playwright
 ## Offline (PWA)
 
 - **Installing**: from Chrome or Edge, the "Install" button of the address bar; on Android, "Add to Home screen"; on iOS (Safari), "Share" then "Add to Home Screen". The service worker only exists in the production build (`pnpm build`), not with `pnpm dev`.
-- **What works without a network**: the app starts from the service worker's cache (HTML, JS, CSS, fonts, Shiki grammars, Mermaid, KaTeX); the notes come from the device's local database. You can create, edit, organize, preview and export your notes; changes wait in the local queue and leave with the sync once the network is back. The revision history needs a connection.
+- **What works without a network**: the app starts from the service worker's cache (HTML, JS, CSS, fonts, Shiki grammars, Mermaid, KaTeX); Mermaid's ELK layout, 1.5 MB that only the diagrams with `layout: elk` need, is kept from its first use online; the notes come from the device's local database. You can create, edit, organize, preview and export your notes; changes wait in the local queue and leave with the sync once the network is back. The revision history needs a connection.
 - **Updates**: a new version is never applied while you are typing; a banner, "A new version is available.", offers to reload.
 - **Colors**: the manifest has no standard field for dark mode; it carries the light pair (splash screen, title bar at installation). The dark pair is applied by the `<meta name="theme-color" media="(prefers-color-scheme: dark)">` tag of `index.html`.
 - **Persistent storage**: requested at first launch; the result, the space used and the "Export all notes" button are in **Settings › Notes**, section "Storage and offline".
