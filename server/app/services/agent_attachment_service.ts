@@ -25,8 +25,9 @@ export interface AgentAttachmentWrite {
 }
 
 /**
- * Attachments as the MCP tools read and write them (SPEC §10). Every method
- * runs inside `EntityWriteService.transaction()`; the note must belong to
+ * Attachments as the MCP tools read and write them (SPEC §10). Writes
+ * run inside `EntityWriteService.transaction()`, reads in the transaction
+ * `ToolRunner` gives them, outside the sync lock; the note must belong to
  * the token's user. The file itself goes through `AttachmentService` (same
  * type, size, magic-byte and quota checks as the apps' upload).
  */
