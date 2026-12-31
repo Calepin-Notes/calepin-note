@@ -1,5 +1,7 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
+import app from '@adonisjs/core/services/app'
+import PlanService from '#services/plan_service'
 import { AccessToken } from '@adonisjs/auth/access_tokens'
 import { Secret } from '@adonisjs/core/helpers'
 import AccountExportTransformer from '#transformers/account_export_transformer'
@@ -70,11 +72,16 @@ async function source(): Promise<AccountExportSource> {
   }
 }
 
-test.group('AccountExportTransformer', () => {
+let plans: PlanService
+
+test.group('AccountExportTransformer', (group) => {
+  group.setup(async () => {
+    plans = await app.container.make(PlanService)
+  })
   test('lists every part of the account in its wire shape', async ({ assert }) => {
     const input = await source()
 
-    const output = new AccountExportTransformer(input).toObject()
+    const output = new AccountExportTransformer(input).toObject(plans)
 
     assert.deepEqual(Object.keys(output).sort(), [
       'access_tokens',
@@ -100,7 +107,7 @@ test.group('AccountExportTransformer', () => {
   })
 
   test('keeps the name, ability and dates of an MCP token only', async ({ assert }) => {
-    const output = new AccountExportTransformer(await source()).toObject()
+    const output = new AccountExportTransformer(await source()).toObject(plans)
 
     assert.deepEqual(output.access_tokens, [
       {
@@ -115,7 +122,7 @@ test.group('AccountExportTransformer', () => {
   test('carries no secret of the account', async ({ assert }) => {
     const input = await source()
 
-    const json = JSON.stringify(new AccountExportTransformer(input).toObject())
+    const json = JSON.stringify(new AccountExportTransformer(input).toObject(plans))
 
     for (const key of [
       'password',

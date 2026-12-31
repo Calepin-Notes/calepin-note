@@ -8,7 +8,6 @@ import {
   appRevisionAuthor,
   detectImageMimeType,
   isAttachmentMimeType,
-  maxAttachmentBytes,
   type AttachmentMimeType,
 } from '@calepin/shared'
 import type User from '#models/user'
@@ -86,8 +85,9 @@ export default class AttachmentService {
    * of someone else), AttachmentConflictError, AttachmentQuotaExceededError
    */
   async store(user: User, input: AttachmentUploadInput): Promise<StoredAttachment> {
-    this.assertAcceptable(input)
-    const file = await this.readFile(input)
+    const maxBytes = this.plans.maxAttachmentBytes(user)
+    this.assertAcceptable(input, maxBytes)
+    const file = await this.readFile(input, maxBytes)
     const stored = await this.writer.transaction(user.id, (trx) =>
       this.storeInTransaction(trx, user, input, file)
     )
@@ -113,8 +113,9 @@ export default class AttachmentService {
     user: User,
     input: AttachmentUploadInput
   ): Promise<StoredAttachment> {
-    this.assertAcceptable(input)
-    const file = await this.readFile(input)
+    const maxBytes = this.plans.maxAttachmentBytes(user)
+    this.assertAcceptable(input, maxBytes)
+    const file = await this.readFile(input, maxBytes)
     return this.storeInTransaction(trx, user, input, file)
   }
 
@@ -236,7 +237,7 @@ export default class AttachmentService {
   }
 
   /** The declared type and size, checked before reading the body. */
-  private assertAcceptable(input: AttachmentUploadInput): void {
+  private assertAcceptable(input: AttachmentUploadInput, maxBytes: number): void {
     if (!isAttachmentMimeType(input.mimeType)) {
       throw new AttachmentUnsupportedTypeError()
     }
@@ -244,15 +245,19 @@ export default class AttachmentService {
     if (length !== null && (!Number.isFinite(length) || length < 0)) {
       throw new AttachmentTooLargeError('Invalid Content-Length')
     }
-    if (length !== null && length > maxAttachmentBytes) {
-      throw new AttachmentTooLargeError()
+    if (length !== null && length > maxBytes) {
+      throw this.tooLarge(maxBytes)
     }
   }
 
+  private tooLarge(maxBytes: number): AttachmentTooLargeError {
+    return new AttachmentTooLargeError(`An attachment is at most ${maxBytes} bytes`)
+  }
+
   /** Bytes within the limit, of the declared type, matching the announced hash. */
-  private async readFile(input: AttachmentUploadInput): Promise<ValidatedFile> {
-    const bytes = await readLimited(input.stream, maxAttachmentBytes)
-    if (!bytes) throw new AttachmentTooLargeError()
+  private async readFile(input: AttachmentUploadInput, maxBytes: number): Promise<ValidatedFile> {
+    const bytes = await readLimited(input.stream, maxBytes)
+    if (!bytes) throw this.tooLarge(maxBytes)
     const detected = detectImageMimeType(bytes)
     if (!detected || detected !== input.mimeType) throw new AttachmentUnsupportedTypeError()
     const sha256 = createHash('sha256').update(bytes).digest('hex')

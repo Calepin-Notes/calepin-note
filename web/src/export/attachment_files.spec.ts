@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { collectAttachments, downloadTimeoutMs, type AttachmentSource } from './attachment_files'
+import { collectAttachments, downloadTimeoutFor, downloadTimeoutMs, type AttachmentSource } from './attachment_files'
 
 afterEach(() => vi.useRealTimers())
 
@@ -10,6 +10,7 @@ function source(overrides: Partial<AttachmentSource> = {}): AttachmentSource {
     stored: async () => null,
     download: async () => null,
     filename: async (id) => `${id}.webp`,
+    sizeBytes: async () => null,
     ...overrides,
   }
 }
@@ -63,6 +64,20 @@ test('stops asking a server that no longer answers', async () => {
 
   expect([...(await collected).keys()]).toEqual(['i0'])
   expect(download.mock.calls.length).toBeLessThan(ids.length / 2)
+})
+
+test('gives a large image the time a slow connection needs', async () => {
+  vi.useFakeTimers()
+  const tenMegabytes = 10 * 1024 * 1024
+  const download = (id: string) =>
+    new Promise<Blob | null>((resolve) => setTimeout(() => resolve(blob(id)), 4 * downloadTimeoutMs))
+
+  const collected = collectAttachments(['big'], source({ download, sizeBytes: async () => tenMegabytes }))
+  await vi.advanceTimersByTimeAsync(4 * downloadTimeoutMs)
+
+  expect([...(await collected).keys()]).toEqual(['big'])
+  expect(downloadTimeoutFor(tenMegabytes)).toBe(downloadTimeoutMs + 320_000)
+  expect(downloadTimeoutFor(null)).toBe(downloadTimeoutMs)
 })
 
 test('names a file this device has no name for after its type', async () => {

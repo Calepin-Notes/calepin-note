@@ -1,4 +1,5 @@
 import EntityWriteService from '#services/entity_write_service'
+import type PlanService from '#services/plan_service'
 import type OwnedRepository from '#services/owned_repository'
 import type { EntityWriteInput } from '#services/entity_write_service'
 import type { SyncedModel } from '#types/sync'
@@ -9,8 +10,11 @@ import type { SyncedModel } from '#types/sync'
  * transaction: stands for any value the database refuses past validation.
  */
 export class FailingCreateWriter extends EntityWriteService {
-  constructor(private failingId: string) {
-    super()
+  constructor(
+    plans: PlanService,
+    private failingId: string
+  ) {
+    super(plans)
   }
 
   async create<M extends SyncedModel>(

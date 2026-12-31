@@ -21,6 +21,11 @@ class FixedPlanService extends PlanService {
   entitlementsOf(_holder: PlanHolder): PlanEntitlements {
     return this.entitlements
   }
+
+  /** The cap given by the test, whatever the account keeps from before the paid plan. */
+  maxAccessTokens(_holder: PlanHolder): number | null {
+    return this.entitlements.maxAccessTokens
+  }
 }
 
 /**
@@ -33,6 +38,7 @@ export function usePlanEntitlements(overrides: PlanOverrides): () => void {
   const free = planCatalogue.free
   const entitlements: PlanEntitlements = {
     ...free,
+    maxAccessTokens: null,
     ...overrides,
     rateLimits: { ...free.rateLimits, ...overrides.rateLimits },
   }

@@ -301,3 +301,13 @@ test('frees the decoded image after processing, even when it is rejected', async
 
   expect(close).toHaveBeenCalledTimes(1)
 })
+
+test('keeps a larger image under the limit of a paid plan', async () => {
+  const large = file('image/webp', maxAttachmentBytes + 1)
+  const tools = codec(100, 100, [maxAttachmentBytes + 1])
+
+  const result = await processImage(large, tools, 10 * maxAttachmentBytes)
+
+  expect(result.blob.size).toBe(maxAttachmentBytes + 1)
+  expect(tools.encode).toHaveBeenCalledTimes(1)
+})

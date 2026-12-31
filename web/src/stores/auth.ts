@@ -356,7 +356,9 @@ export const useAuthStore = defineStore('auth', () => {
     const assistantSettings = pending.assistantSettings
       ? mergeAssistantSettings(profile.assistantSettings, pending.assistantSettings)
       : profile.assistantSettings
-    user.value = { ...shown, mcpEnabled: profile.mcpEnabled, assistantSettings }
+    // The plan and its limits go together: without the latter, the app applies those of the free plan.
+    const { plan, attachmentLimits, mcpEnabled } = profile
+    user.value = { ...shown, plan, attachmentLimits, mcpEnabled, assistantSettings }
     if (!pending.theme) {
       adoptTheme(profile.theme ?? defaultThemeFamily)
     }

@@ -1,5 +1,5 @@
 import type { LocalDatabase, LocalAttachment } from '@/db/database'
-import { maxAttachmentsBytesPerUser, type AttachmentMimeType } from '@calepin/shared'
+import { freeAttachmentLimits, type AttachmentLimits, type AttachmentMimeType } from '@calepin/shared'
 import type { AttachmentTransport } from '@/api/attachments'
 import { newId, nowIso } from '@/helpers/clock'
 import {
@@ -15,6 +15,8 @@ export interface AttachmentLibraryOptions {
   userId: string
   transport: AttachmentTransport
   codec: ImageCodec
+  /** What the plan of the account allows, read at each addition (the free plan by default). */
+  limits?: () => AttachmentLimits
   /** Called after a local write that the upload queue must pick up. */
   onChange?: () => void
   now?: () => string
@@ -44,7 +46,7 @@ export interface AddAttachmentOptions {
   reuseSame?: boolean
 }
 
-/** The account's attachments would outgrow `maxAttachmentsBytesPerUser`. */
+/** The account's attachments would outgrow the storage of its plan. */
 export class AttachmentQuotaError extends Error {
   constructor() {
     super('Attachment quota exceeded')
@@ -62,10 +64,14 @@ export class AttachmentLibrary {
 
   constructor(private readonly options: AttachmentLibraryOptions) {}
 
+  private get limits(): AttachmentLimits {
+    return this.options.limits?.() ?? freeAttachmentLimits
+  }
+
   /** Resizes and stores an image for a note; rejects with `ImageRejectedError` for a file that is no image. */
   async add(noteId: string, file: File, options: AddAttachmentOptions = {}): Promise<AddedAttachment> {
     const { db, userId } = this.options
-    const processed = await processImage(file, this.options.codec)
+    const processed = await processImage(file, this.options.codec, this.limits.maxFileBytes)
     const sha256 = await sha256Hex(processed.blob)
     const same = options.reuseSame ? await this.sameFile(noteId, sha256) : undefined
     if (same) return { id: same.id, alt: altFromFilename(file.name), created: false }
@@ -119,7 +125,7 @@ export class AttachmentLibrary {
     const stored = rows
       .filter((row) => row.deleted_at === null && row.upload_state !== 'failed')
       .reduce((sum, row) => sum + row.size_bytes, 0)
-    if (stored + size > maxAttachmentsBytesPerUser) throw new AttachmentQuotaError()
+    if (stored + size > this.limits.storageQuotaBytes) throw new AttachmentQuotaError()
   }
 
   /**

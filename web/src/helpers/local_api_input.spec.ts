@@ -155,26 +155,28 @@ test('a tag takes a pastel color', () => {
 })
 
 test('reads the file name and base64 data of an attachment', () => {
-  expect(addAttachmentInput({ filename: 'chart.png', data: 'iVBORw==' })).toEqual({
+  expect(addAttachmentInput({ filename: 'chart.png', data: 'iVBORw==' }, maxAttachmentBytes)).toEqual({
     filename: 'chart.png',
     data: 'iVBORw==',
   })
 })
 
 test('answers 422 for an attachment without a name or data, or with data that is not base64', () => {
-  expect(refusal(() => addAttachmentInput({ data: 'QUJD' }))).toMatchObject({
+  expect(refusal(() => addAttachmentInput({ data: 'QUJD' }, maxAttachmentBytes))).toMatchObject({
     status: 422,
     details: { field: 'filename', reason: 'required' },
   })
-  expect(refusal(() => addAttachmentInput({ filename: 'a.png' }))).toMatchObject({
+  expect(refusal(() => addAttachmentInput({ filename: 'a.png' }, maxAttachmentBytes))).toMatchObject({
     details: { field: 'data', reason: 'required' },
   })
-  expect(refusal(() => addAttachmentInput({ filename: 'a.png', data: 12 }))).toMatchObject({
+  expect(
+    refusal(() => addAttachmentInput({ filename: 'a.png', data: 12 }, maxAttachmentBytes))
+  ).toMatchObject({
     details: { field: 'data', reason: 'not_a_string' },
   })
   expect(
     ['', 'data:image/png;base64,QUJD', 'QUJ', 'QU JD'].map(
-      (data) => refusal(() => addAttachmentInput({ filename: 'a.png', data })).details
+      (data) => refusal(() => addAttachmentInput({ filename: 'a.png', data }, maxAttachmentBytes)).details
     )
   ).toEqual(Array(4).fill({ field: 'data', reason: 'not_base64' }))
 })
@@ -182,7 +184,7 @@ test('answers 422 for an attachment without a name or data, or with data that is
 test('answers 413 for attachment data over the size limit, before decoding it', () => {
   const data = 'A'.repeat(base64Length(maxAttachmentBytes) + 4)
 
-  expect(refusal(() => addAttachmentInput({ filename: 'big.png', data }))).toMatchObject({
+  expect(refusal(() => addAttachmentInput({ filename: 'big.png', data }, maxAttachmentBytes))).toMatchObject({
     status: 413,
     code: 'attachment_too_large',
     details: { max_bytes: maxAttachmentBytes },
@@ -191,6 +193,8 @@ test('answers 413 for attachment data over the size limit, before decoding it', 
 
 test('answers 422 for an attachment name over the length limit', () => {
   expect(
-    refusal(() => addAttachmentInput({ filename: `${'a'.repeat(256)}.png`, data: 'QUJD' }))
+    refusal(() =>
+      addAttachmentInput({ filename: `${'a'.repeat(256)}.png`, data: 'QUJD' }, maxAttachmentBytes)
+    )
   ).toMatchObject({ details: { field: 'filename', reason: 'too_long' } })
 })

@@ -211,7 +211,7 @@ export interface NoteRestoreResponse {
   note: Note
 }
 
-/** Most revisions kept per note. */
+/** Most revisions kept per note on the free plan (the server reads the limit from `PlanService`). */
 export const maxNoteRevisions = 50
 
 /** Author of a revision written from the apps (MCP writes use the token name). */

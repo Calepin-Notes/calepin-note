@@ -93,7 +93,7 @@ Tous les identifiants sont des UUID v7 générés côté client.
 - `notes` : `title`, `body` (Markdown), `status` (`none`, `active`, `on_hold`, `completed`, `dropped`), `pinned` (booléen), `notebook_id`, `trashed_at` (corbeille), `agent_unread` (modifiée par un agent et pas encore ouverte)
 - `tags` : `name` (unique par utilisateur), `color`
 - `note_tags` : `note_id`, `tag_id`
-- `note_revisions` (serveur seulement) : `note_id`, `title`, `body`, `author` (`user` ou nom du jeton MCP), `created_at`. Une ligne à chaque modification acceptée, 50 dernières conservées par note.
+- `note_revisions` (serveur seulement) : `note_id`, `title`, `body`, `author` (`user` ou nom du jeton MCP), `created_at`. Une ligne à chaque modification acceptée, les dernières conservées par note : 50, ou 500 avec l'offre Pro (§9).
 - `note_task_checks` (serveur seulement) : `note_id`, `checked_at` (heure de l'appareil), `count`, `created_at` (réception). Tâches cochées par l'utilisateur, pour les statistiques d'activité (§8.4).
 - `templates` : `title`, `body`, `catalog_key` (clé de l'entrée de la galerie dont le modèle est une copie, sinon nul)
 - `assistant_prompts` (prompts personnalisés de l'assistant IA) : `name`, `instruction`
@@ -383,7 +383,7 @@ Une offre gratuite et une seule offre payante, « Pro », à 5 € par mois ou 4
 - `read_note(id)`
 - `list_notebooks()`, `list_tags()`, `create_notebook(name, parent?)`, `rename_notebook(id, name)`, `create_tag(name, color?)`
 - `create_note(title, body, notebook?, tags?, status?)`
-- `list_attachments(note_id)`, `read_attachment(id)`, `add_attachment(note_id, filename, data)`
+- `list_attachments(note_id)`, `read_attachment(id)` (métadonnées seules au-delà de 3,5 Mo), `add_attachment(note_id, filename, data)`
 - `update_note(id, base_revision, title?, body?, status?, tags?)` : refuse si `base_revision` est périmée et renvoie la version actuelle
 - `append_to_note(id, text)`
 - `set_status(id, status)`

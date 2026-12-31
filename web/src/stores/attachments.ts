@@ -10,10 +10,12 @@ import { AttachmentUploader, type AttachmentUploaderOptions } from '@/attachment
 import type { LocalDatabase } from '@/db/database'
 import { useLocalDatabase } from '@/db/session'
 import { collectAttachments, type ArchivedAttachment } from '@/export/attachment_files'
+import { attachmentLimitsOf } from '@/helpers/attachment_limits'
 import { citesAttachment, describeFailedUploads, type FailedUpload } from '@/helpers/attachment_upload'
 import { blobToDataUri } from '@/helpers/data_uri'
 import { imageMarkdown } from '@/helpers/image_markdown'
 import { ImageRejectedError, type ImageCodec, type ImageRejection } from '@/helpers/image_processing'
+import { useAuthStore } from './auth'
 import { useNoticesStore } from './notices'
 
 /** Why a file was refused when it was added (not an image, unreadable, too large…). */
@@ -92,6 +94,7 @@ export const useAttachmentsStore = defineStore('attachments', () => {
       userId,
       transport,
       codec: overrides.codec ?? browserImageCodec,
+      limits: () => attachmentLimitsOf(useAuthStore().user),
       onChange: () => queue.kick(),
     })
     watchQueue(db)
@@ -237,6 +240,7 @@ export const useAttachmentsStore = defineStore('attachments', () => {
       stored: async (id) => (await library?.storedBlob(id)) ?? null,
       download: file,
       filename: async (id) => (await library?.get(id))?.filename ?? null,
+      sizeBytes: async (id) => (await library?.get(id))?.size_bytes ?? null,
     })
   }
 

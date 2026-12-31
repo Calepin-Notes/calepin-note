@@ -1,8 +1,9 @@
 # Billing module (slot, not implemented)
 
-SPEC §9, « Préparation à l'offre payante » : version 1 has no payment. This
-folder is where the billing module (Stripe) will live. Nothing here is wired:
-no route, no provider, no dependency.
+SPEC §9: the limits of the free and Pro plans are applied (issue #502), but
+there is no payment yet. This folder is where the billing module (Stripe,
+issue #503) will live. Nothing here is wired: no route, no provider, no
+dependency.
 
 ## What it will do
 
@@ -25,14 +26,40 @@ no route, no provider, no dependency.
 | Checkout and portal routes for the signed-in user                                | `start/routes/billing.ts`: `POST /api/billing/checkout`, `POST /api/billing/portal`                        |
 | Secrets (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`)                           | `start/env.ts`, `.env.example`                                                                             |
 
-## Adding a paid plan
+## The end of a paid plan
+
+`users.plan` stays `pro` and `users.plan_expires_at` holds the date it ends:
+the billing module never writes `free` back. `PlanService` falls back to the
+free plan by itself, and that date decides what follows:
+
+- **At once**: a new image over 1 MB or over 50 MB in total is refused, and a
+  new MCP token beyond the free cap too. Nothing is deleted: notes, images and
+  tokens already there keep working.
+- **After 30 days** (`historyGraceDays`): the history goes from 500 to 50
+  versions per note, at the next write of the note or by the nightly
+  `PurgeExcessRevisions` job (`node ace revisions:purge-excess`).
+
+## Opening the paid plan
+
+`users.unlimited_access_tokens` marks the accounts created before the paid
+plan: no cap on their MCP tokens, on any plan. It is on by default until then.
+On opening day, a migration turns the column default to `false`, and
+`User.assignId` (`app/models/user.ts`) sets `false` as well; existing rows
+are left alone. From that day a new free account holds 2 tokens at most.
+
+Two things to check before that day:
+
+- **Installed apps**: a version released before the Pro plan was known (issue
+  #502) reads a cached `pro` profile as invalid, and opens signed out when
+  offline. Release this version well before the plan opens.
+- **Disk space**: the history is not counted in the image quota. A Pro account
+  can hold 2 GB of images, plus up to 500 full copies of each note in the
+  database, and so in every backup.
+
+## Adding another plan
 
 1. Add its name to `plans` in `@calepin/shared` (`shared/src/entities.ts`).
-2. Add a migration that replaces the `users_plan_check` constraint.
-3. Add its row to `planCatalogue` (`app/constants/plans.ts`).
-4. Expose the account's storage quota to the SPA: add `storage_quota_bytes`
-   (from `PlanService.storageQuotaBytes`) to the auth user transformer
-   (`app/transformers/auth_user_transformer.ts`) and its shared contract,
-   then read it in `web/src/attachments/library.ts` instead of the free-plan
-   constant `maxAttachmentsBytesPerUser`, so that the client pre-check
-   matches the server quota.
+2. Add a migration that replaces the `users_plan_check` constraint, and
+   `attachments_size_bytes_check` if its files may be larger than 10 MB.
+3. Add its row to `planCatalogue` (`app/constants/plans.ts`). The app reads
+   the image limits from the profile (`AuthUser.attachmentLimits`).

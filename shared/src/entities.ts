@@ -4,6 +4,7 @@
  * the web client agree on their shape from day one.
  */
 
+import type { AttachmentLimits } from './attachments.js'
 import type { AssistantAccountSettings } from './assistant_providers.js'
 import type { ThemeFamily } from './brand.js'
 
@@ -29,11 +30,10 @@ export function manifestFileName(locale: Locale): string {
 }
 
 /**
- * Plans an account can hold (`users.plan`, CHECK constraint). Version 1 has
- * the free plan only; a paid plan is added here, in a migration updating the
- * constraint, and in the server plan catalogue (`PlanService`).
+ * Plans an account can hold (`users.plan`, CHECK constraint). What each one
+ * allows is in the server plan catalogue (`PlanService`, SPEC §9).
  */
-export const plans = ['free'] as const
+export const plans = ['free', 'pro'] as const
 export type Plan = (typeof plans)[number]
 /** Plan of every new account, and of an account whose paid plan expired. */
 export const freePlan: Plan = 'free'
@@ -159,5 +159,7 @@ export interface AuthUser {
   /** Whether two-factor authentication is on (SPEC §8.8). The secret never leaves the server. */
   twoFactorEnabled: boolean
   plan: Plan
+  /** What the plan allows for images; absent from the answer of an older server. */
+  attachmentLimits?: AttachmentLimits
   createdAt: IsoDateTime
 }

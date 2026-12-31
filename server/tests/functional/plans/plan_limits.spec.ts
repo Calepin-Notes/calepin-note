@@ -13,6 +13,7 @@ import { usePlanEntitlements } from '#tests/utils/plans'
 import { exhaustLimiter, pullAs, pushAs } from '#tests/utils/sync'
 import { createAgentToken, mcpUrl } from '#tests/utils/agents'
 import { imageBytes, uploadAs } from '#tests/utils/attachments'
+import type User from '#models/user'
 import { UserFactory } from '#database/factories/user_factory'
 import { NoteFactory } from '#database/factories/note_factory'
 
@@ -79,6 +80,25 @@ test.group('Plans: MCP tokens', (group) => {
     assert.oneOf(body.message, messages)
     assert.notInclude(messages, key)
     assert.equal(await tokenCount(user.id), 1)
+  })
+
+  test('a free account from after the opening of the paid plan holds 2 tokens', async ({
+    client,
+    assert,
+  }) => {
+    const free = await UserFactory.apply('cappedTokens').create()
+    const pro = await UserFactory.apply('cappedTokens').apply('pro').create()
+    const third = async (user: User) => {
+      await createAgentToken(user, { name: 'one' })
+      await createAgentToken(user, { name: 'two' })
+      return client.post('/api/tokens').json({ name: 'three', ability: 'read' }).loginAs(user)
+    }
+
+    const [refused, accepted] = [await third(free), await third(pro)]
+
+    refused.assertStatus(403)
+    accepted.assertStatus(201)
+    assert.equal(await tokenCount(free.id), 2)
   })
 
   test('the cap counts only the tokens of the account', async ({ client, cleanup }) => {
