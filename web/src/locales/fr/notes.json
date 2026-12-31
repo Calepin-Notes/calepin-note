@@ -51,6 +51,7 @@
       "delete": "Supprimer",
       "createTitle": "Nouveau carnet",
       "editTitle": "Modifier le carnet",
+      "waiting": "Chargement de vos carnets. Vous pourrez créer celui-ci juste après.",
       "name": "Nom",
       "parent": "Dans",
       "topLevel": "Premier niveau",
