@@ -5,6 +5,12 @@
       "hide": "Masquer la fenêtre",
       "newNote": "Nouvelle note",
       "quit": "Quitter"
+    },
+    "update": {
+      "available": "{name} {version} est disponible",
+      "explain": "Cette installation ne se met pas à jour seule. Installez le nouveau paquet, puis quittez {name} et rouvrez-le.",
+      "download": "Télécharger le .deb",
+      "dismiss": "Fermer"
     }
   }
 }

@@ -13,6 +13,8 @@ fn main() {
     // to every window, `user_files_open_dir` to the main window;
     // `plugins_list` to every window, `plugins_approve`, `plugins_revoke`
     // and `plugins_open_dir` (local plugins) to the main window;
+    // `available_package` (the newer version a `.deb` was told about) to the
+    // main window;
     // `take_dropped_files` and `read_dropped_file` (files dropped on a window)
     // to every window, on Linux only.
     let attributes =
@@ -24,6 +26,7 @@ fn main() {
             "assistant_fetch",
             "set_assistant_provider",
             "take_deep_link_note",
+            "available_package",
             "local_api_start",
             "local_api_stop",
             "local_api_respond",

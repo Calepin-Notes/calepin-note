@@ -70,7 +70,7 @@ Requirements on the Mac: the Xcode Command Line Tools (`xcode-select --install`)
 
 **First launch of a downloaded `.dmg`**: the app is not signed with an Apple Developer account yet, so macOS blocks it once. Open the app, dismiss the warning, then go to **System Settings › Privacy & Security** and click **"Open Anyway"**. If macOS says the app is damaged: `xattr -dr com.apple.quarantine "/Applications/Calepin Notes.app"`.
 
-**Updates**: the installed app updates itself when you quit it (except the `.deb` package), once the signing key is in place ([`docs/release.md`](docs/release.md#signing-key-of-the-updates)). A local build never updates itself.
+**Updates**: the installed app updates itself when you quit it (the `.deb` package shows a notice with a download link instead), once the signing key is in place ([`docs/release.md`](docs/release.md#signing-key-of-the-updates)). A local build never updates itself.
 
 Details and inner workings: [`desktop/README.md`](desktop/README.md).
 

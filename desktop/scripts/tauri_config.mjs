@@ -165,8 +165,9 @@ const OPEN_LINKS = {
  * note a `calepin://note/<id>` link opened, running the local HTTP server
  * (the app's own commands, declared in build.rs), keeping the AI assistant
  * keys in the keychain and calling the AI provider, going full screen for
- * the presentation mode, and the user's own `init.js`, `styles.css` and
- * local plugins.
+ * the presentation mode, the user's own `init.js`, `styles.css` and
+ * local plugins, and asking which newer version a `.deb` was told about
+ * (issue #284).
  * `core:default` lets it hear the "new note" event (tray item, quick-note
  * shortcut) and the "note link" one, and ask whether it is full screen. The global shortcuts and the
  * URL scheme are handled by the native side alone: the webview gets no
@@ -176,7 +177,7 @@ export function mainCapability() {
   return {
     identifier: MAIN_WINDOW,
     description:
-      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, runs the local HTTP server for scripts, keeps the AI assistant keys in the keychain, calls the AI provider, goes full screen to present a note, and loads the user\'s init.js, styles.css and approved plugins.',
+      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, asks whether a newer .deb is out, runs the local HTTP server for scripts, keeps the AI assistant keys in the keychain, calls the AI provider, goes full screen to present a note, and loads the user\'s init.js, styles.css and approved plugins.',
     windows: [MAIN_WINDOW],
     permissions: [
       'core:default',
@@ -185,6 +186,7 @@ export function mainCapability() {
       'allow-set-tray-locale',
       'allow-open-note-window',
       'allow-take-deep-link-note',
+      'allow-available-package',
       ...LOCAL_SERVER,
       ...ASSISTANT_KEYS,
       ...ASSISTANT_CALLS,

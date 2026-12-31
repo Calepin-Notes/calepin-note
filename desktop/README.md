@@ -102,6 +102,16 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   to, and any build made without `DESKTOP_UPDATE_PUBLIC_KEY` and
   `TAURI_SIGNING_PRIVATE_KEY`, so every local one. The webview gets no
   `updater:*` permission.
+- Installed from the `.deb`, the app only says that a newer version is out
+  (issue #284). At the same pace, the native side reads the same
+  `latest.json`, downloads nothing, keeps the version (`available_package`
+  command, main window only) and emits `updates:package-available`. The feed
+  has no entry for the `.deb`; the updater falls back on `linux-x86_64`, of
+  which only the version is used. The notes screen then shows a card
+  (`web/src/components/app/PackageUpdateNotice.vue`) with the link to
+  `brand.desktopDownloads.deb`, opened in the system's browser. Closing it
+  silences that version on this device. A check that fails (offline) shows
+  nothing and is tried again 6 h later.
 - An icon in the system tray (menu bar on macOS) keeps the app running
   (`src-tauri/src/tray.rs`, issue #106). A left click shows or hides the
   window; its menu has show/hide, new note and quit. Closing the window

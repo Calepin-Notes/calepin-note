@@ -43,7 +43,7 @@ Envoyez aux testeurs le lien et la partie 2 ci-dessous.
 ### Limites actuelles
 
 - **Un `.dmg` par processeur** : `_aarch64.dmg` pour les puces Apple (M1 et suivants), `_x64.dmg` pour les Mac Intel. Un build local vise le processeur du Mac ; pour l'autre, `rustup target add x86_64-apple-darwin` puis `pnpm desktop:build --target x86_64-apple-darwin` (fichier dans `target/x86_64-apple-darwin/release/bundle/dmg/`).
-- **Mises à jour automatiques** : seulement pour les versions publiées avec la [clé de signature](release.fr.md#clé-de-signature-des-mises-à-jour). Une version installée avant, et un build local, se mettent à jour à la main. Le `.deb` aussi (#284).
+- **Mises à jour automatiques** : seulement pour les versions publiées avec la [clé de signature](release.fr.md#clé-de-signature-des-mises-à-jour). Une version installée avant, et un build local, se mettent à jour à la main. Le `.deb` aussi : son application affiche un avis avec le lien de téléchargement quand une version plus récente existe.
 - **Trousseau** : chaque build a une signature différente, donc macOS peut redemander le mot de passe du trousseau après une mise à jour.
 
 ## 2. Installer l'application (à envoyer aux testeurs)
@@ -99,5 +99,5 @@ Il faut Windows 10 ou 11, 64 bits. Ouvrez le fichier `-setup.exe` : l'applicatio
 
 Il faut un système 64 bits (x86-64), Ubuntu 22.04, Debian 12 ou plus récent.
 
-- **`.deb`** : `sudo apt install ./<fichier>.deb`. Pour mettre à jour, refaites-le avec le nouveau fichier.
+- **`.deb`** : `sudo apt install ./<fichier>.deb`. Pour mettre à jour, refaites-le avec le nouveau fichier, puis quittez l'application et rouvrez-la ; elle prévient quand une version plus récente existe.
 - **`.AppImage`** : `chmod +x <fichier>.AppImage`, puis ouvrez-le. Rien n'est installé ; le fichier est remplacé par la nouvelle version quand vous quittez l'application. S'il ne s'ouvre pas et parle de FUSE, installez `libfuse2` (`libfuse2t64` depuis Ubuntu 24.04).

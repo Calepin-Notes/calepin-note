@@ -15,15 +15,22 @@
 //!   in a folder the user cannot write to stays as it is.
 //! - Each download is installed once at most: its files are deleted before
 //!   the attempt, so a failing update cannot stop the app from starting.
+//!
+//! A `.deb` only learns that a newer version is out (issue #284): the same
+//! feed is read, nothing is downloaded, and the SPA shows the version with a
+//! link to the package ([`available_package`], [`PACKAGE_EVENT`]).
 
 use std::error::Error;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use serde_json::Value;
 use tauri::utils::config::BundleType;
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Emitter, Manager, Runtime, State};
 use tauri_plugin_updater::UpdaterExt;
+
+use crate::tray;
 
 /// Key of the generated configuration (`plugins.updater`), absent from the
 /// builds that do not update themselves.
@@ -37,6 +44,10 @@ const CHECK_INTERVAL: Duration = Duration::from_secs(6 * 60 * 60);
 
 /// A server that does not answer; the download itself has no limit.
 const CHECK_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Tells the main window that a newer package is out
+/// (web/src/helpers/desktop_update.ts).
+pub const PACKAGE_EVENT: &str = "updates:package-available";
 
 type Result<T> = std::result::Result<T, Box<dyn Error + Send + Sync>>;
 
@@ -114,6 +125,41 @@ fn is_replaceable(bundle: Option<BundleType>) -> bool {
     )
 }
 
+/// The kind of installation only its user can update, told when to do it.
+fn is_told(bundle: Option<BundleType>) -> bool {
+    matches!(bundle, Some(BundleType::Deb))
+}
+
+/// The newer version a `.deb` was told about; always empty in the copies
+/// that update themselves, and in the builds without a feed.
+#[derive(Default)]
+pub struct AvailablePackage(Mutex<Option<String>>);
+
+impl AvailablePackage {
+    /// Whether `version` was not known yet.
+    fn put(&self, version: &str) -> bool {
+        let mut known = self.0.lock().unwrap_or_else(|poison| poison.into_inner());
+        if known.as_deref() == Some(version) {
+            return false;
+        }
+        *known = Some(version.to_owned());
+        true
+    }
+
+    fn get(&self) -> Option<String> {
+        self.0
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner())
+            .clone()
+    }
+}
+
+/// The version of the newer package, for the main window's notice.
+#[tauri::command]
+pub fn available_package(package: State<'_, AvailablePackage>) -> Option<String> {
+    package.get()
+}
+
 /// What an update replaces: the `.app` bundle on macOS, the AppImage on
 /// Linux; `None` on Windows, where the installer does the work.
 fn installed_path<R: Runtime>(app: &AppHandle<R>) -> Option<PathBuf> {
@@ -168,16 +214,34 @@ fn session_is_ending() -> bool {
     false
 }
 
-/// Whether this copy of the app updates itself.
+/// Whether this copy of the app, built with a feed, updates itself.
 fn is_enabled<R: Runtime>(app: &AppHandle<R>) -> bool {
-    app.config().plugins.0.contains_key(CONFIG)
-        && is_replaceable(tauri::utils::platform::bundle_type())
+    is_replaceable(tauri::utils::platform::bundle_type())
         && installed_path(app).is_none_or(|path| can_replace(&path))
 }
 
 /// At launch: installs the update the last run left behind (the app then
 /// starts again and this does not return), else starts looking for updates.
 pub fn start<R: Runtime>(app: &AppHandle<R>) -> Result<()> {
+    app.manage(AvailablePackage::default());
+    if !app.config().plugins.0.contains_key(CONFIG) {
+        return Ok(());
+    }
+    if is_told(tauri::utils::platform::bundle_type()) {
+        app.plugin(tauri_plugin_updater::Builder::new().build())?;
+        let app = app.clone();
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(FIRST_CHECK).await;
+            loop {
+                // Offline, or no answer: asked again later, nothing is shown.
+                if let Err(error) = look_for_package(&app).await {
+                    eprintln!("no newer package found: {error}");
+                }
+                tokio::time::sleep(CHECK_INTERVAL).await;
+            }
+        });
+        return Ok(());
+    }
     if !is_enabled(app) {
         return Ok(());
     }
@@ -228,6 +292,20 @@ async fn download<R: Runtime>(app: &AppHandle<R>) -> Result<()> {
         manifest: update.raw_json,
         package,
     })
+}
+
+/// Tells the main window when a version newer than this one is out. The
+/// feed has no entry for the `.deb`: the updater then answers with the
+/// AppImage's, of which only the version is used.
+async fn look_for_package<R: Runtime>(app: &AppHandle<R>) -> Result<()> {
+    let updater = app.updater_builder().timeout(CHECK_TIMEOUT).build()?;
+    let Some(update) = updater.check().await? else {
+        return Ok(());
+    };
+    if app.state::<AvailablePackage>().put(&update.version) {
+        app.emit_to(tray::MAIN_WINDOW, PACKAGE_EVENT, ())?;
+    }
+    Ok(())
 }
 
 /// What follows the installation.
@@ -368,6 +446,42 @@ mod tests {
         assert!(!is_replaceable(Some(BundleType::Deb)));
         // Run from the build folder.
         assert!(!is_replaceable(None));
+    }
+
+    #[test]
+    fn only_a_deb_is_told_about_a_newer_version() {
+        assert!(is_told(Some(BundleType::Deb)));
+        for bundle in [
+            Some(BundleType::App),
+            Some(BundleType::Nsis),
+            Some(BundleType::AppImage),
+            None,
+        ] {
+            assert!(!is_told(bundle.clone()), "{bundle:?}");
+        }
+    }
+
+    #[test]
+    fn no_package_is_available_at_first() {
+        assert_eq!(AvailablePackage::default().get(), None);
+    }
+
+    #[test]
+    fn a_version_is_new_once() {
+        let package = AvailablePackage::default();
+
+        assert!(package.put("1.1.0"));
+        assert!(!package.put("1.1.0"));
+        assert_eq!(package.get(), Some("1.1.0".to_owned()));
+    }
+
+    #[test]
+    fn a_later_version_replaces_the_one_known() {
+        let package = AvailablePackage::default();
+        package.put("1.1.0");
+
+        assert!(package.put("1.2.0"));
+        assert_eq!(package.get(), Some("1.2.0".to_owned()));
     }
 
     #[cfg(unix)]
