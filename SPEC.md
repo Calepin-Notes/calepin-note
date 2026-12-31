@@ -94,6 +94,7 @@ Tous les identifiants sont des UUID v7 générés côté client.
 - `tags` : `name` (unique par utilisateur), `color`
 - `note_tags` : `note_id`, `tag_id`
 - `note_revisions` (serveur seulement) : `note_id`, `title`, `body`, `author` (`user` ou nom du jeton MCP), `created_at`. Une ligne à chaque modification acceptée, 50 dernières conservées par note.
+- `note_task_checks` (serveur seulement) : `note_id`, `checked_at` (heure de l'appareil), `count`, `created_at` (réception). Tâches cochées par l'utilisateur, pour les statistiques d'activité (§8.4).
 - `templates` : `title`, `body`, `catalog_key` (clé de l'entrée de la galerie dont le modèle est une copie, sinon nul)
 - `assistant_prompts` (prompts personnalisés de l'assistant IA) : `name`, `instruction`
 - `attachments` : `note_id`, `filename`, `mime_type` (images uniquement), `size_bytes`, `sha256`. Le fichier est stocké sur disque côté serveur et dans IndexedDB côté client, envoyé hors de la file de mutations, avec reprise en cas de coupure.
@@ -212,7 +213,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 - Actions en lot : déplacer, taguer, changer le statut, supprimer. Ctrl/Cmd+D duplique une note.
 - Corbeille avec restauration et suppression définitive.
 - Historique des révisions : une révision à chaque pause de frappe, vue des différences, restauration, annulation de la restauration.
-- Statistiques d'activité : notes créées et tâches sur 52 semaines, séries.
+- Statistiques d'activité : notes créées et tâches sur 52 semaines, séries. Une tâche compte le jour où elle est cochée sur l'appareil, même hors ligne ; restaurer une révision, modifier le texte d'une tâche déjà cochée ou l'écriture d'un agent ne comptent pas.
 
 ### 8.5 Recherche et navigation
 

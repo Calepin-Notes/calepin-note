@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import type { TaskCheck } from '@calepin/shared'
 import type { LocalDatabase } from './database'
 import {
+  finishTaskChecksRebuild,
   markTaskChecksFetched,
   pruneTaskChecks,
   readTaskChecks,
@@ -21,7 +22,7 @@ const check = (id: string, at: string, count = 1): TaskCheck => ({ id, at, count
 
 test('starts empty, with no cursor and no fetch date', async () => {
   expect(await readTaskChecks(db)).toEqual([])
-  expect(await readTaskChecksState(db)).toEqual({ since: null, fetchedAt: null })
+  expect(await readTaskChecksState(db)).toEqual({ since: null, fetchedAt: null, rebuiltAt: null })
 })
 
 test('stores a page with its cursor', async () => {
@@ -58,7 +59,7 @@ test('an empty page still moves the cursor', async () => {
 test('remembers when the cache was last brought up to date', async () => {
   await markTaskChecksFetched(db, '2026-12-10T09:00:00.000Z')
 
-  expect(await readTaskChecksState(db)).toEqual({ since: null, fetchedAt: '2026-12-10T09:00:00.000Z' })
+  expect(await readTaskChecksState(db)).toMatchObject({ since: null, fetchedAt: '2026-12-10T09:00:00.000Z' })
 })
 
 test('ignores a cursor that is not text', async () => {
@@ -90,4 +91,18 @@ test('never writes to the outbox', async () => {
   })
 
   expect(await db.outbox.count()).toBe(0)
+})
+
+test('a rebuild drops the entries gone, keeps the others and is dated', async () => {
+  const [kept, gone] = [check('kept', '2026-12-01T10:00:00.000Z'), check('gone', '2026-12-02T10:00:00.000Z')]
+  await saveTaskChecksPage(db, { checks: [kept, gone], next_since: gone.at })
+
+  await finishTaskChecksRebuild(db, { at: '2026-12-10T09:00:00.000Z', gone: ['gone'] })
+
+  expect(await readTaskChecks(db)).toEqual([kept])
+  expect(await readTaskChecksState(db)).toEqual({
+    since: gone.at,
+    fetchedAt: null,
+    rebuiltAt: '2026-12-10T09:00:00.000Z',
+  })
 })

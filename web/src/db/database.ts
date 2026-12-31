@@ -17,6 +17,7 @@ import type {
 import { localDatabaseName } from '@/helpers/local_database'
 import { noteSummary, type NoteSummary } from '@/helpers/note_summary'
 import { toOutboxEntryV2 } from '@/helpers/outbox'
+import type { TaskLogEntry } from '@/helpers/task_log'
 import { noteSummariesMiddleware } from './note_summaries'
 
 /**
@@ -36,6 +37,11 @@ export interface OutboxEntry {
    * entity is still created before what references it.
    */
   send_order?: number
+  /**
+   * Notes only: the tasks this write checked (`helpers/task_log`). Absent
+   * from the entries queued before the app kept it.
+   */
+  task_log?: TaskLogEntry[]
 }
 
 /** Last server version known for an entity: the base of three-way merges. */

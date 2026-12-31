@@ -5,7 +5,7 @@ import { clockMargin } from '#helpers/task_checks'
 import { apiRateLimits } from '#start/limiter'
 import { setupHttpGroup } from '#tests/utils/http'
 import { exhaustLimiter, exhaustLimiterForTestClient } from '#tests/utils/sync'
-import { writeHistory } from '#tests/utils/stats'
+import { receiveTaskChecks } from '#tests/utils/stats'
 import { UserFactory } from '#database/factories/user_factory'
 
 const minutesAgo = (minutes: number) => DateTime.now().minus({ minutes }).startOf('second')
@@ -13,13 +13,9 @@ const minutesAgo = (minutes: number) => DateTime.now().minus({ minutes }).startO
 test.group('Stats: task checks', (group) => {
   setupHttpGroup(group)
 
-  test('answers the tasks checked by the revisions of the user', async ({ client, assert }) => {
+  test('answers the tasks checked by the user', async ({ client, assert }) => {
     const user = await UserFactory.create()
-    const [, second, third] = await writeHistory(user, [
-      { at: minutesAgo(30), body: '- [ ] one\n- [ ] two\n- [ ] three' },
-      { at: minutesAgo(20), body: '- [x] one\n- [ ] two\n- [ ] three' },
-      { at: minutesAgo(10), body: '- [x] one\n- [x] two\n- [x] three' },
-    ])
+    const [first, second] = await receiveTaskChecks(user, [minutesAgo(20), minutesAgo(10)])
 
     const response = await client
       .get('/api/stats/task-checks')
@@ -29,21 +25,27 @@ test.group('Stats: task checks', (group) => {
     response.assertStatus(200)
     assert.deepEqual(response.body(), {
       checks: [
-        { id: second!.id, at: second!.createdAt.toUTC().toISO(), count: 1 },
-        { id: third!.id, at: third!.createdAt.toUTC().toISO(), count: 2 },
+        {
+          id: first!.id,
+          note_id: first!.noteId,
+          at: first!.checkedAt.toUTC().toISO(),
+          count: 1,
+        },
+        {
+          id: second!.id,
+          note_id: second!.noteId,
+          at: second!.checkedAt.toUTC().toISO(),
+          count: 1,
+        },
       ],
-      next_since: third!.createdAt.minus(clockMargin).toUTC().toISO(),
+      next_since: second!.createdAt.minus(clockMargin).toUTC().toISO(),
       has_more: false,
     })
   })
 
   test('starts at the since of the query string', async ({ client, assert }) => {
     const user = await UserFactory.create()
-    const [, , third] = await writeHistory(user, [
-      { at: minutesAgo(30), body: '- [ ] one\n- [ ] two' },
-      { at: minutesAgo(20), body: '- [x] one\n- [ ] two' },
-      { at: minutesAgo(10), body: '- [x] one\n- [x] two' },
-    ])
+    const [, second] = await receiveTaskChecks(user, [minutesAgo(20), minutesAgo(10)])
 
     const response = await client
       .get('/api/stats/task-checks')
@@ -54,7 +56,7 @@ test.group('Stats: task checks', (group) => {
     response.assertStatus(200)
     assert.deepEqual(
       response.body().checks.map((check: { id: string }) => check.id),
-      [third!.id]
+      [second!.id]
     )
   })
 
@@ -109,10 +111,7 @@ test.group('Stats: task checks', (group) => {
 
   test('answers a future since from a margin before now', async ({ client, assert }) => {
     const user = await UserFactory.create()
-    const [, checked] = await writeHistory(user, [
-      { at: minutesAgo(30), body: '- [ ] one' },
-      { at: minutesAgo(1), body: '- [x] one' },
-    ])
+    const [checked] = await receiveTaskChecks(user, [minutesAgo(1)])
 
     const response = await client
       .get('/api/stats/task-checks')
@@ -128,7 +127,7 @@ test.group('Stats: task checks', (group) => {
     assert.equal(response.body().next_since, checked!.createdAt.minus(clockMargin).toUTC().toISO())
   })
 
-  test('counts a revision dated before the cursor of the previous answer', async ({
+  test('answers an entry received before the cursor of the previous answer', async ({
     client,
     assert,
   }) => {
@@ -139,15 +138,9 @@ test.group('Stats: task checks', (group) => {
         .qs(since ? { since } : {})
         .loginAs(user)
         .header(expectedUserHeader, user.id)
-    await writeHistory(user, [
-      { at: minutesAgo(60), body: '- [ ] one' },
-      { at: minutesAgo(10), body: '- [x] one' },
-    ])
+    await receiveTaskChecks(user, [minutesAgo(10)])
     const first = await ask()
-    const [, late] = await writeHistory(user, [
-      { at: minutesAgo(50), body: '- [ ] two' },
-      { at: minutesAgo(12), body: '- [x] two' },
-    ])
+    const [late] = await receiveTaskChecks(user, [minutesAgo(12)])
 
     const second = await ask(first.body().next_since)
 
@@ -166,10 +159,7 @@ test.group('Stats: task checks', (group) => {
 
   test("never answers the task checks of another user's notes", async ({ client, assert }) => {
     const [alice, bob] = await UserFactory.createMany(2)
-    await writeHistory(alice!, [
-      { at: minutesAgo(20), body: '- [ ] private' },
-      { at: minutesAgo(10), body: '- [x] private' },
-    ])
+    await receiveTaskChecks(alice!, [minutesAgo(10)])
     const since = minutesAgo(60).toUTC().toISO()!
 
     const response = await client

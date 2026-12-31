@@ -1,4 +1,4 @@
-import type { TaskCheck, TaskChecksResponse } from '@calepin/shared'
+import type { TaskCheck, TaskChecksResponse, Uuid } from '@calepin/shared'
 import type { LocalDatabase } from './database'
 
 /**
@@ -13,6 +13,8 @@ export const taskChecksStateKeys = {
   since: 'stats.task_checks_since',
   /** When the cache was last brought up to date with the server. */
   fetchedAt: 'stats.task_checks_fetched_at',
+  /** When the cache was last read again from the whole history. */
+  rebuiltAt: 'stats.task_checks_rebuilt_at',
 } as const
 
 export interface TaskChecksCacheState {
@@ -20,6 +22,8 @@ export interface TaskChecksCacheState {
   since: string | null
   /** `null` until a fetch went through to its last page. */
   fetchedAt: string | null
+  /** `null` until the whole history was asked for. */
+  rebuiltAt: string | null
 }
 
 export function readTaskChecks(db: LocalDatabase): Promise<TaskCheck[]> {
@@ -27,12 +31,17 @@ export function readTaskChecks(db: LocalDatabase): Promise<TaskCheck[]> {
 }
 
 export async function readTaskChecksState(db: LocalDatabase): Promise<TaskChecksCacheState> {
-  const [since, fetchedAt] = await db.sync_state.bulkGet([
+  const [since, fetchedAt, rebuiltAt] = await db.sync_state.bulkGet([
     taskChecksStateKeys.since,
     taskChecksStateKeys.fetchedAt,
+    taskChecksStateKeys.rebuiltAt,
   ])
   const text = (value: unknown) => (typeof value === 'string' ? value : null)
-  return { since: text(since?.value), fetchedAt: text(fetchedAt?.value) }
+  return {
+    since: text(since?.value),
+    fetchedAt: text(fetchedAt?.value),
+    rebuiltAt: text(rebuiltAt?.value),
+  }
 }
 
 /**
@@ -53,6 +62,23 @@ export async function saveTaskChecksPage(
 /** Records that the cache is up to date as of `fetchedAt`. */
 export async function markTaskChecksFetched(db: LocalDatabase, fetchedAt: string): Promise<void> {
   await db.sync_state.put({ key: taskChecksStateKeys.fetchedAt, value: fetchedAt })
+}
+
+export interface TaskChecksRebuild {
+  at: string
+  /** The entries cached before the rebuild that the server did not send again. */
+  gone: readonly Uuid[]
+}
+
+/** Records a rebuild and drops the entries the server no longer has, atomically. */
+export async function finishTaskChecksRebuild(
+  db: LocalDatabase,
+  { at, gone }: TaskChecksRebuild
+): Promise<void> {
+  await db.transaction('rw', db.task_checks, db.sync_state, async () => {
+    await db.task_checks.bulkDelete([...gone])
+    await db.sync_state.put({ key: taskChecksStateKeys.rebuiltAt, value: at })
+  })
 }
 
 /** Drops the entries written before `cutoff` (older than the history window). */

@@ -1,12 +1,19 @@
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { maxNoteRevisions, type RevisionAuthor } from '@calepin/shared'
+import {
+  appRevisionAuthor,
+  maxNoteRevisions,
+  type LoggedTaskChecks,
+  type RevisionAuthor,
+} from '@calepin/shared'
 import type { SyncedModel, SyncedRow } from '#types/sync'
 import Note from '#models/note'
 import NoteRevision from '#models/note_revision'
+import NoteTaskCheck from '#models/note_task_check'
 import OwnedRepository from '#services/owned_repository'
 import { hasContentChange } from '#helpers/sync_payload'
+import { datedTaskChecks } from '#helpers/task_checks'
 
 /**
  * Advisory lock namespace of sync writes; the second key is a hash of the
@@ -21,13 +28,28 @@ export interface EntityWriteInput {
   author: RevisionAuthor
   /** Record a history row even when the title and body are unchanged. */
   forceHistory?: boolean
+  /**
+   * Notes written by the user: the tasks they checked, as dated by the
+   * device (empty: none, as for a restore). Without it, the bodies are
+   * compared and the tasks dated now.
+   */
+  taskChecks?: LoggedTaskChecks[]
+}
+
+/** A change of a note recorded in its history. */
+interface RecordedChange {
+  note: Note
+  /** Body before the change; null for a new note. */
+  previousBody: string | null
+  input: EntityWriteInput
 }
 
 /**
  * The single write path of synced entities, shared by sync pushes, revision
  * restores and (phase 7) MCP tools (SPEC §6, §10): every accepted change
  * bumps `revision`, takes a new `sync_seq` and, for a note whose content
- * changes, adds a `note_revisions` row (latest 50 kept).
+ * changes, adds a `note_revisions` row (latest 50 kept) and records the
+ * tasks the user checked (`note_task_checks`).
  */
 export default class EntityWriteService {
   /**
@@ -68,6 +90,7 @@ export default class EntityWriteService {
     const row = await repository.findOrFail(created.id)
     if (row instanceof Note) {
       await this.recordRevision(trx, row, input.author)
+      await this.recordTaskChecks(trx, { note: row, previousBody: null, input })
     }
     return row
   }
@@ -82,6 +105,7 @@ export default class EntityWriteService {
     input: EntityWriteInput
   ): Promise<InstanceType<M>> {
     const trx = this.requireTransaction(repository)
+    const previousBody = row instanceof Note ? row.body : null
     ;(row as SyncedRow).merge({ updatedAt: DateTime.now(), ...input.attributes })
     const dirtyAttributes = Object.keys(row.$dirty)
     const recordsHistory =
@@ -91,7 +115,9 @@ export default class EntityWriteService {
     row.syncSeq = await this.nextSyncSeq(trx)
     await repository.save(row)
     if (recordsHistory) {
-      await this.recordRevision(trx, row as SyncedRow as Note, input.author)
+      const note = row as SyncedRow as Note
+      await this.recordRevision(trx, note, input.author)
+      await this.recordTaskChecks(trx, { note, previousBody, input })
     }
     return row
   }
@@ -111,6 +137,26 @@ export default class EntityWriteService {
   async nextSyncSeq(trx: TransactionClientContract): Promise<number> {
     const result = await trx.rawQuery(`SELECT nextval('sync_seq') AS seq`)
     return Number(result.rows[0].seq)
+  }
+
+  /**
+   * Tasks the user checked, for the activity statistics (SPEC §8.4). What
+   * an MCP agent checks is never counted, neither here nor in the user's
+   * next change, compared with the agent's body.
+   */
+  private async recordTaskChecks(
+    trx: TransactionClientContract,
+    { note, previousBody, input }: RecordedChange
+  ) {
+    if (input.author.kind !== appRevisionAuthor.kind) {
+      return
+    }
+    const now = DateTime.now()
+    const source = { logged: input.taskChecks, before: previousBody, after: note.body }
+    const checks = datedTaskChecks(source, now)
+    await new OwnedRepository(NoteTaskCheck, note.userId, trx).createMany(
+      checks.map((check) => ({ ...check, noteId: note.id, createdAt: now }))
+    )
   }
 
   private async recordRevision(trx: TransactionClientContract, note: Note, author: RevisionAuthor) {

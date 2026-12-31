@@ -28,7 +28,7 @@ async function openStats(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Activity', level: 1 })).toBeVisible()
 }
 
-/** Two revisions that checked tasks: two today, one yesterday. */
+/** Tasks checked in two entries: two today, one yesterday. */
 function fakeChecks() {
   const now = new Date()
   // Noon of the local day before: yesterday whatever the time of the run.
@@ -173,6 +173,60 @@ test('a task checked in a note is counted by the server, and a page left open fo
   await expect(stat(statistics, 'current-streak')).toHaveText('1 day')
   await openStats(page)
   await expect(stat(page, 'tasks')).toHaveText('1')
+})
+
+/** Checks one task of the open note, the clock of the device saying `daysAgo` days ago. */
+async function checkTask(page: Page, index: number, daysAgo: number): Promise<void> {
+  await page.clock.setSystemTime(Date.now() - daysAgo * 86_400_000)
+  await panel(page).getByRole('checkbox').nth(index).click()
+  await expect(panel(page).getByRole('checkbox').nth(index)).toBeChecked()
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+}
+
+// Issue #119: one push carries the work of several days.
+test('tasks checked offline over several days count on their own day, and a restore counts nothing', async ({
+  page,
+  context,
+}) => {
+  await signUp(page, 'stats')
+  await createNote(page, 'Travel', '- [ ] Tickets\n- [ ] Hotel\n- [ ] Bag')
+  await expectPushed(page)
+  await panel(page)
+    .getByRole('button', { name: /^Preview only/ })
+    .click()
+
+  await context.setOffline(true)
+  await checkTask(page, 0, 5)
+  await checkTask(page, 1, 3)
+  await page.clock.setSystemTime(Date.now())
+  await context.setOffline(false)
+  await expectPushed(page)
+
+  await openStats(page)
+  const heatmap = page.getByRole('grid', { name: /^Activity per day/ })
+  const checkedDays = heatmap.getByRole('gridcell', { name: /: no note created, 1 task checked$/ })
+  await expect(stat(page, 'tasks')).toHaveText('2')
+  await expect(checkedDays).toHaveCount(2)
+  await expect(heatmap.getByRole('gridcell', { name: /: 1 note created, no task checked$/ })).toHaveCount(1)
+
+  // Back to the revision without any check, then forward again: the tasks come back checked.
+  await page.getByRole('link', { name: 'Back to notes' }).click()
+  await panel(page).getByRole('button', { name: 'Note actions' }).click()
+  await page.getByRole('menuitem', { name: 'Revision history' }).click()
+  const history = page.getByRole('dialog', { name: 'Revision history' })
+  await history.getByTestId('revision-list').getByRole('button').last().click()
+  await history.getByRole('button', { name: 'Restore this revision' }).click()
+  await expect(history.getByTestId('history-notice')).toHaveText('Revision restored.')
+  await history.getByRole('button', { name: 'Undo the restore' }).click()
+  await expect(history.getByTestId('history-notice')).toHaveText('Restore undone.')
+  await history.getByRole('button', { name: 'Close' }).click()
+  await openStats(page)
+  await expect(notice(page)).toContainText('Tasks checked updated')
+  await expect(stat(page, 'tasks')).toHaveText('2')
+
+  await page.reload()
+  await expect(checkedDays).toHaveCount(2)
+  await expect(stat(page, 'tasks')).toHaveText('2')
 })
 
 test('is opened from the command palette', async ({ page }) => {

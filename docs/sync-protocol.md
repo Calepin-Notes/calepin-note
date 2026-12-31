@@ -39,6 +39,10 @@ Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont 
   - colonnes : `id`, `user_id`, `note_id`, `revision`, `title`, `body`, `author`, `created_at` ;
   - une ligne à chaque modification acceptée qui change `title` ou `body` ;
   - les 50 dernières sont conservées par note.
+- `note_task_checks`, côté serveur seulement (voir « Tâches cochées ») :
+  - colonnes : `id`, `user_id`, `note_id`, `checked_at` (heure de l'appareil), `count`, `created_at` (réception) ;
+  - clés étrangères `on delete cascade` : purger une note efface ses coches ;
+  - index `(user_id, created_at, id)`, l'ordre de lecture des statistiques.
 - `tags.color` : contrainte `CHECK` générée depuis `pastelTokens` (comme `notes.status` depuis `noteStatuses`).
 - `sync_mutations` :
   - colonnes : `user_id`, `mutation_id`, `fingerprint`, `result jsonb`, `created_at` ;
@@ -100,7 +104,8 @@ Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont 
      - incrémente `revision` ;
      - prend `sync_seq = nextval('sync_seq')` ;
      - pour `op: delete`, pose `deleted_at` ;
-     - pour une note dont le titre ou le corps a changé, écrit une ligne `note_revisions` (`author = 'user'`).
+     - pour une note dont le titre ou le corps a changé, écrit une ligne `note_revisions` (`author = 'user'`) ;
+     - pour une note dont le corps a changé, enregistre ses tâches cochées (voir « Tâches cochées »).
   4. Données invalides : `rejected` / `invalid`. Cela couvre :
      - un champ hors schéma ;
      - une chaîne contenant le caractère NUL (`\u0000`), que PostgreSQL ne peut pas stocker ;
@@ -126,10 +131,25 @@ Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont 
 - `GET /api/notes/:id/revisions` → `NoteRevisionsResponse` `{ revisions: NoteRevisionSummary[] }` : les 50 dernières révisions, la plus récente en tête, **sans le corps** : `id`, `note_id`, `revision`, `title`, `author`, `created_at`, `body_length` (longueur du corps en caractères Unicode).
 - `GET /api/notes/:id/revisions/:revisionId` → `NoteRevisionResponse` `{ revision: NoteRevision }` : une révision avec son corps.
 - `POST /api/notes/:id/revisions/:revisionId/restore` → `NoteRestoreResponse` `{ note: Note }` :
-  - réécrit le titre et le corps de la note avec ceux de la révision, selon la même logique qu'une mutation acceptée (nouvelle révision, nouveau `sync_seq`, nouvelle ligne d'historique) ;
+  - réécrit le titre et le corps de la note avec ceux de la révision, selon la même logique qu'une mutation acceptée (nouvelle révision, nouveau `sync_seq`, nouvelle ligne d'historique), mais sans compter de tâche cochée ;
   - renvoie la note.
 - Note absente, supprimée ou d'un autre utilisateur : 404 `E_NOTE_NOT_FOUND`. Révision inconnue, d'une autre note ou d'un autre utilisateur : 404 `E_NOTE_REVISION_NOT_FOUND`.
 - L'élagage au-delà de 50 révisions est une seule requête `DELETE … WHERE id IN (SELECT id … ORDER BY revision DESC, created_at DESC OFFSET 50)`.
+
+### Tâches cochées
+
+Les statistiques d'activité (SPEC §8.4) comptent une tâche le jour où elle est cochée sur l'appareil (issue #119). Une poussée ne porte que le corps final : comparer deux corps à la réception daterait du jour de la synchronisation tout ce qui a été coché hors ligne.
+
+- **Mutation** : `task_checks?: { at, count }[]` (`LoggedTaskChecks`, `shared/src/sync.ts`), à côté de `data` et non dedans. Un serveur plus ancien ignore ce champ, alors qu'une clé inconnue dans `data` ferait refuser la note. Il n'entre pas dans l'empreinte ; un rejeu renvoie la réponse enregistrée et n'enregistre donc rien deux fois.
+- **À l'acceptation**, dans la transaction de la mutation (`EntityWriteService`, `server/app/helpers/task_checks.ts`) :
+  - champ présent : une ligne `note_task_checks` par élément ; une liste vide dit que rien n'a été coché ;
+  - champ absent (ancien client) ou mal formé (plus de 1 000 éléments, date illisible, `count` hors de 1 à 10 000) : le serveur compare l'ancien corps au nouveau et date de la réception. La note n'est jamais refusée pour ce champ ;
+  - date dans le futur, ou plus ancienne que la fenêtre de 371 jours : remplacée par l'heure de réception. Une horloge fausse à l'intérieur de la fenêtre reste crue.
+- **Ne comptent jamais** : une restauration de révision, l'écriture d'un agent, une tâche déjà cochée à la création de la note, le texte modifié d'une tâche déjà cochée (`taskChanges`, `shared/src/helpers/task_checks.ts`).
+- **Lecture** `GET /api/stats/task-checks?since=` : `{ checks: [{ id, note_id, at, count }], next_since, has_more }`. `at` est l'heure de l'appareil ; le curseur suit la réception, pour qu'une coche ancienne arrivée tard ne soit pas sautée.
+- **Côté client, journal des coches** : chaque écriture d'une note range dans son entrée `outbox` ce qu'elle a changé (`task_log` : tâches cochées, ajoutées cochées, décochées, retirées, avec l'heure ; `web/src/helpers/task_log.ts`). Ce journal contient le texte des tâches et reste sur l'appareil. Quand la charge est figée, il est rejoué : une tâche cochée puis décochée ne compte pas, une tâche cochée coupée puis recollée non plus. Une entrée sans journal (écrite par une ancienne version) fait omettre le champ.
+- **Côté client, cache** : la table locale `task_checks` se complète depuis le curseur. Le serveur n'annonce pas les coches parties avec une note purgée : une fois par jour au plus, à l'ouverture des statistiques, le client relit tout l'historique et retire les entrées non reçues. Un échec en cours de route ne retire rien. Les entrées sans `note_id`, venues d'un serveur antérieur, restent jusqu'à leur sortie de la fenêtre.
+- « Supprimer définitivement » ne pose qu'une suppression logique : les coches de la note comptent encore, jusqu'à sa purge réelle.
 
 ### Risque accepté : oracle d'existence des identifiants
 
@@ -141,7 +161,7 @@ Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont 
 
 ### File d'attente
 
-- Les écritures locales ajoutent une entrée `outbox` : `{ seq, entity, id, mutation_id }`. Elles passent par `runWrite` (`web/src/db/writes.ts`), qui enchaîne des promesses Dexie : une fonction `async` native attendue dans une transaction peut la laisser se valider trop tôt (`PrematureCommitError`).
+- Les écritures locales ajoutent une entrée `outbox` : `{ seq, entity, id, mutation_id }`, plus `task_log` pour une note (voir « Tâches cochées »). Elles passent par `runWrite` (`web/src/db/writes.ts`), qui enchaîne des promesses Dexie : une fonction `async` native attendue dans une transaction peut la laisser se valider trop tôt (`PrematureCommitError`).
 - Les titres, corps et noms sont tronqués aux limites de `entityFieldLimits` (`shared`) dans les stores, sans couper un caractère en deux (`web/src/helpers/field_limits.ts`) ; les champs de saisie portent le `maxlength` correspondant (titre de note 1 000, nom de carnet 200, nom de tag 100). Un titre de copie (« (copie) », « (conflit du …) ») est raccourci pour que le suffixe tienne.
 - Au moment de l'envoi, le moteur fige une charge par entité :
   - les entrées non figées d'une même entité sont regroupées ;
@@ -221,6 +241,7 @@ Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont 
       - la version locale devient une nouvelle note « Titre (conflit du JJ/MM/AAAA) » dans le même carnet, avec les mêmes tags ;
       - le conflit est enregistré dans `conflicts`.
   - **Carnet, tag, modèle, lien note-tag** : la dernière écriture gagne. La version locale est renvoyée sur `revision = server.revision`.
+  - Le journal des coches suit la version locale : il est repris par la note fusionnée ou renvoyée, sans les tâches que la version serveur a déjà cochées, ou par la copie de conflit.
   - Une base absente rend toute modification du corps conflictuelle (sauf si les deux corps sont identiques).
 
 ### Échange de noms de tags

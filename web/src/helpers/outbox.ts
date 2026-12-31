@@ -1,10 +1,13 @@
 import type { SyncEntity, SyncMutation, SyncedEntityBase } from '@calepin/shared'
+import type { TaskLogEntry } from './task_log'
 
 /** Unfrozen outbox entry of a local write (see `OutboxEntry` in db/database). */
 export interface NewOutboxEntry {
   entity: SyncEntity
   id: string
   mutation_id: string
+  /** Notes only: the tasks this write checked. */
+  task_log?: TaskLogEntry[]
 }
 
 /** Fields always set by the server, never sent in a mutation (SPEC §5). */

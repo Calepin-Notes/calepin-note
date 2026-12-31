@@ -198,6 +198,7 @@ test.group('AccountDeletionService.purgeDue', (group) => {
       'templates',
       'assistant_prompts',
       'note_revisions',
+      'note_task_checks',
       'sync_mutations',
       'agent_activity',
       'attachments',
