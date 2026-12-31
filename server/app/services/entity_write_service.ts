@@ -52,6 +52,13 @@ interface RecordedChange {
  */
 @inject()
 export default class EntityWriteService {
+  /**
+   * Revisions kept per note, by owner, read once per running transaction
+   * (null until a revision needs it). The advisory lock runs the
+   * transactions of one owner one at a time.
+   */
+  private keptRevisions = new Map<string, number | null>()
+
   constructor(private plans: PlanService) {}
 
   /**
@@ -69,7 +76,12 @@ export default class EntityWriteService {
         syncLockNamespace,
         ownerId,
       ])
-      return work(trx)
+      this.keptRevisions.set(ownerId, null)
+      try {
+        return await work(trx)
+      } finally {
+        this.keptRevisions.delete(ownerId)
+      }
     })
   }
 
@@ -172,7 +184,7 @@ export default class EntityWriteService {
       authorKind: author.kind,
       createdAt: DateTime.now(),
     })
-    const owner = await User.findOrFail(note.userId, { client: trx })
+    const kept = await this.maxNoteRevisions(trx, note.userId)
     // One statement: the subquery selects the ids beyond the latest ones the
     // plan keeps, nothing else.
     const stale = revisions
@@ -182,7 +194,16 @@ export default class EntityWriteService {
       .where('note_revisions.note_id', note.id)
       .orderBy('note_revisions.revision', 'desc')
       .orderBy('note_revisions.created_at', 'desc')
-      .offset(this.plans.maxNoteRevisions(owner))
+      .offset(kept)
     await revisions.query().whereIn('note_revisions.id', stale).delete()
+  }
+
+  /** Remembered only while a `transaction()` of this instance runs, so a new plan is seen by the next one. */
+  private async maxNoteRevisions(trx: TransactionClientContract, ownerId: string): Promise<number> {
+    const known = this.keptRevisions.get(ownerId)
+    if (typeof known === 'number') return known
+    const kept = this.plans.maxNoteRevisions(await User.findOrFail(ownerId, { client: trx }))
+    if (this.keptRevisions.has(ownerId)) this.keptRevisions.set(ownerId, kept)
+    return kept
   }
 }

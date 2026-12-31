@@ -38,7 +38,7 @@ Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont 
 - `note_revisions`, côté serveur seulement :
   - colonnes : `id`, `user_id`, `note_id`, `revision`, `title`, `body`, `author`, `created_at` ;
   - une ligne à chaque modification acceptée qui change `title` ou `body` ;
-  - les 50 dernières sont conservées par note.
+  - les 50 dernières sont conservées par note, 500 avec l'offre Pro.
 - `note_task_checks`, côté serveur seulement (voir « Tâches cochées ») :
   - colonnes : `id`, `user_id`, `note_id`, `checked_at` (heure de l'appareil), `count`, `created_at` (réception) ;
   - clés étrangères `on delete cascade` : purger une note efface ses coches ;

@@ -68,8 +68,9 @@ services:
   # Runs the background jobs and the daily schedules of server/start/scheduler.ts:
   # the backup into the `backups` volume (and off-site with BACKUP_RCLONE_REMOTE),
   # then the purges of sync results, agent activity, deleted accounts (with their
-  # attachment files), unused images and histories longer than the plan allows. A run missed while it was down happens once
-  # when it starts again. Restore: node ace backup:restore (see its help).
+  # attachment files), unused images and histories longer than the plan allows.
+  # A run missed while it was down happens once when it starts again.
+  # Restore: node ace backup:restore (see its help).
   worker:
     <<: *app
     pull_policy: never

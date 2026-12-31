@@ -47,6 +47,15 @@ On opening day, a migration turns the column default to `false`, and
 `User.assignId` (`app/models/user.ts`) sets `false` as well; existing rows
 are left alone. From that day a new free account holds 2 tokens at most.
 
+Two things to check before that day:
+
+- **Installed apps**: a version released before the Pro plan was known (issue
+  #502) reads a cached `pro` profile as invalid, and opens signed out when
+  offline. Release this version well before the plan opens.
+- **Disk space**: the history is not counted in the image quota. A Pro account
+  can hold 2 GB of images, plus up to 500 full copies of each note in the
+  database, and so in every backup.
+
 ## Adding another plan
 
 1. Add its name to `plans` in `@calepin/shared` (`shared/src/entities.ts`).

@@ -9,6 +9,7 @@ import Note from '#models/note'
 import Notebook from '#models/notebook'
 import OwnedRepository from '#services/owned_repository'
 import EntityWriteService from '#services/entity_write_service'
+import PlanService from '#services/plan_service'
 import { UserFactory } from '#database/factories/user_factory'
 import { NoteFactory } from '#database/factories/note_factory'
 import { NoteRevisionFactory } from '#database/factories/note_revision_factory'
@@ -145,6 +146,42 @@ test.group('EntityWriteService', (group) => {
 
     const revisions = await db.from('note_revisions').where('note_id', note.id)
     assert.lengthOf(revisions, maxNoteRevisions + 1)
+  })
+
+  test('reads the plan of the owner once per transaction, and again in the next one', async ({
+    assert,
+    cleanup,
+  }) => {
+    const user = await UserFactory.create()
+    const notes = await NoteFactory.merge({ userId: user.id }).createMany(3)
+    const plans = await app.container.make(PlanService)
+    const readPlans: string[] = []
+    const maxRevisions = plans.maxNoteRevisions.bind(plans)
+    plans.maxNoteRevisions = (holder) => {
+      readPlans.push(holder.plan)
+      return maxRevisions(holder)
+    }
+    app.container.swap(PlanService, () => plans)
+    cleanup(() => app.container.restore(PlanService))
+    const writer = await app.container.make(EntityWriteService)
+    // Each change in a savepoint, as in a sync push.
+    const changeAll = (body: string) =>
+      writer.transaction(user.id, async (trx) => {
+        for (const note of notes) {
+          await trx.transaction((savepoint) =>
+            writer.update(new OwnedRepository(Note, user.id, savepoint), note, {
+              attributes: { body },
+              author: appRevisionAuthor,
+            })
+          )
+        }
+      })
+
+    await changeAll('first')
+    await db.from('users').where('id', user.id).update({ plan: 'pro' })
+    await changeAll('second')
+
+    assert.deepEqual(readPlans, ['free', 'pro'])
   })
 
   test('holds the per-user advisory lock inside the transaction', async ({ assert }) => {

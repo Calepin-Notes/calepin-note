@@ -240,6 +240,7 @@ export const useAttachmentsStore = defineStore('attachments', () => {
       stored: async (id) => (await library?.storedBlob(id)) ?? null,
       download: file,
       filename: async (id) => (await library?.get(id))?.filename ?? null,
+      sizeBytes: async (id) => (await library?.get(id))?.size_bytes ?? null,
     })
   }
 

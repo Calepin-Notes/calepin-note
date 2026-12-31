@@ -122,6 +122,11 @@ describe('isSessionChangeElsewhere', () => {
     expect(isSessionChangeElsewhere(null, event(CACHED_USER_KEY, null))).toBe(false)
   })
 
+  test('a plan this version does not know changes nothing', () => {
+    const later = JSON.stringify({ ...user, plan: 'team' })
+    expect(isSessionChangeElsewhere('u1', event(CACHED_USER_KEY, later))).toBe(false)
+  })
+
   test('an unreadable profile counts as a change', () => {
     expect(isSessionChangeElsewhere('u1', event(CACHED_USER_KEY, '{oops'))).toBe(true)
   })
@@ -166,4 +171,11 @@ test('keeps the cached image limits of the plan, and drops unreadable ones', () 
 
   localStorage.setItem(CACHED_USER_KEY, JSON.stringify({ ...user, attachmentLimits: { maxFileBytes: 'x' } }))
   expect(readCachedUser(localStorage)).toEqual(user)
+})
+
+test('reads a plan this version does not know as the free one, with its cached limits', () => {
+  const attachmentLimits = { maxFileBytes: 10, storageQuotaBytes: 200 }
+  localStorage.setItem(CACHED_USER_KEY, JSON.stringify({ ...user, plan: 'team', attachmentLimits }))
+
+  expect(readCachedUser(localStorage)).toEqual({ ...user, plan: 'free', attachmentLimits })
 })

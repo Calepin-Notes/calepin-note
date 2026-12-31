@@ -21,14 +21,12 @@ export default class extends BaseSchema {
     )
   }
 
-  /** No image is lost: `NOT VALID` spares the files over 1 MB already stored. */
+  /**
+   * The 10 MB check of the files stays: PostgreSQL would refuse any change of
+   * a stored image over 1 MB, its deletion included. The limit of the plan is
+   * applied by the server, not by this check.
+   */
   async down() {
-    this.replaceCheck(
-      'attachments',
-      'attachments_size_bytes_check',
-      `size_bytes BETWEEN 1 AND ${1024 * 1024}`,
-      'NOT VALID'
-    )
     this.schema.raw(`UPDATE users SET plan = 'free', plan_expires_at = NULL WHERE plan = 'pro'`)
     this.replaceCheck('users', 'users_plan_check', `plan IN ('free')`)
     this.schema.alterTable('users', (table) => {
@@ -36,10 +34,8 @@ export default class extends BaseSchema {
     })
   }
 
-  private replaceCheck(table: string, name: string, condition: string, option = '') {
+  private replaceCheck(table: string, name: string, condition: string) {
     this.schema.raw(`ALTER TABLE "${table}" DROP CONSTRAINT "${name}"`)
-    this.schema.raw(
-      `ALTER TABLE "${table}" ADD CONSTRAINT "${name}" CHECK (${condition}) ${option}`
-    )
+    this.schema.raw(`ALTER TABLE "${table}" ADD CONSTRAINT "${name}" CHECK (${condition})`)
   }
 }

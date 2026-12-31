@@ -10,6 +10,7 @@ import {
 import type User from '#models/user'
 import AccountExportService from '#services/account_export_service'
 import AttachmentStorage from '#services/attachment_storage'
+import PlanService from '#services/plan_service'
 import AccountExportTransformer from '#transformers/account_export_transformer'
 import { accountManifest, exportedSnapshot, planAccountArchive } from '#helpers/account_archive'
 import type {
@@ -32,7 +33,8 @@ const compressionLevel = 6
 export default class AccountArchiveService {
   constructor(
     private exports: AccountExportService,
-    private storage: AttachmentStorage
+    private storage: AttachmentStorage,
+    private plans: PlanService
   ) {}
 
   /**
@@ -41,7 +43,7 @@ export default class AccountArchiveService {
    */
   async open(user: User, now: Date = new Date()): Promise<AccountArchive> {
     const source = await this.exports.collect(user)
-    const snapshot = exportedSnapshot(new AccountExportTransformer(source).toObject())
+    const snapshot = exportedSnapshot(new AccountExportTransformer(source).toObject(this.plans))
     const plan = planAccountArchive(snapshot)
     const archive = new ZipArchive({ zlib: { level: compressionLevel } })
     archive.on('warning', (error) => {

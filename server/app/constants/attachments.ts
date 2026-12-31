@@ -7,3 +7,9 @@ export const unusedAttachmentRetentionDays = 30
 
 /** A file without any row is left alone this long: its upload may not be committed yet. */
 export const strayFileGraceHours = 24
+
+/**
+ * Largest image `read_attachment` shows to an agent, in bytes. Models refuse
+ * an image over about 5 MB of base64 text, which is 3.75 MB of file.
+ */
+export const maxAgentImageBytes = 3.5 * 1024 * 1024

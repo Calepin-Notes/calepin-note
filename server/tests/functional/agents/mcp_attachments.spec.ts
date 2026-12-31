@@ -8,7 +8,12 @@ import AgentAttachmentService from '#services/agent_attachment_service'
 import type { AgentCaller } from '#types/agents'
 import type User from '#models/user'
 import db from '@adonisjs/lucid/services/db'
-import { attachmentErrorCodes, maxAttachmentBytes, noteErrorCodes } from '@calepin/shared'
+import {
+  attachmentErrorCodes,
+  maxAttachmentBytes,
+  maxProAttachmentBytes,
+  noteErrorCodes,
+} from '@calepin/shared'
 import { setupHttpGroup } from '#tests/utils/http'
 import { imageBytes, sha256Of } from '#tests/utils/attachments'
 import { callTool, captureBroadcasts, connectAgent, createAgentToken } from '#tests/utils/agents'
@@ -17,6 +22,7 @@ import { NotebookFactory } from '#database/factories/notebook_factory'
 import { NoteFactory } from '#database/factories/note_factory'
 import { AttachmentFactory } from '#database/factories/attachment_factory'
 import { planCatalogue } from '#constants/plans'
+import { maxAgentImageBytes } from '#constants/attachments'
 
 const freeStorageQuota = planCatalogue.free.storageQuotaBytes
 
@@ -231,14 +237,14 @@ test.group('MCP: add_attachment', (group) => {
     await agent.close()
   })
 
-  test('accepts a file over 1 MB on the paid plan, and says its limit', async ({ assert }) => {
+  test('accepts a file of 10 MB on the paid plan, and says its limit', async ({ assert }) => {
     const { note, agent } = await agentSetup('read_write', await UserFactory.apply('pro').create())
 
     const { tools } = await agent.listTools()
     const { isError } = await callTool(agent, 'add_attachment', {
       note_id: note.id,
       filename: 'large.png',
-      data: imageBytes('image/png', maxAttachmentBytes + 1).toString('base64'),
+      data: imageBytes('image/png', maxProAttachmentBytes).toString('base64'),
     })
 
     const tool = tools.find(({ name }) => name === 'add_attachment')
@@ -347,6 +353,36 @@ test.group('MCP: list_attachments and read_attachment', (group) => {
     assert.isTrue(Buffer.from(image!.data!, 'base64').equals(bytes))
     const rows = await activityOf(user.id)
     assert.deepInclude(rows.at(-1), { tool: 'read_attachment', action: 'read', note_id: note.id })
+    await agent.close()
+  })
+
+  test('gives only the metadata of an image too large for a model', async ({ assert }) => {
+    const { note, agent } = await agentSetup('read_write', await UserFactory.apply('pro').create())
+    const read = async (size: number) => {
+      const { data: added } = await callTool(agent, 'add_attachment', {
+        note_id: note.id,
+        filename: 'large.png',
+        data: imageBytes('image/png', size).toString('base64'),
+      })
+      const result = (await agent.callTool({
+        name: 'read_attachment',
+        arguments: { id: added.id },
+      })) as { isError?: boolean; content: Array<{ type: string; text?: string }> }
+      return {
+        isError: result.isError ?? false,
+        types: result.content.map((block) => block.type),
+        data: JSON.parse(result.content[0]!.text!),
+      }
+    }
+
+    const largest = await read(maxAgentImageBytes)
+    const over = await read(maxAgentImageBytes + 1)
+
+    assert.deepEqual(largest.types, ['text', 'image'])
+    assert.notProperty(largest.data, 'image_omitted')
+    assert.isFalse(over.isError)
+    assert.deepEqual(over.types, ['text'])
+    assert.deepInclude(over.data, { image_omitted: true, size_bytes: maxAgentImageBytes + 1 })
     await agent.close()
   })
 

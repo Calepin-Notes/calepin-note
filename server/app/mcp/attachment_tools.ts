@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/server'
 import { base64Length, isBase64, maxAttachmentFilenameLength } from '@calepin/shared'
 import { attachmentView } from '#helpers/agent_views'
 import { entityId, name } from '#mcp/schemas'
-import { unusedAttachmentRetentionDays } from '#constants/attachments'
+import { maxAgentImageBytes, unusedAttachmentRetentionDays } from '#constants/attachments'
 import type { ToolContext } from '#mcp/read_tools'
 
 /** Base64 text of an image of at most `maxBytes` (padding included in its length). */
@@ -43,13 +43,20 @@ export function registerAttachmentReadTools(server: McpServer, context: ToolCont
     'read_attachment',
     {
       title: 'Read an attachment',
-      description: 'An attached image, returned as an image next to its metadata.',
+      description: `An attached image, returned as an image next to its metadata. Over ${maxAgentImageBytes} bytes, only the metadata is returned, with image_omitted: true.`,
       inputSchema: z.object({ id: entityId('attachment') }),
       annotations: readOnly,
     },
     ({ id }) =>
       runner.run(caller, { tool: 'read_attachment', action: 'read', writes: false }, async () => {
         const { attachment, bytes } = await attachments.read(caller, id)
+        if (bytes.length > maxAgentImageBytes) {
+          const reason = `The image is over ${maxAgentImageBytes} bytes, too large to be shown to an agent. The user can open it in the app.`
+          return {
+            data: { ...attachmentView(attachment), image_omitted: true, reason },
+            noteId: attachment.noteId,
+          }
+        }
         return {
           data: attachmentView(attachment),
           noteId: attachment.noteId,
