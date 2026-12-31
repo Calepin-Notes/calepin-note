@@ -101,6 +101,7 @@ test('lets the main window reach its server only, open web links, translate the 
     'allow-set-tray-locale',
     'allow-open-note-window',
     'allow-take-deep-link-note',
+    'allow-available-package',
     'allow-local-api-start',
     'allow-local-api-stop',
     'allow-local-api-respond',
@@ -145,6 +146,7 @@ test('never gives a note window the tray menu', () => {
   assert.ok(!noteCapability().permissions.includes('core:window:allow-set-fullscreen'))
   assert.ok(!noteCapability().permissions.includes('allow-set-tray-locale'))
   assert.ok(!noteCapability().permissions.includes('allow-take-deep-link-note'))
+  assert.ok(!noteCapability().permissions.includes('allow-available-package'))
   assert.ok(!noteCapability().windows.includes('main'))
 })
 

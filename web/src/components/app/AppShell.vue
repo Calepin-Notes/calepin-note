@@ -27,6 +27,7 @@ import ColumnHeaderButton from './ColumnHeaderButton.vue'
 import ColumnResizer from './ColumnResizer.vue'
 import CommandPalette from './CommandPalette.vue'
 import FoldedSidebarControls from './FoldedSidebarControls.vue'
+import PackageUpdateNotice from './PackageUpdateNotice.vue'
 import AppTour from '@/components/onboarding/AppTour.vue'
 import OnboardingWizard from '@/components/onboarding/OnboardingWizard.vue'
 import WhatsNewNotice from '@/components/whats_new/WhatsNewNotice.vue'
@@ -40,7 +41,7 @@ import WhatsNewNotice from '@/components/whats_new/WhatsNewNotice.vue'
  * here, with the notes screen: other pages of the signed-in layout (settings)
  * never trigger them. So do the first-launch assistant, opened once per
  * account on the first entry here (SPEC §8.9), the tour of this screen, the
- * notice after an update and the "New note" item of the desktop tray icon (SPEC §8.10).
+ * notices about updates and the "New note" item of the desktop tray icon (SPEC §8.10).
  */
 const { t } = useI18n()
 useKeyboardShortcuts()
@@ -75,8 +76,8 @@ const showsEditor = computed(() => !isPhone.value || stack.pane.value === 'edito
 const showsNewNote = computed(
   () => isPhone.value && !showsEditor.value && !navigation.selecting && allowsNewNotes(navigation.view)
 )
-/** The notice after an update waits outside distraction-free mode and, on a phone, outside the note. */
-const showsWhatsNew = computed(
+/** The notices about updates wait outside distraction-free mode and, on a phone, outside the note. */
+const showsNotices = computed(
   () => !editor.focusMode && !navigation.selecting && !(isPhone.value && showsEditor.value)
 )
 const { maxWidth, columnWidth } = useColumnWidths()
@@ -197,7 +198,10 @@ watch(
       </NotePanel>
     </component>
     <NewNoteFab v-if="showsNewNote" />
-    <WhatsNewNotice v-if="showsWhatsNew" />
+    <template v-if="showsNotices">
+      <WhatsNewNotice />
+      <PackageUpdateNotice />
+    </template>
     <CommandPalette />
     <TemplatePicker />
     <OnboardingWizard />

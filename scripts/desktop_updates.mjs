@@ -18,7 +18,8 @@ import { UPDATE_FEED } from '../desktop/scripts/tauri_config.mjs'
 /**
  * What each system updates from: the updater's name for it, the folder of
  * its job, the end of the package's name, the variable of the workflow
- * holding its fixed name. A `.deb` does not update itself (issue #284).
+ * holding its fixed name. A `.deb` does not update itself: it reads
+ * the feed's version alone, found through `linux-x86_64`, to tell its user (issue #284).
  */
 const PLATFORMS = [
   { key: 'darwin-aarch64', job: 'desktop-macos', package: '.app.tar.gz', name: 'MACOS_NAME' },

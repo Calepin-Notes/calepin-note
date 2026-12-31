@@ -70,7 +70,7 @@ Prérequis sur le Mac : outils en ligne de commande Xcode (`xcode-select --insta
 
 **Premier lancement d'un `.dmg` téléchargé** : l'application n'est pas encore signée par un compte Apple Developer, macOS la bloque donc une fois. Ouvrir l'application, fermer l'avertissement, puis aller dans **Réglages Système › Confidentialité et sécurité** et cliquer sur **« Ouvrir quand même »**. Si macOS la déclare « endommagée » : `xattr -dr com.apple.quarantine "/Applications/Calepin Notes.app"`.
 
-**Mises à jour** : l'application installée se met à jour seule quand on la quitte (sauf le paquet `.deb`), une fois la clé de signature en place ([`docs/release.fr.md`](docs/release.fr.md#clé-de-signature-des-mises-à-jour)). Un build local ne se met jamais à jour seul.
+**Mises à jour** : l'application installée se met à jour seule quand on la quitte (le paquet `.deb` affiche à la place un avis avec un lien de téléchargement), une fois la clé de signature en place ([`docs/release.fr.md`](docs/release.fr.md#clé-de-signature-des-mises-à-jour)). Un build local ne se met jamais à jour seul.
 
 Détails et fonctionnement : [`desktop/README.md`](desktop/README.md).
 

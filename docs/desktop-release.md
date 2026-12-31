@@ -43,7 +43,7 @@ Send testers the link and part 2 below.
 ### Current limits
 
 - **One `.dmg` per processor**: `_aarch64.dmg` for Apple silicon (M1 and later), `_x64.dmg` for Intel Macs. A local build targets the Mac's own processor; for the other one, `rustup target add x86_64-apple-darwin` then `pnpm desktop:build --target x86_64-apple-darwin` (file in `target/x86_64-apple-darwin/release/bundle/dmg/`).
-- **Automatic updates**: only for versions published with the [signing key](release.md#signing-key-of-the-updates). A version installed before that, and a local build, are updated by hand. So is the `.deb` (#284).
+- **Automatic updates**: only for versions published with the [signing key](release.md#signing-key-of-the-updates). A version installed before that, and a local build, are updated by hand. So is the `.deb`, whose app shows a notice with the download link when a newer version is out.
 - **Keychain**: each build has a different signature, so macOS may ask for the keychain password again after an update.
 
 ## 2. Installing the app (send this to testers)
@@ -99,5 +99,5 @@ You need 64-bit Windows 10 or 11. Open the `-setup.exe` file: the app installs f
 
 You need a 64-bit (x86-64) system, Ubuntu 22.04, Debian 12 or later.
 
-- **`.deb`**: `sudo apt install ./<file>.deb`. To update, do it again with the new file.
+- **`.deb`**: `sudo apt install ./<file>.deb`. To update, do it again with the new file, then quit the app and open it again; the app tells you when a newer version is out.
 - **`.AppImage`**: `chmod +x <file>.AppImage`, then open it. Nothing is installed; the file is replaced by the new version when you quit the app. If it does not open and mentions FUSE, install `libfuse2` (`libfuse2t64` since Ubuntu 24.04).

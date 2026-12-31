@@ -5,6 +5,12 @@
       "hide": "Hide window",
       "newNote": "New note",
       "quit": "Quit"
+    },
+    "update": {
+      "available": "{name} {version} is available",
+      "explain": "This installation doesn't update itself. Install the new package, then quit {name} and open it again.",
+      "download": "Download the .deb",
+      "dismiss": "Dismiss"
     }
   }
 }

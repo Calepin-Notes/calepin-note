@@ -78,6 +78,8 @@ pub fn run() {
             note_window::open_note_window,
             #[cfg(desktop)]
             deep_link::take_deep_link_note,
+            #[cfg(desktop)]
+            updates::available_package,
             server_api::api_fetch,
             server_api::api_fetch_cancel,
             provider_api::assistant_fetch,

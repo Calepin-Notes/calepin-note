@@ -275,6 +275,7 @@ La même SPA est emballée avec Tauri 2 pour macOS, Windows et Linux. Elle ajout
 - Mode présentation : une note devient des diapositives, découpées aux titres.
 - Fenêtre étroite (600 à 1000 px) : deux colonnes, la liste et la note ; la barre latérale repliée se montre à la place de la liste.
 - Clés d'API de l'assistant IA stockées dans le trousseau du système.
+- Installée par le `.deb`, l'application ne peut pas se mettre à jour seule : un avis sur l'écran des notes signale une version plus récente, avec un lien de téléchargement. Fermé, il ne revient que pour la version suivante. Il n'apparaît pas là où la mise à jour est automatique, ni quand la vérification échoue.
 
 ### 8.10 bis Plus tard, hors version initiale
 
