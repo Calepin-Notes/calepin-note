@@ -46,10 +46,10 @@ export const tauriKeychain: Keychain = {
 }
 
 /**
- * The keychain of the desktop app; `null` in the web build. The mode is
+ * The keychain of the desktop or phone app; `null` in the web build. The mode is
  * compared in place, with a literal: only then does the web build drop the
  * Tauri imports (see main.ts).
  */
 export function desktopKeychain(): Keychain | null {
-  return import.meta.env.MODE === 'desktop' ? tauriKeychain : null
+  return import.meta.env.MODE === 'desktop' || import.meta.env.MODE === 'mobile' ? tauriKeychain : null
 }

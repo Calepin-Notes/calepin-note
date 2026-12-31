@@ -64,6 +64,7 @@ La même application dans une fenêtre native (Tauri 2), installable depuis une 
 pnpm desktop:dev                                            # fenêtre de développement, serveur local (pnpm dev à côté)
 pnpm desktop:build                                          # .dmg pour le domaine de l'application (brand.appDomain)
 VITE_SERVER_URL=http://localhost:3333 pnpm desktop:build    # .dmg pour un autre serveur
+pnpm mobile:ios run                                         # prototype de l’app iPhone, sur un Mac (docs/ios-app.fr.md)
 ```
 
 Prérequis sur le Mac : outils en ligne de commande Xcode (`xcode-select --install`) et Rust (rustup). Le `.dmg` est écrit dans `desktop/src-tauri/target/release/bundle/dmg/`. Une release (`pnpm release`, voir [`docs/release.fr.md`](docs/release.fr.md)) construit les installateurs des trois systèmes et les publie.

@@ -10,6 +10,7 @@ import {
   DEV_SERVER_URL,
   MAIN_WINDOW,
   NOTE_WINDOWS,
+  buildMobileTauriConfig,
   buildTauriConfig,
   GITHUB_RAW_ORIGIN,
   contentSecurityPolicy,
@@ -17,6 +18,7 @@ import {
   deepLinkConfig,
   fileDropCapability,
   mainCapability,
+  mobileCapability,
   noteCapability,
   resolveAppVersion,
   resolveAppleSigning,
@@ -405,13 +407,15 @@ test('agrees with the web app on the desktop mode, port and development server',
   assert.equal(/export const DESKTOP_DEV_SERVER = '(.+)'/.exec(serverUrl)?.[1], DEV_SERVER_URL)
 })
 
-test('compares the mode in place with the desktop mode, where the web build must drop code', () => {
-  const mode = /export const DESKTOP_MODE = '(.+)'/.exec(read('web', 'src', 'api', 'server_url.ts'))?.[1]
+test('compares the mode in place with the native modes, where the web build must drop code', () => {
+  const serverUrl = read('web', 'src', 'api', 'server_url.ts')
+  const modes = [...serverUrl.matchAll(/export const (?:DESKTOP|MOBILE)_MODE = '(.+)'/g)].map((match) => match[1])
+  assert.equal(modes.length, 2)
 
   for (const file of [['api', 'transport.ts'], ['main.ts'], ['helpers', 'desktop_window.ts']]) {
     const literals = [...read('web', 'src', ...file).matchAll(/import\.meta\.env\.MODE [!=]== '(.+?)'/g)]
     assert.ok(literals.length > 0, file.join('/'))
-    for (const [, literal] of literals) assert.equal(literal, mode)
+    for (const [, literal] of literals) assert.ok(modes.includes(literal), literal)
   }
 })
 
@@ -449,7 +453,7 @@ test('declares in build.rs and registers every app command a window is granted',
     .map((path) => path.trim().split('::').pop())
     .filter(Boolean)
   const granted = new Set(
-    [mainCapability(), noteCapability(), fileDropCapability()]
+    [mainCapability(), noteCapability(), fileDropCapability(), mobileCapability()]
       .flatMap(({ permissions }) => permissions)
       .filter((permission) => typeof permission === 'string' && !permission.includes(':'))
       .map((permission) => permission.replace(/^allow-/, '').replaceAll('-', '_'))
@@ -519,4 +523,47 @@ test('gives the webview no say in the updates', () => {
 
   assert.doesNotMatch(permissions, /updater/)
   assert.match(read('desktop', 'src-tauri', 'src', 'updates.rs'), /const CONFIG: &str = "updater";/)
+})
+
+test('builds the phone app under its own identifier, in mobile mode', () => {
+  const built = buildMobileTauriConfig(brand, { serverUrl: 'https://notes.example.test', version: '1.2.3' })
+  const viteConfig = read('web', 'vite.config.ts')
+  const scripts = JSON.parse(read('web', 'package.json')).scripts
+  const mode = /export const MOBILE_MODE = '(.+)'/.exec(read('web', 'src', 'api', 'server_url.ts'))?.[1]
+
+  assert.equal(built.identifier, brand.mobileIdentifier)
+  assert.notEqual(built.identifier, brand.desktopIdentifier)
+  // Android accepts no hyphen in an identifier.
+  assert.match(built.identifier, /^[a-z]+(\.[a-z]+)+$/)
+  assert.equal(built.version, '1.2.3')
+  assert.equal(built.plugins.server.origin, 'https://notes.example.test')
+  assert.equal(built.bundle.iOS.minimumSystemVersion, brand.iosMinimumSystemVersion)
+  assert.equal(built.build.beforeBuildCommand, 'pnpm --filter web build:mobile')
+  assert.equal(built.build.beforeDevCommand, 'pnpm --filter web dev:mobile')
+  assert.ok(mode)
+  assert.equal(/export const MOBILE_MODE = '(.+)'/.exec(viteConfig)?.[1], mode)
+  assert.match(scripts['build:mobile'], new RegExp(`--mode ${mode}\\b`))
+  assert.match(scripts['dev:mobile'], new RegExp(`--mode ${mode}\\b`))
+})
+
+test('grants the phone app nothing of the computer', () => {
+  const { security } = buildMobileTauriConfig(brand, { serverUrl: 'https://notes.example.test', version: '1.2.3' }).app
+  const lib = read('desktop', 'src-tauri', 'src', 'lib.rs')
+  const handler = /generate_handler!\[([\s\S]*?)\]\)/.exec(lib)?.[1] ?? ''
+  const computerOnly = [...handler.matchAll(/#\[cfg\([^\]]*\)\]\s*\w+::(\w+)/g)].map((match) => match[1])
+
+  assert.deepEqual(security.capabilities, [mobileCapability()])
+  assert.ok(computerOnly.includes('open_note_window'))
+  for (const permission of mobileCapability().permissions) {
+    if (typeof permission !== 'string') continue
+    const command = permission.replace(/^allow-/, '').replaceAll('-', '_')
+    assert.equal(computerOnly.includes(command), false, `${command} is not compiled on a phone`)
+  }
+  for (const source of USER_FILES_SOURCES) assert.equal(JSON.stringify(security.csp).includes(source), false)
+})
+
+test('says why the phone app needs the camera, or iOS ends it when a photo is taken', () => {
+  const plist = read('desktop', 'src-tauri', 'Info.ios.plist')
+
+  assert.match(plist, /<key>NSCameraUsageDescription<\/key>\s*<string>.+<\/string>/)
 })

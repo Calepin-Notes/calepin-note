@@ -64,6 +64,7 @@ The same app in a native window (Tauri 2), installed from a `.dmg` disk image (m
 pnpm desktop:dev                                            # development window, local server (pnpm dev alongside)
 pnpm desktop:build                                          # .dmg for the app's domain (brand.appDomain)
 VITE_SERVER_URL=http://localhost:3333 pnpm desktop:build    # .dmg for another server
+pnpm mobile:ios run                                         # iPhone app prototype, on a Mac (docs/ios-app.md)
 ```
 
 Requirements on the Mac: the Xcode Command Line Tools (`xcode-select --install`) and Rust (rustup). The `.dmg` is written to `desktop/src-tauri/target/release/bundle/dmg/`. A release (`pnpm release`, see [`docs/release.md`](docs/release.md)) builds the installers of the three systems and publishes them.

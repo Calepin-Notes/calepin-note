@@ -1,6 +1,6 @@
 # Plan: native phone app (phase 18, SPEC §8.10 ter, issue #97)
 
-Personal use first: iOS at least, Android after it. No App Store, no TestFlight, no paid Apple account. Nothing here is implemented yet.
+Personal use first: iOS at least, Android after it. No App Store, no TestFlight, no paid Apple account. Slice 1 is ready to be tried on a Mac: [`ios-app.md`](ios-app.md). The rest is not started.
 
 ## What a free Apple account allows
 
@@ -22,7 +22,7 @@ Consequences:
 
 Tauri 2, with the Rust crate of `desktop/`. Tauri's defaults are iOS 15 and Android 7 (API 24). Capacitor is the fallback if slice 1 fails.
 
-What the code needs, as read on 2026-12-31:
+What the code needed, as read on 2026-12-31. All of it is done for iOS except the last line:
 
 | Where | Today | Change |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ What the code needs, as read on 2026-12-31:
 | `desktop/src-tauri/src/lib.rs` | Tray, note windows, local server, user files and plugins are compiled everywhere | Restrict them to `#[cfg(desktop)]` |
 | `desktop/src-tauri/src/keychain.rs` | A store for macOS, Windows and Linux | iOS: `apple-native-keyring-store` (`protected` feature, to confirm). Android: `android-native-keyring-store` (to evaluate) |
 | `desktop/scripts/tauri_config.mjs` | Desktop bundles and capabilities only | Mobile bundles, a mobile capability, an identifier of its own in `brand.ts` |
-| `web/vite.config.ts` | Dev server on localhost | Listen on `TAURI_DEV_HOST` for a physical iPhone |
+| `web/vite.config.ts` | Dev server on localhost | Listen on `TAURI_DEV_HOST` for a physical iPhone. Not done: an iPhone gets the built app (`pnpm mobile:ios run`), hot reload is for the simulator |
 
 `single-instance`, `updater` and `window-state` do not exist on phones. `deep-link`, `notification`, `dialog` and `opener` do.
 
@@ -57,11 +57,11 @@ One issue, one branch and one pull request each; approval between slices.
 
 ## Who tests what
 
-- **Cloud session (Linux)**: Vitest, Playwright at phone size, Rust tests of the shared code. iOS cannot be compiled there.
-- **The owner's Mac**: `tauri ios dev` in the simulator, then on the iPhone, following a written checklist per slice.
+- **Cloud session (Linux)**: Vitest, Playwright at phone size, Rust tests of the shared code. iOS cannot be built there: the Rust code is only type-checked for it.
+- **The owner's Mac**: `pnpm mobile:ios` in the simulator, then on the iPhones, following a written checklist per slice.
 - **macOS CI**: none for now, its minutes are billed.
 
-## Notifications: proposal, not approved yet
+## Notifications
 
 Local notifications are scheduled by the app while it is open. They can announce what the device already knows, never what happens on the server while the app is closed.
 
@@ -79,8 +79,9 @@ Every notification is off until the user turns it on, and shows no note text on 
 ## Decisions
 
 - 2026-12-31: reinstalling every 7 days is acceptable for now.
+- 2026-12-31: the test devices are an iPhone 15 and an iPhone 16e, so iOS 17 is the minimum.
+- 2026-12-31: proposed to the owner, who left the choice open: unsent changes, expiring app and reminder on a note first; the recurring reminder later. To confirm before slice 5.
 
 ## Open questions
 
-1. Which notifications of the table are kept?
-2. iPhone model and iOS version, to set the minimum version.
+1. The results of slice 1, from the checklist of [`ios-app.md`](ios-app.md#checklist).

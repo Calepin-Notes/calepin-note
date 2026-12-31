@@ -17,6 +17,8 @@ import { pwaOptions } from './build/pwa_config.ts'
 
 /** Vite mode of the desktop (Tauri) build: `vite --mode desktop`. */
 export const DESKTOP_MODE = 'desktop'
+/** Vite mode of the phone app's (Tauri) build: `vite --mode mobile`. */
+export const MOBILE_MODE = 'mobile'
 /** `pnpm dev` keeps 5173; the desktop shell has its own dev server. */
 export const DESKTOP_DEV_PORT = 5174
 
@@ -39,14 +41,16 @@ function releaseVersion(): string {
 
 export default defineConfig(({ mode }) => {
   const desktop = mode === DESKTOP_MODE
+  const native = desktop || mode === MOBILE_MODE
   return {
     plugins: [
       brandPlugin(brandCss),
       vue(),
-      ...(desktop ? [desktopBreakpointPlugin()] : [localizedManifestsPlugin()]),
+      ...(desktop ? [desktopBreakpointPlugin()] : []),
+      ...(native ? [] : [localizedManifestsPlugin()]),
       tailwindcss(),
-      // The desktop app ships its own files: no service worker, no manifest.
-      VitePWA({ ...pwaOptions(), disable: desktop }),
+      // A native app ships its own files: no service worker, no manifest.
+      VitePWA({ ...pwaOptions(), disable: native }),
     ],
     define: { __APP_VERSION__: JSON.stringify(releaseVersion()) },
     resolve: {
@@ -54,7 +58,7 @@ export default defineConfig(({ mode }) => {
     },
     server: {
       host: process.env.VITE_HOST ?? 'localhost',
-      port: desktop ? DESKTOP_DEV_PORT : 5173,
+      port: native ? DESKTOP_DEV_PORT : 5173,
       strictPort: true,
       proxy: {
         '/api': { target: process.env.VITE_API_PROXY_TARGET ?? 'http://localhost:3333', changeOrigin: false },
@@ -82,10 +86,10 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       /**
-       * Production: AdonisJS serves the SPA from server/public. The desktop
+       * Production: AdonisJS serves the SPA from server/public. A native
        * build goes to desktop/dist, which Tauri bundles in the application.
        */
-      outDir: desktop ? desktopOutDir : webOutDir,
+      outDir: native ? desktopOutDir : webOutDir,
       emptyOutDir: true,
     },
     // Modules, like the rest of the app: the export's worker loads fflate on demand.

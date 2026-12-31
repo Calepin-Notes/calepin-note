@@ -9,8 +9,12 @@ const siteSpecs = /\/site\.spec\.ts$/
 /** The desktop app's own build, in a browser whose native side is played by e2e/desktop_app.ts. */
 const desktopSpecs = /\/desktop_[a-z_]+\.spec\.ts$/
 
-/** Its files, kept away from desktop/dist (the installers' build). */
+/** The phone app's own build, its native side played the same way. */
+const phoneAppSpecs = /\/phone_app[a-z_]*\.spec\.ts$/
+
+/** Files of the desktop build, kept away from desktop/dist (the installers' build). */
 const desktopOutDir = 'node_modules/.cache/desktop-e2e'
+const phoneAppOutDir = 'node_modules/.cache/phone-app-e2e'
 
 /**
  * The device preset claims to be Windows. Keep the real user agent instead: the
@@ -35,7 +39,8 @@ const cspConnectExtra = 'https://llm.example.test'
  * Project "chromium" blocks the service worker, so each test reaches the
  * network; project "pwa" keeps it for the offline specs.
  * Project "site" runs on the built marketing site (port 4321).
- * Project "desktop" runs on the desktop build of the SPA (port 4174).
+ * Project "desktop" runs on the desktop build of the SPA (port 4174),
+ * project "phone-app" on the phone one (port 4175).
  */
 export default defineConfig({
   testDir: './e2e',
@@ -54,7 +59,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testIgnore: [pwaSpecs, siteSpecs, desktopSpecs],
+      testIgnore: [pwaSpecs, siteSpecs, desktopSpecs, phoneAppSpecs],
       use: { ...desktopChrome, baseURL: 'http://localhost:4173', serviceWorkers: 'block' },
     },
     {
@@ -66,6 +71,17 @@ export default defineConfig({
       name: 'desktop',
       testMatch: desktopSpecs,
       use: { ...desktopChrome, baseURL: 'http://localhost:4174' },
+    },
+    {
+      name: 'phone-app',
+      testMatch: phoneAppSpecs,
+      use: {
+        ...desktopChrome,
+        viewport: devices['iPhone 15'].viewport,
+        hasTouch: true,
+        isMobile: true,
+        baseURL: 'http://localhost:4175',
+      },
     },
     {
       name: 'site',
@@ -109,6 +125,12 @@ export default defineConfig({
     {
       command: `pnpm exec vite build --mode desktop --outDir ${desktopOutDir} && pnpm exec vite preview --mode desktop --port 4174 --outDir ${desktopOutDir}`,
       url: 'http://localhost:4174',
+      reuseExistingServer: false,
+      timeout: 300_000,
+    },
+    {
+      command: `pnpm exec vite build --mode mobile --outDir ${phoneAppOutDir} && pnpm exec vite preview --mode mobile --port 4175 --outDir ${phoneAppOutDir}`,
+      url: 'http://localhost:4175',
       reuseExistingServer: false,
       timeout: 300_000,
     },

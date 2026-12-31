@@ -81,13 +81,15 @@ export const GITHUB_RAW_ORIGIN = 'https://raw.githubusercontent.com'
  */
 export const USER_FILES_SOURCES = ['userfiles:', 'http://userfiles.localhost']
 
-export function contentSecurityPolicy({ dev }) {
+export function contentSecurityPolicy({ dev, userFiles = true }) {
   const connect = ["'self'", 'ipc:', 'http://ipc.localhost', GITHUB_RAW_ORIGIN]
+  // The phone app has no files of the user's to load.
+  const files = userFiles ? USER_FILES_SOURCES : []
   if (dev) connect.push(`ws://localhost:${DEV_PORT}`, `http://localhost:${DEV_PORT}`)
   return {
     'default-src': ["'self'"],
-    'script-src': ["'self'", "'wasm-unsafe-eval'", ...USER_FILES_SOURCES],
-    'style-src': ["'self'", "'unsafe-inline'", ...USER_FILES_SOURCES],
+    'script-src': ["'self'", "'wasm-unsafe-eval'", ...files],
+    'style-src': ["'self'", "'unsafe-inline'", ...files],
     'img-src': ["'self'", 'blob:', 'data:', 'https:', 'http:'],
     'media-src': ["'self'", 'blob:', 'data:'],
     'font-src': ["'self'", 'data:'],
@@ -399,6 +401,53 @@ export function buildTauriConfig(
         // system's language (English first, as everywhere). Not signed.
         nsis: { installMode: 'currentUser', languages: ['English', 'French'] },
       },
+    },
+  }
+}
+
+/**
+ * What the phone app's only window may ask the native side (SPEC §8.10 ter):
+ * requests to its server and to the AI provider, the assistant's keys in the
+ * keychain, web and mail links. Nothing of the computer: no tray, no other
+ * window, no local server, no user files nor plugins.
+ */
+export function mobileCapability() {
+  return {
+    identifier: 'mobile',
+    description:
+      'The phone app talks to its server, opens web links in the browser, keeps the AI assistant keys in the keychain and calls the AI provider.',
+    platforms: ['iOS', 'android'],
+    windows: [MAIN_WINDOW],
+    permissions: ['core:default', ...SERVER_REQUESTS, OPEN_LINKS, ...ASSISTANT_KEYS, ...ASSISTANT_CALLS],
+  }
+}
+
+/** The whole tauri.conf.json of the phone app (scripts/ios.mjs). */
+export function buildMobileTauriConfig(brand, { serverUrl, version, dev = false }) {
+  return {
+    $schema: '../node_modules/@tauri-apps/cli/config.schema.json',
+    productName: brand.name,
+    identifier: brand.mobileIdentifier,
+    version,
+    build: {
+      frontendDist: '../dist',
+      devUrl: `http://localhost:${DEV_PORT}`,
+      beforeDevCommand: 'pnpm --filter web dev:mobile',
+      beforeBuildCommand: 'pnpm --filter web build:mobile',
+    },
+    app: {
+      windows: [{ label: MAIN_WINDOW, title: brand.name }],
+      security: {
+        csp: contentSecurityPolicy({ dev, userFiles: false }),
+        capabilities: [mobileCapability()],
+      },
+    },
+    plugins: { server: { origin: serverUrl } },
+    bundle: {
+      active: true,
+      icon: ['icons/32x32.png', 'icons/128x128.png', 'icons/128x128@2x.png', 'icons/icon.icns', 'icons/icon.ico'],
+      // Info.ios.plist, next to the configuration, is merged by Tauri.
+      iOS: { minimumSystemVersion: brand.iosMinimumSystemVersion },
     },
   }
 }

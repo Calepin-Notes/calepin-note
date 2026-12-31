@@ -349,21 +349,24 @@ describe('the fetch a call goes through', () => {
     expect(native.nativeProviderFetch).not.toHaveBeenCalled()
   })
 
-  test("is the native side's in the desktop app, for an OpenAI-compatible API", async () => {
-    vi.stubEnv('MODE', 'desktop')
-    const browserFetch = vi.fn()
-    vi.stubGlobal('fetch', browserFetch)
-    const { fetch, sent } = fakeFetch(() => openaiReply(['desk', 'top']))
-    native.nativeProviderFetch.mockImplementation(fetch)
-    const { call, texts } = defaultCall(custom)
+  test.each(['desktop', 'mobile'])(
+    "is the native side's in the %s app, for an OpenAI-compatible API",
+    async (mode) => {
+      vi.stubEnv('MODE', mode)
+      const browserFetch = vi.fn()
+      vi.stubGlobal('fetch', browserFetch)
+      const { fetch, sent } = fakeFetch(() => openaiReply(['desk', 'top']))
+      native.nativeProviderFetch.mockImplementation(fetch)
+      const { call, texts } = defaultCall(custom)
 
-    await streamEdit(call)
+      await streamEdit(call)
 
-    expect(texts.join('')).toBe('desktop')
-    expect(sent[0]?.url).toBe('http://localhost:8080/v1/chat/completions')
-    expect(sent[0]?.headers.get('authorization')).toBe('Bearer sk-openai-test')
-    expect(browserFetch).not.toHaveBeenCalled()
-  })
+      expect(texts.join('')).toBe('desktop')
+      expect(sent[0]?.url).toBe('http://localhost:8080/v1/chat/completions')
+      expect(sent[0]?.headers.get('authorization')).toBe('Bearer sk-openai-test')
+      expect(browserFetch).not.toHaveBeenCalled()
+    }
+  )
 
   test("is the native side's in the desktop app for Anthropic, at Anthropic's API", async () => {
     vi.stubEnv('MODE', 'desktop')

@@ -1,5 +1,5 @@
-//! The system's own secret store, one item per secret: the macOS keychain,
-//! the Windows Credential Manager, or the Secret Service on Linux (GNOME
+//! The system's own secret store, one item per secret: the macOS or iOS
+//! keychain, the Windows Credential Manager, or the Secret Service on Linux (GNOME
 //! Keyring, KWallet, KeePassXC…). It keeps the session cookie
 //! (`session_jar`), the local HTTP server's token (`local_api`) and the AI
 //! assistant's keys (`assistant_keys`) between two launches, never in a
@@ -55,6 +55,20 @@ fn delete(entry: &Entry) -> Result<(), String> {
 #[cfg(target_os = "macos")]
 fn credential_store() -> Result<Arc<CredentialStore>, Error> {
     Ok(apple_native_keyring_store::keychain::Store::new()?)
+}
+
+/// The store of this system: the app's own items, readable once the phone is
+/// unlocked.
+#[cfg(target_os = "ios")]
+fn credential_store() -> Result<Arc<CredentialStore>, Error> {
+    Ok(apple_native_keyring_store::protected::Store::new()?)
+}
+
+/// Android has no store yet (docs/mobile-app-plan.md): the secrets last as
+/// long as the app.
+#[cfg(target_os = "android")]
+fn credential_store() -> Result<Arc<CredentialStore>, Error> {
+    Err(Error::NoDefaultStore)
 }
 
 /// The store of this system: fails when no Secret Service answers.

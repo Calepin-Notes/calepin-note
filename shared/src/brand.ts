@@ -24,6 +24,13 @@ export const brand = {
    * installed copy.
    */
   desktopIdentifier: 'app.calepin-notes.desktop',
+  /**
+   * Identifier of the phone app, its own data included: changing it orphans
+   * them. No hyphen, which Android refuses.
+   */
+  mobileIdentifier: 'app.calepinnotes.mobile',
+  /** Oldest iOS the phone app runs on. */
+  iosMinimumSystemVersion: '17.0',
   /** Domain of the marketing site (site/). */
   domain: 'calepinnotes.com',
   /**
