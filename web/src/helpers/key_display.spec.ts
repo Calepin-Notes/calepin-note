@@ -8,6 +8,7 @@ import {
   isApplePlatform,
   keyPlatform,
   isMacComputer,
+  pluginBinding,
   spokenKeys,
 } from './key_display'
 
@@ -103,4 +104,24 @@ test('reads a key of a CodeMirror keymap as the app writes it', () => {
 test('names the character Shift types, as the recorder does', () => {
   expect(bindingFromCodeMirror('Shift-Mod-\\', 'linux')).toBe('mod+|')
   expect(bindingFromCodeMirror('Mod-Alt-\\', 'linux')).toBe('mod+alt+\\')
+})
+
+test.each([
+  ['Mod-b', 'mod+b'],
+  ['c-A-h x', 'mod+alt+h x'],
+  ['Control-Shift-k Mod-s', 'mod+shift+k mod+s'],
+  ['Mod-Space', 'mod+space'],
+  ['Mod- ', 'mod+space'],
+  ['Mod-+', 'mod+plus'],
+  ['Mod--', 'mod+-'],
+  ['Cmd-b', 'meta+b'],
+  ['Foo-b', null],
+  ['Mod-k Foo-b', null],
+])('reads the key %s of a plugin', (key, binding) => {
+  expect(pluginBinding(key, 'linux')).toBe(binding)
+})
+
+test('tells Control from Cmd in the keys of a plugin on a Mac', () => {
+  expect(pluginBinding('Cmd-b', 'mac')).toBe('mod+b')
+  expect(pluginBinding('Ctrl-b', 'mac')).toBe('ctrl+b')
 })

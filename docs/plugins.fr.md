@@ -130,6 +130,7 @@ const view = api.editor.view() // EditorView de la note ouverte, ou null
 
 - Une extension doit être construite avec les modules de l'application, passés dans `api.codemirror` : `state`, `view`, `commands`, `language`, `autocomplete`. Une extension construite avec une autre copie de CodeMirror est refusée tout de suite.
 - L'extension s'applique aussi à l'éditeur déjà ouvert.
+- Une extension peut ajouter des touches avec `api.codemirror.view.keymap`. Les raccourcis de l'application, ceux que l'utilisateur a changés compris, l'emportent toujours : une touche du plugin identique à l'un d'eux, qui en commence un ou qui commence par l'un d'eux est retirée, quelle que soit sa priorité, tant que le conflit dure. Réglages › Raccourcis clavier prévient l'utilisateur. Les touches qui ne sont pas des raccourcis (Tab, Entrée, flèches…) restent utilisables, mais pas pour commencer une séquence.
 - `api.editor.view()` donne l'éditeur de la note ouverte dans cette fenêtre, pour lire le texte (`view.state.doc.toString()`) ou le modifier (`view.dispatch(…)`). C'est la seule façon pour un plugin de modifier une note.
 
 ### Markdown

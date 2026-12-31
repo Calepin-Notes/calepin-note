@@ -197,6 +197,9 @@ export function spokenKeys(binding: string, apple: boolean): SpokenKey[][] {
   })
 }
 
+/** Characters a binding string names instead: they are its separators. */
+const characterKeys: Record<string, string> = { ' ': 'space', '+': 'plus' }
+
 /** Character Shift types with a key of the US layout CodeMirror's keymaps are written for. */
 const shiftedCharacters: Record<string, string> = { '\\': '|' }
 
@@ -212,10 +215,43 @@ function modifierFromCodeMirror(name: string, platform: KeyPlatform): Modifier {
  */
 export function bindingFromCodeMirror(key: string, platform: KeyPlatform): string {
   const parts = key.split(/-(?!$)/)
-  const name = parts.at(-1) ?? ''
+  const written = parts.at(-1) ?? ''
+  const name = characterKeys[written] ?? written
   const modifiers = new Set(parts.slice(0, -1).map((part) => modifierFromCodeMirror(part, platform)))
   if (/^[A-Z]$/.test(name)) modifiers.add('shift')
   const shifted = modifiers.has('shift') ? shiftedCharacters[name] : undefined
   if (shifted) modifiers.delete('shift')
   return normalizeBinding([...modifiers, shifted ?? name].join('+')) ?? name.toLowerCase()
+}
+
+/** The modifiers a plugin may write, in any letter case (CodeMirror takes them all). */
+const modifierSpellings: readonly (readonly [RegExp, string])[] = [
+  [/^(cmd|meta|m)$/i, 'Meta'],
+  [/^a(lt)?$/i, 'Alt'],
+  [/^(c|ctrl|control)$/i, 'Ctrl'],
+  [/^s(hift)?$/i, 'Shift'],
+  [/^mod$/i, 'Mod'],
+]
+
+function pluginChord(chord: string, platform: KeyPlatform): string | null {
+  const parts = chord.split(/-(?!$)/)
+  const modifiers = parts
+    .slice(0, -1)
+    .map((part) => modifierSpellings.find(([spelling]) => spelling.test(part))?.[1])
+  if (modifiers.includes(undefined)) return null
+  // The Windows/Super key is no modifier of the app's shortcuts: told apart from Ctrl.
+  const superKey = platform !== 'mac' && modifiers.includes('Meta')
+  const known = modifiers.filter((modifier) => !superKey || modifier !== 'Meta')
+  const binding = bindingFromCodeMirror([...known, parts.at(-1)].join('-'), platform)
+  return superKey ? `meta+${binding}` : binding
+}
+
+/**
+ * A key of a plugin's keymap as the app writes it, sequences included
+ * (`Ctrl-Alt-h x` → `mod+alt+h x`), or `null` when CodeMirror cannot read
+ * it. Two keys CodeMirror holds for the same are written the same.
+ */
+export function pluginBinding(key: string, platform: KeyPlatform): string | null {
+  const chords = key.split(/ (?!$)/).map((chord) => pluginChord(chord, platform))
+  return chords.includes(null) ? null : chords.join(' ')
 }

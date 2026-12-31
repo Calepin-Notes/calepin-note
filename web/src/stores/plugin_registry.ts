@@ -111,6 +111,7 @@ export const usePluginRegistryStore = defineStore('pluginRegistry', () => {
     headerButtons,
     noteActions,
     sidebarSections,
+    editorExtensions,
     extensions,
     markdown,
     editorView,

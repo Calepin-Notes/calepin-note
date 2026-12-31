@@ -14,6 +14,7 @@
     "resetFor": "Rétablir le raccourci par défaut de « {command} »",
     "conflict": "Déjà utilisé par « {command} » ({context}). Changez ou désactivez d'abord celui-ci.",
     "resetConflict": "Le raccourci par défaut est déjà utilisé par « {command} » ({context}). Changez ou désactivez d'abord celui-ci.",
+    "pluginConflict": "Conflit avec le plugin « {plugin} », qui utilise {key} dans l'éditeur : votre raccourci l'emporte, la touche du plugin n'y a plus d'effet.",
     "problems": {
       "reserved": "Cette touche mène aux barres d'outils de l'éditeur : choisissez-en une autre.",
       "needsModifier": "Dans l'éditeur, un raccourci demande Ctrl, ⌘ ou Alt : les autres touches saisissent du texte.",

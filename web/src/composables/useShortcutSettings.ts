@@ -3,7 +3,10 @@ import { useI18n } from 'vue-i18n'
 import { shortcutContexts, type CommandInfo, type ShortcutContext } from '@/commands/types'
 import { commandLabel } from '@/helpers/command_label'
 import { fuzzyFilter } from '@/helpers/fuzzy'
+import { startsWithModKey } from '@/helpers/key_bindings'
+import { formatBinding, isApplePlatform } from '@/helpers/key_display'
 import { textEditingKeys } from '@/editor/built_in_keys'
+import { keysOfExtension } from '@/editor/plugin_keys'
 import {
   bindingProblem,
   bindingsClash,
@@ -11,6 +14,7 @@ import {
   findConflict,
   type ShortcutConflict,
 } from '@/helpers/shortcuts'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { useCommands } from './useCommands'
 
@@ -26,6 +30,7 @@ export interface ShortcutGroup {
 export function useShortcutSettings() {
   const { t } = useI18n()
   const shortcuts = useShortcutsStore()
+  const plugins = usePluginRegistryStore()
   const { all, bound, defaultsOf } = useCommands()
   const filter = ref('')
 
@@ -79,6 +84,31 @@ export function useShortcutSettings() {
     return conflict ? t('shortcuts.resetConflict', namesOf(conflict)) : null
   }
 
+  /** Keys the extensions of the plugins ask for in the editor (desktop app, #487). */
+  const pluginKeys = computed(() =>
+    plugins.editorExtensions.flatMap(({ owner, extension }) =>
+      (plugins.call(owner, () => keysOfExtension(extension)) ?? []).map((binding) => ({
+        plugin: owner.name,
+        binding,
+      }))
+    )
+  )
+
+  /**
+   * Which keys of the plugins `binding` takes from them in the editor, or
+   * `null`: a warning, never a refusal, the user's shortcuts win. An app
+   * shortcut without Ctrl/Cmd is left to the text, hence to the plugins.
+   */
+  function pluginWarning(command: CommandInfo, binding: string): string | null {
+    const inEditor = command.context === 'editor' || (command.context === 'app' && startsWithModKey(binding))
+    const taken = inEditor ? pluginKeys.value.filter((key) => bindingsClash(key.binding, binding)) : []
+    const apple = isApplePlatform(navigator)
+    const messages = taken.map((key) =>
+      t('shortcuts.pluginConflict', { plugin: key.plugin, key: formatBinding(key.binding, apple).join(' ') })
+    )
+    return messages.length > 0 ? messages.join(' ') : null
+  }
+
   /** The command of a conflict and its context, as the messages name them. */
   function namesOf({ commandId }: ShortcutConflict): { command: string; context: string } {
     const other = all.value.find((candidate) => candidate.id === commandId)
@@ -93,6 +123,7 @@ export function useShortcutSettings() {
     groups,
     problemMessage,
     resetProblem,
+    pluginWarning,
     save: (id: string, binding: string) => shortcuts.setBindings(id, [binding]),
     disable: shortcuts.disable,
     reset: shortcuts.reset,

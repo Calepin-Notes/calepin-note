@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { cleanUpLibraryTest, startLibraryWithInbox, withSetup } from '@/test/components'
+import { loadPluginCodeMirror } from '@/plugins/codemirror'
+import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import { useShortcutsStore } from '@/stores/shortcuts'
 import { useShortcutSettings } from './useShortcutSettings'
 
@@ -151,4 +153,43 @@ test('shows the default shortcut in place of a saved one that starts with Alt+F1
   const { result } = withSetup(useShortcutSettings)
 
   expect(commandOf(result, 'format.bold')).toMatchObject({ customized: false, bindings: ['mod+b'] })
+})
+
+/** A plugin whose editor extension binds these keys, in CodeMirror's notation. */
+async function addPluginKeys(...keys: string[]): Promise<void> {
+  const { view } = await loadPluginCodeMirror()
+  usePluginRegistryStore().host.addEditorExtension(
+    { id: 'p', name: 'Highlighter' },
+    view.keymap.of(keys.map((key) => ({ key, run: () => true })))
+  )
+}
+
+test('warns that a shortcut wins over the key of a plugin, without refusing it', async () => {
+  await addPluginKeys('Mod-Alt-h')
+  const { result } = withSetup(useShortcutSettings)
+  const bold = commandOf(result, 'format.bold')
+
+  for (const binding of ['mod+alt+h', 'mod+alt+h x']) {
+    expect(result.problemMessage(bold, binding)).toBeNull()
+    expect(result.pluginWarning(bold, binding)).toBe(
+      "Conflict with the plugin “Highlighter”, which uses Ctrl+Alt+H in the editor: your shortcut wins, the plugin's key does nothing there."
+    )
+  }
+  expect(result.pluginWarning(bold, 'mod+alt+y')).toBeNull()
+})
+
+test('warns about a plugin sequence that starts with a default shortcut', async () => {
+  await addPluginKeys('Mod-b x')
+  const { result } = withSetup(useShortcutSettings)
+
+  expect(result.pluginWarning(commandOf(result, 'format.bold'), 'mod+b')).toContain('Ctrl+B X')
+})
+
+test('has no warning where the editor leaves the key to the plugin', async () => {
+  await addPluginKeys('Alt-h', 'Mod-Alt-h')
+  const { result } = withSetup(useShortcutSettings)
+
+  expect(result.pluginWarning(commandOf(result, 'note.duplicate'), 'mod+alt+h')).toBeNull()
+  expect(result.pluginWarning(commandOf(result, 'palette.open'), 'alt+h')).toBeNull()
+  expect(result.pluginWarning(commandOf(result, 'palette.open'), 'mod+alt+h')).not.toBeNull()
 })

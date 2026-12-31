@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { CircleAlert } from 'lucide-vue-next'
+import { CircleAlert, Info } from 'lucide-vue-next'
 import { chordFromEvent } from '@/helpers/key_bindings'
 import { formatBinding, isApplePlatform } from '@/helpers/key_display'
 import { useKeyNames } from '@/composables/useKeyNames'
@@ -18,6 +18,8 @@ import BaseButton from '@/components/base/BaseButton.vue'
 interface Props {
   /** Why a binding cannot be saved (forbidden key, conflict), or `null`. */
   problemOf: (binding: string) => string | null
+  /** What a binding takes from a plugin, or `null`: it can be saved all the same. */
+  warningOf: (binding: string) => string | null
 }
 
 const props = defineProps<Props>()
@@ -33,6 +35,7 @@ const apple = isApplePlatform(navigator)
 const binding = computed(() => chords.value.join(' '))
 const display = computed(() => (binding.value ? formatBinding(binding.value, apple).join(' ') : ''))
 const problem = computed(() => (binding.value ? props.problemOf(binding.value) : null))
+const warning = computed(() => (binding.value ? props.warningOf(binding.value) : null))
 
 /**
  * Captures the keys (DOM event handling, hence kept here). A held key
@@ -71,12 +74,13 @@ onMounted(() => field.value?.focus())
     <p
       :id="`${id}-help`"
       class="flex items-start gap-1 text-sm"
-      :class="problem ? 'text-danger' : 'text-ink-soft'"
+      :class="problem ? 'text-danger' : warning ? 'text-ink' : 'text-ink-soft'"
       role="status"
     >
       <CircleAlert v-if="problem" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <Info v-else-if="warning" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       <span v-if="binding" class="sr-only">{{ spoken(binding) }}</span>
-      <span class="min-w-0">{{ problem ?? t('shortcuts.record.help') }}</span>
+      <span class="min-w-0">{{ problem ?? warning ?? t('shortcuts.record.help') }}</span>
     </p>
     <div class="flex flex-wrap gap-2">
       <BaseButton :disabled="!binding || problem !== null" @click="emit('save', binding)">{{

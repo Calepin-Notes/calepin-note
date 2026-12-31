@@ -15,10 +15,11 @@ const bold: CommandInfo & { customized: boolean } = {
 function mountRow(
   command: Partial<typeof bold> = {},
   problemOf: (binding: string) => string | null = () => null,
-  resetProblem: string | null = null
+  resetProblem: string | null = null,
+  warningOf: (binding: string) => string | null = () => null
 ) {
   return mount(ShortcutRow, {
-    props: { command: { ...bold, ...command }, problemOf, resetProblem },
+    props: { command: { ...bold, ...command }, problemOf, resetProblem, warningOf },
     global: { plugins: [testI18n()] },
     attachTo: document.body,
   })
@@ -93,5 +94,16 @@ test('passes the problem check to the recorder, and cancelling closes it', async
   await button(wrapper, 'Cancel')?.trigger('click')
   expect(wrapper.find('[data-testid="shortcut-recorder"]').exists()).toBe(false)
   expect(wrapper.emitted('save')).toBeUndefined()
+  wrapper.unmount()
+})
+
+test('warns about the shortcut in effect, except while another one is recorded', async () => {
+  const wrapper = mountRow({}, undefined, null, (binding) =>
+    binding === 'mod+b' ? 'Wins over a plugin' : null
+  )
+  expect(wrapper.get('[role="status"]').text()).toBe('Wins over a plugin')
+
+  await button(wrapper, 'Change')?.trigger('click')
+  expect(wrapper.text()).not.toContain('Wins over a plugin')
   wrapper.unmount()
 })

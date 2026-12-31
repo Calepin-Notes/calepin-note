@@ -130,6 +130,7 @@ const view = api.editor.view() // the open note's EditorView, or null
 
 - An extension must be built with the app's own modules, given in `api.codemirror`: `state`, `view`, `commands`, `language`, `autocomplete`. One built with another copy of CodeMirror is refused at once.
 - The extension also applies to the editor already open.
+- An extension can bind keys with `api.codemirror.view.keymap`. The app's shortcuts, the user's changes included, always win: a key of the plugin that is one of them, starts one or begins with one is left out, whatever its precedence, for as long as the conflict lasts. Settings › Keyboard shortcuts tells the user. Keys that are not shortcuts (Tab, Enter, arrows…) can still be handled, but cannot start a sequence.
 - `api.editor.view()` gives the editor of the note open in this window, to read its text (`view.state.doc.toString()`) or change it (`view.dispatch(…)`). This is the only way a plugin can change a note.
 
 ### Markdown

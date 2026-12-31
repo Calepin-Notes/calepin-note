@@ -1,7 +1,7 @@
 import { Annotation, EditorState, type Extension, type Transaction, type TransactionSpec } from '@codemirror/state'
 import { indentLess, indentMore } from '@codemirror/commands'
-import { keymap } from '@codemirror/view'
 import { isListLine, listRegion, renumberEdits } from '@/helpers/ordered_list'
+import { appKeymap } from './plugin_keys'
 
 /**
  * Lists (SPEC §8.2): Tab and Shift+Tab indent, and ordered lists renumber
@@ -49,10 +49,5 @@ export const listNumbering = EditorState.transactionFilter.of((tr) => {
 })
 
 export function listEditing(): Extension {
-  return [
-    listNumbering,
-    keymap.of([
-      { key: 'Tab', run: indentMore, shift: indentLess },
-    ]),
-  ]
+  return [listNumbering, appKeymap([{ key: 'Tab', run: indentMore, shift: indentLess }])]
 }
