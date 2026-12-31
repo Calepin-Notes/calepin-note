@@ -351,6 +351,22 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 - Pages statiques : conditions d'utilisation, politique de confidentialité, mentions légales (contenu provisoire à compléter par moi).
 - Journaux sans contenu de notes ni données personnelles inutiles.
 
+**Offre payante (phase 17)**
+
+Une offre gratuite et une seule offre payante, « Pro », à 5 € par mois ou 45 € par an, TTC, vendue dans tous les pays que le prestataire de paiement permet.
+
+|                                         | Gratuit                                 | Pro                              |
+| --------------------------------------- | --------------------------------------- | -------------------------------- |
+| Notes, synchronisation, mode hors ligne | illimités                               | illimités                        |
+| Jetons MCP                              | 2, en lecture ou en lecture et écriture | illimités                        |
+| Images                                  | 50 Mo au total, 1 Mo par fichier        | 2 Go au total, 10 Mo par fichier |
+| Historique                              | 50 versions par note                    | 500 versions par note            |
+
+- Les comptes créés avant l'ouverture de l'offre payante gardent un nombre de jetons MCP illimité.
+- Toutes ces limites sont lues dans `PlanService`, jamais dans une condition locale.
+- Le paiement passe par un revendeur officiel (« merchant of record »), qui facture le client et gère la TVA de chaque pays : Stripe Managed Payments s'il accepte le vendeur, sinon Paddle.
+- L'auto-hébergement par des tiers n'est pas autorisé.
+
 ## 10. Serveur MCP
 
 - Monté sur `POST /mcp` dans l'application AdonisJS, transport Streamable HTTP, mode sans état.
@@ -395,6 +411,7 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 14. **Application de bureau** : emballage Tauri, raccourcis globaux, barre système, fenêtre séparée, glisser-déposer vers un terminal, serveur HTTP local, mode présentation.
 15. **Plugins** : API, chargement des plugins locaux, `init.js` et `styles.css`, documentation et deux plugins d'exemple.
 16. **Déploiement** : Dockerfile de production, Caddy (HTTPS automatique), sauvegarde quotidienne de PostgreSQL avec rotation, README d'installation sur un VPS, compilation et signature des installateurs de bureau.
+17. **Offre payante** : licence du code, limites par offre, paiement et webhooks, écran d'abonnement, page de tarifs, textes juridiques (section 9, « Offre payante »).
 
 Chaque phase couvre tous les points de la section 8 qui la concernent. À la fin de chaque phase, donne la liste des points de la section 8 couverts et restants. Le produit n'est considéré comme livré qu'une fois toute la section 8 couverte, hors 8.10 bis.
 
@@ -410,7 +427,7 @@ Chaque phase couvre tous les points de la section 8 qui la concernent. À la fin
 
 ## 13. Hors périmètre de la version initiale
 
-Les points de la section 8.10 bis, le chiffrement de bout en bout, le partage de notes en équipe, le paiement et la facturation (seulement préparés), les applications natives des stores, OAuth pour le MCP, l'interface d'administration.
+Les points de la section 8.10 bis, le chiffrement de bout en bout, le partage de notes en équipe, le paiement et la facturation (seulement préparés, livrés en phase 17), les applications natives des stores, OAuth pour le MCP, l'interface d'administration.
 
 ## 14. Avant de commencer
 
