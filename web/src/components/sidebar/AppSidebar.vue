@@ -50,10 +50,11 @@ const workspace = computed(() =>
 
 <template>
   <!-- It scrolls up to the edges of the column, whose padding it takes over: a focus ring is drawn
-       outside its control, and what scrolls cuts it at its own edge (issue #353). -->
+       outside its control, and what scrolls cuts it at its own edge (issue #353).
+       `relative` keeps its `sr-only` texts inside: they would make the document taller than the window. -->
   <nav
     :aria-label="t('notes.sidebar.label')"
-    class="-mx-2 -mt-1 -mb-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pt-1 pb-2 max-md:-mb-1 max-md:gap-1 max-md:pb-1"
+    class="relative -mx-2 -mt-1 -mb-2 flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pt-1 pb-2 max-md:-mb-1 max-md:gap-1 max-md:pb-1"
   >
     <div
       v-if="workspace"
