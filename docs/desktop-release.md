@@ -35,8 +35,7 @@ The number in `desktop/package.json` only serves local builds now: a release tak
 
 ### Step 3: share the link
 
-- Public repository: give the release's link, or `https://github.com/<account>/<repository>/releases/latest`, which follows the latest published version.
-- Private repository: only the repository's members can download. Download the `.dmg` and host it elsewhere (your site, shared storage).
+Give `https://github.com/Calepin-Notes/calepin-releases/releases/latest`, which follows the latest published version: the installers have [their own public repository](release.md#repository-of-the-installers).
 
 Send testers the link and part 2 below.
 

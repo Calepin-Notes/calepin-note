@@ -278,7 +278,6 @@ const fr = {
     legal: 'Mentions légales',
     privacy: 'Confidentialité',
     terms: 'Conditions d’utilisation',
-    source: 'Code source',
   },
 }
 
@@ -540,7 +539,6 @@ const en: Messages = {
     legal: 'Legal notice',
     privacy: 'Privacy',
     terms: 'Terms of use',
-    source: 'Source code',
   },
 }
 

@@ -21,7 +21,7 @@ test('reads the dismissed version, whatever was stored', () => {
 })
 
 test('links to the package of the latest release', () => {
-  expect(debDownloadUrl({ repository: 'owner/app', desktopDownloads: { deb: 'App.deb' } })).toBe(
+  expect(debDownloadUrl({ downloadsRepository: 'owner/app', desktopDownloads: { deb: 'App.deb' } })).toBe(
     'https://github.com/owner/app/releases/latest/download/App.deb'
   )
 })

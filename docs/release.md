@@ -10,11 +10,11 @@ The script tags the latest commit of `origin/main` and pushes the tag. The GitHu
 
 | Job | What it does |
 | --- | --- |
-| `verify` | Refuses a tag that is not `vX.Y.Z` or does not point to a commit of `main`. |
+| `verify` | Refuses a tag that is not `vX.Y.Z` or does not point to a commit of `main`. Stops, before anything is deployed, if the [repository of the installers](#repository-of-the-installers) is not ready. |
 | `image` | Builds the production image and pushes it to `ghcr.io/calepin-notes/calepin-note`, tagged `X.Y.Z`, `X.Y` and `latest`. |
 | `deploy` | Connects to the server over SSH. There it checks out the tag and runs `scripts/deploy.sh`: backup, `docker compose pull`, restart, wait until the containers are healthy, then recreate Caddy so that it reads the `Caddyfile` of the release (a few seconds of downtime; if the server has its own proxy, carry the changes of the `Caddyfile` over to it yourself). It then checks `https://<domain>/health` and, if `SITE_DOMAIN` is set on the server, that the site answers an English and a French browser (`scripts/check-site.sh`). |
 | `desktop` | Builds the installers with version `X.Y.Z`, one runner per system: two macOS `.dmg` (Apple silicon and Intel), Windows `-setup.exe`, Linux `.AppImage` and `.deb`, for the server `APP_URL`. Runs at the same time as `image` and `deploy`. |
-| `release` | Publishes the GitHub release `vX.Y.Z` with the installers and notes written by `scripts/release_notes.mjs`: commits sorted by type and changelog entries added since the last published release. It only happens once the server runs the same version. Each installer is also published under a fixed name (`brand.desktopDownloads`, e.g. `Calepin-Notes-macOS.dmg`): the marketing site's buttons point to `releases/latest/download/<that name>`, so always to the latest version. When the packages are signed, `scripts/desktop_updates.mjs` adds `latest.json`, which installed apps read to update themselves. |
+| `release` | Publishes the release `vX.Y.Z` with the installers in the public repository `brand.downloadsRepository`, then the same one here, with notes written by `scripts/release_notes.mjs`: commits sorted by type and changelog entries added since the last published release. It only happens once the server runs the same version. Each installer is also published under a fixed name (`brand.desktopDownloads`, e.g. `Calepin-Notes-macOS.dmg`): the marketing site's buttons point to `releases/latest/download/<that name>`, so always to the latest version. When the packages are signed, `scripts/desktop_updates.mjs` adds `latest.json`, which installed apps read to update themselves. |
 
 The marketing site (`site/`) is in the same image: the deployment updates it with the app.
 
@@ -61,6 +61,22 @@ Put the variables at **repository** level: the `desktop` job reads `APP_URL` wit
 - **Deployment branches and tags** › *Selected branches and tags*, with the tag rule `v*.*.*`: no other workflow or branch can read the SSH key.
 
 The first deployment moves the server from the image built on site to the registry's. `scripts/deploy.sh` adds `CALEPIN_IMAGE` and `CALEPIN_IMAGE_TAG` to `docker/.env.prod`, so a later manual `dc up -d` keeps the same image.
+
+### Repository of the installers
+
+The installers and the update feed are published in a public repository without any code, `Calepin-Notes/calepin-releases` (`brand.downloadsRepository`), so that this one can be private. Without it, the release stops at `verify`.
+
+1. Create the repository, **public**, and put there the two files of [`docs/downloads-repository/`](downloads-repository/README.md): they are its home page and the install guide the release notes link to.
+2. Copy the current release there, so that the site's buttons work as soon as the next version is deployed:
+
+   ```bash
+   gh release download v0.6.0 --repo Calepin-Notes/calepin-note --dir seed
+   gh release create v0.6.0 seed/* --repo Calepin-Notes/calepin-releases --title v0.6.0 --notes "Installers of Calepin Notes 0.6.0."
+   ```
+
+3. Create a **fine-grained** token (GitHub › Settings › Developer settings): resource owner `Calepin-Notes`, this repository only, permission **Contents: Read and write**. Add it here, at **repository** level, as the secret `DOWNLOADS_REPO_TOKEN`. It expires: note the date, a release stops at `verify` once it has.
+
+Apps up to 0.6.0 look for updates in the repository of the code. Before making it private, publish at least one release this way and give these apps time to update: one that misses it has to be reinstalled by hand. The server's clone and the image then need access too: a read-only [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys) for `git fetch`, and the registry sign-in described above.
 
 ### Signing key of the updates
 
@@ -131,13 +147,14 @@ Both `.dmg` are then signed and the app notarized; the `desktop` job then checks
    It then shows the commit and a preview of the notes, and asks for confirmation (`--yes` skips the question). Local commits that are not on `origin/main` are not released, and the script says so.
    `scripts/release.mjs` and `scripts/release_notes.mjs` are shared by several repositories. What is specific to this one (legal notice and news checks, language of the notes) is in `scripts/release_config.mjs`.
 3. Follow the run in **Actions › Release**. Allow 15 to 30 minutes, mostly for the macOS build.
-4. Share the release link, or `https://github.com/calepin-notes/calepin-note/releases/latest`, with the [install guide](desktop-release.md#2-installing-the-app-send-this-to-testers) for testers.
+4. Share the release link, or `https://github.com/Calepin-Notes/calepin-releases/releases/latest`, with the [install guide](desktop-release.md#2-installing-the-app-send-this-to-testers) for testers.
 
 You can test the `.dmg` on a Mac before releasing: `pnpm desktop:build` (see [`desktop-release.md`](desktop-release.md)).
 
 ## 3. When a job fails
 
-- **`verify`**: the tag does not point to `main`. Delete it (`git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z`) and start again.
+- **`verify`**, on the repository of the installers: fix [its set-up](#repository-of-the-installers), then run the job again.
+- **`verify`**, otherwise: the tag does not point to `main`. Delete it (`git push origin :refs/tags/vX.Y.Z && git tag -d vX.Y.Z`) and start again.
 - **`image` or `desktop`** (transient failure): **Re-run failed jobs** on the same run. Nothing was deployed or published.
 - **`deploy`**: `scripts/deploy.sh` stops if the containers do not become healthy within 5 minutes, and prints the command to go back to the previous version. The release is not published. On the server, look at `dc ps` and `dc logs app migrate caddy`. If the check of the site is what fails, the new version is already running: run `sh scripts/check-site.sh https://<SITE_DOMAIN>` again and look at `dc logs caddy site`.
 - **`release`**: running the job again replaces the installers of the release instead of creating it again.

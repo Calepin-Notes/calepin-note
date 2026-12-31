@@ -2,6 +2,8 @@
 
 This guide installs Calepin Notes on a Linux server (a VPS) with Docker, on your own domain, over HTTPS, with real e-mails and nightly backups. Version française : [`deploy.fr.md`](deploy.fr.md).
 
+> For the operator of the official service only. Installing the app on another server is not allowed: see [`LICENSE`](../LICENSE).
+
 Everything lives in `docker/`:
 
 | File | Role |

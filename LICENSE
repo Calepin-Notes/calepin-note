@@ -1,0 +1,28 @@
+Copyright (c) 2026 Malo Lebrin. All rights reserved.
+
+This repository is public so that its source code can be read. It is not open
+source software.
+
+1. No permission is given to use, run, copy, modify, publish, distribute,
+   sublicense or sell this software, in whole or in part, without the prior
+   written consent of the copyright holder. In particular, installing or
+   hosting it on a server, for yourself or for others, is not allowed.
+
+2. Example plugins. You may copy and modify the files of `examples/plugins/`
+   to write plugins for the official Calepin Notes application, and distribute
+   those plugins.
+
+3. Official service and applications. Using the hosted service, and installing
+   the applications published by the copyright holder, is allowed under the
+   terms of use of the service. This file does not restrict it.
+
+4. Third-party components (libraries, fonts, color palettes and others) remain
+   under their own licenses.
+
+5. Nothing here limits the rights that the law or the GitHub Terms of Service
+   give you and that cannot be waived, such as viewing and forking this
+   repository on GitHub.
+
+The software is provided "as is", without warranty of any kind, express or
+implied. To the extent the law allows, the copyright holder is not liable for
+any damage arising from it.

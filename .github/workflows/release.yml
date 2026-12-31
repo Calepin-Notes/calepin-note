@@ -2,13 +2,15 @@ name: Release
 
 # One version tag `vX.Y.Z` (pushed by `pnpm release`, scripts/release.mjs)
 # releases everything:
-#   verify  -> the tag is a version and points to a commit of main
+#   verify  -> the tag is a version and points to a commit of main; the public
+#              repository of the installers accepts a release
 #   image   -> production image pushed to ghcr.io/<owner>/<repo>:X.Y.Z
 #   deploy  -> server updated over SSH (scripts/deploy.sh), then /health
 #              and the marketing site checked
 #   desktop -> installers of version X.Y.Z (macOS .dmg, Windows setup .exe, Linux
 #              .AppImage and .deb), in parallel with the above
-#   release -> GitHub release published with the installers, once the server runs X.Y.Z
+#   release -> GitHub release published with the installers, once the server runs X.Y.Z,
+#              in the public repository of the installers, then in this one
 # Tests are not run again: the pull requests merged into main already ran them
 # (.claude/rules/ci-minutes.md). Settings and first set-up: docs/release.md.
 on:
@@ -25,6 +27,10 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  # brand.downloadsRepository of shared/src/brand.ts (kept in step by scripts/release.test.mjs).
+  DOWNLOADS_REPO: Calepin-Notes/calepin-releases
 
 jobs:
   verify:
@@ -54,6 +60,31 @@ jobs:
           echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
           # Registry paths are lowercase.
           echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      # Checked before anything is deployed: the site and the new apps download from there.
+      - name: Check the repository of the installers
+        env:
+          GH_TOKEN: ${{ secrets.DOWNLOADS_REPO_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::DOWNLOADS_REPO_TOKEN is not set: see docs/release.md"
+            exit 1
+          fi
+          state="$(gh api "repos/$DOWNLOADS_REPO" --jq '"\(.visibility) \(.permissions.push)"')" || state=unreachable
+          if [ "$state" != "public true" ]; then
+            echo "::error::$DOWNLOADS_REPO must be public and writable with DOWNLOADS_REPO_TOKEN (got: $state): see docs/release.md"
+            exit 1
+          fi
+          # A release needs a commit to put its tag on.
+          if ! gh api "repos/$DOWNLOADS_REPO/readme" --silent; then
+            echo "::error::$DOWNLOADS_REPO has no README: see docs/release.md"
+            exit 1
+          fi
+          # The answer above may tell the rights of the account, not of the token.
+          # Generating notes needs `Contents: write` and creates nothing.
+          if ! gh api -X POST "repos/$DOWNLOADS_REPO/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" --silent; then
+            echo "::error::DOWNLOADS_REPO_TOKEN cannot write to $DOWNLOADS_REPO: see docs/release.md"
+            exit 1
+          fi
 
   image:
     needs: verify
@@ -270,6 +301,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
+          DOWNLOADS_REPO_TOKEN: ${{ secrets.DOWNLOADS_REPO_TOKEN }}
           TAG: ${{ github.ref_name }}
           VERSION: ${{ needs.verify.outputs.version }}
           # brand.desktopDownloads of shared/src/brand.ts (kept in step by scripts/release.test.mjs).
@@ -291,20 +323,32 @@ jobs:
           cp installers/*.AppImage "installers/$APPIMAGE_NAME"
           cp installers/*.deb "installers/$DEB_NAME"
           # The feed installed apps update from, when the packages are signed.
-          node scripts/desktop_updates.mjs downloaded installers "$VERSION" "https://github.com/$GH_REPO/releases/download/$TAG"
-          # A run started again for the same tag replaces the files of its release.
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" installers/* --clobber
-            exit 0
-          fi
+          node scripts/desktop_updates.mjs downloaded installers "$VERSION" "https://github.com/$DOWNLOADS_REPO/releases/download/$TAG"
+          install_guide() {
+            echo "Installers below: \`_aarch64.dmg\` (Apple silicon) or \`_x64.dmg\` (Intel) for macOS, \`-setup.exe\` for Windows,"
+            echo "\`.AppImage\` or \`.deb\` for Linux."
+            echo "If your system blocks the first launch: [install guide](https://github.com/$DOWNLOADS_REPO#readme)."
+          }
+          # publish <repository> <notes> [option of `gh release create`]
+          publish() {
+            # A run started again for the same tag replaces the files of its release.
+            if gh release view "$TAG" --repo "$1" > /dev/null 2>&1; then
+              gh release upload "$TAG" installers/* --clobber --repo "$1"
+              return
+            fi
+            gh release create "$TAG" installers/* --repo "$1" --title "$TAG" --notes-file "$2" ${3:+"$3"}
+          }
           # The latest published release, not the latest tag: a version that
           # failed to deploy has no release, its commits belong in these notes.
           PREVIOUS="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // ""')"
+          # Public repository first: the feed published here points to its files.
+          # Its notes leave out the commits, which link to this repository.
+          install_guide > public_notes.md
+          (export GH_TOKEN="$DOWNLOADS_REPO_TOKEN"; publish "$DOWNLOADS_REPO" public_notes.md)
+          # Also here: apps up to 0.6.0 read the feed of this repository.
           {
-            echo "Installers below: \`_aarch64.dmg\` (Apple silicon) or \`_x64.dmg\` (Intel) for macOS, \`-setup.exe\` for Windows,"
-            echo "\`.AppImage\` or \`.deb\` for Linux."
-            echo "If your system blocks the first launch: [docs/desktop-release.md](https://github.com/$GH_REPO/blob/$TAG/docs/desktop-release.md#2-installing-the-app-send-this-to-testers)."
+            install_guide
             echo
             node scripts/release_notes.mjs "$PREVIOUS" "$TAG" "$TAG"
           } > notes.md
-          gh release create "$TAG" installers/* --verify-tag --title "$TAG" --notes-file notes.md
+          publish "$GH_REPO" notes.md --verify-tag

@@ -257,7 +257,7 @@ test('the download section offers the installers of every system', async ({ page
   await page.getByTestId('download').click()
   await expect(page.getByTestId('download-macos')).toBeInViewport()
 
-  const latest = `https://github.com/${brand.repository}/releases/latest/download`
+  const latest = `https://github.com/${brand.downloadsRepository}/releases/latest/download`
   await expect(page.getByTestId('download-macos')).toHaveAttribute('href', `${latest}/${brand.desktopDownloads.macos}`)
   await expect(page.getByTestId('download-macos-intel')).toHaveAttribute('href', `${latest}/${brand.desktopDownloads.macosIntel}`)
   await expect(page.getByTestId('download-windows')).toHaveAttribute('href', `${latest}/${brand.desktopDownloads.windows}`)

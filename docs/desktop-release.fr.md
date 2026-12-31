@@ -35,8 +35,7 @@ Le numéro de `desktop/package.json` ne sert plus qu'aux builds locaux : celui d
 
 ### Étape 3 : partager le lien
 
-- Dépôt public : donnez le lien de la release, ou `https://github.com/<compte>/<dépôt>/releases/latest`, qui suit la dernière version publiée.
-- Dépôt privé : seuls les membres du dépôt peuvent télécharger. Téléchargez le `.dmg` et mettez-le ailleurs (votre site, un stockage partagé).
+Donnez `https://github.com/Calepin-Notes/calepin-releases/releases/latest`, qui suit la dernière version publiée : les installateurs ont [leur propre dépôt public](release.fr.md#dépôt-des-installateurs).
 
 Envoyez aux testeurs le lien et la partie 2 ci-dessous.
 
