@@ -17,9 +17,9 @@ De la touche à l'image suivante, en moyenne, dans Chromium sur une même machin
 
 | Note | Avant | Après |
 | - | - | - |
-| Un paragraphe de texte simple, frappe au début / à la fin | 73 / 73 ms | 15 / 15 ms |
-| Un paragraphe avec emphase, code et lien par ligne, au début / à la fin | 2 135 / 2 461 ms | 16 / 33 ms |
-| Le même, frappe en rafale (`performance.spec.ts`) | 6 881 ms | 18 ms |
+| Un paragraphe de texte simple, frappe au début / à la fin | 73 / 73 ms | 14 / 15 ms |
+| Un paragraphe avec emphase, code et lien par ligne, au début / à la fin | 2 135 / 2 461 ms | 24 / 20 ms |
+| Le même, frappe en rafale (`performance.spec.ts`) | 6 881 ms | 15 ms |
 | Sections ordinaires (`performance.spec.ts`) | 14 ms | 14 ms |
 
 ## Technique
