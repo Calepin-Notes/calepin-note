@@ -67,7 +67,12 @@ test('accepts a plain notebook name, a single tag and Windows line endings', () 
 test('ignores unknown keys, comments, invalid statuses and stray lines', () => {
   const source = '---\n# a comment\ncolor: red\nstatus: maybe\nnot yaml at all\n- orphan\n---\n'
 
-  expect(parseTemplate(source).fields).toEqual({ title: null, tags: [], notebook: null, status: null })
+  expect(parseTemplate(source).fields).toEqual({
+    title: null,
+    tags: [],
+    notebook: null,
+    status: null,
+  })
 })
 
 test('reads back the front matter written by the export', () => {
@@ -147,7 +152,8 @@ test('leaves a backslash alone before anything but a placeholder', () => {
 })
 
 test('escapes a placeholder in the front matter title, quoted or not', () => {
-  const titled = (title: string) => renderTemplate(`---\ntitle: ${title}\n---\n# {{title}}`, context)
+  const titled = (title: string) =>
+    renderTemplate(`---\ntitle: ${title}\n---\n# {{title}}`, context)
 
   for (const title of [
     String.raw`"Use \{{date}}"`,
@@ -222,11 +228,15 @@ test.each(['{{a:', '{{date:', '{{title ', '\\', '\\{{date:'])(
 )
 
 test('does not let a placeholder format span braces or lines', () => {
-  expect(fillPlaceholders('{{date:YY\nYY}} {{date:a{b}}', context)).toBe('{{date:YY\nYY}} {{date:a{b}}')
+  expect(fillPlaceholders('{{date:YY\nYY}} {{date:a{b}}', context)).toBe(
+    '{{date:YY\nYY}} {{date:a{b}}'
+  )
 })
 
 test("trims the spaces around a placeholder's name and format", () => {
-  expect(fillPlaceholders('{{ date : YYYY }} {{ title }}', { ...context, title: 'T' })).toBe('2026 T')
+  expect(fillPlaceholders('{{ date : YYYY }} {{ title }}', { ...context, title: 'T' })).toBe(
+    '2026 T'
+  )
 })
 
 test('renders a note from a template', () => {
@@ -260,7 +270,11 @@ test('writes the dates in the requested time zone', () => {
   const source = '{{date:YYYY-MM-DD HH:mm}} {{date:dddd}} {{date}}'
 
   const tokyo = renderTemplate(source, { now: moment, locale: 'en', timeZone: 'Asia/Tokyo' })
-  const newYork = renderTemplate(source, { now: moment, locale: 'en', timeZone: 'America/New_York' })
+  const newYork = renderTemplate(source, {
+    now: moment,
+    locale: 'en',
+    timeZone: 'America/New_York',
+  })
 
   expect(tokyo.body).toBe('2026-12-09 08:30 Wednesday Dec 9, 2026')
   expect(newYork.body).toBe('2026-12-08 18:30 Tuesday Dec 8, 2026')

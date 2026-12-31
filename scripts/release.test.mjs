@@ -289,7 +289,7 @@ test('the release job also publishes each installer under the fixed name the sit
     ['appImage', 'APPIMAGE_NAME', '*.AppImage'],
     ['deb', 'DEB_NAME', '*.deb'],
   ]) {
-    const name = brand.match(new RegExp(`${key}: "([^"]+)"`))?.[1]
+    const name = brand.match(new RegExp(`${key}: (["'])(.+?)\\1`))?.[2]
     assert.ok(name, key)
     assert.ok(release.includes(`${variable}: ${name}\n`), name)
     assert.ok(release.includes(`cp installers/${pattern} "installers/$${variable}"`), pattern)

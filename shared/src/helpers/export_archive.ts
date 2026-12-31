@@ -1,12 +1,8 @@
-import { brand } from "../brand.js";
-import { formatIsoDay } from "./date_format.js";
-import {
-  maxFileNameBytes,
-  safeFileName,
-  truncateUtf8,
-} from "./export_names.js";
-import type { ExportFile } from "./export_layout.js";
-import { noteFrontMatter, noteMarkdown } from "./front_matter.js";
+import { brand } from '../brand.js'
+import { formatIsoDay } from './date_format.js'
+import { maxFileNameBytes, safeFileName, truncateUtf8 } from './export_names.js'
+import type { ExportFile } from './export_layout.js'
+import { noteFrontMatter, noteMarkdown } from './front_matter.js'
 
 /**
  * Names and contents shared by the two ZIP exports (SPEC §7, §8.8, §9):
@@ -20,18 +16,18 @@ import { noteFrontMatter, noteMarkdown } from "./front_matter.js";
 export function exportFileMarkdown(file: ExportFile): string {
   return noteMarkdown(
     noteFrontMatter(file.note, { notebook: file.notebook, tags: file.tags }),
-    file.note.body,
-  );
+    file.note.body
+  )
 }
 
 /** Offline « Exporter tout »: `<brand slug>-export-YYYY-MM-DD.zip`. */
 export function fullArchiveName(now: Date): string {
-  return `${brand.slug}-export-${formatIsoDay(now)}.zip`;
+  return `${brand.slug}-export-${formatIsoDay(now)}.zip`
 }
 
 /** Full account export from the server: `<brand slug>-account-YYYY-MM-DD.zip`. */
 export function accountArchiveName(now: Date): string {
-  return `${brand.slug}-account-${formatIsoDay(now)}.zip`;
+  return `${brand.slug}-account-${formatIsoDay(now)}.zip`
 }
 
 /**
@@ -40,19 +36,19 @@ export function accountArchiveName(now: Date): string {
  * named « attachments » or « account.json » never collides with them.
  */
 export const accountArchiveEntries = {
-  notes: "notes",
-  attachments: "attachments",
-  manifest: "account.json",
-} as const;
+  notes: 'notes',
+  attachments: 'attachments',
+  manifest: 'account.json',
+} as const
 
 /** Path of a laid out note (or folder) inside the account archive. */
 export function accountArchiveNotePath(path: string): string {
-  return `${accountArchiveEntries.notes}/${path}`;
+  return `${accountArchiveEntries.notes}/${path}`
 }
 
 /** Extension of a file name with its dot, or an empty string. */
 function extensionOf(filename: string): string {
-  return /\.[a-z0-9]{1,8}$/i.exec(filename)?.[0] ?? "";
+  return /\.[a-z0-9]{1,8}$/i.exec(filename)?.[0] ?? ''
 }
 
 /**
@@ -60,12 +56,10 @@ function extensionOf(filename: string): string {
  * extension: without it, no tool (nor our import) knows the file is an image.
  */
 function attachmentFileName(filename: string): string {
-  const extension = extensionOf(filename);
-  const stem = filename.slice(0, filename.length - extension.length);
-  const room = maxFileNameBytes - extension.length;
-  return safeFileName(
-    `${truncateUtf8(stem.toWellFormed(), room)}${extension}`,
-  );
+  const extension = extensionOf(filename)
+  const stem = filename.slice(0, filename.length - extension.length)
+  const room = maxFileNameBytes - extension.length
+  return safeFileName(`${truncateUtf8(stem.toWellFormed(), room)}${extension}`)
 }
 
 /**
@@ -73,9 +67,6 @@ function attachmentFileName(filename: string): string {
  * id folder keeps names unique and maps the `attachment:<id>` links of the
  * notes to their file.
  */
-export function archiveAttachmentPath(attachment: {
-  id: string;
-  filename: string;
-}): string {
-  return `${accountArchiveEntries.attachments}/${attachment.id}/${attachmentFileName(attachment.filename)}`;
+export function archiveAttachmentPath(attachment: { id: string; filename: string }): string {
+  return `${accountArchiveEntries.attachments}/${attachment.id}/${attachmentFileName(attachment.filename)}`
 }

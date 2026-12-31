@@ -14,13 +14,15 @@ function linearChannel(value: number): number {
 export function relativeLuminance(hex: string): number {
   if (!hexColor.test(hex)) throw new Error(`Not a #RRGGBB color: ${hex}`)
   const [red, green, blue] = [1, 3, 5].map((start) =>
-    linearChannel(parseInt(hex.slice(start, start + 2), 16) / 255)
+    linearChannel(Number.parseInt(hex.slice(start, start + 2), 16) / 255)
   )
   return 0.2126 * (red ?? 0) + 0.7152 * (green ?? 0) + 0.0722 * (blue ?? 0)
 }
 
 /** Contrast ratio of two `#RRGGBB` colors, from 1 to 21, whatever their order. */
 export function contrastRatio(first: string, second: string): number {
-  const [lighter, darker] = [relativeLuminance(first), relativeLuminance(second)].sort((a, b) => b - a)
+  const [lighter, darker] = [relativeLuminance(first), relativeLuminance(second)].sort(
+    (a, b) => b - a
+  )
   return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05)
 }
