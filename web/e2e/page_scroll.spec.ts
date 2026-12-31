@@ -51,3 +51,19 @@ for (const { path, testId } of [
     expect(await windowOverflow(page)).toBe(0)
   })
 }
+
+test('the sidebar of the notes scrolls down to its end, the window stays still', async ({ page }) => {
+  await signUp(page, 'page-scroll-sidebar')
+  const sidebar = page.getByTestId('sidebar-column').getByRole('navigation')
+  await expect(sidebar).toBeVisible()
+  // Taller than the window, else nothing would show.
+  await expect.poll(() => sidebar.evaluate((nav) => nav.scrollHeight - nav.clientHeight)).toBeGreaterThan(0)
+
+  await sidebar.hover()
+  await page.mouse.wheel(0, 20_000)
+  await expect
+    .poll(() => sidebar.evaluate((nav) => nav.scrollHeight - nav.clientHeight - nav.scrollTop))
+    .toBeLessThanOrEqual(1)
+
+  expect(await windowOverflow(page)).toBe(0)
+})
