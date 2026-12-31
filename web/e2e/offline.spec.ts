@@ -121,6 +121,71 @@ test('renders highlighted code, math and diagrams offline', async ({ browser }) 
   await context.close()
 })
 
+test('draws every kind of diagram offline that does not ask for the ELK layout', async ({ browser }) => {
+  const { context, page } = await openControlledApp(browser)
+  await reloadOffline(context, page)
+  const sources = [
+    'graph TD\n  A --> B',
+    'classDiagram\n  Animal <|-- Duck',
+    'stateDiagram-v2\n  [*] --> Still',
+    'erDiagram\n  CUSTOMER ||--o{ ORDER : places',
+    'requirementDiagram\n  requirement r {\n    id: 1\n  }\n  element e {\n    type: sim\n  }\n  e - satisfies -> r',
+    'mindmap\n  root\n    A\n    B',
+    'swimlane-beta\n  subgraph one\n    A --> B\n  end',
+    'sequenceDiagram\n  A->>B: hi',
+  ]
+
+  await createNote(
+    page,
+    `Offline diagrams ${Date.now()}`,
+    sources.map((source) => `\`\`\`mermaid\n${source}\n\`\`\`\n`).join('\n')
+  )
+  await page.keyboard.press('ControlOrMeta+e')
+
+  await expect(preview(page).locator('.diagram-canvas svg')).toHaveCount(sources.length)
+  await expect(preview(page).locator('.diagram-error')).toHaveCount(0)
+  await context.close()
+})
+
+test('draws an ELK diagram offline once it was drawn online, and says so before that', async ({
+  browser,
+}) => {
+  const { context, page } = await openControlledApp(browser)
+  const title = `ELK diagram ${Date.now()}`
+  const elkFiles = () =>
+    page.evaluate(async () => {
+      const names = await caches.keys()
+      const requests = await Promise.all(names.map(async (name) => (await caches.open(name)).keys()))
+      return requests.flat().filter((request) => request.url.includes('/assets/elk-')).length
+    })
+  const diagrams = preview(page).locator('.diagram-canvas')
+  await reloadOffline(context, page)
+  // Not downloaded with the app: 1.5 MB that few notes need.
+  expect(await elkFiles()).toBe(0)
+
+  await createNote(
+    page,
+    title,
+    '```mermaid\ngraph TD\n  A --> B\n```\n\n```mermaid\n---\nconfig:\n  layout: elk\n---\ngraph TD\n  C --> D\n```\n'
+  )
+  await page.keyboard.press('ControlOrMeta+e')
+  await expect(diagrams.nth(0).locator('svg')).toBeVisible()
+  await expect(diagrams.nth(1).locator('.diagram-error')).toContainText('Connect to the internet')
+  await expect(diagrams.nth(1).locator('.diagram-source')).toContainText('C --> D')
+  await expect(page.getByText('Syntax error in text')).toHaveCount(0)
+
+  await context.setOffline(false)
+  await page.reload()
+  await noteList(page).getByRole('button', { name: title }).click()
+  await expect(diagrams.nth(1).locator('svg')).toBeVisible()
+  await expect.poll(elkFiles).toBe(1)
+
+  await reloadOffline(context, page)
+  await noteList(page).getByRole('button', { name: title }).click()
+  await expect(diagrams.nth(1).locator('svg')).toBeVisible()
+  await context.close()
+})
+
 test('reaches the settings offline and shows the persistent storage state', async ({ browser }) => {
   const { context, page } = await openControlledApp(browser)
   await reloadOffline(context, page)

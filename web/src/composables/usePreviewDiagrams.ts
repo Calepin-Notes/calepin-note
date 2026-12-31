@@ -12,7 +12,7 @@ import {
   zoomOutFactor,
   type DiagramTransform,
 } from '@/helpers/diagram_transform'
-import { cachedDiagram, renderDiagram } from '@/markdown/diagrams'
+import { cachedDiagram, DiagramPartMissingError, renderDiagram } from '@/markdown/diagrams'
 import { useTheme } from './useTheme'
 
 /**
@@ -40,9 +40,10 @@ export function usePreviewDiagrams(
     message.className = 'diagram-error'
     // Drawn again after a theme change: one message, not one per attempt.
     canvas.querySelector('.diagram-error')?.remove()
-    message.textContent = t('editor.preview.diagramError', {
-      message: error instanceof Error ? error.message : '',
-    })
+    message.textContent =
+      error instanceof DiagramPartMissingError
+        ? t('editor.preview.diagramPartMissing')
+        : t('editor.preview.diagramError', { message: error instanceof Error ? error.message : '' })
     canvas.append(message)
   }
 

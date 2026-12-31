@@ -4,9 +4,21 @@ import { fileURLToPath, URL } from 'node:url'
 import { expect, test } from 'vitest'
 import { brand, themeColors } from '@calepin/shared/brand'
 import { defaultLocale } from '@calepin/shared'
-import { PRECACHE_GLOB_PATTERNS, PRECACHE_MAX_FILE_BYTES, pwaManifest, pwaOptions } from './pwa_config'
+import {
+  ELK_LAYOUT_CACHING,
+  PRECACHE_GLOB_PATTERNS,
+  PRECACHE_MAX_FILE_BYTES,
+  pwaManifest,
+  pwaOptions,
+} from './pwa_config'
 
 const publicDir = fileURLToPath(new URL('../public/', import.meta.url))
+
+/** Whether the service worker keeps the answer of an address when it is used. */
+const cachedOnUse = (path: string) =>
+  (pwaOptions().workbox?.runtimeCaching ?? []).some(
+    ({ urlPattern }) => !(urlPattern instanceof RegExp) || urlPattern.test(`https://app.example.test${path}`)
+  )
 
 test('builds the manifest from the brand file', () => {
   const manifest = pwaManifest()
@@ -55,7 +67,7 @@ test('keeps the precache size limit above the largest chunk and fails the build 
   const options = pwaOptions()
 
   expect(options.workbox?.maximumFileSizeToCacheInBytes).toBe(PRECACHE_MAX_FILE_BYTES)
-  expect(PRECACHE_MAX_FILE_BYTES).toBeGreaterThanOrEqual(1.6 * 1024 * 1024)
+  expect(PRECACHE_MAX_FILE_BYTES).toBeGreaterThanOrEqual(1024 * 1024)
   // true would only warn: an oversized chunk would silently be left out offline.
   expect(options.showMaximumFileSizeToCacheInBytesWarning).toBeUndefined()
 })
@@ -69,7 +81,30 @@ test('falls back to the app shell for navigations, never for the API, and never 
   expect(denylist.some((rule) => rule.test('/mcp'))).toBe(true)
   expect(denylist.some((rule) => rule.test('/settings'))).toBe(false)
   expect(denylist.some((rule) => rule.test('/mcp-notes'))).toBe(false)
-  expect(workbox?.runtimeCaching).toBeUndefined()
+  expect(cachedOnUse('/api/sync/pull')).toBe(false)
+})
+
+test("leaves Mermaid's ELK layout out of the precache and keeps it once used", () => {
+  const { workbox } = pwaOptions()
+
+  expect(workbox?.globIgnores).toContain('assets/elk-*.js')
+  expect(cachedOnUse('/assets/elk-O5DQBFGD-alo6p1ny.js')).toBe(true)
+  expect(ELK_LAYOUT_CACHING.handler).toBe('CacheFirst')
+  // Everything else is precached or never cached.
+  expect(cachedOnUse('/assets/mermaid.core-CiXz0N-_.js')).toBe(false)
+  expect(cachedOnUse('/')).toBe(false)
+})
+
+test('keeps the ELK layout only when the server sent a script', async () => {
+  const [plugin] = ELK_LAYOUT_CACHING.options.plugins
+  const kept = (body: string, status: number, type: string) => {
+    const response = new Response(body, { status, headers: { 'content-type': type } })
+    return plugin?.cacheWillUpdate({ response })
+  }
+
+  expect(await kept('export {}', 200, 'text/javascript; charset=utf-8')).toBeInstanceOf(Response)
+  expect(await kept('<!doctype html>', 200, 'text/html; charset=utf-8')).toBeNull()
+  expect(await kept('', 503, 'text/javascript')).toBeNull()
 })
 
 test('serves the public page of a shared note from the app shell and never answers its API', () => {
@@ -80,8 +115,9 @@ test('serves the public page of a shared note from the app shell and never answe
   expect(denylist.some((rule) => rule.test(`/s/${slug}`))).toBe(false)
   expect(denylist.some((rule) => rule.test(`/api/shared/${slug}`))).toBe(true)
   expect(denylist.some((rule) => rule.test(`/api/shared/${slug}/attachments/a`))).toBe(true)
-  // No runtime cache at all: a revoked link is never answered from the device.
-  expect(workbox?.runtimeCaching).toBeUndefined()
+  // Never cached: a revoked link is never answered from the device.
+  expect(cachedOnUse(`/api/shared/${slug}`)).toBe(false)
+  expect(cachedOnUse(`/api/shared/${slug}/attachments/a`)).toBe(false)
 })
 
 test('asks before updating and registers the worker from the app', () => {

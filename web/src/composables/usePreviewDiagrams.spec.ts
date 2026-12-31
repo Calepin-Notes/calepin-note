@@ -3,6 +3,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { flushPromises, mount } from '@vue/test-utils'
 import { testI18n } from '@/test/i18n'
 import { resetTheme, useTheme } from './useTheme'
+import { DiagramPartMissingError } from '@/markdown/diagrams'
 import { usePreviewDiagrams } from './usePreviewDiagrams'
 
 const drawing = async (source: string, theme: string) => `<svg>${theme}:${source}</svg>`
@@ -10,6 +11,7 @@ const renderDiagram = vi.hoisted(() => vi.fn<(source: string, theme: string) => 
 
 vi.mock('@/markdown/diagrams', () => ({
   cachedDiagram: () => null,
+  DiagramPartMissingError: class extends Error {},
   renderDiagram,
 }))
 
@@ -119,6 +121,15 @@ test('shows a diagram error once, even after a theme change', async () => {
   await switchTheme('dark')
 
   expect(wrapper.findAll('.diagram-error')).toHaveLength(1)
+})
+
+test('says how to get a layout missing on the device, the source still shown', async () => {
+  renderDiagram.mockRejectedValue(new DiagramPartMissingError())
+  const wrapper = mount(Host, { global: { plugins: [testI18n()] } })
+  await flushPromises()
+
+  expect(wrapper.get('.diagram-error').text()).toContain('Connect to the internet')
+  expect(wrapper.get('.diagram-source').text()).toBe('graph TD')
 })
 
 async function mountDiagram() {

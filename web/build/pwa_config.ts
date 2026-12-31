@@ -2,9 +2,11 @@ import type { ManifestOptions, VitePWAOptions } from 'vite-plugin-pwa'
 import { brand, themeColors } from '@calepin/shared/brand'
 import { defaultLocale, locales, manifestFileName, type Locale } from '@calepin/shared'
 
+type RuntimeCaching = NonNullable<NonNullable<VitePWAOptions['workbox']>['runtimeCaching']>[number]
+
 /**
- * Largest file the service worker precaches. The biggest chunk is Mermaid's
- * ELK layout (about 1.5 MB); the notes screen stays far below since its
+ * Largest file the service worker precaches. The biggest ones are Shiki
+ * grammars (about 0.8 MB); the notes screen stays below since its
  * editor (CodeMirror) and KaTeX load on demand (`components/lazy.ts`,
  * `markdown/math.ts`, about 0.6 and 0.26 MB). Anything bigger makes
  * the build fail (vite-plugin-pwa throws on Workbox's size warning), so a
@@ -13,7 +15,8 @@ import { defaultLocale, locales, manifestFileName, type Locale } from '@calepin/
 export const PRECACHE_MAX_FILE_BYTES = 2 * 1024 * 1024
 
 /**
- * The whole app shell, Shiki grammars, Mermaid and KaTeX included (SPEC §7).
+ * The whole app shell, Shiki grammars, Mermaid and KaTeX included (SPEC §7),
+ * but for `PRECACHE_GLOB_IGNORES`.
  * Only woff2 fonts: every browser the app supports picks them over the
  * .woff duplicates. Manifest icons and the manifest itself are added by
  * the plugin (`includeManifestIcons`), so PNGs are not globbed twice; the
@@ -23,6 +26,37 @@ export const PRECACHE_GLOB_PATTERNS = [
   '**/*.{html,js,css,woff2,svg,ico}',
   ...locales.filter((locale) => locale !== defaultLocale).map(manifestFileName),
 ]
+
+/**
+ * Mermaid's ELK layout (about 1.5 MB, `import()`ed by Mermaid itself) is left
+ * out of the precache: only the diagrams that ask for it (`layout: elk`) load
+ * it, the others being drawn with dagre (`mermaidConfig`, issue #50).
+ * `ELK_LAYOUT_CACHING` keeps it on the device from its first use on; before
+ * that, offline, such a diagram shows its source and a message.
+ */
+export const PRECACHE_GLOB_IGNORES = ['**/node_modules/**/*', 'assets/elk-*.js']
+
+/**
+ * The only file cached when it is used. Its name holds a hash of its
+ * content: the cached copy is never stale, and one is enough. The server
+ * answers an unknown file with the app shell (server/start/routes/spa.ts):
+ * only a script is kept.
+ */
+export const ELK_LAYOUT_CACHING = {
+  urlPattern: /\/assets\/elk-[\w-]+\.js$/,
+  handler: 'CacheFirst',
+  options: {
+    cacheName: 'elk-layout',
+    expiration: { maxEntries: 1 },
+    plugins: [
+      {
+        // Copied as text into the worker: nothing from this file is in its reach.
+        cacheWillUpdate: async ({ response }: { response: Response }) =>
+          response.ok && response.headers.get('content-type')?.includes('javascript') ? response : null,
+      },
+    ],
+  },
+} satisfies RuntimeCaching
 
 /**
  * Navigations the service worker never answers with the app shell: the
@@ -82,6 +116,8 @@ export function pwaOptions(): Partial<VitePWAOptions> {
     includeAssets: ['apple-touch-icon.png', 'favicon-16.png', 'favicon-32.png', 'favicon-48.png'],
     workbox: {
       globPatterns: PRECACHE_GLOB_PATTERNS,
+      globIgnores: PRECACHE_GLOB_IGNORES,
+      runtimeCaching: [ELK_LAYOUT_CACHING],
       maximumFileSizeToCacheInBytes: PRECACHE_MAX_FILE_BYTES,
       navigateFallback: 'index.html',
       navigateFallbackDenylist: NAVIGATE_FALLBACK_DENYLIST,
