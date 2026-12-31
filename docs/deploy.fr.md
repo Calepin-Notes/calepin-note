@@ -2,6 +2,8 @@
 
 Ce guide installe Calepin Notes sur un serveur Linux (un VPS) avec Docker, à votre nom de domaine, en HTTPS, avec de vrais e-mails et des sauvegardes chaque nuit. English version: [`deploy.md`](deploy.md).
 
+> Réservé à l'exploitant du service officiel. Installer l'application sur un autre serveur n'est pas autorisé : voir [`LICENSE`](../LICENSE).
+
 Tout se trouve dans `docker/` :
 
 | Fichier | Rôle |
