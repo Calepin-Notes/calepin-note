@@ -152,6 +152,16 @@
         "binary": "Binary file: no lines to show",
         "network": "The code could not be loaded",
         "offline": "Not available offline"
+      },
+      "convertList": "Convert the list",
+      "listMenu": {
+        "label": "Convert the list to",
+        "task": "Task list",
+        "bullet": "Bulleted list",
+        "ordered": "Numbered list",
+        "plain": "Plain text",
+        "converted": "List converted",
+        "undo": "Undo"
       }
     },
     "image": {
