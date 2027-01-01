@@ -75,6 +75,11 @@ test('a selection converts its own lines only, all the same way', () => {
   expect(run(convertList('ordered'), '[1. a\n2. b]')).toBe('[a\nb]')
 })
 
+test('a selection converts a list quoted in an item and leaves the item alone', () => {
+  const doc = '- a\n  - b\n[    > - x\n    > - y]'
+  expect(run(convertList('ordered'), doc)).toBe('- a\n  - b\n[    > 1. x\n    > 2. y]')
+})
+
 test('a mixed selection becomes one kind instead of toggling line by line', () => {
   const doc = '- [x] a\n- b\nc'
   let result = EditorState.create({ doc, selection: { anchor: 0, head: doc.length } })

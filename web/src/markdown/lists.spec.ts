@@ -85,6 +85,62 @@ test('a loose list and an empty item are converted too', () => {
   expect(convertListAt('- a\n-\n- c', 0, 'task')).toBe('- [ ] a\n- [ ] \n- [ ] c')
 })
 
+/** Structure of a note as the preview reads it: lists (whatever their kind), quotes, code and text. */
+function structure(body: string): string[] {
+  const path: string[] = []
+  const found: string[] = []
+  for (const { type, nesting, content } of markdownParser().parse(body, {})) {
+    if (nesting === 1) path.push(type.replace(/^(bullet|ordered)_list/, 'list').replace('_open', ''))
+    else if (nesting === -1) path.pop()
+    else if (content) found.push(`${path.join('>')}: ${content.replace(/^\[[ xX]\] /, '')}`)
+  }
+  return found
+}
+
+const quoted = {
+  'in an item': '- a\n  > - x\n  > - y\n- b',
+  'in a loose item': '- a\n\n  > - x\n  >\n  > - y\n\n- b',
+  'in a nested item': '- a\n  - b\n    > - x\n    >   more\n    > - y\n- c',
+  'three levels down': '- a\n  - b\n    - c\n      > - x\n      >   - y\n- d',
+  'in two quotes': '- a\n  > - x\n  >   > - y\n  >   >   more\n- b',
+  'as the text of an item': '- a\n  > note\n  >\n  > more\n- b',
+}
+
+test.each(Object.entries(quoted))('a quote %s stays in it, whatever the kind', (_name, body) => {
+  for (const target of ['task', 'bullet', 'ordered'] as const) {
+    const once = convertListAt(body, 0, target)
+    expect(structure(once)).toEqual(structure(body))
+    expect(listKindAt(once, 0)).toBe(target)
+    expect(convertListAt(once, 0, 'bullet')).toBe(body)
+  }
+})
+
+test('a quoted list in an item has its own numbers', () => {
+  expect(convertListAt(quoted['in an item'], 0, 'ordered')).toBe('1. a\n   > 1. x\n   > 2. y\n2. b')
+})
+
+test('a quoted list in a nested item stays quoted as plain text', () => {
+  const plain = convertListAt(quoted['in a nested item'], 0, 'plain')
+  expect(plain).toBe('a\n\nb\n\n> x\n> more\n>\n> y\n\nc')
+})
+
+test.each([
+  ['a code block', '- ```js\n  x()\n  ```\n- b', '- ```js\n  x()\n  ```\n- [ ] b'],
+  ['a heading', '- # T\n- b', '- # T\n- [ ] b'],
+  ['a quote', '- > q\n- b', '- > q\n- [ ] b'],
+  ['a list', '- - a\n  - b\n- c', '- - a\n  - [ ] b\n- [ ] c'],
+])('an item that starts with %s gets no box, which would break it', (_name, body, tasks) => {
+  expect(convertListAt(body, 0, 'task')).toBe(tasks)
+  expect(structure(tasks)).toEqual(structure(body))
+})
+
+test('an item that starts with indented code keeps it', () => {
+  const body = '-     code\n- b'
+  expect(convertListAt(body, 0, 'ordered')).toBe('1.     code\n2. b')
+  expect(convertListAt(body, 0, 'task')).toBe('-     code\n- [ ] b')
+  expect(convertListAt(body, 0, 'plain')).toBe('    code\n\nb')
+})
+
 test.each<ListTarget>(['task', 'bullet', 'ordered', 'plain'])(
   'a note without a list is left alone (%s)',
   (target) => {

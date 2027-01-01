@@ -29,8 +29,11 @@ export function noteLists(body: string): NoteList[] {
   return outerLists(markdownParser().parse(body, {})).flatMap(({ open, inside }) => {
     if (!open.map) return []
     const items = new Map<number, ItemLines>()
-    for (const { type, map } of inside) {
-      if (type === 'list_item_open' && map && !items.has(map[0])) items.set(map[0], trimmed(map))
+    for (const [index, { type, map }] of inside.entries()) {
+      if (type !== 'list_item_open' || !map || items.has(map[0])) continue
+      const first = inside[index + 1]?.type ?? ''
+      const startsWithBlock = !['paragraph_open', 'list_item_close'].includes(first)
+      items.set(map[0], { ...trimmed(map), startsWithBlock })
     }
     return [{ ...trimmed(open.map), items: [...items.values()] }]
   })

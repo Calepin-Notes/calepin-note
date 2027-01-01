@@ -16,28 +16,43 @@ export const listTargets: readonly ListTarget[] = [...listKinds, 'plain']
 export interface ItemLines {
   start: number
   end: number
+  /** Its text starts with a block (code, heading, quote, list): a task's box there would break it. */
+  startsWithBlock?: boolean
 }
 
-const itemMarker = /^([-*+]|\d{1,9}[.)])(\s+|$)(\[[ xX]\](?:\s+|$))?/
-const quoteMarker = /^\s{0,3}>\s?/
+/** Past four spaces, a marker keeps one: the others belong to the code that starts the item. */
+const itemMarker = /^([-*+]|\d{1,9}[.)])(\s(?=\s{4})|\s+|$)(\[[ xX]\](?:\s+|$))?/
 
-/** Splits the `>` marks a line starts with, `depth` of them at most. */
-function splitQuote(line: string, depth = Number.POSITIVE_INFINITY): { quote: string; depth: number } {
-  let quote = ''
-  let count = 0
-  while (count < depth) {
-    const mark = quoteMarker.exec(line.slice(quote.length))?.[0]
-    if (!mark) break
-    quote += mark
-    count += 1
+/** What a line starts with: the space before each `>` mark, the marks, then the space before the text. */
+interface Prefix {
+  marks: { space: string; mark: string }[]
+  indent: string
+  /** Length of all the marks with their space, `indent` left out. */
+  quoteLength: number
+}
+
+const columnOf = (space: string) =>
+  [...space].reduce((at, char) => (char === '\t' ? at + 4 - (at % 4) : at + 1), 0)
+const indentOf = (text: string) => /^\s*/.exec(text)?.[0] ?? ''
+
+/**
+ * Reads the `>` marks a line starts with, `depth` of them at most. However far
+ * they are: in a list, a quote starts where the text of its item does.
+ */
+function readPrefix(line: string, depth = Number.POSITIVE_INFINITY): Prefix {
+  const marks: Prefix['marks'] = []
+  let quoteLength = 0
+  while (marks.length < depth) {
+    const [all = '', space = '', mark = ''] = /^(\s*)(>\s?)/.exec(line.slice(quoteLength)) ?? []
+    if (!all) break
+    marks.push({ space, mark })
+    quoteLength += all.length
   }
-  return { quote, depth: count }
+  return { marks, indent: indentOf(line.slice(quoteLength)), quoteLength }
 }
 
 interface ParsedLine {
-  quote: string
-  quoteDepth: number
-  indent: string
+  prefix: Prefix
   /** Everything replaced by the new marker, the task's box included. */
   marker: string
   kind: ListKind | null
@@ -46,22 +61,15 @@ interface ParsedLine {
   column: number
 }
 
-const columnOf = (space: string) =>
-  [...space].reduce((at, char) => (char === '\t' ? at + 4 - (at % 4) : at + 1), 0)
-const indentOf = (text: string) => /^\s*/.exec(text)?.[0] ?? ''
-
 function parseLine(line: string): ParsedLine {
-  const { quote, depth } = splitQuote(line)
-  const rest = line.slice(quote.length)
-  const indent = indentOf(rest)
-  const match = itemMarker.exec(rest.slice(indent.length))
+  const prefix = readPrefix(line)
+  const { indent, quoteLength } = prefix
+  const match = itemMarker.exec(line.slice(quoteLength + indent.length))
   if (!match) {
     // A heading or a quote becomes an item too: its marker goes.
     const other = splitLine(line)
     return {
-      quote: '',
-      quoteDepth: 0,
-      indent: other.indent,
+      prefix: { marks: [], indent: other.indent, quoteLength: 0 },
       marker: other.marker,
       kind: null,
       done: false,
@@ -71,9 +79,7 @@ function parseLine(line: string): ParsedLine {
   const [marker, bullet = '', space = '', box = ''] = match
   const listKind = /\d/.test(bullet) ? 'ordered' : 'bullet'
   return {
-    quote,
-    quoteDepth: depth,
-    indent,
+    prefix,
     marker,
     kind: box ? 'task' : listKind,
     done: /x/i.test(box),
@@ -93,24 +99,34 @@ export function commonKind(lines: readonly string[], items: readonly ItemLines[]
   return kinds.size === 1 ? kind : null
 }
 
-/** Numbers of the ordered items, counted per indentation. */
+/** Numbers of the ordered items, counted per level: quotes first, then indentation. */
 class Numbering {
-  private readonly counters = new Map<number, number>()
+  private readonly levels: { quoteDepth: number; indent: number; count: number }[] = []
 
-  next(indent: number): number {
-    for (const level of [...this.counters.keys()]) if (level > indent) this.counters.delete(level)
-    const number = (this.counters.get(indent) ?? 0) + 1
-    this.counters.set(indent, number)
-    return number
+  next(quoteDepth: number, indent: number): number {
+    const isDeeper = (level: { quoteDepth: number; indent: number }) =>
+      level.quoteDepth > quoteDepth || (level.quoteDepth === quoteDepth && level.indent > indent)
+    let last = this.levels.at(-1)
+    while (last && isDeeper(last)) {
+      this.levels.pop()
+      last = this.levels.at(-1)
+    }
+    if (last?.quoteDepth === quoteDepth && last.indent === indent) return (last.count += 1)
+    this.levels.push({ quoteDepth, indent, count: 1 })
+    return 1
   }
 }
 
 const isBlank = (line: string) => line.replace(/^[\s>]*/, '') === ''
 
-/** An item already converted: how far the lines that belong to it move. */
-interface Converted extends ItemLines {
+/** Where the text of an item starts, after the marks of the quotes it is in. */
+interface ItemText extends ItemLines {
   quoteDepth: number
   column: number
+}
+
+/** An item already converted: how far the lines that belong to it move. */
+interface Converted extends ItemText {
   newColumn: number
 }
 
@@ -121,13 +137,15 @@ function shifted(indent: string, by: number): string {
   return indent.slice(Math.min(spaces, -by))
 }
 
-/** The innermost item a line belongs to: lazy lines, less indented than its text, belong to none. */
-function ownerOf(converted: readonly Converted[], line: number, text: string): Converted | undefined {
-  return converted.findLast((item) => {
-    if (line <= item.start || line >= item.end) return false
-    const { quote } = splitQuote(text, item.quoteDepth)
-    return columnOf(indentOf(text.slice(quote.length))) >= item.column
-  })
+/** Whether a space `column` wide, after `quoteDepth` marks, puts what follows in the item's text. */
+const holds = (item: ItemText, quoteDepth: number, column: number) =>
+  item.quoteDepth === quoteDepth && column >= item.column
+
+/** Whether a line belongs to the text of an item: lazy lines, less indented than it, do not. */
+function belongsTo(item: ItemText, line: number, text: string): boolean {
+  if (line <= item.start || line >= item.end) return false
+  const { marks, indent } = readPrefix(text, item.quoteDepth)
+  return holds(item, marks.length, columnOf(indent))
 }
 
 export interface ConversionOptions {
@@ -153,51 +171,68 @@ export function conversionEdits(
   const numbering = new Numbering()
   const starts = new Map(items.map((item) => [item.start, item]))
   const last = Math.max(0, ...items.map((item) => item.end))
-  const converted: Converted[] = []
+  /** Items converted that the current line is in, from the outermost. */
+  let around: Converted[] = []
   const edits: LineEdit[] = []
 
   const replace = (line: number, from: number, old: string, insert: string) => {
     if (old !== insert) edits.push({ line, from, to: from + old.length, insert })
   }
-  /** Keeps a line apart from the text above it. */
-  const separate = (line: number, quote: string) => {
-    if (line > 0 && line < lines.length && !isBlank(lines[line - 1] ?? '') && !isBlank(lines[line] ?? ''))
-      edits.push({ line, from: 0, to: 0, insert: `${quote.trimEnd()}\n` })
+  /** The space at a level of quotes, moved with the innermost item it is in. */
+  const moved = (space: string, quoteDepth: number) => {
+    const column = columnOf(space)
+    const owner = around.findLast((item) => holds(item, quoteDepth, column))
+    return owner ? shifted(space, owner.newColumn - owner.column) : space
+  }
+  /** Keeps a line apart from the text above it, in the quotes both are in. */
+  const separate = (line: number, marks: Prefix['marks']) => {
+    const above = lines[line - 1] ?? ''
+    if (line >= lines.length || isBlank(above) || isBlank(lines[line] ?? '')) return
+    const shared = marks.slice(0, readPrefix(above, marks.length).marks.length)
+    const quote = shared.map(({ space, mark }, depth) => moved(space, depth) + mark).join('')
+    edits.push({ line, from: 0, to: 0, insert: `${quote.trimEnd()}\n` })
   }
 
   for (let line = items[0]?.start ?? 0; line < last; line += 1) {
     const text = lines[line] ?? ''
-    const owner = ownerOf(converted, line, text)
-    const by = owner ? owner.newColumn - owner.column : 0
+    around = around.filter((item) => line < item.end)
     const item = starts.get(line)
-    if (!item) {
-      if (!owner || isBlank(text)) continue
-      const { quote } = splitQuote(text, owner.quoteDepth)
-      const indent = indentOf(text.slice(quote.length))
-      replace(line, quote.length, indent, shifted(indent, by))
+    if (!item && around.length === 0) continue
+    const parsed = item && parseLine(text)
+    const depth = Math.max(...around.map((outer) => outer.quoteDepth))
+    const { marks, indent, quoteLength } = parsed?.prefix ?? readPrefix(text, depth)
+    if (parsed && target === 'plain' && paragraphs) separate(line, marks)
+    let from = 0
+    for (const [level, { space, mark }] of marks.entries()) {
+      replace(line, from, space, moved(space, level))
+      from += space.length + mark.length
+    }
+    if (!parsed) {
+      if (text.slice(quoteLength).trim() !== '')
+        replace(line, quoteLength, indent, moved(indent, marks.length))
       continue
     }
-    const parsed = parseLine(text)
-    const indent = target === 'plain' && paragraphs ? '' : shifted(parsed.indent, by)
+    const newIndent = target === 'plain' && paragraphs ? '' : moved(indent, marks.length)
+    const taskBox = parsed.done ? '[x] ' : '[ ] '
     const markers: Record<ListTarget, () => { list: string; box: string }> = {
-      task: () => ({ list: '- ', box: parsed.done ? '[x] ' : '[ ] ' }),
+      task: () => ({ list: '- ', box: item.startsWithBlock ? '' : taskBox }),
       bullet: () => ({ list: '- ', box: '' }),
-      ordered: () => ({ list: `${numbering.next(columnOf(parsed.indent))}. `, box: '' }),
+      ordered: () => ({ list: `${numbering.next(marks.length, columnOf(indent))}. `, box: '' }),
       plain: () => ({ list: '', box: '' }),
     }
     const { list, box } = markers[target]()
-    if (target === 'plain' && paragraphs) separate(line, parsed.quote)
-    replace(line, parsed.quote.length, parsed.indent + parsed.marker, indent + list + box)
-    converted.push({
+    replace(line, quoteLength, indent + parsed.marker, newIndent + list + box)
+    around.push({
       ...item,
-      quoteDepth: parsed.quoteDepth,
+      quoteDepth: marks.length,
       column: parsed.column,
-      newColumn: columnOf(indent) + list.length,
+      newColumn: columnOf(newIndent) + list.length,
     })
   }
   if (target === 'plain' && paragraphs && items[0]) {
-    const next = splitQuote(lines[last] ?? '', parseLine(lines[items[0].start] ?? '').quoteDepth)
-    separate(last, next.quote)
+    around = []
+    const { marks } = parseLine(lines[items[0].start] ?? '').prefix
+    separate(last, readPrefix(lines[last] ?? '', marks.length).marks)
   }
   return edits
 }
@@ -216,14 +251,14 @@ export function selectedItems(
   const starts = new Map(items.map((item) => [item.start, item]))
   const kept = items.filter((item) => chosen.has(item.start))
   const owners = kept.map((item) => {
-    const { quoteDepth, column } = parseLine(lines[item.start] ?? '')
-    return { ...item, quoteDepth, column, newColumn: column }
+    const { prefix, column } = parseLine(lines[item.start] ?? '')
+    return { ...item, quoteDepth: prefix.marks.length, column }
   })
   return selected.flatMap((line) => {
     const text = lines[line] ?? ''
     const item = starts.get(line)
     if (item) return [item]
-    if (text.trim() === '' || ownerOf(owners, line, text)) return []
+    if (text.trim() === '' || owners.some((owner) => belongsTo(owner, line, text))) return []
     return [{ start: line, end: line + 1 }]
   })
 }

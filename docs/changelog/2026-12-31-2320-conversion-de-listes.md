@@ -8,4 +8,5 @@ Une liste devient à cocher, à puces, numérotée ou du texte simple, sous-list
 - **Corrigé** : une sélection mêlant puces et tâches prend un seul type au lieu de s'inverser ligne par ligne, et les lignes vides ne reçoivent plus de marqueur.
 - Une tâche cochée le reste dans une liste à cocher ; vers un autre type, sa coche est perdue. Une commande slash ne change toujours que sa ligne.
 - Le contenu imbriqué est décalé quand la largeur du marqueur change (`- ` vers `1. `), pour rester dans son élément.
+- Une citation ou une liste citée dans un élément y reste, avec ses propres numéros. Un élément qui commence par un bloc (code, titre, citation, liste) ne reçoit pas de case : elle casserait ce bloc.
 - Fichiers : `web/src/helpers/list_conversion.ts`, `web/src/markdown/lists.ts`, `web/src/markdown/list_rules.ts`, `web/src/components/preview/ListConvertMenu.vue`.
