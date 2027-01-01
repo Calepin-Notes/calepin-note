@@ -55,6 +55,12 @@ test('a checked task cut then pasted back is not a new check', () => {
   expect(loggedTaskChecks(log)).toEqual([])
 })
 
+test('a checked list converted to bullets then undone is not checked again', () => {
+  const log = logOf(['', '- [x] a\n- [x] b'], [monday, '- a\n- b'], [tuesday, '- [x] a\n- [x] b'])
+
+  expect(loggedTaskChecks(log)).toEqual([])
+})
+
 test('sends the latest checks only, within the limit of the protocol', () => {
   const changes = { added: [], unchecked: [], removed: [] }
   const log = Array.from({ length: maxLoggedTaskChecks + 1 }, (_, index) => ({

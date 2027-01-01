@@ -240,7 +240,7 @@
      * of the first level keep the column (in a list, they follow the list).
      */
     & > :is(p, div, details):not(:has(img, table, pre, .katex-display)),
-    & > :is(h1, h2, h3, h4, h5, h6, ul, ol, dl, blockquote, section, .markdown-alert) {
+    & > :is(h1, h2, h3, h4, h5, h6, ul, ol, dl, blockquote, section, .markdown-alert, .convertible-list) {
       max-width: var(--reading-prose, none);
     }
     & h1,
@@ -539,6 +539,43 @@
     &:hover {
       color: var(--color-ink);
       background: var(--color-hover);
+    }
+  }
+
+  /* Turns a list into another kind: over the end of the list's first line. */
+  .convertible-list {
+    position: relative;
+  }
+  .list-convert {
+    position: absolute;
+    top: 0;
+    right: max(0px, var(--corner-room, 0px));
+    z-index: 1;
+    border-radius: var(--radius-control);
+    background: var(--color-page);
+    opacity: 0;
+  }
+  .convertible-list:hover > .list-convert,
+  .list-convert:focus-within,
+  .list-convert:has([aria-expanded='true']) {
+    opacity: 1;
+  }
+  /* No pointer to hover with: always there, the first lines of the list flowing around it. */
+  @media (hover: none), (pointer: coarse) {
+    .list-convert {
+      position: relative;
+      right: auto;
+      float: right;
+      margin: 0 max(0px, var(--corner-room, 0px)) 0 0.5rem;
+      opacity: 1;
+    }
+    .convertible-list {
+      min-height: 2.75rem;
+    }
+  }
+  @media print {
+    .list-convert {
+      display: none;
     }
   }
 

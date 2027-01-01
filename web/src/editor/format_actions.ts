@@ -1,5 +1,6 @@
 import type { StateCommand } from '@codemirror/state'
 import {
+  convertList,
   insertAlert,
   insertLink,
   setLineKind,
@@ -39,8 +40,8 @@ export const formatCommands: Record<FormatKey, StateCommand> = {
   h1: setLineKind('h1'),
   h2: setLineKind('h2'),
   h3: setLineKind('h3'),
-  bullet: setLineKind('bullet'),
-  ordered: setLineKind('ordered'),
-  task: setLineKind('task'),
+  bullet: convertList('bullet'),
+  ordered: convertList('ordered'),
+  task: convertList('task'),
   alert: insertAlert('note'),
 }

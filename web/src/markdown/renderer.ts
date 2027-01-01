@@ -15,6 +15,7 @@ import { blockRules } from './block_rules'
 import { fenceRules } from './fence_rules'
 import { githubRules } from './github_rules'
 import { imageRules } from './image_rules'
+import { listRules } from './list_rules'
 import { inlineRules } from './inline_rules'
 import { renderMath } from './math'
 import { sanitizeHtml } from './sanitize'
@@ -100,6 +101,7 @@ function createMarkdown(): MarkdownIt {
   githubRules(md)
   imageRules(md)
   inlineRules(md)
+  listRules(md)
   return md
 }
 

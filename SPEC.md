@@ -186,6 +186,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 - Liens entre notes par « [[ » : recherche avec aperçu ; si la note n'existe pas, elle est créée, liée et ouverte. Liens vers une ligne, une plage de lignes ou un titre.
 - Surlignage par balise `<mark>`.
 - Listes : Tab et Maj+Tab indentent, la numérotation se met à jour seule, les tâches cochées sont barrées.
+- Convertir une liste en liste à cocher, à puces, numérotée ou en texte simple : toute la liste autour du curseur, sous-listes comprises, ou les seules lignes sélectionnées. Depuis la barre flottante, la barre du téléphone ou la palette.
 - Barre des tableaux : aligner les colonnes, déplacer, ajouter, supprimer lignes et colonnes.
 - Retour à la ligne : toutes les lignes, prose seule, ou tout sauf le tableau ou le bloc de code sous le curseur (valeur par défaut).
 - Curseurs multiples, sélection rectangulaire, commandes de lignes (dupliquer, déplacer, joindre, trier, changer la casse, sélectionner toutes les occurrences, commenter).
@@ -200,6 +201,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 - Pastille de couleur pour une valeur hex, `rgb()` ou `hsl()` entre accents graves.
 - Recherche dans l'aperçu, y compris dans les blocs de code. Visionneuse d'images au double-clic.
 - Extraits de code GitHub à partir d'un lien vers une plage de lignes.
+- Bouton sur chaque liste pour la convertir (à cocher, à puces, numérotée, texte simple), avec annulation.
 
 ### 8.4 Organisation
 

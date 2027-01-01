@@ -17,6 +17,8 @@ export interface PreviewLabels {
   diagram: string
   /** Prefix of an attachment image's accessible name (« Ouvrir l'image »). */
   openImage: string
+  /** Button that turns a list into another kind; left out where the note cannot be changed. */
+  convertList?: string
   alerts: Record<AlertType, string>
   githubSnippet: GithubSnippetLabels
 }
