@@ -1,4 +1,4 @@
-import { Copy, Maximize2, Minus, Plus, RotateCcw, type IconNode } from 'lucide'
+import { Copy, ListTodo, Maximize2, Minus, Plus, RotateCcw, type IconNode } from 'lucide'
 import { escapeHtml } from '@/helpers/code_html'
 
 /**
@@ -23,6 +23,7 @@ function iconSvg(node: IconNode): string {
 
 export const icons = {
   copy: iconSvg(Copy),
+  convertList: iconSvg(ListTodo),
   zoomIn: iconSvg(Plus),
   zoomOut: iconSvg(Minus),
   reset: iconSvg(RotateCcw),

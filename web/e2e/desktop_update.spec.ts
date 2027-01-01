@@ -8,7 +8,7 @@ import { signUp } from './session'
  * a newer version, the notes screen says so. Any other installation gets
  * `null` from it.
  */
-const deb = 'https://github.com/Calepin-Notes/calepin-note/releases/latest/download/Calepin-Notes-Linux.deb'
+const deb = 'https://github.com/Calepin-Notes/calepin-releases/releases/latest/download/Calepin-Notes-Linux.deb'
 const notice = (page: Page) => page.getByTestId('package-update-notice')
 
 /** Opens the notes screen with the native side answering `version`. */

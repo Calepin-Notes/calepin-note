@@ -18,9 +18,10 @@ export function trusted(env: RenderEnv): string {
   return `data-trust-tree="${env.nonce}"`
 }
 
-function button(action: string, label: string, icon: string): string {
+/** Icon button of the preview; `attributes` is HTML written by the renderer. */
+export function previewButton(action: string, label: string, icon: string, attributes = ''): string {
   const text = escapeHtml(label)
-  return `<button type="button" class="preview-button" data-action="${action}" aria-label="${text}" title="${text}">${icon}</button>`
+  return `<button type="button" class="preview-button" data-action="${action}" aria-label="${text}" title="${text}" ${attributes}>${icon}</button>`
 }
 
 /** A block of code as the preview shows it, whatever it comes from (fence, GitHub snippet). */
@@ -49,7 +50,7 @@ export function codeFigure(figure: CodeFigure, env: RenderEnv): string {
       : ''
   return (
     `<figure class="${classes}" data-source-line="${figure.sourceLine}" ${trusted(env)}>` +
-    `<figcaption class="code-block-header">${figure.header}${button('copy-code', env.labels.copy, icons.copy)}</figcaption>` +
+    `<figcaption class="code-block-header">${figure.header}${previewButton('copy-code', env.labels.copy, icons.copy)}</figcaption>` +
     `<pre data-lang="${escapeHtml(lang)}"${numbering}><code>${highlighted ?? plainCodeHtml(code)}</code></pre></figure>`
   )
 }
@@ -64,10 +65,10 @@ function codeBlock(token: Token, env: RenderEnv): string {
 
 function diagramToolbar(labels: PreviewLabels): string {
   return [
-    button('diagram-zoom-in', labels.zoomIn, icons.zoomIn),
-    button('diagram-zoom-out', labels.zoomOut, icons.zoomOut),
-    button('diagram-reset', labels.resetZoom, icons.reset),
-    button('diagram-fullscreen', labels.fullscreen, icons.fullscreen),
+    previewButton('diagram-zoom-in', labels.zoomIn, icons.zoomIn),
+    previewButton('diagram-zoom-out', labels.zoomOut, icons.zoomOut),
+    previewButton('diagram-reset', labels.resetZoom, icons.reset),
+    previewButton('diagram-fullscreen', labels.fullscreen, icons.fullscreen),
   ].join('')
 }
 

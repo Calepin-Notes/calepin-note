@@ -196,3 +196,44 @@ test('follows the GitHub snippets setting of the device, and renders again when 
   expect(loadGithubSnippets).toHaveBeenCalledTimes(1)
   localStorage.clear()
 })
+
+const convertButton = '[data-action="convert-list"]'
+const mountNote = (source: string, readOnly = false) =>
+  mount(NotePreview, {
+    props: { source, readOnly, noteId: 'note-1' },
+    global: { plugins: [testI18n(), createPinia()] },
+    attachTo: document.body,
+  })
+
+test('asks to convert the list whose menu was used', async () => {
+  const wrapper = mountNote('- a\n  - b\n\ntext\n\n1. c')
+  const buttons = wrapper.findAll(convertButton)
+  expect(buttons).toHaveLength(2)
+
+  await buttons[1]?.trigger('click')
+  await flushPromises()
+  expect(wrapper.get('[aria-checked="true"]').text()).toBe('Numbered list')
+  await wrapper.findAll('[role="menuitemradio"]')[0]?.trigger('click')
+
+  expect(wrapper.emitted('convertList')).toEqual([[6, 'task']])
+  expect(wrapper.find('[role="menu"]').exists()).toBe(false)
+})
+
+test('choosing the kind the list already has changes nothing', async () => {
+  const wrapper = mountNote('- a')
+  await wrapper.get(convertButton).trigger('click')
+  await wrapper.get('[aria-checked="true"]').trigger('click')
+  expect(wrapper.emitted('convertList')).toBeUndefined()
+})
+
+test('offers no conversion in a read-only note or outside of a note', () => {
+  expect(mountNote('- a', true).find(convertButton).exists()).toBe(false)
+  expect(mountPreview('- a').find(convertButton).exists()).toBe(false)
+})
+
+test('a note cannot forge the conversion button', () => {
+  const wrapper = mountNote(
+    '<div class="convertible-list"><button data-action="convert-list">x</button></div>'
+  )
+  expect(wrapper.find(convertButton).exists()).toBe(false)
+})

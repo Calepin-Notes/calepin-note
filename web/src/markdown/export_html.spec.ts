@@ -54,6 +54,12 @@ test('keeps code blocks without the copy button', async () => {
   expect(root.querySelector('button')).toBeNull()
 })
 
+test('keeps lists without the button that converts them', async () => {
+  const root = dom(await render('- a\n- b'))
+  expect(root.querySelectorAll('li')).toHaveLength(2)
+  expect(root.querySelector('.list-convert')).toBeNull()
+})
+
 test('highlights code with Shiki colors', async () => {
   const root = dom(await render('```ts\nconst answer = 42\n```'))
   expect(root.querySelector('pre code span[class^="syntax-"]')).not.toBeNull()

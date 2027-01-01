@@ -134,7 +134,7 @@ codex mcp add calepin-notes --url https://notes.example.com/mcp --bearer-token-e
 
 En local, l'adresse est `http://localhost:3333/mcp`. Un jeton se révoque depuis les mêmes réglages ; il cesse de fonctionner immédiatement.
 
-- **Outils** : `search_notes`, `read_note`, `list_notebooks`, `list_tags`, `list_templates`, `list_attachments`, `read_attachment` (tous les jetons) ; `create_note` (avec `template` facultatif), `update_note` (refusé si `base_revision` est périmée, la version actuelle est renvoyée), `append_to_note`, `set_status`, `trash_note`, `create_notebook`, `rename_notebook`, `create_tag`, `add_attachment` (jetons « Lecture et écriture » seulement). Les pièces jointes sont des images (png, jpeg, webp, gif, 1 Mo au plus, quota de 50 Mo par compte) : `read_attachment` renvoie l'image en bloc image base64, `add_attachment(note_id, filename, data)` reçoit les octets en base64 (jusqu'à la taille base64 d'un fichier de 1 Mo) et ne modifie pas la note (ni révision ni `sync_seq`) ; ajouter deux fois la même image à une note renvoie la pièce existante (`created: false`). Aucun outil ne supprime définitivement : `trash_note` met à la corbeille.
+- **Outils** : `search_notes`, `read_note`, `list_notebooks`, `list_tags`, `list_templates`, `list_attachments`, `read_attachment` (tous les jetons) ; `create_note` (avec `template` facultatif), `update_note` (refusé si `base_revision` est périmée, la version actuelle est renvoyée), `append_to_note`, `set_status`, `trash_note`, `create_notebook`, `rename_notebook`, `create_tag`, `add_attachment` (jetons « Lecture et écriture » seulement). Les pièces jointes sont des images (png, jpeg, webp, gif, 1 Mo au plus et 50 Mo par compte ; 10 Mo et 2 Go avec l'offre Pro) : `read_attachment` renvoie l'image en bloc image base64 (au-delà de 3,5 Mo, ses métadonnées seulement), `add_attachment(note_id, filename, data)` reçoit les octets en base64 (jusqu'à la taille maximale d'un fichier de l'offre) et ne modifie pas la note (ni révision ni `sync_seq`) ; ajouter deux fois la même image à une note renvoie la pièce existante (`created: false`). Aucun outil ne supprime définitivement : `trash_note` met à la corbeille.
 - **Dates des modèles** : écrites dans le fuseau horaire du compte, relevé automatiquement depuis le navigateur.
 - **Limites** : 120 requêtes par minute et par compte, 600 par adresse IP ; 30 créations de jeton par heure.
 - **Activité** : chaque appel est journalisé 30 jours (`agent_activity`), visible dans la barre latérale ; une note lue ou écrite clignote, une note écrite porte la marque « Écrite par un agent » jusqu'à son ouverture. Purge chaque nuit par le worker (`server/start/scheduler.ts`), ou à la main avec `node ace agents:purge-activity`.
@@ -164,9 +164,9 @@ Depuis **Réglages › Compte**, section « Supprimer le compte », avec le mot 
 - **Délai de grâce** : 30 jours. Une connexion avec le bon mot de passe (et le bon code) n'ouvre pas de session mais propose « Annuler la suppression ».
 - **Purge** : `node ace accounts:purge-deleted` efface les comptes supprimés depuis plus de 30 jours, avec toutes leurs lignes (cascade) et leurs pièces jointes sur le disque. En production, le worker la lance chaque nuit (job `PurgeDeletedAccounts`, 3 h 45, heure de Paris) ; la commande reste disponible et peut être relancée sans risque.
 
-## Installer sur un serveur
+## Serveur de production
 
-Guide complet pour un VPS avec Docker, HTTPS, e-mails et sauvegardes : [`docs/deploy.fr.md`](docs/deploy.fr.md) (English: [`docs/deploy.md`](docs/deploy.md)). Publier une version (image, déploiement, installateurs) en un tag : [`docs/release.fr.md`](docs/release.fr.md).
+Guide du serveur du service officiel (VPS avec Docker, HTTPS, e-mails et sauvegardes), réservé à son exploitant : installer l'application sur un autre serveur n'est pas autorisé (voir [Licence](#licence)) : [`docs/deploy.fr.md`](docs/deploy.fr.md) (English: [`docs/deploy.md`](docs/deploy.md)). Publier une version (image, déploiement, installateurs) en un tag : [`docs/release.fr.md`](docs/release.fr.md).
 
 ## Sauvegardes
 
@@ -175,7 +175,7 @@ En production, le worker sauvegarde chaque nuit, à 2 h 30 (heure de Paris) et a
 - **Hors du serveur** : avec `BACKUP_RCLONE_REMOTE` et un remote rclone défini par des variables `RCLONE_CONFIG_<NOM>_*`, chaque sauvegarde est aussi copiée hors du serveur, par exemple dans un bucket S3 chiffré par un remote `crypt` (exemple dans `docker/.env.prod.example`). Les sauvegardes retirées par la rotation y sont supprimées par leur nom ; la copie distante n'est jamais un miroir.
 - **À la main** : dans le worker, seul service qui monte le volume `backups` (lancée dans `app`, la sauvegarde serait perdue au prochain redémarrage) : `docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod exec worker node ace backup:run` (avant une mise à jour), et de même `backup:list`.
 - **Restauration** : elle remplace toute la base et toutes les pièces jointes. Rien n'est effacé tant que les deux archives n'ont pas été lues en entier ; la base est ensuite remplacée en une seule transaction, schéma compris : après le retour à une sauvegarde antérieure à une mise à jour, les migrations de la version installée s'appliquent de nouveau au redémarrage. Ajouter `--from-remote` pour une sauvegarde qui n'existe plus que hors du serveur.
-- **Données personnelles** : un compte purgé reste dans les sauvegardes jusqu'à leur rotation, soit au plus environ 5 semaines, y compris hors du serveur. À mentionner dans la politique de confidentialité de l'instance.
+- **Données personnelles** : un compte purgé reste dans les sauvegardes jusqu'à leur rotation, soit au plus environ 5 semaines, y compris hors du serveur. La politique de confidentialité du service le mentionne.
 
 ```bash
 docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod stop app worker
@@ -185,8 +185,12 @@ docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod up 
 
 ## Variables d'environnement
 
-Voir `server/.env.example`. Notables : `APP_URL` (liens des e-mails), `REGISTRATION_OPEN` (fermer l'inscription publique), `MAIL_MAILER` (`smtp` : Mailpit en local, relais SMTP de Resend en production ; `resend` pour passer par l'API de Resend avec `RESEND_API_KEY`). Production : `docker/.env.prod.example`.
+Voir `server/.env.example`. Notables : `APP_URL` (liens des e-mails), `REGISTRATION_OPEN` (fermer l'inscription publique), `MAIL_MAILER` (`smtp` : Mailpit en local, relais SMTP de Resend en production ; `resend` pour passer par l'API de Resend avec `RESEND_API_KEY`), `STRIPE_*` (paiement de l'offre Pro, rien n'est en vente sans elles : [`server/app/billing/README.md`](server/app/billing/README.md)). Production : `docker/.env.prod.example`.
 
 ## Limites connues
 
 - iOS peut purger le stockage d'une PWA non utilisée pendant plusieurs semaines ; seules des modifications non encore synchronisées seraient alors perdues. L'état du stockage persistant est affiché dans **Réglages › Notes**, section « Stockage et hors ligne », d'où l'on peut aussi exporter toutes ses notes par précaution.
+
+## Licence
+
+Tous droits réservés : voir [`LICENSE`](LICENSE) (en anglais). Le code est public pour être lu, pas pour être réutilisé, et l'auto-hébergement n'est pas autorisé. Seuls les fichiers de [`examples/plugins/`](examples/plugins/) peuvent être copiés, pour écrire des plugins pour l'application.

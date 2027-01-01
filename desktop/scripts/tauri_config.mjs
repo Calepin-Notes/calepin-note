@@ -308,7 +308,7 @@ export function withoutEmptyAppleVariables(env) {
 function updaterConfig(brand, { publicKey }) {
   return {
     pubkey: publicKey,
-    endpoints: [`https://github.com/${brand.repository}/releases/latest/download/${UPDATE_FEED}`],
+    endpoints: [`https://github.com/${brand.downloadsRepository}/releases/latest/download/${UPDATE_FEED}`],
     // An older package, though validly signed, never passes for a new version.
     requireSignedVersion: true,
     // A progress bar and no question, for an update installed at launch; the

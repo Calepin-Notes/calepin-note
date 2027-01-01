@@ -44,7 +44,7 @@ test('names the newer version and links to its package', async () => {
   const link = notice().get('a')
   expect(link.text()).toBe('Download the .deb')
   expect(link.attributes('href')).toBe(
-    `https://github.com/${brand.repository}/releases/latest/download/${brand.desktopDownloads.deb}`
+    `https://github.com/${brand.downloadsRepository}/releases/latest/download/${brand.desktopDownloads.deb}`
   )
 })
 

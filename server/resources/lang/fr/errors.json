@@ -19,5 +19,10 @@
   "E_ACCOUNT_PENDING_DELETION": "Ce compte est en cours de suppression.",
   "E_ACCOUNT_RESTORE_EXPIRED": "Reconnectez-vous pour annuler la suppression de votre compte.",
   "E_EMAIL_UNCHANGED": "C'est déjà votre adresse e-mail.",
-  "E_WRONG_PASSWORD": "Votre mot de passe actuel est incorrect."
+  "E_WRONG_PASSWORD": "Votre mot de passe actuel est incorrect.",
+  "E_BILLING_UNAVAILABLE": "Le paiement n'est pas disponible sur ce serveur.",
+  "E_BILLING_PROVIDER_FAILED": "Le service de paiement n'a pas répondu. Réessayez dans un instant.",
+  "E_BILLING_ALREADY_SUBSCRIBED": "Vous avez déjà un abonnement. Gérez-le depuis vos réglages.",
+  "E_BILLING_NO_CUSTOMER": "Ce compte n'a pas d'abonnement à gérer.",
+  "E_BILLING_INVALID_SIGNATURE": "Signature du webhook invalide."
 }

@@ -3,25 +3,39 @@
  * contract (`TaskChecksResponse`) lives in `@calepin/shared`.
  */
 import type { DateTime } from 'luxon'
+import type { LoggedTaskChecks } from '@calepin/shared'
 
-/** One revision read by the task check scan, next to its predecessor. */
-export interface ScannedRevision {
+/** One entry read by the statistics. */
+export interface ScannedTaskCheck {
   id: string
+  noteId: string
+  /** When the user checked the tasks, on the device. */
+  checkedAt: DateTime
+  /** When the server received them: the order of the pages. */
   createdAt: DateTime
-  /**
-   * Body of the revision; null when it cannot count anything: no checked
-   * task at all, or a revision written by an MCP agent.
-   */
-  body: string | null
-  /** Body of the previous revision of the same note; null when there is none. */
-  previousBody: string | null
+  count: number
+}
+
+/** Tasks checked to store with an accepted change of a note. */
+export interface DatedTaskChecks {
+  checkedAt: DateTime
+  count: number
+}
+
+/** What is known of the tasks a change of a note checked. */
+export interface TaskCheckSource {
+  /** Sent by the device; undefined when it sent none it could be believed on. */
+  logged: readonly LoggedTaskChecks[] | undefined
+  /** Body before the change; null for a new note. */
+  before: string | null
+  after: string
 }
 
 /** Bounds of one task check scan. */
 export interface TaskCheckScan {
-  /** Revisions written at or after this instant are scanned. */
+  /** Entries received at or after this instant are read. */
   lowerBound: DateTime
-  /** Most revisions scanned by the call. */
+  /** Most entries read by the call. */
   pageSize: number
 }
 

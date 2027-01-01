@@ -36,6 +36,6 @@ export function parseDismissedVersion(raw: string | null): string | null {
 }
 
 /** The `.deb` of the latest release, under its fixed name (see `brand.desktopDownloads`). */
-export function debDownloadUrl(brand: { repository: string; desktopDownloads: { deb: string } }): string {
-  return `https://github.com/${brand.repository}/releases/latest/download/${brand.desktopDownloads.deb}`
+export function debDownloadUrl(brand: { downloadsRepository: string; desktopDownloads: { deb: string } }): string {
+  return `https://github.com/${brand.downloadsRepository}/releases/latest/download/${brand.desktopDownloads.deb}`
 }

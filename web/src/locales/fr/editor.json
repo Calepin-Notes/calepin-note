@@ -152,6 +152,16 @@
         "binary": "Fichier binaire : pas de lignes à afficher",
         "network": "Le code n’a pas pu être chargé",
         "offline": "Indisponible hors ligne"
+      },
+      "convertList": "Convertir la liste",
+      "listMenu": {
+        "label": "Convertir la liste en",
+        "task": "Liste à cocher",
+        "bullet": "Liste à puces",
+        "ordered": "Liste numérotée",
+        "plain": "Texte simple",
+        "converted": "Liste convertie",
+        "undo": "Annuler"
       }
     },
     "image": {

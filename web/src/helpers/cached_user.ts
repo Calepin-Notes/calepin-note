@@ -1,4 +1,5 @@
-import { isAppVersion, isLocale, isThemeFamily, plans, type AuthUser } from '@calepin/shared'
+import { freePlan, isAppVersion, isLocale, isThemeFamily, plans, type AuthUser } from '@calepin/shared'
+import { parseAttachmentLimits } from './attachment_limits'
 import { parseAccountAssistantSettings } from './assistant_settings'
 
 /**
@@ -15,7 +16,8 @@ function isAuthUser(value: unknown): value is AuthUser {
     typeof user.email === 'string' &&
     typeof user.emailVerified === 'boolean' &&
     isLocale(user.locale) &&
-    (plans as readonly unknown[]).includes(user.plan) &&
+    // Any name: a plan this version does not know yet must not sign the user out.
+    typeof user.plan === 'string' &&
     typeof user.createdAt === 'string'
   )
 }
@@ -27,8 +29,12 @@ function isAuthUser(value: unknown): value is AuthUser {
  */
 function withThemeFields(user: AuthUser): AuthUser {
   const raw = user as unknown as Record<string, unknown>
+  const { attachmentLimits: cachedLimits, ...profile } = user
+  const attachmentLimits = parseAttachmentLimits(cachedLimits)
   return {
-    ...user,
+    ...profile,
+    ...(attachmentLimits ? { attachmentLimits } : {}),
+    plan: plans.find((plan) => plan === raw.plan) ?? freePlan,
     theme: isThemeFamily(raw.theme) ? raw.theme : null,
     themeStepSeen: typeof raw.themeStepSeen === 'boolean' ? raw.themeStepSeen : true,
     verificationExempt: raw.verificationExempt === true,

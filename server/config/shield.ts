@@ -52,6 +52,8 @@ const shieldConfig = defineConfig({
     exceptRoutes: [
       // Bearer token only, no cookie: a forged cross-site request carries no credential.
       '/mcp',
+      // Events of the payment provider: signed, no cookie either.
+      '/api/billing/webhooks',
     ],
 
     /**

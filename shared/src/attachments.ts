@@ -13,13 +13,29 @@ export function isAttachmentMimeType(value: unknown): value is AttachmentMimeTyp
   return typeof value === 'string' && (attachmentMimeTypes as readonly string[]).includes(value)
 }
 
-/** Largest stored file, in bytes (1 MB). Clients resize below it. */
+/** Largest stored file on the free plan, in bytes (1 MB). Clients resize below the limit of their plan. */
 export const maxAttachmentBytes = 1024 * 1024
 /**
  * Total stored attachment bytes per account on the free plan (50 MB). The
  * server reads the quota of an account from `PlanService`.
  */
 export const maxAttachmentsBytesPerUser = 50 * 1024 * 1024
+/** Largest stored file on the Pro plan, in bytes (10 MB): no plan goes over it. */
+export const maxProAttachmentBytes = 10 * 1024 * 1024
+
+/** What the plan of an account allows for its images (`AuthUser.attachmentLimits`). */
+export interface AttachmentLimits {
+  /** Largest file, in bytes. */
+  maxFileBytes: number
+  /** Total stored bytes. */
+  storageQuotaBytes: number
+}
+
+/** Limits of the free plan: those of an account until its server says otherwise. */
+export const freeAttachmentLimits: AttachmentLimits = {
+  maxFileBytes: maxAttachmentBytes,
+  storageQuotaBytes: maxAttachmentsBytesPerUser,
+}
 /** Longest side of an image after the client-side resize, in pixels. */
 export const maxAttachmentDimension = 1600
 /** Longest accepted file name, in characters. */
@@ -37,9 +53,9 @@ export interface Attachment extends SyncedEntityBase {
 
 /** Error codes of the attachment API (`{ message, code }` bodies). */
 export const attachmentErrorCodes = {
-  /** HTTP 413: file over `maxAttachmentBytes`. */
+  /** HTTP 413: file over the size its plan allows (`AttachmentLimits`). */
   tooLarge: 'E_ATTACHMENT_TOO_LARGE',
-  /** HTTP 413: account over `maxAttachmentsBytesPerUser`. */
+  /** HTTP 413: account over the storage of its plan (`AttachmentLimits`). */
   quotaExceeded: 'E_ATTACHMENT_QUOTA_EXCEEDED',
   /** HTTP 415: type not in `attachmentMimeTypes`, or bytes do not match it. */
   unsupportedType: 'E_ATTACHMENT_UNSUPPORTED_TYPE',

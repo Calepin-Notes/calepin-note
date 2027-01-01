@@ -1,5 +1,6 @@
 import {
   resolveDeletion,
+  type Note,
   type NoteTag,
   type SyncEntity,
   type SyncMutation,
@@ -24,6 +25,7 @@ import {
   type RejectionAction,
   type RejectionLog,
 } from '@/helpers/sync_results'
+import { mergeTaskLogs, withoutTasksDone, type TaskLogEntry } from '@/helpers/task_log'
 import { planDuplicateTag } from '@/helpers/sync_tags'
 import { freesItsName, intermediateTagName, waitsForItself, type PendingTagName } from '@/helpers/tag_renames'
 import { entityTable, liveLinksOf, pendingKeys, syncTables } from './local_store'
@@ -178,11 +180,19 @@ async function breakNameCircle(scope: PushScope, entry: FrozenEntry) {
   scope.renamedAside.add(entry.id)
 }
 
+/** Queues an entity again, under a new mutation id, with the checked tasks still to send. */
+async function requeue(scope: PushScope, entry: FrozenEntry, log: TaskLogEntry[] | undefined) {
+  await scope.db.outbox.add({
+    ...outboxEntry(entry.entity, entry.id, scope.newId()),
+    ...(log && { task_log: log }),
+  })
+}
+
 /** `defer`: the same entity is queued again, under a new mutation id. */
 async function defer(scope: PushScope, entry: FrozenEntry) {
   scope.deferred.add(mutationKey(entry))
   if (entry.entity === 'tags') await breakNameCircle(scope, entry)
-  await scope.db.outbox.add(outboxEntry(entry.entity, entry.id, scope.newId()))
+  await requeue(scope, entry, entry.task_log)
 }
 
 /** `restore_server`: the server version replaces the refused local one. */
@@ -230,22 +240,44 @@ async function applyRejected(scope: PushScope, entry: FrozenEntry, result: Rejec
   await rejectionHandlers[action](scope, entry, result)
 }
 
-async function storeConflictPlan(scope: PushScope, entry: FrozenEntry, plan: ConflictPlan) {
+/**
+ * Checked tasks of a note in conflict still to send: those of its entries,
+ * without the tasks the server version already has checked.
+ */
+async function unsentTaskLog(
+  db: LocalDatabase,
+  entry: FrozenEntry,
+  server: SyncedEntityBase
+): Promise<TaskLogEntry[] | undefined> {
+  if (entry.entity !== 'notes') return undefined
+  const entries = await db.outbox.where('[entity+id]').equals([entry.entity, entry.id]).sortBy('seq')
+  const log = mergeTaskLogs(entries)
+  return log && withoutTasksDone(log, (server as Note).body)
+}
+
+async function storeConflictPlan(
+  scope: PushScope,
+  entry: FrozenEntry,
+  { plan, log }: { plan: ConflictPlan; log: TaskLogEntry[] | undefined }
+) {
   const { db } = scope
   await entityTable(db, entry.entity).put(plan.record)
-  if (plan.repush) await db.outbox.add(outboxEntry(entry.entity, entry.id, scope.newId()))
+  if (plan.repush) await requeue(scope, entry, log)
   if (!plan.copy) return
   await queueWrites(db, [
     { entity: 'notes', record: plan.copy.note },
     ...plan.copy.links.map((record): EntityWrite => ({ entity: 'note_tags', record })),
   ])
   await db.conflicts.add(plan.copy.conflict)
+  // The local version lives on in the copy: so do the checks made in it.
+  if (log) await db.outbox.where('[entity+id]').equals(['notes', plan.copy.note.id]).modify({ task_log: log })
 }
 
 async function applyConflict(scope: PushScope, entry: FrozenEntry, result: ConflictResult) {
   const { db } = scope
   const server = result.server as unknown as SyncedEntityBase
   const base = (await db.bases.get([entry.entity, entry.id]))?.record ?? null
+  const log = await unsentTaskLog(db, entry, server)
   await dropEntries(db, entry.entity, entry.id)
   await db.bases.put(serverBase(entry.entity, result.server))
   const local = await entityTable(db, entry.entity).get(entry.id)
@@ -266,7 +298,7 @@ async function applyConflict(scope: PushScope, entry: FrozenEntry, result: Confl
     newId: scope.newId,
     copyTitle: scope.copyTitle,
   })
-  await storeConflictPlan(scope, entry, plan)
+  await storeConflictPlan(scope, entry, { plan, log })
 }
 
 type Handler<R> = (scope: PushScope, entry: FrozenEntry, result: R) => Promise<void>

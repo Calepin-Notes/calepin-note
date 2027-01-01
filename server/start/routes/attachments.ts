@@ -8,7 +8,7 @@ import { controllers } from '#generated/controllers'
  * Attachment files, from the apps only. Same guards as the sync routes
  * (session, expected user), throttled per account and per IP. The upload
  * body is the raw image: no body parser handles it, the service reads it
- * with the 1 MB limit.
+ * with the size limit of the account's plan.
  */
 router
   .group(() => {

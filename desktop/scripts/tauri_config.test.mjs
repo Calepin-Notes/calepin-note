@@ -495,11 +495,11 @@ test('never updates a development run', () => {
   assert.equal(resolveUpdates({ publicKey: 'pub', privateKey: 'secret', dev: true }), null)
 })
 
-test('looks for signed updates in the latest release of the repository', () => {
+test('looks for signed updates in the latest release of the downloads repository', () => {
   const { updater } = config({ updates: { publicKey: 'pub' } }).plugins
 
   assert.equal(updater.pubkey, 'pub')
-  assert.deepEqual(updater.endpoints, [`https://github.com/${brand.repository}/releases/latest/download/latest.json`])
+  assert.deepEqual(updater.endpoints, [`https://github.com/${brand.downloadsRepository}/releases/latest/download/latest.json`])
   assert.equal(updater.requireSignedVersion, true)
 })
 

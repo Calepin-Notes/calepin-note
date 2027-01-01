@@ -93,7 +93,7 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   `scripts/tauri_config.mjs`.
 - The app updates itself without a word (`src-tauri/src/updates.rs`, issue
   #116, `tauri-plugin-updater`). 30 s after the launch, then every 6 h, it
-  reads `latest.json` in the latest GitHub release and downloads a newer
+  reads `latest.json` in the latest release of `brand.downloadsRepository` and downloads a newer
   version to `updates/` in its cache directory. Quitting installs it; if the
   app was killed instead (computer turned off), the next launch installs it
   and starts the app again. Packages are signed, and the signature covers the
@@ -273,7 +273,7 @@ disk image (`.dmg`). The rest of §8.10 is tracked in issues #105 to #118.
   ```
 
   Attachments (issue #198) travel as base64 inside the JSON body, both ways,
-  like the MCP tools: files are small (1 MB, phase 9) and the native relay
+  like the MCP tools: files are small (1 MB, 10 MB on the Pro plan) and the native relay
   stays a UTF-8 pipe. The type is read from the bytes (PNG, JPEG, WebP,
   GIF; else 415); the image is stored like a pasted one (resized, metadata
   stripped, queued for upload), so the answer gives the stored name and

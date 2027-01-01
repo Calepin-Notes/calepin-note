@@ -12,7 +12,7 @@ const markdownIn = (directory) =>
   readdirSync(join(root, directory))
     .filter((name) => name.endsWith('.md'))
     .map((name) => join(root, directory, name))
-const pages = [...markdownIn('.'), ...markdownIn('docs'), ...markdownIn('desktop'), ...markdownIn('examples/plugins')]
+const pages = [...markdownIn('.'), ...markdownIn('docs'), ...markdownIn('desktop'), ...markdownIn('docs/downloads-repository'), ...markdownIn('examples/plugins')]
 
 const read = (path) => readFileSync(path, 'utf8')
 const withoutCode = (markdown) => markdown.replace(/^ *```[\s\S]*?^ *```/gm, '')
@@ -51,8 +51,14 @@ test('the relative links of the documentation lead to a file and a heading that 
 })
 
 test('the install guide linked from the release notes exists', () => {
-  const [, link] = read(join(root, '.github/workflows/release.yml')).match(/blob\/\$TAG\/(docs\/[^)\s]+)\)/)
-  assert.equal(problemOf(join(root, 'README.md'), link), null)
+  // Home page of the public repository, copied from here by hand (docs/release.md).
+  assert.match(read(join(root, '.github/workflows/release.yml')), /https:\/\/github\.com\/\$DOWNLOADS_REPO#readme/)
+  const guide = read(join(root, 'docs/downloads-repository/README.md'))
+  const brand = read(join(root, 'shared/src/brand.ts'))
+  const [, repository] = brand.match(/downloadsRepository: '(.+?)'/)
+  assert.ok(guide.includes(`https://github.com/${repository}/releases/latest`))
+  const [, names] = brand.match(/desktopDownloads: \{([\s\S]+?)\n {2}\}/)
+  for (const [, name] of names.matchAll(/: '(.+?)'/g)) assert.ok(guide.includes(`\`${name}\``), name)
 })
 
 test('each French page has its English page, with the same heading levels', () => {

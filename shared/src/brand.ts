@@ -38,8 +38,12 @@ export const brand = {
    * default, and the server the desktop app talks to.
    */
   appDomain: 'app.calepinnotes.com',
-  /** GitHub repository (owner/name) whose releases hold the desktop app. */
-  repository: 'Calepin-Notes/calepin-note',
+  /**
+   * Public GitHub repository (owner/name) whose releases hold the installers
+   * and the update feed of the desktop app: no code there. Installed apps look
+   * for their updates in it: renaming or closing it cuts them off.
+   */
+  downloadsRepository: 'Calepin-Notes/calepin-releases',
   /**
    * Fixed names under which every release also publishes its installers, so
    * `releases/latest/download/<name>` always serves the latest one.

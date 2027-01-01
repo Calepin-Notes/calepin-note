@@ -1,17 +1,25 @@
 import { ref, shallowRef, watch } from 'vue'
 import { defineStore } from 'pinia'
-import { localDayKey, type DayKey, type TaskCheck } from '@calepin/shared'
+import { localDayKey, type DayKey, type TaskCheck, type Uuid } from '@calepin/shared'
 import { statsTransportFor, type StatsTransport } from '@/api/stats'
 import type { LocalDatabase } from '@/db/database'
 import { useLocalDatabase } from '@/db/session'
 import {
+  finishTaskChecksRebuild,
   markTaskChecksFetched,
   pruneTaskChecks,
   readTaskChecks,
   readTaskChecksState,
   saveTaskChecksPage,
+  type TaskChecksCacheState,
 } from '@/db/task_checks'
-import { classifyStatsError, taskChecksCutoff, type TaskChecksRemote } from '@/helpers/activity_stats'
+import {
+  classifyStatsError,
+  goneTaskChecks,
+  isTaskChecksRebuildDue,
+  taskChecksCutoff,
+  type TaskChecksRemote,
+} from '@/helpers/activity_stats'
 import { useLibraryStore } from './library'
 import { useSyncStore } from './sync'
 
@@ -20,6 +28,18 @@ import { useSyncStore } from './sync'
  * a longer history goes on from the stored cursor on the next visit.
  */
 export const maxTaskCheckCalls = 10
+
+/** What the device has before a refresh. */
+interface StoredTaskChecks {
+  state: TaskChecksCacheState
+  cached: readonly TaskCheck[]
+}
+
+interface FetchedPages {
+  /** The end was reached within the call budget. */
+  complete: boolean
+  received: ReadonlySet<Uuid>
+}
 
 export interface StatsLoadOverrides {
   transport?: StatsTransport
@@ -50,27 +70,41 @@ export const useStatsStore = defineStore('stats', () => {
   /**
    * Asks the server page after page from the stored cursor, storing each
    * answer with its `next_since` (sent back verbatim) until `has_more` is
-   * false. Returns whether the end was reached within the call budget.
+   * false or the call budget is spent.
    */
   async function fetchPages(
     db: LocalDatabase,
     transport: StatsTransport,
     cursor: string | null
-  ): Promise<boolean> {
+  ): Promise<FetchedPages> {
     let since = cursor
+    const received = new Set<Uuid>()
     // One call after the other: each needs the cursor of the previous answer.
     for (let call = 0; call < maxTaskCheckCalls; call += 1) {
       const page = await transport.taskChecks(since)
       await saveTaskChecksPage(db, page)
-      if (!page.has_more) return true
+      for (const check of page.checks) received.add(check.id)
+      if (!page.has_more) return { complete: true, received }
       since = page.next_since
     }
-    return false
+    return { complete: false, received }
   }
 
-  async function refresh(db: LocalDatabase, transport: StatsTransport, cursor: string | null) {
+  /**
+   * Brings the cache up to date: from the stored cursor, or once a day from
+   * the start, which also drops what the server no longer has. A rebuild cut
+   * short by the call budget proves nothing is gone; it counts all the same,
+   * or a very long history would start again at each visit without ending.
+   */
+  async function refresh(db: LocalDatabase, transport: StatsTransport, { state, cached }: StoredTaskChecks) {
     remote.value = 'fetching'
-    const complete = await fetchPages(db, transport, cursor)
+    const now = new Date()
+    const rebuild = isTaskChecksRebuildDue(state.rebuiltAt, now)
+    const { complete, received } = await fetchPages(db, transport, rebuild ? null : state.since)
+    if (rebuild) {
+      const gone = complete ? goneTaskChecks(cached, received) : []
+      await finishTaskChecksRebuild(db, { at: now.toISOString(), gone })
+    }
     // Cut short by the call budget: the cache is not up to date, and is not dated as if it were.
     const at = complete ? new Date().toISOString() : null
     if (at) await markTaskChecksFetched(db, at)
@@ -102,7 +136,7 @@ export const useStatsStore = defineStore('stats', () => {
       fetchedAt.value = state.fetchedAt
       loaded.value = true
       if (!navigator.onLine) return void (remote.value = 'offline')
-      const fresh = await refresh(db, transport, state.since)
+      const fresh = await refresh(db, transport, { state, cached })
       if (!isCurrent()) return
       checks.value = fresh.rows
       fetchedAt.value = fresh.at ?? fetchedAt.value

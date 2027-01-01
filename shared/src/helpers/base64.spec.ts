@@ -1,4 +1,5 @@
 import { assert, describe, test } from 'vitest'
+import { maxProAttachmentBytes } from '../attachments.js'
 import { base64Length, isBase64 } from './base64.js'
 
 describe('isBase64', () => {
@@ -14,6 +15,15 @@ describe('isBase64', () => {
     assert.isFalse(isBase64('QU*D'))
     assert.isFalse(isBase64('QUJ'))
     assert.isFalse(isBase64('data:image/png;base64,QUJD'))
+    assert.isFalse(isBase64('Q==='))
+    assert.isFalse(isBase64('===='))
+    assert.isFalse(isBase64('QQ==QUJD'))
+  })
+
+  test('reads the text of the largest file any plan accepts', () => {
+    const largest = 'QUJD'.repeat(Math.ceil(maxProAttachmentBytes / 3))
+    assert.isTrue(isBase64(largest))
+    assert.isFalse(isBase64(`${largest.slice(0, -1)}*`))
   })
 })
 

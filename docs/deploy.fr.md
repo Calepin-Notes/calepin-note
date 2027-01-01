@@ -2,6 +2,8 @@
 
 Ce guide installe Calepin Notes sur un serveur Linux (un VPS) avec Docker, à votre nom de domaine, en HTTPS, avec de vrais e-mails et des sauvegardes chaque nuit. English version: [`deploy.md`](deploy.md).
 
+> Réservé à l'exploitant du service officiel. Installer l'application sur un autre serveur n'est pas autorisé : voir [`LICENSE`](../LICENSE).
+
 Tout se trouve dans `docker/` :
 
 | Fichier | Rôle |
@@ -115,6 +117,7 @@ Le service `worker` (`node ace queue:work`) exécute les tâches de fond, chaque
 | Heure | Tâche |
 | --- | --- |
 | 2 h 30 | Sauvegarde (base + pièces jointes), rotation, copie hors du serveur |
+| 3 h 00 | Vérification des offres payantes auprès de Stripe (rien sans les variables `STRIPE_*`) |
 | 3 h 15 | Purge des résultats de synchronisation anciens |
 | 3 h 30 | Purge de l'activité des agents au-delà de la rétention |
 | 3 h 45 | Effacement des comptes supprimés depuis plus de 30 jours |

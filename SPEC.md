@@ -9,7 +9,7 @@
 
 Tu es le développeur principal de **Calepin Notes**, une application de prise de notes Markdown inspirée d'une application de référence. Je l'utiliserai d'abord pour moi, puis je la commercialiserai : elle est donc multi-utilisateur dès le départ, chaque compte ayant ses données strictement cloisonnées.
 
-« Calepin Notes » est un nom de travail, pas encore validé juridiquement. Le code est hébergé dans l'organisation GitHub `calepin-notes`, dépôt `calepin-notes` (privé). Le nom, le slogan et les couleurs de marque doivent être définis à un seul endroit (`shared/brand.ts`) et jamais écrits en dur ailleurs, y compris dans le manifeste PWA, les e-mails et le nom du serveur MCP.
+« Calepin Notes » est un nom de travail, pas encore validé juridiquement. Le code est hébergé dans l'organisation GitHub `calepin-notes`, dépôt `calepin-note` (public pour lecture seulement : tous droits réservés, voir `LICENSE`). Le nom, le slogan et les couleurs de marque doivent être définis à un seul endroit (`shared/brand.ts`) et jamais écrits en dur ailleurs, y compris dans le manifeste PWA, les e-mails et le nom du serveur MCP.
 
 Elle doit :
 
@@ -93,7 +93,8 @@ Tous les identifiants sont des UUID v7 générés côté client.
 - `notes` : `title`, `body` (Markdown), `status` (`none`, `active`, `on_hold`, `completed`, `dropped`), `pinned` (booléen), `notebook_id`, `trashed_at` (corbeille), `agent_unread` (modifiée par un agent et pas encore ouverte)
 - `tags` : `name` (unique par utilisateur), `color`
 - `note_tags` : `note_id`, `tag_id`
-- `note_revisions` (serveur seulement) : `note_id`, `title`, `body`, `author` (`user` ou nom du jeton MCP), `created_at`. Une ligne à chaque modification acceptée, 50 dernières conservées par note.
+- `note_revisions` (serveur seulement) : `note_id`, `title`, `body`, `author` (`user` ou nom du jeton MCP), `created_at`. Une ligne à chaque modification acceptée, les dernières conservées par note : 50, ou 500 avec l'offre Pro (§9).
+- `note_task_checks` (serveur seulement) : `note_id`, `checked_at` (heure de l'appareil), `count`, `created_at` (réception). Tâches cochées par l'utilisateur, pour les statistiques d'activité (§8.4).
 - `templates` : `title`, `body`, `catalog_key` (clé de l'entrée de la galerie dont le modèle est une copie, sinon nul)
 - `assistant_prompts` (prompts personnalisés de l'assistant IA) : `name`, `instruction`
 - `attachments` : `note_id`, `filename`, `mime_type` (images uniquement), `size_bytes`, `sha256`. Le fichier est stocké sur disque côté serveur et dans IndexedDB côté client, envoyé hors de la file de mutations, avec reprise en cas de coupure.
@@ -185,6 +186,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 - Liens entre notes par « [[ » : recherche avec aperçu ; si la note n'existe pas, elle est créée, liée et ouverte. Liens vers une ligne, une plage de lignes ou un titre.
 - Surlignage par balise `<mark>`.
 - Listes : Tab et Maj+Tab indentent, la numérotation se met à jour seule, les tâches cochées sont barrées.
+- Convertir une liste en liste à cocher, à puces, numérotée ou en texte simple : toute la liste autour du curseur, sous-listes comprises, ou les seules lignes sélectionnées. Depuis la barre flottante, la barre du téléphone ou la palette.
 - Barre des tableaux : aligner les colonnes, déplacer, ajouter, supprimer lignes et colonnes.
 - Retour à la ligne : toutes les lignes, prose seule, ou tout sauf le tableau ou le bloc de code sous le curseur (valeur par défaut).
 - Curseurs multiples, sélection rectangulaire, commandes de lignes (dupliquer, déplacer, joindre, trier, changer la casse, sélectionner toutes les occurrences, commenter).
@@ -199,6 +201,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 - Pastille de couleur pour une valeur hex, `rgb()` ou `hsl()` entre accents graves.
 - Recherche dans l'aperçu, y compris dans les blocs de code. Visionneuse d'images au double-clic.
 - Extraits de code GitHub à partir d'un lien vers une plage de lignes.
+- Bouton sur chaque liste pour la convertir (à cocher, à puces, numérotée, texte simple), avec annulation.
 
 ### 8.4 Organisation
 
@@ -212,7 +215,7 @@ Tout ce qui figure dans cette section fait partie de la version initiale : il n'
 - Actions en lot : déplacer, taguer, changer le statut, supprimer. Ctrl/Cmd+D duplique une note.
 - Corbeille avec restauration et suppression définitive.
 - Historique des révisions : une révision à chaque pause de frappe, vue des différences, restauration, annulation de la restauration.
-- Statistiques d'activité : notes créées et tâches sur 52 semaines, séries.
+- Statistiques d'activité : notes créées et tâches sur 52 semaines, séries. Une tâche compte le jour où elle est cochée sur l'appareil, même hors ligne ; restaurer une révision, modifier le texte d'une tâche déjà cochée ou l'écriture d'un agent ne comptent pas.
 
 ### 8.5 Recherche et navigation
 
@@ -363,6 +366,23 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 - Pages statiques : conditions d'utilisation, politique de confidentialité, mentions légales (contenu provisoire à compléter par moi).
 - Journaux sans contenu de notes ni données personnelles inutiles.
 
+**Offre payante (phase 17)**
+
+Une offre gratuite et une seule offre payante, « Pro », à 5 € par mois ou 45 € par an, TTC, vendue dans tous les pays que le prestataire de paiement permet.
+
+|                                         | Gratuit                                 | Pro                              |
+| --------------------------------------- | --------------------------------------- | -------------------------------- |
+| Notes, synchronisation, mode hors ligne | illimités                               | illimités                        |
+| Jetons MCP                              | 2, en lecture ou en lecture et écriture | illimités                        |
+| Images                                  | 50 Mo au total, 1 Mo par fichier        | 2 Go au total, 10 Mo par fichier |
+| Historique                              | 50 versions par note                    | 500 versions par note            |
+
+- Les comptes créés avant l'ouverture de l'offre payante gardent un nombre de jetons MCP illimité.
+- Un compte qui repasse de Pro à Gratuit ne perd aucune note ni image : tout reste lisible, seuls les nouvelles images et les nouveaux jetons au-delà des limites sont refusés. L'historique est ramené à 50 versions par note après 30 jours.
+- Toutes ces limites sont lues dans `PlanService`, jamais dans une condition locale.
+- Le paiement passe par un revendeur officiel (« merchant of record »), qui facture le client et gère la TVA de chaque pays : Stripe Managed Payments.
+- L'auto-hébergement par des tiers n'est pas autorisé.
+
 ## 10. Serveur MCP
 
 - Monté sur `POST /mcp` dans l'application AdonisJS, transport Streamable HTTP, mode sans état.
@@ -377,7 +397,7 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 - `read_note(id)`
 - `list_notebooks()`, `list_tags()`, `create_notebook(name, parent?)`, `rename_notebook(id, name)`, `create_tag(name, color?)`
 - `create_note(title, body, notebook?, tags?, status?)`
-- `list_attachments(note_id)`, `read_attachment(id)`, `add_attachment(note_id, filename, data)`
+- `list_attachments(note_id)`, `read_attachment(id)` (métadonnées seules au-delà de 3,5 Mo), `add_attachment(note_id, filename, data)`
 - `update_note(id, base_revision, title?, body?, status?, tags?)` : refuse si `base_revision` est périmée et renvoie la version actuelle
 - `append_to_note(id, text)`
 - `set_status(id, status)`
@@ -407,6 +427,7 @@ Le dossier `calepin-notes-logo-kit/` (fourni à côté de ce fichier) contient l
 14. **Application de bureau** : emballage Tauri, raccourcis globaux, barre système, fenêtre séparée, glisser-déposer vers un terminal, serveur HTTP local, mode présentation.
 15. **Plugins** : API, chargement des plugins locaux, `init.js` et `styles.css`, documentation et deux plugins d'exemple.
 16. **Déploiement** : Dockerfile de production, Caddy (HTTPS automatique), sauvegarde quotidienne de PostgreSQL avec rotation, README d'installation sur un VPS, compilation et signature des installateurs de bureau.
+17. **Offre payante** : licence du code, limites par offre, paiement et webhooks, écran d'abonnement, page de tarifs, textes juridiques (section 9, « Offre payante »).
 18. **Application native de téléphone** : prototype iOS dans le simulateur puis sur un iPhone, stockage et secrets, partage, widget, notifications locales, puis Android (8.10 ter). Plan : `docs/mobile-app-plan.md`.
 
 Chaque phase couvre tous les points de la section 8 qui la concernent. À la fin de chaque phase, donne la liste des points de la section 8 couverts et restants. Le produit n'est considéré comme livré qu'une fois toute la section 8 couverte, hors 8.10 bis.
@@ -423,7 +444,7 @@ Chaque phase couvre tous les points de la section 8 qui la concernent. À la fin
 
 ## 13. Hors périmètre de la version initiale
 
-Les points de la section 8.10 bis, le chiffrement de bout en bout, le partage de notes en équipe, le paiement et la facturation (seulement préparés), la publication d'applications natives sur les stores, OAuth pour le MCP, l'interface d'administration.
+Les points de la section 8.10 bis, le chiffrement de bout en bout, le partage de notes en équipe, le paiement et la facturation (seulement préparés, livrés en phase 17), la publication d'applications natives sur les stores, OAuth pour le MCP, l'interface d'administration.
 
 ## 14. Avant de commencer
 

@@ -13,17 +13,26 @@ export interface AttachmentSource {
   download: (id: string) => Promise<Blob | null>
   /** Name of the file, or null when this device does not know it. */
   filename: (id: string) => Promise<string | null>
+  /** Size of the file in bytes, or null when this device does not know it. */
+  sizeBytes: (id: string) => Promise<number | null>
 }
 
 /** Downloads running at once. */
 const parallelDownloads = 6
-/** Past this time the server is taken as unreachable. */
+/** Past this time, plus the one its size needs, a download means the server is unreachable. */
 export const downloadTimeoutMs = 30_000
+/** Slowest download waited for, in bytes per second: six at once then need about 1.5 Mbit/s. */
+export const slowestDownloadRate = 32 * 1024
+
+/** Time left to a download: a large image needs longer on a slow connection. */
+export function downloadTimeoutFor(sizeBytes: number | null): number {
+  return downloadTimeoutMs + Math.ceil(((sizeBytes ?? 0) / slowestDownloadRate) * 1000)
+}
 
 /** Downloads `ids`, a few at a time; the first one to time out ends them all. */
 async function downloadAll(
   ids: readonly string[],
-  download: AttachmentSource['download']
+  source: Pick<AttachmentSource, 'download' | 'sizeBytes'>
 ): Promise<Map<string, Blob>> {
   const blobs = new Map<string, Blob>()
   const queue = [...ids]
@@ -31,7 +40,8 @@ async function downloadAll(
   async function worker(): Promise<void> {
     for (let id = queue.shift(); id !== undefined && !stalled; id = queue.shift()) {
       try {
-        const blob = await withTimeout(download(id), downloadTimeoutMs)
+        const timeout = downloadTimeoutFor(await source.sizeBytes(id))
+        const blob = await withTimeout(source.download(id), timeout)
         if (blob) blobs.set(id, blob)
       } catch (error) {
         // Any other failure only concerns this image.
@@ -56,7 +66,7 @@ export async function collectAttachments(
   const stored = new Map(await Promise.all(ids.map(async (id) => [id, await source.stored(id)] as const)))
   const downloaded = await downloadAll(
     ids.filter((id) => !stored.get(id)),
-    source.download
+    source
   )
   const files = await Promise.all(
     ids.map(async (id) => {

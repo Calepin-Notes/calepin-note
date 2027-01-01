@@ -134,7 +134,7 @@ codex mcp add calepin-notes --url https://notes.example.com/mcp --bearer-token-e
 
 Locally, the address is `http://localhost:3333/mcp`. A token is revoked from the same settings; it stops working at once.
 
-- **Tools**: `search_notes`, `read_note`, `list_notebooks`, `list_tags`, `list_templates`, `list_attachments`, `read_attachment` (every token); `create_note` (with an optional `template`), `update_note` (refused when `base_revision` is out of date, the current version is returned), `append_to_note`, `set_status`, `trash_note`, `create_notebook`, `rename_notebook`, `create_tag`, `add_attachment` ("Read and write" tokens only). Attachments are images (png, jpeg, webp, gif, 1 MB at most, 50 MB quota per account): `read_attachment` returns the image as a base64 image block, `add_attachment(note_id, filename, data)` takes the bytes in base64 (up to the base64 size of a 1 MB file) and does not change the note (neither revision nor `sync_seq`); adding the same image to a note twice returns the existing attachment (`created: false`). No tool deletes for good: `trash_note` moves to the trash.
+- **Tools**: `search_notes`, `read_note`, `list_notebooks`, `list_tags`, `list_templates`, `list_attachments`, `read_attachment` (every token); `create_note` (with an optional `template`), `update_note` (refused when `base_revision` is out of date, the current version is returned), `append_to_note`, `set_status`, `trash_note`, `create_notebook`, `rename_notebook`, `create_tag`, `add_attachment` ("Read and write" tokens only). Attachments are images (png, jpeg, webp, gif, 1 MB at most and 50 MB per account; 10 MB and 2 GB on the Pro plan): `read_attachment` returns the image as a base64 image block (over 3.5 MB, its metadata only), `add_attachment(note_id, filename, data)` takes the bytes in base64 (up to the largest file of the plan) and does not change the note (neither revision nor `sync_seq`); adding the same image to a note twice returns the existing attachment (`created: false`). No tool deletes for good: `trash_note` moves to the trash.
 - **Dates in templates**: written in the account's time zone, read automatically from the browser.
 - **Limits**: 120 requests per minute and per account, 600 per IP address; 30 token creations per hour.
 - **Activity**: each call is logged for 30 days (`agent_activity`), visible in the sidebar; a note being read or written blinks, a written note carries the "Written by an agent" mark until it is opened. Purged every night by the worker (`server/start/scheduler.ts`), or by hand with `node ace agents:purge-activity`.
@@ -164,9 +164,9 @@ From **Settings › Account**, section "Delete account", with the password (and 
 - **Grace period**: 30 days. Signing in with the right password (and the right code) does not open a session but offers "Cancel deletion".
 - **Purge**: `node ace accounts:purge-deleted` erases the accounts deleted more than 30 days ago, with all their rows (cascade) and their attachments on disk. In production, the worker runs it every night (`PurgeDeletedAccounts` job, 3:45, Paris time); the command remains available and is safe to run again.
 
-## Installing on a server
+## Production server
 
-Full guide for a VPS with Docker, HTTPS, e-mails and backups: [`docs/deploy.md`](docs/deploy.md) (French: [`docs/deploy.fr.md`](docs/deploy.fr.md)). Releasing a version (image, deployment, installers) with one tag: [`docs/release.md`](docs/release.md).
+Guide of the official service's server (VPS with Docker, HTTPS, e-mails and backups), for its operator only: installing the app on another server is not allowed (see [License](#license)): [`docs/deploy.md`](docs/deploy.md) (French: [`docs/deploy.fr.md`](docs/deploy.fr.md)). Releasing a version (image, deployment, installers) with one tag: [`docs/release.md`](docs/release.md).
 
 ## Backups
 
@@ -175,7 +175,7 @@ In production, every night at 2:30 (Paris time), before the purges, the worker b
 - **Off the server**: with `BACKUP_RCLONE_REMOTE` and an rclone remote defined by `RCLONE_CONFIG_<NAME>_*` variables, each backup is also copied off the server, for example to an S3 bucket encrypted by a `crypt` remote (example in `docker/.env.prod.example`). Backups removed by the rotation are deleted there by name; the remote copy is never a mirror.
 - **By hand**: in the worker, the only service that mounts the `backups` volume (run in `app`, the backup would be lost at the next restart): `docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod exec worker node ace backup:run` (before an update), and likewise `backup:list`.
 - **Restoring**: it replaces the whole database and all the attachments. Nothing is erased until both archives have been read in full; the database is then replaced in a single transaction, schema included: after going back to a backup older than an update, the migrations of the installed version are applied again at restart. Add `--from-remote` for a backup that only exists off the server.
-- **Personal data**: a purged account stays in the backups until they rotate, about 5 weeks at most, off the server included. Mention it in the privacy policy of your instance.
+- **Personal data**: a purged account stays in the backups until they rotate, about 5 weeks at most, off the server included. The privacy policy of the service mentions it.
 
 ```bash
 docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod stop app worker
@@ -185,8 +185,12 @@ docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod up 
 
 ## Environment variables
 
-See `server/.env.example`. Notable ones: `APP_URL` (links in e-mails), `REGISTRATION_OPEN` (close public sign-up), `MAIL_MAILER` (`smtp`: Mailpit locally, Resend's SMTP relay in production; `resend` to go through Resend's API with `RESEND_API_KEY`). Production: `docker/.env.prod.example`.
+See `server/.env.example`. Notable ones: `APP_URL` (links in e-mails), `REGISTRATION_OPEN` (close public sign-up), `MAIL_MAILER` (`smtp`: Mailpit locally, Resend's SMTP relay in production; `resend` to go through Resend's API with `RESEND_API_KEY`). `STRIPE_*` (payment of the Pro plan, nothing sold without them: [`server/app/billing/README.md`](server/app/billing/README.md)). Production: `docker/.env.prod.example`.
 
 ## Known limits
 
 - iOS may purge the storage of a PWA left unused for several weeks; only changes not synced yet would then be lost. The state of persistent storage is shown in **Settings › Notes**, section "Storage and offline", where you can also export all your notes to be safe.
+
+## License
+
+All rights reserved: see [`LICENSE`](LICENSE). The code is public to be read, not to be reused, and self-hosting is not allowed. Only the files of [`examples/plugins/`](examples/plugins/) may be copied, to write plugins for the app.

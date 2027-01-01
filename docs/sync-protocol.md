@@ -38,7 +38,11 @@ Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont 
 - `note_revisions`, côté serveur seulement :
   - colonnes : `id`, `user_id`, `note_id`, `revision`, `title`, `body`, `author`, `created_at` ;
   - une ligne à chaque modification acceptée qui change `title` ou `body` ;
-  - les 50 dernières sont conservées par note.
+  - les 50 dernières sont conservées par note, 500 avec l'offre Pro.
+- `note_task_checks`, côté serveur seulement (voir « Tâches cochées ») :
+  - colonnes : `id`, `user_id`, `note_id`, `checked_at` (heure de l'appareil), `count`, `created_at` (réception) ;
+  - clés étrangères `on delete cascade` : purger une note efface ses coches ;
+  - index `(user_id, created_at, id)`, l'ordre de lecture des statistiques.
 - `tags.color` : contrainte `CHECK` générée depuis `pastelTokens` (comme `notes.status` depuis `noteStatuses`).
 - `sync_mutations` :
   - colonnes : `user_id`, `mutation_id`, `fingerprint`, `result jsonb`, `created_at` ;
@@ -100,7 +104,8 @@ Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont 
      - incrémente `revision` ;
      - prend `sync_seq = nextval('sync_seq')` ;
      - pour `op: delete`, pose `deleted_at` ;
-     - pour une note dont le titre ou le corps a changé, écrit une ligne `note_revisions` (`author = 'user'`).
+     - pour une note dont le titre ou le corps a changé, écrit une ligne `note_revisions` (`author = 'user'`) ;
+     - pour une note dont le corps a changé, enregistre ses tâches cochées (voir « Tâches cochées »).
   4. Données invalides : `rejected` / `invalid`. Cela couvre :
      - un champ hors schéma ;
      - une chaîne contenant le caractère NUL (`\u0000`), que PostgreSQL ne peut pas stocker ;
@@ -123,13 +128,29 @@ Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont 
 
 ### Révisions
 
-- `GET /api/notes/:id/revisions` → `NoteRevisionsResponse` `{ revisions: NoteRevisionSummary[] }` : les 50 dernières révisions, la plus récente en tête, **sans le corps** : `id`, `note_id`, `revision`, `title`, `author`, `created_at`, `body_length` (longueur du corps en caractères Unicode).
+- `GET /api/notes/:id/revisions` → `NoteRevisionsResponse` `{ revisions: NoteRevisionSummary[] }` : les 50 dernières révisions (500 avec l'offre Pro), la plus récente en tête, **sans le corps** : `id`, `note_id`, `revision`, `title`, `author`, `created_at`, `body_length` (longueur du corps en caractères Unicode).
 - `GET /api/notes/:id/revisions/:revisionId` → `NoteRevisionResponse` `{ revision: NoteRevision }` : une révision avec son corps.
 - `POST /api/notes/:id/revisions/:revisionId/restore` → `NoteRestoreResponse` `{ note: Note }` :
-  - réécrit le titre et le corps de la note avec ceux de la révision, selon la même logique qu'une mutation acceptée (nouvelle révision, nouveau `sync_seq`, nouvelle ligne d'historique) ;
+  - réécrit le titre et le corps de la note avec ceux de la révision, selon la même logique qu'une mutation acceptée (nouvelle révision, nouveau `sync_seq`, nouvelle ligne d'historique), mais sans compter de tâche cochée ;
   - renvoie la note.
 - Note absente, supprimée ou d'un autre utilisateur : 404 `E_NOTE_NOT_FOUND`. Révision inconnue, d'une autre note ou d'un autre utilisateur : 404 `E_NOTE_REVISION_NOT_FOUND`.
-- L'élagage au-delà de 50 révisions est une seule requête `DELETE … WHERE id IN (SELECT id … ORDER BY revision DESC, created_at DESC OFFSET 50)`.
+- L'élagage au-delà du nombre de révisions de l'offre (`PlanService.maxNoteRevisions`) est une seule requête `DELETE … WHERE id IN (SELECT id … ORDER BY revision DESC, created_at DESC OFFSET n)`.
+- Après la fin de l'offre Pro, un compte garde ses 500 révisions 30 jours. Ensuite, chaque écriture d'une note ramène son historique à 50, et le job `PurgeExcessRevisions` (chaque nuit à 4 h 15, ou `node ace revisions:purge-excess`) s'occupe des notes que personne ne modifie.
+
+### Tâches cochées
+
+Les statistiques d'activité (SPEC §8.4) comptent une tâche le jour où elle est cochée sur l'appareil (issue #119). Une poussée ne porte que le corps final : comparer deux corps à la réception daterait du jour de la synchronisation tout ce qui a été coché hors ligne.
+
+- **Mutation** : `task_checks?: { at, count }[]` (`LoggedTaskChecks`, `shared/src/sync.ts`), à côté de `data` et non dedans. Un serveur plus ancien ignore ce champ, alors qu'une clé inconnue dans `data` ferait refuser la note. Il n'entre pas dans l'empreinte ; un rejeu renvoie la réponse enregistrée et n'enregistre donc rien deux fois.
+- **À l'acceptation**, dans la transaction de la mutation (`EntityWriteService`, `server/app/helpers/task_checks.ts`) :
+  - champ présent : une ligne `note_task_checks` par élément ; une liste vide dit que rien n'a été coché ;
+  - champ absent (ancien client) ou mal formé (plus de 1 000 éléments, date illisible, `count` hors de 1 à 10 000) : le serveur compare l'ancien corps au nouveau et date de la réception. La note n'est jamais refusée pour ce champ ;
+  - date dans le futur, ou plus ancienne que la fenêtre de 371 jours : remplacée par l'heure de réception. Une horloge fausse à l'intérieur de la fenêtre reste crue.
+- **Ne comptent jamais** : une restauration de révision, l'écriture d'un agent, une tâche déjà cochée à la création de la note, le texte modifié d'une tâche déjà cochée (`taskChanges`, `shared/src/helpers/task_checks.ts`).
+- **Lecture** `GET /api/stats/task-checks?since=` : `{ checks: [{ id, note_id, at, count }], next_since, has_more }`. `at` est l'heure de l'appareil ; le curseur suit la réception, pour qu'une coche ancienne arrivée tard ne soit pas sautée.
+- **Côté client, journal des coches** : chaque écriture d'une note range dans son entrée `outbox` ce qu'elle a changé (`task_log` : tâches cochées, ajoutées cochées, décochées, retirées, avec l'heure ; `web/src/helpers/task_log.ts`). Ce journal contient le texte des tâches et reste sur l'appareil. Quand la charge est figée, il est rejoué : une tâche cochée puis décochée ne compte pas, une tâche cochée coupée puis recollée non plus. Une entrée sans journal (écrite par une ancienne version) fait omettre le champ.
+- **Côté client, cache** : la table locale `task_checks` se complète depuis le curseur. Le serveur n'annonce pas les coches parties avec une note purgée : une fois par jour au plus, à l'ouverture des statistiques, le client relit tout l'historique et retire les entrées non reçues. Un échec en cours de route ne retire rien. Les entrées sans `note_id`, venues d'un serveur antérieur, restent jusqu'à leur sortie de la fenêtre.
+- « Supprimer définitivement » ne pose qu'une suppression logique : les coches de la note comptent encore, jusqu'à sa purge réelle.
 
 ### Risque accepté : oracle d'existence des identifiants
 
@@ -141,7 +162,7 @@ Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont 
 
 ### File d'attente
 
-- Les écritures locales ajoutent une entrée `outbox` : `{ seq, entity, id, mutation_id }`. Elles passent par `runWrite` (`web/src/db/writes.ts`), qui enchaîne des promesses Dexie : une fonction `async` native attendue dans une transaction peut la laisser se valider trop tôt (`PrematureCommitError`).
+- Les écritures locales ajoutent une entrée `outbox` : `{ seq, entity, id, mutation_id }`, plus `task_log` pour une note (voir « Tâches cochées »). Elles passent par `runWrite` (`web/src/db/writes.ts`), qui enchaîne des promesses Dexie : une fonction `async` native attendue dans une transaction peut la laisser se valider trop tôt (`PrematureCommitError`).
 - Les titres, corps et noms sont tronqués aux limites de `entityFieldLimits` (`shared`) dans les stores, sans couper un caractère en deux (`web/src/helpers/field_limits.ts`) ; les champs de saisie portent le `maxlength` correspondant (titre de note 1 000, nom de carnet 200, nom de tag 100). Un titre de copie (« (copie) », « (conflit du …) ») est raccourci pour que le suffixe tienne.
 - Au moment de l'envoi, le moteur fige une charge par entité :
   - les entrées non figées d'une même entité sont regroupées ;
@@ -221,6 +242,7 @@ Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont 
       - la version locale devient une nouvelle note « Titre (conflit du JJ/MM/AAAA) » dans le même carnet, avec les mêmes tags ;
       - le conflit est enregistré dans `conflicts`.
   - **Carnet, tag, modèle, lien note-tag** : la dernière écriture gagne. La version locale est renvoyée sur `revision = server.revision`.
+  - Le journal des coches suit la version locale : il est repris par la note fusionnée ou renvoyée, sans les tâches que la version serveur a déjà cochées, ou par la copie de conflit.
   - Une base absente rend toute modification du corps conflictuelle (sauf si les deux corps sont identiques).
 
 ### Échange de noms de tags
@@ -294,10 +316,10 @@ Le fournisseur, les modèles et l'adresse personnalisée de l'assistant ne sont 
 - Le fichier voyage hors de la file de mutations : `PUT /api/attachments/:id` (corps brut ; en-têtes `Content-Type`, `X-Attachment-Note-Id`, `X-Attachment-Filename` encodé en URL, `X-Attachment-Sha256`), `GET /api/attachments/:id` (octets), `DELETE /api/attachments/:id` (204).
 - Le `PUT` est idempotent : même `id` et même SHA-256 renvoie 200 avec les métadonnées (c'est la reprise : le client renvoie le fichier entier), un SHA-256 différent ou un `id` supprimé renvoie 409. Le premier dépôt renvoie 201. Le `sync_seq` de la ligne est pris sous le verrou par utilisateur des écritures de sync, comme pour une note.
 - **File d'envoi du client** (`web/src/attachments/uploader.ts`) : une erreur réseau arrête la passe et toute la file attend le délai exponentiel ; une erreur 5xx ou une note encore inconnue du serveur (404) ne fait attendre que ce fichier. Un fichier dont la note est encore dans la file de synchronisation n'est pas envoyé du tout : la file le regarde de nouveau après 2 s, 4 s… puis toutes les 30 s, sans limite d'essais. Un 429 (issue #426) arrête aussi la passe, car la limite est par utilisateur : la file reprend après `Retry-After`, lu et borné comme pour le cycle (voir « Cycle »), ou après le délai exponentiel sans cet en-tête. Ni le retour du réseau, ni une nouvelle image, ni le délai propre à un fichier ne raccourcit l'attente demandée ; seul « Réessayer » sur une image refusée relance tout de suite. Les fichiers restent `pending`, jamais en échec à cause d'un 429. L'app de bureau suit la même règle.
-- Refus : type hors liste (415), octets qui ne correspondent pas au type annoncé (signature, 415), plus de 1 Mo (413 `E_ATTACHMENT_TOO_LARGE`), quota de 50 Mo par compte, fichiers supprimés exclus (413 `E_ATTACHMENT_QUOTA_EXCEEDED`), SHA-256 faux (422 `E_ATTACHMENT_CHECKSUM_MISMATCH`), note d'un autre compte, supprimée ou absente (404).
+- Refus : type hors liste (415), octets qui ne correspondent pas au type annoncé (signature, 415), plus de 1 Mo, ou 10 Mo avec l'offre Pro (413 `E_ATTACHMENT_TOO_LARGE`), quota de 50 Mo par compte, ou 2 Go avec l'offre Pro, fichiers supprimés exclus (413 `E_ATTACHMENT_QUOTA_EXCEEDED`), SHA-256 faux (422 `E_ATTACHMENT_CHECKSUM_MISMATCH`), note d'un autre compte, supprimée ou absente (404).
 - Le `DELETE` pose `deleted_at` (nouveau `sync_seq` : les autres appareils le voient au tirage) et supprime le fichier. Une note supprimée par une poussée (`deleted_at`) emporte ses pièces jointes : les lignes reçoivent le `deleted_at` de la note, mais les fichiers restent sur le disque. Si une mutation acceptée ressuscite la note (une modification l'emporte sur une suppression), les lignes tombées avec elle (même `deleted_at`) sont restaurées, avec un nouveau `sync_seq` ; celles supprimées seules restent supprimées. La corbeille (`trashed_at`) n'y touche pas.
 - **Purge des pièces jointes** (issue #68, `AttachmentPurgeService`, job `PurgeUnusedAttachments` chaque nuit à 4 h, ou `node ace attachments:purge-unused [--days=30]`) : une pièce jointe que plus rien ne cite (`attachment:<id>` dans une note, corbeille comprise, dans une révision de son historique ou dans un modèle) est d'abord datée (`unreferenced_since`, colonne interne, sans nouvelle révision ni `sync_seq`). Citée de nouveau, elle perd cette date ; après 30 jours sans référence, elle reçoit `deleted_at` et les appareils la retirent au tirage. Les fichiers sont effacés 30 jours après `deleted_at`, et ceux qu'aucune ligne ne connaît après 24 h. Une note remise en état après ces 30 jours revient donc sans ses images. Le client ne supprime rien quand la référence est effacée à la main dans l'éditeur (issue #72) : annuler reste possible, la purge s'en charge.
-- Un `PUT` rejoué avec le même id mais une autre note répond 409. Un corps sans `Content-Length` est lu jusqu'à 1 Mo puis abandonné aussitôt (413) ; un `Content-Length` non numérique est refusé. Le fichier écrit par un envoi est supprimé si la transaction est annulée.
+- Un `PUT` rejoué avec le même id mais une autre note répond 409. Un corps sans `Content-Length` est lu jusqu'à la taille permise par l'offre puis abandonné aussitôt (413) ; un `Content-Length` non numérique est refusé. Le fichier écrit par un envoi est supprimé si la transaction est annulée.
 - `GET /api/attachments/:id` ajoute `Content-Security-Policy: default-src 'none'; sandbox` et `Vary: Cookie`. Cache : `Cache-Control: private, no-cache` et `ETag` (SHA-256 du fichier, entre guillemets) ; un `If-None-Match` qui correspond renvoie 304 sans corps, mais seulement après la vérification d'appartenance (une pièce jointe étrangère reste un 404).
 - **Contrat du curseur** : `since` est un curseur global (`sync_seq`), identique pour toutes les entités. Une ligne `attachments` plus ancienne que le curseur n'est donc jamais renvoyée à un client qui a tiré sans `include_attachments`, puis l'active : le serveur ne le rattrape pas. Un client qui active `include_attachments` pour la première fois (ou après avoir tiré sans) **doit refaire un tirage complet depuis `since=0`** avec le drapeau, puis reprendre son curseur. Les lignes déjà connues sont fusionnées sans effet (idempotent). Le serveur ne garde pas de curseur par entité.
 - L'ajout d'une pièce jointe par MCP (`add_attachment`) n'écrit que la ligne `attachments` : la révision et le `sync_seq` de la note ne bougent pas. Seule la poussée de synchronisation pose des tombstones sur les pièces jointes d'une note supprimée.

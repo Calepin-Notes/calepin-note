@@ -111,6 +111,32 @@ export class AuthAccessTokenSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class BillingCustomerSchema extends BaseModel {
+  static $columns = ['createdAt', 'customerId', 'id', 'updatedAt', 'userId'] as const
+  $columns = BillingCustomerSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customerId: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
+}
+
+export class BillingEventSchema extends BaseModel {
+  static $columns = ['id', 'receivedAt', 'type'] as const
+  $columns = BillingEventSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare type: string
+}
+
 export class NoteRevisionSchema extends BaseModel {
   static $columns = ['author', 'authorKind', 'body', 'createdAt', 'id', 'noteId', 'revision', 'title', 'userId'] as const
   $columns = NoteRevisionSchema.$columns
@@ -153,6 +179,23 @@ export class NoteTagSchema extends BaseModel {
   declare tagId: string
   @column.dateTime({ autoCreate: true })
   declare updatedAt: DateTime
+  @column()
+  declare userId: string
+}
+
+export class NoteTaskCheckSchema extends BaseModel {
+  static $columns = ['checkedAt', 'count', 'createdAt', 'id', 'noteId', 'userId'] as const
+  $columns = NoteTaskCheckSchema.$columns
+  @column.dateTime()
+  declare checkedAt: DateTime
+  @column()
+  declare count: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare noteId: string
   @column()
   declare userId: string
 }
@@ -417,7 +460,7 @@ export class UserTokenSchema extends BaseModel {
 }
 
 export class UserSchema extends BaseModel {
-  static $columns = ['assistantSettings', 'createdAt', 'deletedAt', 'email', 'emailVerifiedAt', 'id', 'lastSeenVersion', 'locale', 'mcpEnabled', 'onboardingCompletedAt', 'password', 'plan', 'planExpiresAt', 'recoveryCodes', 'storageUsedBytes', 'theme', 'themeStepSeenAt', 'timeZone', 'totpLastStep', 'totpSecret', 'updatedAt'] as const
+  static $columns = ['assistantSettings', 'createdAt', 'deletedAt', 'email', 'emailVerifiedAt', 'id', 'lastSeenVersion', 'locale', 'mcpEnabled', 'onboardingCompletedAt', 'password', 'plan', 'planExpiresAt', 'recoveryCodes', 'storageUsedBytes', 'theme', 'themeStepSeenAt', 'timeZone', 'totpLastStep', 'totpSecret', 'unlimitedAccessTokens', 'updatedAt'] as const
   $columns = UserSchema.$columns
   @column()
   declare assistantSettings: AssistantAccountSettings | null
@@ -459,6 +502,8 @@ export class UserSchema extends BaseModel {
   declare totpLastStep: number | null
   @column({ serializeAs: null })
   declare totpSecret: string | null
+  @column()
+  declare unlimitedAccessTokens: boolean
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 }

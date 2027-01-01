@@ -5,7 +5,12 @@ import { syncErrorCodes, type TaskCheck, type TaskChecksResponse } from '@calepi
 import { ApiError } from '@/api/errors'
 import type { StatsTransport } from '@/api/stats'
 import { useLocalDatabase } from '@/db/session'
-import { readTaskChecks, readTaskChecksState, saveTaskChecksPage } from '@/db/task_checks'
+import {
+  finishTaskChecksRebuild,
+  readTaskChecks,
+  readTaskChecksState,
+  saveTaskChecksPage,
+} from '@/db/task_checks'
 import { useLibraryStore } from './library'
 import { maxTaskCheckCalls, useStatsStore } from './stats'
 import { useSyncStore } from './sync'
@@ -52,6 +57,7 @@ test('first visit: asks for the whole history, stores it and remembers the curso
   expect(await readTaskChecksState(useLocalDatabase())).toEqual({
     since: page.next_since,
     fetchedAt: stats.fetchedAt,
+    rebuiltAt: expect.any(String),
   })
 })
 
@@ -73,6 +79,7 @@ test('follows has_more with next_since sent back verbatim, and deduplicates repe
 test('next visit: shows the cache at once, then asks only from the stored cursor', async () => {
   const cached = check('a', 3)
   await saveTaskChecksPage(useLocalDatabase(), { checks: [cached], next_since: cached.at })
+  await finishTaskChecksRebuild(useLocalDatabase(), { at: recent(0.5), gone: [] })
   const stats = useStatsStore()
   let answer: (page: TaskChecksResponse) => void = () => undefined
   const transport = {
@@ -181,7 +188,7 @@ test('stops after the call budget without claiming to be up to date, and goes on
   expect(stats.checks).toEqual(more.checks)
   expect(stats.remote).toBe('partial')
   expect(stats.fetchedAt).toBeNull()
-  expect(await readTaskChecksState(useLocalDatabase())).toEqual({ since: cursor, fetchedAt: null })
+  expect(await readTaskChecksState(useLocalDatabase())).toMatchObject({ since: cursor, fetchedAt: null })
 
   const rest = transportOf({ checks: [], next_since: cursor, has_more: false })
   await stats.load({ transport: rest })
@@ -365,4 +372,68 @@ test('reads today again on demand', () => {
 
   expect(stats.today).toBe('2027-01-01')
   vi.useRealTimers()
+})
+
+/** A cache rebuilt `rebuiltDaysAgo` days ago, holding two notes and an entry of an older server. */
+async function cacheRebuilt(rebuiltDaysAgo: number) {
+  const db = useLocalDatabase()
+  const kept = { ...check('kept', 3), note_id: 'note-1' }
+  const purged = { ...check('purged', 2), note_id: 'note-2' }
+  const legacy = check('legacy', 4)
+  await saveTaskChecksPage(db, { checks: [kept, purged, legacy], next_since: recent(1) })
+  await finishTaskChecksRebuild(db, { at: recent(rebuiltDaysAgo), gone: [] })
+  return { kept, since: (await readTaskChecksState(db)).since }
+}
+const shownIds = (rows: readonly TaskCheck[]) => rows.map((row) => row.id).sort()
+
+test('once a day, asks for the whole history again and forgets the checks of a purged note', async () => {
+  const { kept } = await cacheRebuilt(2)
+  const stats = useStatsStore()
+  const transport = transportOf({ checks: [kept], next_since: recent(0), has_more: false })
+
+  await stats.load({ transport })
+
+  expect(transport.taskChecks.mock.calls).toEqual([[null]])
+  expect(shownIds(stats.checks)).toEqual(['kept', 'legacy'])
+  expect(shownIds(await readTaskChecks(useLocalDatabase()))).toEqual(['kept', 'legacy'])
+})
+
+test('within the day, an entry that is not sent again is kept', async () => {
+  const { since } = await cacheRebuilt(0.5)
+  const stats = useStatsStore()
+  const transport = transportOf({ checks: [], next_since: recent(0), has_more: false })
+
+  await stats.load({ transport })
+
+  expect(transport.taskChecks.mock.calls).toEqual([[since]])
+  expect(shownIds(stats.checks)).toEqual(['kept', 'legacy', 'purged'])
+})
+
+test('a rebuild that fails forgets nothing and starts again on the next visit', async () => {
+  const { kept } = await cacheRebuilt(2)
+  const stats = useStatsStore()
+  const failing = transportOf(
+    { checks: [kept], next_since: recent(3), has_more: true },
+    new ApiError(503, 'E_UNKNOWN')
+  )
+
+  await stats.load({ transport: failing })
+  const afterFailure = shownIds(stats.checks)
+  const next = transportOf({ checks: [kept], next_since: recent(0), has_more: false })
+  await stats.load({ transport: next })
+
+  expect(afterFailure).toEqual(['kept', 'legacy', 'purged'])
+  expect(next.taskChecks.mock.calls).toEqual([[null]])
+  expect(shownIds(stats.checks)).toEqual(['kept', 'legacy'])
+})
+
+test('a rebuild cut short by the call budget forgets nothing', async () => {
+  const { kept } = await cacheRebuilt(2)
+  const stats = useStatsStore()
+  const more = { checks: [kept], next_since: recent(3), has_more: true }
+
+  await stats.load({ transport: { taskChecks: vi.fn<StatsTransport['taskChecks']>(async () => more) } })
+
+  expect(shownIds(stats.checks)).toEqual(['kept', 'legacy', 'purged'])
+  expect(stats.remote).toBe('partial')
 })

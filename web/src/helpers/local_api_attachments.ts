@@ -1,9 +1,4 @@
-import {
-  attachmentMimeTypes,
-  detectImageMimeType,
-  maxAttachmentBytes,
-  maxAttachmentsBytesPerUser,
-} from '@calepin/shared'
+import { attachmentMimeTypes, detectImageMimeType, type AttachmentLimits } from '@calepin/shared'
 import type { LocalAttachment } from '@/db/database'
 import type { AttachedImage } from '@/stores/attachments'
 import type { AddAttachmentInput } from './local_api_input'
@@ -12,7 +7,7 @@ import { LocalApiError } from './local_api_routes'
 /**
  * Attachments over the desktop app's local HTTP server (SPEC §8.10, issue
  * #198). A file travels as base64 inside the JSON body, both ways, like
- * the MCP attachment tools: the files are small (`maxAttachmentBytes`), and
+ * the MCP attachment tools: the files are small (`AttachmentLimits`), and
  * one body format keeps the native relay a plain UTF-8 pipe.
  */
 
@@ -46,21 +41,23 @@ const unsupportedType = () =>
 
 type Refusal = Exclude<AttachedImage, { id: string }>['reason']
 
-const refusals: Record<Refusal, () => LocalApiError> = {
+const refusals: Record<Refusal, (limits: AttachmentLimits) => LocalApiError> = {
   not_image: unsupportedType,
   unsupported: unsupportedType,
   unreadable: () => new LocalApiError(422, 'invalid_input', { field: 'data', reason: 'unreadable_image' }),
   // Every 413 names the limit, as the one `addAttachmentInput` answers before decoding.
-  too_large: () => new LocalApiError(413, 'attachment_too_large', { max_bytes: maxAttachmentBytes }),
-  animated_too_large: () =>
-    new LocalApiError(413, 'attachment_too_large', { max_bytes: maxAttachmentBytes, reason: 'animated_gif' }),
-  quota: () => new LocalApiError(413, 'attachment_quota_exceeded', { max_bytes: maxAttachmentsBytesPerUser }),
+  too_large: ({ maxFileBytes }) =>
+    new LocalApiError(413, 'attachment_too_large', { max_bytes: maxFileBytes }),
+  animated_too_large: ({ maxFileBytes }) =>
+    new LocalApiError(413, 'attachment_too_large', { max_bytes: maxFileBytes, reason: 'animated_gif' }),
+  quota: ({ storageQuotaBytes }) =>
+    new LocalApiError(413, 'attachment_quota_exceeded', { max_bytes: storageQuotaBytes }),
   storage: () => new LocalApiError(503, 'app_unavailable'),
 }
 
 /** The answer for an image the attachments store refused. */
-export function attachmentRefusal(reason: Refusal): LocalApiError {
-  return refusals[reason]()
+export function attachmentRefusal(reason: Refusal, limits: AttachmentLimits): LocalApiError {
+  return refusals[reason](limits)
 }
 
 /**

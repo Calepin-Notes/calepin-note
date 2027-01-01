@@ -6,10 +6,12 @@ import {
   bytesBase64,
   visibleAttachments,
 } from '@/helpers/local_api_attachments'
+import { attachmentLimitsOf } from '@/helpers/attachment_limits'
 import type { AddAttachmentInput } from '@/helpers/local_api_input'
 import { LocalApiError } from '@/helpers/local_api_routes'
 import { attachmentFileView, attachmentView } from '@/helpers/local_api_views'
 import { useAttachmentsStore } from './attachments'
+import { useAuthStore } from './auth'
 import { useLibraryStore } from './library'
 
 const notFound = () => new LocalApiError(404, 'not_found')
@@ -55,7 +57,7 @@ export const useLocalApiAttachmentsStore = defineStore('localApiAttachments', ()
       withinQuota: true,
       reuseSame: true,
     })
-    if (!('id' in attached)) throw attachmentRefusal(attached.reason)
+    if (!('id' in attached)) throw attachmentRefusal(attached.reason, attachmentLimitsOf(useAuthStore().user))
     const row = await useLocalDatabase().attachments.get(attached.id)
     // Just stored, yet gone (the account signed out meanwhile): the app, not the note, is missing.
     if (!row) throw new LocalApiError(503, 'app_unavailable')

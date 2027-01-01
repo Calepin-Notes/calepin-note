@@ -5,6 +5,7 @@ import {
   attachmentErrorCodes,
   expectedUserHeader,
   maxAttachmentBytes,
+  maxProAttachmentBytes,
   type Attachment,
 } from '@calepin/shared'
 import { apiRateLimits } from '#start/limiter'
@@ -206,6 +207,19 @@ test.group('Attachments: upload', (group) => {
 
     response.assertStatus(201)
   })
+
+  test('accepts a file of 10 MB on the paid plan, not one byte more', async ({ client }) => {
+    const user = await UserFactory.apply('pro').create()
+    const note = await NoteFactory.merge({ userId: user.id }).create()
+    const send = (size: number) =>
+      uploadAs(client, user, { noteId: note.id, bytes: imageBytes('image/png', size) })
+
+    const accepted = await send(maxProAttachmentBytes)
+    const refused = await send(maxProAttachmentBytes + 1)
+
+    accepted.assertStatus(201)
+    refused.assertStatus(413)
+  }).retry(2)
 
   test('refuses a file beyond the account quota (413)', async ({ client, assert }) => {
     const user = await UserFactory.create()

@@ -5,6 +5,7 @@ import { mount } from '@vue/test-utils'
 import type { Note } from '@calepin/shared'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { useEditorStore } from '@/stores/editor'
+import { useNoticesStore } from '@/stores/notices'
 import { testI18n } from '@/test/i18n'
 import NotePreview from '@/components/preview/NotePreview.vue'
 import NoteBody from './NoteBody.vue'
@@ -138,4 +139,48 @@ test('reveals a link target once the lazy panes are loaded, on a first open', as
   await vi.waitFor(() => expect(revealLines).toHaveBeenCalledWith(3, 4))
   expect(scrollToLine).toHaveBeenCalledWith(3)
   expect(useEditorStore().reveal).toBeNull()
+})
+
+/** Converts the list of the note from the preview, the parent storing the new body. */
+async function convertFromPreview() {
+  useEditorStore().setMode('preview')
+  const wrapper = await mountBody()
+  wrapper.findComponent(NotePreview).vm.$emit('convertList', 3, 'bullet')
+  const converted = '# Intro\n\n- milk\n\n## Details\ntext'
+  expect(wrapper.emitted('change')).toEqual([[converted]])
+  await wrapper.setProps({ body: converted })
+  return wrapper
+}
+
+test('converts a list from the preview, and undoes it from the notice', async () => {
+  const wrapper = await convertFromPreview()
+  const [notice] = useNoticesStore().notices
+  expect(notice?.text).toBe('List converted')
+
+  notice?.action?.run()
+
+  expect(wrapper.emitted('change')?.[1]).toEqual([body])
+})
+
+test('undoing a conversion never overwrites what was typed since', async () => {
+  const wrapper = await convertFromPreview()
+  await wrapper.setProps({ body: 'typed since' })
+
+  useNoticesStore().notices[0]?.action?.run()
+
+  expect(wrapper.emitted('change')).toHaveLength(1)
+})
+
+test('the undo notice goes with the note', async () => {
+  const wrapper = await convertFromPreview()
+  await wrapper.setProps({ note: { id: 'note-2' } as Note })
+  expect(useNoticesStore().notices).toEqual([])
+})
+
+test('converting where there is no list changes nothing', async () => {
+  useEditorStore().setMode('preview')
+  const wrapper = await mountBody()
+  wrapper.findComponent(NotePreview).vm.$emit('convertList', 1, 'task')
+  expect(wrapper.emitted('change')).toBeUndefined()
+  expect(useNoticesStore().notices).toEqual([])
 })

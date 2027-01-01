@@ -1,12 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { Note } from '@calepin/shared'
 import { noteHeadings } from '@/markdown/headings'
 import type { NoteLink, NoteLinkTarget } from '@/helpers/note_links'
 import { removeImageReferences } from '@/helpers/image_markdown'
+import type { ListTarget } from '@/helpers/list_conversion'
 import { toggleTaskLine } from '@/helpers/task_toggle'
+import { convertListAt } from '@/markdown/lists'
 import { useAttachmentsStore } from '@/stores/attachments'
 import { useEditorStore } from '@/stores/editor'
+import { useNoticesStore } from '@/stores/notices'
 import { useSearchStore } from '@/stores/search'
 import type NotePreview from '@/components/preview/NotePreview.vue'
 import { LazyNoteEditor, LazyNotePreview } from '@/components/lazy'
@@ -30,6 +34,8 @@ const emit = defineEmits<{ change: [body: string] }>()
 const editor = useEditorStore()
 const search = useSearchStore()
 const attachments = useAttachmentsStore()
+const notices = useNoticesStore()
+const { t } = useI18n()
 const editorPane = ref<InstanceType<typeof NoteEditor> | null>(null)
 const previewPane = ref<InstanceType<typeof NotePreview> | null>(null)
 
@@ -59,6 +65,36 @@ watch(
 function onToggleTask(line: number): void {
   emit('change', toggleTaskLine(props.body, line))
 }
+
+const listNotice = 'list-converted'
+/** Longer than a plain message: there is something to read and to do. */
+const listNoticeMs = 8000
+
+/** Converts the list on a line (1-based) of the preview; the notice undoes it until the note changes. */
+function onConvertList(line: number, target: ListTarget): void {
+  const { body: before } = props
+  const after = convertListAt(before, line - 1, target)
+  if (after === before) return
+  emit('change', after)
+  notices.show({
+    key: listNotice,
+    text: t('editor.preview.listMenu.converted'),
+    action: {
+      label: t('editor.preview.listMenu.undo'),
+      run: () => {
+        if (props.body === after && !props.readOnly) emit('change', before)
+      },
+    },
+    duration: listNoticeMs,
+  })
+}
+
+// Another note is open: there is nothing left to undo here.
+watch(
+  () => props.note.id,
+  () => notices.dismiss(listNotice)
+)
+onBeforeUnmount(() => notices.dismiss(listNotice))
 
 /** Deleting an image from the viewer removes the file and its references in the note. */
 function onDeleteImage(id: string): void {
@@ -128,6 +164,7 @@ watch(
       ]"
       class="min-w-0 md:basis-1/2"
       @toggle-task="onToggleTask"
+      @convert-list="onConvertList"
       @delete-image="onDeleteImage"
       @open-link="onOpenLink"
       @scroll="onPreviewScroll"

@@ -5,8 +5,10 @@ import {
   activityStats,
   classifyStatsError,
   dayIso,
+  goneTaskChecks,
   hasDay,
   heatmapLevels,
+  isTaskChecksRebuildDue,
   monthGroups,
   moveInHeatmap,
   msUntilNextDay,
@@ -283,4 +285,25 @@ test('knows the days the grid holds, future ones left out', () => {
   expect(hasDay(weeks, '2026-12-10')).toBe(true)
   expect(hasDay(weeks, '2026-12-11')).toBe(false)
   expect(hasDay(weeks, '2020-01-01')).toBe(false)
+})
+
+test.each([
+  [null, true],
+  ['2026-12-09T12:00:00.001Z', false],
+  ['2026-12-10T12:00:00.000Z', false],
+  ['2026-12-09T12:00:00.000Z', true],
+  ['2026-12-10T12:00:00.001Z', true],
+  ['not a date', true],
+])('a task check cache rebuilt at %s is to be rebuilt: %s', (rebuiltAt, due) => {
+  expect(isTaskChecksRebuildDue(rebuiltAt, new Date('2026-12-10T12:00:00.000Z'))).toBe(due)
+})
+
+test('the entries gone are those of a known note that were not received again', () => {
+  const cached = [
+    { id: 'received', note_id: 'n1', at: at('2026-12-01'), count: 1 },
+    { id: 'purged', note_id: 'n2', at: at('2026-12-01'), count: 1 },
+    { id: 'from-an-older-server', at: at('2026-12-01'), count: 1 },
+  ]
+
+  expect(goneTaskChecks(cached, new Set(['received']))).toEqual(['purged'])
 })

@@ -6,7 +6,7 @@ import { startsWithModKey } from '@/helpers/key_bindings'
 import { withoutShadowedSequences } from '@/helpers/shortcuts'
 import { openAssistant } from './assistant'
 import type { BuiltInCommand, BuiltInKeyChanges } from './built_in_keys'
-import { toggleBold, toggleItalic } from './formatting'
+import { convertList, toggleBold, toggleItalic } from './formatting'
 import { cycleCase, joinSelectedLines, sortSelectedLines } from './line_commands'
 
 /**
@@ -34,6 +34,27 @@ export const editorCommands: readonly EditorCommand[] = [
     context: 'editor',
     bindings: ['mod+i'],
     command: () => toggleItalic,
+  },
+  {
+    id: 'format.bullet',
+    label: 'commands.format.bullet',
+    context: 'editor',
+    bindings: [],
+    command: () => convertList('bullet'),
+  },
+  {
+    id: 'format.ordered',
+    label: 'commands.format.ordered',
+    context: 'editor',
+    bindings: [],
+    command: () => convertList('ordered'),
+  },
+  {
+    id: 'format.task',
+    label: 'commands.format.task',
+    context: 'editor',
+    bindings: [],
+    command: () => convertList('task'),
   },
   {
     id: 'lines.join',

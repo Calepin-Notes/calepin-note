@@ -4,7 +4,11 @@ import PurgeSyncMutations from '#jobs/purge_sync_mutations'
 import PurgeAgentActivity from '#jobs/purge_agent_activity'
 import PurgeDeletedAccounts from '#jobs/purge_deleted_accounts'
 import PurgeUnusedAttachments from '#jobs/purge_unused_attachments'
+import PurgeExcessRevisions from '#jobs/purge_excess_revisions'
+import ReconcileSubscriptions from '#jobs/reconcile_subscriptions'
+import SubscriptionService from '#billing/subscription_service'
 import AttachmentPurgeService from '#services/attachment_purge_service'
+import NoteRevisionPurgeService from '#services/note_revision_purge_service'
 import SyncMutationService from '#services/sync_mutation_service'
 import AgentActivityService from '#services/agent_activity_service'
 import AccountDeletionService from '#services/account_deletion_service'
@@ -155,6 +159,73 @@ test.group('PurgeUnusedAttachments job', (group) => {
   })
 })
 
+test.group('PurgeExcessRevisions job', (group) => {
+  group.each.teardown(() => app.container.restore(NoteRevisionPurgeService))
+
+  function swapPurge(failed: number) {
+    const runs: number[] = []
+    app.container.swap(
+      NoteRevisionPurgeService,
+      () =>
+        ({
+          purgeExcess: async () => {
+            runs.push(1)
+            return { deleted: 4, failed }
+          },
+        }) as unknown as NoteRevisionPurgeService
+    )
+    return runs
+  }
+
+  test('trims the histories', async ({ assert }) => {
+    const runs = swapPurge(0)
+
+    await runJob(PurgeExcessRevisions, {})
+
+    assert.lengthOf(runs, 1)
+  })
+
+  test('fails when an account could not be trimmed, so the run is recorded', async ({ assert }) => {
+    swapPurge(1)
+
+    await assert.rejects(() => runJob(PurgeExcessRevisions, {}), /1 account/)
+  })
+})
+
+test.group('ReconcileSubscriptions job', (group) => {
+  group.each.teardown(() => app.container.restore(SubscriptionService))
+
+  function swapCheck(failed: number) {
+    const runs: number[] = []
+    app.container.swap(
+      SubscriptionService,
+      () =>
+        ({
+          reconcile: async () => {
+            runs.push(1)
+            return { checked: 3, failed }
+          },
+        }) as unknown as SubscriptionService
+    )
+    return runs
+  }
+
+  test('checks the subscriptions, and may run an hour', async ({ assert }) => {
+    const runs = swapCheck(0)
+
+    await runJob(ReconcileSubscriptions, {})
+
+    assert.lengthOf(runs, 1)
+    assert.deepEqual(ReconcileSubscriptions.options, { ...nightlyJobOptions, timeout: '1h' })
+  })
+
+  test('fails when an account could not be checked, so the run is recorded', async ({ assert }) => {
+    swapCheck(1)
+
+    await assert.rejects(() => runJob(ReconcileSubscriptions, {}), /1 account/)
+  })
+})
+
 test.group('nightly job options', () => {
   test('never retry and keep failed runs 30 days', ({ assert }) => {
     assert.deepEqual(nightlyJobOptions, { maxRetries: 0, removeOnFail: { age: '30d' } })
@@ -162,6 +233,7 @@ test.group('nightly job options', () => {
     assert.strictEqual(PurgeAgentActivity.options, nightlyJobOptions)
     assert.strictEqual(PurgeDeletedAccounts.options, nightlyJobOptions)
     assert.strictEqual(PurgeUnusedAttachments.options, nightlyJobOptions)
+    assert.strictEqual(PurgeExcessRevisions.options, nightlyJobOptions)
   })
 })
 

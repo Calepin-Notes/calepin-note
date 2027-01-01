@@ -2,6 +2,8 @@
 
 This guide installs Calepin Notes on a Linux server (a VPS) with Docker, on your own domain, over HTTPS, with real e-mails and nightly backups. Version française : [`deploy.fr.md`](deploy.fr.md).
 
+> For the operator of the official service only. Installing the app on another server is not allowed: see [`LICENSE`](../LICENSE).
+
 Everything lives in `docker/`:
 
 | File | Role |
@@ -115,6 +117,7 @@ The `worker` service (`node ace queue:work`) runs the background jobs, every nig
 | Time | Job |
 | --- | --- |
 | 02:30 | Backup (database + attachments), rotation, off-site copy |
+| 03:00 | Check of the paid plans against Stripe (nothing without the `STRIPE_*` variables) |
 | 03:15 | Purge of old sync results |
 | 03:30 | Purge of agent activity beyond retention |
 | 03:45 | Erasure of accounts deleted more than 30 days ago |

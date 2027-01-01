@@ -54,7 +54,10 @@
     },
     "format": {
       "bold": "Bold",
-      "italic": "Italic"
+      "italic": "Italic",
+      "bullet": "Bulleted list",
+      "ordered": "Numbered list",
+      "task": "Task list"
     },
     "lines": {
       "join": "Join lines",

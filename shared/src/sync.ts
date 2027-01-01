@@ -102,7 +102,28 @@ export interface SyncMutation<TData = Record<string, unknown>> {
   /** Server revision the change was made on; 0 or null for a new entity. */
   base_revision: number | null
   data: TData
+  /**
+   * Notes only: when the user checked tasks on the device since the last
+   * push, for the activity statistics (issue #119). A push only carries the
+   * final body, which cannot tell the days apart. An empty list means that
+   * nothing was checked; absent (a client older than this field), the server
+   * compares the bodies and dates the checks itself. Outside `data`, so that
+   * an older server ignores it instead of refusing the note, and not part of
+   * what makes two mutations the same.
+   */
+  task_checks?: LoggedTaskChecks[]
 }
+
+/** Tasks the user checked in one local write of a note. */
+export interface LoggedTaskChecks {
+  /** Clock of the device; the server replaces a date it cannot believe. */
+  at: IsoDateTime
+  /** At least 1. */
+  count: number
+}
+
+/** Most entries of `SyncMutation.task_checks`. */
+export const maxLoggedTaskChecks = 1000
 
 export interface SyncPushRequest {
   mutations: SyncMutation[]
@@ -190,7 +211,7 @@ export interface NoteRestoreResponse {
   note: Note
 }
 
-/** Most revisions kept per note. */
+/** Most revisions kept per note on the free plan (the server reads the limit from `PlanService`). */
 export const maxNoteRevisions = 50
 
 /** Author of a revision written from the apps (MCP writes use the token name). */

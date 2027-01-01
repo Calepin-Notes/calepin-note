@@ -10,6 +10,7 @@ import {
   type DayKey,
   type Locale,
   type TaskCheck,
+  type Uuid,
 } from '@calepin/shared'
 import { ApiError } from '@/api/errors'
 import { classifySyncError } from './sync_errors'
@@ -39,6 +40,32 @@ export function msUntilNextDay(now: Date): number {
 /** Oldest instant the task check cache keeps: the history window before `now`. */
 export function taskChecksCutoff(now: Date): string {
   return new Date(now.getTime() - activityHistoryDays * 86_400_000).toISOString()
+}
+
+/** Time between two rebuilds of the task check cache from the whole history. */
+const taskChecksRebuildInterval = 86_400_000
+
+/**
+ * Whether the task check cache is to be read again from the start: the server
+ * only tells about new entries, never about those that left with a purged
+ * note. Never rebuilt, or dated in the future by a wrong clock: due.
+ */
+export function isTaskChecksRebuildDue(rebuiltAt: string | null, now: Date): boolean {
+  if (rebuiltAt === null) return true
+  const age = now.getTime() - new Date(rebuiltAt).getTime()
+  return !(age >= 0 && age < taskChecksRebuildInterval)
+}
+
+/**
+ * The cached entries a rebuild did not receive: their note was purged. Those
+ * without a note id come from a server that computed them from the history,
+ * of which only the last revisions are kept: they stay until they leave the
+ * window, their absence proves nothing.
+ */
+export function goneTaskChecks(cached: readonly TaskCheck[], received: ReadonlySet<Uuid>): Uuid[] {
+  return cached
+    .filter((check) => check.note_id !== undefined && !received.has(check.id))
+    .map((check) => check.id)
 }
 
 /** Notes created per day; an unreadable date counts nowhere. */

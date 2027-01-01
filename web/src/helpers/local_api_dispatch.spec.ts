@@ -21,6 +21,7 @@ function fakeOperations(): LocalApiOperations {
     listTemplates: vi.fn(() => ({ templates: [] })),
     listAttachments: vi.fn(async () => ({ attachments: [] })),
     readAttachment: vi.fn(async () => ({ id, data: 'QUJD' })),
+    maxAttachmentBytes: vi.fn(() => 3),
     addAttachment: vi.fn(async () => ({ created: true, attachment: { id, created: true } })),
   }
 }
@@ -162,4 +163,17 @@ test('answers 404 for an attachment id that is not a UUID, without reading anyth
 
   expect(answer.status).toBe(404)
   expect(operations.readAttachment).not.toHaveBeenCalled()
+})
+
+test('refuses an attachment over what the plan of the account accepts', async () => {
+  const operations = fakeOperations()
+
+  const answer = await answerLocalApiRequest(
+    request('POST', `/v1/notes/${id}/attachments`, { body: '{"filename":"a.png","data":"QUJDREVG"}' }),
+    operations
+  )
+
+  expect(answer.status).toBe(413)
+  expect(JSON.parse(answer.body)).toEqual({ error: { code: 'attachment_too_large', max_bytes: 3 } })
+  expect(operations.addAttachment).not.toHaveBeenCalled()
 })

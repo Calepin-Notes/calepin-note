@@ -44,8 +44,8 @@ Une image qui ne peut pas être importée laisse à sa place un commentaire invi
 
 - introuvable dans les fichiers choisis ;
 - pas une image, format non pris en charge (SVG, HEIC selon le navigateur), image illisible ;
-- trop volumineuse (fichier de plus de 20 Mo, plus de 50 millions de pixels, impossible à ramener sous 1 Mo, GIF animé à redimensionner) ;
-- espace des pièces jointes du compte plein (50 Mo, compté sur l'appareil avant d'enregistrer) ;
+- trop volumineuse (fichier de plus de 20 Mo, plus de 50 millions de pixels, impossible à ramener sous 1 Mo, ou 10 Mo avec l'offre Pro, GIF animé à redimensionner) ;
+- espace des pièces jointes du compte plein (50 Mo, ou 2 Go avec l'offre Pro, compté sur l'appareil avant d'enregistrer) ;
 - enregistrement impossible sur l'appareil.
 
 L'import ne s'arrête jamais à cause d'une image : la note est créée dans tous les cas. Les images écrites dans du code (bloc ou code en ligne) ne sont pas touchées.
@@ -85,7 +85,7 @@ Dans l'ordre : celles écrites dans le fichier, sinon la date de modification du
 
 ## Limites actuelles
 
-- **Images** : le quota de 50 Mo est vérifié sur l'appareil ; si le serveur refuse malgré tout un fichier (autre appareil en train d'envoyer), l'indicateur de synchronisation le signale comme pour une image collée. Une image attend que sa note soit envoyée, aussi longtemps qu'il le faut.
+- **Images** : le quota du compte est vérifié sur l'appareil ; si le serveur refuse malgré tout un fichier (autre appareil en train d'envoyer), l'indicateur de synchronisation le signale comme pour une image collée. Une image attend que sa note soit envoyée, aussi longtemps qu'il le faut.
 - **Réimport** : chaque fichier crée toujours une nouvelle note. Importer deux fois le même dossier duplique les notes (carnets et étiquettes sont, eux, fusionnés par nom). Aucune note existante n'est modifiée ni écrasée.
 - **Tailles** : un fichier de note de plus de 20 Mo est ignoré ; une archive est acceptée jusqu'à 500 Mo et n'est pas décompressée au-delà de 500 Mo (ses notes sont lues par groupes, jamais toutes en mémoire) ; une note de plus de 5 000 000 de caractères est coupée. Chaque cas est signalé dans le rapport.
 - **Très gros imports** (plusieurs milliers de notes) : la lecture se fait par lots de 200 fichiers sur le fil principal, avec une pause toutes les 12 ms pour que l'application réponde pendant l'import (`web/src/helpers/pacer.ts`). Pas de Web Worker : la conversion HTML, seule étape de lecture longue, demande un DOM, et lire 5 000 notes Markdown prend moins d'une demi-seconde. L'essentiel de l'attente est l'écriture dans la base locale, qui ne bloque pas l'écran.

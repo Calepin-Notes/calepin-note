@@ -2,12 +2,13 @@ import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import { maxNoteRevisions, appRevisionAuthor } from '@calepin/shared'
+import { appRevisionAuthor } from '@calepin/shared'
 import type User from '#models/user'
 import Note from '#models/note'
 import NoteRevision from '#models/note_revision'
 import OwnedRepository from '#services/owned_repository'
 import EntityWriteService from '#services/entity_write_service'
+import PlanService from '#services/plan_service'
 import { NoteNotFoundError, NoteRevisionNotFoundError } from '#exceptions/note_errors'
 
 /**
@@ -29,7 +30,10 @@ const summaryColumns = [
 
 @inject()
 export default class NoteRevisionService {
-  constructor(private writer: EntityWriteService) {}
+  constructor(
+    private writer: EntityWriteService,
+    private plans: PlanService
+  ) {}
 
   /**
    * The latest revisions of a note, newest first, without their bodies:
@@ -45,7 +49,7 @@ export default class NoteRevisionService {
       .where('note_revisions.note_id', noteId)
       .orderBy('note_revisions.revision', 'desc')
       .orderBy('note_revisions.created_at', 'desc')
-      .limit(maxNoteRevisions)
+      .limit(this.plans.maxNoteRevisions(user))
   }
 
   /**
@@ -68,6 +72,8 @@ export default class NoteRevisionService {
         attributes: { title: revision.title, body: revision.body, updatedAt: DateTime.now() },
         author: appRevisionAuthor,
         forceHistory: true,
+        // The tasks of the restored version were checked back then, not now.
+        taskChecks: [],
       })
     })
   }

@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, toRef } from 'vue'
+import { computed, nextTick, ref, shallowRef, toRef, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Search } from 'lucide-vue-next'
 import 'katex/dist/katex.min.css'
 import { matchesShortcut } from '@/helpers/keyboard'
+import type { ListKind, ListTarget } from '@/helpers/list_conversion'
 import { decodeFragment, parseNoteLink, type NoteLink } from '@/helpers/note_links'
 import { blockIndexForLine, lineAtScroll } from '@/helpers/source_lines'
 import { anchorElement, copyCodeBlock } from '@/helpers/preview_dom'
@@ -12,10 +13,12 @@ import { usePreviewDiagrams } from '@/composables/usePreviewDiagrams'
 import { usePreviewHtml } from '@/composables/usePreviewHtml'
 import { usePreviewImages } from '@/composables/usePreviewImages'
 import { usePreviewSearch } from '@/composables/usePreviewSearch'
+import { listKindAt } from '@/markdown/lists'
 import { useEditorStore } from '@/stores/editor'
 import { usePluginRegistryStore } from '@/stores/plugin_registry'
 import BaseIconButton from '@/components/base/BaseIconButton.vue'
 import ImageViewer from './ImageViewer.vue'
+import ListConvertMenu from './ListConvertMenu.vue'
 import PreviewSearch from './PreviewSearch.vue'
 
 /**
@@ -38,6 +41,7 @@ const props = withDefaults(defineProps<Props>(), {
 })
 const emit = defineEmits<{
   toggleTask: [line: number]
+  convertList: [line: number, target: ListTarget]
   openLink: [link: NoteLink]
   scroll: [line: number]
   deleteImage: [id: string]
@@ -49,7 +53,13 @@ const scroller = ref<HTMLElement | null>(null)
 const fullscreen = ref(false)
 const editor = useEditorStore()
 const plugins = usePluginRegistryStore()
-const { html } = usePreviewHtml(toRef(props, 'source'), previewLabels, {
+/** Lists can be converted where the note can be changed only. */
+const labels = computed(() =>
+  props.readOnly || !props.noteId
+    ? previewLabels.value
+    : { ...previewLabels.value, convertList: t('editor.preview.convertList') }
+)
+const { html } = usePreviewHtml(toRef(props, 'source'), labels, {
   editedNote: toRef(props, 'noteId'),
   paused: fullscreen,
   githubSnippets: computed(() => editor.preferences.githubSnippets),
@@ -66,6 +76,43 @@ const isEmpty = computed(() => props.source.trim() === '')
 
 function copyCode(button: HTMLElement): void {
   void copyCodeBlock(button, t('editor.preview.copied'))
+}
+
+/** The open conversion menu: the button it hangs from, and the list it is about. */
+const listMenu = shallowRef<{ anchor: HTMLElement; line: number; kind: ListKind | null } | null>(null)
+/** Line of the list just converted, whose button had the focus. */
+let convertedLine: number | null = null
+
+/** A render replaces the buttons: the menu goes, and the focus is given back to the converted list. */
+function onRendered(): void {
+  listMenu.value = null
+  const line = convertedLine
+  convertedLine = null
+  if (line === null || (document.activeElement ?? document.body) !== document.body) return
+  const list = root.value?.querySelector(`.convertible-list > [data-source-line="${line}"]`)
+  const button = list?.parentElement?.querySelector<HTMLElement>('[data-action="convert-list"]')
+  // Plain text has no button any more.
+  const target = button ?? scroller.value
+  target?.focus({ preventScroll: true })
+}
+watch(html, onRendered, { flush: 'post' })
+
+function onListButton(anchor: HTMLElement): void {
+  const list = anchor.closest('.convertible-list')?.querySelector<HTMLElement>('[data-source-line]')
+  const line = Number(list?.dataset.sourceLine)
+  if (props.readOnly || !(line > 0)) return
+  const isOpen = listMenu.value?.anchor === anchor
+  listMenu.value = isOpen ? null : { anchor, line, kind: listKindAt(props.source, line - 1) }
+}
+
+function onConvert(target: ListTarget): void {
+  const menu = listMenu.value
+  if (!menu) return
+  menu.anchor.focus({ preventScroll: true })
+  listMenu.value = null
+  if (target === menu.kind) return
+  convertedLine = menu.line
+  emit('convertList', menu.line, target)
 }
 
 function onTask(input: HTMLInputElement, event: Event): void {
@@ -85,6 +132,7 @@ function onClick(event: MouseEvent): void {
   const target = event.target as HTMLElement
   const button = target.closest<HTMLElement>('[data-action]')
   if (button?.dataset.action === 'copy-code') return copyCode(button)
+  if (button?.dataset.action === 'convert-list') return onListButton(button)
   if (button?.dataset.action && diagrams.onAction(button.dataset.action, button)) return
   if (target instanceof HTMLInputElement && target.classList.contains('task-list-item-checkbox'))
     return onTask(target, event)
@@ -190,6 +238,14 @@ defineExpose({ scrollToLine, scrollToHeading, topLine, openSearch: () => (search
       ></div>
       <!-- eslint-enable vue/no-v-html -->
     </div>
+    <ListConvertMenu
+      v-if="listMenu"
+      :key="listMenu.line"
+      :anchor="listMenu.anchor"
+      :kind="listMenu.kind"
+      @select="onConvert"
+      @close="listMenu = null"
+    />
     <ImageViewer
       :images="images.viewer.value?.images ?? []"
       :index="images.viewer.value?.index ?? null"

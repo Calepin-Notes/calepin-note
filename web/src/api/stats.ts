@@ -9,9 +9,9 @@ export interface StatsTransport {
 }
 
 /**
- * Tasks checked, computed by the server from the history of the notes
- * (SPEC §8.4). `since` is inclusive: the answer repeats the entries written
- * at that instant, so the caller stores them by id.
+ * Tasks checked, kept by the server and dated by the devices (SPEC
+ * §8.4). `since` is inclusive: the answer repeats the entries received at
+ * that instant, so the caller stores them by id.
  */
 export const statsApi = {
   async taskChecks(since: string | null, expectedUser: string): Promise<TaskChecksResponse> {

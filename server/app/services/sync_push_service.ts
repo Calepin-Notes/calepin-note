@@ -21,6 +21,7 @@ import {
   needsServerVersion,
   rejectedResult,
 } from '#helpers/sync_results'
+import { parseLoggedTaskChecks } from '#helpers/task_checks'
 import { mutationFingerprint } from '#helpers/sync_fingerprint'
 import { isPostgresDataError } from '#helpers/pg_errors'
 import {
@@ -228,6 +229,7 @@ export default class SyncPushService {
     const row = await this.writer.create(context.repository, {
       attributes: { ...toModelAttributes(payload), id: mutation.id, deletedAt },
       author: appRevisionAuthor,
+      taskChecks: parseLoggedTaskChecks(mutation.task_checks),
     })
     return acceptedResult(mutation.mutation_id, row)
   }
@@ -254,6 +256,7 @@ export default class SyncPushService {
     const row = await this.writer.update(context.repository, current, {
       attributes: { ...attributes, deletedAt },
       author: appRevisionAuthor,
+      taskChecks: parseLoggedTaskChecks(mutation.task_checks),
     })
     return acceptedResult(mutation.mutation_id, row)
   }

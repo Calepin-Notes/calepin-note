@@ -19,5 +19,10 @@
   "E_ACCOUNT_PENDING_DELETION": "This account is scheduled for deletion.",
   "E_ACCOUNT_RESTORE_EXPIRED": "Sign in again to cancel the deletion of your account.",
   "E_EMAIL_UNCHANGED": "This is already your email address.",
-  "E_WRONG_PASSWORD": "Your current password is incorrect."
+  "E_WRONG_PASSWORD": "Your current password is incorrect.",
+  "E_BILLING_UNAVAILABLE": "Payments are not available on this server.",
+  "E_BILLING_PROVIDER_FAILED": "The payment service did not answer. Try again in a moment.",
+  "E_BILLING_ALREADY_SUBSCRIBED": "You already have a subscription. Manage it from your settings.",
+  "E_BILLING_NO_CUSTOMER": "This account has no subscription to manage.",
+  "E_BILLING_INVALID_SIGNATURE": "Invalid webhook signature."
 }
