@@ -9,6 +9,7 @@ import AgentNoteService from '#services/agent_note_service'
 import AgentAttachmentService from '#services/agent_attachment_service'
 import AgentLibraryService from '#services/agent_library_service'
 import NoteSearchService from '#services/note_search_service'
+import PlanService from '#services/plan_service'
 import type { AgentCaller } from '#types/agents'
 
 /** Key of the caller in `AuthInfo.extra`, set by `McpAuthMiddleware`. */
@@ -37,6 +38,7 @@ function callerOf(authInfo: AuthInfo | undefined): AgentCaller {
  * for every token, write tools for `read_write` tokens only.
  */
 async function buildServer(caller: AgentCaller): Promise<McpServer> {
+  const plans = await app.container.make(PlanService)
   const context: ToolContext = {
     caller,
     runner: await app.container.make(ToolRunner),
@@ -44,6 +46,7 @@ async function buildServer(caller: AgentCaller): Promise<McpServer> {
     library: await app.container.make(AgentLibraryService),
     attachments: await app.container.make(AgentAttachmentService),
     search: await app.container.make(NoteSearchService),
+    maxAttachmentBytes: plans.maxAttachmentBytes(caller.user),
   }
   const server = new McpServer({ name: brand.slug, version: '1.0.0' }, { instructions })
   registerReadTools(server, context)

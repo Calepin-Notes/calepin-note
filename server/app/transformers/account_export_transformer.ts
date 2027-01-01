@@ -1,5 +1,7 @@
 import type { AccountExportSnapshot, AccountExportSource } from '#types/account_export'
 import { BaseTransformer } from '@adonisjs/core/transformers'
+import { inject } from '@adonisjs/core'
+import PlanService from '#services/plan_service'
 import AccountProfileTransformer from '#transformers/account_profile_transformer'
 import AgentActivityTransformer from '#transformers/agent_activity_transformer'
 import AssistantPromptTransformer from '#transformers/assistant_prompt_transformer'
@@ -20,10 +22,11 @@ import AccessTokenTransformer from '#transformers/access_token_transformer'
  * ability and dates only.
  */
 export default class AccountExportTransformer extends BaseTransformer<AccountExportSource> {
-  toObject(): AccountExportSnapshot {
+  @inject()
+  toObject(plans: PlanService): AccountExportSnapshot {
     const source = this.resource
     return {
-      profile: new AccountProfileTransformer(source.user).toObject(),
+      profile: new AccountProfileTransformer(source.user).toObject(plans),
       notebooks: source.notebooks.map((row) => new NotebookTransformer(row).toObject()),
       notes: source.notes.map((row) => new NoteTransformer(row).toObject()),
       tags: source.tags.map((row) => new TagTransformer(row).toObject()),

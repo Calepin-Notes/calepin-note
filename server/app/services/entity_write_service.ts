@@ -1,17 +1,15 @@
+import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import {
-  appRevisionAuthor,
-  maxNoteRevisions,
-  type LoggedTaskChecks,
-  type RevisionAuthor,
-} from '@calepin/shared'
+import { appRevisionAuthor, type LoggedTaskChecks, type RevisionAuthor } from '@calepin/shared'
 import type { SyncedModel, SyncedRow } from '#types/sync'
 import Note from '#models/note'
 import NoteRevision from '#models/note_revision'
 import NoteTaskCheck from '#models/note_task_check'
+import User from '#models/user'
 import OwnedRepository from '#services/owned_repository'
+import PlanService from '#services/plan_service'
 import { hasContentChange } from '#helpers/sync_payload'
 import { datedTaskChecks } from '#helpers/task_checks'
 
@@ -48,10 +46,21 @@ interface RecordedChange {
  * The single write path of synced entities, shared by sync pushes, revision
  * restores and (phase 7) MCP tools (SPEC §6, §10): every accepted change
  * bumps `revision`, takes a new `sync_seq` and, for a note whose content
- * changes, adds a `note_revisions` row (latest 50 kept) and records the
+ * changes, adds a `note_revisions` row (the latest ones kept,
+ * as many as the plan allows) and records the
  * tasks the user checked (`note_task_checks`).
  */
+@inject()
 export default class EntityWriteService {
+  /**
+   * Revisions kept per note, by owner, read once per running transaction
+   * (null until a revision needs it). The advisory lock runs the
+   * transactions of one owner one at a time.
+   */
+  private keptRevisions = new Map<string, number | null>()
+
+  constructor(private plans: PlanService) {}
+
   /**
    * Runs `work` in a transaction holding the per-user advisory lock. The
    * writes of one user are thus committed one at a time, in `sync_seq`
@@ -67,7 +76,12 @@ export default class EntityWriteService {
         syncLockNamespace,
         ownerId,
       ])
-      return work(trx)
+      this.keptRevisions.set(ownerId, null)
+      try {
+        return await work(trx)
+      } finally {
+        this.keptRevisions.delete(ownerId)
+      }
     })
   }
 
@@ -170,8 +184,9 @@ export default class EntityWriteService {
       authorKind: author.kind,
       createdAt: DateTime.now(),
     })
-    // One statement: the subquery selects the ids beyond the latest
-    // `maxNoteRevisions`, nothing else.
+    const kept = await this.maxNoteRevisions(trx, note.userId)
+    // One statement: the subquery selects the ids beyond the latest ones the
+    // plan keeps, nothing else.
     const stale = revisions
       .query()
       .clearSelect()
@@ -179,7 +194,16 @@ export default class EntityWriteService {
       .where('note_revisions.note_id', note.id)
       .orderBy('note_revisions.revision', 'desc')
       .orderBy('note_revisions.created_at', 'desc')
-      .offset(maxNoteRevisions)
+      .offset(kept)
     await revisions.query().whereIn('note_revisions.id', stale).delete()
+  }
+
+  /** Remembered only while a `transaction()` of this instance runs, so a new plan is seen by the next one. */
+  private async maxNoteRevisions(trx: TransactionClientContract, ownerId: string): Promise<number> {
+    const known = this.keptRevisions.get(ownerId)
+    if (typeof known === 'number') return known
+    const kept = this.plans.maxNoteRevisions(await User.findOrFail(ownerId, { client: trx }))
+    if (this.keptRevisions.has(ownerId)) this.keptRevisions.set(ownerId, kept)
+    return kept
   }
 }

@@ -1,9 +1,9 @@
-import { attachmentErrorCodes, maxAttachmentBytes } from '@calepin/shared'
+import { attachmentErrorCodes } from '@calepin/shared'
 import DomainException from '#exceptions/domain_exception'
 
-/** File over `maxAttachmentBytes`. */
+/** File over the size the plan allows (`PlanService.maxAttachmentBytes`). */
 export class AttachmentTooLargeError extends DomainException {
-  constructor(message: string = `An attachment is at most ${maxAttachmentBytes} bytes`) {
+  constructor(message: string = 'The attachment is too large') {
     super(message, { status: 413, code: attachmentErrorCodes.tooLarge })
   }
 }

@@ -1,9 +1,11 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { defaultLocale, isLocale } from '@calepin/shared'
+import { attachmentLimitsOf } from '@/helpers/attachment_limits'
 import { desktopLocalApi, type LocalApiNative } from '@/helpers/desktop_local_api'
 import { answerLocalApiRequest, errorAnswer, type LocalApiOperations } from '@/helpers/local_api_dispatch'
 import { LocalApiError, type LocalApiRequest } from '@/helpers/local_api_routes'
+import { useAuthStore } from '@/stores/auth'
 import { useLibraryStore } from '@/stores/library'
 import { useLocalApiStore } from '@/stores/local_api'
 import { useLocalApiAttachmentsStore } from '@/stores/local_api_attachments'
@@ -22,6 +24,7 @@ export function useLocalApi(native: LocalApiNative | null = desktopLocalApi()): 
   if (!native) return
   const server = native
   const { locale } = useI18n()
+  const auth = useAuthStore()
   const library = useLibraryStore()
   const localApi = useLocalApiStore()
   const notes = useLocalApiNotesStore()
@@ -44,6 +47,7 @@ export function useLocalApi(native: LocalApiNative | null = desktopLocalApi()): 
     listTemplates: libraryRoutes.listTemplates,
     listAttachments: attachmentRoutes.listAttachments,
     readAttachment: attachmentRoutes.readAttachment,
+    maxAttachmentBytes: () => attachmentLimitsOf(auth.user).maxFileBytes,
     addAttachment: attachmentRoutes.addAttachment,
   }
 

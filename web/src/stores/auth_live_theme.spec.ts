@@ -1,7 +1,7 @@
 import { nextTick } from 'vue'
 import { createPinia, disposePinia, setActivePinia, type Pinia } from 'pinia'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import type { AuthUser } from '@calepin/shared'
+import { freeAttachmentLimits, type AuthUser } from '@calepin/shared'
 import type { ThemeFamily } from '@calepin/shared/brand'
 import { accountApi } from '@/api/account'
 import { authApi } from '@/api/auth'
@@ -15,7 +15,8 @@ import { useAuthStore } from './auth'
 
 /**
  * A color theme picked on another device or in another tab shows here at
- * once (issue #130), and so does the access of the agents (issue #85).
+ * once (issue #130), and so do the access of the agents (issue #85) and the
+ * plan of the account (issue #502).
  */
 
 const withTheme = (theme: ThemeFamily | null): AuthUser => ({ ...accountUser, theme })
@@ -186,4 +187,20 @@ test('a change the server did not take is thrown and changes nothing', async () 
   await expect(useAuthStore().setMcpEnabled(false)).rejects.toBeInstanceOf(ApiError)
 
   expect(useAuthStore().user?.mcpEnabled).toBe(true)
+})
+
+test('takes the plan changed elsewhere with its image limits, then goes back to those of the free plan', async () => {
+  const auth = useAuthStore()
+  const attachmentLimits = { maxFileBytes: 10 * 1024 ** 2, storageQuotaBytes: 2 * 1024 ** 3 }
+  const me = vi.spyOn(authApi, 'me').mockResolvedValue({ ...accountUser, plan: 'pro', attachmentLimits })
+
+  await auth.refreshAccount()
+
+  expect(auth.user).toMatchObject({ plan: 'pro', attachmentLimits })
+  expect(readCachedUser(localStorage)).toMatchObject({ plan: 'pro', attachmentLimits })
+
+  me.mockResolvedValue({ ...accountUser, attachmentLimits: freeAttachmentLimits })
+  await auth.refreshAccount()
+
+  expect(auth.user).toMatchObject({ plan: 'free', attachmentLimits: freeAttachmentLimits })
 })

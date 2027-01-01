@@ -235,3 +235,24 @@ test('does not download an attachment whose tombstone was pulled', async () => {
   expect(server.download).not.toHaveBeenCalled()
   expect(await db.attachment_blobs.get(id)).toBeUndefined()
 })
+
+test('follows the limits of the plan, read at each addition', async () => {
+  let limits = { maxFileBytes: 1024, storageQuotaBytes: 15 }
+  library = new AttachmentLibrary({
+    db,
+    userId: TEST_USER_ID,
+    transport: server,
+    codec: fakeCodec,
+    limits: () => limits,
+  })
+  await library.add(noteId, imageFile('one.png'), { withinQuota: true })
+
+  const refused = await library
+    .add(noteId, imageFile('two.png'), { withinQuota: true })
+    .catch((e: unknown) => e)
+  limits = { ...limits, storageQuotaBytes: 30 }
+  await library.add(noteId, imageFile('three.png'), { withinQuota: true })
+
+  expect(refused).toBeInstanceOf(AttachmentQuotaError)
+  expect(await db.attachments.count()).toBe(2)
+})

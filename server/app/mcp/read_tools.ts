@@ -18,6 +18,8 @@ export interface ToolContext {
   library: AgentLibraryService
   attachments: AgentAttachmentService
   search: NoteSearchService
+  /** Largest image the plan of the caller accepts, in bytes. */
+  maxAttachmentBytes: number
 }
 
 const readOnly = { readOnlyHint: true, destructiveHint: false, idempotentHint: true }

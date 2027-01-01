@@ -28,6 +28,15 @@ export const UserFactory = factory
   .state('deleted', (user) => {
     user.deletedAt = DateTime.now()
   })
+  /** On the paid plan, renewed in a month. */
+  .state('pro', (user) => {
+    user.plan = 'pro'
+    user.planExpiresAt = DateTime.now().plus({ months: 1 })
+  })
+  /** Created after the paid plan opened: the cap on MCP tokens applies. */
+  .state('cappedTokens', (user) => {
+    user.unlimitedAccessTokens = false
+  })
   /**
    * Two-factor authentication on, as `TwoFactorService` leaves it: the
    * secret encrypted for this account, the recovery codes hashed.

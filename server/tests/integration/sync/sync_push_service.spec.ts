@@ -9,6 +9,7 @@ import { NoteFactory } from '#database/factories/note_factory'
 import { NotebookFactory } from '#database/factories/notebook_factory'
 import { SyncMutationFactory } from '#database/factories/sync_mutation_factory'
 import { mutation, notePayload, notebookPayload } from '#tests/utils/sync'
+import PlanService from '#services/plan_service'
 import { FailingCreateWriter } from '#tests/utils/sync_fakes'
 import EntityWriteService from '#services/entity_write_service'
 import { mutationFingerprint } from '#helpers/sync_fingerprint'
@@ -159,7 +160,10 @@ test.group('SyncPushService', (group) => {
     const user = await UserFactory.create()
     const notebook = await NotebookFactory.merge({ userId: user.id }).create()
     const [bad, good] = [uuidv7(), uuidv7()]
-    app.container.swap(EntityWriteService, () => new FailingCreateWriter(bad))
+    app.container.swap(
+      EntityWriteService,
+      async (resolver) => new FailingCreateWriter(await resolver.make(PlanService), bad)
+    )
 
     try {
       const service = await app.container.make(SyncPushService)
@@ -189,7 +193,10 @@ test.group('SyncPushService', (group) => {
         throw new Error('disk on fire')
       }
     }
-    app.container.swap(EntityWriteService, () => new BrokenWriter())
+    app.container.swap(
+      EntityWriteService,
+      async (resolver) => new BrokenWriter(await resolver.make(PlanService))
+    )
 
     try {
       const service = await app.container.make(SyncPushService)
