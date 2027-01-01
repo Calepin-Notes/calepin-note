@@ -40,7 +40,9 @@ test.group('Scheduler (start/scheduler.ts)', (group) => {
     return () => QueueManager.restore()
   })
 
-  test('schedules the backup then the five purges every night, Paris time', ({ assert }) => {
+  test('schedules the backup then the subscription check and the five purges every night, Paris time', ({
+    assert,
+  }) => {
     const timing = schedules.map(({ id, name, cronExpression, timezone, status }) => ({
       id,
       name,
@@ -54,6 +56,13 @@ test.group('Scheduler (start/scheduler.ts)', (group) => {
         id: 'backup',
         name: 'BackupDatabase',
         cronExpression: '30 2 * * *',
+        timezone: 'Europe/Paris',
+        status: 'active',
+      },
+      {
+        id: 'reconcile-subscriptions',
+        name: 'ReconcileSubscriptions',
+        cronExpression: '0 3 * * *',
         timezone: 'Europe/Paris',
         status: 'active',
       },
@@ -104,6 +113,7 @@ test.group('Scheduler (start/scheduler.ts)', (group) => {
     assert.deepEqual(payloadOf('purge-unused-attachments'), { days: unusedAttachmentRetentionDays })
     assert.deepEqual(payloadOf('purge-excess-revisions'), {})
     assert.deepEqual(payloadOf('backup'), {})
+    assert.deepEqual(payloadOf('reconcile-subscriptions'), {})
   })
 
   test('runs every purge command of the app as a scheduled job', async ({ assert }) => {

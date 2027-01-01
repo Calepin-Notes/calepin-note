@@ -8,6 +8,7 @@ import type { DeleteAccountInput } from '@calepin/shared'
 import env from '#start/env'
 import User from '#models/user'
 import AccountDeletionMail from '#mails/account_deletion_mail'
+import SubscriptionService from '#billing/subscription_service'
 import AttachmentService from '#services/attachment_service'
 import TwoFactorService from '#services/two_factor_service'
 import { appLink } from '#helpers/urls'
@@ -27,14 +28,16 @@ export default class AccountDeletionService {
   constructor(
     private twoFactor: TwoFactorService,
     private attachments: AttachmentService,
-    private sessions: SessionCollection
+    private sessions: SessionCollection,
+    private subscriptions: SubscriptionService
   ) {}
 
   /**
    * Deletes the signed-in user's account once the password (and the
    * two-factor code, when it is on) is confirmed: `deleted_at` is set, the
    * MCP tokens and the e-mail links stop working, every session of the
-   * account is closed, and a confirmation e-mail gives the purge date.
+   * account is closed, its subscription stops renewing, and a confirmation
+   * e-mail gives the purge date.
    * Answers the purge date. Throws `InvalidCredentialsError` or
    * `InvalidTwoFactorCodeError`.
    */
@@ -53,6 +56,7 @@ export default class AccountDeletionService {
     })
     user.deletedAt = deletedAt
     await this.closeSessions(user.id)
+    await this.stopRenewal(user.id)
     const purgeAt = purgeDateOf(deletedAt)
     await this.sendConfirmation(user, purgeAt)
     logger.info({ userId: user.id }, 'account deletion requested')
@@ -62,7 +66,8 @@ export default class AccountDeletionService {
   /**
    * Cancels the deletion of the account (the caller proved its
    * credentials): `deleted_at` is cleared. Throws
-   * `AccountRestoreExpiredError` when the account was purged meanwhile.
+   * `AccountRestoreExpiredError` when the account was purged meanwhile. A
+   * subscription stays set to end: only its owner can renew it, in the portal.
    */
   async restore(userId: string): Promise<User> {
     const user = await User.find(userId)
@@ -106,8 +111,8 @@ export default class AccountDeletionService {
 
   /**
    * Purges one account, under a lock of its row: an account restored
-   * meanwhile is left alone. The files go first: if they cannot be
-   * removed, the account and its rows stay for the next run.
+   * meanwhile is left alone. Its subscriptions end first, then its files
+   * go: if either fails, the account and its rows stay for the next run.
    */
   private purgeAccount(userId: string, cutoff: DateTime): Promise<boolean> {
     return db.transaction(async (trx) => {
@@ -118,6 +123,7 @@ export default class AccountDeletionService {
         .forUpdate()
         .first()
       if (!account) return false
+      await this.subscriptions.endAll(userId)
       await this.attachments.deleteAllForUser(userId)
       await account.delete()
       await trx.from('sessions').where('user_id', userId).delete()
@@ -131,6 +137,18 @@ export default class AccountDeletionService {
     if (!this.sessions.supportsTagging()) return
     const tagged = await this.sessions.tagged(userId)
     await Promise.all(tagged.map((session) => this.sessions.destroy(session.id)))
+  }
+
+  /**
+   * The deletion stands even if the payment provider does not answer: the
+   * failure is logged, and the nightly check of the subscriptions tries again.
+   */
+  private async stopRenewal(userId: string): Promise<void> {
+    try {
+      await this.subscriptions.stopRenewal(userId)
+    } catch (error) {
+      logger.error({ userId, err: error }, 'subscription renewal could not be stopped')
+    }
   }
 
   /**

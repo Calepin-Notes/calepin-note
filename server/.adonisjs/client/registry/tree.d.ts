@@ -54,6 +54,11 @@ export interface ApiDefinition {
     destroy: typeof routes['account.destroy']
     restore: typeof routes['account.restore']
   }
+  billing: {
+    checkout: typeof routes['billing.checkout']
+    portal: typeof routes['billing.portal']
+    webhooks: typeof routes['billing.webhooks']
+  }
   tokens: {
     index: typeof routes['tokens.index']
     store: typeof routes['tokens.store']
