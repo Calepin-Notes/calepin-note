@@ -1,30 +1,84 @@
-# Billing module (slot, not implemented)
+# Billing module (Stripe)
 
-SPEC §9: the limits of the free and Pro plans are applied (issue #502), but
-there is no payment yet. This folder is where the billing module (Stripe,
-issue #503) will live. Nothing here is wired: no route, no provider, no
-dependency.
+SPEC §9, issue #503. The paid plan is sold through Stripe Checkout with
+**Managed Payments**: Stripe is the seller of record, bills the customer and
+handles the taxes of each country. The card never goes through this app: the
+server only answers the address of a Stripe page, and the app opens it.
 
-## What it will do
+Without the four `STRIPE_*` variables nothing is sold: the routes answer 503
+`E_BILLING_UNAVAILABLE` and the rest of the app is unchanged.
 
-- Start a checkout for a paid plan and open the customer portal.
-- Receive Stripe webhooks and turn them into the two plan fields of an
-  account: `users.plan` and `users.plan_expires_at`. Those fields are the
-  only contract with the rest of the app.
-- Never decide an entitlement itself: `PlanService`
-  (`app/services/plan_service.ts`) reads `plan` and `plan_expires_at`, and a
-  paid plan past its expiry falls back to the free plan there.
+## How it works
 
-## Where things will go
+| Piece                                                                   | Location                                                                         |
+| ----------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Payment provider: contract, Stripe, and the one that refuses            | `billing_gateway.ts`, `stripe_billing_gateway.ts`, `disabled_billing_gateway.ts` |
+| Choice of the provider at boot                                          | `providers/billing_provider.ts`, `config/billing.ts`                             |
+| From subscriptions to `users.plan` and `users.plan_expires_at`          | `subscription_service.ts`, `app/helpers/billing.ts`                              |
+| `POST /api/billing/checkout` `{ interval }`, `POST /api/billing/portal` | `app/controllers/billing_controller.ts` (session only)                           |
+| `POST /api/billing/webhooks`                                            | `app/controllers/billing_webhooks_controller.ts` (signature only)                |
+| Nightly check at 03:00                                                  | `app/jobs/reconcile_subscriptions.ts`                                            |
+| Customer of each account, ids of the events handled                     | `billing_customers`, `billing_events`                                            |
 
-| Piece                                                                            | Location                                                                                                   |
-| -------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Stripe client wrapper (abstract class + implementation, bound in a provider)     | `app/billing/billing_gateway.ts`, `app/billing/stripe_billing_gateway.ts`, `providers/billing_provider.ts` |
-| Plan changes written from webhook events (through the owner scope)               | `app/billing/subscription_service.ts`                                                                      |
-| Webhook controller (signature checked with the raw body, idempotent by event id) | `app/controllers/billing_webhooks_controller.ts`                                                           |
-| Webhook route, outside session auth and CSRF                                     | `start/routes/billing.ts`: `POST /api/billing/webhooks`                                                    |
-| Checkout and portal routes for the signed-in user                                | `start/routes/billing.ts`: `POST /api/billing/checkout`, `POST /api/billing/portal`                        |
-| Secrets (`STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`)                           | `start/env.ts`, `.env.example`                                                                             |
+`users.plan` and `users.plan_expires_at` are the only contract with the rest
+of the app, read by `PlanService`.
+
+An event only says that something changed for a customer. The server then reads
+all the customer's subscriptions again from Stripe, so repeated, late or
+disordered events lead to the same state. The id of an event is kept with the
+change it made; on a failure neither is, the answer is an error, and Stripe
+sends the event again. The nightly job does the same for every customer, for
+the events that never came.
+
+## Until when the plan runs
+
+| Subscription                      | End of the plan                                              |
+| --------------------------------- | ------------------------------------------------------------ |
+| Paid and renewing                 | End of the period + 2 days (`renewalMarginDays`)             |
+| Paid, set to end                  | The day it ends                                              |
+| Renewal refused                   | Start of the new period + 14 days (`failedPaymentGraceDays`) |
+| Unpaid for good, paused           | At once                                                      |
+| Cancelled                         | The day it was cancelled                                     |
+| Refunded in full (current period) | At once: the server also cancels the subscription            |
+| First payment never made          | No plan                                                      |
+
+A partial refund, or the refund of an older period, changes nothing. A dispute
+changes nothing either: with Managed Payments, Stripe handles it.
+
+**Given by hand**: an account with `plan = 'pro'` and no `plan_expires_at` has
+the plan for good; payments never touch it and it cannot buy. To give the plan
+to an account that already paid once, leave the date empty: the nightly check
+would write one over.
+
+**Deleted accounts**: the request stops the renewal; the purge, 30 days later,
+ends the subscription before erasing anything, and waits for the next night if
+Stripe does not answer. Cancelling the deletion does not renew the
+subscription: the user does it in the portal.
+
+## Setting up Stripe
+
+Do all of it in a **sandbox** first, then again in live mode.
+
+1. Ask for Managed Payments in the dashboard. Without it, Stripe refuses every
+   checkout of this app.
+2. Create one product with a tax code of the software-as-a-service family that
+   Managed Payments accepts, and two recurring prices in euros, by the month
+   and by the year, **tax included**.
+3. Customer portal: allow changing the card, reading invoices, cancelling **at
+   the end of the period**, and switching between the two prices.
+4. Retries of failed payments: end them **within 14 days**, by **cancelling the
+   subscription**.
+5. Add a webhook endpoint at `https://<app domain>/api/billing/webhooks`, with
+   these events: `checkout.session.completed`, `customer.subscription.created`,
+   `customer.subscription.updated`, `customer.subscription.deleted`,
+   `charge.refunded`.
+6. Fill `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (of that endpoint),
+   `STRIPE_PRICE_MONTHLY` and `STRIPE_PRICE_YEARLY`. Some without the others
+   stop the server at boot. The `worker` service needs them too.
+
+On a local server, `stripe listen --forward-to
+localhost:3333/api/billing/webhooks` relays the events and prints the webhook
+secret to use.
 
 ## The end of a paid plan
 

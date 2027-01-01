@@ -184,7 +184,7 @@ docker compose -f docker/docker-compose.prod.yml --env-file docker/.env.prod up 
 
 ## Environment variables
 
-See `server/.env.example`. Notable ones: `APP_URL` (links in e-mails), `REGISTRATION_OPEN` (close public sign-up), `MAIL_MAILER` (`smtp`: Mailpit locally, Resend's SMTP relay in production; `resend` to go through Resend's API with `RESEND_API_KEY`). Production: `docker/.env.prod.example`.
+See `server/.env.example`. Notable ones: `APP_URL` (links in e-mails), `REGISTRATION_OPEN` (close public sign-up), `MAIL_MAILER` (`smtp`: Mailpit locally, Resend's SMTP relay in production; `resend` to go through Resend's API with `RESEND_API_KEY`). `STRIPE_*` (payment of the Pro plan, nothing sold without them: [`server/app/billing/README.md`](server/app/billing/README.md)). Production: `docker/.env.prod.example`.
 
 ## Known limits
 

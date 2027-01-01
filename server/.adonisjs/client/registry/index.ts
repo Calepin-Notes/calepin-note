@@ -188,6 +188,24 @@ const routes = {
     tokens: [[0,"api"],[0,"account"],[0,"restore"]],
     types: placeholder as Registry['account.restore']['types'],
   },
+  'billing.checkout': {
+    methods: ["POST"],
+    pattern: '/api/billing/checkout',
+    tokens: [[0,"api"],[0,"billing"],[0,"checkout"]],
+    types: placeholder as Registry['billing.checkout']['types'],
+  },
+  'billing.portal': {
+    methods: ["POST"],
+    pattern: '/api/billing/portal',
+    tokens: [[0,"api"],[0,"billing"],[0,"portal"]],
+    types: placeholder as Registry['billing.portal']['types'],
+  },
+  'billing.webhooks': {
+    methods: ["POST"],
+    pattern: '/api/billing/webhooks',
+    tokens: [[0,"api"],[0,"billing"],[0,"webhooks"]],
+    types: placeholder as Registry['billing.webhooks']['types'],
+  },
   'tokens.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/tokens',

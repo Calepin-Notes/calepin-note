@@ -368,7 +368,7 @@ Une offre gratuite et une seule offre payante, « Pro », à 5 € par mois ou 4
 - Les comptes créés avant l'ouverture de l'offre payante gardent un nombre de jetons MCP illimité.
 - Un compte qui repasse de Pro à Gratuit ne perd aucune note ni image : tout reste lisible, seuls les nouvelles images et les nouveaux jetons au-delà des limites sont refusés. L'historique est ramené à 50 versions par note après 30 jours.
 - Toutes ces limites sont lues dans `PlanService`, jamais dans une condition locale.
-- Le paiement passe par un revendeur officiel (« merchant of record »), qui facture le client et gère la TVA de chaque pays : Stripe Managed Payments s'il accepte le vendeur, sinon Paddle.
+- Le paiement passe par un revendeur officiel (« merchant of record »), qui facture le client et gère la TVA de chaque pays : Stripe Managed Payments.
 - L'auto-hébergement par des tiers n'est pas autorisé.
 
 ## 10. Serveur MCP

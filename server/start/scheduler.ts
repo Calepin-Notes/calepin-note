@@ -16,6 +16,7 @@ import PurgeDeletedAccounts from '#jobs/purge_deleted_accounts'
 import PurgeExcessRevisions from '#jobs/purge_excess_revisions'
 import PurgeSyncMutations from '#jobs/purge_sync_mutations'
 import PurgeUnusedAttachments from '#jobs/purge_unused_attachments'
+import ReconcileSubscriptions from '#jobs/reconcile_subscriptions'
 import { unusedAttachmentRetentionDays } from '#constants/attachments'
 import { syncMutationRetentionDays } from '#constants/sync'
 
@@ -50,4 +51,10 @@ await PurgeUnusedAttachments.schedule({ days: unusedAttachmentRetentionDays })
 await PurgeExcessRevisions.schedule({})
   .id('purge-excess-revisions')
   .cron('15 4 * * *')
+  .timezone(scheduleTimezone)
+
+// Before the purge of deleted accounts: their renewals are stopped by then.
+await ReconcileSubscriptions.schedule({})
+  .id('reconcile-subscriptions')
+  .cron('0 3 * * *')
   .timezone(scheduleTimezone)

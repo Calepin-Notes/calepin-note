@@ -13,6 +13,7 @@ import AttachmentService from '#services/attachment_service'
 import UserTokenService from '#services/user_token_service'
 import { AgentActivityFactory } from '#database/factories/agent_activity_factory'
 import { NoteRevisionFactory } from '#database/factories/note_revision_factory'
+import { BillingCustomerFactory } from '#database/factories/billing_customer_factory'
 import { NoteTagFactory } from '#database/factories/note_tag_factory'
 import { NoteFactory } from '#database/factories/note_factory'
 import { SharedNoteFactory } from '#database/factories/shared_note_factory'
@@ -55,7 +56,7 @@ export async function rowCountsOf(userId: string): Promise<Record<string, number
 /**
  * Fills every user-owned table with rows of the account (notes, notebooks,
  * tags, templates, assistant prompts, history, links, sync results, agent activity, tokens,
- * e-mail links, a session) and stores one attachment file on disk.
+ * e-mail links, a customer of the payment provider, a session) and stores one attachment file on disk.
  * Answers the attachment id.
  */
 export async function seedAccountData(user: User): Promise<string> {
@@ -67,6 +68,7 @@ export async function seedAccountData(user: User): Promise<string> {
   await AssistantPromptFactory.merge({ userId: user.id }).create()
   await SyncMutationFactory.merge({ userId: user.id }).create()
   await AgentActivityFactory.merge({ userId: user.id, noteId: note.id }).create()
+  await BillingCustomerFactory.merge({ userId: user.id }).create()
   const tokens = await app.container.make(AccessTokenService)
   await tokens.create(user, { name: `agent ${user.id}`, ability: 'read' })
   const links = await app.container.make(UserTokenService)

@@ -111,6 +111,32 @@ export class AuthAccessTokenSchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
+export class BillingCustomerSchema extends BaseModel {
+  static $columns = ['createdAt', 'customerId', 'id', 'updatedAt', 'userId'] as const
+  $columns = BillingCustomerSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customerId: string
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare userId: string
+}
+
+export class BillingEventSchema extends BaseModel {
+  static $columns = ['id', 'receivedAt', 'type'] as const
+  $columns = BillingEventSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime()
+  declare receivedAt: DateTime
+  @column()
+  declare type: string
+}
+
 export class NoteRevisionSchema extends BaseModel {
   static $columns = ['author', 'authorKind', 'body', 'createdAt', 'id', 'noteId', 'revision', 'title', 'userId'] as const
   $columns = NoteRevisionSchema.$columns

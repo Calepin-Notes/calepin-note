@@ -57,6 +57,7 @@ export default defineConfig({
     () => import('#providers/api_provider'),
     () => import('#providers/page_fetch_provider'),
     () => import('#providers/health_provider'),
+    () => import('#providers/billing_provider'),
     () => import('@adonisjs/mail/mail_provider'),
     () => import('@adonisjs/limiter/limiter_provider'),
     () => import('@adonisjs/i18n/i18n_provider'),

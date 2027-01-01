@@ -71,4 +71,10 @@ export default await Env.create(new URL('../', import.meta.url), {
   // Real-time signals between several server instances (issue #225): `postgres`
   // relays them through LISTEN/NOTIFY; `memory` (default) keeps them in one process
   TRANSMIT_TRANSPORT: Env.schema.enum.optional(['memory', 'postgres'] as const),
+
+  // Payment of the paid plan (issue #503): all four or none (`config/billing.ts`)
+  STRIPE_SECRET_KEY: Env.schema.string.optional(),
+  STRIPE_WEBHOOK_SECRET: Env.schema.string.optional(),
+  STRIPE_PRICE_MONTHLY: Env.schema.string.optional(),
+  STRIPE_PRICE_YEARLY: Env.schema.string.optional(),
 })
