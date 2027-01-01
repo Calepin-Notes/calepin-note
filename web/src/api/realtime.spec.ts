@@ -96,16 +96,19 @@ test('web: keeps the browser EventSource and HTTP client', () => {
   expect(options?.httpClientFactory).toBeUndefined()
 })
 
-test('desktop: reads the stream and sends the subscriptions through the transport', () => {
-  vi.stubGlobal('EventSource', undefined)
-  vi.stubEnv('MODE', 'desktop')
+test.each(['desktop', 'mobile'])(
+  '%s: reads the stream and sends the subscriptions through the transport',
+  (mode) => {
+    vi.stubGlobal('EventSource', undefined)
+    vi.stubEnv('MODE', mode)
 
-  connectRealtime('u1', vi.fn())
+    connectRealtime('u1', vi.fn())
 
-  expect(transmit.subscription).toHaveBeenCalledWith('users/u1')
-  expect(options?.eventSourceFactory).toBe(transportEventSource)
-  expect(options?.httpClientFactory).toBe(transportHttpClient)
-})
+    expect(transmit.subscription).toHaveBeenCalledWith('users/u1')
+    expect(options?.eventSourceFactory).toBe(transportEventSource)
+    expect(options?.httpClientFactory).toBe(transportHttpClient)
+  }
+)
 
 test('transportEventSource opens the stream path through the transport', async () => {
   httpFetch.mockReturnValue(new Promise(() => undefined))

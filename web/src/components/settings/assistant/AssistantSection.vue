@@ -10,7 +10,7 @@ import {
   providerProfiles,
   type AssistantProvider,
 } from '@/helpers/assistant_settings'
-import { isDesktop } from '@/api/server_url'
+import { isNativeApp } from '@/api/server_url'
 import { useAssistantStore } from '@/stores/assistant'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -24,7 +24,7 @@ import AssistantProviderCheck from './AssistantProviderCheck.vue'
 /**
  * « Assistant IA » (SPEC §8.7, §9): the master switch and the user's key,
  * kept on this device only (hence the warning: in this browser's storage, or
- * in the system keychain of the desktop app); the provider, its model, its
+ * in the system keychain of a native app); the provider, its model, its
  * address and the user's own prompts, which follow the account. An address
  * changed on another device is confirmed here before it is used.
  */
@@ -41,8 +41,8 @@ const providerOptions = computed(() =>
 const provider = computed(() => assistant.settings.provider)
 const profile = computed(() => providerProfiles[provider.value])
 const isLocal = computed(() => provider.value === 'ollama' || provider.value === 'lmstudio')
-/** The desktop app calls the provider natively: no CORS to ask of it. */
-const desktop = isDesktop()
+/** A native app calls the provider itself: no CORS to ask of it. */
+const desktop = isNativeApp()
 
 const baseUrlError = computed(() => {
   const error = endpointError(assistant.settings.customBaseUrl)

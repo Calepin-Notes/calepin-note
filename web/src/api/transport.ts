@@ -1,6 +1,6 @@
 import { readCookie, readSetCookie, setCookiesOf } from '@/helpers/cookies'
 import { toApiError } from '@/api/errors'
-import { isDesktop } from '@/api/server_url'
+import { isNativeApp } from '@/api/server_url'
 import { untilAborted } from '@/helpers/abort'
 
 const XSRF_COOKIE = 'XSRF-TOKEN'
@@ -13,7 +13,7 @@ const BAD_CSRF_TOKEN = 'E_BAD_CSRF_TOKEN'
 const CSRF_BOOTSTRAP_PATH = '/api/auth/me'
 
 /**
- * Desktop only. The webview cannot read the server's cookies (they stay on
+ * Native apps only (desktop, phone). The webview cannot read the server's cookies (they stay on
  * the Rust side, the session cookie in the keychain), so the CSRF token is
  * taken from the `Set-Cookie` of each answer, the one cookie the native
  * side forwards, and kept in memory.
@@ -32,10 +32,10 @@ export function resetDesktopCsrf(): void {
 /**
  * CSRF header of a state-changing request (empty when there is no token
  * yet): from the XSRF-TOKEN cookie on the web, from the last answer of the
- * server in the desktop app.
+ * server in a native app.
  */
 export function csrfHeaders(): Record<string, string> {
-  const xsrf = isDesktop() ? desktopXsrf : readCookie(document.cookie, XSRF_COOKIE)
+  const xsrf = isNativeApp() ? desktopXsrf : readCookie(document.cookie, XSRF_COOKIE)
   return xsrf ? { [XSRF_HEADER]: xsrf } : {}
 }
 
@@ -93,7 +93,9 @@ async function isCsrfRefusal(response: Response): Promise<boolean> {
 export async function httpFetch(path: string, init: RequestInit = {}): Promise<Response> {
   // The mode is compared in place, with a literal (DESKTOP_MODE): only then
   // does the web build drop everything below, the Tauri code included.
-  if (import.meta.env.MODE !== 'desktop') return fetch(path, { ...init, credentials: 'same-origin' })
+  if (import.meta.env.MODE !== 'desktop' && import.meta.env.MODE !== 'mobile') {
+    return fetch(path, { ...init, credentials: 'same-origin' })
+  }
 
   const method = (init.method ?? 'GET').toUpperCase()
   if (SAFE_METHODS.has(method)) return desktopFetch(path, init)

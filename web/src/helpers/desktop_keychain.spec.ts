@@ -45,3 +45,11 @@ test('passes on the native error code', async () => {
 test('gives no keychain in the web build', () => {
   expect(desktopKeychain()).toBeNull()
 })
+
+test.each(['desktop', 'mobile'])('gives the system keychain in the %s build', (mode) => {
+  vi.stubEnv('MODE', mode)
+
+  expect(desktopKeychain()).toBe(tauriKeychain)
+
+  vi.unstubAllEnvs()
+})

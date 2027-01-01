@@ -64,9 +64,9 @@ export const useAssistantStore = defineStore('assistant', () => {
     settings.value.enabled && unconfirmedAddress.value === null ? providerBaseUrl(settings.value) : ''
   )
 
-  // Desktop app: the native side only sends calls under the declared base
+  // Native apps: the native side only sends calls under the declared base
   // (issue #205). Compared in place with a literal, as in desktopKeychain().
-  if (import.meta.env.MODE === 'desktop') {
+  if (import.meta.env.MODE === 'desktop' || import.meta.env.MODE === 'mobile') {
     watch(providerBase, (base) => void declareAssistantProvider(base), { immediate: true })
   }
 

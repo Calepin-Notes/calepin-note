@@ -46,11 +46,14 @@ if (import.meta.env.MODE === 'desktop') {
 
 // The mode is compared in place, with a literal (DESKTOP_MODE): only then
 // does the web build drop the branch and the Tauri code behind it.
-if (import.meta.env.MODE === 'desktop') {
+if (import.meta.env.MODE === 'desktop' || import.meta.env.MODE === 'mobile') {
   openExternalLinksWith(async (url) => {
     const { openUrl } = await import('@tauri-apps/plugin-opener')
     await openUrl(url)
   })
+}
+
+if (import.meta.env.MODE === 'desktop') {
   // The tray menu (native) speaks the language the main window shows; a
   // note window has no say in it (nor the permission).
   void desktopWindows()

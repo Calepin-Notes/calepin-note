@@ -280,15 +280,27 @@ La même SPA est emballée avec Tauri 2 pour macOS, Windows et Linux. Elle ajout
 - Clés d'API de l'assistant IA stockées dans le trousseau du système.
 - Installée par le `.deb`, l'application ne peut pas se mettre à jour seule : un avis sur l'écran des notes signale une version plus récente, avec un lien de téléchargement. Fermé, il ne revient que pour la version suivante. Il n'apparaît pas là où la mise à jour est automatique, ni quand la vérification échoue.
 
+### 8.10 ter Application native de téléphone [Mobile]
+
+La même SPA est emballée avec Tauri 2 pour iOS, puis Android. Usage personnel d'abord : installée depuis Xcode ou par un APK, sans App Store, TestFlight ni Play Store. La PWA reste proposée. Elle ajoute :
+
+- Stockage plus fiable : les notes et les modifications en attente ne sont pas purgées après des semaines sans ouverture. Si le stockage de la vue web ne le garantit pas, la file d'attente est aussi gardée dans un fichier de l'application.
+- Interface de téléphone (celle de la PWA), encoches et clavier virtuel compris ; ni barre système, ni raccourcis globaux, ni fenêtres multiples, ni serveur HTTP local, ni fichiers personnels et plugins, ni mise à jour automatique.
+- Secrets (session, clés de l'assistant IA) dans le trousseau du système, jamais dans un fichier en clair.
+- Synchronisation au lancement et au retour au premier plan.
+- Partage depuis une autre application : un texte ou un lien devient une note, même hors ligne ; elle apparaît à la prochaine ouverture de l'application.
+- Widget d'écran d'accueil : notes récentes et bouton « Nouvelle note ». Un appui ouvre la note par un lien `calepin://`. Rien n'est affiché une fois déconnecté.
+- Notifications locales, programmées sur l'appareil, sans serveur de notifications. Leur objet reste à décider avant de commencer ce point.
+
 ### 8.10 bis Plus tard, hors version initiale
 
-Ces points demandent des applications natives de téléphone ou un service en ligne à part : widgets d'écran d'accueil, Siri et Spotlight, synchronisation application fermée, intégrations Alfred et Raycast, registre public de plugins avec outil en ligne de commande, imports Evernote, Apple Notes, Notion, Bear et Kindle, extension de capture web.
+Ces points demandent des fonctions natives supplémentaires ou un service en ligne à part : Siri et Spotlight, synchronisation application fermée, notifications push, intégrations Alfred et Raycast, registre public de plugins avec outil en ligne de commande, imports Evernote, Apple Notes, Notion, Bear et Kindle, extension de capture web.
 
 ### 8.11 Écarts assumés par rapport à l'application de référence
 
 - Pas de chiffrement de bout en bout en V1 : le serveur MCP doit lire les notes. En contrepartie, la récupération de mot de passe existe.
 - Synchronisation par notre protocole (section 6), pas par CouchDB.
-- Sur téléphone, application web installable plutôt qu'application native. Sur ordinateur, application web et application de bureau Tauri.
+- Sur téléphone, application web installable ; une application native à usage personnel la complète (8.10 ter), sans passer par les stores. Sur ordinateur, application web et application de bureau Tauri.
 
 ## 8 bis. Identité visuelle
 
@@ -416,6 +428,7 @@ Une offre gratuite et une seule offre payante, « Pro », à 5 € par mois ou 4
 15. **Plugins** : API, chargement des plugins locaux, `init.js` et `styles.css`, documentation et deux plugins d'exemple.
 16. **Déploiement** : Dockerfile de production, Caddy (HTTPS automatique), sauvegarde quotidienne de PostgreSQL avec rotation, README d'installation sur un VPS, compilation et signature des installateurs de bureau.
 17. **Offre payante** : licence du code, limites par offre, paiement et webhooks, écran d'abonnement, page de tarifs, textes juridiques (section 9, « Offre payante »).
+18. **Application native de téléphone** : prototype iOS dans le simulateur puis sur un iPhone, stockage et secrets, partage, widget, notifications locales, puis Android (8.10 ter). Plan : `docs/mobile-app-plan.md`.
 
 Chaque phase couvre tous les points de la section 8 qui la concernent. À la fin de chaque phase, donne la liste des points de la section 8 couverts et restants. Le produit n'est considéré comme livré qu'une fois toute la section 8 couverte, hors 8.10 bis.
 
@@ -431,7 +444,7 @@ Chaque phase couvre tous les points de la section 8 qui la concernent. À la fin
 
 ## 13. Hors périmètre de la version initiale
 
-Les points de la section 8.10 bis, le chiffrement de bout en bout, le partage de notes en équipe, le paiement et la facturation (seulement préparés, livrés en phase 17), les applications natives des stores, OAuth pour le MCP, l'interface d'administration.
+Les points de la section 8.10 bis, le chiffrement de bout en bout, le partage de notes en équipe, le paiement et la facturation (seulement préparés, livrés en phase 17), la publication d'applications natives sur les stores, OAuth pour le MCP, l'interface d'administration.
 
 ## 14. Avant de commencer
 

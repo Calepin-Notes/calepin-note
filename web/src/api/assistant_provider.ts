@@ -28,14 +28,14 @@ export interface ProviderAccess {
 }
 
 /**
- * The `fetch` a call goes through: the browser's on the web; in the desktop
+ * The `fetch` a call goes through: the browser's on the web; in a native
  * app, the native side's (`assistant_fetch`), only to the configured
  * provider, whose base the native side holds it to as well (issue #205).
  */
 async function providerFetch(access: ProviderAccess): Promise<typeof globalThis.fetch> {
   if (access.fetch) return access.fetch
   // Compared in place with a literal, so the web build drops the Tauri code.
-  if (import.meta.env.MODE !== 'desktop') return globalThis.fetch
+  if (import.meta.env.MODE !== 'desktop' && import.meta.env.MODE !== 'mobile') return globalThis.fetch
   const base = providerBaseUrl(access.settings)
   const [{ nativeProviderFetch }] = await Promise.all([
     import('@/api/native_fetch'),

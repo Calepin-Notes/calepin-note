@@ -7,6 +7,8 @@
   "scripts": {
     "dev": "node scripts/tauri.mjs dev",
     "build": "node scripts/tauri.mjs build",
+    "ios": "node scripts/ios.mjs",
+    "tauri": "tauri",
     "icons": "node scripts/icons.mjs",
     "test": "node --test \"scripts/*.test.mjs\""
   },

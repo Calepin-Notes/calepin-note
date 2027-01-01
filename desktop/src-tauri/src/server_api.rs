@@ -18,6 +18,7 @@
 //! client and the running requests, not the cookies.
 
 use std::collections::HashMap;
+#[cfg(desktop)]
 use std::path::Path;
 use std::str::FromStr;
 use std::sync::{Arc, Mutex};
@@ -39,6 +40,7 @@ const XSRF_COOKIE: &str = "XSRF-TOKEN";
 
 /// Name of the file the HTTP plugin of earlier versions kept its cookie jar
 /// in, the session cookie included, in the app's cache directory.
+#[cfg(desktop)]
 pub const LEGACY_COOKIE_FILE: &str = ".cookies";
 
 /// Request headers the SPA may not set: the jar and the client own them.
@@ -298,7 +300,8 @@ impl ServerApi {
         self.streams.lock().expect("streams poisoned")
     }
 
-    /// Saves the cookies for the next launch (on exit).
+    /// Saves the cookies for the next launch (on exit, or when a phone
+    /// suspends the app).
     pub fn flush(&self) {
         self.jar.flush();
     }
@@ -389,6 +392,7 @@ pub fn api_fetch_cancel<R: Runtime>(
 }
 
 /// Deletes the plain cookie file earlier versions left in `cache_dir`.
+#[cfg(desktop)]
 pub fn remove_legacy_cookie_file(cache_dir: &Path) {
     match std::fs::remove_file(cache_dir.join(LEGACY_COOKIE_FILE)) {
         Ok(()) => {}

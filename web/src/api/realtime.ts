@@ -62,9 +62,9 @@ export function connectRealtime(
   onReconnected: () => void = () => undefined
 ): RealtimeConnection {
   // Compared in place with a literal (DESKTOP_MODE), as in transport.ts.
-  const desktop = import.meta.env.MODE === 'desktop'
+  const native = import.meta.env.MODE === 'desktop' || import.meta.env.MODE === 'mobile'
   // No EventSource (old runtime, some test environments): periodic pulls only.
-  if (!desktop && typeof EventSource === 'undefined') return { close: () => undefined }
+  if (!native && typeof EventSource === 'undefined') return { close: () => undefined }
   const withCsrf = (request: Request) => {
     for (const [name, value] of Object.entries(csrfHeaders())) request.headers.set(name, value)
   }
@@ -79,7 +79,7 @@ export function connectRealtime(
       if (subscribed) onReconnected()
       subscribed = true
     },
-    ...(desktop ? { eventSourceFactory: transportEventSource, httpClientFactory: transportHttpClient } : {}),
+    ...(native ? { eventSourceFactory: transportEventSource, httpClientFactory: transportHttpClient } : {}),
   })
   const subscription = transmit.subscription(userChannel(userId))
   subscription.onMessage<RealtimeMessage>(onMessage)

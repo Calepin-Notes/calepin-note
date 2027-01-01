@@ -304,3 +304,17 @@ test('desktop: reads the CSRF token on an engine without getSetCookie', async ()
 
   expect(csrfHeaders()).toEqual({ 'X-XSRF-TOKEN': 'e:abc' })
 })
+
+test('phone: sends requests to the server through the native client', async () => {
+  vi.stubEnv('MODE', 'mobile')
+  vi.stubEnv('VITE_SERVER_URL', SERVER)
+  const fetchMock = vi.fn()
+  vi.stubGlobal('fetch', fetchMock)
+  nativeFetch.mockResolvedValue(answer(['XSRF-TOKEN=from-server; Path=/']))
+
+  await httpFetch('/api/auth/me', { method: 'GET' })
+
+  expect(nativeFetch.mock.calls[0]?.[0]).toBe('/api/auth/me')
+  expect(fetchMock).not.toHaveBeenCalled()
+  expect(csrfHeaders()).toEqual({ 'X-XSRF-TOKEN': 'from-server' })
+})

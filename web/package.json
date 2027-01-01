@@ -9,6 +9,8 @@
     "build": "pnpm typecheck && vite build",
     "dev:desktop": "vite --mode desktop",
     "build:desktop": "pnpm typecheck && vite build --mode desktop",
+    "dev:mobile": "vite --mode mobile",
+    "build:mobile": "pnpm typecheck && vite build --mode mobile",
     "preview": "vite preview",
     "typecheck": "vue-tsc -p tsconfig.app.json --noEmit && vue-tsc -p tsconfig.node.json --noEmit && vue-tsc -p tsconfig.examples.json --noEmit",
     "lint": "eslint .",

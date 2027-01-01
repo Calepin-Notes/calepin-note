@@ -16,7 +16,9 @@ fn main() {
     // `available_package` (the newer version a `.deb` was told about) to the
     // main window;
     // `take_dropped_files` and `read_dropped_file` (files dropped on a window)
-    // to every window, on Linux only.
+    // to every window, on Linux only;
+    // the `outbox_backup_*` commands (copy of the changes not sent yet) to
+    // the phone app only.
     let attributes =
         tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(&[
             "set_tray_locale",
@@ -35,6 +37,12 @@ fn main() {
             "assistant_keys_load",
             "assistant_keys_save",
             "assistant_keys_clear",
+            "outbox_backup_load",
+            "outbox_backup_save",
+            "outbox_backup_clear",
+            "outbox_backup_load_image",
+            "outbox_backup_save_image",
+            "outbox_backup_prune_images",
             "user_files_info",
             "user_files_open_dir",
             "plugins_list",

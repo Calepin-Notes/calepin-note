@@ -38,8 +38,9 @@ pub struct AssistantKeys {
 }
 
 /// Whether `user_id` (a UUID from the server) may name a keychain item:
-/// it cannot reach the session cookie or the local server's token.
-fn valid_user(user_id: &str) -> bool {
+/// it cannot reach the session cookie or the local server's token. Nor can it
+/// reach another file (`outbox_backup`).
+pub fn valid_user(user_id: &str) -> bool {
     (1..=64).contains(&user_id.len())
         && user_id
             .chars()
