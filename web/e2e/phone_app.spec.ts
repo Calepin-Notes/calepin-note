@@ -55,3 +55,41 @@ test('opens a web link in the browser', async ({ page }) => {
     .toEqual([expect.objectContaining({ url: 'https://example.com/page' })])
   await expect(page).toHaveURL(/\/login/)
 })
+
+test('keeps an unsent note in a file of the app, and brings it back once the storage is erased', async ({
+  page,
+}) => {
+  await signUp(page, 'phone-app')
+  await page.route('**/api/sync/push', (route) => route.abort())
+  await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+  await page.getByRole('button', { name: 'New note', exact: true }).tap()
+  await panel(page).getByRole('textbox', { name: 'Title' }).fill('Written in the train')
+  await expect(panel(page)).toHaveAttribute('data-saved', 'true')
+  const saves = async () => (await nativeCalls(page, 'outbox_backup_save')) as { value: string }[]
+  await expect.poll(async () => (await saves()).at(-1)?.value).toContain('Written in the train')
+  const file = (await saves()).at(-1)?.value
+
+  // The system erases the web view's database; the app's file is still there.
+  await playNativeSide(page, { outbox_backup_load: file })
+  await page.route('**/erase', (route) => route.fulfill({ contentType: 'text/html', body: '' }))
+  await page.goto('/erase')
+  await page.evaluate(async () => {
+    for (const { name } of await indexedDB.databases()) {
+      await new Promise<void>((resolve, reject) => {
+        const request = indexedDB.deleteDatabase(name as string)
+        request.onsuccess = () => resolve()
+        request.onerror = () => reject(new Error('not erased'))
+      })
+    }
+  })
+  await page.unroute('**/api/sync/push')
+  const pushed = page.waitForResponse(
+    (response) => response.url().includes('/api/sync/push') && response.ok()
+  )
+  await page.goto('/')
+  await pushed
+
+  await page.getByTestId('notebook-tree').getByText('Inbox').tap()
+  await expect(list(page).getByText('Written in the train')).toBeVisible()
+  await expect.poll(() => nativeCalls(page, 'outbox_backup_clear')).not.toEqual([])
+})

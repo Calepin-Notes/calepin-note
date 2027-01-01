@@ -128,6 +128,9 @@ const LOCAL_SERVER = [
 const ASSISTANT_KEYS_READ = 'allow-assistant-keys-load'
 const ASSISTANT_KEYS = [ASSISTANT_KEYS_READ, 'allow-assistant-keys-save', 'allow-assistant-keys-clear']
 
+/** The phone app's copy of the changes not sent yet (src-tauri/src/outbox_backup.rs). */
+const OUTBOX_BACKUP = ['allow-outbox-backup-load', 'allow-outbox-backup-save', 'allow-outbox-backup-clear']
+
 /**
  * The AI assistant's calls to the user's provider (issue #136,
  * src-tauri/src/provider_api.rs), from any window with an editor: HTTPS,
@@ -415,10 +418,17 @@ export function mobileCapability() {
   return {
     identifier: 'mobile',
     description:
-      'The phone app talks to its server, opens web links in the browser, keeps the AI assistant keys in the keychain and calls the AI provider.',
+      'The phone app talks to its server, opens web links in the browser, keeps the AI assistant keys in the keychain, calls the AI provider and keeps a copy of the changes not sent yet.',
     platforms: ['iOS', 'android'],
     windows: [MAIN_WINDOW],
-    permissions: ['core:default', ...SERVER_REQUESTS, OPEN_LINKS, ...ASSISTANT_KEYS, ...ASSISTANT_CALLS],
+    permissions: [
+      'core:default',
+      ...SERVER_REQUESTS,
+      OPEN_LINKS,
+      ...ASSISTANT_KEYS,
+      ...ASSISTANT_CALLS,
+      ...OUTBOX_BACKUP,
+    ],
   }
 }
 

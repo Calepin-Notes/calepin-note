@@ -1,6 +1,6 @@
 # The iPhone app, on your own iPhone
 
-How to build the iOS prototype (phase 18, slice 1, issue #97) on a Mac and install it on an iPhone with a free Apple account. Version française : [`ios-app.fr.md`](ios-app.fr.md). What comes next: [`mobile-app-plan.md`](mobile-app-plan.md).
+How to build the iOS prototype (phase 18, slices 1 and 2, issue #97) on a Mac and install it on an iPhone with a free Apple account. Version française : [`ios-app.fr.md`](ios-app.fr.md). What comes next: [`mobile-app-plan.md`](mobile-app-plan.md).
 
 This has not run on a simulator or an iPhone yet. Signing with a free account in particular is a check of this slice, not a known result.
 
@@ -72,6 +72,13 @@ Tell what fails, with the iPhone model and iOS version.
 | 13 | Add a photo to a note, from the library then with the camera | It appears, and on the web too |
 | 14 | Export a note | **Probably nothing happens**: to confirm |
 | 15 | In Xcode, Signing & Capabilities › + Capability › App Groups | Whether the Personal Team is allowed to add it. Remove it afterwards |
+| 16 | Write a note in airplane mode. With the iPhone plugged in, Safari on the Mac › Develop › the iPhone › the app, Console: run the line below, swipe the app away. Leave airplane mode, open it and sign in if asked | The unsent note is back, then reaches the web app |
+
+Line 16 plays what the system does when it erases the web view's storage:
+
+```js
+for (const { name } of await indexedDB.databases()) indexedDB.deleteDatabase(name)
+```
 
 Line 15 decides whether sharing from other apps and the widget are possible without the paid program.
 

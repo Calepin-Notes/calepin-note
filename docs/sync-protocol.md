@@ -171,6 +171,17 @@ Les statistiques d'activité (SPEC §8.4) comptent une tâche le jour où elle e
 - Une charge figée est renvoyée telle quelle après une coupure, **dans l'ordre de son premier envoi** (`send_order`) : c'est l'idempotence.
 - Une écriture faite pendant l'envoi crée une nouvelle entrée, envoyée au cycle suivant.
 
+### Copie de la file dans un fichier (application de téléphone)
+
+Le système peut effacer le stockage d'une vue web quand la place manque ; il n'efface pas les fichiers de l'application (SPEC §8.10 ter). L'application de téléphone garde donc une copie de ce qui n'existe que sur l'appareil.
+
+- **Contenu** (`web/src/db/outbox_backup.ts`) : les entrées `outbox`, charges figées comprises, les échecs de `sync_failures`, les enregistrements visés et leurs bases. Un fichier par compte, `outbox/<user_id>.json` dans le dossier de données de l'application, remplacé d'un coup (`desktop/src-tauri/src/outbox_backup.rs`).
+- **Écriture** : à chaque changement (`liveQuery`), une à la fois ; seul le dernier état est écrit. Le fichier est effacé quand il n'y a plus rien à envoyer, et à la déconnexion avec effacement des données locales.
+- **Retour** : à l'ouverture d'une base sans la marque `outbox_backup_followed` dans `sync_state` (nouvelle, ou effacée par le système), avant le premier cycle. Une base marquée est en avance sur le fichier, qui est ignoré. Les `mutation_id` sont conservés : une modification déjà reçue par le serveur n'est pas appliquée deux fois. Les bases le sont aussi : la fusion à trois voies marche encore.
+- **Base effacée pendant que l'application tourne** : sans la marque, le fichier n'est plus touché ; son contenu revient à la prochaine ouverture. Un élément modifié entre-temps garde sa nouvelle version.
+- **Fichier illisible** : il est laissé en place tant qu'il n'y a rien de nouveau à garder.
+- **Limite** : les images pas encore envoyées ne sont pas dans le fichier (issue #518).
+
 ### Ordre d'envoi
 
 - Les groupes figés passent d'abord, dans l'ordre de `send_order` ; les autres suivent dans l'ordre de la file (premier `seq` du groupe).

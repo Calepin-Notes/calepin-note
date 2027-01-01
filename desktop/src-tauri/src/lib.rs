@@ -10,6 +10,8 @@ mod labels;
 mod local_api;
 #[cfg(desktop)]
 mod note_window;
+#[cfg(any(mobile, test))]
+mod outbox_backup;
 #[cfg(desktop)]
 mod plugins;
 mod provider_api;
@@ -52,7 +54,8 @@ static HAS_TRAY: AtomicBool = AtomicBool::new(false);
 ///
 /// The phone app (SPEC §8.10 ter, issue #97) is the same crate without what
 /// is `#[cfg(desktop)]`: it keeps the requests to the server and to the AI
-/// provider, the keychain and the links opened in the browser.
+/// provider, the keychain and the links opened in the browser. It adds a
+/// copy of the changes not sent yet, in a file (`outbox_backup`).
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = tauri::Builder::default();
@@ -114,6 +117,12 @@ pub fn run() {
             assistant_keys::assistant_keys_load,
             assistant_keys::assistant_keys_save,
             assistant_keys::assistant_keys_clear,
+            #[cfg(mobile)]
+            outbox_backup::outbox_backup_load,
+            #[cfg(mobile)]
+            outbox_backup::outbox_backup_save,
+            #[cfg(mobile)]
+            outbox_backup::outbox_backup_clear,
             #[cfg(desktop)]
             user_files::user_files_info,
             #[cfg(desktop)]
@@ -174,6 +183,8 @@ pub fn run() {
                 local_api::TOKEN_ACCOUNT,
             )));
             assistant_keys::manage(app.handle());
+            #[cfg(mobile)]
+            outbox_backup::manage(app.handle())?;
             app.manage(provider_api::ProviderBase::default());
             #[cfg(desktop)]
             app.manage(plugins::Gate::default());

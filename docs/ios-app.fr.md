@@ -1,6 +1,6 @@
 # L'app iPhone, sur ton propre iPhone
 
-Comment construire le prototype iOS (phase 18, tranche 1, issue #97) sur un Mac et l'installer sur un iPhone avec un compte Apple gratuit. English version: [`ios-app.md`](ios-app.md). La suite : [`mobile-app-plan.md`](mobile-app-plan.md) (en anglais).
+Comment construire le prototype iOS (phase 18, tranches 1 et 2, issue #97) sur un Mac et l'installer sur un iPhone avec un compte Apple gratuit. English version: [`ios-app.md`](ios-app.md). La suite : [`mobile-app-plan.md`](mobile-app-plan.md) (en anglais).
 
 Rien de ceci n'a encore tourné sur un simulateur ou un iPhone. La signature avec un compte gratuit, en particulier, est une vérification de cette tranche, pas un résultat acquis.
 
@@ -72,6 +72,13 @@ Dis ce qui échoue, avec le modèle d'iPhone et la version d'iOS.
 | 13 | Ajouter une photo à une note, depuis la photothèque puis avec l'appareil photo | Elle apparaît, et sur le web aussi |
 | 14 | Exporter une note | **Il ne se passe sans doute rien** : à confirmer |
 | 15 | Dans Xcode, Signing & Capabilities › + Capability › App Groups | Savoir si la Personal Team a le droit de l'ajouter. La retirer ensuite |
+| 16 | Écrire une note en mode avion. iPhone branché, Safari sur le Mac › Développement › l'iPhone › l'app, Console : lancer la ligne ci-dessous, puis balayer l'app. Quitter le mode avion, la rouvrir et se reconnecter si elle le demande | La note pas encore envoyée est revenue, puis arrive dans l'app web |
+
+La ligne 16 joue ce que fait le système quand il efface le stockage de la vue web :
+
+```js
+for (const { name } of await indexedDB.databases()) indexedDB.deleteDatabase(name)
+```
 
 La ligne 15 décide si le partage depuis d'autres apps et le widget sont possibles sans le programme payant.
 

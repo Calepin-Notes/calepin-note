@@ -550,7 +550,9 @@ test('grants the phone app nothing of the computer', () => {
   const { security } = buildMobileTauriConfig(brand, { serverUrl: 'https://notes.example.test', version: '1.2.3' }).app
   const lib = read('desktop', 'src-tauri', 'src', 'lib.rs')
   const handler = /generate_handler!\[([\s\S]*?)\]\)/.exec(lib)?.[1] ?? ''
-  const computerOnly = [...handler.matchAll(/#\[cfg\([^\]]*\)\]\s*\w+::(\w+)/g)].map((match) => match[1])
+  const compiledOn = (system) =>
+    [...handler.matchAll(/#\[cfg\(([^\]]*)\)\]\s*\w+::(\w+)/g)].filter((match) => system(match[1])).map((match) => match[2])
+  const computerOnly = compiledOn((condition) => condition !== 'mobile')
 
   assert.deepEqual(security.capabilities, [mobileCapability()])
   assert.ok(computerOnly.includes('open_note_window'))
@@ -558,6 +560,15 @@ test('grants the phone app nothing of the computer', () => {
     if (typeof permission !== 'string') continue
     const command = permission.replace(/^allow-/, '').replaceAll('-', '_')
     assert.equal(computerOnly.includes(command), false, `${command} is not compiled on a phone`)
+  }
+  const phoneOnly = compiledOn((condition) => condition === 'mobile')
+  assert.deepEqual(phoneOnly, ['outbox_backup_load', 'outbox_backup_save', 'outbox_backup_clear'])
+  for (const command of phoneOnly) {
+    const permission = `allow-${command.replaceAll('_', '-')}`
+    assert.ok(mobileCapability().permissions.includes(permission), `${command} is not granted to the phone app`)
+    for (const capability of [mainCapability(), noteCapability()]) {
+      assert.equal(capability.permissions.includes(permission), false, `${command} is granted to a computer`)
+    }
   }
   for (const source of USER_FILES_SOURCES) assert.equal(JSON.stringify(security.csp).includes(source), false)
 })

@@ -1,6 +1,6 @@
 # Plan: native phone app (phase 18, SPEC §8.10 ter, issue #97)
 
-Personal use first: iOS at least, Android after it. No App Store, no TestFlight, no paid Apple account. Slice 1 is ready to be tried on a Mac: [`ios-app.md`](ios-app.md). The rest is not started.
+Personal use first: iOS at least, Android after it. No App Store, no TestFlight, no paid Apple account. Slices 1 and 2 are coded, and wait for their trial on a Mac and two iPhones: [`ios-app.md`](ios-app.md). The rest is not started.
 
 ## What a free Apple account allows
 
@@ -49,7 +49,7 @@ One issue, one branch and one pull request each; approval between slices.
    - data kept after an app kill, a restart and a reinstallation over the app;
    - what WebKit promises about IndexedDB in an app's web view;
    - keyboard, edit bar, safe areas, large note.
-2. **Storage and secrets**: keychain, durable copy of the outbox if slice 1 shows the need. Sync tests written first.
+2. **Storage and secrets**: keychain (done in slice 1) and a durable copy of the outbox in a file of the app (`docs/sync-protocol.md`, in French). Done without waiting for slice 1: a web view's storage is "best effort" unless the system grants persistence, and the system may erase it when space runs out ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)). Images not sent yet are not in the file (#518).
 3. **Share** into a note.
 4. **Widget**: recent notes and "New note".
 5. **Local notifications**: once their purpose is decided.
@@ -80,6 +80,7 @@ Every notification is off until the user turns it on, and shows no note text on 
 
 - 2026-12-31: reinstalling every 7 days is acceptable for now.
 - 2026-12-31: the test devices are an iPhone 15 and an iPhone 16e, so iOS 17 is the minimum.
+- 2027-01-01: the owner asked to start slice 2 before reporting the trial of slice 1.
 - 2026-12-31: proposed to the owner, who left the choice open: unsent changes, expiring app and reminder on a note first; the recurring reminder later. To confirm before slice 5.
 
 ## Open questions
