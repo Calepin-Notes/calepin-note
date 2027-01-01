@@ -72,7 +72,7 @@ Tell what fails, with the iPhone model and iOS version.
 | 13 | Add a photo to a note, from the library then with the camera | It appears, and on the web too |
 | 14 | Export a note | **Probably nothing happens**: to confirm |
 | 15 | In Xcode, Signing & Capabilities › + Capability › App Groups | Whether the Personal Team is allowed to add it. Remove it afterwards |
-| 16 | Write a note in airplane mode. With the iPhone plugged in, Safari on the Mac › Develop › the iPhone › the app, Console: run the line below, swipe the app away. Leave airplane mode, open it and sign in if asked | The unsent note is back, then reaches the web app |
+| 16 | Write a note with a photo in airplane mode. With the iPhone plugged in, Safari on the Mac › Develop › the iPhone › the app, Console: run the line below, swipe the app away. Leave airplane mode, open it and sign in if asked | The unsent note is back with its photo, then reaches the web app |
 
 Line 16 plays what the system does when it erases the web view's storage:
 

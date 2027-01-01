@@ -2,7 +2,14 @@ import { liveQuery, type Subscription } from 'dexie'
 import { syncEntities, type SyncEntity, type SyncedEntityBase } from '@calepin/shared'
 import { entityKey } from '@/helpers/outbox'
 import type { OutboxBackup } from '@/helpers/native_outbox_backup'
-import type { BaseEntry, LocalDatabase, OutboxEntry, SyncFailureEntry } from './database'
+import type {
+  AttachmentDeletion,
+  BaseEntry,
+  LocalAttachment,
+  LocalDatabase,
+  OutboxEntry,
+  SyncFailureEntry,
+} from './database'
 
 /** Format of the file; one of another version is not read. */
 const BACKUP_VERSION = 1
@@ -15,6 +22,10 @@ interface Backup {
   records: { entity: SyncEntity; record: SyncedEntityBase }[]
   /** Server versions the edits started from: without them, no three-way merge. */
   bases: BaseEntry[]
+  /** Images the server does not have, waiting or refused; each has a file of its own (issue #518). */
+  attachments: LocalAttachment[]
+  /** Images to delete on the server. */
+  deletions: AttachmentDeletion[]
 }
 
 function backupTables(db: LocalDatabase) {
@@ -24,15 +35,24 @@ function backupTables(db: LocalDatabase) {
     db.bases,
     db.sync_failures,
     db.sync_state,
+    db.attachments,
+    db.attachment_deletions,
   ]
 }
 
 /** The text to keep for the changes not sent yet; `null` when there are none. */
-export function snapshotOutbox(db: LocalDatabase): Promise<string | null> {
+export async function snapshotOutbox(db: LocalDatabase): Promise<string | null> {
+  const backup = await readBackup(db)
+  return backup && JSON.stringify(backup)
+}
+
+function readBackup(db: LocalDatabase): Promise<Backup | null> {
   return db.transaction('r', backupTables(db), async () => {
     const entries = await db.outbox.orderBy('seq').toArray()
     const failures = await db.sync_failures.toArray()
-    if (entries.length === 0 && failures.length === 0) return null
+    const attachments = await db.attachments.where('upload_state').anyOf('pending', 'failed').toArray()
+    const deletions = await db.attachment_deletions.toArray()
+    if ([entries, failures, attachments, deletions].every((rows) => rows.length === 0)) return null
     const pending = new Map(
       [...entries, ...failures].map(({ entity, id }) => [entityKey(entity, id), { entity, id }] as const)
     )
@@ -44,14 +64,15 @@ export function snapshotOutbox(db: LocalDatabase): Promise<string | null> {
     const bases = await db.bases.bulkGet(
       [...pending.values()].map(({ entity, id }): [SyncEntity, string] => [entity, id])
     )
-    const backup: Backup = {
+    return {
       version: BACKUP_VERSION,
       entries,
       failures,
       records,
       bases: bases.filter((base) => base !== undefined),
+      attachments,
+      deletions,
     }
-    return JSON.stringify(backup)
   })
 }
 
@@ -61,7 +82,8 @@ function parseBackup(raw: string): Backup {
     backup?.version === BACKUP_VERSION &&
     [backup.entries, backup.failures, backup.records, backup.bases].every(Array.isArray)
   if (!complete) throw new Error('Unusable copy of the outbox')
-  return backup as Backup
+  // A file written before the images were kept has neither list.
+  return { attachments: [], deletions: [], ...backup } as Backup
 }
 
 /** `sync_state` key of a database the file follows; an erased one has lost it. */
@@ -69,6 +91,26 @@ const FOLLOWED = 'outbox_backup_followed'
 
 async function isFollowed(db: LocalDatabase): Promise<boolean> {
   return (await db.sync_state.get(FOLLOWED)) !== undefined
+}
+
+/** Bytes of a saved image, `null` when it has no file. */
+type LoadImage = (id: string) => Promise<ArrayBuffer | null>
+
+/**
+ * Puts the saved images back, one at a time: many photos together could
+ * exceed the memory of a phone. Cut halfway, the next opening does the rest.
+ * An image without a file is left out: it cannot be sent any more.
+ */
+async function restoreImages(db: LocalDatabase, rows: LocalAttachment[], load: LoadImage): Promise<void> {
+  for (const row of rows) {
+    if (await db.attachments.get(row.id)) continue
+    const bytes = await load(row.id).catch(() => null)
+    if (!bytes) continue
+    await db.transaction('rw', db.attachments, db.attachment_blobs, async () => {
+      await db.attachment_blobs.put({ id: row.id, blob: new Blob([bytes], { type: row.mime_type }) })
+      await db.attachments.put(row)
+    })
+  }
 }
 
 /**
@@ -80,8 +122,14 @@ async function isFollowed(db: LocalDatabase): Promise<boolean> {
  * its new version. Returns whether it restored them; throws when the file
  * cannot be used.
  */
-export async function restoreOutbox(db: LocalDatabase, raw: string | null): Promise<boolean> {
+export async function restoreOutbox(
+  db: LocalDatabase,
+  raw: string | null,
+  loadImage: LoadImage = () => Promise.resolve(null)
+): Promise<boolean> {
   const backup = raw === null ? null : parseBackup(raw)
+  // Before the mark: an app ended meanwhile starts again from the file.
+  if (backup && !(await isFollowed(db))) await restoreImages(db, backup.attachments, loadImage)
   return db.transaction('rw', backupTables(db), async () => {
     if (await isFollowed(db)) return false
     await db.sync_state.put({ key: FOLLOWED, value: true })
@@ -98,6 +146,7 @@ export async function restoreOutbox(db: LocalDatabase, raw: string | null): Prom
     const entries = backup.entries.filter(kept)
     for (const entry of entries) delete entry.seq
     await db.outbox.bulkAdd(entries)
+    await db.attachment_deletions.bulkPut(backup.deletions)
     return true
   })
 }
@@ -113,20 +162,20 @@ async function follow(db: LocalDatabase): Promise<void> {
  */
 export class OutboxKeeper {
   private readonly subscription: Subscription
-  private next: string | null | undefined
+  private next: Backup | null | undefined
+  /** Images that have a file; `null` until the app told which. */
+  private savedImages: Set<string> | null = null
   private saving: Promise<void> | null = null
 
   /** `mayClear`: false leaves a file that could not be read until there is something new to keep. */
   constructor(
-    db: LocalDatabase,
+    private readonly db: LocalDatabase,
     private readonly userId: string,
     private readonly backup: OutboxBackup,
     private mayClear: boolean
   ) {
     const snapshot = () =>
-      db.transaction('r', backupTables(db), async () =>
-        (await isFollowed(db)) ? snapshotOutbox(db) : undefined
-      )
+      db.transaction('r', backupTables(db), async () => ((await isFollowed(db)) ? readBackup(db) : undefined))
     this.subscription = liveQuery(snapshot).subscribe({
       // Erased while the app runs, and opened again empty: the file holds
       // what was lost, it is put back at the next opening.
@@ -136,7 +185,7 @@ export class OutboxKeeper {
     })
   }
 
-  private keep(value: string | null): void {
+  private keep(value: Backup | null): void {
     if (value === null && !this.mayClear) return
     this.mayClear = true
     this.next = value
@@ -147,10 +196,36 @@ export class OutboxKeeper {
     while (this.next !== undefined) {
       const value = this.next
       this.next = undefined
-      const saved = value === null ? this.backup.clear(this.userId) : this.backup.save(this.userId, value)
       // A failed save leaves the previous copy; the next change saves again.
-      await saved.catch(() => undefined)
+      await (value === null ? this.clear() : this.save(value)).catch(() => undefined)
     }
+  }
+
+  private async clear(): Promise<void> {
+    this.savedImages = null
+    await this.backup.clear(this.userId)
+  }
+
+  /** The text first: it is small, and a photo must not delay it. */
+  private async save(value: Backup): Promise<void> {
+    await this.backup.save(this.userId, JSON.stringify(value))
+    const ids = value.attachments.map((row) => row.id)
+    if (!this.savedImages || [...this.savedImages].some((id) => !ids.includes(id))) {
+      this.savedImages = new Set(await this.backup.pruneImages(this.userId, ids))
+    }
+    for (const id of ids) {
+      if (this.savedImages.has(id)) continue
+      await this.saveImage(id).catch(() => undefined)
+      // Something changed meanwhile: it comes first, the other images follow.
+      if (this.next !== undefined) return
+    }
+  }
+
+  private async saveImage(id: string): Promise<void> {
+    const file = await this.db.attachment_blobs.get(id)
+    if (!file) return
+    await this.backup.saveImage(this.userId, id, new Uint8Array(await file.blob.arrayBuffer()))
+    this.savedImages?.add(id)
   }
 
   /** Stops following the database, and waits for the save under way. */
@@ -168,7 +243,7 @@ export async function keepOutbox(
 ): Promise<OutboxKeeper> {
   let readable = true
   try {
-    await restoreOutbox(db, await backup.load(userId))
+    await restoreOutbox(db, await backup.load(userId), (id) => backup.loadImage(userId, id))
   } catch {
     readable = false
     await follow(db)

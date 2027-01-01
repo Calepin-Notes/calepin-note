@@ -4,25 +4,25 @@
 // src-tauri/tauri.conf.json, which is generated and not versioned.
 
 /** Server of a development run (`pnpm dev`). */
-export const DEV_SERVER_URL = 'http://localhost:3333'
+export const DEV_SERVER_URL = "http://localhost:3333";
 
 /** Port of the web dev server in desktop mode (web/vite.config.ts). */
-export const DEV_PORT = 5174
+export const DEV_PORT = 5174;
 
 /** Label of the main window. */
-export const MAIN_WINDOW = 'main'
+export const MAIN_WINDOW = "main";
 
 /**
  * Labels of the windows a note opens in (`note-<id>`, issue #107), created
  * at run time by src-tauri/src/note_window.rs.
  */
-export const NOTE_WINDOWS = 'note-*'
+export const NOTE_WINDOWS = "note-*";
 
 /** Hosts that never leave the machine: the only ones allowed over plain http. */
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** A release version: three numbers, as the `vX.Y.Z` tags carry them (scripts/release.mjs). */
-const RELEASE_VERSION = /^\d+\.\d+\.\d+$/
+const RELEASE_VERSION = /^\d+\.\d+\.\d+$/;
 
 /**
  * Version the app is built with: `configured` (APP_VERSION, set by the
@@ -30,11 +30,11 @@ const RELEASE_VERSION = /^\d+\.\d+\.\d+$/
  * version of desktop/package.json for a local build.
  */
 export function resolveAppVersion({ configured, packageVersion }) {
-  const version = (configured ?? '').trim() || packageVersion
+  const version = (configured ?? "").trim() || packageVersion;
   if (!RELEASE_VERSION.test(version)) {
-    throw new Error(`APP_VERSION must be a version like 1.2.3: ${version}`)
+    throw new Error(`APP_VERSION must be a version like 1.2.3: ${version}`);
   }
-  return version
+  return version;
 }
 
 /**
@@ -44,24 +44,28 @@ export function resolveAppVersion({ configured, packageVersion }) {
  * in clear.
  */
 export function resolveServerUrl(brand, { configured, dev }) {
-  const given = (configured ?? '').trim().replace(/\/+$/, '')
-  const url = given || (dev ? DEV_SERVER_URL : `https://${brand.appDomain}`)
-  let parsed
+  const given = (configured ?? "").trim().replace(/\/+$/, "");
+  const url = given || (dev ? DEV_SERVER_URL : `https://${brand.appDomain}`);
+  let parsed;
   try {
-    parsed = new URL(url)
+    parsed = new URL(url);
   } catch {
-    throw new Error(`VITE_SERVER_URL is not a URL: ${url}`)
+    throw new Error(`VITE_SERVER_URL is not a URL: ${url}`);
   }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    throw new Error(`VITE_SERVER_URL must be an http(s) URL: ${url}`)
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    throw new Error(`VITE_SERVER_URL must be an http(s) URL: ${url}`);
   }
-  if (parsed.protocol === 'http:' && !LOCAL_HOSTS.has(parsed.hostname)) {
-    throw new Error(`VITE_SERVER_URL must use https, except for a local server: ${url}`)
+  if (parsed.protocol === "http:" && !LOCAL_HOSTS.has(parsed.hostname)) {
+    throw new Error(
+      `VITE_SERVER_URL must use https, except for a local server: ${url}`,
+    );
   }
-  if (parsed.pathname !== '/' || parsed.search || parsed.hash) {
-    throw new Error(`VITE_SERVER_URL must be an origin, without a path: ${url}`)
+  if (parsed.pathname !== "/" || parsed.search || parsed.hash) {
+    throw new Error(
+      `VITE_SERVER_URL must be an origin, without a path: ${url}`,
+    );
   }
-  return parsed.origin
+  return parsed.origin;
 }
 
 /**
@@ -71,7 +75,7 @@ export function resolveServerUrl(brand, { configured, dev }) {
  * one GitHub snippets are read from. Images of a note may come from anywhere,
  * as on the web; Shiki needs WebAssembly.
  */
-export const GITHUB_RAW_ORIGIN = 'https://raw.githubusercontent.com'
+export const GITHUB_RAW_ORIGIN = "https://raw.githubusercontent.com";
 
 /**
  * Scheme the user's own `init.js` and `styles.css` are served from (issue
@@ -79,24 +83,25 @@ export const GITHUB_RAW_ORIGIN = 'https://raw.githubusercontent.com'
  * Linux, `http://userfiles.localhost/…` on Windows. Only scripts and styles
  * may come from it; the SPA loads them only when the user turned them on.
  */
-export const USER_FILES_SOURCES = ['userfiles:', 'http://userfiles.localhost']
+export const USER_FILES_SOURCES = ["userfiles:", "http://userfiles.localhost"];
 
 export function contentSecurityPolicy({ dev, userFiles = true }) {
-  const connect = ["'self'", 'ipc:', 'http://ipc.localhost', GITHUB_RAW_ORIGIN]
+  const connect = ["'self'", "ipc:", "http://ipc.localhost", GITHUB_RAW_ORIGIN];
   // The phone app has no files of the user's to load.
-  const files = userFiles ? USER_FILES_SOURCES : []
-  if (dev) connect.push(`ws://localhost:${DEV_PORT}`, `http://localhost:${DEV_PORT}`)
+  const files = userFiles ? USER_FILES_SOURCES : [];
+  if (dev)
+    connect.push(`ws://localhost:${DEV_PORT}`, `http://localhost:${DEV_PORT}`);
   return {
-    'default-src': ["'self'"],
-    'script-src': ["'self'", "'wasm-unsafe-eval'", ...files],
-    'style-src': ["'self'", "'unsafe-inline'", ...files],
-    'img-src': ["'self'", 'blob:', 'data:', 'https:', 'http:'],
-    'media-src': ["'self'", 'blob:', 'data:'],
-    'font-src': ["'self'", 'data:'],
-    'worker-src': ["'self'", 'blob:'],
-    'connect-src': connect,
-    'object-src': ["'none'"],
-  }
+    "default-src": ["'self'"],
+    "script-src": ["'self'", "'wasm-unsafe-eval'", ...files],
+    "style-src": ["'self'", "'unsafe-inline'", ...files],
+    "img-src": ["'self'", "blob:", "data:", "https:", "http:"],
+    "media-src": ["'self'", "blob:", "data:"],
+    "font-src": ["'self'", "data:"],
+    "worker-src": ["'self'", "blob:"],
+    "connect-src": connect,
+    "object-src": ["'none'"],
+  };
 }
 
 /**
@@ -104,7 +109,7 @@ export function contentSecurityPolicy({ dev, userFiles = true }) {
  * command (and `api_fetch_cancel` to give one up): it takes a path, the native side adds the server's origin
  * (`plugins.server.origin` below) and refuses any other.
  */
-const SERVER_REQUESTS = ['allow-api-fetch', 'allow-api-fetch-cancel']
+const SERVER_REQUESTS = ["allow-api-fetch", "allow-api-fetch-cancel"];
 
 /**
  * The local HTTP server for scripts (issue #109, src-tauri/src/local_api.rs):
@@ -112,12 +117,12 @@ const SERVER_REQUESTS = ['allow-api-fetch', 'allow-api-fetch-cancel']
  * data and shows its token in the settings. Never a note window.
  */
 const LOCAL_SERVER = [
-  'allow-local-api-start',
-  'allow-local-api-stop',
-  'allow-local-api-respond',
-  'allow-local-api-token',
-  'allow-local-api-new-token',
-]
+  "allow-local-api-start",
+  "allow-local-api-stop",
+  "allow-local-api-respond",
+  "allow-local-api-token",
+  "allow-local-api-new-token",
+];
 
 /**
  * The AI assistant's provider keys in the system keychain (issue #111,
@@ -125,11 +130,22 @@ const LOCAL_SERVER = [
  * forgets them (settings, sign-out); a note window only reads them, for
  * its own editor's assistant.
  */
-const ASSISTANT_KEYS_READ = 'allow-assistant-keys-load'
-const ASSISTANT_KEYS = [ASSISTANT_KEYS_READ, 'allow-assistant-keys-save', 'allow-assistant-keys-clear']
+const ASSISTANT_KEYS_READ = "allow-assistant-keys-load";
+const ASSISTANT_KEYS = [
+  ASSISTANT_KEYS_READ,
+  "allow-assistant-keys-save",
+  "allow-assistant-keys-clear",
+];
 
 /** The phone app's copy of the changes not sent yet (src-tauri/src/outbox_backup.rs). */
-const OUTBOX_BACKUP = ['allow-outbox-backup-load', 'allow-outbox-backup-save', 'allow-outbox-backup-clear']
+const OUTBOX_BACKUP = [
+  "allow-outbox-backup-load",
+  "allow-outbox-backup-save",
+  "allow-outbox-backup-clear",
+  "allow-outbox-backup-load-image",
+  "allow-outbox-backup-save-image",
+  "allow-outbox-backup-prune-images",
+];
 
 /**
  * The AI assistant's calls to the user's provider (issue #136,
@@ -139,29 +155,37 @@ const OUTBOX_BACKUP = ['allow-outbox-backup-load', 'allow-outbox-backup-save', '
  * never calls them itself. Each call is held to the base address the window
  * declared (`set_assistant_provider`, issue #205).
  */
-const ASSISTANT_CALLS = ['allow-assistant-fetch', 'allow-set-assistant-provider']
+const ASSISTANT_CALLS = [
+  "allow-assistant-fetch",
+  "allow-set-assistant-provider",
+];
 
 /**
  * The user's own `init.js` and `styles.css` (issue #209): every window
  * asks which ones are there before loading them; only the main window opens
  * their folder (from the settings).
  */
-const USER_FILES_READ = 'allow-user-files-info'
-const USER_FILES = [USER_FILES_READ, 'allow-user-files-open-dir']
+const USER_FILES_READ = "allow-user-files-info";
+const USER_FILES = [USER_FILES_READ, "allow-user-files-open-dir"];
 
 /**
  * Local plugins (issue #210, src-tauri/src/plugins.rs): every window lists
  * them (and loads those approved); only the main window approves, turns off
  * and opens their folder, from the settings.
  */
-const PLUGINS_READ = 'allow-plugins-list'
-const PLUGINS = [PLUGINS_READ, 'allow-plugins-approve', 'allow-plugins-revoke', 'allow-plugins-open-dir']
+const PLUGINS_READ = "allow-plugins-list";
+const PLUGINS = [
+  PLUGINS_READ,
+  "allow-plugins-approve",
+  "allow-plugins-revoke",
+  "allow-plugins-open-dir",
+];
 
 /** Web and mail links open in the system's apps. */
 const OPEN_LINKS = {
-  identifier: 'opener:allow-open-url',
-  allow: [{ url: 'https://*' }, { url: 'http://*' }, { url: 'mailto:*' }],
-}
+  identifier: "opener:allow-open-url",
+  allow: [{ url: "https://*" }, { url: "http://*" }, { url: "mailto:*" }],
+};
 
 /**
  * What the main window may ask the native side: HTTP requests to the server
@@ -182,24 +206,24 @@ export function mainCapability() {
   return {
     identifier: MAIN_WINDOW,
     description:
-      'The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, asks whether a newer .deb is out, runs the local HTTP server for scripts, keeps the AI assistant keys in the keychain, calls the AI provider, goes full screen to present a note, and loads the user\'s init.js, styles.css and approved plugins.',
+      "The main window talks to its server, opens web links in the browser, translates the tray menu, opens note windows and the notes of calepin links, asks whether a newer .deb is out, runs the local HTTP server for scripts, keeps the AI assistant keys in the keychain, calls the AI provider, goes full screen to present a note, and loads the user's init.js, styles.css and approved plugins.",
     windows: [MAIN_WINDOW],
     permissions: [
-      'core:default',
+      "core:default",
       ...SERVER_REQUESTS,
       OPEN_LINKS,
-      'allow-set-tray-locale',
-      'allow-open-note-window',
-      'allow-take-deep-link-note',
-      'allow-available-package',
+      "allow-set-tray-locale",
+      "allow-open-note-window",
+      "allow-take-deep-link-note",
+      "allow-available-package",
       ...LOCAL_SERVER,
       ...ASSISTANT_KEYS,
       ...ASSISTANT_CALLS,
-      'core:window:allow-set-fullscreen',
+      "core:window:allow-set-fullscreen",
       ...USER_FILES,
       ...PLUGINS,
     ],
-  }
+  };
 }
 
 /**
@@ -210,23 +234,23 @@ export function mainCapability() {
  */
 export function noteCapability() {
   return {
-    identifier: 'note-window',
+    identifier: "note-window",
     description:
-      'A note window talks to its server, opens web links in the browser, opens note windows, reads the AI assistant keys, calls the AI provider, names and closes itself, and loads the user\'s init.js, styles.css and approved plugins.',
+      "A note window talks to its server, opens web links in the browser, opens note windows, reads the AI assistant keys, calls the AI provider, names and closes itself, and loads the user's init.js, styles.css and approved plugins.",
     windows: [NOTE_WINDOWS],
     permissions: [
-      'core:default',
+      "core:default",
       ...SERVER_REQUESTS,
       OPEN_LINKS,
-      'allow-open-note-window',
+      "allow-open-note-window",
       ASSISTANT_KEYS_READ,
       ...ASSISTANT_CALLS,
-      'core:window:allow-set-title',
-      'core:window:allow-close',
+      "core:window:allow-set-title",
+      "core:window:allow-close",
       USER_FILES_READ,
       PLUGINS_READ,
     ],
-  }
+  };
 }
 
 /**
@@ -237,12 +261,13 @@ export function noteCapability() {
  */
 export function fileDropCapability() {
   return {
-    identifier: 'file-drop',
-    description: 'On Linux, a window reads the files the user has just dropped on it.',
-    platforms: ['linux'],
+    identifier: "file-drop",
+    description:
+      "On Linux, a window reads the files the user has just dropped on it.",
+    platforms: ["linux"],
     windows: [MAIN_WINDOW, NOTE_WINDOWS],
-    permissions: ['allow-take-dropped-files', 'allow-read-dropped-file'],
-  }
+    permissions: ["allow-take-dropped-files", "allow-read-dropped-file"],
+  };
 }
 
 /**
@@ -251,11 +276,11 @@ export function fileDropCapability() {
  * Linux; src-tauri/src/deep_link.rs reads it back to check each link.
  */
 export function deepLinkConfig(brand) {
-  return { desktop: { schemes: [brand.urlScheme] } }
+  return { desktop: { schemes: [brand.urlScheme] } };
 }
 
 /** Name of the update feed among the files of a release (scripts/desktop_updates.mjs). */
-export const UPDATE_FEED = 'latest.json'
+export const UPDATE_FEED = "latest.json";
 
 /**
  * Whether the app updates itself (issue #116, src-tauri/src/updates.rs):
@@ -264,23 +289,25 @@ export const UPDATE_FEED = 'latest.json'
  * read by the Tauri CLI alone; one half without the other is a mistake.
  */
 export function resolveUpdates({ publicKey, privateKey, dev }) {
-  const key = (publicKey ?? '').trim()
-  const signed = (privateKey ?? '').trim() !== ''
-  if (dev || (!key && !signed)) return null
+  const key = (publicKey ?? "").trim();
+  const signed = (privateKey ?? "").trim() !== "";
+  if (dev || (!key && !signed)) return null;
   if (!key || !signed) {
-    throw new Error('Set both DESKTOP_UPDATE_PUBLIC_KEY and TAURI_SIGNING_PRIVATE_KEY, or neither: see docs/release.md')
+    throw new Error(
+      "Set both DESKTOP_UPDATE_PUBLIC_KEY and TAURI_SIGNING_PRIVATE_KEY, or neither: see docs/release.md",
+    );
   }
-  return { publicKey: key }
+  return { publicKey: key };
 }
 
 /** What a Developer ID signature and its notarization need (docs/release.md), read by the Tauri CLI. */
 export const APPLE_SIGNING_VARIABLES = [
-  'APPLE_CERTIFICATE',
-  'APPLE_CERTIFICATE_PASSWORD',
-  'APPLE_API_ISSUER',
-  'APPLE_API_KEY',
-  'APPLE_API_KEY_PATH',
-]
+  "APPLE_CERTIFICATE",
+  "APPLE_CERTIFICATE_PASSWORD",
+  "APPLE_API_ISSUER",
+  "APPLE_API_KEY",
+  "APPLE_API_KEY_PATH",
+];
 
 /**
  * Whether the macOS app is signed with the Developer ID certificate and
@@ -289,12 +316,16 @@ export const APPLE_SIGNING_VARIABLES = [
  * the notarization, and macOS would block the published app.
  */
 export function resolveAppleSigning(env) {
-  const missing = APPLE_SIGNING_VARIABLES.filter((name) => !(env[name] ?? '').trim())
-  if (missing.length === APPLE_SIGNING_VARIABLES.length) return false
+  const missing = APPLE_SIGNING_VARIABLES.filter(
+    (name) => !(env[name] ?? "").trim(),
+  );
+  if (missing.length === APPLE_SIGNING_VARIABLES.length) return false;
   if (missing.length > 0) {
-    throw new Error(`Apple signing is only partly set, missing: ${missing.join(', ')}. See docs/release.md`)
+    throw new Error(
+      `Apple signing is only partly set, missing: ${missing.join(", ")}. See docs/release.md`,
+    );
   }
-  return true
+  return true;
 }
 
 /**
@@ -303,56 +334,71 @@ export function resolveAppleSigning(env) {
  */
 export function withoutEmptyAppleVariables(env) {
   return Object.fromEntries(
-    Object.entries(env).filter(([name, value]) => !name.startsWith('APPLE_') || (value ?? '').trim() !== '')
-  )
+    Object.entries(env).filter(
+      ([name, value]) =>
+        !name.startsWith("APPLE_") || (value ?? "").trim() !== "",
+    ),
+  );
 }
 
 /** Where the app looks for updates: the feed of the latest GitHub release. */
 function updaterConfig(brand, { publicKey }) {
   return {
     pubkey: publicKey,
-    endpoints: [`https://github.com/${brand.downloadsRepository}/releases/latest/download/${UPDATE_FEED}`],
+    endpoints: [
+      `https://github.com/${brand.downloadsRepository}/releases/latest/download/${UPDATE_FEED}`,
+    ],
     // An older package, though validly signed, never passes for a new version.
     requireSignedVersion: true,
     // A progress bar and no question, for an update installed at launch; the
     // one installed when quitting shows nothing (updates.rs).
-    windows: { installMode: 'passive' },
-  }
+    windows: { installMode: "passive" },
+  };
 }
 
 /** Installers built on each system (`process.platform`); none can be built for another one. */
 const BUNDLE_TARGETS = {
   // For the processor of the Mac, or the one `--target` names (Intel, issue #117).
-  darwin: ['dmg'],
-  win32: ['nsis'],
-  linux: ['appimage', 'deb'],
-}
+  darwin: ["dmg"],
+  win32: ["nsis"],
+  linux: ["appimage", "deb"],
+};
 
 export function bundleTargets(platform) {
-  const targets = BUNDLE_TARGETS[platform]
-  if (!targets) throw new Error(`The desktop app has no installer for this system: ${platform}`)
-  return targets
+  const targets = BUNDLE_TARGETS[platform];
+  if (!targets)
+    throw new Error(
+      `The desktop app has no installer for this system: ${platform}`,
+    );
+  return targets;
 }
 
 /** The whole tauri.conf.json, for a build on `platform`; `updates` comes from `resolveUpdates`, `appleSigned` from `resolveAppleSigning`. */
 export function buildTauriConfig(
   brand,
-  { serverUrl, version, dev = false, platform = process.platform, updates = null, appleSigned = false }
+  {
+    serverUrl,
+    version,
+    dev = false,
+    platform = process.platform,
+    updates = null,
+    appleSigned = false,
+  },
 ) {
   return {
-    $schema: '../node_modules/@tauri-apps/cli/config.schema.json',
+    $schema: "../node_modules/@tauri-apps/cli/config.schema.json",
     productName: brand.name,
     identifier: brand.desktopIdentifier,
     version,
     // The program's file, `desktop` in Cargo.toml: on Linux it is a command
     // in /usr/bin, on Windows the name in the task manager. The macOS bundle
     // keeps the one it was first published with.
-    ...(platform === 'darwin' ? {} : { mainBinaryName: brand.slug }),
+    ...(platform === "darwin" ? {} : { mainBinaryName: brand.slug }),
     build: {
-      frontendDist: '../dist',
+      frontendDist: "../dist",
       devUrl: `http://localhost:${DEV_PORT}`,
-      beforeDevCommand: 'pnpm --filter web dev:desktop',
-      beforeBuildCommand: 'pnpm --filter web build:desktop',
+      beforeDevCommand: "pnpm --filter web dev:desktop",
+      beforeBuildCommand: "pnpm --filter web build:desktop",
     },
     app: {
       windows: [
@@ -371,41 +417,54 @@ export function buildTauriConfig(
       ],
       security: {
         csp: contentSecurityPolicy({ dev }),
-        capabilities: [mainCapability(), noteCapability(), fileDropCapability()],
+        capabilities: [
+          mainCapability(),
+          noteCapability(),
+          fileDropCapability(),
+        ],
       },
     },
     plugins: {
       // Read by src-tauri/src/lib.rs: the only server `api_fetch` reaches.
       server: { origin: serverUrl },
-      'deep-link': deepLinkConfig(brand),
+      "deep-link": deepLinkConfig(brand),
       ...(updates ? { updater: updaterConfig(brand, updates) } : {}),
     },
     bundle: {
       active: true,
       // On macOS an update is the `.app` itself, in an archive: the disk image
       // alone would not leave it behind.
-      targets: [...(updates && platform === 'darwin' ? ['app'] : []), ...bundleTargets(platform)],
+      targets: [
+        ...(updates && platform === "darwin" ? ["app"] : []),
+        ...bundleTargets(platform),
+      ],
       // The signature of each package, next to it.
       createUpdaterArtifacts: updates !== null,
       publisher: brand.name,
       homepage: `https://${brand.domain}`,
-      category: 'Productivity',
+      category: "Productivity",
       shortDescription: brand.tagline.en,
-      icon: ['icons/32x32.png', 'icons/128x128.png', 'icons/128x128@2x.png', 'icons/icon.icns', 'icons/icon.ico'],
+      icon: [
+        "icons/32x32.png",
+        "icons/128x128.png",
+        "icons/128x128@2x.png",
+        "icons/icon.icns",
+        "icons/icon.ico",
+      ],
       macOS: {
         // Without the Apple certificate: ad hoc signature, which Apple
         // Silicon requires to run an app at all. With it, Tauri takes the
         // identity of APPLE_CERTIFICATE, and refuses another one named here.
-        ...(appleSigned ? {} : { signingIdentity: '-' }),
+        ...(appleSigned ? {} : { signingIdentity: "-" }),
         minimumSystemVersion: brand.desktopMinimumSystemVersion,
       },
       windows: {
         // For the current user, without administrator rights, in the
         // system's language (English first, as everywhere). Not signed.
-        nsis: { installMode: 'currentUser', languages: ['English', 'French'] },
+        nsis: { installMode: "currentUser", languages: ["English", "French"] },
       },
     },
-  }
+  };
 }
 
 /**
@@ -416,34 +475,37 @@ export function buildTauriConfig(
  */
 export function mobileCapability() {
   return {
-    identifier: 'mobile',
+    identifier: "mobile",
     description:
-      'The phone app talks to its server, opens web links in the browser, keeps the AI assistant keys in the keychain, calls the AI provider and keeps a copy of the changes not sent yet.',
-    platforms: ['iOS', 'android'],
+      "The phone app talks to its server, opens web links in the browser, keeps the AI assistant keys in the keychain, calls the AI provider and keeps a copy of the changes not sent yet.",
+    platforms: ["iOS", "android"],
     windows: [MAIN_WINDOW],
     permissions: [
-      'core:default',
+      "core:default",
       ...SERVER_REQUESTS,
       OPEN_LINKS,
       ...ASSISTANT_KEYS,
       ...ASSISTANT_CALLS,
       ...OUTBOX_BACKUP,
     ],
-  }
+  };
 }
 
 /** The whole tauri.conf.json of the phone app (scripts/ios.mjs). */
-export function buildMobileTauriConfig(brand, { serverUrl, version, dev = false }) {
+export function buildMobileTauriConfig(
+  brand,
+  { serverUrl, version, dev = false },
+) {
   return {
-    $schema: '../node_modules/@tauri-apps/cli/config.schema.json',
+    $schema: "../node_modules/@tauri-apps/cli/config.schema.json",
     productName: brand.name,
     identifier: brand.mobileIdentifier,
     version,
     build: {
-      frontendDist: '../dist',
+      frontendDist: "../dist",
       devUrl: `http://localhost:${DEV_PORT}`,
-      beforeDevCommand: 'pnpm --filter web dev:mobile',
-      beforeBuildCommand: 'pnpm --filter web build:mobile',
+      beforeDevCommand: "pnpm --filter web dev:mobile",
+      beforeBuildCommand: "pnpm --filter web build:mobile",
     },
     app: {
       windows: [{ label: MAIN_WINDOW, title: brand.name }],
@@ -455,9 +517,15 @@ export function buildMobileTauriConfig(brand, { serverUrl, version, dev = false 
     plugins: { server: { origin: serverUrl } },
     bundle: {
       active: true,
-      icon: ['icons/32x32.png', 'icons/128x128.png', 'icons/128x128@2x.png', 'icons/icon.icns', 'icons/icon.ico'],
+      icon: [
+        "icons/32x32.png",
+        "icons/128x128.png",
+        "icons/128x128@2x.png",
+        "icons/icon.icns",
+        "icons/icon.ico",
+      ],
       // Info.ios.plist, next to the configuration, is merged by Tauri.
       iOS: { minimumSystemVersion: brand.iosMinimumSystemVersion },
     },
-  }
+  };
 }

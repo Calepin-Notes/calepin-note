@@ -123,6 +123,12 @@ pub fn run() {
             outbox_backup::outbox_backup_save,
             #[cfg(mobile)]
             outbox_backup::outbox_backup_clear,
+            #[cfg(mobile)]
+            outbox_backup::outbox_backup_load_image,
+            #[cfg(mobile)]
+            outbox_backup::outbox_backup_save_image,
+            #[cfg(mobile)]
+            outbox_backup::outbox_backup_prune_images,
             #[cfg(desktop)]
             user_files::user_files_info,
             #[cfg(desktop)]

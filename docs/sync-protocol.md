@@ -180,7 +180,7 @@ Le système peut effacer le stockage d'une vue web quand la place manque ; il n'
 - **Retour** : à l'ouverture d'une base sans la marque `outbox_backup_followed` dans `sync_state` (nouvelle, ou effacée par le système), avant le premier cycle. Une base marquée est en avance sur le fichier, qui est ignoré. Les `mutation_id` sont conservés : une modification déjà reçue par le serveur n'est pas appliquée deux fois. Les bases le sont aussi : la fusion à trois voies marche encore.
 - **Base effacée pendant que l'application tourne** : sans la marque, le fichier n'est plus touché ; son contenu revient à la prochaine ouverture. Un élément modifié entre-temps garde sa nouvelle version.
 - **Fichier illisible** : il est laissé en place tant qu'il n'y a rien de nouveau à garder.
-- **Limite** : les images pas encore envoyées ne sont pas dans le fichier (issue #518).
+- **Images** (issue #518) : le fichier liste aussi les pièces jointes `pending` et `failed`, et les suppressions de `attachment_deletions`. Les octets de chaque image sont dans un fichier à part, `outbox/<user_id>/<id>`, écrit une seule fois, après le texte, et effacé une fois l'image envoyée. Au retour, les images reviennent une par une, avant le texte et la marque : une application arrêtée au milieu reprend à l'ouverture suivante. Une image sans fichier, ou illisible, est laissée de côté ; le reste revient. L'envoi repart avec le même `id` et le même SHA-256 : un fichier déjà reçu par le serveur n'est pas doublé.
 
 ### Ordre d'envoi
 

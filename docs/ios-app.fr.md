@@ -72,7 +72,7 @@ Dis ce qui échoue, avec le modèle d'iPhone et la version d'iOS.
 | 13 | Ajouter une photo à une note, depuis la photothèque puis avec l'appareil photo | Elle apparaît, et sur le web aussi |
 | 14 | Exporter une note | **Il ne se passe sans doute rien** : à confirmer |
 | 15 | Dans Xcode, Signing & Capabilities › + Capability › App Groups | Savoir si la Personal Team a le droit de l'ajouter. La retirer ensuite |
-| 16 | Écrire une note en mode avion. iPhone branché, Safari sur le Mac › Développement › l'iPhone › l'app, Console : lancer la ligne ci-dessous, puis balayer l'app. Quitter le mode avion, la rouvrir et se reconnecter si elle le demande | La note pas encore envoyée est revenue, puis arrive dans l'app web |
+| 16 | Écrire une note avec une photo en mode avion. iPhone branché, Safari sur le Mac › Développement › l'iPhone › l'app, Console : lancer la ligne ci-dessous, puis balayer l'app. Quitter le mode avion, la rouvrir et se reconnecter si elle le demande | La note pas encore envoyée est revenue avec sa photo, puis arrive dans l'app web |
 
 La ligne 16 joue ce que fait le système quand il efface le stockage de la vue web :
 

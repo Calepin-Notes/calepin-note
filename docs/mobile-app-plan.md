@@ -49,7 +49,7 @@ One issue, one branch and one pull request each; approval between slices.
    - data kept after an app kill, a restart and a reinstallation over the app;
    - what WebKit promises about IndexedDB in an app's web view;
    - keyboard, edit bar, safe areas, large note.
-2. **Storage and secrets**: keychain (done in slice 1) and a durable copy of the outbox in a file of the app (`docs/sync-protocol.md`, in French). Done without waiting for slice 1: a web view's storage is "best effort" unless the system grants persistence, and the system may erase it when space runs out ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)). Images not sent yet are not in the file (#518).
+2. **Storage and secrets**: keychain (done in slice 1) and a durable copy of the outbox in a file of the app (`docs/sync-protocol.md`, in French). Done without waiting for slice 1: a web view's storage is "best effort" unless the system grants persistence, and the system may erase it when space runs out ([MDN](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)). Each image not sent yet has a file of its own (#518, done).
 3. **Share** into a note.
 4. **Widget**: recent notes and "New note".
 5. **Local notifications**: once their purpose is decided.
